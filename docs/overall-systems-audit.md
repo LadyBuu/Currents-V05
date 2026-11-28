@@ -141,3 +141,16 @@ Compared this baseline with the current source and the focused settlement/crime 
 The validation source also now accepts lowercase hyphens in variable keys (`VARIABLE_KEY_REGEX: /^[a-z0-9_-]+$/`), resolving the reported `k-*` key rejection. This was checked against source; no runtime validation was performed.
 
 No other prior open finding was removed: the current inspection did not establish that the remaining data-wipe, integrity-coverage, storage-conflict, transaction-test, or settlement-reporting items are fixed. The CSS audit and maintenance backlog remain source-review baselines; their reported items were not individually revalidated in this pass. This was a targeted re-audit, not a fresh exhaustive scan of every module.
+
+
+## Verification update — 2026-11-28
+
+Reviewed the current default-branch source for `js/core/integrity.js`, `js/diagnostics/data-wipe.js`, and `js/core/cross-domain-transaction.js`, plus `tests/cross-domain-transaction.test.js`. This was source verification only; no local runtime or populated-world tests were executed.
+
+- **Crime/vendetta live-reference coverage:** the integrity module now finds and repairs dangling crime perpetrator/victim/location IDs, vendetta character/household IDs, and vendetta death victim/killer IDs. Repairs null the invalid ID fields and are included in `repairAllData()`. Historical prose/snapshots are not rewritten. This closes the previously documented crime-reference coverage gap at source level, subject to fixture/runtime verification.
+- **Family edges:** `findBrokenFamilyEdges()` is present and included in `auditDataIntegrity()`, but it is read-only. `repairAllData()` does not invoke a family-edge repair, and no family mutation API could be located through repository code search. Therefore dangling parent/child edges and genealogy cycles remain detected but not repaired. Do not treat this as closed.
+- **Wipe policy:** current configuration confirms that several wipes intentionally retain dependent/live records (notably locations, settlements, schools, and historical crime/vendetta records). The retained-field policy labels these as review/policy items rather than proving referential safety. The broad schema-pattern cleanup from prior commits was not exhaustively validated against every field schema here; keep this finding open pending a field-by-field inventory and representative fixtures.
+- **Transactions:** source and existing tests cover reverse-order rollback, rollback failure reporting, failed-save compensation, and post-commit notification errors. Test execution remains unverified, and the tests exercise the coordinator with synthetic participants rather than every production participant combination.
+- **Year setter and wipe persistence:** not independently revalidated in this pass; prior findings remain open.
+
+The source inspection also confirms that the older audit narrative is a baseline, not a current status ledger. Findings above should be read alongside the dated follow-up sections; no claim of exhaustive system verification is made.
