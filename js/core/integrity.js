@@ -839,261 +839,48 @@
         _requireDependencies();
         var edges = window.FamilyState && typeof window.FamilyState.snapshot === 'function'
             ? window.FamilyState.snapshot()
-            : (window.masterData && window.masterData.data
-                && Array.isArray(window.masterData.data.parentChildEdges)
+            : (window.masterData && window.masterData.data && Array.isArray(window.masterData.data.parentChildEdges)
                 ? window.masterData.data.parentChildEdges : []);
-        var characters = window.getCharacters();
-        var characterIds = new Set();
-        for (var i = 0; i < characters.length; i++) {
-            if (characters[i] && _hasId(characters[i].id)) characterIds.add(characters[i].id);
-        }
-        var broken = [];
-        var graph = new Map();
+        var characters = window.getCharacters(), characterIds = new Set();
+        characters.forEach(function(c) { if (c && _hasId(c.id)) characterIds.add(c.id); });
+        var broken = [], graph = new Map();
         edges.forEach(function(edge) {
             if (!edge || typeof edge !== 'object') return;
-            if (!_hasId(edge.parentId) || !characterIds.has(edge.parentId)) {
-                broken.push({ edge: edge, issue: 'Missing parent', refId: edge.parentId || null });
-            }
-            if (!_hasId(edge.childId) || !characterIds.has(edge.childId)) {
-                broken.push({ edge: edge, issue: 'Missing child', refId: edge.childId || null });
-            }
-            if (_hasId(edge.parentId) && _hasId(edge.childId)) {
+            if (!_hasId(edge.parentId) || !characterIds.has(edge.parentId))
+                broken.push({ edge: edge, edgeId: edge.id, issue: 'Missing parent', refId: edge.parentId || null });
+            if (!_hasId(edge.childId) || !characterIds.has(edge.childId))
+                broken.push({ edge: edge, edgeId: edge.id, issue: 'Missing child', refId: edge.childId || null });
+            if (_hasId(edge.parentId) && _hasId(edge.childId) && characterIds.has(edge.parentId) && characterIds.has(edge.childId)) {
                 if (!graph.has(edge.parentId)) graph.set(edge.parentId, []);
-                graph.get(edge.parentId).push(edge.childId);
+                graph.get(edge.parentId).push({ childId: edge.childId, edge: edge });
             }
         });
-
         var color = new Map();
-        var reported = new Set();
-        function visit(id, stack) {
+        function visit(id) {
             color.set(id, 1);
-            stack.push(id);
-            (graph.get(id) || []).forEach(function(childId) {
-                if (color.get(childId) === 1) {
-                    var cycle = stack.slice(stack.indexOf(childId)).concat(childId);
-                    var key = cycle.slice().sort().join('|');
-                    if (!reported.has(key)) {
-                        reported.add(key);
-                        broken.push({ issue: 'Genealogy cycle', refId: childId, cycle: cycle });
-                    }
-                } else if (!color.get(childId)) {
-                    visit(childId, stack);
-                }
+            (graph.get(id) || []).forEach(function(link) {
+                if (color.get(link.childId) === 1)
+                    broken.push({ edge: link.edge, edgeId: link.edge.id, issue: 'Genealogy cycle', refId: link.childId });
+                else if (!color.get(link.childId)) visit(link.childId);
             });
-            stack.pop();
             color.set(id, 2);
         }
-        graph.forEach(function(_, id) {
-            if (!color.get(id)) visit(id, []);
-        });
+        graph.forEach(function(_, id) { if (!color.get(id)) visit(id); });
         return broken;
     }
 
-    // =========================================================================
-    // 5C. CRIME / VENDETTA LIVE REFERENCES
-    // =========================================================================
-
-    function findBrokenCrimeReferences() {
+    function repairBrokenFamilyEdges() {
         _requireDependencies();
-        var data = window.masterData && window.masterData.data || {};
-        var crimes = Array.isArray(data.crimes) ? data.crimes : [];
-        var vendettas = Array.isArray(data.vendettas) ? data.vendettas : [];
-        var broken = [];
-
-        crimes.forEach(function(crime, index) {
-            if (!crime || typeof crime !== 'object') return;
-            ['perpetratorId', 'victimId'].forEach(function(field) {
-                if (_hasId(crime[field]) && !window.getCharacterById(crime[field])) {
-                    broken.push({ domain: 'crime', index: index, id: crime.id || null, issue: 'Missing ' + field, refId: crime[field] });
-                }
-            });
-            if (_hasId(crime.locationId) && !window.getPlaceById(crime.locationId)) {
-                broken.push({ domain: 'crime', index: index, id: crime.id || null, issue: 'Missing locationId', refId: crime.locationId });
-            }
-        });
-
-        vendettas.forEach(function(v, index) {
-            if (!v || typeof v !== 'object') return;
-            ['characterAId', 'characterBId'].forEach(function(field) {
-                if (_hasId(v[field]) && !window.getCharacterById(v[field])) {
-                    broken.push({ domain: 'vendetta', index: index, id: v.id || null, issue: 'Missing ' + field, refId: v[field] });
-                }
-            });
-            ['householdAId', 'householdBId'].forEach(function(field) {
-                if (_hasId(v[field]) && !window.getHouseholdById(v[field])) {
-                    broken.push({ domain: 'vendetta', index: index, id: v.id || null, issue: 'Missing ' + field, refId: v[field] });
-                }
-            });
-            (Array.isArray(v.deaths) ? v.deaths : []).forEach(function(death, deathIndex) {
-                if (!death || typeof death !== 'object') return;
-                ['victimId', 'killerId'].forEach(function(field) {
-                    if (_hasId(death[field]) && !window.getCharacterById(death[field])) {
-                        broken.push({ domain: 'vendetta', index: index, id: v.id || null, issue: 'Missing death ' + field, deathIndex: deathIndex, refId: death[field] });
-                    }
-                });
-            });
-        });
-        return broken;
+        var broken = findBrokenFamilyEdges();
+        if (!broken.length) return 0;
+        var ids = Array.from(new Set(broken.map(function(item) { return item.edgeId; }).filter(_hasId)));
+        if (!ids.length) return 0;
+        if (!window.FamilyCommands || typeof window.FamilyCommands.removeEdgesById !== 'function')
+            throw new Error('integrity.js: FamilyCommands.removeEdgesById is required for family repair.');
+        var result = window.FamilyCommands.removeEdgesById(ids);
+        if (!result || result.success !== true)
+            throw new Error('integrity.js: family edge repair failed: ' + (result && result.reason || 'unknown error'));
+        return result.removedCount || 0;
     }
 
 
-    function repairBrokenCrimeReferences() {
-        _requireDependencies();
-        var data = window.masterData && window.masterData.data;
-        if (!data) throw new Error('integrity.js: master data is unavailable');
-        var broken = findBrokenCrimeReferences();
-        var repairs = 0;
-        broken.forEach(function(item) {
-            var record = item.domain === 'crime' ? data.crimes[item.index] : data.vendettas[item.index];
-            if (!record) return;
-            var field = item.issue.replace(/^Missing /, '');
-            if (item.domain === 'vendetta' && field.indexOf('death ') === 0) {
-                var death = Array.isArray(record.deaths) ? record.deaths[item.deathIndex] : null;
-                field = field.slice('death '.length);
-                if (death && death[field] === item.refId) { death[field] = null; repairs++; }
-            } else if (record[field] === item.refId) {
-                record[field] = null;
-                repairs++;
-            }
-        });
-        return repairs;
-    }
-
-    // =========================================================================
-    // 6. COMPREHENSIVE AUDIT — PURE
-    // =========================================================================
-
-    function auditDataIntegrity() {
-        var missing = _missingDependencies();
-        if (missing.length > 0) {
-            return {
-                ok: false,
-                error: 'Dependencies missing: ' + missing.join(', ')
-            };
-        }
-
-        var brokenPlaces = findBrokenPlaceHierarchy();
-        var brokenRelationships = findBrokenRelationships();
-        var brokenFriendships = findBrokenFriendships();
-        var brokenHouseholdMembers = findBrokenHouseholdMembers();
-        var brokenRankAssignments = findBrokenRankAssignments();
-        var brokenRoleAssignments = findBrokenRoleAssignments();
-        var brokenApprenticeships = findBrokenApprenticeships();
-        var brokenFamilyEdges = findBrokenFamilyEdges();
-        var brokenCrimeReferences = findBrokenCrimeReferences();
-
-        var total = brokenPlaces.length
-            + brokenRelationships.length
-            + brokenFriendships.length
-            + brokenHouseholdMembers.length
-            + brokenRankAssignments.length
-            + brokenRoleAssignments.length
-            + brokenApprenticeships.length
-            + brokenFamilyEdges.length
-            + brokenCrimeReferences.length;
-
-        return {
-            ok: true,
-            counts: {
-                brokenPlaceHierarchy: brokenPlaces.length,
-                brokenRelationships: brokenRelationships.length,
-                brokenFriendships: brokenFriendships.length,
-                brokenHouseholdMembers: brokenHouseholdMembers.length,
-                brokenRankAssignments: brokenRankAssignments.length,
-                brokenRoleAssignments: brokenRoleAssignments.length,
-                brokenApprenticeships: brokenApprenticeships.length,
-                brokenFamilyEdges: brokenFamilyEdges.length,
-                brokenCrimeReferences: brokenCrimeReferences.length
-            },
-            totalIssues: total,
-            totalCharacters: window.getCharacters().length,
-            totalPlaces: window.getPlaces().length,
-            totalRanks: window.getRanks().length,
-            totalRoles: window.getRoles().length,
-            totalHouseholds: window.getHouseholds().length
-        };
-    }
-
-    // =========================================================================
-    // 7. COMPREHENSIVE REPAIR
-    // =========================================================================
-
-    function repairAllData(options) {
-        options = options || {};
-
-        var missing = _missingDependencies();
-        if (missing.length > 0) {
-            throw new Error(
-                'integrity.js: missing required dependencies: ' + missing.join(', ')
-            );
-        }
-
-        var before = auditDataIntegrity();
-        if (!before.ok) {
-            throw new Error('integrity.js: pre-repair audit failed: ' + before.error);
-        }
-
-        var apprenticeshipResult = repairBrokenApprenticeships({
-            conflictPolicy: options.conflictPolicy
-        });
-
-        var repairs = {
-            brokenPlaceHierarchy: repairBrokenPlaceHierarchy(),
-            brokenRelationships: repairBrokenRelationships(),
-            brokenFriendships: repairBrokenFriendships(),
-            brokenHouseholdMembers: repairBrokenHouseholdMembers(),
-            brokenRankAssignments: repairBrokenRankAssignments(),
-            brokenRoleAssignments: repairBrokenRoleAssignments(),
-            brokenApprenticeships: apprenticeshipResult.repairs,
-            brokenCrimeReferences: repairBrokenCrimeReferences()
-        };
-
-        var totalRepairs = 0;
-        for (var key in repairs) {
-            if (Object.prototype.hasOwnProperty.call(repairs, key)) {
-                totalRepairs += repairs[key];
-            }
-        }
-
-        var after = auditDataIntegrity();
-
-        return {
-            repairs: repairs,
-            contradictions: apprenticeshipResult.contradictions,
-            totalRepairs: totalRepairs,
-            changed: totalRepairs > 0,
-            before: before,
-            after: after
-        };
-    }
-
-    // =========================================================================
-    // 8. EXPORTS
-    // =========================================================================
-
-    // Finders (pure)
-    window.findBrokenPlaceHierarchy = findBrokenPlaceHierarchy;
-    window.findBrokenRelationships = findBrokenRelationships;
-    window.findBrokenFriendships = findBrokenFriendships;
-    window.findBrokenHouseholdMembers = findBrokenHouseholdMembers;
-    window.findBrokenRankAssignments = findBrokenRankAssignments;
-    window.findBrokenRoleAssignments = findBrokenRoleAssignments;
-    window.findBrokenApprenticeships = findBrokenApprenticeships;
-    window.findBrokenFamilyEdges = findBrokenFamilyEdges;
-    window.findBrokenCrimeReferences = findBrokenCrimeReferences;
-
-    // Repairers (mutate memory; caller persists)
-    window.repairBrokenPlaceHierarchy = repairBrokenPlaceHierarchy;
-    window.repairBrokenRelationships = repairBrokenRelationships;
-    window.repairBrokenFriendships = repairBrokenFriendships;
-    window.repairBrokenHouseholdMembers = repairBrokenHouseholdMembers;
-    window.repairBrokenRankAssignments = repairBrokenRankAssignments;
-    window.repairBrokenRoleAssignments = repairBrokenRoleAssignments;
-    window.repairBrokenApprenticeships = repairBrokenApprenticeships;
-    window.repairBrokenCrimeReferences = repairBrokenCrimeReferences;
-
-    // Comprehensive
-    window.auditDataIntegrity = auditDataIntegrity;
-    window.repairAllData = repairAllData;
-
-})();
