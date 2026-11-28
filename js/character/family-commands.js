@@ -704,6 +704,33 @@
         return true;
     }
 
+    function removeEdgesById(edgeIds) {
+        if (!Array.isArray(edgeIds)) return _fail('edgeIds must be an array.');
+        var ids = Array.from(new Set(edgeIds.filter(_hasId)));
+        var before = FS.snapshot();
+        var removed = 0;
+        try {
+            for (var i = 0; i < ids.length; i++) {
+                if (FS.getEdgeCopy(ids[i]) && FS._remove(ids[i]) !== true)
+                    throw new Error('FamilyState refused to remove edge ' + ids[i] + '.');
+                if (before.some(function(edge) { return edge.id === ids[i]; })) removed++;
+            }
+            if (removed > 0 && !_commit()) throw new Error('Could not commit family edge removal.');
+            if (removed > 0) _notify('removeEdges', []);
+            return _ok({ removedCount: removed });
+        } catch (error) {
+            try {
+                _restoreFamilyCleanupSnapshot(before);
+                return { success: false, removedCount: 0, rolledBack: true,
+                    reason: error && error.message ? error.message : 'Family edge removal failed.' };
+            } catch (rollbackError) {
+                return { success: false, removedCount: removed, rolledBack: false,
+                    reason: error && error.message ? error.message : 'Family edge removal failed.',
+                    rollbackReason: rollbackError && rollbackError.message ? rollbackError.message : 'Rollback failed.' };
+            }
+        }
+    }
+
     function removeAllReferencesTo(characterId) {
         if (!_hasId(characterId)) {
             return _fail('characterId is required.');
@@ -825,7 +852,7 @@
         changeParentType: changeParentType,
 
         handleCharacterDeath: handleCharacterDeath,
-        removeAllReferencesTo: removeAllReferencesTo,
+        removeAllReferencesTo: removeAllReferencesTo,\n        removeEdgesById: removeEdgesById,
         _transactionFlushSideEffects: _transactionFlushSideEffects,
         _transactionDiscardSideEffects: _transactionDiscardSideEffects
     };
