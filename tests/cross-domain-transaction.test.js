@@ -150,3 +150,23 @@ test('failure cases are exercised across one-, two-, and three-participant combi
         assert.equal(log.filter(x => x.endsWith(':rollback')).length, count);
     }
 });
+
+
+test('failed participant rollback skips compensating persistence to protect partial state', () => {
+    const tx = loadCoordinator();
+    const log = [];
+    const a = participant('A', log, { rollbackThrows: true });
+    let saves = 0;
+    const result = tx.execute({
+        participants: [a],
+        persist() { saves++; return false; }
+    });
+
+    assert.equal(result.code, 'ROLLBACK_FAILED');
+    assert.equal(result.rolledBack, false);
+    assert.equal(saves, 1, 'only the failed initial persistence attempt is allowed');
+    assert.equal(result.rollbackErrors.some(error =>
+        error.participant === 'persistence' &&
+        error.reason.includes('skipped')
+    ), true);
+});
