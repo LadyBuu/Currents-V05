@@ -68,7 +68,7 @@ The hard-delete handler registry currently has one production registration, in R
 
 `tests/cross-domain-transaction.test.js` covers partial apply failure, reverse rollback order, rollback failures, persistence failure and compensating persistence, post-commit exceptions, participant-count combinations, and the fact that `afterCommit` runs after the active window closes while `isAfterCommit()` is true, then resets to false.
 
-The tests have not been executed in this environment. No browser-level storage failure injection, reload verification, or end-to-end domain mutation tests were run. Therefore this closes the source-level caller audit and the concrete post-commit defects found in it, but it does not prove storage durability under real browser failures.
+The GitHub Actions workflow now executes the Node regression suite. The suite passed 31 tests with 0 failures for commit `6bdddbbd39535bb348938252df51d2e99a694b27`. No browser-level storage failure injection, reload verification, or end-to-end domain mutation tests were run; this does not prove storage durability under real browser failures.
 
 
 ## Repository audit clarification — 2026-12-05
@@ -77,7 +77,7 @@ The transaction coordinator's participant contract and the 16-call-site inventor
 
 Do not solve this by wrapping the current wipe function in the coordinator without first defining all affected participants and their complete snapshots. The reference cleanup must have an explicit field policy and a complete rollback boundary.
 
-No tests were executed during this documentation refresh. The existing synthetic participant tests, production participant combinations, storage failure injection, and reload durability checks remain open verification work.
+The original documentation refresh did not execute tests. Subsequent GitHub Actions execution passed the current Node regression suite (31/31). Production participant combinations, browser storage failure injection, and reload durability checks remain open verification work.
  
 
 ## Verification update — 2026-12-05
