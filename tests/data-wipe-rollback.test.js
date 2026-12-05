@@ -454,3 +454,20 @@ test('schema-backed bare association arrays and structured professions are clean
         { id: 'role-2', name: 'Scholar', specs: [] }
     ]);
 });
+
+
+test('culture wipe removes culture-keyed name lists but preserves unrelated lists', () => {
+    const data = {
+        currentYear: 42,
+        cultures: [{ id: 'culture-1' }],
+        cultureLocationAssociations: [],
+        nameLists: {
+            'culture-1': { givenNames: ['A'] },
+            'culture-2': { givenNames: ['B'] }
+        }
+    };
+    const app = loadWipe({ data, saveResults: [true] });
+    app.confirmWipe('cultures');
+    assert.equal(data.nameLists['culture-1'], undefined);
+    assert.deepEqual(data.nameLists['culture-2'], { givenNames: ['B'] });
+});
