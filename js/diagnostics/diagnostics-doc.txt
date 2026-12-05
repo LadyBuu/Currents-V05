@@ -7,9 +7,9 @@
 ## Entry point and load order
 
 `Diagnostics.html` loads time, storage schema, storage, accessors, the pure
-Settlement government/feature definition modules and government rules, then
+Settlement government/feature/law/fiscal definition modules, government rules and fiscal rules, then
 `js/core/integrity.js`, `js/diagnostics/data-wipe.js`, and
-`js/diagnostics/data-audit.js`. Accessors and Settlement definitions are
+`js/diagnostics/data-audit.js`. Accessors and Settlement definitions/rules are
 required by the integrity report and must load before `integrity.js`.
 The Diagnostics page does not load the full domain state graph. The wipe
 module therefore treats RelationshipState and FamilyState as optional
@@ -46,7 +46,7 @@ adoption links, household membership/positions/assignments and residence recipro
 government
 departments/positions/assignments and active place leaders/rank eligibility,
 culture/religion associations, Education
-active rosters, Industry ownership/workers, and settlement location/rank/specialization/government/justice/religion/feature links.
+active rosters, Industry ownership/workers, and settlement location/rank/specialization/government/justice/religion/feature/watch/theocracy-policy/fiscal/budget/civil-law links.
 It does not yet cover every persisted domain reference. See
 `docs/integrity-diagnostics-contract.md` for the report schema and explicit
 coverage limits.
@@ -57,7 +57,7 @@ not automatically classified as data corruption.
 ## Verification
 
 Rollback regression coverage is in `tests/data-wipe-rollback.test.js`; run it with `node --test tests/data-wipe-rollback.test.js` from the repository root.
-The Node regression suite currently passes 46 tests. Three Chromium browser tests also exercise the actual Diagnostics wipe script with real localStorage, verifies successful persistence, injects quota failures, and checks canonical/closure-state rollback. The actual Diagnostics page and storage.js also pass Chromium tests against a representative populated-world fixture, including reload and injected localStorage failure. No user world is used for destructive tests.
+The Node regression suite currently passes 53 tests. Three Chromium browser tests also exercise the actual Diagnostics wipe script with real localStorage, verifies successful persistence, injects quota failures, and checks canonical/closure-state rollback. The actual Diagnostics page and storage.js also pass Chromium tests against a representative populated-world fixture, including reload and injected localStorage failure. No user world is used for destructive tests.
 
 
 ## Shared transaction safety
