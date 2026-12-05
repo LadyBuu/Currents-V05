@@ -1546,6 +1546,11 @@
         // those records can intentionally preserve historical provenance.
         enterprises.forEach(function(enterprise) {
             if (!enterprise || typeof enterprise !== 'object') return;
+            var validOwnerTypes = ['none', 'character', 'household', 'settlement', 'state'];
+            if (enterprise.ownerType != null && validOwnerTypes.indexOf(enterprise.ownerType) === -1) {
+                addReference('enterprise-owner-type-invalid', 'industry', 'enterprise',
+                    enterprise, 'ownerType', enterprise.ownerType, 'Enterprise has an unsupported owner type');
+            }
             if (_hasId(enterprise.typeId) && !has(enterpriseTypeIds, enterprise.typeId)) {
                 addReference('enterprise-type', 'industry', 'enterprise',
                     enterprise, 'typeId', enterprise.typeId, 'Enterprise references a missing enterprise type');
