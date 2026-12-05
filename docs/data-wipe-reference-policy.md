@@ -112,3 +112,21 @@ Review of the persisted character, culture, household, education, and industry s
 - Settlement specialization role references and rank references in settlement data are covered by the typed scalar-key policy.
 
 Regression tests now exercise these actual domain shapes, not just invented singular/plural key examples. The field inventory is materially improved, but still needs a complete source-wide review of all persisted record writers and representative populated-world fixtures before it can be called exhaustive.
+
+
+## 9. Additional persisted-field findings — 2026-12-05
+
+The follow-up source inventory added these explicit domain rules:
+
+- **Location wipe:** `settlementData` is a live object map keyed by location ID, not an event archive. The map is cleared with the places. Historical crime, vendetta, disaster, event, and history containers remain untouched.
+- **Culture wipe:** `nameLists` is keyed by culture ID and is culture-owned; the map is cleared with cultures.
+- **Character wipe:** household `members`, active Education `students`/`teachers`/ `headmaster`, and Industry `workerList`/`workerWages` are live character associations and are cleared. Character-owned enterprise ownership is released and an `owner_changed` history entry is written. Graduate and headmaster-history records remain as historical records.
+- Character-owned private educational institutions block a character wipe. The user must reassign or remove that ownership first; the wipe does not silently convert a private school to public ownership.
+- **Role wipe:** structured `character.professions[]`, `masterProfessionId`, settlement specialization-role pointers, and Education `taughtRoles[]` are cleaned.
+- **School wipe:** `character.education` is keyed by institution ID and is cleared; reusable educational subject definitions and subject-progress links are retained.
+- **Industry wipe:** household `enterprises[]` associations are cleared.
+- The character reference matcher deliberately does not treat generic `parentId`/`childId` as character pointers. `LocationState` uses `parentId` for place hierarchy; matching by that ambiguous name could corrupt location trees.
+
+Character wipe is a full-world operation, so typed live character links are cleared even when their IDs were already stale or the character collection is empty. Other scopes clear references matching the IDs in the target collection and validate those references after mutation.
+
+The current classifier remains name- and shape-based. This inventory covers the persisted cross-domain fields found in the reviewed state/command modules, but the documentation still requires ongoing updates when new persisted ID fields are introduced.
