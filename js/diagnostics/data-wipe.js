@@ -513,6 +513,28 @@
                 delete data.nameLists[cultureId];
             });
         }
+        if (configId === 'characters' && Array.isArray(data.enterprises)) {
+            // Industry stores worker IDs in a bare array and wage map, while
+            // character ownership is discriminated by ownerType + ownerId.
+            data.enterprises.forEach(function (enterprise) {
+                if (!enterprise || typeof enterprise !== 'object') return;
+                if (enterprise.ownerType === 'character' && deletedIds.has(enterprise.ownerId)) {
+                    enterprise.ownerType = 'none';
+                    enterprise.ownerId = null;
+                }
+                if (Array.isArray(enterprise.workerList)) {
+                    enterprise.workerList = enterprise.workerList.filter(function (workerId) {
+                        return !deletedIds.has(workerId);
+                    });
+                }
+                if (enterprise.workerWages && typeof enterprise.workerWages === 'object' &&
+                    !Array.isArray(enterprise.workerWages)) {
+                    deletedIds.forEach(function (characterId) {
+                        delete enterprise.workerWages[characterId];
+                    });
+                }
+            });
+        }
         var referenceKey = referenceKeysFor(configId);
         var referenceArrayKey = referenceArrayKeyFor(configId);
         if (!referenceKey || !referenceArrayKey) return;
@@ -591,6 +613,28 @@
             deletedIds.forEach(function (cultureId) {
                 if (Object.prototype.hasOwnProperty.call(data.nameLists, cultureId)) {
                     remaining.push('nameLists[' + cultureId + ']');
+                }
+            });
+        }
+        if (configId === 'characters' && Array.isArray(data.enterprises)) {
+            data.enterprises.forEach(function (enterprise, index) {
+                if (!enterprise || typeof enterprise !== 'object') return;
+                var base = 'enterprises[' + index + ']';
+                if (enterprise.ownerType === 'character' && deletedIds.has(enterprise.ownerId)) {
+                    remaining.push(base + '.ownerId');
+                }
+                if (Array.isArray(enterprise.workerList)) {
+                    enterprise.workerList.forEach(function (workerId, workerIndex) {
+                        if (deletedIds.has(workerId)) remaining.push(base + '.workerList[' + workerIndex + ']');
+                    });
+                }
+                if (enterprise.workerWages && typeof enterprise.workerWages === 'object' &&
+                    !Array.isArray(enterprise.workerWages)) {
+                    deletedIds.forEach(function (characterId) {
+                        if (Object.prototype.hasOwnProperty.call(enterprise.workerWages, characterId)) {
+                            remaining.push(base + '.workerWages[' + characterId + ']');
+                        }
+                    });
                 }
             });
         }
