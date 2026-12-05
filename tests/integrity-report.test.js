@@ -146,8 +146,14 @@ test('extended report validates government, culture, religion, residence, educat
             id: 'department-1',
             locationId: 'missing-place',
             parentDepartmentId: 'missing-department',
-            positions: [{ id: 'position-1', requiredRankId: 'missing-rank', requiredRoleId: 'missing-role', parentPositionId: 'missing-position' }],
-            assignments: [{ id: 'assignment-1', positionId: 'missing-position', characterId: 'missing-character' }]
+            positions: [
+                { id: 'position-1', requiredRankId: 'missing-rank', requiredRoleId: 'missing-role', parentPositionId: 'missing-position' },
+                { id: 'position-1' }
+            ],
+            assignments: [
+                { id: 'assignment-1', positionId: 'missing-position', characterId: 'missing-character' },
+                { id: 'assignment-1' }
+            ]
         }],
         cultures: [{ id: 'culture-1', locations: ['missing-place'], religions: ['missing-religion'] }],
         religions: [{
@@ -191,6 +197,7 @@ test('extended report validates government, culture, religion, residence, educat
         'government-location', 'government-parent', 'government-position-rank',
         'government-position-role', 'government-position-parent',
         'government-assignment-position', 'government-assignment-character',
+        'government-position-duplicate', 'government-assignment-duplicate',
         'government-type-rank', 'location-government-type', 'location-culture',
         'culture-location', 'culture-religion', 'character-religion',
         'religion-location', 'religion-leader', 'religion-worship-place',
