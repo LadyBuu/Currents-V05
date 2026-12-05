@@ -7,7 +7,7 @@
 ## Entry point and load order
 
 `Diagnostics.html` loads time, storage schema, storage, accessors, integrity,
-then the wipe and audit UI modules. Accessors are required by the integrity
+then the Settlement definition/rule modules, integrity, and finally the wipe and audit UI modules. Accessors are required by the integrity
 finders; integrity must load before `data-audit.js`.
 The Diagnostics page does not load the full domain state graph. The wipe
 module therefore treats RelationshipState and FamilyState as optional
@@ -42,7 +42,7 @@ location hierarchy/current character location, canonical relationship
 participants, family edges, household/residence reciprocity, government
 departments/positions/assignments and active place leaders/rank eligibility,
 culture/religion associations, Education
-active rosters, Industry ownership/workers, and settlement location/rank links.
+active rosters, Industry ownership/workers, and settlement location/rank/specialization/government/justice/religion/feature links.
 It does not yet cover every persisted domain reference. See
 `docs/integrity-diagnostics-contract.md` for the report schema and explicit
 coverage limits.
