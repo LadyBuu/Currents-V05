@@ -16,7 +16,11 @@ function makeWorld(overrides = {}) {
         cultures: [{ id: 'culture-1' }],
         religions: [{ id: 'religion-1' }],
         educationalInstitutions: [{ id: 'school-1' }],
-        enterprises: [{ id: 'enterprise-1' }],
+        enterpriseTypes: [{ id: 'enterprise-type-1', name: 'Trade' }],
+        enterprises: [{
+            id: 'enterprise-1', typeId: 'enterprise-type-1',
+            ownerType: 'none', ownershipType: 'public', workerList: []
+        }],
         governmentDepartments: [{ id: 'department-1', locationId: 'place-1' }],
         residences: [{ id: 'residence-1' }],
         relationships: [{ id: 'relationship-1', participantA: 'char-1', participantB: 'char-1' }],
