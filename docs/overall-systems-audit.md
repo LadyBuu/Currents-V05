@@ -168,7 +168,7 @@ The current `main` source was rechecked for the highest-risk findings. This is a
 
 At the time of this audit refresh, the wipe restored only configured target collections while the broad reference traversal could mutate other collections. That finding has since been remediated: the wipe snapshots the complete canonical data object, restores closure-backed state, validates recognised references, and skips compensating persistence after incomplete rollback. The current policy and regression evidence are in [Data Wipe Reference Policy](data-wipe-reference-policy.md).
 
-**Verification still required:** browser/localStorage failure injection and populated-world reload verification. Do not execute wipes against a user's only world as a test.
+**Verification still required:** a full application session against a populated-world fixture, including reload verification. The isolated Chromium/localStorage failure-injection harness has since passed. Do not execute wipes against a user's only world as a test.
 
 ### Corrected documentation — Family-edge integrity is now implemented
 
@@ -204,9 +204,9 @@ The first remediation for the wipe rollback defect is now committed in `js/diagn
 - The reference classifier covers nested household `members` arrays and object entries, government-type `allowedRankIds`, and deliberately leaves reusable educational subject definitions/progress links intact during school wipes.
 - The Diagnostics current-year setter now restores and attempts to persist the previous year after a failed save.
 
-**Verification:** GitHub Actions ran the complete Node suite with 31 passed and 0 failed for commit `6bdddbbd39535bb348938252df51d2e99a694b27`. No browser session, actual localStorage failure injection, or populated-world end-to-end wipe was performed.
+**Verification:** GitHub Actions ran 31 Node regression tests and one Chromium browser-storage test successfully for commit `a4eb8d3d8e727cd57318bb44aedbc27995f601dc`. The browser test used real localStorage, verified successful persistence, injected `QuotaExceededError` on save, and confirmed memory/closure-state rollback plus preservation of the previously stored world. A full application/populated-world run remains outstanding.
 
-**Phase 1 implementation is complete; runtime acceptance remains open.** The source-backed persisted fields found in this review have explicit policy and representative fixtures. The classifier remains name/shape-based and must be updated when new persisted ID fields are introduced. Browser/localStorage failure injection and populated-world reload verification remain outstanding. See [Data Wipe Reference Policy](data-wipe-reference-policy.md).
+**Phase 1 implementation and isolated browser-storage verification are complete; populated-world acceptance remains open.** The source-backed persisted fields found in this review have explicit policy and representative fixtures. The classifier remains name/shape-based and must be updated when new persisted ID fields are introduced. A full application session with a populated-world fixture and reload verification remains outstanding. See [Data Wipe Reference Policy](data-wipe-reference-policy.md).
 
 
 ## P1 remediation update — 2026-12-05
@@ -215,4 +215,4 @@ The Diagnostics wipe rollback boundary and the shared transaction coordinator ha
 
 The follow-up schema review also corrected live reference gaps involving settlementData, nameLists, character education maps and rosters, household enterprise/member arrays, structured character professions, taughtRoles, and enterprise character ownership/workers. Character-owned private schools now block character wipes pending reassignment. The current implementation is covered by the GitHub Actions regression workflow: 31 passed, 0 failed for commit `6bdddbbd39535bb348938252df51d2e99a694b27`.
 
-Browser/localStorage failure injection and populated-world destructive-operation verification remain outstanding. This is an implementation remediation, not a claim that real-browser durability has been proven.
+The isolated Chromium/localStorage failure-injection test passed. A full application/populated-world destructive-operation verification remains outstanding. This is not a claim that every production domain participant has been exercised.
