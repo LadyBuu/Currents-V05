@@ -418,7 +418,7 @@
         input.value = '';
     }
 
-    function validateWipeResult(config, data) {
+    function validateWipeResult(config, data, deletedIds) {
         Object.keys(config.fields).forEach(function (field) {
             var value = data[field];
             var remaining = Array.isArray(value) ? value.length
@@ -437,6 +437,13 @@
                     ', enterprise owners ' + refs.enterpriseOwners + ', household-owned schools ' +
                     refs.educationOwners + ').');
             }
+        }
+
+        var remainingReferences = findRemainingWipedReferences(data, config.id, deletedIds);
+        if (remainingReferences.length) {
+            throw new Error('Post-wipe validation failed: ' +
+                remainingReferences.length + ' recognised live reference(s) still point to deleted records. First: ' +
+                remainingReferences.slice(0, 5).join(', '));
         }
     }
 
@@ -485,10 +492,8 @@
 
     // Clear matching typed references in live records. Historical containers
     // are intentionally excluded: preserve their IDs and snapshot prose as
-    // provenance even when the referenced live record is deleted.
-    // nested historical records. Scalar references become null; reference
-    // arrays lose only matching IDs. Snapshot names/text are intentionally
-    // preserved because they are not foreign keys.
+    // provenance even when the referenced live record is deleted. Scalar
+    // references become null; typed reference arrays lose only matching IDs.
     function clearReferencesToWipedRecords(data, configId, deletedIds) {
         if (!deletedIds.size) return;
         var referenceKey = referenceKeysFor(configId);
@@ -524,6 +529,52 @@
                  field === 'householdAssignments')) return;
             visit(data[field], field);
         });
+    }
+
+    // Verify that every reference recognised by the current field-name
+    // policy was removed. This validates the classifier's coverage, not
+    // arbitrary domain-specific references whose field names are not listed.
+    function findRemainingWipedReferences(data, configId, deletedIds) {
+        if (!deletedIds.size) return [];
+        var referenceKey = referenceKeysFor(configId);
+        var referenceArrayKey = referenceArrayKeyFor(configId);
+        if (!referenceKey || !referenceArrayKey) return [];
+        var remaining = [];
+
+        function visit(value, key, path) {
+            if (!value || typeof value !== 'object' ||
+                isHistoricalReferenceContainer(key)) return;
+            if (Array.isArray(value)) {
+                if (referenceArrayKey.test(key || '')) {
+                    value.forEach(function (id, index) {
+                        if (deletedIds.has(id)) remaining.push(path + '[' + index + ']');
+                    });
+                } else {
+                    value.forEach(function (item, index) {
+                        visit(item, '', path + '[' + index + ']');
+                    });
+                }
+                return;
+            }
+            Object.keys(value).forEach(function (childKey) {
+                if (isHistoricalReferenceContainer(childKey)) return;
+                var child = value[childKey];
+                var childPath = path ? path + '.' + childKey : childKey;
+                if (referenceKey.test(childKey) && deletedIds.has(child)) {
+                    remaining.push(childPath);
+                } else {
+                    visit(child, childKey, childPath);
+                }
+            });
+        }
+
+        Object.keys(data).forEach(function (field) {
+            if (configId === 'households' &&
+                (field === 'households' || field === 'householdPositions' ||
+                 field === 'householdAssignments')) return;
+            visit(data[field], field, field);
+        });
+        return remaining;
     }
 
     function wipe(config) {
@@ -603,7 +654,7 @@
             if (typeof window.invalidateAccessorCaches === 'function') {
                 window.invalidateAccessorCaches();
             }
-            validateWipeResult(config, data);
+            validateWipeResult(config, data, deletedIds);
             if (typeof window.markDataDirty !== 'function' || typeof window.saveMasterData !== 'function') {
                 throw new Error('Storage persistence functions are unavailable. No changes were saved.');
             }
