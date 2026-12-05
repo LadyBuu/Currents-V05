@@ -1412,11 +1412,40 @@
                 }
             });
             var assignments = Array.isArray(department.assignments) ? department.assignments : [];
+            var activeGovernmentAssignments = new Set();
             assignments.forEach(function(assignment, assignmentIndex) {
-                if (!assignment || typeof assignment !== 'object') {
+                if (!assignment || typeof assignment !== 'object' || Array.isArray(assignment)) {
                     addReference('government-assignment-malformed', 'government', 'government-department',
                         department, 'assignments[' + assignmentIndex + ']', null, 'Government assignment record is malformed');
                     return;
+                }
+                if (!_hasId(assignment.positionId)) {
+                    addReference('government-assignment-position-missing', 'government', 'government-assignment',
+                        assignment, 'positionId', null, 'Government assignment has no valid position ID');
+                }
+                if (!_hasId(assignment.characterId)) {
+                    addReference('government-assignment-character-missing', 'government', 'government-assignment',
+                        assignment, 'characterId', null, 'Government assignment has no valid character ID');
+                }
+                if (assignment.startYear === undefined || assignment.startYear === null ||
+                    String(assignment.startYear).trim() === '' ||
+                    !Number.isFinite(Number(assignment.startYear))) {
+                    addReference('government-assignment-start-year', 'government', 'government-assignment',
+                        assignment, 'startYear', assignment.startYear, 'Government assignment requires a numeric start year');
+                }
+                if (assignment.endYear != null &&
+                    (String(assignment.endYear).trim() === '' || !Number.isFinite(Number(assignment.endYear)))) {
+                    addReference('government-assignment-end-year', 'government', 'government-assignment',
+                        assignment, 'endYear', assignment.endYear, 'Government assignment end year must be numeric or null');
+                }
+                if (assignment.endYear == null && _hasId(assignment.positionId) && _hasId(assignment.characterId)) {
+                    var activeAssignmentKey = assignment.positionId + '|' + assignment.characterId;
+                    if (activeGovernmentAssignments.has(activeAssignmentKey)) {
+                        addReference('government-assignment-active-duplicate', 'government', 'government-assignment',
+                            assignment, 'characterId', assignment.characterId,
+                            'Character has duplicate active assignments to the same Government position', 'warning');
+                    }
+                    activeGovernmentAssignments.add(activeAssignmentKey);
                 }
                 if (!_hasId(assignment.id)) {
                     addReference('government-assignment-id-missing', 'government', 'government-department',
@@ -1425,9 +1454,9 @@
                 if (assignment.startYear != null && assignment.endYear != null &&
                     String(assignment.startYear).trim() !== '' && String(assignment.endYear).trim() !== '' &&
                     Number.isFinite(Number(assignment.startYear)) && Number.isFinite(Number(assignment.endYear)) &&
-                    Number(assignment.endYear) < Number(assignment.startYear)) {
+                    Number(assignment.endYear) <= Number(assignment.startYear)) {
                     addReference('government-assignment-date-range', 'government', 'government-assignment',
-                        assignment, 'endYear', assignment.endYear, 'Government assignment ends before it starts');
+                        assignment, 'endYear', assignment.endYear, 'Government assignment must end after it starts');
                 }
                 if (_hasId(assignment.id)) {
                     if (governmentAssignmentIds.has(assignment.id)) {
