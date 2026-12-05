@@ -1,0 +1,212 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+
+function makeElement(id) {
+    const listeners = Object.create(null);
+    return {
+        id,
+        value: '',
+        textContent: '',
+        innerHTML: '',
+        disabled: false,
+        dataset: {},
+        listeners,
+        classList: {
+            values: new Set(),
+            add(value) { this.values.add(value); },
+            remove(value) { this.values.delete(value); },
+            contains(value) { return this.values.has(value); }
+        },
+        addEventListener(name, callback) {
+            (listeners[name] || (listeners[name] = [])).push(callback);
+        },
+        dispatch(name, event = {}) {
+            (listeners[name] || []).forEach(callback => callback(event));
+        },
+        focus() {},
+        closest(selector) {
+            if (selector === '[data-wipe]' && this.dataset.wipe) return this;
+            return null;
+        }
+    };
+}
+
+function loadWipe({ data, saveResults, relationshipState, familyState }) {
+    const ids = [
+        'wipeGrid', 'wipeModal', 'wipeConfirmInput', 'wipeConfirm',
+        'diagnosticsStatus', 'wipeModalTitle', 'wipeModalDescription',
+        'wipeModalScope', 'wipePhrase', 'wipeCancel', 'refreshBtn',
+        'exportBtn', 'importBtn', 'setYearBtn', 'yearInput'
+    ];
+    const elements = Object.fromEntries(ids.map(id => [id, makeElement(id)]));
+    const document = {
+        getElementById(id) {
+            if (!elements[id]) throw new Error('Unexpected element: ' + id);
+            return elements[id];
+        },
+        addEventListener() {},
+        createElement() { return makeElement('anchor'); },
+        body: { appendChild() {} }
+    };
+    let saves = 0;
+    let dirty = 0;
+    let invalidations = 0;
+    const window = {
+        masterData: { data },
+        initializeStorage() { return { ok: true }; },
+        markDataDirty() { dirty++; },
+        saveMasterData() {
+            const result = saveResults[Math.min(saves, saveResults.length - 1)];
+            saves++;
+            return result;
+        },
+        invalidateAccessorCaches() { invalidations++; },
+        dispatchEvent() {},
+        RelationshipState: relationshipState,
+        FamilyState: familyState,
+        TIME_CONSTANTS: { MIN_YEAR: 1, MAX_YEAR: 9999 },
+        getLastSaveError() { return new Error('simulated storage failure'); },
+        getCurrentYear() { return data.currentYear; },
+        reloadMasterData() { return { ok: true }; },
+        importData() {}
+    };
+    class CustomEvent {
+        constructor(type, options) { this.type = type; this.detail = options && options.detail; }
+    }
+    const source = fs.readFileSync(
+        path.join(__dirname, '../js/diagnostics/data-wipe.js'),
+        'utf8'
+    );
+    vm.runInNewContext(source, {
+        window, document, CustomEvent, console,
+        Set, Map, Date, JSON, Object, Array, Number, String, Math,
+        Blob: function () {},
+        URL: { createObjectURL() {}, revokeObjectURL() {} }
+    }, { filename: 'data-wipe.js' });
+
+    function confirmWipe(id) {
+        const button = makeElement('wipe-button');
+        button.dataset.wipe = id;
+        elements.wipeGrid.dispatch('click', { target: { closest() { return button; } } });
+        elements.wipeConfirmInput.value = 'DELETE ' + id.toUpperCase();
+        elements.wipeConfirmInput.dispatch('input');
+        elements.wipeConfirm.dispatch('click');
+    }
+    return {
+        elements, confirmWipe,
+        get saves() { return saves; },
+        get dirty() { return dirty; },
+        get invalidations() { return invalidations; },
+        data
+    };
+}
+
+function world() {
+    return {
+        currentYear: 42,
+        places: [{ id: 'place-1', name: 'Old Town' }],
+        characters: [
+            { id: 'char-1', currentLocationId: 'place-1', notes: 'keep me' }
+        ],
+        events: [
+            { id: 'event-1', locationId: 'place-1', description: 'Old Town festival' }
+        ],
+        settlementData: {
+            'place-1': { locationId: 'place-1', name: 'Old Town', nested: { placeId: 'place-1' } }
+        },
+        unrelatedCollection: [{ id: 'untouched', value: { marker: true } }]
+    };
+}
+
+test('failed wipe restores every cross-domain collection before compensating save', () => {
+    const data = world();
+    const before = JSON.parse(JSON.stringify(data));
+    const root = data;
+    const app = loadWipe({ data, saveResults: [false, true] });
+
+    app.confirmWipe('locations');
+
+    assert.deepEqual(data, before);
+    assert.equal(data, root, 'masterData.data root identity is preserved');
+    assert.equal(app.saves, 2, 'one failed write and one successful compensation');
+    assert.equal(app.dirty, 2);
+    assert.equal(app.elements.diagnosticsStatus.textContent.includes('save was confirmed'), true);
+});
+
+test('failed compensation reports uncertain durability while preserving full in-memory state', () => {
+    const data = world();
+    const before = JSON.parse(JSON.stringify(data));
+    const app = loadWipe({ data, saveResults: [false, false] });
+
+    app.confirmWipe('locations');
+
+    assert.deepEqual(data, before);
+    assert.equal(app.saves, 2);
+    assert.equal(app.elements.diagnosticsStatus.textContent.includes('durable restoration could not be confirmed'), true);
+});
+
+test('character wipe restores canonical data and relationship/family closure state on save failure', () => {
+    const data = {
+        currentYear: 42,
+        characters: [{ id: 'char-1', name: 'A' }, { id: 'char-2', name: 'B' }],
+        relationships: [{ id: 'rel-1', participantA: 'char-1', participantB: 'char-2' }],
+        parentChildEdges: [{ id: 'edge-1', parentId: 'char-1', childId: 'char-2' }],
+        pregnancyRecords: [],
+        surrogacyArrangements: [],
+        adoptionRecords: [],
+        subjectProgress: {}
+    };
+    const before = JSON.parse(JSON.stringify(data));
+    let relationships = [{ id: 'rel-1', participantA: 'char-1', participantB: 'char-2' }];
+    let family = [{ id: 'edge-1', parentId: 'char-1', childId: 'char-2' }];
+    const relationshipState = {
+        snapshot() { return JSON.parse(JSON.stringify(relationships)); },
+        replaceAll(records) { relationships = JSON.parse(JSON.stringify(records)); }
+    };
+    const familyState = {
+        snapshot() { return JSON.parse(JSON.stringify(family)); },
+        replaceAll(records) { family = JSON.parse(JSON.stringify(records)); return true; }
+    };
+    const app = loadWipe({
+        data, saveResults: [false, true], relationshipState, familyState
+    });
+
+    app.confirmWipe('characters');
+
+    assert.deepEqual(data, before);
+    assert.deepEqual(relationships, before.relationships);
+    assert.deepEqual(family, before.parentChildEdges);
+    assert.equal(app.saves, 2);
+});
+
+test('does not attempt a compensating save when a closure-state rollback fails', () => {
+    const data = {
+        currentYear: 42,
+        characters: [{ id: 'char-1' }, { id: 'char-2' }],
+        relationships: [{ id: 'rel-1', participantA: 'char-1', participantB: 'char-2' }],
+        parentChildEdges: [],
+        pregnancyRecords: [],
+        surrogacyArrangements: [],
+        adoptionRecords: [],
+        subjectProgress: {}
+    };
+    let relationships = [{ id: 'rel-1', participantA: 'char-1', participantB: 'char-2' }];
+    const relationshipState = {
+        snapshot() { return relationships.slice(); },
+        replaceAll(records) {
+            if (records.length) throw new Error('simulated state restoration failure');
+            relationships = [];
+        }
+    };
+    const app = loadWipe({ data, saveResults: [false], relationshipState });
+
+    app.confirmWipe('characters');
+
+    assert.equal(app.saves, 1, 'partial rollback must never be written back');
+    assert.equal(app.elements.diagnosticsStatus.textContent.includes('No compensating save was attempted'), true);
+});
