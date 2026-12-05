@@ -493,4 +493,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `tests/data-wipe-rollback.test.js`
 - `tests/government-tabs.test.js`
 
-Total tracked files: 479
+## .github
+- `.github/workflows/regression-tests.yml`
+
+Total tracked files: 480
