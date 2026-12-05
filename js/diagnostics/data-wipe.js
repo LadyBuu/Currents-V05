@@ -503,6 +503,16 @@
         function visit(value, key) {
             if (!value || typeof value !== 'object') return;
             if (isHistoricalReferenceContainer(key)) return;
+            if (configId === 'schools' && key === 'education' &&
+                !Array.isArray(value) && value && typeof value === 'object') {
+                // Character education is keyed by institution ID rather than
+                // storing institutionId on each value.
+                Object.keys(value).forEach(function (institutionId) {
+                    if (deletedIds.has(institutionId)) delete value[institutionId];
+                    else visit(value[institutionId], '');
+                });
+                return;
+            }
             if (Array.isArray(value)) {
                 if (configId === 'roles' && key === 'professions') {
                     // Character professions are structured records keyed by
@@ -557,6 +567,15 @@
         function visit(value, key, path) {
             if (!value || typeof value !== 'object' ||
                 isHistoricalReferenceContainer(key)) return;
+            if (configId === 'schools' && key === 'education' &&
+                !Array.isArray(value) && value && typeof value === 'object') {
+                Object.keys(value).forEach(function (institutionId) {
+                    var educationPath = path ? path + '.' + institutionId : institutionId;
+                    if (deletedIds.has(institutionId)) remaining.push(educationPath);
+                    else visit(value[institutionId], '', educationPath);
+                });
+                return;
+            }
             if (Array.isArray(value)) {
                 if (configId === 'roles' && key === 'professions') {
                     value.forEach(function (profession, index) {
