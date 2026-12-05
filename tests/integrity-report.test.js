@@ -367,7 +367,7 @@ test('character culture, household reciprocity and child-record references are v
     const data = makeWorld({
         characters: [
             { id: 'char-1', name: 'Ada', cultureId: 'missing-culture', household: 'missing-household', professions: [], rankAssignments: [], apprentices: [] },
-            { id: 'char-2', name: 'Bea', householdId: 'house-1', household: 'house-2', professions: [], rankAssignments: [], apprentices: [] },
+            { id: 'char-2', name: 'Bea', householdId: 'house-2', household: 'house-1', professions: [], rankAssignments: [], apprentices: [] },
             { id: 'char-3', name: 'Cal', professions: [], rankAssignments: [], apprentices: [] }
         ],
         households: [
