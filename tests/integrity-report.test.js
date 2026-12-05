@@ -264,6 +264,9 @@ test('government department and position hierarchy cycles are reported', () => {
     assert.equal(codes.has('government-department-cycle'), true);
     assert.equal(codes.has('government-position-cycle'), true);
     assert.equal(codes.has('government-assignment-date-range'), true);
+    assert.equal(codes.has('government-assignment-position-missing'), true);
+    assert.equal(codes.has('government-assignment-character-missing'), true);
+    assert.equal(codes.has('government-assignment-start-year'), false);
     assert.equal(codes.has('government-location-missing'), true);
 });
 
@@ -529,4 +532,26 @@ test('Education integrity validates active student and teacher record contracts'
         'education-taught-role-entry',
         'education-taught-role'
     ].forEach(code => assert.equal(codes.has(code), true, 'missing issue ' + code));
+});
+
+
+test('Government audit detects duplicate active appointments but preserves ended assignment history', () => {
+    const data = makeWorld({
+        governmentDepartments: [{
+            id: 'department-1',
+            locationId: 'place-1',
+            positions: [{ id: 'position-1' }],
+            assignments: [
+                { id: 'assignment-1', positionId: 'position-1', characterId: 'char-1', startYear: 10, endYear: null },
+                { id: 'assignment-2', positionId: 'position-1', characterId: 'char-1', startYear: 11, endYear: null },
+                { id: 'assignment-old', positionId: 'position-1', characterId: 'deleted-character', startYear: 2, endYear: 5 }
+            ]
+        }]
+    });
+    const report = loadIntegrity(data).audit();
+    const duplicateIssues = report.issues.filter(issue => issue.code === 'government-assignment-active-duplicate');
+    assert.equal(duplicateIssues.length, 1);
+    assert.equal(report.issues.some(issue => issue.code === 'government-assignment-character' &&
+        issue.targetId === 'deleted-character'), false,
+    'ended assignment history remains historical provenance');
 });
