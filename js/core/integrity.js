@@ -1536,6 +1536,10 @@
                         residence, 'units[' + index + '].householdId', unit.householdId,
                         'Residence unit references a missing household',
                         unit.isVacant === true || unit.isDemolished === true ? 'warning' : 'error');
+                } else if (unit.isVacant === true || unit.isDemolished === true) {
+                    addReference('residence-vacant-household', 'residences', 'residence',
+                        residence, 'units[' + index + '].householdId', unit.householdId,
+                        'Vacant or demolished residence unit still references a household', 'warning');
                 }
                 if (unit.isVacant === true || unit.isDemolished === true) return;
                 if (!activeUnitsByHousehold.has(unit.householdId)) activeUnitsByHousehold.set(unit.householdId, []);
@@ -1656,6 +1660,23 @@
                     repair: 'manual-review',
                     historical: false
                 });
+            }
+            var household = householdById.get(householdId);
+            var firstUnit = units[0];
+            if (household && firstUnit && !_hasId(household.residenceId)) {
+                addReference('residence-reverse-only', 'residences', 'household',
+                    household, 'residenceId', firstUnit.residenceId,
+                    'Residence unit points to household but household has no matching residence pointer', 'warning');
+            } else if (household && firstUnit && household.residenceId !== firstUnit.residenceId) {
+                addReference('residence-reverse-mismatch', 'residences', 'household',
+                    household, 'residenceId', household.residenceId,
+                    'Household residence pointer disagrees with active unit occupancy');
+            }
+            if (household && firstUnit && household.residenceUnitNumber != null &&
+                firstUnit.unit.unitNumber !== household.residenceUnitNumber) {
+                addReference('residence-unit-number-mismatch', 'residences', 'household',
+                    household, 'residenceUnitNumber', household.residenceUnitNumber,
+                    'Household residence unit number disagrees with active unit occupancy');
             }
         });
 
