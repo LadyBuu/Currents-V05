@@ -228,3 +228,14 @@ The test uses a representative fixture, not a user's world, and does not claim t
 ## Phase 1 acceptance — passed
 
 GitHub Actions run [47570969718](https://github.com/LadyBuu/Currents-V05/actions/runs/47570969718) passed 31 Node regression tests and 2 Chromium browser tests. The browser suite exercised the actual Diagnostics page and storage.js with a representative populated fixture. It verified successful wipe persistence after reload and injected localStorage quota failure, confirming rollback of in-memory data and preservation of the previously stored world. This closes the Phase 1 Diagnostics wipe acceptance criteria; broader coverage of every production manager remains ongoing system maintenance.
+
+
+## Phase 2 refresh — 2026-12-05
+
+The original `js/core/integrity.js` was not a functioning unified audit despite its header: it ended after `repairBrokenFamilyEdges()`, had no closing IIFE, and exported no public report API. Diagnostics was loading only the small completeness checklist.
+
+The module is now syntactically complete and exposes a pure `window.DataIntegrity.audit()` report. Diagnostics loads accessors and the integrity module, then renders integrity findings separately from completeness prompts. Initial coverage includes duplicate/missing IDs, place hierarchy and cycles, current character locations, canonical relationship participants, household member/department-head references, rank and role assignments, apprenticeships, and family edges. Contradictory apprenticeship links are warnings. Validator failures are surfaced rather than silently treated as clean data.
+
+No repair action is exposed. Existing repair functions mutate immediately and do not yet meet the preview/transaction contract required for safe user-facing repair.
+
+**Phase 2 remains open.** The current report does not yet cover all persisted domain references. Government leader/location links, residences, settlement ownership, culture/religion associations, Education rosters/progress, Industry ownership/workers, Crime/Vendetta actors, disaster/event live references, and older/imported data need explicit inventory and fixtures. See [Integrity Diagnostics Contract](integrity-diagnostics-contract.md) and [Repository Audit Action Plan](repository-audit-action-plan.md).
