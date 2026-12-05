@@ -1261,6 +1261,60 @@
                 }
             });
         });
+        // Detect cycles in the Government department hierarchy and in
+        // each department's local position hierarchy.
+        var departmentById = new Map();
+        departments.forEach(function(department) {
+            if (department && _hasId(department.id)) departmentById.set(department.id, department);
+        });
+        var departmentVisit = new Map();
+        function visitDepartment(id) {
+            var state = departmentVisit.get(id) || 0;
+            if (state === 1) {
+                var cyclicDepartment = departmentById.get(id);
+                addReference('government-department-cycle', 'government', 'government-department',
+                    cyclicDepartment, 'parentDepartmentId', cyclicDepartment && cyclicDepartment.parentDepartmentId,
+                    'Government department hierarchy contains a cycle');
+                return;
+            }
+            if (state === 2) return;
+            departmentVisit.set(id, 1);
+            var currentDepartment = departmentById.get(id);
+            if (currentDepartment && _hasId(currentDepartment.parentDepartmentId) &&
+                departmentById.has(currentDepartment.parentDepartmentId)) {
+                visitDepartment(currentDepartment.parentDepartmentId);
+            }
+            departmentVisit.set(id, 2);
+        }
+        departmentById.forEach(function(_, id) { visitDepartment(id); });
+        departments.forEach(function(department) {
+            if (!department || !Array.isArray(department.positions)) return;
+            var positionsById = new Map();
+            department.positions.forEach(function(position) {
+                if (position && _hasId(position.id)) positionsById.set(position.id, position);
+            });
+            var positionVisit = new Map();
+            function visitPosition(id) {
+                var state = positionVisit.get(id) || 0;
+                if (state === 1) {
+                    var cyclicPosition = positionsById.get(id);
+                    addReference('government-position-cycle', 'government', 'government-position',
+                        cyclicPosition, 'parentPositionId', cyclicPosition && cyclicPosition.parentPositionId,
+                        'Government position hierarchy contains a cycle');
+                    return;
+                }
+                if (state === 2) return;
+                positionVisit.set(id, 1);
+                var currentPosition = positionsById.get(id);
+                if (currentPosition && _hasId(currentPosition.parentPositionId) &&
+                    positionsById.has(currentPosition.parentPositionId)) {
+                    visitPosition(currentPosition.parentPositionId);
+                }
+                positionVisit.set(id, 2);
+            }
+            positionsById.forEach(function(_, id) { visitPosition(id); });
+        });
+
         governmentTypes.forEach(function(type) {
             if (!type || !Array.isArray(type.allowedRankIds)) return;
             type.allowedRankIds.forEach(function(rankId, index) {
@@ -1448,6 +1502,21 @@
                 addReference('education-religion', 'education', 'educational-institution',
                     institution, 'religionId', institution.religionId, 'Educational institution references a missing religion');
             }
+            if (_hasId(institution.ownerId)) {
+                var institutionOwnerIds = institution.ownerType === 'character' ? characterIds
+                    : institution.ownerType === 'household' ? householdIds
+                    : institution.ownerType === 'religion' ? religionIds : null;
+                if (institutionOwnerIds && !has(institutionOwnerIds, institution.ownerId)) {
+                    addReference('education-owner', 'education', 'educational-institution',
+                        institution, 'ownerId', institution.ownerId, 'Educational institution owner reference does not resolve');
+                } else if (!institutionOwnerIds) {
+                    addReference('education-owner-type', 'education', 'educational-institution',
+                        institution, 'ownerType', institution.ownerType, 'Educational institution has an unsupported owner type');
+                }
+            } else if (institution.ownershipType === 'private') {
+                addReference('education-owner-missing', 'education', 'educational-institution',
+                    institution, 'ownerId', null, 'Private educational institution has no owner ID');
+            }
             ['students', 'teachers'].forEach(function(field) {
                 (Array.isArray(institution[field]) ? institution[field] : []).forEach(function(entry, index) {
                     var characterId = typeof entry === 'string' ? entry :
@@ -1531,6 +1600,22 @@
                 });
             }
             var settlement = settlementData[locationId];
+            if (settlement && _hasId(settlement.specializationRoleId) && !has(roleIds, settlement.specializationRoleId)) {
+                addIssue({
+                    id: 'settlement-specialization:' + locationId,
+                    code: 'settlement-specialization',
+                    severity: 'error',
+                    domain: 'settlements',
+                    recordType: 'settlement',
+                    recordId: locationId,
+                    recordLabel: locationId,
+                    field: 'specializationRoleId',
+                    targetId: settlement.specializationRoleId,
+                    message: 'Settlement specialization references a missing role',
+                    repair: 'manual-review',
+                    historical: false
+                });
+            }
             if (settlement && _hasId(settlement.rankId) && !has(rankIds, settlement.rankId)) {
                 addIssue({
                     id: 'settlement-rank:' + locationId,
