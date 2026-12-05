@@ -38,7 +38,7 @@ Severity meanings:
 | Government | Character rank assignments; active ranks; department locations/parents/cycles; position rank/role/parent links and cycles; assignment character/position links; government type/allowed-rank links; active place leader references and rank eligibility |
 | Culture | Place primary culture; character culture; culture location and religion associations |
 | Religion | Character religion; religion location/active-leader/worship links; worship-place religion/location/head-clergy/clergy links |
-| Education | Institution location/religion/owner; active student/teacher/headmaster rosters; taught-role links |
+| Education | Institution location/religion/owner; curriculum item shape and role links; active student/teacher/headmaster rosters; teacher-to-curriculum links; taught-role links |
 | Industry | Enterprise type, location, owner type/ID, and worker links; household enterprise reverse links |
 | Settlements | Location-keyed settlement records; rank/specialization-role references; government and justice enums; theocratic state religion; feature IDs and duplicate features |
 | Roles | Character profession role references; apprenticeship master/apprentice references and contradictions |
