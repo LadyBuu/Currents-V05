@@ -86,3 +86,14 @@ The rollback test file covers:
 - clearing recognised live references while retaining historical IDs.
 
 A direct JavaScript runtime harness executed against the current `data-wipe.js` source passed six scenarios covering these paths. The Node test file was added but the repository's Node test runner was not available through the connected GitHub session. No browser session, real localStorage failure injection, or populated-world end-to-end wipe was run.
+
+
+## 6. Cross-domain transaction boundary
+
+The shared `CrossDomainTransaction` coordinator is also part of the destructive-operation safety boundary. Its persistence-failure path previously attempted a compensating save even if a participant rollback failed. That could durably write a partial rollback. The coordinator now attempts compensation only when all attempted participant rollbacks succeeded; otherwise it skips the save and returns `ROLLBACK_FAILED` with an explicit persistence-skipped reason.
+
+The regression test is in `tests/cross-domain-transaction.test.js`. This policy is intentionally shared by hard character deletion, location deletion, Education lifecycle operations, and other transaction-backed workflows.
+
+## 7. Automated verification
+
+The repository now has a GitHub Actions workflow at `.github/workflows/regression-tests.yml`, running `node --test tests/*.test.js` on pushes and pull requests. The run for commit `d42e20fe6c34046d8b39eb8a77342c8fc1968598` passed. Browser storage failure injection and populated-world destructive-operation verification remain separate requirements.
