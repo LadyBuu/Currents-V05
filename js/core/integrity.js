@@ -2455,19 +2455,26 @@
                         settlement.justiceSeverity, 'Settlement has an invalid justice severity');
                 }
             }
-            if (settlement.governmentType === 'theocracy') {
-                var stateReligion = religions.find(function(religion) {
+            var settlementStateReligion = _hasId(settlement.stateReligionId)
+                ? religions.find(function(religion) {
                     return religion && religion.id === settlement.stateReligionId;
-                });
-                if (!_hasId(settlement.stateReligionId) || !stateReligion || stateReligion.isDeprecated === true) {
+                }) : null;
+            if (settlement.governmentType === 'theocracy') {
+                if (!settlementStateReligion || settlementStateReligion.isDeprecated === true) {
                     addReference('settlement-state-religion', 'settlements', 'settlement',
                         { id: locationId, name: locationId }, 'stateReligionId',
                         settlement.stateReligionId, 'Theocratic settlement requires a valid, non-deprecated state religion');
                 }
-            } else if (_hasId(settlement.stateReligionId) && !has(religionIds, settlement.stateReligionId)) {
-                addReference('settlement-state-religion', 'settlements', 'settlement',
-                    { id: locationId, name: locationId }, 'stateReligionId',
-                    settlement.stateReligionId, 'Settlement state religion references a missing religion');
+            } else if (_hasId(settlement.stateReligionId)) {
+                if (!settlementStateReligion) {
+                    addReference('settlement-state-religion', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, 'stateReligionId',
+                        settlement.stateReligionId, 'Settlement state religion references a missing religion');
+                } else if (settlementStateReligion.isDeprecated === true) {
+                    addReference('settlement-state-religion-deprecated', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, 'stateReligionId',
+                        settlement.stateReligionId, 'Settlement official state religion is deprecated');
+                }
             }
             if (settlement.useReligiousLawsAsCivil !== undefined &&
                 typeof settlement.useReligiousLawsAsCivil !== 'boolean') {
@@ -2586,11 +2593,42 @@
                             'Civil law type, domain or severity is not in the canonical definitions');
                     }
                 }
-                if (law.crimeMapping !== undefined && (!law.crimeMapping ||
-                    typeof law.crimeMapping !== 'object' || Array.isArray(law.crimeMapping))) {
-                    addReference('settlement-civil-law-crime-mapping', 'settlements', 'settlement',
-                        { id: locationId, name: locationId }, lawPath + '.crimeMapping', null,
-                        'Civil law crimeMapping must be an object when supplied');
+                if (law.description !== undefined && typeof law.description !== 'string') {
+                    addReference('settlement-civil-law-description', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, lawPath + '.description', law.description,
+                        'Civil law description must be a string');
+                }
+                if (law.notes !== undefined && typeof law.notes !== 'string') {
+                    addReference('settlement-civil-law-notes', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, lawPath + '.notes', law.notes,
+                        'Civil law notes must be a string');
+                }
+                if (law.crimeMapping !== undefined) {
+                    var mapping = law.crimeMapping;
+                    if (!mapping || typeof mapping !== 'object' || Array.isArray(mapping)) {
+                        addReference('settlement-civil-law-crime-mapping', 'settlements', 'settlement',
+                            { id: locationId, name: locationId }, lawPath + '.crimeMapping', null,
+                            'Civil law crimeMapping must be an object when supplied');
+                    } else {
+                        ['crimeType', 'punishment'].forEach(function(field) {
+                            if (mapping[field] !== undefined && mapping[field] !== null &&
+                                (typeof mapping[field] !== 'string' || mapping[field].trim() === '')) {
+                                addReference('settlement-civil-law-crime-mapping', 'settlements', 'settlement',
+                                    { id: locationId, name: locationId }, lawPath + '.crimeMapping.' + field,
+                                    mapping[field], 'Civil law crime mapping ' + field + ' must be a non-empty string or null');
+                            }
+                        });
+                        if (mapping.isEnforced !== undefined && typeof mapping.isEnforced !== 'boolean') {
+                            addReference('settlement-civil-law-crime-mapping', 'settlements', 'settlement',
+                                { id: locationId, name: locationId }, lawPath + '.crimeMapping.isEnforced',
+                                mapping.isEnforced, 'Civil law crime mapping isEnforced must be boolean');
+                        }
+                        if (mapping.notes !== undefined && typeof mapping.notes !== 'string') {
+                            addReference('settlement-civil-law-crime-mapping', 'settlements', 'settlement',
+                                { id: locationId, name: locationId }, lawPath + '.crimeMapping.notes',
+                                mapping.notes, 'Civil law crime mapping notes must be a string');
+                        }
+                    }
                 }
                 ['createdYear', 'updatedYear'].forEach(function(field) {
                     if (law[field] !== undefined && !Number.isFinite(law[field])) {
