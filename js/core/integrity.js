@@ -1242,6 +1242,10 @@
             addReference('vendettas-collection-shape', 'crime', 'world', data, 'vendettas',
                 null, 'Canonical vendettas collection must be an array');
         }
+        if (data.disasters != null && !Array.isArray(data.disasters)) {
+            addReference('disasters-collection-shape', 'disaster', 'world', data, 'disasters',
+                null, 'Canonical disasters collection must be an array');
+        }
         var characterIds = idSet(characters);
         var placeIds = idSet(places);
         var householdIds = idSet(households);
@@ -1351,11 +1355,13 @@
                     }
                 });
             }
-            if (vendetta.startedYear != null &&
-                (typeof vendetta.startedYear !== 'number' || !Number.isFinite(vendetta.startedYear))) {
-                addReference('vendetta-started-year', 'crime', 'vendetta', vendetta,
-                    'startedYear', vendetta.startedYear, 'Vendetta startedYear must be finite');
-            }
+            ['startedYear', 'escalatedAt', 'resolvedAt'].forEach(function(field) {
+                if (vendetta[field] != null &&
+                    (typeof vendetta[field] !== 'number' || !Number.isFinite(vendetta[field]))) {
+                    addReference('vendetta-' + field + '-invalid', 'crime', 'vendetta', vendetta,
+                        field, vendetta[field], 'Vendetta ' + field + ' must be finite');
+                }
+            });
             if (vendetta.deaths != null && !Array.isArray(vendetta.deaths)) {
                 addReference('vendetta-deaths-shape', 'crime', 'vendetta', vendetta,
                     'deaths', null, 'Vendetta deaths must be an array');
