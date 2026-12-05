@@ -373,3 +373,55 @@ test('actual Diagnostics page persists and rolls back a representative world thr
         await new Promise(resolve => server.close(resolve));
     }
 });
+
+
+test('actual Diagnostics page renders the unified integrity report without mutating the world', async () => {
+    const { server, url } = await startFixtureServer();
+    const browser = await chromium.launch({ headless: true });
+    try {
+        const page = await browser.newPage();
+        await page.goto(url + 'Diagnostics.html');
+        await page.waitForFunction(() =>
+            document.getElementById('auditStatus') &&
+            document.getElementById('auditStatus').textContent.includes('World integrity')
+        );
+        const result = await page.evaluate(() => {
+            const data = window.masterData.data;
+            data.characters = [
+                { id: 'char-a', name: 'Ada', currentLocationId: 'missing-place', professions: [{ id: 'missing-role' }], rankAssignments: [{ rankId: 'missing-rank' }], apprentices: [] },
+                { id: 'char-a', name: 'Duplicate Ada' }
+            ];
+            data.places = [
+                { id: 'place-a', name: 'A', parentId: 'place-b' },
+                { id: 'place-b', name: 'B', parentId: 'place-a' }
+            ];
+            data.households = [{ id: 'house-a', name: 'House', members: [{ characterId: 'missing-member' }], departments: [] }];
+            data.relationships = [{ id: 'rel-a', participantA: 'missing-character', participantB: 'char-a' }];
+            data.parentChildEdges = [{ id: 'edge-a', parentId: 'char-a', childId: 'missing-child' }];
+            window.invalidateAccessorCaches();
+            const before = JSON.stringify(data);
+            const report = window.DataIntegrity.audit();
+            window.dispatchEvent(new Event('masterDataUpdated'));
+            return {
+                summary: report.summary,
+                codes: report.issues.map(issue => issue.code),
+                unchanged: JSON.stringify(data) === before,
+                rendered: document.getElementById('auditGroups').textContent
+            };
+        });
+        assert.equal(result.unchanged, true, 'audit must not mutate canonical world data');
+        assert.equal(result.codes.includes('duplicate-id'), true);
+        assert.equal(result.codes.includes('character-location'), true);
+        assert.equal(result.codes.includes('place-parent'), true);
+        assert.equal(result.codes.includes('household-member'), true);
+        assert.equal(result.codes.includes('relationship-participant'), true);
+        assert.equal(result.codes.includes('family-edge'), true);
+        assert.match(result.rendered, /World integrity/);
+        assert.match(result.rendered, /Duplicate ID/);
+        assert.ok(result.summary.total >= 6);
+        await page.close();
+    } finally {
+        await browser.close();
+        await new Promise(resolve => server.close(resolve));
+    }
+});
