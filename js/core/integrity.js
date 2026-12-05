@@ -2242,8 +2242,12 @@
                 }).map(function(feature) { return feature.id; })
                 : []
         );
-        if (Object.keys(settlementData).length &&
-            (!settlementGovernmentDefinitions || !settlementFeatureDefinitions)) {
+        var settlementLawDefinitions = window.SettlementLawDefinitions;
+        var settlementFiscalRules = window.SettlementFiscalRules;
+        var settlementDefinitionsAvailable = settlementGovernmentDefinitions &&
+            settlementGovernmentRules && settlementFeatureDefinitions &&
+            settlementLawDefinitions && settlementFiscalRules;
+        if (Object.keys(settlementData).length && !settlementDefinitionsAvailable) {
             validatorErrors.push({
                 code: 'validator-failed:settlement-definitions',
                 severity: 'error',
@@ -2253,7 +2257,7 @@
                 recordLabel: 'settlement-definitions',
                 field: null,
                 targetId: null,
-                message: 'Settlement definitions did not load; government, justice and feature references could not be validated',
+                message: 'Settlement definitions/rules did not load; government, justice, feature, law and fiscal records could not be fully validated',
                 repair: 'unavailable',
                 historical: false
             });
@@ -2327,6 +2331,136 @@
                     { id: locationId, name: locationId }, 'stateReligionId',
                     settlement.stateReligionId, 'Settlement state religion references a missing religion');
             }
+            if (settlement.useReligiousLawsAsCivil !== undefined &&
+                typeof settlement.useReligiousLawsAsCivil !== 'boolean') {
+                addReference('settlement-religious-laws-policy', 'settlements', 'settlement',
+                    { id: locationId, name: locationId }, 'useReligiousLawsAsCivil',
+                    settlement.useReligiousLawsAsCivil, 'Religious law policy must be a boolean');
+            }
+            if (settlement.governmentType === 'theocracy' &&
+                settlement.useReligiousLawsAsCivil !== true) {
+                addReference('settlement-theocracy-law-policy', 'settlements', 'settlement',
+                    { id: locationId, name: locationId }, 'useReligiousLawsAsCivil',
+                    settlement.useReligiousLawsAsCivil,
+                    'Theocracy must apply its official religion laws as civil law');
+            }
+            if (settlement.hasWatch !== undefined || settlement.watchSize !== undefined) {
+                var watchValidation = settlementGovernmentRules &&
+                    typeof settlementGovernmentRules.validateWatch === 'function'
+                    ? settlementGovernmentRules.validateWatch({
+                        hasWatch: settlement.hasWatch,
+                        watchSize: settlement.watchSize
+                    }) : null;
+                if (!watchValidation || !watchValidation.valid) {
+                    addReference('settlement-watch-configuration', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, 'hasWatch/watchSize', null,
+                        'Settlement watch configuration is invalid');
+                }
+            }
+            var fiscalUpdate = {};
+            ['taxRate', 'tradeTariff', 'industryTaxRate'].forEach(function(field) {
+                if (settlement[field] !== undefined) fiscalUpdate[field] = settlement[field];
+            });
+            if (Object.keys(fiscalUpdate).length && settlementFiscalRules &&
+                typeof settlementFiscalRules.validateFiscalUpdate === 'function') {
+                var fiscalValidation = settlementFiscalRules.validateFiscalUpdate(fiscalUpdate);
+                if (!fiscalValidation.valid) {
+                    addReference('settlement-fiscal-rates', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, 'taxRate/tradeTariff/industryTaxRate', null,
+                        'Settlement fiscal rates violate the canonical range/type rules');
+                }
+            }
+            var budgetAllocation = {};
+            ['educationBudget', 'governmentSalaryBudget', 'infrastructureBudget', 'militaryBudget'].forEach(function(field) {
+                if (settlement[field] !== undefined) budgetAllocation[field] = settlement[field];
+            });
+            if (Object.keys(budgetAllocation).length && settlementFiscalRules &&
+                typeof settlementFiscalRules.validateBudgetAllocation === 'function') {
+                var budgetValidation = settlementFiscalRules.validateBudgetAllocation(budgetAllocation);
+                if (!budgetValidation.valid) {
+                    addReference('settlement-budget-allocation', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, 'educationBudget/governmentSalaryBudget/infrastructureBudget/militaryBudget',
+                        null, 'Settlement budget allocation contains invalid values');
+                }
+            }
+            ['wealth', 'totalDebt', 'educationSpending', 'infrastructureSpending',
+                'militarySpending', 'watchSize', 'foundedYear', 'lastUpgraded'].forEach(function(field) {
+                if (settlement[field] !== undefined && settlement[field] !== null &&
+                    !Number.isFinite(settlement[field])) {
+                    addReference('settlement-' + field + '-invalid', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, field, settlement[field],
+                        'Settlement ' + field + ' must be a finite number');
+                }
+            });
+            if (settlement.civilLaws !== undefined && !Array.isArray(settlement.civilLaws)) {
+                addReference('settlement-civil-laws-shape', 'settlements', 'settlement',
+                    { id: locationId, name: locationId }, 'civilLaws', null,
+                    'Settlement civilLaws must be an array');
+            }
+            var lawIds = new Set();
+            var lawNames = new Set();
+            (Array.isArray(settlement.civilLaws) ? settlement.civilLaws : []).forEach(function(law, index) {
+                var lawPath = 'civilLaws[' + index + ']';
+                if (!law || typeof law !== 'object' || Array.isArray(law)) {
+                    addReference('settlement-civil-law-entry', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, lawPath, null,
+                        'Civil law entry must be an object');
+                    return;
+                }
+                if (!_hasId(law.id)) {
+                    addReference('settlement-civil-law-id', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, lawPath + '.id', null,
+                        'Civil law entry has no valid ID');
+                } else if (lawIds.has(law.id)) {
+                    addReference('settlement-civil-law-duplicate-id', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, lawPath + '.id', law.id,
+                        'Civil law IDs must be unique within a settlement', 'warning');
+                } else lawIds.add(law.id);
+                if (typeof law.name !== 'string' || law.name.trim() === '') {
+                    addReference('settlement-civil-law-name', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, lawPath + '.name', law.name,
+                        'Civil law requires a non-empty name');
+                } else {
+                    var normalizedLawName = law.name.trim().toLowerCase();
+                    if (lawNames.has(normalizedLawName)) {
+                        addReference('settlement-civil-law-duplicate-name', 'settlements', 'settlement',
+                            { id: locationId, name: locationId }, lawPath + '.name', law.name,
+                            'Civil law names must be unique within a settlement', 'warning');
+                    }
+                    lawNames.add(normalizedLawName);
+                }
+                if (law.lawCategory !== undefined && law.lawCategory !== 'civil') {
+                    addReference('settlement-civil-law-category', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, lawPath + '.lawCategory', law.lawCategory,
+                        'Settlement civil law records must use the civil category');
+                }
+                var lawDefs = settlementLawDefinitions;
+                if (lawDefs) {
+                    var lawTypeIds = (lawDefs.LAW_TYPES || []).map(function(item) { return item.id; });
+                    var lawDomainIds = (lawDefs.LAW_DOMAINS || []).map(function(item) { return item.id; });
+                    var lawSeverityIds = (lawDefs.LAW_SEVERITIES || []).map(function(item) { return item.id; });
+                    if (lawTypeIds.indexOf(law.type) === -1 ||
+                        lawDomainIds.indexOf(law.domain) === -1 ||
+                        lawSeverityIds.indexOf(law.severity) === -1) {
+                        addReference('settlement-civil-law-enum', 'settlements', 'settlement',
+                            { id: locationId, name: locationId }, lawPath, law.id,
+                            'Civil law type, domain or severity is not in the canonical definitions');
+                    }
+                }
+                if (law.crimeMapping !== undefined && (!law.crimeMapping ||
+                    typeof law.crimeMapping !== 'object' || Array.isArray(law.crimeMapping))) {
+                    addReference('settlement-civil-law-crime-mapping', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, lawPath + '.crimeMapping', null,
+                        'Civil law crimeMapping must be an object when supplied');
+                }
+                ['createdYear', 'updatedYear'].forEach(function(field) {
+                    if (law[field] !== undefined && !Number.isFinite(law[field])) {
+                        addReference('settlement-civil-law-' + field, 'settlements', 'settlement',
+                            { id: locationId, name: locationId }, lawPath + '.' + field, law[field],
+                            'Civil law ' + field + ' must be a finite year');
+                    }
+                });
+            });
             if (settlement.featureIds !== undefined) {
                 if (!Array.isArray(settlement.featureIds)) {
                     addReference('settlement-features-shape', 'settlements', 'settlement',
