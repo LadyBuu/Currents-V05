@@ -1128,6 +1128,134 @@
             });
         });
 
+        // Current character location is a live reference. Historical event,
+        // crime, disaster, and vendetta locations are deliberately excluded.
+        var placeIds = new Set((Array.isArray(data.places) ? data.places : [])
+            .filter(function(place) { return place && _hasId(place.id); })
+            .map(function(place) { return place.id; }));
+        (Array.isArray(data.characters) ? data.characters : []).forEach(function(character) {
+            if (character && _hasId(character.currentLocationId) && !placeIds.has(character.currentLocationId)) {
+                addIssue({
+                    id: 'character-location:' + character.id,
+                    code: 'character-location',
+                    severity: 'error',
+                    domain: 'locations',
+                    recordType: 'character',
+                    recordId: character.id || null,
+                    recordLabel: character.name || character.id || 'Unnamed character',
+                    field: 'currentLocationId',
+                    targetId: character.currentLocationId,
+                    message: 'Character current location does not resolve to a live place',
+                    repair: 'manual-review',
+                    historical: false
+                });
+            }
+        });
+
+        function records(key) {
+            return Array.isArray(data[key]) ? data[key] : [];
+        }
+        function has(targets, id) {
+            return _hasId(id) && targets.has(id);
+        }
+        function idSet(list) {
+            return new Set(list.filter(function(record) {
+                return record && _hasId(record.id);
+            }).map(function(record) { return record.id; }));
+        }
+        function addReference(code, domain, recordType, record, field, targetId, message, severity) {
+            addIssue({
+                id: code + ':' + String(issues.length + 1),
+                code: code,
+                severity: severity || 'error',
+                domain: domain,
+                recordType: recordType,
+                recordId: record && record.id || null,
+                recordLabel: record && (record.name || record.displayName || record.id) || recordType,
+                field: field,
+                targetId: targetId || null,
+                message: message,
+                repair: 'manual-review',
+                historical: false
+            });
+        }
+        function addHistoricalReference(code, recordType, record, field, targetId, message) {
+            addIssue({
+                id: code + ':' + String(issues.length + 1),
+                code: code,
+                severity: 'warning',
+                domain: 'crime',
+                recordType: recordType,
+                recordId: record && record.id || null,
+                recordLabel: record && (record.name || record.id) || recordType,
+                field: field,
+                targetId: targetId || null,
+                message: message,
+                repair: 'preserve-provenance',
+                historical: true
+            });
+        }
+
+        var characters = records('characters');
+        var places = records('places');
+        var households = records('households');
+        var householdPositions = records('householdPositions');
+        var householdAssignments = records('householdAssignments');
+        var residences = records('residences');
+        var roles = records('roles');
+        var ranks = records('ranks');
+        var religions = records('religions');
+        var cultures = records('cultures');
+        var governmentTypes = records('governmentTypes');
+        var departments = records('governmentDepartments');
+        var enterprises = records('enterprises');
+        var enterpriseTypes = records('enterpriseTypes');
+        var institutions = records('educationalInstitutions');
+        var worshipPlaces = records('placesOfWorship');
+        var crimes = records('crimes');
+        var vendettas = records('vendettas');
+        var crimeConstants = window.CrimeConstants;
+        if ((crimes.length || vendettas.length) && !crimeConstants) {
+            validatorErrors.push({
+                code: 'validator-failed:crime-constants',
+                severity: 'error',
+                domain: 'crime',
+                recordType: 'validator',
+                recordId: null,
+                recordLabel: 'crime-constants',
+                field: null,
+                targetId: null,
+                message: 'Crime constants did not load; vendetta lifecycle thresholds could not be validated',
+                repair: 'unavailable',
+                historical: false
+            });
+        }
+        if (data.crimes != null && !Array.isArray(data.crimes)) {
+            addReference('crimes-collection-shape', 'crime', 'world', data, 'crimes',
+                null, 'Canonical crimes collection must be an array');
+        }
+        if (data.vendettas != null && !Array.isArray(data.vendettas)) {
+            addReference('vendettas-collection-shape', 'crime', 'world', data, 'vendettas',
+                null, 'Canonical vendettas collection must be an array');
+        }
+        var characterIds = idSet(characters);
+        var placeIds = idSet(places);
+        var householdIds = idSet(households);
+        var householdById = new Map();
+        households.forEach(function(household) {
+            if (household && _hasId(household.id)) householdById.set(household.id, household);
+        });
+        var residenceIds = idSet(residences);
+        var roleIds = idSet(roles);
+        var rankIds = idSet(ranks);
+        var religionIds = idSet(religions);
+        var cultureIds = idSet(cultures);
+        var governmentTypeIds = idSet(governmentTypes);
+        var enterpriseIds = idSet(enterprises);
+        var enterpriseTypeIds = idSet(enterpriseTypes);
+        var institutionIds = idSet(institutions);
+        var worshipIds = idSet(worshipPlaces);
+
         // Crime records are historical event records. Their actor and
         // location IDs are retained as provenance; missing targets are warnings,
         // never automatic cleanup candidates. Record lifecycle invariants still
@@ -1274,133 +1402,7 @@
             }
         });
 
-        // Current character location is a live reference. Historical event,
-        // crime, disaster, and vendetta locations are deliberately excluded.
-        var placeIds = new Set((Array.isArray(data.places) ? data.places : [])
-            .filter(function(place) { return place && _hasId(place.id); })
-            .map(function(place) { return place.id; }));
-        (Array.isArray(data.characters) ? data.characters : []).forEach(function(character) {
-            if (character && _hasId(character.currentLocationId) && !placeIds.has(character.currentLocationId)) {
-                addIssue({
-                    id: 'character-location:' + character.id,
-                    code: 'character-location',
-                    severity: 'error',
-                    domain: 'locations',
-                    recordType: 'character',
-                    recordId: character.id || null,
-                    recordLabel: character.name || character.id || 'Unnamed character',
-                    field: 'currentLocationId',
-                    targetId: character.currentLocationId,
-                    message: 'Character current location does not resolve to a live place',
-                    repair: 'manual-review',
-                    historical: false
-                });
-            }
-        });
 
-        function records(key) {
-            return Array.isArray(data[key]) ? data[key] : [];
-        }
-        function has(targets, id) {
-            return _hasId(id) && targets.has(id);
-        }
-        function idSet(list) {
-            return new Set(list.filter(function(record) {
-                return record && _hasId(record.id);
-            }).map(function(record) { return record.id; }));
-        }
-        function addReference(code, domain, recordType, record, field, targetId, message, severity) {
-            addIssue({
-                id: code + ':' + String(issues.length + 1),
-                code: code,
-                severity: severity || 'error',
-                domain: domain,
-                recordType: recordType,
-                recordId: record && record.id || null,
-                recordLabel: record && (record.name || record.displayName || record.id) || recordType,
-                field: field,
-                targetId: targetId || null,
-                message: message,
-                repair: 'manual-review',
-                historical: false
-            });
-        }
-        function addHistoricalReference(code, recordType, record, field, targetId, message) {
-            addIssue({
-                id: code + ':' + String(issues.length + 1),
-                code: code,
-                severity: 'warning',
-                domain: 'crime',
-                recordType: recordType,
-                recordId: record && record.id || null,
-                recordLabel: record && (record.name || record.id) || recordType,
-                field: field,
-                targetId: targetId || null,
-                message: message,
-                repair: 'preserve-provenance',
-                historical: true
-            });
-        }
-
-        var characters = records('characters');
-        var places = records('places');
-        var households = records('households');
-        var householdPositions = records('householdPositions');
-        var householdAssignments = records('householdAssignments');
-        var residences = records('residences');
-        var roles = records('roles');
-        var ranks = records('ranks');
-        var religions = records('religions');
-        var cultures = records('cultures');
-        var governmentTypes = records('governmentTypes');
-        var departments = records('governmentDepartments');
-        var enterprises = records('enterprises');
-        var enterpriseTypes = records('enterpriseTypes');
-        var institutions = records('educationalInstitutions');
-        var worshipPlaces = records('placesOfWorship');
-        var crimes = records('crimes');
-        var vendettas = records('vendettas');
-        var crimeConstants = window.CrimeConstants;
-        if ((crimes.length || vendettas.length) && !crimeConstants) {
-            validatorErrors.push({
-                code: 'validator-failed:crime-constants',
-                severity: 'error',
-                domain: 'crime',
-                recordType: 'validator',
-                recordId: null,
-                recordLabel: 'crime-constants',
-                field: null,
-                targetId: null,
-                message: 'Crime constants did not load; vendetta lifecycle thresholds could not be validated',
-                repair: 'unavailable',
-                historical: false
-            });
-        }
-        if (data.crimes != null && !Array.isArray(data.crimes)) {
-            addReference('crimes-collection-shape', 'crime', 'world', data, 'crimes',
-                null, 'Canonical crimes collection must be an array');
-        }
-        if (data.vendettas != null && !Array.isArray(data.vendettas)) {
-            addReference('vendettas-collection-shape', 'crime', 'world', data, 'vendettas',
-                null, 'Canonical vendettas collection must be an array');
-        }
-        var characterIds = idSet(characters);
-        var placeIds = idSet(places);
-        var householdIds = idSet(households);
-        var householdById = new Map();
-        households.forEach(function(household) {
-            if (household && _hasId(household.id)) householdById.set(household.id, household);
-        });
-        var residenceIds = idSet(residences);
-        var roleIds = idSet(roles);
-        var rankIds = idSet(ranks);
-        var religionIds = idSet(religions);
-        var cultureIds = idSet(cultures);
-        var governmentTypeIds = idSet(governmentTypes);
-        var enterpriseIds = idSet(enterprises);
-        var enterpriseTypeIds = idSet(enterpriseTypes);
-        var institutionIds = idSet(institutions);
-        var worshipIds = idSet(worshipPlaces);
 
         // Rank hierarchy and inheritance are live references between rank
         // definitions. Historical character rank assignments remain covered
