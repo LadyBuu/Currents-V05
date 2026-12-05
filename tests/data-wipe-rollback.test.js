@@ -373,3 +373,25 @@ test('location wipe preserves disaster provenance IDs', () => {
     app.confirmWipe('locations');
     assert.equal(data.disasters[0].locationId, 'place-1');
 });
+
+
+test('character wipe is blocked before mutation when a closure state snapshot is invalid', () => {
+    const data = {
+        currentYear: 42,
+        characters: [{ id: 'char-1' }],
+        relationships: [], parentChildEdges: [], pregnancyRecords: [],
+        surrogacyArrangements: [], adoptionRecords: [], subjectProgress: {}
+    };
+    const before = JSON.parse(JSON.stringify(data));
+    const relationshipState = {
+        snapshot() { return null; },
+        replaceAll() {}
+    };
+    const app = loadWipe({ data, saveResults: [true], relationshipState });
+
+    app.confirmWipe('characters');
+
+    assert.deepEqual(data, before);
+    assert.equal(app.saves, 0);
+    assert.equal(app.elements.diagnosticsStatus.textContent.includes('invalid snapshot'), true);
+});
