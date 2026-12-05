@@ -408,7 +408,9 @@ test('actual Diagnostics page renders the unified integrity report without mutat
                 unchanged: JSON.stringify(data) === before,
                 rendered: document.getElementById('auditGroups').textContent,
                 settlementDefinitionsLoaded: !!window.SettlementGovernmentDefinitions &&
-                    !!window.SettlementGovernmentRules && !!window.SettlementFeatureDefinitions
+                    !!window.SettlementGovernmentRules && !!window.SettlementFeatureDefinitions &&
+                    !!window.SettlementLawDefinitions && !!window.SettlementFiscalDefinitions &&
+                    !!window.SettlementFiscalRules
             };
         });
         assert.equal(result.settlementDefinitionsLoaded, true, 'Diagnostics must load pure Settlement definitions before integrity checks');
