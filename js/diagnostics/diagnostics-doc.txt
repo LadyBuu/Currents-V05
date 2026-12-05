@@ -7,7 +7,7 @@
 ## Entry point and load order
 
 `Diagnostics.html` loads time, storage schema, storage, accessors, the pure
-Settlement government/feature/law/fiscal definition modules, government rules and fiscal rules, then
+Settlement government/feature/law/fiscal definition modules, government rules and fiscal rules, then `js/crime/crime-constants.js`, then
 `js/core/integrity.js`, `js/diagnostics/data-wipe.js`, and
 `js/diagnostics/data-audit.js`. Accessors and Settlement definitions/rules are
 required by the integrity report and must load before `integrity.js`.
@@ -46,7 +46,7 @@ adoption links, household membership/positions/assignments and residence recipro
 government
 departments/positions/assignments and active place leaders/rank eligibility,
 culture/religion associations, Education
-active rosters, Industry ownership/workers, and settlement location/rank/specialization/government/justice/religion/feature/watch/theocracy-policy/fiscal/budget/civil-law links.
+active rosters, Industry ownership/workers, and settlement location/rank/specialization/government/justice/religion/feature/watch/theocracy-policy/fiscal/budget/civil-law links, plus Crime/Vendetta lifecycle invariants and historical-provenance warnings.
 It does not yet cover every persisted domain reference. See
 `docs/integrity-diagnostics-contract.md` for the report schema and explicit
 coverage limits.
