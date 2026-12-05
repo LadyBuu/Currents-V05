@@ -2297,6 +2297,16 @@
                 });
                 return;
             }
+            if (settlement.locationId !== locationId) {
+                addReference('settlement-location-key-mismatch', 'settlements', 'settlement',
+                    { id: locationId, name: locationId }, 'locationId', settlement.locationId,
+                    'Settlement record locationId must match its settlementData key');
+            }
+            if (!_hasId(settlement.rankId)) {
+                addReference('settlement-rank-missing', 'settlements', 'settlement',
+                    { id: locationId, name: locationId }, 'rankId', null,
+                    'Settlement record has no rank ID');
+            }
             if (settlementGovernmentRules &&
                 typeof settlementGovernmentRules.validateGovernmentType === 'function' &&
                 settlement.governmentType !== undefined) {
@@ -2384,7 +2394,8 @@
                 }
             }
             ['wealth', 'totalDebt', 'educationSpending', 'infrastructureSpending',
-                'militarySpending', 'watchSize', 'foundedYear', 'lastUpgraded'].forEach(function(field) {
+                'militarySpending', 'watchSize', 'foundedYear', 'lastUpgraded',
+                'watchFounded', 'budgetAllocationYear', 'baseProsperity'].forEach(function(field) {
                 if (settlement[field] !== undefined && settlement[field] !== null &&
                     !Number.isFinite(settlement[field])) {
                     addReference('settlement-' + field + '-invalid', 'settlements', 'settlement',
