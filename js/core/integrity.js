@@ -1761,15 +1761,31 @@
             }
             ['students', 'teachers'].forEach(function(field) {
                 (Array.isArray(institution[field]) ? institution[field] : []).forEach(function(entry, index) {
-                    var characterId = typeof entry === 'string' ? entry :
-                        entry && (field === 'students' ? (entry.studentId || entry.characterId) : (entry.teacherId || entry.characterId));
-                    if (_hasId(characterId) && !has(characterIds, characterId)) {
+                    var idField = field === 'students' ? 'studentId' : 'teacherId';
+                    if (!entry || typeof entry !== 'object' || !_hasId(entry[idField])) {
+                        addReference('education-roster-entry', 'education', 'educational-institution',
+                            institution, field + '[' + index + '].' + idField, null,
+                            'Active education roster entry has no valid ' + idField);
+                        return;
+                    }
+                    var characterId = entry[idField];
+                    if (!has(characterIds, characterId)) {
                         addReference('education-roster', 'education', 'educational-institution',
-                            institution, field + '[' + index + ']', characterId, 'Active education roster references a missing character');
+                            institution, field + '[' + index + '].' + idField, characterId,
+                            'Active education roster references a missing character');
                     }
                 });
             });
-            var headmasterId = institution.headmaster && (institution.headmaster.characterId || institution.headmaster.id);
+            if (institution.headmaster != null &&
+                (typeof institution.headmaster !== 'object' || Array.isArray(institution.headmaster))) {
+                addReference('education-headmaster-shape', 'education', 'educational-institution',
+                    institution, 'headmaster', null, 'Active headmaster record must be an object or null');
+            }
+            var headmasterId = institution.headmaster && institution.headmaster.characterId;
+            if (institution.headmaster && !_hasId(headmasterId)) {
+                addReference('education-headmaster-entry', 'education', 'educational-institution',
+                    institution, 'headmaster.characterId', null, 'Active headmaster record has no valid characterId');
+            }
             if (_hasId(headmasterId) && !has(characterIds, headmasterId)) {
                 addReference('education-headmaster', 'education', 'educational-institution',
                     institution, 'headmaster.characterId', headmasterId, 'Active headmaster reference points to a missing character');
@@ -1823,7 +1839,10 @@
                     enterprise, 'ownerId', null, 'Owned enterprise has no owner ID');
             }
             (Array.isArray(enterprise.workerList) ? enterprise.workerList : []).forEach(function(workerId, index) {
-                if (_hasId(workerId) && !has(characterIds, workerId)) {
+                if (!_hasId(workerId)) {
+                    addReference('enterprise-worker-entry', 'industry', 'enterprise',
+                        enterprise, 'workerList[' + index + ']', workerId, 'Enterprise worker entry is not a valid character ID');
+                } else if (!has(characterIds, workerId)) {
                     addReference('enterprise-worker', 'industry', 'enterprise',
                         enterprise, 'workerList[' + index + ']', workerId, 'Enterprise worker reference points to a missing character');
                 }
