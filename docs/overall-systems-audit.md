@@ -200,7 +200,8 @@ The first remediation for the wipe rollback defect is now committed in `js/diagn
 - A compensating save is skipped if any in-memory restoration step fails, preventing a partial rollback from being written.
 - When memory restoration succeeds, durable restoration is attempted and the result is reported separately.
 - Post-wipe validation checks for remaining references recognised by the current typed-key policy. Singular/plural array-field coverage now exists for all twelve wipe scopes; this caught and fixed previously missed fields such as `locationIds`.
-- Historical containers (history, timelines, events, crimes, vendettas, incidents, snapshots) are excluded from live-reference clearing so provenance IDs remain intact.
+- Historical containers (history, timelines, events, crimes, vendettas, incidents, disasters, snapshots) are excluded from live-reference clearing so provenance IDs remain intact.
+- The reference classifier covers nested household `members` arrays and object entries, government-type `allowedRankIds`, and deliberately leaves reusable educational subject definitions/progress links intact during school wipes.
 - The Diagnostics current-year setter now restores and attempts to persist the previous year after a failed save.
 
 **Verification:** A direct JavaScript runtime harness executed against the current source passed six scenarios: full canonical rollback with successful compensation; compensation failure reporting; RelationshipState/FamilyState restoration; refusal to save after incomplete closure-state restoration; year rollback; and live-reference clearing with historical-ID preservation. `tests/data-wipe-rollback.test.js` adds corresponding Node test cases, but the Node test runner was not executed in this session. No browser session, actual localStorage failure injection, or populated-world end-to-end wipe was performed.
