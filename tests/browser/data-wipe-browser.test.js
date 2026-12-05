@@ -406,9 +406,12 @@ test('actual Diagnostics page renders the unified integrity report without mutat
                 summary: report.summary,
                 codes: report.issues.map(issue => issue.code),
                 unchanged: JSON.stringify(data) === before,
-                rendered: document.getElementById('auditGroups').textContent
+                rendered: document.getElementById('auditGroups').textContent,
+                settlementDefinitionsLoaded: !!window.SettlementGovernmentDefinitions &&
+                    !!window.SettlementGovernmentRules && !!window.SettlementFeatureDefinitions
             };
         });
+        assert.equal(result.settlementDefinitionsLoaded, true, 'Diagnostics must load pure Settlement definitions before integrity checks');
         assert.equal(result.unchanged, true, 'audit must not mutate canonical world data');
         assert.equal(result.codes.includes('duplicate-id'), true);
         assert.equal(result.codes.includes('character-location'), true);
