@@ -1325,14 +1325,49 @@
             });
         });
         places.forEach(function(place) {
-            if (place && _hasId(place.governmentTypeId) && !has(governmentTypeIds, place.governmentTypeId)) {
+            if (!place || typeof place !== 'object') return;
+            if (_hasId(place.governmentTypeId) && !has(governmentTypeIds, place.governmentTypeId)) {
                 addReference('location-government-type', 'government', 'place',
                     place, 'governmentTypeId', place.governmentTypeId, 'Place references a missing government type');
             }
-            if (place && _hasId(place.cultureId) && !has(cultureIds, place.cultureId)) {
+            if (_hasId(place.cultureId) && !has(cultureIds, place.cultureId)) {
                 addReference('location-culture', 'culture', 'place',
                     place, 'cultureId', place.cultureId, 'Place references a missing culture');
             }
+            var leaderAssignments = Array.isArray(place.leaderAssignments) ? place.leaderAssignments : [];
+            leaderAssignments.forEach(function(assignment, index) {
+                if (!assignment || typeof assignment !== 'object') return;
+                var active = assignment.isActive === true ||
+                    (assignment.isActive !== false &&
+                     (assignment.endYear === null || assignment.endYear === undefined));
+                if (!active) return;
+                var leaderId = assignment.characterId;
+                if (!_hasId(leaderId) || !has(characterIds, leaderId)) {
+                    addReference('government-leader-character', 'government', 'place',
+                        place, 'leaderAssignments[' + index + '].characterId', leaderId,
+                        'Active government leader references a missing or invalid character');
+                    return;
+                }
+                if (!_hasId(place.governmentTypeId) || !has(governmentTypeIds, place.governmentTypeId)) return;
+                var governmentType = governmentTypes.find(function(type) {
+                    return type && type.id === place.governmentTypeId;
+                });
+                if (!governmentType || !Array.isArray(governmentType.allowedRankIds)) {
+                    addReference('government-leader-rank-unverifiable', 'government', 'place',
+                        place, 'governmentTypeId', place.governmentTypeId,
+                        'Active leader rank eligibility cannot be verified because the government rank allowlist is missing or malformed',
+                        'warning');
+                    return;
+                }
+                if (governmentType.allowedRankIds.length === 0) return;
+                var leader = characters.find(function(character) { return character && character.id === leaderId; });
+                if (!leader || !_hasId(leader.activeRankId) ||
+                    governmentType.allowedRankIds.indexOf(leader.activeRankId) === -1) {
+                    addReference('government-leader-rank', 'government', 'place',
+                        place, 'leaderAssignments[' + index + '].characterId', leaderId,
+                        'Active government leader does not hold a rank allowed by the assigned government type');
+                }
+            });
         });
 
         // Culture associations are live metadata: locations and religions.
