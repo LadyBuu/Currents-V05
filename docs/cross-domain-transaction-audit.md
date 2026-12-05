@@ -1,5 +1,7 @@
 # Cross-domain transaction audit
 
+**Status — 2026-12-05:** This is a source-level audit. Test execution and browser/storage failure verification remain outstanding. The repository-wide sequence is defined in [Repository Audit and Remediation Plan](repository-audit-action-plan.md).
+
 **Scope:** static source audit of the transaction coordinator and every JavaScript file on the default branch. The scan covered 410 `.js` files and identified 16 production `CrossDomainTransaction.execute()` call sites. This is not a browser/runtime test report.
 
 ## Coordinator contract
@@ -67,3 +69,12 @@ The hard-delete handler registry currently has one production registration, in R
 `tests/cross-domain-transaction.test.js` covers partial apply failure, reverse rollback order, rollback failures, persistence failure and compensating persistence, post-commit exceptions, participant-count combinations, and the fact that `afterCommit` runs after the active window closes while `isAfterCommit()` is true, then resets to false.
 
 The tests have not been executed in this environment. No browser-level storage failure injection, reload verification, or end-to-end domain mutation tests were run. Therefore this closes the source-level caller audit and the concrete post-commit defects found in it, but it does not prove storage durability under real browser failures.
+
+
+## Repository audit clarification — 2026-12-05
+
+The transaction coordinator's participant contract and the 16-call-site inventory below are not evidence that every destructive operation in the application uses the coordinator. In particular, the Diagnostics wipe flow in `js/diagnostics/data-wipe.js` currently implements its own snapshot, broad reference-cleanup, persistence, and rollback path. Its rollback boundary is incomplete because the reference traversal can mutate collections outside the configured wipe-field snapshots. This is tracked as a P1 finding in [Overall Systems Audit](overall-systems-audit.md) and must be addressed in Phase 1.
+
+Do not solve this by wrapping the current wipe function in the coordinator without first defining all affected participants and their complete snapshots. The reference cleanup must have an explicit field policy and a complete rollback boundary.
+
+No tests were executed during this documentation refresh. The existing synthetic participant tests, production participant combinations, storage failure injection, and reload durability checks remain open verification work.
