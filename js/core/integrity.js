@@ -45,10 +45,13 @@
  *                     rebuild each master's apprentices lists from them.
  *   report (default): detect contradictions, do not resolve them.
  *
- * FUTURE WORK (family integrity):
- *   Family edge integrity (dangling parentId, genealogy cycles across
- *   parentChildEdges) is NOT audited by this module. It belongs to the
- *   family domain.
+ * FAMILY EDGE INTEGRITY:
+ *   findBrokenFamilyEdges() checks canonical parentChildEdges for missing
+ *   parent/child character references and genealogy cycles.
+ *   repairBrokenFamilyEdges() delegates removal through
+ *   FamilyCommands.removeEdgesById(), preserving the family mutation boundary.
+ *   This is source-level behavior; callers still own persistence and tests
+ *   must verify representative data and failure paths.
  *
  * DEPENDENCIES (all REQUIRED):
  *   - accessors.js: getCharacters, getPlaces, getRanks, getRoles,
@@ -88,8 +91,7 @@
  *     - repairAllData's repairs map keys unchanged; the underlying
  *       finders/repairers are the ones that moved to the canonical
  *       collection.
- *     - No change to place hierarchy, household members, rank
- *       assignments, role assignments, or apprenticeship auditing.
+ *     - Family edge detection/repair is included in the integrity audit.
  * =============================================================================
  */
 
