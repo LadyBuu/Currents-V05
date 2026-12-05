@@ -189,3 +189,20 @@ The cross-domain transaction coordinator has a separate focused audit in [Cross-
 - No browser session, populated-world fixture, storage-failure injection, or reload verification was run.
 - The 2026-11-27 CSS and maintenance findings remain dated baselines until each is revalidated against current source and reproduced where appropriate.
 - Follow the phase order and acceptance criteria in [repository-audit-action-plan.md](repository-audit-action-plan.md).
+
+
+### P1 implementation update — 2026-12-05
+
+The first remediation for the wipe rollback defect is now committed in `js/diagnostics/data-wipe.js`.
+
+- The operation snapshots the complete canonical `masterData.data` object before mutation and restores the root object in place on failure.
+- RelationshipState and FamilyState are snapshotted/restored when present; character wipes clear both closure-backed states.
+- A compensating save is skipped if any in-memory restoration step fails, preventing a partial rollback from being written.
+- When memory restoration succeeds, durable restoration is attempted and the result is reported separately.
+- Post-wipe validation checks for remaining references recognised by the current typed-key policy.
+- Historical containers (history, timelines, events, crimes, vendettas, incidents, snapshots) are excluded from live-reference clearing so provenance IDs remain intact.
+- The Diagnostics current-year setter now restores and attempts to persist the previous year after a failed save.
+
+**Verification:** A direct JavaScript runtime harness executed against the current source passed six scenarios: full canonical rollback with successful compensation; compensation failure reporting; RelationshipState/FamilyState restoration; refusal to save after incomplete closure-state restoration; year rollback; and live-reference clearing with historical-ID preservation. `tests/data-wipe-rollback.test.js` adds corresponding Node test cases, but the Node test runner was not executed in this session. No browser session, actual localStorage failure injection, or populated-world end-to-end wipe was performed.
+
+**Phase 1 remains open.** The current reference classifier is name-pattern based and is not yet a complete field-by-field inventory. It can miss nonconforming foreign keys or misclassify ambiguous keys. See [Data Wipe Reference Policy](data-wipe-reference-policy.md). The next Phase 1 task is to verify the classifier against domain schemas and representative data before declaring wipe reference handling complete.
