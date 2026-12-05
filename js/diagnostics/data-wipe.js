@@ -468,17 +468,17 @@
     function referenceArrayKeyFor(configId) {
         var keys = {
             households: /households$/i,
-            characters: /(character|people|children|parents|perpetrators|victims|masters|apprentices)Ids?$/i,
-            locations: /(places|locations)Ids?$/i,
-            settlements: /settlementsIds?$/i,
-            governments: /(governments|departments)Ids?$/i,
-            residences: /(residences|units)Ids?$/i,
-            roles: /rolesIds?$/i,
-            cultures: /culturesIds?$/i,
-            religions: /(religions|worship)Ids?$/i,
-            ranks: /ranksIds?$/i,
-            schools: /(schools|institutions|subjects)Ids?$/i,
-            industries: /(enterprises|industries)Ids?$/i
+            characters: /(characters?|people|children|parents|perpetrators|victims|masters|apprentices)Ids?$/i,
+            locations: /(places?|locations?)Ids?$/i,
+            settlements: /settlements?Ids?$/i,
+            governments: /(governments?|departments?)Ids?$/i,
+            residences: /(residences?|units?)Ids?$/i,
+            roles: /roles?Ids?$/i,
+            cultures: /cultures?Ids?$/i,
+            religions: /(religions?|worships?)Ids?$/i,
+            ranks: /ranks?Ids?$/i,
+            schools: /(schools?|institutions?|subjects?)Ids?$/i,
+            industries: /(enterprises?|industries?)Ids?$/i
         };
         return keys[configId];
     }
