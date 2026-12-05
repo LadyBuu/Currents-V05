@@ -1060,7 +1060,10 @@
             ['enterpriseTypes', 'industry'],
             ['locationTypes', 'locations'],
             ['relationships', 'relationships'],
-            ['parentChildEdges', 'family']
+            ['parentChildEdges', 'family'],
+            ['pregnancyRecords', 'family'],
+            ['surrogacyArrangements', 'family'],
+            ['adoptionRecords', 'family']
         ];
 
         idCollections.forEach(function(spec) {
@@ -1469,9 +1472,26 @@
             });
         });
         characters.forEach(function(character) {
-            if (character && _hasId(character.religionId) && !has(religionIds, character.religionId)) {
+            if (!character || typeof character !== 'object') return;
+            if (_hasId(character.religionId) && !has(religionIds, character.religionId)) {
                 addReference('character-religion', 'religion', 'character',
                     character, 'religionId', character.religionId, 'Character references a missing religion');
+            }
+            if (_hasId(character.cultureId) && !has(cultureIds, character.cultureId)) {
+                addReference('character-culture', 'culture', 'character',
+                    character, 'cultureId', character.cultureId, 'Character references a missing culture');
+            }
+            var householdRef = character.householdId || character.household || null;
+            if (_hasId(householdRef) && !has(householdIds, householdRef)) {
+                addReference('character-household', 'households', 'character',
+                    character, character.householdId ? 'householdId' : 'household',
+                    householdRef, 'Character references a missing household');
+            }
+            if (_hasId(character.householdId) && _hasId(character.household) &&
+                character.householdId !== character.household) {
+                addReference('character-household-mismatch', 'households', 'character',
+                    character, 'household', character.household,
+                    'Character household and householdId fields disagree', 'warning');
             }
         });
         worshipPlaces.forEach(function(worship) {
