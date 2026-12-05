@@ -163,3 +163,12 @@ The backlog's CSS items are linked to Phase 6 and the dated [CSS audit](css-styl
 - **Newly identified gaps fixed:** bare location/religion association arrays, household enterprise arrays, structured character profession entries, `masterProfessionId`, and institution-keyed character education.
 - **Tests:** Added fixtures using the actual persisted shapes for Culture, Household, Character, Education, and Industry.
 - **Remaining:** Complete a source-wide inventory of every persisted ID-bearing field and run representative populated-world verification. Do not mark the reference policy exhaustive yet.
+
+
+### P1 — Data wipe reference coverage and rollback boundary
+
+- **Implementation status:** Complete for the source-backed fields identified in the Phase 1 inventory.
+- **Additional fixes:** Settlement data keyed by location, culture name lists keyed by culture, institution-keyed character education, structured professions, Education taught roles and active rosters, household members, enterprise owners/workers/wages, and historical provenance rules.
+- **Safety decision:** Character wipes are blocked when a private educational institution is character-owned. Enterprise ownership changes are recorded in history. Ambiguous `parentId` is not treated as a character pointer, preserving place hierarchy.
+- **Verification:** GitHub Actions completed with 31 tests passing and 0 failing for commit `6bdddbbd39535bb348938252df51d2e99a694b27`.
+- **Remaining:** Real browser/localStorage failure injection and populated-world rollback verification. Do not mark runtime durability as verified.
