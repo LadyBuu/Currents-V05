@@ -71,3 +71,23 @@ test('maintenance scheduler returns not due without requiring the integrity modu
     const result = app.window.autoAudit();
     assert.deepEqual(JSON.parse(JSON.stringify(result)), { ran: false, reason: 'not due' });
 });
+
+
+test('validator failures are reported and do not advance the audit scheduler', () => {
+    const report = {
+        version: 1,
+        summary: { total: 1, critical: 0, errors: 1, warnings: 0, validatorsFailed: 1 },
+        issues: [{ code: 'validator-failed:household-member' }]
+    };
+    const app = loadMaintenance(() => report);
+    app.window.MaintenanceDebug.clearAuditTimestamp();
+
+    const result = app.window.autoAudit();
+    assert.equal(result.ran, true);
+    assert.equal(result.success, false);
+    assert.match(result.error, /1 integrity validator/);
+    assert.equal(result.before, report);
+    assert.equal(app.window.getLastAuditTime(), 0);
+    assert.equal(app.repairCalls, 0);
+    assert.equal(app.dirtyCalls, 0);
+});
