@@ -194,7 +194,7 @@ The first remediation set is now in place:
 - Regression tests cover wipe rollback and transaction compensation safety.
 - GitHub Actions now runs all Node regression tests. The run for `d42e20fe6c34046d8b39eb8a77342c8fc1968598` passed.
 
-**Phase 1 implementation is complete, but its runtime acceptance gate remains open.** The source-backed field inventory and representative fixtures have been expanded and tested. Browser/localStorage failure injection plus a populated-world read-only/rollback verification are still outstanding. Do not claim durable browser rollback has been proven until those checks are performed.
+**Phase 1 implementation and isolated browser-storage verification are complete.** The source-backed field inventory has representative Node fixtures, and the actual Diagnostics wipe script has passed a Chromium test using real localStorage, including injected quota failures and rollback checks. The remaining acceptance item is a full application session against a populated-world fixture, with read-only inspection and rollback verification. Do not run destructive tests against a user's only world.
 
 
 ## Phase 1 schema inventory update — 2026-12-05
@@ -210,4 +210,4 @@ The Phase 1 implementation work is complete for the currently identified finding
 
 The shared transaction coordinator also avoids compensating persistence after an incomplete rollback. The regression workflow has executed the complete Node suite successfully: **31 tests passed, 0 failed** for commit `6bdddbbd39535bb348938252df51d2e99a694b27`.
 
-**Remaining closure gate:** a browser session with real localStorage failure injection and a populated-world read-only/rollback exercise has not been run from this environment. The name/shape reference policy also remains subject to review whenever new persisted fields are added. Phase 1 code remediation is complete; runtime durability verification remains open and must not be represented as passed.
+**Remaining closure gate:** a full application session against a populated-world fixture, including read-only inspection and rollback verification, has not been run. The isolated Chromium/localStorage failure test passed. The name/shape reference policy remains subject to review whenever new persisted fields are added.
