@@ -238,7 +238,7 @@ The module is now syntactically complete and exposes a pure `window.DataIntegrit
 
 No repair action is exposed. Existing repair functions mutate immediately and do not yet meet the preview/transaction contract required for safe user-facing repair.
 
-**Phase 2 remains open.** The current report does not yet cover all persisted domain references. Government leader/location links, residences, settlement ownership, culture/religion associations, Education rosters/progress, Industry ownership/workers, Crime/Vendetta actors, disaster/event live references, and older/imported data need explicit inventory and fixtures. See [Integrity Diagnostics Contract](integrity-diagnostics-contract.md) and [Repository Audit Action Plan](repository-audit-action-plan.md).
+**Superseded Phase 2 status:** the first report did not cover Government leader/location links, residences, settlement ownership, culture/religion associations, Education rosters/progress, or Industry ownership/workers. The later Phase 2 refresh below records the validators added since that baseline.
 
 
 ### Phase 2 implementation update — 2026-12-05
@@ -249,4 +249,4 @@ The maintenance scheduler was also corrected. Its former contract required `repa
 
 GitHub Actions run [47573048161](https://github.com/LadyBuu/Currents-V05/actions/runs/47573048161) passed 42 Node tests and 3 Chromium tests. The browser suite verified that the Diagnostics page renders the unified report without changing the underlying world.
 
-**Phase 2 remains open:** government leader assignments, Education progress semantics, settlement-specific ownership rules, legacy/imported fixtures, and the classification of Crime/Vendetta/event/disaster references as historical snapshots versus live dependencies still need source-backed resolution. Automatic repair remains intentionally unavailable.
+**Phase 2 remains open:** Government assignment completeness and leader/rank eligibility semantics, Education progress semantics, settlement government/ownership rules, legacy/imported fixtures, and the classification of Crime/Vendetta/event/disaster references as historical snapshots versus live dependencies still need source-backed resolution. The obsolete place-level `leaderAssignments` completeness check was removed after current Government source inspection found no canonical use of that field. Automatic repair remains intentionally unavailable.
