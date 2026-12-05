@@ -1,0 +1,47 @@
+# Diagnostics subsystem reference
+
+**Scope:** `Diagnostics.html`, `js/diagnostics/data-wipe.js`, and `js/diagnostics/data-audit.js`  
+**Audit plan:** `docs/repository-audit-action-plan.md`  
+**Wipe policy:** `docs/data-wipe-reference-policy.md`
+
+## Entry point and load order
+
+`Diagnostics.html` loads the shared time and storage modules before
+`js/diagnostics/data-wipe.js` and `js/diagnostics/data-audit.js`.
+The Diagnostics page does not load the full domain state graph. The wipe
+module therefore treats RelationshipState and FamilyState as optional
+closure-backed state modules, but if either is present for a character wipe,
+it requires a restorable snapshot/replace contract before mutation.
+
+## Data wipe contract
+
+- Wipes are infrequent destructive operations and snapshot the complete
+  `masterData.data` object before changing canonical data.
+- The existing root data object is restored in place after failure.
+- RelationshipState and FamilyState are snapshotted/restored when available.
+- Accessor caches are invalidated after mutation and restoration.
+- A compensating save is attempted only after all in-memory rollback steps
+  succeed. A partial rollback is never deliberately written back.
+- The result distinguishes memory restoration from confirmed durable
+  restoration.
+- Post-wipe validation checks the target collections, household-specific
+  reverse links, and references recognised by the current typed-key policy.
+- Historical containers preserve their IDs as provenance; see the wipe
+  reference policy for exclusions and known classifier limits.
+
+The current-year setter uses the same restore-and-confirm pattern when a
+save fails.
+
+## Data audit contract
+
+`data-audit.js` is a narrow completeness checklist, not a global integrity
+audit. It checks a small set of character completeness fields and missing
+government leaders. Cross-domain integrity checks live in
+`js/core/integrity.js` and are not all surfaced by this page yet.
+
+## Verification
+
+Rollback regression coverage is in `tests/data-wipe-rollback.test.js`.
+The source has been exercised with direct JavaScript runtime scenarios, but
+browser/localStorage failure injection and a populated-world end-to-end wipe
+remain outstanding. Do not use real user worlds for destructive test runs.
