@@ -1772,17 +1772,23 @@
             }
         });
 
+        var reportIssues = issues.concat(validatorErrors);
+        reportIssues.forEach(function(issue) {
+            issue.domainOwner = issue.domain || 'core';
+            issue.repairStatus = issue.repair || 'manual-review';
+        });
+
         return {
             version: 1,
             generatedAt: new Date().toISOString(),
             summary: {
-                total: issues.length + validatorErrors.length,
-                critical: issues.filter(function(x) { return x.severity === 'critical'; }).length,
-                errors: issues.filter(function(x) { return x.severity === 'error'; }).length + validatorErrors.length,
-                warnings: issues.filter(function(x) { return x.severity === 'warning'; }).length,
+                total: reportIssues.length,
+                critical: reportIssues.filter(function(x) { return x.severity === 'critical'; }).length,
+                errors: reportIssues.filter(function(x) { return x.severity === 'error'; }).length,
+                warnings: reportIssues.filter(function(x) { return x.severity === 'warning'; }).length,
                 validatorsFailed: validatorErrors.length
             },
-            issues: issues.concat(validatorErrors)
+            issues: reportIssues
         };
     }
 
