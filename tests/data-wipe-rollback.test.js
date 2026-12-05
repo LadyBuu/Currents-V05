@@ -506,6 +506,9 @@ test('character wipe clears industry ownership, worker IDs, and wage-map keys', 
 
     assert.equal(data.enterprises[0].ownerType, 'none');
     assert.equal(data.enterprises[0].ownerId, null);
+    assert.equal(data.enterprises[0].history[0].previousOwnerId, 'char-1');
+    assert.equal(data.enterprises[0].history[0].newOwnerType, 'none');
+    assert.equal(data.enterprises[0].history[0].year, 42);
     assert.equal(data.enterprises[0].workerList.length, 0);
     assert.equal(data.enterprises[0].workerWages['char-1'], undefined);
     assert.equal(data.enterprises[0].workerWages['char-2'], undefined);
