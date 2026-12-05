@@ -60,3 +60,20 @@ GitHub Actions runs `node --test tests/*.test.js` on pushes and pull requests th
 `.github/workflows/regression-tests.yml`. The test suite passed for commit
 `d42e20fe6c34046d8b39eb8a77342c8fc1968598`. Browser/localStorage failure injection and populated-world
 end-to-end destructive-operation checks remain outstanding.
+
+
+## Domain-specific wipe dependencies
+
+The reference policy includes persisted shapes that are not discoverable from an `*Id` suffix alone:
+
+- Location wipe removes live `settlementData` entries keyed by place ID.
+- Culture wipe removes `nameLists` entries keyed by culture ID.
+- School wipe clears each character's institution-keyed `education` map but retains reusable subjects and subject progress.
+- Role wipe removes structured character professions, `masterProfessionId`, and Education `taughtRoles`.
+- Industry wipe clears household enterprise associations.
+- Character wipe clears household members, active Education student/teacher/headmaster links, enterprise workers/wages, and character-owned enterprise ownership. The ownership change is retained in enterprise history.
+- Character-owned private educational institutions block the wipe until ownership is reassigned or removed.
+- Graduate and headmaster history, plus historical crime, vendetta, disaster, and event provenance, are retained intentionally.
+- Generic `parentId` is not classified as a character reference because it is used for place hierarchy.
+
+See `docs/data-wipe-reference-policy.md` for the detailed contract and limitations.
