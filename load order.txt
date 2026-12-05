@@ -718,6 +718,9 @@ Diagnostics.html has its own verified script order:
   js/core/storage-schema.js
   js/core/storage.js
   js/core/accessors.js
+  js/settlement/settlement-government-definitions.js
+  js/settlement/settlement-government-rules.js
+  js/settlement/settlement-feature-definitions.js
   js/core/integrity.js
   js/diagnostics/data-wipe.js
   js/diagnostics/data-audit.js
