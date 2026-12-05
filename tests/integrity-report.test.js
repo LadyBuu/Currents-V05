@@ -233,7 +233,7 @@ test('extended report validates government, culture, religion, residence, educat
         'worship-clergy', 'household-residence', 'residence-household',
         'household-enterprise', 'education-location', 'education-religion',
         'education-roster', 'education-headmaster', 'education-taught-role', 'education-owner',
-        'enterprise-type', 'enterprise-location', 'enterprise-owner', 'enterprise-owner-type-invalid',
+        'enterprise-type', 'enterprise-location', 'enterprise-owner', 'enterprise-owner-type-invalid', 'enterprise-ownership-type-invalid', 'enterprise-type-missing',
         'enterprise-worker', 'settlement-location', 'settlement-rank', 'settlement-specialization'
     ]) assert.equal(codes.has(code), true, 'expected ' + code);
 });
