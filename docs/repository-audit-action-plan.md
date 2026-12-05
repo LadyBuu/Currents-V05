@@ -1,6 +1,6 @@
 # Currents-V05 — Repository Audit and Remediation Plan
 
-**Status:** Phase 1 implementation and isolated browser/localStorage verification complete; full populated-world application verification remains outstanding  
+**Status:** Phase 1 complete. Diagnostics page, storage persistence, rollback, and representative populated-world browser verification passed  
 **Prepared:** 2026-12-05  
 **Baseline reviewed:** `main`, commit `6f5f1dde9354153f2dde2f3ef063715da477117d`  
 **Scope:** Repository-wide correctness, data integrity, integration, runtime behaviour, maintainability, UI consistency, tests, and documentation.
@@ -194,7 +194,7 @@ The first remediation set is now in place:
 - Regression tests cover wipe rollback and transaction compensation safety.
 - GitHub Actions now runs all Node regression tests. The run for `d42e20fe6c34046d8b39eb8a77342c8fc1968598` passed.
 
-**Phase 1 implementation and isolated browser-storage verification are complete.** The source-backed field inventory has representative Node fixtures, and the actual Diagnostics wipe script has passed a Chromium test using real localStorage, including injected quota failures and rollback checks. The remaining acceptance item is a full application session against a populated-world fixture, with read-only inspection and rollback verification. Do not run destructive tests against a user's only world.
+**Phase 1 is complete.** The actual Diagnostics page and storage.js passed Chromium tests against a representative populated-world fixture. Successful location deletion was persisted and verified after page reload; injected localStorage quota failures during character deletion restored canonical memory and left the previously stored world unchanged. Node tests cover the twelve wipe scopes and schema-backed cross-domain references. No user world was used.
 
 
 ## Phase 1 schema inventory update — 2026-12-05
@@ -210,7 +210,7 @@ The Phase 1 implementation work is complete for the currently identified finding
 
 The shared transaction coordinator also avoids compensating persistence after an incomplete rollback. GitHub Actions passed the complete Node suite (**31 passed, 0 failed**) and the Chromium browser-storage suite (**1 passed, 0 failed**) for commit `a4eb8d3d8e727cd57318bb44aedbc27995f601dc`.
 
-**Remaining closure gate:** a full application session against a populated-world fixture, including read-only inspection and rollback verification, has not been run. The isolated Chromium/localStorage failure test passed. The name/shape reference policy remains subject to review whenever new persisted fields are added.
+**Phase 1 acceptance:** passed. The Diagnostics page was exercised with a representative populated fixture, actual storage.js persistence, reload, and localStorage failure injection. This does not claim that every domain manager or every possible future persisted field has been exhaustively tested; the reference policy remains a maintained contract.
 
 
 ## Browser/localStorage regression — 2026-12-05
