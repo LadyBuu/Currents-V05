@@ -202,3 +202,12 @@ The first remediation set is now in place:
 A review of the canonical state shapes identified additional live references that the original name-suffix patterns missed: culture/religion location associations, culture religion associations, household enterprise lists, structured character profession records, the master-profession pointer, and institution-keyed character education. The wipe logic and regression fixtures now cover these forms.
 
 The implementation is still not labelled exhaustive: the remaining inventory must compare every persisted ID-bearing field in all domain writers against the policy, especially object maps and domain-specific nested records.
+
+
+## Phase 1 implementation status — 2026-12-05, latest
+
+The Phase 1 implementation work is complete for the currently identified findings. The wipe path now covers the schema-backed associations discovered in the follow-up audit: location-keyed settlement data, culture-keyed name lists, institution-keyed character education, structured professions, taught-role arrays, household enterprise links, active school rosters, character-owned enterprises, worker IDs/wages, and the historical-versus-live distinctions documented in the reference policy. Character-owned private schools are protected by a preflight block rather than silently reassigned.
+
+The shared transaction coordinator also avoids compensating persistence after an incomplete rollback. The regression workflow has executed the complete Node suite successfully: **31 tests passed, 0 failed** for commit `6bdddbbd39535bb348938252df51d2e99a694b27`.
+
+**Remaining closure gate:** a browser session with real localStorage failure injection and a populated-world read-only/rollback exercise has not been run from this environment. The name/shape reference policy also remains subject to review whenever new persisted fields are added. Phase 1 code remediation is complete; runtime durability verification remains open and must not be represented as passed.
