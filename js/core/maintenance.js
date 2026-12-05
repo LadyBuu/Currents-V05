@@ -194,6 +194,14 @@
                 error: 'Integrity audit returned an invalid report.'
             };
         }
+        if (Number(before.summary.validatorsFailed || 0) > 0) {
+            return {
+                ran: true,
+                success: false,
+                error: Number(before.summary.validatorsFailed) + ' integrity validator(s) failed.',
+                before: before
+            };
+        }
 
         var repairResult = null;
         var after = before;
