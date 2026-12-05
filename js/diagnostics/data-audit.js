@@ -46,6 +46,22 @@
                     String(c.gender).trim() === '' || String(c.gender).toLowerCase() === 'unknown';
             }
         },
+        {
+            id: 'no-government-leader',
+            title: 'Government locations with no active leader',
+            manager: 'GovernmentManager.html',
+            tab: 'details',
+            detail: 'Government details',
+            test: function (place) {
+                if (!place.governmentTypeId) return false;
+                var assignments = Array.isArray(place.leaderAssignments) ? place.leaderAssignments : [];
+                return !assignments.some(function (assignment) {
+                    return assignment && (assignment.isActive === true ||
+                        (assignment.isActive !== false &&
+                        (assignment.endYear === null || assignment.endYear === undefined)));
+                });
+            }
+        }
     ];
 
     function esc(value) {
@@ -138,7 +154,8 @@
         var places = Array.isArray(data.places) ? data.places : [];
         var totalCompleteness = 0;
         var completenessHtml = checks.map(function (check) {
-            var records = characters.filter(function (record) {
+            var isGovernment = check.id === 'no-government-leader';
+            var records = (isGovernment ? places : characters).filter(function (record) {
                 try { return check.test(record, data); }
                 catch (error) {
                     console.error('[diagnostics] Completeness check failed:', check.id, error);
@@ -149,7 +166,8 @@
             var body = records.length
                 ? records.map(function (record) {
                     return completenessIssue(check, record,
-                        charName(record), 'characterId');
+                        isGovernment ? placeName(record) : charName(record),
+                        isGovernment ? 'locationId' : 'characterId');
                 }).join('')
                 : '<div class="audit-empty">No issues found.</div>';
             return '<details class="audit-group" data-audit-check="' + check.id + '">' +
@@ -169,8 +187,8 @@
         var summary = integrityReport && integrityReport.summary || {};
         status.textContent = 'World integrity: ' + Number(summary.total || 0) +
             ' issue(s), ' + Number(summary.validatorsFailed || 0) + ' failed validator(s). ' +
-            'Completeness checklist: checked ' + characters.length + ' characters. ' +
-            places.length + ' locations are available to the integrity validators. ' + totalCompleteness + ' completeness issue(s). ' +
+            'Completeness checklist: checked ' + characters.length + ' characters and ' +
+            places.length + ' locations. ' + totalCompleteness + ' completeness issue(s). ' +
             'Completeness gaps are not automatically data corruption.';
     }
 
