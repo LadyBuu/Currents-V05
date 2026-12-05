@@ -469,3 +469,25 @@ test('residence occupancy must agree in both directions and identify one exact u
     assert.equal(codes.has('residence-reverse-only'), true);
     assert.equal(codes.has('household-residence-unit'), true);
 });
+
+
+test('rank parent/source hierarchies and inheritance rules resolve to existing ranks', () => {
+    const data = makeWorld({
+        ranks: [
+            { id: 'rank-1', priority: 0, parentRankId: 'missing-parent', sourceRankId: 'rank-1' },
+            { id: 'rank-2', priority: 5, parentRankId: 'rank-3' },
+            { id: 'rank-3', priority: 5, parentRankId: 'rank-2' }
+        ],
+        rankInheritanceRules: {
+            'missing-parent-rank': [{ childRankId: 'rank-1' }],
+            'rank-1': [{ childRankId: 'missing-child-rank', childRankIdFemale: 'rank-2' }],
+            'rank-2': 'not-an-array'
+        }
+    });
+    const report = loadIntegrity(data).audit();
+    const codes = new Set(report.issues.map(issue => issue.code));
+    for (const code of [
+        'rank-parent', 'rank-source-self', 'rank-priority', 'rank-parent-cycle',
+        'rank-inheritance-parent', 'rank-inheritance-child', 'rank-inheritance-list'
+    ]) assert.equal(codes.has(code), true, 'expected ' + code);
+});
