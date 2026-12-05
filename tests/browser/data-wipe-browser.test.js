@@ -245,7 +245,7 @@ test('actual Diagnostics page persists and rolls back a representative world thr
             data.places = [{ id: 'place-live', name: 'Old Town' }];
             data.settlementData = { 'place-live': { population: 120 } };
             data.cultures = [{ id: 'culture-live', locations: ['place-live'] }];
-            data.events = [{ id: 'event-live', locationId: 'place-live', description: 'Festival' }];
+            data.eventLog = [{ id: 'event-live', locationId: 'place-live', description: 'Festival' }];
             window.markDataDirty();
             if (window.saveMasterData() !== true) throw new Error('Could not seed actual storage fixture');
         });
@@ -272,7 +272,7 @@ test('actual Diagnostics page persists and rolls back a representative world thr
             places: window.masterData.data.places,
             settlementData: window.masterData.data.settlementData,
             cultureLocations: window.masterData.data.cultures[0].locations,
-            eventLocation: window.masterData.data.events[0].locationId
+            eventLocation: window.masterData.data.eventLog[0].locationId
         }));
         assert.equal(reloaded.places.length, 0);
         assert.deepEqual(reloaded.settlementData, {});
