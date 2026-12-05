@@ -331,3 +331,29 @@ test('a failed domain validator is visible and counted instead of producing a fa
         issue.repair === 'unavailable'
     ), true);
 });
+
+
+test('malformed active association containers are reported by their owning domains', () => {
+    const data = makeWorld({
+        places: [{ id: 'place-1', leaderAssignments: {} }],
+        governmentTypes: [{ id: 'government-type-1', allowedRankIds: {} }],
+        governmentDepartments: [{ id: 'department-1', locationId: 'place-1', positions: {}, assignments: [] }],
+        households: [{ id: 'house-1', members: {}, enterprises: [] }],
+        residences: [{ id: 'residence-1', units: {} }],
+        cultures: [{ id: 'culture-1', locations: {}, religions: [] }],
+        religions: [{ id: 'religion-1', locations: {}, placesOfWorship: [] }],
+        educationalInstitutions: [{
+            id: 'school-1', students: {}, teachers: [], taughtRoles: {}
+        }],
+        enterprises: [{ id: 'enterprise-1', ownerType: 'none', workerList: {} }]
+    });
+    const report = loadIntegrity(data).audit();
+    const codes = new Set(report.issues.map(issue => issue.code));
+    for (const code of [
+        'government-leader-assignments-shape', 'government-type-ranks-shape',
+        'government-positions-shape', 'household-members-shape',
+        'residence-units-shape', 'culture-locations-shape',
+        'religion-locations-shape', 'education-students-shape',
+        'education-taughtRoles-shape', 'enterprise-workers-shape'
+    ]) assert.equal(codes.has(code), true, 'expected ' + code);
+});
