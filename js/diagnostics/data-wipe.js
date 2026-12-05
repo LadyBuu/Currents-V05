@@ -468,7 +468,7 @@
     function referenceArrayKeyFor(configId) {
         var keys = {
             households: /households?(?:Ids?)?$/i,
-            characters: /(characters?|persons?|people|children?|parents?|perpetrators?|victims?|masters?|apprentices?)Ids?$/i,
+            characters: /(characters?|persons?|people|children?|parents?|perpetrators?|victims?|masters?|apprentices?|friends?|members?)Ids?$/i,
             locations: /(places?|locations?|parentPlaces?|settlementLocations?)Ids?$/i,
             settlements: /settlements?Ids?$/i,
             governments: /(governments?|departments?|leaders?)Ids?$/i,
@@ -476,7 +476,7 @@
             roles: /roles?Ids?$/i,
             cultures: /cultures?Ids?$/i,
             religions: /(religions?|worships?)Ids?$/i,
-            ranks: /ranks?Ids?$/i,
+            ranks: /(?:allowed)?ranks?Ids?$/i,
             schools: /(schools?|institutions?)Ids?$/i,
             industries: /(enterprises?|industries?)Ids?$/i
         };
@@ -487,7 +487,7 @@
     // live entity may no longer resolve, but rewriting an event/crime/vendetta
     // snapshot would erase who or where the record originally described.
     function isHistoricalReferenceContainer(key) {
-        return /history|timeline|events?|crimes?|vendettas?|incidents?|snapshots?/i.test(key || '');
+        return /history|timeline|events?|crimes?|vendettas?|incidents?|disasters?|snapshots?/i.test(key || '');
     }
 
     // Clear matching typed references in live records. Historical containers
@@ -507,6 +507,7 @@
                 if (referenceArrayKey.test(key || '')) {
                     for (var i = value.length - 1; i >= 0; i--) {
                         if (deletedIds.has(value[i])) value.splice(i, 1);
+                        else visit(value[i], '');
                     }
                 } else {
                     value.forEach(function (item) { visit(item, ''); });
@@ -548,6 +549,7 @@
                 if (referenceArrayKey.test(key || '')) {
                     value.forEach(function (id, index) {
                         if (deletedIds.has(id)) remaining.push(path + '[' + index + ']');
+                        else visit(id, '', path + '[' + index + ']');
                     });
                 } else {
                     value.forEach(function (item, index) {
