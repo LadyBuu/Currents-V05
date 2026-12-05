@@ -1469,9 +1469,12 @@
                     addReference('government-assignment-position', 'government', 'government-assignment',
                         assignment, 'positionId', assignment.positionId, 'Government assignment references a missing position');
                 }
-                if (_hasId(assignment.characterId) && !has(characterIds, assignment.characterId)) {
+                // Only active assignments are live character dependencies.
+                // Ended assignments retain the original office-holder as provenance.
+                if (assignment.endYear == null && _hasId(assignment.characterId) &&
+                    !has(characterIds, assignment.characterId)) {
                     addReference('government-assignment-character', 'government', 'government-assignment',
-                        assignment, 'characterId', assignment.characterId, 'Government assignment references a missing character');
+                        assignment, 'characterId', assignment.characterId, 'Active Government assignment references a missing character');
                 }
             });
         });
