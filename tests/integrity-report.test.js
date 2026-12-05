@@ -8,7 +8,7 @@ const test = require('node:test');
 
 function makeWorld(overrides = {}) {
     return {
-        characters: [{ id: 'char-1', name: 'Ada', currentLocationId: 'place-1', professions: [], rankAssignments: [], apprentices: [] }],
+        characters: [{ id: 'char-1', name: 'Ada', currentLocationId: 'place-1', household: 'house-1', professions: [], rankAssignments: [], apprentices: [] }],
         places: [{ id: 'place-1', name: 'Town', parentId: null }],
         households: [{ id: 'house-1', name: 'House', members: [{ characterId: 'char-1' }], departments: [] }],
         roles: [{ id: 'role-1', name: 'Farmer' }],
