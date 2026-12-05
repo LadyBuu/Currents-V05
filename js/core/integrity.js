@@ -2425,7 +2425,7 @@
                 });
                 return;
             }
-            if (settlement.locationId !== locationId) {
+            if (_hasId(settlement.locationId) && settlement.locationId !== locationId) {
                 addReference('settlement-location-key-mismatch', 'settlements', 'settlement',
                     { id: locationId, name: locationId }, 'locationId', settlement.locationId,
                     'Settlement record locationId must match its settlementData key');
