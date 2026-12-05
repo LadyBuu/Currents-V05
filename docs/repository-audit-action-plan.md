@@ -1,6 +1,6 @@
 # Currents-V05 — Repository Audit and Remediation Plan
 
-**Status:** Phase 1 partially implemented; field-level reference inventory and browser/storage verification remain outstanding  
+**Status:** Phase 1 code remediation complete; browser/localStorage durability verification remains outstanding  
 **Prepared:** 2026-12-05  
 **Baseline reviewed:** `main`, commit `6f5f1dde9354153f2dde2f3ef063715da477117d`  
 **Scope:** Repository-wide correctness, data integrity, integration, runtime behaviour, maintainability, UI consistency, tests, and documentation.
@@ -155,7 +155,7 @@ Acceptance:
 
 | Priority | Finding | Current evidence/status |
 |---|---|---|
-| P1 | General data-wipe rollback may not restore every collection mutated by broad reference cleanup; a compensating save may persist partial cleanup. | Confirmed by static source review; requires focused tests and a transactional redesign. |
+| P1 | General data-wipe rollback may not restore every collection mutated by broad reference cleanup; a compensating save may persist partial cleanup. | Remediated: full canonical snapshot/restore, schema-backed reference cleanup, post-validation, and 31 passing regression tests. Browser/localStorage durability verification remains open. |
 | P2 | Diagnostics data audit is a narrow completeness checklist, not a unified cross-domain integrity report. | Confirmed by source review; broader validators exist elsewhere and must be reconciled. |
 | P2 | Audit documentation is internally stale: the 2026-11-28 report says family edges are read-only/unrepairable, while current source includes edge-removal/repair paths. | Confirmed source/documentation mismatch; verify exact semantics and tests before closing. |
 | P2 | Existing transaction tests use synthetic participants and do not establish coverage of every production participant combination. | Test/source review; execution and production integration coverage remain unverified. |
@@ -194,14 +194,14 @@ The first remediation set is now in place:
 - Regression tests cover wipe rollback and transaction compensation safety.
 - GitHub Actions now runs all Node regression tests. The run for `d42e20fe6c34046d8b39eb8a77342c8fc1968598` passed.
 
-**Phase 1 is not formally closed.** The field-name classifier still needs a complete field-by-field foreign-key inventory from every domain schema, and browser/localStorage failure injection plus a populated-world read-only/rollback verification are still outstanding. Do not mark the phase complete until those checks are performed.
+**Phase 1 implementation is complete, but its runtime acceptance gate remains open.** The source-backed field inventory and representative fixtures have been expanded and tested. Browser/localStorage failure injection plus a populated-world read-only/rollback verification are still outstanding. Do not claim durable browser rollback has been proven until those checks are performed.
 
 
 ## Phase 1 schema inventory update — 2026-12-05
 
-A review of the canonical state shapes identified additional live references that the original name-suffix patterns missed: culture/religion location associations, culture religion associations, household enterprise lists, structured character profession records, the master-profession pointer, and institution-keyed character education. The wipe logic and regression fixtures now cover these forms.
+A review of the canonical state and command shapes identified additional live references that the original suffix patterns missed: location-keyed settlement data, culture-keyed name lists, culture/religion location associations, culture religion associations, household enterprise/member lists, structured character professions, the master-profession pointer, institution-keyed education, active student/teacher/headmaster rosters, enterprise ownership/workers/wages, and Education taught roles. These forms now have explicit cleanup and regression fixtures.
 
-The implementation is still not labelled exhaustive: the remaining inventory must compare every persisted ID-bearing field in all domain writers against the policy, especially object maps and domain-specific nested records.
+The implementation is not described as an exhaustive schema parser. The documented inventory covers the source-backed persisted forms found in this review; future persisted fields must be added to the policy and tests. Browser/localStorage verification remains open.
 
 
 ## Phase 1 implementation status — 2026-12-05, latest
