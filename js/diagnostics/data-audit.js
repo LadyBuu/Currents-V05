@@ -117,7 +117,8 @@
                 esc(domain.charAt(0).toUpperCase() + domain.slice(1)) +
                 ' · ' + groups[domain].length + ' issue(s)</div></div>';
             groups[domain].forEach(function (issue) {
-                var meta = [issue.severity, issue.recordType, issue.recordId ? '#' + issue.recordId : null,
+                var meta = [issue.severity, 'owner: ' + (issue.domainOwner || issue.domain || 'core'),
+                    issue.recordType, issue.recordId ? '#' + issue.recordId : null,
                     issue.field, issue.targetId ? '→ ' + issue.targetId : null]
                     .filter(Boolean).join(' · ');
                 heading += '<div class="audit-issue"><div><div class="audit-issue-name">' +
