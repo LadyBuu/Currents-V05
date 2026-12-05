@@ -6,6 +6,16 @@ This file tracks known issues and follow-up work that should not be lost between
 
 ## Open issues
 
+### P1/P2 — Integrity diagnostics coverage is incomplete [PHASE 2 IN PROGRESS]
+
+- **Area:** Diagnostics / cross-domain data integrity
+- **Status:** Initial unified read-only report is implemented and rendered in Diagnostics. Coverage expansion remains open.
+- **Evidence:** `js/core/integrity.js` was an unfinished implementation with no public API. It now exposes `window.DataIntegrity.audit()`; the Diagnostics page loads accessors and renders integrity findings separately from completeness prompts.
+- **Current checks:** Duplicate/missing IDs, place hierarchy and cycles, current character locations, relationship participants, household member/department-head links, rank/role assignments, apprenticeships, and family edges.
+- **Known gaps:** Government leader/location links, residences, settlement ownership, culture/religion associations, Education rosters/progress, Industry ownership/workers, Crime/Vendetta actors, disaster/event live references, and older/imported data still need explicit validators and fixtures.
+- **Safety:** No automatic repairs are exposed. Existing repair functions mutate immediately and must not be wired to the UI until preview, domain ownership, transaction rollback, and persistence behaviour are implemented.
+- **Next step:** Complete the field-by-field reference inventory and add domain validators with clean, malformed, legacy, and partially missing fixtures. See [Integrity Diagnostics Contract](integrity-diagnostics-contract.md).
+
 ### P1 — Data-wipe rollback can persist partial reference cleanup [IMPLEMENTATION REMEDIATED]
 
 - **Area:** Diagnostics / destructive data operations
