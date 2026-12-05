@@ -44,6 +44,8 @@ The current implementation uses typed field-name classifiers to identify likely 
 | Schools | school/institution/subject, optionally ending in `Id` | school/schools/institution/institutions/subject/subjects followed by `Id` or `Ids` |
 | Industries | enterprise/industry, optionally ending in `Id` | enterprise/enterprises/industry/industries followed by `Id` or `Ids` |
 
+Array patterns accept both singular and plural stems, for example `locationIds`, `settlementIds`, `departmentIds`, `unitIds`, `roleIds`, and `enterpriseIds`; the location classifier also recognises `parentPlaceIds` and `settlementLocationIds`, and the character classifier recognises `personIds`. The household classifier recognises the bare `households` array as well as ID-suffixed variants.
+
 The patterns are applied recursively to live data containers. The post-wipe validator uses the same classifiers and fails the operation if any recognised live reference to a deleted ID remains. Regression coverage exercises a singular field name for every one of the twelve wipe scopes; this caught and corrected the earlier pluralisation bug in several array patterns.
 
 ### Historical containers
