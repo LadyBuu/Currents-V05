@@ -35,7 +35,7 @@ Severity meanings:
 | Relationships | Canonical relationship participant A/B references |
 | Family | Parent/child edge references and genealogy cycles |
 | Households / residences | Household member and department-head references; household/residence-unit reciprocity; orphaned unit occupancy; multiple active units; household enterprise reverse links |
-| Government | Character rank assignments; active ranks; department locations/parents/cycles; position rank/role/parent links and cycles; assignment character/position links; government type and allowed-rank links |
+| Government | Character rank assignments; active ranks; department locations/parents/cycles; position rank/role/parent links and cycles; assignment character/position links; government type/allowed-rank links; active place leader references and rank eligibility |
 | Culture | Place primary culture; culture location and religion associations |
 | Religion | Character religion; religion location/active-leader/worship links; worship-place religion/location/head-clergy/clergy links |
 | Education | Institution location/religion/owner; active student/teacher/headmaster rosters; taught-role links |
