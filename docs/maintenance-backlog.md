@@ -6,14 +6,13 @@ This file tracks known issues and follow-up work that should not be lost between
 
 ## Open issues
 
-### P1 — Data-wipe rollback can persist partial reference cleanup
+### P1 — Data-wipe rollback can persist partial reference cleanup [IMPLEMENTATION REMEDIATED]
 
 - **Area:** Diagnostics / destructive data operations
-- **Status:** Confirmed by current static source review; not yet fixed
-- **Evidence:** `js/diagnostics/data-wipe.js` traverses and mutates references across canonical data, but rollback snapshots cover the configured wipe fields plus a special relationship snapshot rather than every collection potentially mutated by that traversal. The catch path attempts a compensating save after this partial restoration.
-- **Risk:** A failed wipe may leave unrelated cross-domain references changed in memory and may persist those changes during compensation.
-- **Next step:** Follow Phase 1 in `docs/repository-audit-action-plan.md`: inventory live/historical/reusable references, establish a complete rollback boundary, validate the whole post-wipe world, and add injected storage-failure tests.
-- **Safety:** Do not run wipe or repair operations against user worlds as a test.
+- **Status:** The source-level rollback and reference-cleanup defects are fixed; browser durability verification remains open.
+- **Evidence:** `js/diagnostics/data-wipe.js` now snapshots the complete canonical world, restores closure-backed RelationshipState/FamilyState when present, validates recognised references, and avoids compensation after incomplete memory rollback. Domain-specific map/list references have explicit handling.
+- **Risk remaining:** Real browser/localStorage failure injection and populated-world reload verification have not been performed.
+- **Next step:** Complete the runtime acceptance gate in Phase 1. Do not run destructive tests against a user's only world.
 
 ### Matchmaker does not identify locations
 
@@ -144,8 +143,8 @@ The backlog's CSS items are linked to Phase 6 and the dated [CSS audit](css-styl
 
 - **Status:** First implementation committed; Phase 1 remains open.
 - **Changes:** Full canonical snapshot/restore; RelationshipState and FamilyState restoration where present; no compensating save after incomplete memory rollback; explicit durable-restoration status; recognised-reference post-validation; historical-container preservation; current-year rollback persistence.
-- **Tests:** Added `tests/data-wipe-rollback.test.js`. Direct JavaScript runtime scenarios passed, including a twelve-scope scalar/array reference matrix that caught and fixed incorrectly pluralised array-key patterns, plus nested household-member, allowed-rank, historical-disaster, and retained-school-subject cases. Node test runner and browser/localStorage failure injection were not run.
-- **Remaining:** Complete field-by-field live-reference inventory, verify every pattern against domain schemas and representative worlds, and perform browser persistence/reload tests.
+- **Tests:** GitHub Actions ran the complete Node suite: 31 passed, 0 failed for commit `6bdddbbd39535bb348938252df51d2e99a694b27`. Coverage includes rollback, compensation failure, actual domain-shaped associations, historical provenance, and character/role/school/industry cleanup.
+- **Remaining:** Browser/localStorage failure injection and populated-world persistence/reload tests. The field policy remains a maintained source-backed inventory, not an automatic schema parser.
 - **Policy:** [Data Wipe Reference Policy](data-wipe-reference-policy.md).
 
 
@@ -158,11 +157,11 @@ The backlog's CSS items are linked to Phase 6 and the dated [CSS audit](css-styl
 - **Verification:** GitHub Actions run for `d42e20fe6c34046d8b39eb8a77342c8fc1968598` passed. Browser/localStorage and production integration checks remain open.
 
 
-### P1 — Data-wipe reference inventory: schema-backed gaps fixed, exhaustive audit still open
+### P1 — Data-wipe reference inventory: source-backed gaps fixed
 
-- **Newly identified gaps fixed:** bare location/religion association arrays, household enterprise arrays, structured character profession entries, `masterProfessionId`, and institution-keyed character education.
-- **Tests:** Added fixtures using the actual persisted shapes for Culture, Household, Character, Education, and Industry.
-- **Remaining:** Complete a source-wide inventory of every persisted ID-bearing field and run representative populated-world verification. Do not mark the reference policy exhaustive yet.
+- **Newly identified gaps fixed:** location-keyed settlement data, culture-keyed name lists, bare location/religion associations, household enterprise/member arrays, structured character professions, `masterProfessionId`, institution-keyed education, active school rosters, enterprise ownership/workers/wages, and Education taught roles.
+- **Tests:** Fixtures exercise the persisted shapes found in the domain state/command review.
+- **Remaining:** Browser/localStorage failure injection and populated-world verification. Keep the field policy updated as new persisted fields are introduced.
 
 
 ### P1 — Data wipe reference coverage and rollback boundary
