@@ -147,3 +147,12 @@ The backlog's CSS items are linked to Phase 6 and the dated [CSS audit](css-styl
 - **Tests:** Added `tests/data-wipe-rollback.test.js`. Direct JavaScript runtime scenarios passed, including a twelve-scope scalar/array reference matrix that caught and fixed incorrectly pluralised array-key patterns, plus nested household-member, allowed-rank, historical-disaster, and retained-school-subject cases. Node test runner and browser/localStorage failure injection were not run.
 - **Remaining:** Complete field-by-field live-reference inventory, verify every pattern against domain schemas and representative worlds, and perform browser persistence/reload tests.
 - **Policy:** [Data Wipe Reference Policy](data-wipe-reference-policy.md).
+
+
+### P1 — Shared transaction rollback could persist partial state
+
+- **Status:** Fixed in `js/core/cross-domain-transaction.js`.
+- **Cause:** Both persistence-failure branches attempted a compensating save even after a participant rollback failed. This could write partially restored domain state.
+- **Change:** Compensating persistence now runs only when every attempted participant rollback succeeds. If rollback is incomplete, the coordinator skips the save and reports the skipped compensation in `rollbackErrors`.
+- **Coverage:** Added a regression test proving that a failed participant rollback results in exactly one persistence attempt, not a second compensating write.
+- **Verification:** GitHub Actions run for `d42e20fe6c34046d8b39eb8a77342c8fc1968598` passed. Browser/localStorage and production integration checks remain open.
