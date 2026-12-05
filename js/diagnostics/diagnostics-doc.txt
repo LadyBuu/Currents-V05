@@ -40,8 +40,9 @@ save fails.
 The Diagnostics report has two separate layers. `window.DataIntegrity.audit()`
 provides a read-only cross-domain integrity report; `data-audit.js` renders it
 alongside the completeness checklist. The integrity report currently covers identity duplicates/missing IDs,
-location hierarchy/current character location, canonical relationship
-participants, family edges, household/residence reciprocity, government
+location hierarchy/current character location, character culture/household,
+canonical relationship participants, family edges and pregnancy/surrogacy/
+adoption links, household/residence reciprocity, government
 departments/positions/assignments and active place leaders/rank eligibility,
 culture/religion associations, Education
 active rosters, Industry ownership/workers, and settlement location/rank/specialization/government/justice/religion/feature links.
