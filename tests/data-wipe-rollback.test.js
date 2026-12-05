@@ -395,3 +395,52 @@ test('character wipe is blocked before mutation when a closure state snapshot is
     assert.equal(app.saves, 0);
     assert.equal(app.elements.diagnosticsStatus.textContent.includes('invalid snapshot'), true);
 });
+
+
+test('schema-backed bare association arrays and structured professions are cleaned', () => {
+    const locationData = {
+        currentYear: 42,
+        places: [{ id: 'place-1' }],
+        cultures: [{ id: 'culture-1', locations: ['place-1', 'place-2'] }]
+    };
+    const locationApp = loadWipe({ data: locationData, saveResults: [true] });
+    locationApp.confirmWipe('locations');
+    assert.deepEqual(locationData.cultures[0].locations, ['place-2']);
+
+    const religionData = {
+        currentYear: 42,
+        religions: [{ id: 'religion-1' }],
+        cultures: [{ id: 'culture-1', religions: ['religion-1', 'religion-2'] }]
+    };
+    const religionApp = loadWipe({ data: religionData, saveResults: [true] });
+    religionApp.confirmWipe('religions');
+    assert.deepEqual(religionData.cultures[0].religions, ['religion-2']);
+
+    const industryData = {
+        currentYear: 42,
+        enterprises: [{ id: 'enterprise-1' }],
+        households: [{ id: 'household-1', enterprises: ['enterprise-1', 'enterprise-2'] }]
+    };
+    const industryApp = loadWipe({ data: industryData, saveResults: [true] });
+    industryApp.confirmWipe('industries');
+    assert.deepEqual(industryData.households[0].enterprises, ['enterprise-2']);
+
+    const roleData = {
+        currentYear: 42,
+        roles: [{ id: 'role-1' }],
+        characters: [{
+            id: 'char-1',
+            masterProfessionId: 'role-1',
+            professions: [
+                { id: 'role-1', name: 'Smith', specs: ['Ironwork'] },
+                { id: 'role-2', name: 'Scholar', specs: [] }
+            ]
+        }]
+    };
+    const roleApp = loadWipe({ data: roleData, saveResults: [true] });
+    roleApp.confirmWipe('roles');
+    assert.equal(roleData.characters[0].masterProfessionId, null);
+    assert.deepEqual(roleData.characters[0].professions, [
+        { id: 'role-2', name: 'Scholar', specs: [] }
+    ]);
+});
