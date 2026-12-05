@@ -135,3 +135,70 @@ test('historical event and crime references are not treated as live locations', 
         issue.targetId === 'deleted-place' && issue.domain === 'locations'
     ), false);
 });
+
+
+test('extended report validates government, culture, religion, residence, education, industry and settlement links', () => {
+    const data = makeWorld({
+        characters: [{ id: 'char-1', name: 'Ada', currentLocationId: 'place-1', religionId: 'missing-religion', professions: [], rankAssignments: [], apprentices: [] }],
+        places: [{ id: 'place-1', name: 'Town', parentId: null, governmentTypeId: 'missing-government-type', cultureId: 'missing-culture' }],
+        governmentTypes: [{ id: 'gov-type-1', allowedRankIds: ['missing-rank'] }],
+        governmentDepartments: [{
+            id: 'department-1',
+            locationId: 'missing-place',
+            parentDepartmentId: 'missing-department',
+            positions: [{ id: 'position-1', requiredRankId: 'missing-rank', requiredRoleId: 'missing-role', parentPositionId: 'missing-position' }],
+            assignments: [{ id: 'assignment-1', positionId: 'missing-position', characterId: 'missing-character' }]
+        }],
+        cultures: [{ id: 'culture-1', locations: ['missing-place'], religions: ['missing-religion'] }],
+        religions: [{
+            id: 'religion-1',
+            locations: ['missing-place'],
+            leader: { characterId: 'missing-character', isActive: true },
+            placesOfWorship: ['missing-worship']
+        }],
+        placesOfWorship: [{
+            id: 'worship-1',
+            religionId: 'missing-religion',
+            locationId: 'missing-place',
+            headClergyId: 'missing-character',
+            clergy: ['missing-character']
+        }],
+        households: [{ id: 'house-1', residenceId: 'missing-residence', members: [], enterprises: ['missing-enterprise'] }],
+        residences: [{ id: 'residence-1', units: [{ householdId: 'missing-household' }] }],
+        educationalInstitutions: [{
+            id: 'school-1',
+            locationId: 'missing-place',
+            religionId: 'missing-religion',
+            students: [{ studentId: 'missing-student' }],
+            teachers: [{ teacherId: 'missing-teacher' }],
+            headmaster: { characterId: 'missing-headmaster' },
+            taughtRoles: ['missing-role']
+        }],
+        enterpriseTypes: [],
+        enterprises: [{
+            id: 'enterprise-1',
+            typeId: 'missing-enterprise-type',
+            locationId: 'missing-place',
+            ownerType: 'character',
+            ownerId: 'missing-owner',
+            workerList: ['missing-worker']
+        }],
+        settlementData: { 'missing-place': { rankId: 'missing-rank' } }
+    });
+    const report = loadIntegrity(data).audit();
+    const codes = new Set(report.issues.map(issue => issue.code));
+    for (const code of [
+        'government-location', 'government-parent', 'government-position-rank',
+        'government-position-role', 'government-position-parent',
+        'government-assignment-position', 'government-assignment-character',
+        'government-type-rank', 'location-government-type', 'location-culture',
+        'culture-location', 'culture-religion', 'character-religion',
+        'religion-location', 'religion-leader', 'religion-worship-place',
+        'worship-religion', 'worship-location', 'worship-head-clergy',
+        'worship-clergy', 'household-residence', 'residence-household',
+        'household-enterprise', 'education-location', 'education-religion',
+        'education-roster', 'education-headmaster', 'education-taught-role',
+        'enterprise-type', 'enterprise-location', 'enterprise-owner',
+        'enterprise-worker', 'settlement-location', 'settlement-rank'
+    ]) assert.equal(codes.has(code), true, 'expected ' + code);
+});
