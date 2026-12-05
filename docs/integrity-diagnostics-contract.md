@@ -30,7 +30,7 @@ Severity meanings:
 
 | Domain | Checks |
 |---|---|
-| Identity | Missing/non-string IDs and duplicate IDs within characters, places, households, roles, ranks, cultures, religions, educational institutions, enterprises, government departments, and residences |
+| Identity | Missing/non-string IDs and duplicate IDs within characters, places, households, roles, ranks, cultures, religions, educational institutions, enterprises, enterprise types, government departments/types, governments, household positions/assignments, residences, worship places, location types, relationships, and parent-child edges |
 | Locations | Character `currentLocationId`; place parent references/cycles; government department and enterprise locations |
 | Relationships | Canonical relationship participant A/B references |
 | Family | Parent/child edge references and genealogy cycles |
@@ -47,9 +47,7 @@ Duplicate detection is per collection. It does not claim that IDs must be global
 
 ## Historical and reusable data
 
-The live-location validator checks only `characters[].currentLocationId`. It deliberately does not treat location IDs in event logs, crimes, disasters, vendettas, or other historical snapshots as live references. Historical records are provenance and are not candidates for automatic deletion.
-
-Reusable definitions and their historical use are not rewritten by the integrity report.
+The character-current-location check validates `characters[].currentLocationId`; other active location links are checked by their owning domain rules. Location IDs in event logs, crimes, disasters, vendettas, and other historical snapshots are deliberately not treated as live references. Historical records are provenance and are not candidates for automatic deletion. Reusable definitions and their historical use are not rewritten by the integrity report.
 
 ## Repair policy
 
