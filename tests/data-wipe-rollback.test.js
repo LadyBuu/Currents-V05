@@ -320,9 +320,9 @@ test('school wipe preserves reusable educational subject definitions and progres
     const data = {
         currentYear: 42,
         educationalInstitutions: [{ id: 'school-1', name: 'Academy' }],
-        educationalSubjects: { subject-1: { id: 'subject-1', name: 'History' } },
+        educationalSubjects: { 'subject-1': { id: 'subject-1', name: 'History' } },
         subjectProgress: {
-            char-1: { subjectId: 'subject-1', level: 3 }
+            'char-1': { subjectId: 'subject-1', level: 3 }
         }
     };
     const app = loadWipe({ data, saveResults: [true] });
