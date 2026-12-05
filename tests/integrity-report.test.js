@@ -733,3 +733,57 @@ test('Crime and Vendetta lifecycle checks preserve historical actor and location
     assert.equal(report.issues.some(issue => issue.code === 'vendetta-character-provenance' &&
         issue.historical === true), true);
 });
+
+
+test('Disaster and EventLog records validate structure while preserving historical IDs', () => {
+    const data = makeWorld({
+        disasters: [{
+            id: 'disaster-1',
+            year: 10,
+            locationId: 'deleted-place',
+            metadata: {},
+            structuralDamageStatus: 'complete',
+            structuralDamageStartedAt: 1,
+            structuralDamageCompletedAt: 2,
+            structuralDamage: {
+                destructionList: {
+                    features: ['feature-old'],
+                    schools: [],
+                    enterprises: [],
+                    residences: [],
+                    households: {}
+                },
+                featuresDestroyed: 0,
+                schoolsDestroyed: 0,
+                enterprisesDestroyed: 0,
+                residencesDemolished: 0,
+                householdsDestroyed: 0,
+                totalLoss: 'unknown'
+            }
+        }],
+        eventLog: [{
+            id: 'event-1',
+            year: 'not-a-year',
+            category: 12,
+            type: 'test',
+            message: 'A historical event',
+            subjects: {},
+            subjectNames: [],
+            timestamp: 'invalid'
+        }]
+    });
+    const report = loadIntegrity(data).audit();
+    const codes = new Set(report.issues.map(issue => issue.code));
+    [
+        'disaster-location-provenance',
+        'disaster-destruction-list-shape',
+        'disaster-damage-count-mismatch',
+        'disaster-damage-total-loss',
+        'event-log-year-invalid',
+        'event-log-category-shape',
+        'event-log-subjects-shape',
+        'event-log-timestamp-invalid'
+    ].forEach(code => assert.equal(codes.has(code), true, 'missing issue ' + code));
+    assert.equal(report.issues.some(issue => issue.code === 'disaster-location-provenance' &&
+        issue.historical === true && issue.repair === 'preserve-provenance'), true);
+});
