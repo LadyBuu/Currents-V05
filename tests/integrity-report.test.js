@@ -439,3 +439,28 @@ test('household positions and assignments validate owners, departments, people a
         'household-assignment-date-range', 'household-assignment-duplicate-active'
     ]) assert.equal(codes.has(code), true, 'expected ' + code);
 });
+
+
+test('residence occupancy must agree in both directions and identify one exact unit', () => {
+    const data = makeWorld({
+        households: [
+            { id: 'house-1', residenceId: 'residence-1', residenceUnitNumber: 1, members: [] },
+            { id: 'house-2', members: [] },
+            { id: 'house-3', residenceId: 'residence-1', members: [] }
+        ],
+        residences: [{
+            id: 'residence-1',
+            units: [
+                { id: 'unit-1', unitNumber: 1, householdId: 'house-1' },
+                { id: 'unit-2', unitNumber: 2, householdId: 'house-1' },
+                { id: 'unit-3', unitNumber: 3, householdId: 'house-2' },
+                { id: 'unit-4', unitNumber: 4, householdId: 'house-3' }
+            ]
+        }]
+    });
+    const report = loadIntegrity(data).audit();
+    const codes = new Set(report.issues.map(issue => issue.code));
+    assert.equal(codes.has('household-multiple-units'), true);
+    assert.equal(codes.has('residence-reverse-only'), true);
+    assert.equal(codes.has('household-residence-unit'), true);
+});
