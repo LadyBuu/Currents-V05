@@ -12,7 +12,7 @@ function makeWorld(overrides = {}) {
         places: [{ id: 'place-1', name: 'Town', parentId: null }],
         households: [{ id: 'house-1', name: 'House', members: [{ characterId: 'char-1' }], departments: [] }],
         roles: [{ id: 'role-1', name: 'Farmer' }],
-        ranks: [{ id: 'rank-1', name: 'Captain' }],
+        ranks: [{ id: 'rank-1', name: 'Captain', priority: 5 }],
         cultures: [{ id: 'culture-1' }],
         religions: [{ id: 'religion-1' }],
         educationalInstitutions: [{ id: 'school-1' }],
