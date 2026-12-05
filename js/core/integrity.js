@@ -1663,13 +1663,18 @@
         // failures rather than historical prose snapshots.
         records('pregnancyRecords').forEach(function(record) {
             if (!record || typeof record !== 'object') return;
-            ['motherId', 'fatherId'].forEach(function(field) {
-                if (_hasId(record[field]) && !has(characterIds, record[field])) {
-                    addReference('pregnancy-character', 'family', 'pregnancy',
-                        record, field, record[field], 'Pregnancy record references a missing character');
-                }
-            });
-            if (record.childIds != null && !Array.isArray(record.childIds)) {
+            if (!_hasId(record.motherId)) {
+                addReference('pregnancy-mother', 'family', 'pregnancy',
+                    record, 'motherId', record.motherId, 'Pregnancy record has no valid mother character ID');
+            } else if (!has(characterIds, record.motherId)) {
+                addReference('pregnancy-character', 'family', 'pregnancy',
+                    record, 'motherId', record.motherId, 'Pregnancy record references a missing mother');
+            }
+            if (_hasId(record.fatherId) && !has(characterIds, record.fatherId)) {
+                addReference('pregnancy-character', 'family', 'pregnancy',
+                    record, 'fatherId', record.fatherId, 'Pregnancy record references a missing father');
+            }
+            if (!Array.isArray(record.childIds)) {
                 addReference('pregnancy-child-ids-shape', 'family', 'pregnancy',
                     record, 'childIds', null, 'Pregnancy childIds must be an array');
             }
@@ -1682,13 +1687,22 @@
         });
         records('surrogacyArrangements').forEach(function(record) {
             if (!record || typeof record !== 'object') return;
-            ['intendedParentId', 'intendedPartnerId', 'surrogateId', 'spermDonorId', 'eggDonorId'].forEach(function(field) {
+            ['intendedParentId', 'surrogateId'].forEach(function(field) {
+                if (!_hasId(record[field])) {
+                    addReference('surrogacy-required-character', 'family', 'surrogacy',
+                        record, field, record[field], 'Surrogacy arrangement is missing a required character ID');
+                } else if (!has(characterIds, record[field])) {
+                    addReference('surrogacy-character', 'family', 'surrogacy',
+                        record, field, record[field], 'Surrogacy arrangement references a missing character');
+                }
+            });
+            ['intendedPartnerId', 'spermDonorId', 'eggDonorId'].forEach(function(field) {
                 if (_hasId(record[field]) && !has(characterIds, record[field])) {
                     addReference('surrogacy-character', 'family', 'surrogacy',
                         record, field, record[field], 'Surrogacy arrangement references a missing character');
                 }
             });
-            if (record.childIds != null && !Array.isArray(record.childIds)) {
+            if (!Array.isArray(record.childIds)) {
                 addReference('surrogacy-child-ids-shape', 'family', 'surrogacy',
                     record, 'childIds', null, 'Surrogacy childIds must be an array');
             }
@@ -1702,7 +1716,10 @@
         records('adoptionRecords').forEach(function(record) {
             if (!record || typeof record !== 'object') return;
             ['childId', 'adopterId'].forEach(function(field) {
-                if (_hasId(record[field]) && !has(characterIds, record[field])) {
+                if (!_hasId(record[field])) {
+                    addReference('adoption-required-character', 'family', 'adoption',
+                        record, field, record[field], 'Adoption record is missing a required character ID');
+                } else if (!has(characterIds, record[field])) {
                     addReference('adoption-character', 'family', 'adoption',
                         record, field, record[field], 'Adoption record references a missing character');
                 }
