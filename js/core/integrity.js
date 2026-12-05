@@ -1204,6 +1204,8 @@
 
         // Government departments, positions, assignments and type links.
         var departmentIds = idSet(departments);
+        var governmentPositionIds = new Set();
+        var governmentAssignmentIds = new Set();
         departments.forEach(function(department) {
             if (!department || typeof department !== 'object') return;
             if (_hasId(department.locationId) && !has(placeIds, department.locationId)) {
@@ -1218,6 +1220,13 @@
             var positionIds = idSet(positions);
             positions.forEach(function(position) {
                 if (!position || typeof position !== 'object') return;
+                if (_hasId(position.id)) {
+                    if (governmentPositionIds.has(position.id)) {
+                        addReference('government-position-duplicate', 'government', 'government-position',
+                            position, 'id', position.id, 'Duplicate Government position ID', 'critical');
+                    }
+                    governmentPositionIds.add(position.id);
+                }
                 if (_hasId(position.requiredRankId) && !has(rankIds, position.requiredRankId)) {
                     addReference('government-position-rank', 'government', 'government-position',
                         position, 'requiredRankId', position.requiredRankId, 'Government position requires a missing rank');
@@ -1234,6 +1243,13 @@
             var assignments = Array.isArray(department.assignments) ? department.assignments : [];
             assignments.forEach(function(assignment) {
                 if (!assignment || typeof assignment !== 'object') return;
+                if (_hasId(assignment.id)) {
+                    if (governmentAssignmentIds.has(assignment.id)) {
+                        addReference('government-assignment-duplicate', 'government', 'government-assignment',
+                            assignment, 'id', assignment.id, 'Duplicate Government assignment ID', 'critical');
+                    }
+                    governmentAssignmentIds.add(assignment.id);
+                }
                 if (_hasId(assignment.positionId) && !has(positionIds, assignment.positionId)) {
                     addReference('government-assignment-position', 'government', 'government-assignment',
                         assignment, 'positionId', assignment.positionId, 'Government assignment references a missing position');
