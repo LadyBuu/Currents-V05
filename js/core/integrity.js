@@ -1181,12 +1181,12 @@
                 historical: false
             });
         }
-        function addHistoricalReference(code, recordType, record, field, targetId, message) {
+        function addHistoricalReference(code, recordType, record, field, targetId, message, domain) {
             addIssue({
                 id: code + ':' + String(issues.length + 1),
                 code: code,
                 severity: 'warning',
-                domain: 'crime',
+                domain: domain || (recordType === 'disaster' ? 'disaster' : 'crime'),
                 recordType: recordType,
                 recordId: record && record.id || null,
                 recordLabel: record && (record.name || record.id) || recordType,
@@ -1431,7 +1431,8 @@
             if (_hasId(disaster.locationId) && !has(placeIds, disaster.locationId)) {
                 addHistoricalReference('disaster-location-provenance', 'disaster', disaster,
                     'locationId', disaster.locationId,
-                    'Historical disaster location no longer resolves; preserve the recorded location snapshot');
+                    'Historical disaster location no longer resolves; preserve the recorded location snapshot',
+                    'disaster');
             }
             if (disaster.metadata != null &&
                 (typeof disaster.metadata !== 'object' || Array.isArray(disaster.metadata))) {
