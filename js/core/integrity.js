@@ -1212,6 +1212,149 @@
         var institutionIds = idSet(institutions);
         var worshipIds = idSet(worshipPlaces);
 
+        // Rank hierarchy and inheritance are live references between rank
+        // definitions. Historical character rank assignments remain covered
+        // by the character-level finder above.
+        ranks.forEach(function(rank) {
+            if (!rank || typeof rank !== 'object') return;
+            if (_hasId(rank.parentRankId) && !has(rankIds, rank.parentRankId)) {
+                addReference('rank-parent', 'government', 'rank',
+                    rank, 'parentRankId', rank.parentRankId, 'Rank references a missing parent rank');
+            }
+            if (_hasId(rank.sourceRankId) && !has(rankIds, rank.sourceRankId)) {
+                addReference('rank-source', 'government', 'rank',
+                    rank, 'sourceRankId', rank.sourceRankId, 'Rank references a missing source rank');
+            }
+            if (rank.parentRankId === rank.id) {
+                addReference('rank-parent-self', 'government', 'rank',
+                    rank, 'parentRankId', rank.id, 'Rank cannot be its own parent');
+            }
+            if (rank.sourceRankId === rank.id) {
+                addReference('rank-source-self', 'government', 'rank',
+                    rank, 'sourceRankId', rank.id, 'Rank cannot be its own source');
+            }
+            if (rank.priority != null &&
+                (typeof rank.priority !== 'number' || !Number.isFinite(rank.priority) ||
+                 rank.priority < 1 || rank.priority > 10)) {
+                addReference('rank-priority', 'government', 'rank',
+                    rank, 'priority', rank.priority, 'Rank priority must be a number from 1 to 10');
+            }
+        });
+        var rankParentById = new Map();
+        ranks.forEach(function(rank) {
+            if (rank && _hasId(rank.id) && _hasId(rank.parentRankId)) rankParentById.set(rank.id, rank.parentRankId);
+        });
+        var rankVisit = new Map();
+        function visitRank(id) {
+            var state = rankVisit.get(id) || 0;
+            if (state === 1) {
+                var cyclicRank = ranks.find(function(rank) { return rank && rank.id === id; });
+                addReference('rank-parent-cycle', 'government', 'rank',
+                    cyclicRank, 'parentRankId', cyclicRank && cyclicRank.parentRankId,
+                    'Rank parent hierarchy contains a cycle');
+                return;
+            }
+            if (state === 2) return;
+            rankVisit.set(id, 1);
+            var parentId = rankParentById.get(id);
+            if (parentId && rankParentById.has(parentId)) visitRank(parentId);
+            rankVisit.set(id, 2);
+        }
+        rankParentById.forEach(function(_, id) { visitRank(id); });
+
+        var rankInheritanceRules = data.rankInheritanceRules;
+        if (rankInheritanceRules != null &&
+            (typeof rankInheritanceRules !== 'object' || Array.isArray(rankInheritanceRules))) {
+            addIssue({
+                id: 'rank-inheritance-shape',
+                code: 'rank-inheritance-shape',
+                severity: 'error',
+                domain: 'government',
+                recordType: 'rank-inheritance',
+                recordId: null,
+                recordLabel: 'rankInheritanceRules',
+                field: 'rankInheritanceRules',
+                targetId: null,
+                message: 'Rank inheritance rules must be an object keyed by parent rank ID',
+                repair: 'manual-review',
+                historical: false
+            });
+        } else if (rankInheritanceRules && typeof rankInheritanceRules === 'object') {
+            Object.keys(rankInheritanceRules).forEach(function(parentRankId) {
+                if (!has(rankIds, parentRankId)) {
+                    addIssue({
+                        id: 'rank-inheritance-parent:' + parentRankId,
+                        code: 'rank-inheritance-parent',
+                        severity: 'error',
+                        domain: 'government',
+                        recordType: 'rank-inheritance',
+                        recordId: parentRankId,
+                        recordLabel: parentRankId,
+                        field: 'rankInheritanceRules[' + parentRankId + ']',
+                        targetId: parentRankId,
+                        message: 'Rank inheritance rules are keyed by a missing parent rank',
+                        repair: 'manual-review',
+                        historical: false
+                    });
+                }
+                var rulesForParent = rankInheritanceRules[parentRankId];
+                if (!Array.isArray(rulesForParent)) {
+                    addIssue({
+                        id: 'rank-inheritance-list:' + parentRankId,
+                        code: 'rank-inheritance-list',
+                        severity: 'error',
+                        domain: 'government',
+                        recordType: 'rank-inheritance',
+                        recordId: parentRankId,
+                        recordLabel: parentRankId,
+                        field: 'rankInheritanceRules[' + parentRankId + ']',
+                        targetId: null,
+                        message: 'Rank inheritance entry must be an array',
+                        repair: 'manual-review',
+                        historical: false
+                    });
+                    return;
+                }
+                rulesForParent.forEach(function(rule, index) {
+                    if (!rule || typeof rule !== 'object') {
+                        addIssue({
+                            id: 'rank-inheritance-rule:' + parentRankId + ':' + index,
+                            code: 'rank-inheritance-rule',
+                            severity: 'error',
+                            domain: 'government',
+                            recordType: 'rank-inheritance',
+                            recordId: parentRankId,
+                            recordLabel: parentRankId,
+                            field: 'rankInheritanceRules[' + parentRankId + '][' + index + ']',
+                            targetId: null,
+                            message: 'Rank inheritance rule must be an object',
+                            repair: 'manual-review',
+                            historical: false
+                        });
+                        return;
+                    }
+                    ['childRankId', 'childRankIdFemale'].forEach(function(field) {
+                        if (_hasId(rule[field]) && !has(rankIds, rule[field])) {
+                            addIssue({
+                                id: 'rank-inheritance-child:' + parentRankId + ':' + index + ':' + field,
+                                code: 'rank-inheritance-child',
+                                severity: 'error',
+                                domain: 'government',
+                                recordType: 'rank-inheritance',
+                                recordId: parentRankId,
+                                recordLabel: parentRankId,
+                                field: 'rankInheritanceRules[' + parentRankId + '][' + index + '].' + field,
+                                targetId: rule[field],
+                                message: 'Rank inheritance rule references a missing child rank',
+                                repair: 'manual-review',
+                                historical: false
+                            });
+                        }
+                    });
+                });
+            });
+        }
+
         // Government departments, positions, assignments and type links.
         var departmentIds = idSet(departments);
         var governmentPositionIds = new Set();
