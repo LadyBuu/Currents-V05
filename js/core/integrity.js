@@ -1233,9 +1233,8 @@
                 addReference('rank-source-self', 'government', 'rank',
                     rank, 'sourceRankId', rank.id, 'Rank cannot be its own source');
             }
-            if (rank.priority != null &&
-                (typeof rank.priority !== 'number' || !Number.isFinite(rank.priority) ||
-                 rank.priority < 1 || rank.priority > 10)) {
+            if (typeof rank.priority !== 'number' || !Number.isFinite(rank.priority) ||
+                rank.priority < 1 || rank.priority > 10) {
                 addReference('rank-priority', 'government', 'rank',
                     rank, 'priority', rank.priority, 'Rank priority must be a number from 1 to 10');
             }
