@@ -534,6 +534,15 @@
                 delete data.nameLists[cultureId];
             });
         }
+        if (configId === 'roles' && Array.isArray(data.educationalInstitutions)) {
+            // Education stores role IDs as bare strings in taughtRoles.
+            data.educationalInstitutions.forEach(function (institution) {
+                if (!institution || !Array.isArray(institution.taughtRoles)) return;
+                institution.taughtRoles = institution.taughtRoles.filter(function (roleId) {
+                    return !deletedIds.has(roleId);
+                });
+            });
+        }
         if (configId === 'characters' && Array.isArray(data.educationalInstitutions)) {
             // Active Education rosters use domain-specific studentId and
             // teacherId fields. Graduates and headmasterHistory are retained
@@ -657,6 +666,16 @@
                 if (Object.prototype.hasOwnProperty.call(data.nameLists, cultureId)) {
                     remaining.push('nameLists[' + cultureId + ']');
                 }
+            });
+        }
+        if (configId === 'roles' && Array.isArray(data.educationalInstitutions)) {
+            data.educationalInstitutions.forEach(function (institution, index) {
+                if (!institution || !Array.isArray(institution.taughtRoles)) return;
+                institution.taughtRoles.forEach(function (roleId, roleIndex) {
+                    if (deletedIds.has(roleId)) {
+                        remaining.push('educationalInstitutions[' + index + '].taughtRoles[' + roleIndex + ']');
+                    }
+                });
             });
         }
         if (configId === 'characters' && Array.isArray(data.educationalInstitutions)) {
