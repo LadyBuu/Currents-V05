@@ -25,7 +25,7 @@ function makeWorld(overrides = {}) {
     };
 }
 
-function loadIntegrity(data) {
+function loadIntegrity(data, options = {}) {
     const byId = (collection, id) => collection.find(record => record && record.id === id) || null;
     const window = {
         masterData: { data },
@@ -33,7 +33,9 @@ function loadIntegrity(data) {
         getPlaces: () => data.places || [],
         getRanks: () => data.ranks || [],
         getRoles: () => data.roles || [],
-        getHouseholds: () => data.households || [],
+        getHouseholds: options.throwHouseholds
+            ? () => { throw new Error('household fixture unavailable'); }
+            : () => data.households || [],
         getCharacterById: id => byId(data.characters || [], id),
         getPlaceById: id => byId(data.places || [], id),
         SettlementGovernmentDefinitions: {
@@ -311,4 +313,15 @@ test('settlement integrity validates government, justice, state religion and fea
     assert.equal(codes.includes('settlement-feature'), true);
     assert.equal(codes.includes('settlement-feature-duplicate'), true);
     assert.equal(report.summary.validatorsFailed, 0);
+});
+
+
+test('a failed domain validator is visible and counted instead of producing a false clean report', () => {
+    const report = loadIntegrity(makeWorld(), { throwHouseholds: true }).audit();
+    assert.equal(report.summary.validatorsFailed, 1);
+    assert.equal(report.summary.total > 0, true);
+    assert.equal(report.issues.some(issue =>
+        issue.code === 'validator-failed:household-member' &&
+        issue.repair === 'unavailable'
+    ), true);
 });
