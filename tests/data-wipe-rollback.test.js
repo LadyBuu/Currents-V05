@@ -320,6 +320,13 @@ test('school wipe preserves reusable educational subject definitions and progres
     const data = {
         currentYear: 42,
         educationalInstitutions: [{ id: 'school-1', name: 'Academy' }],
+        characters: [{
+            id: 'char-1',
+            education: {
+                'school-1': { institutionName: 'Academy', level: 2 },
+                'school-2': { institutionName: 'Other School', level: 1 }
+            }
+        }],
         educationalSubjects: { 'subject-1': { id: 'subject-1', name: 'History' } },
         subjectProgress: {
             'char-1': { subjectId: 'subject-1', level: 3 }
@@ -331,6 +338,8 @@ test('school wipe preserves reusable educational subject definitions and progres
 
     assert.equal(data.educationalInstitutions.length, 0);
     assert.equal(data.educationalSubjects['subject-1'].name, 'History');
+    assert.equal(data.characters[0].education['school-1'], undefined);
+    assert.equal(data.characters[0].education['school-2'].level, 1);
     assert.equal(data.subjectProgress['char-1'].subjectId, 'subject-1');
     assert.equal(app.saves, 1);
 });
