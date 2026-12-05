@@ -558,9 +558,18 @@ test('Government audit detects duplicate active appointments but preserves ended
 
 test('Settlement integrity validates fiscal, watch, theocracy policy and civil law records', () => {
     const data = makeWorld({
-        places: [{ id: 'place-1', name: 'Town', parentId: null }],
+        places: [
+            { id: 'place-1', name: 'Town', parentId: null },
+            { id: 'place-2', name: 'Old Town', parentId: null }
+        ],
+        religions: [
+            { id: 'religion-1', isDeprecated: false },
+            { id: 'religion-old', isDeprecated: true }
+        ],
         settlementData: {
             'place-1': {
+                locationId: 'place-1',
+                rankId: 'rank-1',
                 governmentType: 'theocracy',
                 justiceSeverity: 'medium',
                 stateReligionId: 'religion-1',
@@ -572,10 +581,17 @@ test('Settlement integrity validates fiscal, watch, theocracy policy and civil l
                 educationBudget: -10,
                 civilLaws: [
                     { name: '  ', type: 'unknown', domain: 'unknown', severity: 'unknown', lawCategory: 'other' },
-                    { id: 'law-1', name: 'Tax rule', type: 'law', domain: 'marriage', severity: 'minor', lawCategory: 'civil' },
+                    { id: 'law-1', name: 'Tax rule', type: 'law', domain: 'marriage', severity: 'minor', lawCategory: 'civil', crimeMapping: { isEnforced: 'yes' } },
                     { id: 'law-1', name: 'Tax rule', type: 'law', domain: 'marriage', severity: 'minor', lawCategory: 'civil' },
                     null
                 ]
+            },
+            'place-2': {
+                locationId: 'place-2',
+                rankId: 'rank-1',
+                governmentType: 'monarchy',
+                justiceSeverity: 'medium',
+                stateReligionId: 'religion-old'
             }
         }
     });
@@ -592,7 +608,9 @@ test('Settlement integrity validates fiscal, watch, theocracy policy and civil l
         'settlement-civil-law-category',
         'settlement-civil-law-duplicate-id',
         'settlement-civil-law-duplicate-name',
-        'settlement-civil-law-entry'
+        'settlement-civil-law-crime-mapping',
+        'settlement-civil-law-entry',
+        'settlement-state-religion-deprecated'
     ].forEach(code => assert.equal(codes.has(code), true, 'missing issue ' + code));
 });
 
