@@ -587,7 +587,7 @@ test('Settlement integrity validates fiscal, watch, theocracy policy and civil l
                 ]
             },
             'place-2': {
-                locationId: 'place-2',
+                locationId: 'place-1',
                 rankId: 'rank-1',
                 governmentType: 'monarchy',
                 justiceSeverity: 'medium',
@@ -610,7 +610,8 @@ test('Settlement integrity validates fiscal, watch, theocracy policy and civil l
         'settlement-civil-law-duplicate-name',
         'settlement-civil-law-crime-mapping',
         'settlement-civil-law-entry',
-        'settlement-state-religion-deprecated'
+        'settlement-state-religion-deprecated',
+        'settlement-location-key-mismatch'
     ].forEach(code => assert.equal(codes.has(code), true, 'missing issue ' + code));
 });
 
