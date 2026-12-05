@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
@@ -29,9 +30,40 @@ const FIXTURE_HTML = `<!doctype html>
 </body></html>`;
 
 async function startFixtureServer() {
-    const server = http.createServer((_request, response) => {
-        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-        response.end(FIXTURE_HTML);
+    const server = http.createServer((request, response) => {
+        const pathname = decodeURIComponent(new URL(request.url, 'http://127.0.0.1').pathname);
+        if (pathname === '/' || pathname === '/fixture.html') {
+            response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+            response.end(FIXTURE_HTML);
+            return;
+        }
+        const filePath = path.resolve(ROOT, '.' + pathname);
+        if (filePath !== ROOT && !filePath.startsWith(ROOT + path.sep)) {
+            response.writeHead(403);
+            response.end('Forbidden');
+            return;
+        }
+        fs.readFile(filePath, (error, content) => {
+            if (error) {
+                response.writeHead(404);
+                response.end('Not found');
+                return;
+            }
+            const extension = path.extname(filePath).toLowerCase();
+            const contentType = {
+                '.html': 'text/html; charset=utf-8',
+                '.js': 'text/javascript; charset=utf-8',
+                '.css': 'text/css; charset=utf-8',
+                '.svg': 'image/svg+xml',
+                '.json': 'application/json; charset=utf-8',
+                '.png': 'image/png',
+                '.jpg': 'image/jpeg',
+                '.woff': 'font/woff',
+                '.woff2': 'font/woff2'
+            }[extension] || 'application/octet-stream';
+            response.writeHead(200, { 'content-type': contentType });
+            response.end(content);
+        });
     });
     await new Promise((resolve, reject) => {
         server.once('error', reject);
@@ -188,6 +220,140 @@ test('Diagnostics wipe uses real browser localStorage for success, failure rollb
 
         await successPage.close();
         await failurePage.close();
+    } finally {
+        await browser.close();
+        await new Promise(resolve => server.close(resolve));
+    }
+});
+
+
+test('actual Diagnostics page persists and rolls back a representative world through storage.js', async () => {
+    const { server, url } = await startFixtureServer();
+    const browser = await chromium.launch({ headless: true });
+    try {
+        const page = await browser.newPage();
+        await page.goto(url + 'Diagnostics.html');
+        await page.waitForFunction(() =>
+            document.getElementById('diagnosticsStatus') &&
+            document.getElementById('diagnosticsStatus').textContent.includes('Loaded')
+        );
+
+        await page.evaluate(() => {
+            const data = window.masterData.data;
+            data.currentYear = 42;
+            data.places = [{ id: 'place-live', name: 'Old Town' }];
+            data.settlementData = { 'place-live': { population: 120 } };
+            data.cultures = [{ id: 'culture-live', locations: ['place-live'] }];
+            data.events = [{ id: 'event-live', locationId: 'place-live', description: 'Festival' }];
+            window.markDataDirty();
+            if (window.saveMasterData() !== true) throw new Error('Could not seed actual storage fixture');
+        });
+        await page.locator('[data-wipe="locations"]').click();
+        await page.locator('#wipeConfirmInput').fill('DELETE LOCATIONS');
+        await page.locator('#wipeConfirm').click();
+        await page.waitForFunction(() =>
+            document.getElementById('diagnosticsStatus').textContent.includes('wiped and saved successfully')
+        );
+
+        await page.reload();
+        await page.waitForFunction(() =>
+            document.getElementById('diagnosticsStatus') &&
+            document.getElementById('diagnosticsStatus').textContent.includes('Loaded')
+        );
+        const reloaded = await page.evaluate(() => ({
+            places: window.masterData.data.places,
+            settlementData: window.masterData.data.settlementData,
+            cultureLocations: window.masterData.data.cultures[0].locations,
+            eventLocation: window.masterData.data.events[0].locationId
+        }));
+        assert.equal(reloaded.places.length, 0);
+        assert.deepEqual(reloaded.settlementData, {});
+        assert.deepEqual(reloaded.cultureLocations, []);
+        assert.equal(reloaded.eventLocation, 'place-live', 'historical event location remains as provenance');
+
+        await page.evaluate(() => {
+            const data = window.masterData.data;
+            data.currentYear = 42;
+            data.characters = [{ id: 'char-live', name: 'A' }];
+            data.relationships = [];
+            data.parentChildEdges = [];
+            data.pregnancyRecords = [];
+            data.surrogacyArrangements = [];
+            data.adoptionRecords = [];
+            data.subjectProgress = {};
+            data.households = [{ id: 'house-live', members: [{ characterId: 'char-live' }] }];
+            data.educationalInstitutions = [{
+                id: 'school-live',
+                students: [{ studentId: 'char-live' }],
+                teachers: [{ teacherId: 'char-live' }],
+                headmaster: { characterId: 'char-live' }
+            }];
+            data.enterprises = [{
+                id: 'enterprise-live',
+                ownerType: 'character',
+                ownerId: 'char-live',
+                workerList: ['char-live'],
+                workerWages: { 'char-live': 100 }
+            }];
+            window.markDataDirty();
+            if (window.saveMasterData() !== true) throw new Error('Could not seed character fixture');
+        });
+        const originalStorage = await page.evaluate(() =>
+            Object.fromEntries(Array.from({ length: localStorage.length }, (_, index) => {
+                const key = localStorage.key(index);
+                return [key, localStorage.getItem(key)];
+            }))
+        );
+        await page.evaluate(() => {
+            window.__failStorageWrites = true;
+            const nativeSetItem = Storage.prototype.setItem;
+            Storage.prototype.setItem = function (key, value) {
+                if (window.__failStorageWrites) {
+                    throw new DOMException('Injected localStorage quota failure', 'QuotaExceededError');
+                }
+                return nativeSetItem.call(this, key, value);
+            };
+        });
+        await page.locator('[data-wipe="characters"]').click();
+        await page.locator('#wipeConfirmInput').fill('DELETE CHARACTERS');
+        await page.locator('#wipeConfirm').click();
+        await page.waitForFunction(() =>
+            document.getElementById('diagnosticsStatus').textContent.includes('durable restoration could not be confirmed')
+        );
+
+        const rolledBack = await page.evaluate(() => ({
+            characters: window.masterData.data.characters,
+            members: window.masterData.data.households[0].members,
+            students: window.masterData.data.educationalInstitutions[0].students,
+            ownerType: window.masterData.data.enterprises[0].ownerType,
+            workerList: window.masterData.data.enterprises[0].workerList,
+            storage: Object.fromEntries(Array.from({ length: localStorage.length }, (_, index) => {
+                const key = localStorage.key(index);
+                return [key, localStorage.getItem(key)];
+            }))
+        }));
+        assert.equal(rolledBack.characters[0].id, 'char-live');
+        assert.equal(rolledBack.members[0].characterId, 'char-live');
+        assert.equal(rolledBack.students[0].studentId, 'char-live');
+        assert.equal(rolledBack.ownerType, 'character');
+        assert.deepEqual(rolledBack.storage, originalStorage, 'failed writes must leave the persisted world unchanged');
+
+        await page.reload();
+        await page.waitForFunction(() =>
+            document.getElementById('diagnosticsStatus') &&
+            document.getElementById('diagnosticsStatus').textContent.includes('Loaded')
+        );
+        const afterReload = await page.evaluate(() => ({
+            characterId: window.masterData.data.characters[0].id,
+            householdMemberId: window.masterData.data.households[0].members[0].characterId,
+            schoolStudentId: window.masterData.data.educationalInstitutions[0].students[0].studentId
+        }));
+        assert.deepEqual(afterReload, {
+            characterId: 'char-live',
+            householdMemberId: 'char-live',
+            schoolStudentId: 'char-live'
+        });
+        await page.close();
     } finally {
         await browser.close();
         await new Promise(resolve => server.close(resolve));
