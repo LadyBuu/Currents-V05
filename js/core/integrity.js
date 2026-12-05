@@ -1540,6 +1540,7 @@
                 activeUnitsByHousehold.get(unit.householdId).push({ residenceId: residence.id, unit: unit, index: index });
             });
         });
+        var memberHouseholdsByCharacter = new Map();
         households.forEach(function(household) {
             if (!household || typeof household !== 'object') return;
             if (household.members != null && !Array.isArray(household.members)) {
@@ -1588,8 +1589,18 @@
             });
             var members = Array.isArray(household.members) ? household.members : [];
             members.forEach(function(member, index) {
-                if (!member || !_hasId(member.characterId)) return;
+                if (!member || typeof member !== 'object' || !_hasId(member.characterId)) {
+                    addReference('household-member-shape', 'households', 'household',
+                        household, 'members[' + index + '].characterId', null,
+                        'Household member entry has no usable characterId');
+                    return;
+                }
+                if (!memberHouseholdsByCharacter.has(member.characterId)) {
+                    memberHouseholdsByCharacter.set(member.characterId, []);
+                }
+                memberHouseholdsByCharacter.get(member.characterId).push(household.id);
                 var character = characters.find(function(item) { return item && item.id === member.characterId; });
+                if (!character) return;
                 if (character) {
                     var reverseHousehold = character.householdId || character.household || null;
                     if (reverseHousehold && reverseHousehold !== household.id) {
@@ -1599,6 +1610,26 @@
                     }
                 }
             });
+        });
+        characters.forEach(function(character) {
+            if (!character || !_hasId(character.id)) return;
+            var memberships = memberHouseholdsByCharacter.get(character.id) || [];
+            if (memberships.length > 1) {
+                addReference('character-multiple-households', 'households', 'character',
+                    character, 'household', memberships.join(','),
+                    'Character appears in more than one household membership list');
+            }
+            var pointer = character.householdId || character.household || null;
+            if (pointer && has(householdIds, pointer) && memberships.indexOf(pointer) === -1) {
+                addReference('character-household-membership', 'households', 'character',
+                    character, character.householdId ? 'householdId' : 'household',
+                    pointer, 'Character household pointer has no matching household membership', 'warning');
+            }
+            if (!pointer && memberships.length > 0) {
+                addReference('character-household-pointer', 'households', 'character',
+                    character, 'household', memberships.join(','),
+                    'Household lists character as a member but character has no household pointer', 'warning');
+            }
         });
         activeUnitsByHousehold.forEach(function(units, householdId) {
             if (units.length > 1) {
@@ -1617,6 +1648,58 @@
                     historical: false
                 });
             }
+        });
+
+        // Pregnancy, surrogacy and adoption records are canonical family
+        // associations. Their character references are cleaned by the
+        // character-deletion workflow, so unresolved IDs are live integrity
+        // failures rather than historical prose snapshots.
+        records('pregnancyRecords').forEach(function(record) {
+            if (!record || typeof record !== 'object') return;
+            ['motherId', 'fatherId'].forEach(function(field) {
+                if (_hasId(record[field]) && !has(characterIds, record[field])) {
+                    addReference('pregnancy-character', 'family', 'pregnancy',
+                        record, field, record[field], 'Pregnancy record references a missing character');
+                }
+            });
+            if (record.childIds != null && !Array.isArray(record.childIds)) {
+                addReference('pregnancy-child-ids-shape', 'family', 'pregnancy',
+                    record, 'childIds', null, 'Pregnancy childIds must be an array');
+            }
+            (Array.isArray(record.childIds) ? record.childIds : []).forEach(function(childId, index) {
+                if (_hasId(childId) && !has(characterIds, childId)) {
+                    addReference('pregnancy-child', 'family', 'pregnancy',
+                        record, 'childIds[' + index + ']', childId, 'Pregnancy record references a missing child');
+                }
+            });
+        });
+        records('surrogacyArrangements').forEach(function(record) {
+            if (!record || typeof record !== 'object') return;
+            ['intendedParentId', 'intendedPartnerId', 'surrogateId', 'spermDonorId', 'eggDonorId'].forEach(function(field) {
+                if (_hasId(record[field]) && !has(characterIds, record[field])) {
+                    addReference('surrogacy-character', 'family', 'surrogacy',
+                        record, field, record[field], 'Surrogacy arrangement references a missing character');
+                }
+            });
+            if (record.childIds != null && !Array.isArray(record.childIds)) {
+                addReference('surrogacy-child-ids-shape', 'family', 'surrogacy',
+                    record, 'childIds', null, 'Surrogacy childIds must be an array');
+            }
+            (Array.isArray(record.childIds) ? record.childIds : []).forEach(function(childId, index) {
+                if (_hasId(childId) && !has(characterIds, childId)) {
+                    addReference('surrogacy-child', 'family', 'surrogacy',
+                        record, 'childIds[' + index + ']', childId, 'Surrogacy arrangement references a missing child');
+                }
+            });
+        });
+        records('adoptionRecords').forEach(function(record) {
+            if (!record || typeof record !== 'object') return;
+            ['childId', 'adopterId'].forEach(function(field) {
+                if (_hasId(record[field]) && !has(characterIds, record[field])) {
+                    addReference('adoption-character', 'family', 'adoption',
+                        record, field, record[field], 'Adoption record references a missing character');
+                }
+            });
         });
 
         // Education active rosters only. Graduate/history arrays are snapshots
