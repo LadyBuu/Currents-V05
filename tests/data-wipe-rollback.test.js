@@ -210,3 +210,16 @@ test('does not attempt a compensating save when a closure-state rollback fails',
     assert.equal(app.saves, 1, 'partial rollback must never be written back');
     assert.equal(app.elements.diagnosticsStatus.textContent.includes('No compensating save was attempted'), true);
 });
+
+
+test('failed current-year change confirms the restored year with a compensating save', () => {
+    const data = world();
+    const app = loadWipe({ data, saveResults: [false, true] });
+    app.elements.yearInput.value = '77';
+
+    app.elements.setYearBtn.dispatch('click');
+
+    assert.equal(data.currentYear, 42);
+    assert.equal(app.saves, 2);
+    assert.equal(app.elements.diagnosticsStatus.textContent.includes('previous year was restored in memory and its save was confirmed'), true);
+});
