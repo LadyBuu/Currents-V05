@@ -360,10 +360,10 @@
 
 <!-- ============================================================
      BLOCK 29 — APPRENTICESHIP SUBSYSTEM
-     apprenticeship-commands.js requires
-     CharacterCommands.addProfessionSpecialization, which does not
-     exist in character-commands.js. Either add that method to
-     character-commands.js or patch apprenticeship-commands.js.
+     apprenticeship-commands.js has a load-time guard requiring
+     CharacterCommands.addProfessionSpecialization. The method is now
+     present in character-commands.js. Keep character-commands.js loaded
+     before this block; the dependency must remain satisfied.
      ============================================================ -->
 <script src="js/apprenticeship/apprenticeship-constants.js"></script>
 <script src="js/apprenticeship/apprenticeship-rules.js"></script>
@@ -694,6 +694,11 @@ changing a page. Do not infer a manager's dependencies from index.html alone.
 ================================================================================
 PART 9 — DOCUMENTATION MAINTENANCE
 ================================================================================
+
+The repository-wide audit and remediation sequence is maintained in
+docs/repository-audit-action-plan.md. Update this inventory when page script
+tags or dependency order change, and distinguish source inspection from
+browser verification.
 
 - structure.txt is a generated path inventory. Refresh it from the repository
   tree after file additions, removals, or moves; it is not an architecture map.
