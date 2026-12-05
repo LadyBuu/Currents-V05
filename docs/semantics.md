@@ -241,3 +241,57 @@ They must delegate to the canonical implementation.
 They must not introduce alternative semantics.
 
 Compatibility code should be removed once its consumers have migrated.
+
+
+## 12. Destructive Operations and Referential Integrity
+
+Destructive operations must define their effect on every dependent record, not
+only the primary collection being deleted.
+
+Every reference affected by a deletion or wipe must be classified as one of:
+
+- **Live foreign key:** must resolve to a current canonical record.
+- **Historical snapshot:** preserves past meaning and must not be rewritten
+  merely because the live entity is deleted.
+- **Reusable definition:** a catalogue/type definition that is intentionally
+  retained independently of instances.
+- **Detached value:** a reference intentionally cleared or converted to a
+  stable historical value under an explicit domain policy.
+
+Do not infer that a field is safe to clear from its name alone. Maintain a
+field-level inventory and validate it against actual domain schemas.
+
+## 13. Rollback and Persistence Guarantees
+
+A failed mutation must restore every canonical collection, derived index,
+cache, and deferred side effect that the operation changed.
+
+A snapshot of the records selected for deletion is not sufficient when the
+operation also traverses and mutates references in other collections.
+
+The operation must distinguish:
+
+- in-memory rollback completed;
+- durable restoration confirmed by storage;
+- durable restoration could not be confirmed.
+
+A compensating save is not proof of recovery. If that save fails, the
+application must report the uncertainty and must not claim that the original
+state is safely restored on disk.
+
+Failure-path tests must cover partial mutation, original persistence failure,
+rollback failure, compensating persistence failure, and reload behaviour.
+
+## 14. Audit and Repair Reporting
+
+An audit report must state which domains and reference classes it actually
+checks. A narrow completeness checklist must not be presented as a global
+integrity audit.
+
+Detection and repair remain separate operations. Repair must use the owning
+domain's mutation boundary so indexes, caches, dirty state, and notifications
+remain consistent. Historical snapshots and prose are not live foreign keys
+and must not be rewritten as a side effect of dangling-ID repair.
+
+The repository-wide work order and acceptance criteria are maintained in
+[repository-audit-action-plan.md](repository-audit-action-plan.md).
