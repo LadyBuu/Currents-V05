@@ -710,3 +710,19 @@ browser verification.
 - The current repository includes standalone manager pages beyond index.html,
   including EventsManager.html, Diagnostics.html, and Matchmaker.html. Treat
   each page's own script tags as its actual load order.
+
+
+Diagnostics.html has its own verified script order:
+
+  js/core/time.js
+  js/core/storage-schema.js
+  js/core/storage.js
+  js/core/accessors.js
+  js/core/integrity.js
+  js/diagnostics/data-wipe.js
+  js/diagnostics/data-audit.js
+
+The integrity module requires the accessors loaded immediately before it.
+The audit UI consumes window.DataIntegrity.audit() and keeps completeness
+checks separate from cross-domain integrity findings.
+
