@@ -159,7 +159,7 @@ Acceptance:
 
 | Priority | Finding | Current evidence/status |
 |---|---|---|
-| P1 | General data-wipe rollback may not restore every collection mutated by broad reference cleanup; a compensating save may persist partial cleanup. | Remediated: full canonical snapshot/restore, schema-backed reference cleanup, post-validation, and 31 passing regression tests. Browser/localStorage durability verification remains open. |
+| P1 | General data-wipe rollback may not restore every collection mutated by broad reference cleanup; a compensating save may persist partial cleanup. | Remediated and accepted: full canonical snapshot/restore, schema-backed reference cleanup, post-validation, 31 Node tests and 2 Chromium tests passed; the actual Diagnostics page and storage.js were exercised with a populated fixture. |
 | P2 | Diagnostics data audit was a narrow completeness checklist; the documented integrity module was unfinished and had no public API. | Initial unified read-only report is now wired into Diagnostics. Coverage expansion and representative browser fixtures remain in Phase 2. |
 | P2 | Audit documentation is internally stale: the 2026-11-28 report says family edges are read-only/unrepairable, while current source includes edge-removal/repair paths. | Confirmed source/documentation mismatch; verify exact semantics and tests before closing. |
 | P2 | Existing transaction tests use synthetic participants and do not establish coverage of every production participant combination. | Test/source review; execution and production integration coverage remain unverified. |
