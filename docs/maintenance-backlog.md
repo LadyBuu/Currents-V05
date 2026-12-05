@@ -156,3 +156,10 @@ The backlog's CSS items are linked to Phase 6 and the dated [CSS audit](css-styl
 - **Change:** Compensating persistence now runs only when every attempted participant rollback succeeds. If rollback is incomplete, the coordinator skips the save and reports the skipped compensation in `rollbackErrors`.
 - **Coverage:** Added a regression test proving that a failed participant rollback results in exactly one persistence attempt, not a second compensating write.
 - **Verification:** GitHub Actions run for `d42e20fe6c34046d8b39eb8a77342c8fc1968598` passed. Browser/localStorage and production integration checks remain open.
+
+
+### P1 — Data-wipe reference inventory: schema-backed gaps fixed, exhaustive audit still open
+
+- **Newly identified gaps fixed:** bare location/religion association arrays, household enterprise arrays, structured character profession entries, `masterProfessionId`, and institution-keyed character education.
+- **Tests:** Added fixtures using the actual persisted shapes for Culture, Household, Character, Education, and Industry.
+- **Remaining:** Complete a source-wide inventory of every persisted ID-bearing field and run representative populated-world verification. Do not mark the reference policy exhaustive yet.
