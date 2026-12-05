@@ -52,9 +52,31 @@ function loadIntegrity(data, options = {}) {
             },
             validateJusticeSeverity(value) {
                 return { valid: ['lenient', 'medium'].includes(value) };
+            },
+            validateWatch(value) {
+                return { valid: typeof value.hasWatch === 'boolean' &&
+                    Number.isInteger(value.watchSize) && value.watchSize >= 0 &&
+                    (value.hasWatch ? value.watchSize > 0 : value.watchSize === 0) };
             }
         },
-        SettlementFeatureDefinitions: { FEATURES: [{ id: 'walls' }, { id: 'town_hall' }] }
+        SettlementFeatureDefinitions: { FEATURES: [{ id: 'walls' }, { id: 'town_hall' }] },
+        SettlementLawDefinitions: {
+            LAW_TYPES: [{ id: 'law' }, { id: 'taboo' }, { id: 'guideline' }],
+            LAW_DOMAINS: [{ id: 'marriage' }, { id: 'behavior' }, { id: 'worship' }],
+            LAW_SEVERITIES: [{ id: 'minor' }, { id: 'major' }, { id: 'mortal' }]
+        },
+        SettlementFiscalRules: {
+            validateFiscalUpdate(value) {
+                const valid = Object.entries(value).every(([key, amount]) =>
+                    typeof amount === 'number' && Number.isFinite(amount) &&
+                    amount >= 0 && amount <= (key === 'taxRate' ? 50 : 30));
+                return { valid };
+            },
+            validateBudgetAllocation(value) {
+                return { valid: Object.values(value).every(amount =>
+                    typeof amount === 'number' && Number.isFinite(amount) && amount >= 0) };
+            }
+        }
     };
     const source = fs.readFileSync(path.join(__dirname, '../js/core/integrity.js'), 'utf8');
     vm.runInNewContext(source, {
@@ -554,4 +576,43 @@ test('Government audit detects duplicate active appointments but preserves ended
     assert.equal(report.issues.some(issue => issue.code === 'government-assignment-character' &&
         issue.targetId === 'deleted-character'), false,
     'ended assignment history remains historical provenance');
+});
+
+
+test('Settlement integrity validates fiscal, watch, theocracy policy and civil law records', () => {
+    const data = makeWorld({
+        places: [{ id: 'place-1', name: 'Town', parentId: null }],
+        settlementData: {
+            'place-1': {
+                governmentType: 'theocracy',
+                justiceSeverity: 'medium',
+                stateReligionId: 'religion-1',
+                useReligiousLawsAsCivil: false,
+                hasWatch: true,
+                watchSize: 0,
+                taxRate: 80,
+                tradeTariff: -1,
+                educationBudget: -10,
+                civilLaws: [
+                    { id: 'law-1', name: '  ', type: 'unknown', domain: 'unknown', severity: 'unknown', lawCategory: 'other' },
+                    { id: 'law-1', name: '  ', type: 'law', domain: 'marriage', severity: 'minor', lawCategory: 'civil' },
+                    null
+                ]
+            }
+        }
+    });
+    const report = loadIntegrity(data).audit();
+    const codes = new Set(report.issues.map(issue => issue.code));
+    [
+        'settlement-theocracy-law-policy',
+        'settlement-watch-configuration',
+        'settlement-fiscal-rates',
+        'settlement-budget-allocation',
+        'settlement-civil-law-id',
+        'settlement-civil-law-name',
+        'settlement-civil-law-enum',
+        'settlement-civil-law-category',
+        'settlement-civil-law-duplicate-id',
+        'settlement-civil-law-entry'
+    ].forEach(code => assert.equal(codes.has(code), true, 'missing issue ' + code));
 });
