@@ -65,7 +65,7 @@ A future repair workflow must:
 
 ## Known coverage limits
 
-This is the first unified report, not yet an exhaustive schema-wide foreign-key validator. Government assignment completeness and leader/rank eligibility semantics, Education progress semantics, settlement government/ownership rules, crime/vendetta actors, disaster/event live-versus-historical semantics, and any remaining domain-specific associations still require source-backed inventory and fixtures. The old place-level `leaderAssignments` completeness check was removed after the current Government source review found no canonical use of that field. Crime/vendetta and event/disaster provenance are deliberately not treated as live references until their lifecycle semantics are resolved.
+This is the first unified report, not yet an exhaustive schema-wide foreign-key validator. Government department assignment completeness, Education progress semantics, settlement government/ownership rules, crime/vendetta actors, disaster/event live-versus-historical semantics, and any remaining domain-specific associations still require source-backed inventory and fixtures. Active place-level `leaderAssignments` are canonical and are validated; inactive leader history is deliberately excluded. Crime/vendetta and event/disaster provenance are not treated as live references until their lifecycle semantics are resolved.
 
 The completeness checklist remains a separate set of quality prompts (for example missing birth year or gender). Those are not automatically classified as integrity errors.
 
