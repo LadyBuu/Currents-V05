@@ -20,7 +20,7 @@ This file tracks known issues and follow-up work that should not be lost between
 ### P1 — Data-wipe rollback can persist partial reference cleanup [IMPLEMENTATION REMEDIATED]
 
 - **Area:** Diagnostics / destructive data operations
-- **Status:** The source-level rollback and reference-cleanup defects are fixed; browser durability verification remains open.
+- **Status:** Phase 1 accepted. Full canonical rollback and reference cleanup are implemented and covered by Node and Chromium tests.
 - **Evidence:** `js/diagnostics/data-wipe.js` now snapshots the complete canonical world, restores closure-backed RelationshipState/FamilyState when present, validates recognised references, and avoids compensation after incomplete memory rollback. Domain-specific map/list references have explicit handling.
 - **Verification:** The actual Diagnostics page and storage.js passed Chromium tests against a representative populated-world fixture, including successful reload persistence and injected localStorage quota failure. No user world was used.
 - **Status:** Phase 1 accepted. The actual Diagnostics page and storage.js passed representative populated-fixture browser tests, including reload and injected localStorage failure. No user world was used.
