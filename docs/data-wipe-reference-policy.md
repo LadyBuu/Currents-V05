@@ -31,8 +31,8 @@ The current implementation uses typed field-name classifiers to identify likely 
 
 | Wipe scope | Scalar key pattern | Reference-array key pattern |
 |---|---|---|
-| Households | `household`, `householdId` | `households` |
-| Characters | character/person/perpetrator/victim/killer/parent/child/master/apprentice/adoptee/adopter/pregnant/surrogate, optionally ending in `Id` | character/characters/people/children/parents/perpetrators/victims/masters/apprentices followed by `Id` or `Ids` |
+| Households | `household`, `householdId` | `households` (also ID-suffixed forms) |
+| Characters | character/person/perpetrator/victim/killer/parent/child/master/apprentice/adoptee/adopter/pregnant/surrogate, optionally ending in `Id` | character(s), person(s), people, child(ren), parent(s), perpetrator(s), victim(s), master(s), apprentice(s), friend(s), and member(s), optionally followed by `Id` or `Ids` |
 | Locations | place/location/parentPlace/settlementLocation, optionally ending in `Id` | place/places/location/locations followed by `Id` or `Ids` |
 | Settlements | settlement, optionally ending in `Id` | settlement/settlements followed by `Id` or `Ids` |
 | Governments | government/department/leader, optionally ending in `Id` | government/governments/department/departments followed by `Id` or `Ids` |
@@ -40,11 +40,11 @@ The current implementation uses typed field-name classifiers to identify likely 
 | Roles | role, optionally ending in `Id` | role/roles followed by `Id` or `Ids` |
 | Cultures | culture, optionally ending in `Id` | culture/cultures followed by `Id` or `Ids` |
 | Religions | religion/worship, optionally ending in `Id` | religion/religions/worship/worships followed by `Id` or `Ids` |
-| Ranks | rank, optionally ending in `Id` | rank/ranks followed by `Id` or `Ids` |
+| Ranks | rank, optionally ending in `Id` | rank/ranks and allowedRank, optionally followed by `Id` or `Ids` |
 | Schools | school/institution, optionally ending in `Id` | school/schools/institution/institutions followed by `Id` or `Ids` |
 | Industries | enterprise/industry, optionally ending in `Id` | enterprise/enterprises/industry/industries followed by `Id` or `Ids` |
 
-Array patterns accept both singular and plural stems, for example `locationIds`, `settlementIds`, `departmentIds`, `unitIds`, `roleIds`, and `enterpriseIds`; the location classifier also recognises `parentPlaceIds` and `settlementLocationIds`, and the character classifier recognises `personIds`. The household classifier recognises the bare `households` array as well as ID-suffixed variants. The school classifier deliberately excludes `subjectId`/`subjectIds`: educational subject definitions are reusable and are retained by a school wipe.
+Array patterns accept both singular and plural stems, for example `locationIds`, `settlementIds`, `departmentIds`, `unitIds`, `roleIds`, and `enterpriseIds`; the location classifier also recognises `parentPlaceIds` and `settlementLocationIds`, and the character classifier recognises `personIds`. The household classifier recognises the bare `households` array as well as ID-suffixed variants. Character references also include raw-ID `members` and `friends` arrays, including nested object entries; rank references include `allowedRankIds`. The school classifier deliberately excludes `subjectId`/`subjectIds`: educational subject definitions are reusable and are retained by a school wipe.
 
 The patterns are applied recursively to live data containers. The post-wipe validator uses the same classifiers and fails the operation if any recognised live reference to a deleted ID remains. Regression coverage exercises a singular field name for every one of the twelve wipe scopes; this caught and corrected the earlier pluralisation bug in several array patterns.
 
