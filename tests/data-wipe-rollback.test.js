@@ -438,6 +438,10 @@ test('schema-backed bare association arrays and structured professions are clean
     const roleData = {
         currentYear: 42,
         roles: [{ id: 'role-1' }],
+        educationalInstitutions: [{
+            id: 'school-1',
+            taughtRoles: ['role-1', 'role-2']
+        }],
         characters: [{
             id: 'char-1',
             masterProfessionId: 'role-1',
@@ -450,6 +454,7 @@ test('schema-backed bare association arrays and structured professions are clean
     const roleApp = loadWipe({ data: roleData, saveResults: [true] });
     roleApp.confirmWipe('roles');
     assert.equal(roleData.characters[0].masterProfessionId, null);
+    assert.deepEqual(roleData.educationalInstitutions[0].taughtRoles, ['role-2']);
     assert.deepEqual(roleData.characters[0].professions, [
         { id: 'role-2', name: 'Scholar', specs: [] }
     ]);
