@@ -17,7 +17,7 @@ The report shape is:
 - `version`: report contract version.
 - `generatedAt`: ISO timestamp.
 - `summary`: total, critical, errors, warnings, and validatorsFailed.
-- `issues[]`: stable code, severity, domain, record type/ID/label, field, target ID, message, repair disposition, and historical flag.
+- `issues[]`: stable code, severity, domain, explicit `domainOwner`, record type/ID/label, field, target ID, message, `repair`/`repairStatus` disposition, and historical flag.
 
 Severity meanings:
 
