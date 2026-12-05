@@ -17,6 +17,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 ## docs
 - `docs/cross-domain-transaction-audit.md`
 - `docs/css-styling-audit.md`
+- `docs/data-wipe-reference-policy.md`
 - `docs/maintenance-backlog.md`
 - `docs/overall-systems-audit.md`
 - `docs/README.md`
@@ -135,6 +136,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/culture/modals-culture.js`
 - `js/diagnostics/data-audit.js`
 - `js/diagnostics/data-wipe.js`
+- `js/diagnostics/diagnostics-doc.txt`
 - `js/disaster/disaster-bootstrap.js`
 - `js/disaster/disaster-commands.js`
 - `js/disaster/disaster-constants.js`
@@ -488,6 +490,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 ## tests
 - `tests/crime-settlement-law.test.js`
 - `tests/cross-domain-transaction.test.js`
+- `tests/data-wipe-rollback.test.js`
 - `tests/government-tabs.test.js`
 
-Total tracked files: 476
+Total tracked files: 479
