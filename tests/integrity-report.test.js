@@ -583,6 +583,9 @@ test('Settlement integrity validates fiscal, watch, theocracy policy and civil l
                 taxRate: 80,
                 tradeTariff: -1,
                 educationBudget: -10,
+                disasterImpacts: [{ disasterId: 'deleted-disaster', year: 'bad-year', prosperityLoss: -1, crimeIncrease: 0 }],
+                crimeImpacts: [{ crimeId: 'deleted-crime', type: '', year: 'bad-year', victimId: 'deleted-victim', solved: 'yes', lawViolations: -1 }],
+                demolitionHistory: [{ featureId: 'old-feature', demolishedYear: 'bad-year', recordedAt: 'bad-time' }],
                 civilLaws: [
                     { name: '  ', type: 'unknown', domain: 'unknown', severity: 'unknown', lawCategory: 'other' },
                     { id: 'law-1', name: 'Tax rule', type: 'law', domain: 'marriage', severity: 'minor', lawCategory: 'civil', crimeMapping: { isEnforced: 'yes' } },
@@ -615,7 +618,17 @@ test('Settlement integrity validates fiscal, watch, theocracy policy and civil l
         'settlement-civil-law-crime-mapping',
         'settlement-civil-law-entry',
         'settlement-state-religion-deprecated',
-        'settlement-location-key-mismatch'
+        'settlement-location-key-mismatch',
+        'settlement-disaster-impact-provenance',
+        'settlement-disaster-impact-year',
+        'settlement-disaster-impact-value',
+        'settlement-crime-impact-provenance',
+        'settlement-crime-impact-actor-provenance',
+        'settlement-crime-impact-year',
+        'settlement-crime-impact-type',
+        'settlement-crime-impact-solved',
+        'settlement-crime-impact-law-violations',
+        'settlement-demolition-history-date'
     ].forEach(code => assert.equal(codes.has(code), true, 'missing issue ' + code));
 });
 
