@@ -144,6 +144,6 @@ The backlog's CSS items are linked to Phase 6 and the dated [CSS audit](css-styl
 
 - **Status:** First implementation committed; Phase 1 remains open.
 - **Changes:** Full canonical snapshot/restore; RelationshipState and FamilyState restoration where present; no compensating save after incomplete memory rollback; explicit durable-restoration status; recognised-reference post-validation; historical-container preservation; current-year rollback persistence.
-- **Tests:** Added `tests/data-wipe-rollback.test.js`. Direct JavaScript runtime scenarios passed, including a twelve-scope scalar/array reference matrix that caught and fixed incorrectly pluralised array-key patterns. Node test runner and browser/localStorage failure injection were not run.
+- **Tests:** Added `tests/data-wipe-rollback.test.js`. Direct JavaScript runtime scenarios passed, including a twelve-scope scalar/array reference matrix that caught and fixed incorrectly pluralised array-key patterns, plus nested household-member, allowed-rank, historical-disaster, and retained-school-subject cases. Node test runner and browser/localStorage failure injection were not run.
 - **Remaining:** Complete field-by-field live-reference inventory, verify every pattern against domain schemas and representative worlds, and perform browser persistence/reload tests.
 - **Policy:** [Data Wipe Reference Policy](data-wipe-reference-policy.md).
