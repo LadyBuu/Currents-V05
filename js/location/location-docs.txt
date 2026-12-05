@@ -1989,3 +1989,25 @@ Static findings:
 - The stylesheet extraction preserves the prior CSS rather than attempting to harmonize Location Manager with other managers; visual consistency and token cleanup remain separate work.
 
 Runtime verification remains outstanding for location creation/edit/deletion, hierarchy changes, movement and occupancy updates, leadership changes, location-type management, persistence/rollback, theme variants, responsive widths, keyboard focus, and modal stacking/overflow.
+
+
+================================================================================
+REPOSITORY AUDIT GOVERNANCE — 2026-12-05
+================================================================================
+
+This subsystem reference remains the domain-level contract and implementation
+history for the files named in its scope. It is not, by itself, a certification
+that the current application has passed browser/runtime verification.
+
+The repository-wide audit and remediation sequence is maintained in:
+  docs/repository-audit-action-plan.md
+
+Current cross-domain findings, evidence levels, and verification limits are
+tracked in:
+  docs/overall-systems-audit.md
+
+When a phase changes this subsystem's ownership, dependencies, persistence,
+rollback, data schema, or user-visible behaviour, update this document in the
+same change. Distinguish source inspection, automated test execution, and
+browser/runtime verification. Do not mark a finding resolved solely because
+its implementation was changed.
