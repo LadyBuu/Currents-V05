@@ -42,6 +42,8 @@ Severity meanings:
 | Industry | Enterprise type, location, owner type/ID, and worker links; household enterprise reverse links |
 | Settlements | Location-keyed settlement records; rank/specialization-role references; government and justice enums; active/non-deprecated state religion; theocratic law policy; watch configuration; fiscal ranges and budget allocations; civil law structure/enums/crime mappings/duplicate IDs and names; feature IDs and duplicate features |
 | Crime / Vendetta | Crime solved-state/date and record-shape invariants; historical perpetrator/victim/location IDs surfaced as provenance warnings; Vendetta status/death/escalation/resolution invariants; unresolved vendetta household links as live references; resolved household and participant/death actor IDs preserved as historical provenance |
+| Disasters | Record/year and structural-damage lifecycle; destruction-list shapes and count/list consistency; historical location IDs surfaced as provenance warnings |
+| EventLog | Canonical record IDs, year, category/type/message, subject arrays and timestamp shape; subject IDs remain historical snapshots and are not live-reference cleanup targets |
 | Roles | Character profession role references; apprenticeship master/apprentice references and contradictions |
 
 Duplicate detection is per collection. It does not claim that IDs must be globally unique across unrelated entity types. The Diagnostics page loads `accessors.js`, `settlement-government-definitions.js`, `settlement-government-rules.js`, and `settlement-feature-definitions.js` before `integrity.js`.
