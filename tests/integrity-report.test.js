@@ -54,6 +54,7 @@ function loadIntegrity(data, options = {}) {
         '../js/settlement/settlement-law-definitions.js',
         '../js/settlement/settlement-fiscal-definitions.js',
         '../js/settlement/settlement-fiscal-rules.js',
+        '../js/crime/crime-constants.js',
         '../js/core/integrity.js'
     ].forEach(relativePath => {
         const source = fs.readFileSync(path.join(__dirname, relativePath), 'utf8');
@@ -678,4 +679,57 @@ test('Education active rosters reconcile with character-side enrollment while wi
     const report = loadIntegrity(data).audit();
     assert.equal(report.issues.some(issue => issue.code === 'education-enrollment-year-mismatch'), true);
     assert.equal(report.issues.some(issue => issue.code === 'education-roster-character-mismatch'), false);
+});
+
+
+test('Crime and Vendetta lifecycle checks preserve historical actor and location provenance', () => {
+    const data = makeWorld({
+        crimes: [
+            {
+                id: 'crime-1', type: 'theft', year: 10, solved: false, solvedAt: 5,
+                perpetratorId: 'deleted-perpetrator', victimId: 'deleted-victim',
+                locationId: 'deleted-place', witnesses: [], evidence: [], violatedLaws: [], metadata: {}
+            },
+            {
+                id: 'crime-2', type: 'murder', year: 20, solved: true, solvedAt: 19,
+                witnesses: {}, evidence: [], violatedLaws: [], metadata: {}
+            }
+        ],
+        vendettas: [
+            {
+                id: 'vendetta-active', householdAId: 'house-1', householdBId: 'missing-house',
+                characterAId: 'deleted-character', status: 'active', startedYear: 10, deaths: []
+            },
+            {
+                id: 'vendetta-resolved', householdAId: 'old-house-a', householdBId: 'old-house-b',
+                characterBId: 'deleted-character-b', status: 'resolved', startedYear: 1,
+                resolvedAt: 20, deaths: [{ victimId: 'deleted-victim', year: 10 }]
+            },
+            {
+                id: 'vendetta-escalated', householdAId: 'house-1', householdBId: 'house-2',
+                status: 'escalated', startedYear: 2, escalatedAt: 10,
+                deaths: [{ year: 3 }, { year: 4 }]
+            }
+        ]
+    });
+    const report = loadIntegrity(data).audit();
+    const codes = new Set(report.issues.map(issue => issue.code));
+    [
+        'crime-solved-at-inconsistent',
+        'crime-solved-before-recorded',
+        'crime-witnesses-shape',
+        'crime-actor-provenance',
+        'crime-location-provenance',
+        'vendetta-household',
+        'vendetta-household-provenance',
+        'vendetta-character-provenance',
+        'vendetta-death-actor-provenance',
+        'vendetta-escalation-threshold'
+    ].forEach(code => assert.equal(codes.has(code), true, 'missing issue ' + code));
+    assert.equal(report.issues.some(issue => issue.code === 'crime-actor-provenance' &&
+        issue.severity === 'error'), false, 'historical crime actor IDs are warnings, not live dependencies');
+    assert.equal(report.issues.some(issue => issue.code === 'vendetta-household-provenance' &&
+        issue.severity === 'error'), false, 'resolved vendetta households remain historical provenance');
+    assert.equal(report.issues.some(issue => issue.code === 'vendetta-character-provenance' &&
+        issue.historical === true), true);
 });
