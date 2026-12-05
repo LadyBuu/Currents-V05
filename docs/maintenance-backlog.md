@@ -12,7 +12,7 @@ This file tracks known issues and follow-up work that should not be lost between
 - **Status:** The source-level rollback and reference-cleanup defects are fixed; browser durability verification remains open.
 - **Evidence:** `js/diagnostics/data-wipe.js` now snapshots the complete canonical world, restores closure-backed RelationshipState/FamilyState when present, validates recognised references, and avoids compensation after incomplete memory rollback. Domain-specific map/list references have explicit handling.
 - **Verification:** The actual Diagnostics page and storage.js passed Chromium tests against a representative populated-world fixture, including successful reload persistence and injected localStorage quota failure. No user world was used.
-- **Next step:** Complete the runtime acceptance gate in Phase 1. Do not run destructive tests against a user's only world.
+- **Status:** Phase 1 accepted. The actual Diagnostics page and storage.js passed representative populated-fixture browser tests, including reload and injected localStorage failure. No user world was used.
 
 ### Matchmaker does not identify locations
 
@@ -141,9 +141,9 @@ The backlog's CSS items are linked to Phase 6 and the dated [CSS audit](css-styl
 
 ### P1 — Data-wipe rollback: initial remediation committed, verification still open
 
-- **Status:** First implementation committed; Phase 1 remains open.
+- **Status:** Phase 1 accepted after Node and Chromium verification.
 - **Changes:** Full canonical snapshot/restore; RelationshipState and FamilyState restoration where present; no compensating save after incomplete memory rollback; explicit durable-restoration status; recognised-reference post-validation; historical-container preservation; current-year rollback persistence.
-- **Tests:** GitHub Actions ran the complete Node suite: 31 passed, 0 failed for commit `6bdddbbd39535bb348938252df51d2e99a694b27`. Coverage includes rollback, compensation failure, actual domain-shaped associations, historical provenance, and character/role/school/industry cleanup.
+- **Tests:** GitHub Actions passed 31 Node regression tests and 2 Chromium browser tests for commit `a4eb8d3d8e727cd57318bb44aedbc27995f601dc`. The browser tests cover the isolated wipe UI and the actual Diagnostics page/storage.js with a representative populated fixture.
 - **Remaining:** No Phase 1 blocker. Broader end-to-end coverage across every manager and future schema field remains a continuing maintenance responsibility; the field policy is maintained rather than automatically generated.
 - **Policy:** [Data Wipe Reference Policy](data-wipe-reference-policy.md).
 
@@ -154,7 +154,7 @@ The backlog's CSS items are linked to Phase 6 and the dated [CSS audit](css-styl
 - **Cause:** Both persistence-failure branches attempted a compensating save even after a participant rollback failed. This could write partially restored domain state.
 - **Change:** Compensating persistence now runs only when every attempted participant rollback succeeds. If rollback is incomplete, the coordinator skips the save and reports the skipped compensation in `rollbackErrors`.
 - **Coverage:** Added a regression test proving that a failed participant rollback results in exactly one persistence attempt, not a second compensating write.
-- **Verification:** GitHub Actions passed 31 Node regression tests and 1 Chromium browser-storage test for commit `a4eb8d3d8e727cd57318bb44aedbc27995f601dc`. Production populated-world integration remains open.
+- **Verification:** GitHub Actions passed 31 Node regression tests and 2 Chromium browser tests for commit `a4eb8d3d8e727cd57318bb44aedbc27995f601dc`. The actual Diagnostics page and storage.js were exercised with a representative populated fixture; broader production-manager integration remains ongoing.
 
 
 ### P1 — Data-wipe reference inventory: source-backed gaps fixed
