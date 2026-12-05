@@ -42,7 +42,7 @@ government leaders. Cross-domain integrity checks live in
 ## Verification
 
 Rollback regression coverage is in `tests/data-wipe-rollback.test.js`; run it with `node --test tests/data-wipe-rollback.test.js` from the repository root.
-The Node regression suite passes 31 tests. A Chromium browser test also exercises the actual Diagnostics wipe script with real localStorage, verifies successful persistence, injects quota failures, and checks canonical/closure-state rollback. A full application run against a populated-world fixture remains outstanding. Do not use real user worlds for destructive test runs.
+The Node regression suite passes 31 tests. A Chromium browser test also exercises the actual Diagnostics wipe script with real localStorage, verifies successful persistence, injects quota failures, and checks canonical/closure-state rollback. The actual Diagnostics page and storage.js also pass Chromium tests against a representative populated-world fixture, including reload and injected localStorage failure. No user world is used for destructive tests.
 
 
 ## Shared transaction safety
@@ -56,7 +56,7 @@ participant rollback fails, because that would risk persisting a partial restora
 
 GitHub Actions runs `node --test tests/*.test.js` and a separate Playwright/Chromium browser-storage regression on pushes and pull requests through
 `.github/workflows/regression-tests.yml`. Both jobs passed for commit
-`a4eb8d3d8e727cd57318bb44aedbc27995f601dc`. The browser test covers the actual wipe UI and localStorage failure/rollback behaviour; populated-world full-app checks remain outstanding.
+`a4eb8d3d8e727cd57318bb44aedbc27995f601dc`. The browser suite covers both the isolated wipe UI and the actual Diagnostics page with storage.js, using a representative populated fixture. Successful deletion survives reload; injected quota failure restores the in-memory world and leaves the persisted payload unchanged.
 
 
 ## Domain-specific wipe dependencies
