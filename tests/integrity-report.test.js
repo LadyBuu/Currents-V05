@@ -35,7 +35,20 @@ function loadIntegrity(data) {
         getRoles: () => data.roles || [],
         getHouseholds: () => data.households || [],
         getCharacterById: id => byId(data.characters || [], id),
-        getPlaceById: id => byId(data.places || [], id)
+        getPlaceById: id => byId(data.places || [], id),
+        SettlementGovernmentDefinitions: {
+            GOVERNMENT_TYPES: [{ id: 'none' }, { id: 'monarchy' }, { id: 'theocracy' }],
+            JUSTICE_SEVERITIES: [{ id: 'lenient' }, { id: 'medium' }]
+        },
+        SettlementGovernmentRules: {
+            validateGovernmentType(value) {
+                return { valid: ['none', 'monarchy', 'theocracy'].includes(value) };
+            },
+            validateJusticeSeverity(value) {
+                return { valid: ['lenient', 'medium'].includes(value) };
+            }
+        },
+        SettlementFeatureDefinitions: { FEATURES: [{ id: 'walls' }, { id: 'town_hall' }] }
     };
     const source = fs.readFileSync(path.join(__dirname, '../js/core/integrity.js'), 'utf8');
     vm.runInNewContext(source, {
@@ -258,4 +271,36 @@ test('active place leaders resolve to characters and satisfy government rank all
     assert.equal(codes.includes('government-leader-rank'), true);
     assert.equal(codes.filter(code => code === 'government-leader-character').length, 1,
         'inactive historical leader assignments are not validated as live references');
+});
+
+
+test('settlement integrity validates government, justice, state religion and feature definitions', () => {
+    const data = makeWorld({
+        places: [
+            { id: 'place-1', name: 'Town', parentId: null },
+            { id: 'place-2', name: 'Village', parentId: null }
+        ],
+        settlementData: {
+            'place-1': {
+                governmentType: 'unknown-government',
+                justiceSeverity: 'unknown-severity',
+                featureIds: ['missing-feature', 'walls', 'walls'],
+                rankId: 'rank-1'
+            },
+            'place-2': {
+                governmentType: 'theocracy',
+                justiceSeverity: 'medium',
+                stateReligionId: 'missing-religion',
+                featureIds: []
+            }
+        }
+    });
+    const report = loadIntegrity(data).audit();
+    const codes = report.issues.map(issue => issue.code);
+    assert.equal(codes.includes('settlement-government-type'), true);
+    assert.equal(codes.includes('settlement-justice-severity'), true);
+    assert.equal(codes.includes('settlement-state-religion'), true);
+    assert.equal(codes.includes('settlement-feature'), true);
+    assert.equal(codes.includes('settlement-feature-duplicate'), true);
+    assert.equal(report.summary.validatorsFailed, 0);
 });
