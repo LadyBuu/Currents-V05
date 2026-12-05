@@ -459,6 +459,8 @@ test('actual Diagnostics page renders the unified integrity report without mutat
         assert.equal(result.summary.validatorsFailed, 0, 'all required domain validators must load and execute');
         assert.equal(result.codes.some(code => code.indexOf('settlement-') === 0), false,
             'a valid Settlement fixture should pass the actual Settlement validators');
+        assert.equal(result.codes.some(code => /^(crime|vendetta|disaster|event-log)-/.test(code)), false,
+            'valid Crime, Disaster and EventLog fixtures should pass their actual validators');
         assert.equal(result.unchanged, true, 'audit must not mutate canonical world data');
         assert.equal(result.codes.includes('duplicate-id'), true);
         assert.equal(result.codes.includes('character-location'), true);
