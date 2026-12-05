@@ -1137,6 +1137,392 @@
             }
         });
 
+        function records(key) {
+            return Array.isArray(data[key]) ? data[key] : [];
+        }
+        function has(targets, id) {
+            return _hasId(id) && targets.has(id);
+        }
+        function idSet(list) {
+            return new Set(list.filter(function(record) {
+                return record && _hasId(record.id);
+            }).map(function(record) { return record.id; }));
+        }
+        function addReference(code, domain, recordType, record, field, targetId, message, severity) {
+            addIssue({
+                id: code + ':' + String(issues.length + 1),
+                code: code,
+                severity: severity || 'error',
+                domain: domain,
+                recordType: recordType,
+                recordId: record && record.id || null,
+                recordLabel: record && (record.name || record.displayName || record.id) || recordType,
+                field: field,
+                targetId: targetId || null,
+                message: message,
+                repair: 'manual-review',
+                historical: false
+            });
+        }
+
+        var characters = records('characters');
+        var places = records('places');
+        var households = records('households');
+        var residences = records('residences');
+        var roles = records('roles');
+        var ranks = records('ranks');
+        var religions = records('religions');
+        var cultures = records('cultures');
+        var governmentTypes = records('governmentTypes');
+        var departments = records('governmentDepartments');
+        var enterprises = records('enterprises');
+        var enterpriseTypes = records('enterpriseTypes');
+        var institutions = records('educationalInstitutions');
+        var worshipPlaces = records('placesOfWorship');
+        var characterIds = idSet(characters);
+        var placeIds = idSet(places);
+        var householdIds = idSet(households);
+        var residenceIds = idSet(residences);
+        var roleIds = idSet(roles);
+        var rankIds = idSet(ranks);
+        var religionIds = idSet(religions);
+        var cultureIds = idSet(cultures);
+        var governmentTypeIds = idSet(governmentTypes);
+        var enterpriseIds = idSet(enterprises);
+        var enterpriseTypeIds = idSet(enterpriseTypes);
+        var institutionIds = idSet(institutions);
+        var worshipIds = idSet(worshipPlaces);
+
+        // Government departments, positions, assignments and type links.
+        var departmentIds = idSet(departments);
+        departments.forEach(function(department) {
+            if (!department || typeof department !== 'object') return;
+            if (_hasId(department.locationId) && !has(placeIds, department.locationId)) {
+                addReference('government-location', 'government', 'government-department',
+                    department, 'locationId', department.locationId, 'Government department references a missing location');
+            }
+            if (_hasId(department.parentDepartmentId) && !has(departmentIds, department.parentDepartmentId)) {
+                addReference('government-parent', 'government', 'government-department',
+                    department, 'parentDepartmentId', department.parentDepartmentId, 'Government department references a missing parent department');
+            }
+            var positions = Array.isArray(department.positions) ? department.positions : [];
+            var positionIds = idSet(positions);
+            positions.forEach(function(position) {
+                if (!position || typeof position !== 'object') return;
+                if (_hasId(position.requiredRankId) && !has(rankIds, position.requiredRankId)) {
+                    addReference('government-position-rank', 'government', 'government-position',
+                        position, 'requiredRankId', position.requiredRankId, 'Government position requires a missing rank');
+                }
+                if (_hasId(position.requiredRoleId) && !has(roleIds, position.requiredRoleId)) {
+                    addReference('government-position-role', 'government', 'government-position',
+                        position, 'requiredRoleId', position.requiredRoleId, 'Government position requires a missing role');
+                }
+                if (_hasId(position.parentPositionId) && !has(positionIds, position.parentPositionId)) {
+                    addReference('government-position-parent', 'government', 'government-position',
+                        position, 'parentPositionId', position.parentPositionId, 'Government position references a missing parent position in its department');
+                }
+            });
+            var assignments = Array.isArray(department.assignments) ? department.assignments : [];
+            assignments.forEach(function(assignment) {
+                if (!assignment || typeof assignment !== 'object') return;
+                if (_hasId(assignment.positionId) && !has(positionIds, assignment.positionId)) {
+                    addReference('government-assignment-position', 'government', 'government-assignment',
+                        assignment, 'positionId', assignment.positionId, 'Government assignment references a missing position');
+                }
+                if (_hasId(assignment.characterId) && !has(characterIds, assignment.characterId)) {
+                    addReference('government-assignment-character', 'government', 'government-assignment',
+                        assignment, 'characterId', assignment.characterId, 'Government assignment references a missing character');
+                }
+            });
+        });
+        governmentTypes.forEach(function(type) {
+            if (!type || !Array.isArray(type.allowedRankIds)) return;
+            type.allowedRankIds.forEach(function(rankId, index) {
+                if (_hasId(rankId) && !has(rankIds, rankId)) {
+                    addReference('government-type-rank', 'government', 'government-type',
+                        type, 'allowedRankIds[' + index + ']', rankId, 'Government type allows a missing rank');
+                }
+            });
+        });
+        places.forEach(function(place) {
+            if (place && _hasId(place.governmentTypeId) && !has(governmentTypeIds, place.governmentTypeId)) {
+                addReference('location-government-type', 'government', 'place',
+                    place, 'governmentTypeId', place.governmentTypeId, 'Place references a missing government type');
+            }
+            if (place && _hasId(place.cultureId) && !has(cultureIds, place.cultureId)) {
+                addReference('location-culture', 'culture', 'place',
+                    place, 'cultureId', place.cultureId, 'Place references a missing culture');
+            }
+        });
+
+        // Culture associations are live metadata: locations and religions.
+        cultures.forEach(function(culture) {
+            if (!culture || typeof culture !== 'object') return;
+            (Array.isArray(culture.locations) ? culture.locations : []).forEach(function(locationId, index) {
+                if (_hasId(locationId) && !has(placeIds, locationId)) {
+                    addReference('culture-location', 'culture', 'culture',
+                        culture, 'locations[' + index + ']', locationId, 'Culture references a missing location');
+                }
+            });
+            (Array.isArray(culture.religions) ? culture.religions : []).forEach(function(religionId, index) {
+                if (_hasId(religionId) && !has(religionIds, religionId)) {
+                    addReference('culture-religion', 'culture', 'culture',
+                        culture, 'religions[' + index + ']', religionId, 'Culture references a missing religion');
+                }
+            });
+        });
+
+        // Religion, active leaders, worship places and active clergy.
+        religions.forEach(function(religion) {
+            if (!religion || typeof religion !== 'object') return;
+            (Array.isArray(religion.locations) ? religion.locations : []).forEach(function(locationId, index) {
+                if (_hasId(locationId) && !has(placeIds, locationId)) {
+                    addReference('religion-location', 'religion', 'religion',
+                        religion, 'locations[' + index + ']', locationId, 'Religion references a missing location');
+                }
+            });
+            if (religion.leader && religion.leader.isActive !== false &&
+                _hasId(religion.leader.characterId) && !has(characterIds, religion.leader.characterId)) {
+                addReference('religion-leader', 'religion', 'religion',
+                    religion, 'leader.characterId', religion.leader.characterId, 'Active religious leader references a missing character');
+            }
+            (Array.isArray(religion.placesOfWorship) ? religion.placesOfWorship : []).forEach(function(worshipId, index) {
+                if (_hasId(worshipId) && !has(worshipIds, worshipId)) {
+                    addReference('religion-worship-place', 'religion', 'religion',
+                        religion, 'placesOfWorship[' + index + ']', worshipId, 'Religion references a missing worship-place record');
+                }
+            });
+        });
+        characters.forEach(function(character) {
+            if (character && _hasId(character.religionId) && !has(religionIds, character.religionId)) {
+                addReference('character-religion', 'religion', 'character',
+                    character, 'religionId', character.religionId, 'Character references a missing religion');
+            }
+        });
+        worshipPlaces.forEach(function(worship) {
+            if (!worship || typeof worship !== 'object') return;
+            if (_hasId(worship.religionId) && !has(religionIds, worship.religionId)) {
+                addReference('worship-religion', 'religion', 'worship-place',
+                    worship, 'religionId', worship.religionId, 'Worship place references a missing religion');
+            }
+            if (_hasId(worship.locationId) && !has(placeIds, worship.locationId)) {
+                addReference('worship-location', 'religion', 'worship-place',
+                    worship, 'locationId', worship.locationId, 'Worship place references a missing location');
+            }
+            if (_hasId(worship.headClergyId) && !has(characterIds, worship.headClergyId)) {
+                addReference('worship-head-clergy', 'religion', 'worship-place',
+                    worship, 'headClergyId', worship.headClergyId, 'Worship place references missing head clergy');
+            }
+            (Array.isArray(worship.clergy) ? worship.clergy : []).forEach(function(entry, index) {
+                var clergyId = typeof entry === 'string' ? entry : entry && (entry.characterId || entry.id);
+                if (_hasId(clergyId) && !has(characterIds, clergyId)) {
+                    addReference('worship-clergy', 'religion', 'worship-place',
+                        worship, 'clergy[' + index + ']', clergyId, 'Worship place references missing clergy');
+                }
+            });
+        });
+
+        // Household ↔ residence occupancy and character membership reciprocity.
+        var activeUnitsByHousehold = new Map();
+        residences.forEach(function(residence) {
+            if (!residence || !Array.isArray(residence.units)) return;
+            residence.units.forEach(function(unit, index) {
+                if (!unit || !_hasId(unit.householdId)) return;
+                if (!has(householdIds, unit.householdId)) {
+                    addReference('residence-household', 'residences', 'residence',
+                        residence, 'units[' + index + '].householdId', unit.householdId,
+                        'Residence unit references a missing household',
+                        unit.isVacant === true || unit.isDemolished === true ? 'warning' : 'error');
+                }
+                if (unit.isVacant === true || unit.isDemolished === true) return;
+                if (!activeUnitsByHousehold.has(unit.householdId)) activeUnitsByHousehold.set(unit.householdId, []);
+                activeUnitsByHousehold.get(unit.householdId).push({ residenceId: residence.id, unit: unit, index: index });
+            });
+        });
+        households.forEach(function(household) {
+            if (!household || typeof household !== 'object') return;
+            if (_hasId(household.residenceId)) {
+                if (!has(residenceIds, household.residenceId)) {
+                    addReference('household-residence', 'residences', 'household',
+                        household, 'residenceId', household.residenceId, 'Household references a missing residence');
+                } else {
+                    var occupancy = activeUnitsByHousehold.get(household.id) || [];
+                    var matches = occupancy.filter(function(ref) {
+                        return ref.residenceId === household.residenceId &&
+                            (household.residenceUnitNumber == null ||
+                             ref.unit.unitNumber === household.residenceUnitNumber);
+                    });
+                    if (matches.length !== 1) {
+                        addReference('household-residence-unit', 'residences', 'household',
+                            household, 'residenceUnitNumber', household.residenceUnitNumber,
+                            'Household residence link does not resolve to exactly one active unit (' + matches.length + ' matches)');
+                    }
+                }
+            }
+            var seenEnterpriseIds = new Set();
+            (Array.isArray(household.enterprises) ? household.enterprises : []).forEach(function(enterpriseId, index) {
+                if (!_hasId(enterpriseId)) return;
+                if (seenEnterpriseIds.has(enterpriseId)) {
+                    addReference('household-enterprise-duplicate', 'industry', 'household',
+                        household, 'enterprises[' + index + ']', enterpriseId, 'Household enterprise association is duplicated', 'warning');
+                    return;
+                }
+                seenEnterpriseIds.add(enterpriseId);
+                var enterprise = enterprises.find(function(item) { return item && item.id === enterpriseId; });
+                if (!enterprise) {
+                    addReference('household-enterprise', 'industry', 'household',
+                        household, 'enterprises[' + index + ']', enterpriseId, 'Household references a missing enterprise');
+                } else if (enterprise.ownerType !== 'household' || enterprise.ownerId !== household.id) {
+                    addReference('household-enterprise-owner', 'industry', 'household',
+                        household, 'enterprises[' + index + ']', enterpriseId, 'Household enterprise link disagrees with enterprise ownership');
+                }
+            });
+            var members = Array.isArray(household.members) ? household.members : [];
+            members.forEach(function(member, index) {
+                if (!member || !_hasId(member.characterId)) return;
+                var character = characters.find(function(item) { return item && item.id === member.characterId; });
+                if (character) {
+                    var reverseHousehold = character.householdId || character.household || null;
+                    if (reverseHousehold && reverseHousehold !== household.id) {
+                        addReference('household-member-reciprocal', 'households', 'household',
+                            household, 'members[' + index + '].characterId', member.characterId,
+                            'Character household pointer disagrees with household membership', 'warning');
+                    }
+                }
+            });
+        });
+        activeUnitsByHousehold.forEach(function(units, householdId) {
+            if (units.length > 1) {
+                addIssue({
+                    id: 'household-multiple-units:' + householdId,
+                    code: 'household-multiple-units',
+                    severity: 'error',
+                    domain: 'residences',
+                    recordType: 'household',
+                    recordId: householdId,
+                    recordLabel: householdId,
+                    field: 'residence occupancy',
+                    targetId: null,
+                    message: 'Household occupies more than one active residence unit',
+                    repair: 'manual-review',
+                    historical: false
+                });
+            }
+        });
+
+        // Education active rosters only. Graduate/history arrays are snapshots
+        // and are deliberately excluded from live-reference checks.
+        institutions.forEach(function(institution) {
+            if (!institution || typeof institution !== 'object') return;
+            if (_hasId(institution.locationId) && !has(placeIds, institution.locationId)) {
+                addReference('education-location', 'education', 'educational-institution',
+                    institution, 'locationId', institution.locationId, 'Educational institution references a missing location');
+            }
+            if (_hasId(institution.religionId) && !has(religionIds, institution.religionId)) {
+                addReference('education-religion', 'education', 'educational-institution',
+                    institution, 'religionId', institution.religionId, 'Educational institution references a missing religion');
+            }
+            ['students', 'teachers'].forEach(function(field) {
+                (Array.isArray(institution[field]) ? institution[field] : []).forEach(function(entry, index) {
+                    var characterId = typeof entry === 'string' ? entry :
+                        entry && (field === 'students' ? (entry.studentId || entry.characterId) : (entry.teacherId || entry.characterId));
+                    if (_hasId(characterId) && !has(characterIds, characterId)) {
+                        addReference('education-roster', 'education', 'educational-institution',
+                            institution, field + '[' + index + ']', characterId, 'Active education roster references a missing character');
+                    }
+                });
+            });
+            var headmasterId = institution.headmaster && (institution.headmaster.characterId || institution.headmaster.id);
+            if (_hasId(headmasterId) && !has(characterIds, headmasterId)) {
+                addReference('education-headmaster', 'education', 'educational-institution',
+                    institution, 'headmaster.characterId', headmasterId, 'Active headmaster reference points to a missing character');
+            }
+            (Array.isArray(institution.taughtRoles) ? institution.taughtRoles : []).forEach(function(entry, index) {
+                var roleId = typeof entry === 'string' ? entry : entry && (entry.roleId || entry.id);
+                if (_hasId(roleId) && !has(roleIds, roleId)) {
+                    addReference('education-taught-role', 'education', 'educational-institution',
+                        institution, 'taughtRoles[' + index + ']', roleId, 'Institution teaches a missing role');
+                }
+            });
+        });
+
+        // Industry enterprise references and ownership. Crime, vendetta,
+        // disaster and event IDs are not treated as live references here:
+        // those records can intentionally preserve historical provenance.
+        enterprises.forEach(function(enterprise) {
+            if (!enterprise || typeof enterprise !== 'object') return;
+            if (_hasId(enterprise.typeId) && !has(enterpriseTypeIds, enterprise.typeId)) {
+                addReference('enterprise-type', 'industry', 'enterprise',
+                    enterprise, 'typeId', enterprise.typeId, 'Enterprise references a missing enterprise type');
+            }
+            if (_hasId(enterprise.locationId) && !has(placeIds, enterprise.locationId)) {
+                addReference('enterprise-location', 'industry', 'enterprise',
+                    enterprise, 'locationId', enterprise.locationId, 'Enterprise references a missing location');
+            }
+            if (_hasId(enterprise.ownerId)) {
+                var ownerSet = enterprise.ownerType === 'character' ? characterIds
+                    : enterprise.ownerType === 'household' ? householdIds
+                    : (enterprise.ownerType === 'settlement' || enterprise.ownerType === 'state') ? placeIds
+                    : null;
+                if (ownerSet && !has(ownerSet, enterprise.ownerId)) {
+                    addReference('enterprise-owner', 'industry', 'enterprise',
+                        enterprise, 'ownerId', enterprise.ownerId, 'Enterprise owner reference does not resolve');
+                }
+                if (enterprise.ownerType === 'none') {
+                    addReference('enterprise-owner-type', 'industry', 'enterprise',
+                        enterprise, 'ownerId', enterprise.ownerId, 'Unowned enterprise must not retain an owner ID', 'warning');
+                }
+            } else if (enterprise.ownerType && enterprise.ownerType !== 'none') {
+                addReference('enterprise-owner-missing', 'industry', 'enterprise',
+                    enterprise, 'ownerId', null, 'Owned enterprise has no owner ID');
+            }
+            (Array.isArray(enterprise.workerList) ? enterprise.workerList : []).forEach(function(workerId, index) {
+                if (_hasId(workerId) && !has(characterIds, workerId)) {
+                    addReference('enterprise-worker', 'industry', 'enterprise',
+                        enterprise, 'workerList[' + index + ']', workerId, 'Enterprise worker reference points to a missing character');
+                }
+            });
+        });
+
+        // Settlement records are keyed by location ID, not by record.id.
+        var settlementData = data.settlementData && typeof data.settlementData === 'object'
+            ? data.settlementData : {};
+        Object.keys(settlementData).forEach(function(locationId) {
+            if (!has(placeIds, locationId)) {
+                addIssue({
+                    id: 'settlement-location:' + locationId,
+                    code: 'settlement-location',
+                    severity: 'error',
+                    domain: 'settlements',
+                    recordType: 'settlement',
+                    recordId: locationId,
+                    recordLabel: locationId,
+                    field: 'settlementData[' + locationId + ']',
+                    targetId: locationId,
+                    message: 'Settlement data is keyed by a missing location',
+                    repair: 'manual-review',
+                    historical: false
+                });
+            }
+            var settlement = settlementData[locationId];
+            if (settlement && _hasId(settlement.rankId) && !has(rankIds, settlement.rankId)) {
+                addIssue({
+                    id: 'settlement-rank:' + locationId,
+                    code: 'settlement-rank',
+                    severity: 'error',
+                    domain: 'settlements',
+                    recordType: 'settlement',
+                    recordId: locationId,
+                    recordLabel: locationId,
+                    field: 'rankId',
+                    targetId: settlement.rankId,
+                    message: 'Settlement references a missing rank',
+                    repair: 'manual-review',
+                    historical: false
+                });
+            }
+        });
+
         return {
             version: 1,
             generatedAt: new Date().toISOString(),
