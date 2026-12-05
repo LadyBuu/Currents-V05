@@ -159,10 +159,11 @@ test('character wipe restores canonical data and relationship/family closure sta
         pregnancyRecords: [],
         surrogacyArrangements: [],
         adoptionRecords: [],
-        subjectProgress: {}
+        subjectProgress: {},
+        educationalInstitutions: []
     };
     const before = JSON.parse(JSON.stringify(data));
-    let relationships = [{ id: 'rel-1', participantA: 'char-1', participantB: 'char-2' }];
+    let relationships = [{ id: 'rel-1'}, participantA: 'char-1', participantB: 'char-2' }];
     let family = [{ id: 'edge-1', parentId: 'char-1', childId: 'char-2' }];
     const relationshipState = {
         snapshot() { return JSON.parse(JSON.stringify(relationships)); },
@@ -193,9 +194,10 @@ test('does not attempt a compensating save when a closure-state rollback fails',
         pregnancyRecords: [],
         surrogacyArrangements: [],
         adoptionRecords: [],
-        subjectProgress: {}
+        subjectProgress: {},
+        educationalInstitutions: []
     };
-    let relationships = [{ id: 'rel-1', participantA: 'char-1', participantB: 'char-2' }];
+    let relationships = [{ id: 'rel-1'}, participantA: 'char-1', participantB: 'char-2' }];
     const relationshipState = {
         snapshot() { return relationships.slice(); },
         replaceAll(records) {
@@ -354,7 +356,8 @@ test('character and rank wipes clear known nested domain arrays', () => {
             { id: 'house-2', members: [{ characterId: 'char-1' }] }
         ],
         relationships: [], parentChildEdges: [], pregnancyRecords: [],
-        surrogacyArrangements: [], adoptionRecords: [], subjectProgress: {}
+        surrogacyArrangements: [], adoptionRecords: [], subjectProgress: {},
+        educationalInstitutions: []
     };
     const characterApp = loadWipe({ data: characterData, saveResults: [true] });
     characterApp.confirmWipe('characters');
@@ -389,7 +392,8 @@ test('character wipe is blocked before mutation when a closure state snapshot is
         currentYear: 42,
         characters: [{ id: 'char-1' }],
         relationships: [], parentChildEdges: [], pregnancyRecords: [],
-        surrogacyArrangements: [], adoptionRecords: [], subjectProgress: {}
+        surrogacyArrangements: [], adoptionRecords: [], subjectProgress: {},
+        educationalInstitutions: []
     };
     const before = JSON.parse(JSON.stringify(data));
     const relationshipState = {
@@ -488,6 +492,7 @@ test('character wipe clears industry ownership, worker IDs, and wage-map keys', 
         surrogacyArrangements: [],
         adoptionRecords: [],
         subjectProgress: {},
+        educationalInstitutions: [],
         enterprises: [{
             id: 'enterprise-1',
             ownerType: 'character',
