@@ -621,6 +621,9 @@
                 throw new Error('Cannot safely wipe characters: RelationshipState must support snapshot and replaceAll. Nothing was changed.');
             }
             relationshipSnapshot = window.RelationshipState.snapshot();
+            if (!Array.isArray(relationshipSnapshot)) {
+                throw new Error('Cannot safely wipe characters: RelationshipState returned an invalid snapshot. Nothing was changed.');
+            }
         }
         if (config.id === 'characters' && window.FamilyState) {
             if (typeof window.FamilyState.snapshot !== 'function' ||
@@ -628,6 +631,9 @@
                 throw new Error('Cannot safely wipe characters: FamilyState must support snapshot and replaceAll. Nothing was changed.');
             }
             familySnapshot = window.FamilyState.snapshot();
+            if (!Array.isArray(familySnapshot)) {
+                throw new Error('Cannot safely wipe characters: FamilyState returned an invalid snapshot. Nothing was changed.');
+            }
         }
 
         var mutationStarted = false;
