@@ -412,3 +412,30 @@ test('character culture, household reciprocity and child-record references are v
         'surrogacy-character', 'surrogacy-child', 'surrogacy-required-character', 'pregnancy-mother', 'adoption-character', 'adoption-required-character'
     ]) assert.equal(codes.has(code), true, 'expected ' + code);
 });
+
+
+test('household positions and assignments validate owners, departments, people and active duplicates', () => {
+    const data = makeWorld({
+        households: [
+            { id: 'house-1', members: [], departments: [{ id: 'department-1' }] },
+            { id: 'house-2', members: [], departments: [] }
+        ],
+        householdPositions: [
+            { id: 'position-1', householdId: 'house-1', departmentId: 'missing-department', requiredRoleId: 'missing-role' },
+            { id: 'position-2', householdId: 'missing-household', departmentId: null }
+        ],
+        householdAssignments: [
+            { id: 'assignment-1', positionId: 'missing-position', characterId: 'missing-character', householdId: 'missing-household', startYear: 50, endYear: 40 },
+            { id: 'assignment-2', positionId: 'position-1', characterId: 'char-1', householdId: 'house-2', startYear: 20, endYear: null },
+            { id: 'assignment-3', positionId: 'position-1', characterId: 'char-1', householdId: 'house-1', startYear: 20, endYear: null }
+        ]
+    });
+    const report = loadIntegrity(data).audit();
+    const codes = new Set(report.issues.map(issue => issue.code));
+    for (const code of [
+        'household-position-household', 'household-position-department', 'household-position-role',
+        'household-assignment-position', 'household-assignment-character',
+        'household-assignment-household', 'household-assignment-household-mismatch',
+        'household-assignment-date-range', 'household-assignment-duplicate-active'
+    ]) assert.equal(codes.has(code), true, 'expected ' + code);
+});
