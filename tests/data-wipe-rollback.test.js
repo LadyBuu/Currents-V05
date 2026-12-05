@@ -471,3 +471,32 @@ test('culture wipe removes culture-keyed name lists but preserves unrelated list
     assert.equal(data.nameLists['culture-1'], undefined);
     assert.deepEqual(data.nameLists['culture-2'], { givenNames: ['B'] });
 });
+
+
+test('character wipe clears industry ownership, worker IDs, and wage-map keys', () => {
+    const data = {
+        currentYear: 42,
+        characters: [{ id: 'char-1' }],
+        relationships: [],
+        parentChildEdges: [],
+        pregnancyRecords: [],
+        surrogacyArrangements: [],
+        adoptionRecords: [],
+        subjectProgress: {},
+        enterprises: [{
+            id: 'enterprise-1',
+            ownerType: 'character',
+            ownerId: 'char-1',
+            workerList: ['char-1', 'char-2'],
+            workerWages: { 'char-1': 120, 'char-2': 80 }
+        }]
+    };
+    const app = loadWipe({ data, saveResults: [true] });
+    app.confirmWipe('characters');
+
+    assert.equal(data.enterprises[0].ownerType, 'none');
+    assert.equal(data.enterprises[0].ownerId, null);
+    assert.deepEqual(data.enterprises[0].workerList, ['char-2']);
+    assert.equal(data.enterprises[0].workerWages['char-1'], undefined);
+    assert.equal(data.enterprises[0].workerWages['char-2'], 80);
+});
