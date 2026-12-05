@@ -34,7 +34,7 @@ Severity meanings:
 | Locations | Character `currentLocationId`; place parent references/cycles; government department and enterprise locations |
 | Relationships | Canonical relationship participant A/B references |
 | Family | Parent/child edge references and genealogy cycles; pregnancy, surrogacy, and adoption character links |
-| Households / residences | Household member and department-head references; character↔household reciprocity; duplicate membership; household/residence-unit reciprocity; orphaned unit occupancy; multiple active units; household enterprise reverse links |
+| Households / residences | Household member and department-head references; character↔household reciprocity; duplicate membership; household position/department/role and assignment/character/position links; assignment date and active-duplicate checks; household/residence-unit reciprocity; orphaned unit occupancy; multiple active units; household enterprise reverse links |
 | Government | Character rank assignments; active ranks; department locations/parents/cycles; position rank/role/parent links and cycles; assignment character/position links; government type/allowed-rank links; active place leader references and rank eligibility |
 | Culture | Place primary culture; character culture; culture location and religion associations |
 | Religion | Character religion; religion location/active-leader/worship links; worship-place religion/location/head-clergy/clergy links |
