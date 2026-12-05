@@ -516,7 +516,7 @@
     // provenance even when the referenced live record is deleted. Scalar
     // references become null; typed reference arrays lose only matching IDs.
     function clearReferencesToWipedRecords(data, configId, deletedIds) {
-        if (!deletedIds.size) return;
+        if (!deletedIds.size && configId !== 'characters') return;
         if (configId === 'locations' && data.settlementData &&
             typeof data.settlementData === 'object' &&
             !Array.isArray(data.settlementData)) {
@@ -566,8 +566,24 @@
             data.enterprises.forEach(function (enterprise) {
                 if (!enterprise || typeof enterprise !== 'object') return;
                 if (enterprise.ownerType === 'character') {
+                    var previousOwnerId = enterprise.ownerId || null;
                     enterprise.ownerType = 'none';
                     enterprise.ownerId = null;
+                    if (!Array.isArray(enterprise.history)) enterprise.history = [];
+                    var ownerChange = {
+                        type: 'owner_changed',
+                        previousOwnerType: 'character',
+                        previousOwnerId: previousOwnerId,
+                        newOwnerType: 'none',
+                        newOwnerId: null,
+                        newOwnerName: null,
+                        reason: 'Owner character removed by character data wipe',
+                        timestamp: Date.now()
+                    };
+                    if (typeof data.currentYear === 'number' && Number.isFinite(data.currentYear)) {
+                        ownerChange.year = data.currentYear;
+                    }
+                    enterprise.history.push(ownerChange);
                 }
                 if (Array.isArray(enterprise.workerList)) enterprise.workerList = [];
                 if (enterprise.workerWages && typeof enterprise.workerWages === 'object' &&
@@ -647,7 +663,7 @@
     // policy was removed. This validates the classifier's coverage, not
     // arbitrary domain-specific references whose field names are not listed.
     function findRemainingWipedReferences(data, configId, deletedIds) {
-        if (!deletedIds.size) return [];
+        if (!deletedIds.size && configId !== 'characters') return [];
         var remaining = [];
         if (configId === 'locations' && data.settlementData &&
             typeof data.settlementData === 'object' &&
