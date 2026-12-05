@@ -41,7 +41,7 @@ government leaders. Cross-domain integrity checks live in
 
 ## Verification
 
-Rollback regression coverage is in `tests/data-wipe-rollback.test.js`.
-The source has been exercised with direct JavaScript runtime scenarios, but
+Rollback regression coverage is in `tests/data-wipe-rollback.test.js`; run it with `node --test tests/data-wipe-rollback.test.js` from the repository root.
+The source and all twelve wipe-scope reference classifiers have been exercised with direct JavaScript runtime scenarios, but
 browser/localStorage failure injection and a populated-world end-to-end wipe
 remain outstanding. Do not use real user worlds for destructive test runs.
