@@ -395,6 +395,28 @@ test('actual Diagnostics page renders the unified integrity report without mutat
                 { id: 'place-a', name: 'A', parentId: 'place-b' },
                 { id: 'place-b', name: 'B', parentId: 'place-a' }
             ];
+            data.ranks = [{ id: 'rank-1', name: 'Town' }];
+            data.settlementData = {
+                'place-a': {
+                    locationId: 'place-a',
+                    rankId: 'rank-1',
+                    governmentType: 'none',
+                    justiceSeverity: 'medium',
+                    stateReligionId: null,
+                    useReligiousLawsAsCivil: false,
+                    featureIds: [],
+                    hasWatch: false,
+                    watchSize: 0,
+                    taxRate: 10,
+                    tradeTariff: 5,
+                    industryTaxRate: 8,
+                    educationBudget: 0,
+                    governmentSalaryBudget: 0,
+                    infrastructureBudget: 0,
+                    militaryBudget: 0,
+                    civilLaws: []
+                }
+            };
             data.households = [{ id: 'house-a', name: 'House', members: [{ characterId: 'missing-member' }], departments: [] }];
             data.relationships = [{ id: 'rel-a', participantA: 'missing-character', participantB: 'char-a' }];
             data.parentChildEdges = [{ id: 'edge-a', parentId: 'char-a', childId: 'missing-child' }];
@@ -414,6 +436,9 @@ test('actual Diagnostics page renders the unified integrity report without mutat
             };
         });
         assert.equal(result.settlementDefinitionsLoaded, true, 'Diagnostics must load pure Settlement definitions before integrity checks');
+        assert.equal(result.summary.validatorsFailed, 0, 'all required domain validators must load and execute');
+        assert.equal(result.codes.some(code => code.indexOf('settlement-') === 0), false,
+            'a valid Settlement fixture should pass the actual Settlement validators');
         assert.equal(result.unchanged, true, 'audit must not mutate canonical world data');
         assert.equal(result.codes.includes('duplicate-id'), true);
         assert.equal(result.codes.includes('character-location'), true);
