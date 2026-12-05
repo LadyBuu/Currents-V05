@@ -89,10 +89,10 @@
  *       participant, so a record with both participants missing counts
  *       as 2). brokenFriendships counts the same way, restricted to
  *       type === 'friendship'.
- *     - repairAllData's repairs map keys unchanged; the underlying
- *       finders/repairers are the ones that moved to the canonical
- *       collection.
- *     - Family edge detection/repair is included in the integrity audit.
+ *     - The historical repairAllData aggregation has been retired. The
+ *       public API is now read-only; private legacy repair functions are
+ *       not exposed or invoked by Diagnostics.
+ *     - Family edge detection is included in the unified integrity report.
  * =============================================================================
  */
 
