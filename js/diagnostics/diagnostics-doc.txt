@@ -55,7 +55,7 @@ not automatically classified as data corruption.
 ## Verification
 
 Rollback regression coverage is in `tests/data-wipe-rollback.test.js`; run it with `node --test tests/data-wipe-rollback.test.js` from the repository root.
-The Node regression suite currently passes 43 tests. Three Chromium browser tests also exercise the actual Diagnostics wipe script with real localStorage, verifies successful persistence, injects quota failures, and checks canonical/closure-state rollback. The actual Diagnostics page and storage.js also pass Chromium tests against a representative populated-world fixture, including reload and injected localStorage failure. No user world is used for destructive tests.
+The Node regression suite currently passes 45 tests. Three Chromium browser tests also exercise the actual Diagnostics wipe script with real localStorage, verifies successful persistence, injects quota failures, and checks canonical/closure-state rollback. The actual Diagnostics page and storage.js also pass Chromium tests against a representative populated-world fixture, including reload and injected localStorage failure. No user world is used for destructive tests.
 
 
 ## Shared transaction safety
