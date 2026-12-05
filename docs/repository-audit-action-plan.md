@@ -211,3 +211,15 @@ The Phase 1 implementation work is complete for the currently identified finding
 The shared transaction coordinator also avoids compensating persistence after an incomplete rollback. GitHub Actions passed the complete Node suite (**31 passed, 0 failed**) and the Chromium browser-storage suite (**1 passed, 0 failed**) for commit `a4eb8d3d8e727cd57318bb44aedbc27995f601dc`.
 
 **Remaining closure gate:** a full application session against a populated-world fixture, including read-only inspection and rollback verification, has not been run. The isolated Chromium/localStorage failure test passed. The name/shape reference policy remains subject to review whenever new persisted fields are added.
+
+
+## Browser/localStorage regression — 2026-12-05
+
+GitHub Actions run [47570219370](https://github.com/LadyBuu/Currents-V05/actions/runs/47570219370) passed both jobs:
+
+- **Node regression suite:** 31 passed, 0 failed.
+- **Chromium browser-storage suite:** 1 passed, 0 failed.
+
+The browser test loads the actual Diagnostics wipe script and UI in Chromium. It verifies a successful location wipe is written to real browser localStorage, then injects a QuotaExceededError during a character wipe and checks that canonical data, RelationshipState, and FamilyState are restored in memory while the previously stored localStorage payload remains unchanged.
+
+This closes the isolated browser/localStorage failure-injection requirement. The remaining Phase 1 acceptance item is a full application session against a representative populated-world fixture, including read-only inspection, reload, and rollback verification.
