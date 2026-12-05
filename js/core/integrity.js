@@ -1994,6 +1994,32 @@
                 addReference('education-owner-missing', 'education', 'educational-institution',
                     institution, 'ownerId', null, 'Private educational institution has no owner ID');
             }
+            if (institution.curriculum != null && !Array.isArray(institution.curriculum)) {
+                addReference('education-curriculum-shape', 'education', 'educational-institution',
+                    institution, 'curriculum', null, 'Educational institution curriculum must be an array');
+            }
+            var curriculumIds = new Set();
+            var curriculumItems = Array.isArray(institution.curriculum) ? institution.curriculum : [];
+            curriculumItems.forEach(function(item, index) {
+                if (!item || typeof item !== 'object' || !_hasId(item.id) ||
+                    (item.type !== 'subject' && item.type !== 'role')) {
+                    addReference('education-curriculum-item', 'education', 'educational-institution',
+                        institution, 'curriculum[' + index + ']', item && item.id,
+                        'Curriculum item must have an ID and a supported subject/role type');
+                    return;
+                }
+                if (curriculumIds.has(item.id)) {
+                    addReference('education-curriculum-duplicate', 'education', 'educational-institution',
+                        institution, 'curriculum[' + index + '].id', item.id,
+                        'Curriculum contains a duplicate item ID', 'warning');
+                }
+                curriculumIds.add(item.id);
+                if (item.type === 'role' && !has(roleIds, item.id)) {
+                    addReference('education-curriculum-role', 'education', 'educational-institution',
+                        institution, 'curriculum[' + index + '].id', item.id,
+                        'Role curriculum item references a missing role');
+                }
+            });
             ['students', 'teachers'].forEach(function(field) {
                 (Array.isArray(institution[field]) ? institution[field] : []).forEach(function(entry, index) {
                     var idField = field === 'students' ? 'studentId' : 'teacherId';
