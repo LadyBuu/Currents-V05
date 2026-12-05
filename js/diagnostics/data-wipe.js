@@ -3,7 +3,7 @@
 
     var CONFIG = [
         {
-            id: 'locations', label: 'Locations', description: 'Removes every place record. Location types and records that refer to locations are retained.',
+            id: 'locations', label: 'Locations', description: 'Removes every place record and its live settlement record. Location types and historical records that refer to locations are retained.',
             phrase: 'DELETE LOCATIONS', fields: { places: 'array' }
         },
         {
@@ -23,11 +23,11 @@
             phrase: 'DELETE RESIDENCES', fields: { residences: 'array' }
         },
         {
-            id: 'roles', label: 'Roles', description: 'Removes role records. Role category definitions are retained.',
+            id: 'roles', label: 'Roles', description: 'Removes role records and live profession/taught-role links. Role category definitions are retained.',
             phrase: 'DELETE ROLES', fields: { roles: 'array' }
         },
         {
-            id: 'characters', label: 'Characters', description: 'Removes characters and character-linked relationship, parentage, pregnancy, adoption, surrogacy and subject-progress records. Historical event, crime and vendetta records are retained.',
+            id: 'characters', label: 'Characters', description: 'Removes characters and live character links in households, education, industry, government and relationships. Historical graduate, headmaster, event, crime and vendetta records are retained. Character-owned private schools must be reassigned first.',
             phrase: 'DELETE CHARACTERS', fields: {
                 characters: 'array', relationships: 'array', parentChildEdges: 'array',
                 pregnancyRecords: 'array', surrogacyArrangements: 'array',
@@ -36,7 +36,7 @@
             clearRelationshipState: true
         },
         {
-            id: 'cultures', label: 'Cultures', description: 'Removes culture records and culture-to-location association records.',
+            id: 'cultures', label: 'Cultures', description: 'Removes culture records, culture-to-location associations and culture-owned name lists.',
             phrase: 'DELETE CULTURES', fields: { cultures: 'array', cultureLocationAssociations: 'array' }
         },
         {
@@ -48,11 +48,11 @@
             phrase: 'DELETE RANKS', fields: { ranks: 'array', rankInheritanceRules: 'object' }
         },
         {
-            id: 'schools', label: 'Schools', description: 'Removes educational institution records. Educational subject definitions and character progress are retained.',
+            id: 'schools', label: 'Schools', description: 'Removes educational institution records and character institution-keyed education links. Educational subject definitions and subject progress are retained.',
             phrase: 'DELETE SCHOOLS', fields: { educationalInstitutions: 'array' }
         },
         {
-            id: 'industries', label: 'Industries', description: 'Removes enterprise records. Enterprise type definitions are retained.',
+            id: 'industries', label: 'Industries', description: 'Removes enterprise records and household enterprise associations. Enterprise type definitions are retained.',
             phrase: 'DELETE INDUSTRIES', fields: { enterprises: 'array' }
         }
     ];
@@ -70,9 +70,9 @@
         governments: ['government type definitions: reusable definitions'],
         roles: ['role category definitions: reusable definitions'],
         characters: [
-            'events, crimes, vendettas: historical records/snapshots retained; live character IDs are not guaranteed valid'
+            'events, crimes, vendettas, graduate and headmaster history: historical records retained; live character links are cleared'
         ],
-        schools: ['educational subject definitions: reusable definitions', 'character progress: retained records; school linkage policy not yet validated'],
+        schools: ['educational subject definitions: reusable definitions', 'subject progress: retained records', 'character education maps keyed by institution ID: cleared'],
         industries: ['enterprise type definitions: reusable definitions']
     };
 
@@ -422,9 +422,12 @@
     function openConfirm(config) {
         currentConfig = config;
         document.getElementById('wipeModalTitle').textContent = 'Delete all ' + config.label.toLowerCase() + '?';
-        document.getElementById('wipeModalDescription').textContent = config.id === 'households'
+        var modalDescription = config.id === 'households'
             ? 'This permanently deletes household records and clears their live cross-domain links. Historical membership and residence records are retained. The wipe is blocked if a school is still household-owned.'
-            : 'This will permanently remove ' + countFor(config) + ' record(s) across the collections listed below. This action cannot be undone.';
+            : (config.id === 'characters'
+                ? 'This removes all characters and clears live household, education, industry, government and relationship links. Graduate/headmaster history and historical event records remain. The wipe is blocked if a private school is character-owned.'
+                : 'This will permanently remove ' + countFor(config) + ' record(s) across the collections listed below. This action cannot be undone.');
+        document.getElementById('wipeModalDescription').textContent = modalDescription;
         document.getElementById('wipeModalScope').textContent = scopeSummary(config);
         document.getElementById('wipePhrase').textContent = config.phrase;
         input.value = '';
