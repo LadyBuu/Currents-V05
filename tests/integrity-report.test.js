@@ -173,6 +173,9 @@ test('extended report validates government, culture, religion, residence, educat
         residences: [{ id: 'residence-1', units: [{ householdId: 'missing-household' }] }],
         educationalInstitutions: [{
             id: 'school-1',
+            ownershipType: 'private',
+            ownerType: 'religion',
+            ownerId: 'missing-owner-religion',
             locationId: 'missing-place',
             religionId: 'missing-religion',
             students: [{ studentId: 'missing-student' }],
@@ -189,7 +192,7 @@ test('extended report validates government, culture, religion, residence, educat
             ownerId: 'missing-owner',
             workerList: ['missing-worker']
         }],
-        settlementData: { 'missing-place': { rankId: 'missing-rank' } }
+        settlementData: { 'missing-place': { rankId: 'missing-rank', specializationRoleId: 'missing-role' } }
     });
     const report = loadIntegrity(data).audit();
     const codes = new Set(report.issues.map(issue => issue.code));
@@ -204,8 +207,29 @@ test('extended report validates government, culture, religion, residence, educat
         'worship-religion', 'worship-location', 'worship-head-clergy',
         'worship-clergy', 'household-residence', 'residence-household',
         'household-enterprise', 'education-location', 'education-religion',
-        'education-roster', 'education-headmaster', 'education-taught-role',
+        'education-roster', 'education-headmaster', 'education-taught-role', 'education-owner',
         'enterprise-type', 'enterprise-location', 'enterprise-owner',
-        'enterprise-worker', 'settlement-location', 'settlement-rank'
+        'enterprise-worker', 'settlement-location', 'settlement-rank', 'settlement-specialization'
     ]) assert.equal(codes.has(code), true, 'expected ' + code);
+});
+
+
+test('government department and position hierarchy cycles are reported', () => {
+    const data = makeWorld({
+        governmentDepartments: [
+            {
+                id: 'department-a',
+                parentDepartmentId: 'department-b',
+                positions: [
+                    { id: 'position-a', parentPositionId: 'position-b' },
+                    { id: 'position-b', parentPositionId: 'position-a' }
+                ]
+            },
+            { id: 'department-b', parentDepartmentId: 'department-a', positions: [] }
+        ]
+    });
+    const report = loadIntegrity(data).audit();
+    const codes = new Set(report.issues.map(issue => issue.code));
+    assert.equal(codes.has('government-department-cycle'), true);
+    assert.equal(codes.has('government-position-cycle'), true);
 });
