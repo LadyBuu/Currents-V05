@@ -1191,8 +1191,12 @@
         // are historical snapshots and retain their IDs as provenance.
         vendettas.forEach(function(vendetta) {
             if (!vendetta || typeof vendetta !== 'object' || Array.isArray(vendetta)) return;
-            var validStatuses = ['active', 'escalated', 'resolved'];
-            if (validStatuses.indexOf(vendetta.status) === -1) {
+            var statusDefinitions = crimeConstants && crimeConstants.VENDETTA_STATUS
+                ? crimeConstants.VENDETTA_STATUS : { ACTIVE: 'active', ESCALATED: 'escalated', RESOLVED: 'resolved' };
+            var validStatuses = Object.keys(statusDefinitions).map(function(key) { return statusDefinitions[key]; });
+            var resolvedStatus = statusDefinitions.RESOLVED;
+            var escalatedStatus = statusDefinitions.ESCALATED;
+            if (vendetta.status != null && validStatuses.indexOf(vendetta.status) === -1) {
                 addReference('vendetta-status-invalid', 'crime', 'vendetta', vendetta,
                     'status', vendetta.status, 'Vendetta status must be active, escalated or resolved');
             }
@@ -1204,7 +1208,7 @@
             } else {
                 [vendetta.householdAId, vendetta.householdBId].forEach(function(householdId, index) {
                     if (has(householdIds, householdId)) return;
-                    if (vendetta.status === 'resolved') {
+                    if (vendetta.status === resolvedStatus) {
                         addHistoricalReference('vendetta-household-provenance', 'vendetta', vendetta,
                             index === 0 ? 'householdAId' : 'householdBId', householdId,
                             'Resolved vendetta household ID no longer resolves; preserve historical provenance');
@@ -1252,19 +1256,21 @@
                         spec[0], actorId, 'Historical vendetta participant ID no longer resolves; preserve provenance');
                 }
             });
-            if (vendetta.status === 'resolved' &&
+            if (vendetta.status === resolvedStatus &&
                 (typeof vendetta.resolvedAt !== 'number' || !Number.isFinite(vendetta.resolvedAt))) {
                 addReference('vendetta-resolved-at-missing', 'crime', 'vendetta', vendetta,
                     'resolvedAt', vendetta.resolvedAt, 'Resolved vendetta requires a finite resolvedAt year');
             }
-            if (vendetta.status === 'escalated' &&
+            if (vendetta.status === escalatedStatus &&
                 (typeof vendetta.escalatedAt !== 'number' || !Number.isFinite(vendetta.escalatedAt))) {
                 addReference('vendetta-escalated-at-missing', 'crime', 'vendetta', vendetta,
                     'escalatedAt', vendetta.escalatedAt, 'Escalated vendetta requires a finite escalatedAt year');
             }
-            if (vendetta.status === 'escalated' && deaths.length < 3) {
+            var escalationThreshold = crimeConstants && Number.isFinite(crimeConstants.VENDETTA_ESCALATION_THRESHOLD)
+                ? crimeConstants.VENDETTA_ESCALATION_THRESHOLD : 3;
+            if (vendetta.status === escalatedStatus && deaths.length < escalationThreshold) {
                 addReference('vendetta-escalation-threshold', 'crime', 'vendetta', vendetta,
-                    'deaths', deaths.length, 'Escalated vendetta has not reached the three-death threshold', 'warning');
+                    'deaths', deaths.length, 'Escalated vendetta has not reached the canonical death threshold of ' + escalationThreshold, 'warning');
             }
         });
 
@@ -1354,6 +1360,30 @@
         var worshipPlaces = records('placesOfWorship');
         var crimes = records('crimes');
         var vendettas = records('vendettas');
+        var crimeConstants = window.CrimeConstants;
+        if ((crimes.length || vendettas.length) && !crimeConstants) {
+            validatorErrors.push({
+                code: 'validator-failed:crime-constants',
+                severity: 'error',
+                domain: 'crime',
+                recordType: 'validator',
+                recordId: null,
+                recordLabel: 'crime-constants',
+                field: null,
+                targetId: null,
+                message: 'Crime constants did not load; vendetta lifecycle thresholds could not be validated',
+                repair: 'unavailable',
+                historical: false
+            });
+        }
+        if (data.crimes != null && !Array.isArray(data.crimes)) {
+            addReference('crimes-collection-shape', 'crime', 'world', data, 'crimes',
+                null, 'Canonical crimes collection must be an array');
+        }
+        if (data.vendettas != null && !Array.isArray(data.vendettas)) {
+            addReference('vendettas-collection-shape', 'crime', 'world', data, 'vendettas',
+                null, 'Canonical vendettas collection must be an array');
+        }
         var characterIds = idSet(characters);
         var placeIds = idSet(places);
         var householdIds = idSet(households);
