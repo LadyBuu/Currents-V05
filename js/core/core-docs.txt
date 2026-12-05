@@ -287,7 +287,9 @@ integrity.js
     window.auditDataIntegrity() — compatibility alias returning the same
       versioned report.
   Dependencies (required): accessors.js — getCharacters, getPlaces, getRanks,
-      getRoles, getHouseholds, getCharacterById, getPlaceById.
+      getRoles, getHouseholds, getCharacterById, getPlaceById; pure Settlement
+      government/feature definitions and government rules when settlement data
+      exists.
   Current report coverage:
     - Missing/duplicate IDs within canonical entity collections.
     - Place parent hierarchy and cycles; current character location.
