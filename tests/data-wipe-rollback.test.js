@@ -223,3 +223,35 @@ test('failed current-year change confirms the restored year with a compensating 
     assert.equal(app.saves, 2);
     assert.equal(app.elements.diagnosticsStatus.textContent.includes('previous year was restored in memory and its save was confirmed'), true);
 });
+
+
+test('successful location wipe clears live references but preserves historical snapshot IDs', () => {
+    const data = world();
+    data.events = [{ id: 'event-1', locationId: 'place-1', description: 'Old Town festival' }];
+    data.crimes = [{ id: 'crime-1', locationId: 'place-1', victimId: 'char-1' }];
+    const app = loadWipe({ data, saveResults: [true] });
+
+    app.confirmWipe('locations');
+
+    assert.deepEqual(data.places, []);
+    assert.equal(data.characters[0].currentLocationId, null);
+    assert.equal(data.settlementData['place-1'].locationId, null);
+    assert.equal(data.events[0].locationId, 'place-1');
+    assert.equal(data.crimes[0].locationId, 'place-1');
+    assert.equal(app.saves, 1);
+});
+
+test('failed wipe with a malformed nested reference restores the whole canonical world', () => {
+    const data = world();
+    data.deeplyNested = {
+        metadata: { locationId: 'place-1', note: 'must survive' },
+        list: [{ locationIds: ['place-1', 'other-place'] }]
+    };
+    const before = JSON.parse(JSON.stringify(data));
+    const app = loadWipe({ data, saveResults: [false, true] });
+
+    app.confirmWipe('locations');
+
+    assert.deepEqual(data, before);
+    assert.equal(app.saves, 2);
+});
