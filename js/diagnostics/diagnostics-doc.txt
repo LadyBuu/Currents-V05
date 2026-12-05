@@ -46,7 +46,7 @@ adoption links, household membership/positions/assignments and residence recipro
 government
 departments/positions/assignments and active place leaders/rank eligibility,
 culture/religion associations, Education
-active rosters, Industry ownership/workers, and settlement location/rank/specialization/government/justice/religion/feature/watch/theocracy-policy/fiscal/budget/civil-law links, plus Crime/Vendetta lifecycle invariants and historical-provenance warnings.
+active rosters, Industry ownership/workers, and settlement location/rank/specialization/government/justice/religion/feature/watch/theocracy-policy/fiscal/budget/civil-law links, plus Crime/Vendetta lifecycle invariants, Disaster structural-damage records, EventLog record shape and historical-provenance warnings.
 It does not yet cover every persisted domain reference. See
 `docs/integrity-diagnostics-contract.md` for the report schema and explicit
 coverage limits.
