@@ -2992,6 +2992,140 @@
                     }
                 });
             });
+            if (settlement.disasterImpacts !== undefined && !Array.isArray(settlement.disasterImpacts)) {
+                addReference('settlement-disaster-impacts-shape', 'settlements', 'settlement',
+                    { id: locationId, name: locationId }, 'disasterImpacts', null,
+                    'Settlement disasterImpacts must be an array');
+            }
+            var seenDisasterImpacts = new Set();
+            (Array.isArray(settlement.disasterImpacts) ? settlement.disasterImpacts : []).forEach(function(impact, index) {
+                var impactPath = 'disasterImpacts[' + index + ']';
+                if (!impact || typeof impact !== 'object' || Array.isArray(impact)) {
+                    addReference('settlement-disaster-impact-entry', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, impactPath, null,
+                        'Settlement disaster impact must be an object');
+                    return;
+                }
+                if (!_hasId(impact.disasterId)) {
+                    addReference('settlement-disaster-impact-id', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, impactPath + '.disasterId', null,
+                        'Settlement disaster impact requires a disaster ID');
+                } else {
+                    if (seenDisasterImpacts.has(impact.disasterId)) {
+                        addReference('settlement-disaster-impact-duplicate', 'settlements', 'settlement',
+                            { id: locationId, name: locationId }, impactPath + '.disasterId', impact.disasterId,
+                            'Settlement disaster impact is duplicated', 'warning');
+                    }
+                    seenDisasterImpacts.add(impact.disasterId);
+                    if (!disasters.some(function(record) { return record && record.id === impact.disasterId; })) {
+                        addHistoricalReference('settlement-disaster-impact-provenance', 'settlement-impact', { id: locationId, name: locationId },
+                            impactPath + '.disasterId', impact.disasterId,
+                            'Referenced disaster record no longer exists; preserve the settlement impact snapshot', 'settlements');
+                    }
+                }
+                if (typeof impact.year !== 'number' || !Number.isFinite(impact.year)) {
+                    addReference('settlement-disaster-impact-year', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, impactPath + '.year', impact.year,
+                        'Settlement disaster impact year must be finite');
+                }
+                ['prosperityLoss', 'crimeIncrease'].forEach(function(field) {
+                    if (typeof impact[field] !== 'number' || !Number.isFinite(impact[field]) || impact[field] < 0) {
+                        addReference('settlement-disaster-impact-value', 'settlements', 'settlement',
+                            { id: locationId, name: locationId }, impactPath + '.' + field, impact[field],
+                            'Settlement disaster impact ' + field + ' must be a non-negative finite number');
+                    }
+                });
+            });
+            if (settlement.crimeImpacts !== undefined && !Array.isArray(settlement.crimeImpacts)) {
+                addReference('settlement-crime-impacts-shape', 'settlements', 'settlement',
+                    { id: locationId, name: locationId }, 'crimeImpacts', null,
+                    'Settlement crimeImpacts must be an array');
+            }
+            var seenCrimeImpacts = new Set();
+            (Array.isArray(settlement.crimeImpacts) ? settlement.crimeImpacts : []).forEach(function(impact, index) {
+                var impactPath = 'crimeImpacts[' + index + ']';
+                if (!impact || typeof impact !== 'object' || Array.isArray(impact)) {
+                    addReference('settlement-crime-impact-entry', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, impactPath, null,
+                        'Settlement crime impact must be an object');
+                    return;
+                }
+                if (typeof impact.type !== 'string' || impact.type.trim() === '') {
+                    addReference('settlement-crime-impact-type', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, impactPath + '.type', impact.type,
+                        'Settlement crime impact requires a non-empty type');
+                }
+                if (typeof impact.year !== 'number' || !Number.isFinite(impact.year)) {
+                    addReference('settlement-crime-impact-year', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, impactPath + '.year', impact.year,
+                        'Settlement crime impact year must be finite');
+                }
+                if (impact.crimeId != null) {
+                    if (!_hasId(impact.crimeId)) {
+                        addReference('settlement-crime-impact-id', 'settlements', 'settlement',
+                            { id: locationId, name: locationId }, impactPath + '.crimeId', impact.crimeId,
+                            'Settlement crime impact crimeId must be a non-empty string or null');
+                    } else {
+                        if (seenCrimeImpacts.has(impact.crimeId)) {
+                            addReference('settlement-crime-impact-duplicate', 'settlements', 'settlement',
+                                { id: locationId, name: locationId }, impactPath + '.crimeId', impact.crimeId,
+                                'Settlement crime impact is duplicated', 'warning');
+                        }
+                        seenCrimeImpacts.add(impact.crimeId);
+                        if (!crimes.some(function(record) { return record && record.id === impact.crimeId; })) {
+                            addHistoricalReference('settlement-crime-impact-provenance', 'settlement-impact',
+                                { id: locationId, name: locationId }, impactPath + '.crimeId', impact.crimeId,
+                                'Referenced crime record no longer exists; preserve the settlement impact snapshot', 'settlements');
+                        }
+                    }
+                }
+                [['victimId', 'victim'], ['killerId', 'killer'], ['condemnedId', 'condemned character']].forEach(function(spec) {
+                    var actorId = impact[spec[0]];
+                    if (_hasId(actorId) && !has(characterIds, actorId)) {
+                        addHistoricalReference('settlement-crime-impact-actor-provenance', 'settlement-impact',
+                            { id: locationId, name: locationId }, impactPath + '.' + spec[0], actorId,
+                            'Historical settlement crime impact ' + spec[1] + ' ID no longer resolves; preserve provenance', 'settlements');
+                    }
+                });
+                if (impact.solved !== undefined && typeof impact.solved !== 'boolean') {
+                    addReference('settlement-crime-impact-solved', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, impactPath + '.solved', impact.solved,
+                        'Settlement crime impact solved flag must be boolean');
+                }
+                if (impact.lawViolations !== undefined &&
+                    (!Number.isInteger(impact.lawViolations) || impact.lawViolations < 0)) {
+                    addReference('settlement-crime-impact-law-violations', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, impactPath + '.lawViolations', impact.lawViolations,
+                        'Settlement crime impact lawViolations must be a non-negative integer');
+                }
+            });
+            if (settlement.demolitionHistory !== undefined && !Array.isArray(settlement.demolitionHistory)) {
+                addReference('settlement-demolition-history-shape', 'settlements', 'settlement',
+                    { id: locationId, name: locationId }, 'demolitionHistory', null,
+                    'Settlement demolitionHistory must be an array');
+            }
+            (Array.isArray(settlement.demolitionHistory) ? settlement.demolitionHistory : []).forEach(function(entry, index) {
+                var historyPath = 'demolitionHistory[' + index + ']';
+                if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+                    addReference('settlement-demolition-history-entry', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, historyPath, null,
+                        'Settlement demolition history entry must be an object');
+                    return;
+                }
+                if (!_hasId(entry.featureId)) {
+                    addReference('settlement-demolition-feature-id', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, historyPath + '.featureId', entry.featureId,
+                        'Demolition history requires a feature ID snapshot');
+                }
+                ['demolishedYear', 'recordedAt'].forEach(function(field) {
+                    if (entry[field] !== undefined &&
+                        (typeof entry[field] !== 'number' || !Number.isFinite(entry[field]))) {
+                        addReference('settlement-demolition-history-date', 'settlements', 'settlement',
+                            { id: locationId, name: locationId }, historyPath + '.' + field, entry[field],
+                            'Demolition history ' + field + ' must be finite');
+                    }
+                });
+            });
             if (settlement.featureIds !== undefined) {
                 if (!Array.isArray(settlement.featureIds)) {
                     addReference('settlement-features-shape', 'settlements', 'settlement',
