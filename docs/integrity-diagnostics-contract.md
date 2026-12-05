@@ -10,7 +10,7 @@ The integrity report checks whether canonical records and live relationships are
 
 ## Public API
 
-`window.DataIntegrity.audit()` and the compatibility alias `window.auditDataIntegrity()` return a report. The operation is read-only and does not persist or mutate canonical data. It requires the core accessors and, when settlement records exist, the pure Settlement government/feature definitions and government rules.
+`window.DataIntegrity.audit()` and the compatibility alias `window.auditDataIntegrity()` return a report. The operation is read-only and does not persist or mutate canonical data. It requires the core accessors and, when settlement records exist, the pure Settlement government/feature/law/fiscal definitions plus government/fiscal rules.
 
 The report shape is:
 
@@ -35,10 +35,10 @@ Severity meanings:
 | Relationships | Canonical relationship participant A/B references |
 | Family | Parent/child edge references and genealogy cycles; pregnancy, surrogacy, and adoption character links |
 | Households / residences | Household member and department-head references; character↔household reciprocity; duplicate membership; household position/department/role and assignment/character/position links; assignment date and active-duplicate checks; household/residence-unit reciprocity; orphaned unit occupancy; multiple active units; household enterprise reverse links |
-| Government | Character rank assignments; active ranks; department locations/parents/cycles; position rank/role/parent links and cycles; assignment character/position links; government type/allowed-rank links; active place leader references and rank eligibility |
+| Government | Character rank assignments; active ranks; department locations/parents/cycles; position rank/role/parent links and cycles; assignment character/position links; government type/allowed-rank links; active place leader references and rank eligibility; department and position links; assignment required fields, date ranges and duplicate active appointments |
 | Culture | Place primary culture; character culture; culture location and religion associations |
 | Religion | Character religion; religion location/active-leader/worship links; worship-place religion/location/head-clergy/clergy links |
-| Education | Institution location/religion/owner; curriculum item shape and role links; active student/teacher/headmaster rosters; teacher-to-curriculum links; taught-role links |
+| Education | Institution location/religion/owner; curriculum item shape and role links; active student/teacher/headmaster rosters; student enrollment/progress/attendance; teacher-to-curriculum links; taught-role links; numeric settings |
 | Industry | Enterprise type, location, owner type/ID, and worker links; household enterprise reverse links |
 | Settlements | Location-keyed settlement records; rank/specialization-role references; government and justice enums; theocratic state religion; feature IDs and duplicate features |
 | Roles | Character profession role references; apprenticeship master/apprentice references and contradictions |
