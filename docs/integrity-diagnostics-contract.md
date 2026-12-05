@@ -35,12 +35,12 @@ Severity meanings:
 | Relationships | Canonical relationship participant A/B references |
 | Family | Parent/child edge references and genealogy cycles; pregnancy, surrogacy, and adoption character links |
 | Households / residences | Household member and department-head references; character↔household reciprocity; duplicate membership; household position/department/role and assignment/character/position links; assignment date and active-duplicate checks; household/residence-unit reciprocity; orphaned unit occupancy; multiple active units; household enterprise reverse links |
-| Government | Character rank assignments; active ranks; department locations/parents/cycles; position rank/role/parent links and cycles; assignment character/position links; government type/allowed-rank links; active place leader references and rank eligibility; department and position links; assignment required fields, date ranges and duplicate active appointments |
+| Government | Character rank assignments; active ranks; department locations/parents/cycles; position rank/role/parent links and cycles; assignment character/position links and required fields; assignment date ranges and duplicate active appointments; government type/allowed-rank links; active place leader references, rank eligibility, term dates, uniqueness and `leaderId` reciprocity |
 | Culture | Place primary culture; character culture; culture location and religion associations |
 | Religion | Character religion; religion location/active-leader/worship links; worship-place religion/location/head-clergy/clergy links |
-| Education | Institution location/religion/owner; curriculum item shape and role links; active student/teacher/headmaster rosters; student enrollment/progress/attendance; teacher-to-curriculum links; taught-role links; numeric settings |
+| Education | Institution location/religion/owner; curriculum item shape and role links; active student/teacher/headmaster rosters; student enrollment/progress/attendance; character-side education and subject-progress schemas; reciprocal active institution/character enrolment; teacher-to-curriculum links; taught-role links; numeric settings |
 | Industry | Enterprise type, location, owner type/ID, and worker links; household enterprise reverse links |
-| Settlements | Location-keyed settlement records; rank/specialization-role references; government and justice enums; theocratic state religion; feature IDs and duplicate features |
+| Settlements | Location-keyed settlement records; rank/specialization-role references; government and justice enums; active/non-deprecated state religion; theocratic law policy; watch configuration; fiscal ranges and budget allocations; civil law structure/enums/crime mappings/duplicate IDs and names; feature IDs and duplicate features |
 | Roles | Character profession role references; apprenticeship master/apprentice references and contradictions |
 
 Duplicate detection is per collection. It does not claim that IDs must be globally unique across unrelated entity types. The Diagnostics page loads `accessors.js`, `settlement-government-definitions.js`, `settlement-government-rules.js`, and `settlement-feature-definitions.js` before `integrity.js`.
@@ -63,7 +63,7 @@ A future repair workflow must:
 
 ## Known coverage limits
 
-This is the first unified report, not yet an exhaustive schema-wide foreign-key validator. Government department assignment completeness, Education progress semantics, remaining settlement policy semantics, crime/vendetta actors, disaster/event live-versus-historical semantics, and any remaining domain-specific associations still require source-backed inventory and fixtures. Active place-level `leaderAssignments` are canonical and are validated; inactive leader history is deliberately excluded. Crime/vendetta and event/disaster provenance are not treated as live references until their lifecycle semantics are resolved.
+This is the first unified report, not yet an exhaustive schema-wide foreign-key validator. Older/imported Education and Government fixtures, Government eligibility snapshots after position requirements change, Settlement disaster/crime/demolition history structure, Crime/Vendetta actors, disaster/event live-versus-historical semantics, and any remaining domain-specific associations still require source-backed inventory and fixtures. Active place-level `leaderAssignments` are canonical and are validated; inactive leader history is deliberately excluded. Crime/vendetta and event/disaster provenance are not treated as live references until their lifecycle semantics are resolved.
 
 The completeness checklist remains a separate set of quality prompts (for example missing birth year or gender). Those are not automatically classified as integrity errors.
 
