@@ -37,11 +37,12 @@ save fails.
 
 The Diagnostics report has two separate layers. `window.DataIntegrity.audit()`
 provides a read-only cross-domain integrity report; `data-audit.js` renders it
-alongside the completeness checklist. The integrity report currently covers
-identity duplicates/missing IDs, location hierarchy and current character
-location, canonical relationship participants, household members/department
-heads, rank and role assignments, apprenticeships, and family edges. It does
-not yet cover every persisted domain reference. See
+alongside the completeness checklist. The integrity report currently covers identity duplicates/missing IDs,
+location hierarchy/current character location, canonical relationship
+participants, family edges, household/residence reciprocity, government
+departments/positions/assignments, culture/religion associations, Education
+active rosters, Industry ownership/workers, and settlement location/rank links.
+It does not yet cover every persisted domain reference. See
 `docs/integrity-diagnostics-contract.md` for the report schema and explicit
 coverage limits.
 
@@ -51,7 +52,7 @@ not automatically classified as data corruption.
 ## Verification
 
 Rollback regression coverage is in `tests/data-wipe-rollback.test.js`; run it with `node --test tests/data-wipe-rollback.test.js` from the repository root.
-The Node regression suite passes 31 tests. A Chromium browser test also exercises the actual Diagnostics wipe script with real localStorage, verifies successful persistence, injects quota failures, and checks canonical/closure-state rollback. The actual Diagnostics page and storage.js also pass Chromium tests against a representative populated-world fixture, including reload and injected localStorage failure. No user world is used for destructive tests.
+The Node regression suite currently passes 41 tests. Three Chromium browser tests also exercise the actual Diagnostics wipe script with real localStorage, verifies successful persistence, injects quota failures, and checks canonical/closure-state rollback. The actual Diagnostics page and storage.js also pass Chromium tests against a representative populated-world fixture, including reload and injected localStorage failure. No user world is used for destructive tests.
 
 
 ## Shared transaction safety
@@ -65,7 +66,7 @@ participant rollback fails, because that would risk persisting a partial restora
 
 GitHub Actions runs `node --test tests/*.test.js` and a separate Playwright/Chromium browser-storage regression on pushes and pull requests through
 `.github/workflows/regression-tests.yml`. Both jobs passed for commit
-`a4eb8d3d8e727cd57318bb44aedbc27995f601dc`. The browser suite covers both the isolated wipe UI and the actual Diagnostics page with storage.js, using a representative populated fixture. Successful deletion survives reload; injected quota failure restores the in-memory world and leaves the persisted payload unchanged.
+`aca4bd408ad71c230d141e8216caa161df9f1ad9` (38 Node tests, 3 browser tests). The maintenance scheduler now consumes the read-only report and never auto-repairs. The browser suite covers both the isolated wipe UI and the actual Diagnostics page with storage.js, using a representative populated fixture. Successful deletion survives reload; injected quota failure restores the in-memory world and leaves the persisted payload unchanged.
 
 
 ## Domain-specific wipe dependencies
@@ -91,3 +92,6 @@ See `docs/data-wipe-reference-policy.md` for the detailed contract and limitatio
 The report never mutates or saves data. Existing legacy repair functions are
 not exposed to Diagnostics because they do not yet have a complete preview and
 transaction contract. See `docs/integrity-diagnostics-contract.md`.
+
+
+The maintenance scheduler in `js/core/maintenance.js` is read-only. It records a successful audit report but does not call legacy immediate-mutation repair functions. Repairs require a future previewable, transactional workflow.
