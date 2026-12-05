@@ -12,6 +12,7 @@ This index distinguishes current project conventions, subsystem contracts, focus
 - [Maintenance Backlog](maintenance-backlog.md) — reported bugs and requests awaiting reproduction, verification, or implementation.
 - [Semantic Rules](semantics.md) — cross-project data, time, dependency, presentation, audit, persistence, and rollback conventions.
 - [Data Wipe Reference Policy and Rollback Contract](data-wipe-reference-policy.md) — destructive-operation scope, reference classification, closure-backed state, and failure guarantees.
+- [Unified Integrity Diagnostics Contract](integrity-diagnostics-contract.md) — public report schema, current validators, historical exclusions, and repair safety policy.
 - [Cross-domain Transaction Audit](cross-domain-transaction-audit.md) — transaction coordinator contract, production call-site inventory, fixes, and verification limits.
 - [CSS and Visual Consistency Audit](css-styling-audit.md) — dated presentation-layer source review; findings require revalidation before implementation or closure.
 - [Settlement and Crime Audit](settlement-crime-audit.md) — focused settlement/crime integration review and later integrity-coverage corrections.
