@@ -261,6 +261,7 @@ test('actual Diagnostics page persists and rolls back a representative world thr
             document.getElementById('diagnosticsStatus') &&
             document.getElementById('diagnosticsStatus').textContent.includes('Loaded')
         );
+        await page.locator('[data-tab="data-wipe"]').click();
         const reloaded = await page.evaluate(() => ({
             places: window.masterData.data.places,
             settlementData: window.masterData.data.settlementData,
