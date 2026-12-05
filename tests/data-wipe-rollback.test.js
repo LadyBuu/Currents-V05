@@ -500,3 +500,74 @@ test('character wipe clears industry ownership, worker IDs, and wage-map keys', 
     assert.equal(data.enterprises[0].workerWages['char-1'], undefined);
     assert.equal(data.enterprises[0].workerWages['char-2'], 80);
 });
+
+
+test('character wipe removes active school rosters but preserves graduate history', () => {
+    const data = {
+        currentYear: 42,
+        characters: [{ id: 'char-1' }],
+        relationships: [],
+        parentChildEdges: [],
+        pregnancyRecords: [],
+        surrogacyArrangements: [],
+        adoptionRecords: [],
+        subjectProgress: {},
+        educationalInstitutions: [{
+            id: 'school-1',
+            students: [
+                { studentId: 'char-1', studentName: 'A', graduated: false },
+                { studentId: 'char-2', studentName: 'B', graduated: false }
+            ],
+            graduates: [{ studentId: 'char-1', studentName: 'A', graduationYear: 40 }],
+            teachers: [
+                { teacherId: 'char-1', teacherName: 'A' },
+                { teacherId: 'char-2', teacherName: 'B' }
+            ],
+            headmaster: { characterId: 'char-1', name: 'A' },
+            headmasterHistory: [{ characterId: 'char-1', name: 'A', endYear: 41 }]
+        }]
+    };
+    const app = loadWipe({ data, saveResults: [true] });
+    app.confirmWipe('characters');
+
+    assert.deepEqual(data.educationalInstitutions[0].students, [
+        { studentId: 'char-2', studentName: 'B', graduated: false }
+    ]);
+    assert.deepEqual(data.educationalInstitutions[0].teachers, [
+        { teacherId: 'char-2', teacherName: 'B' }
+    ]);
+    assert.equal(data.educationalInstitutions[0].headmaster, null);
+    assert.deepEqual(data.educationalInstitutions[0].graduates, [
+        { studentId: 'char-1', studentName: 'A', graduationYear: 40 }
+    ]);
+    assert.deepEqual(data.educationalInstitutions[0].headmasterHistory, [
+        { characterId: 'char-1', name: 'A', endYear: 41 }
+    ]);
+});
+
+test('character wipe blocks when a deleted character owns a private school', () => {
+    const data = {
+        currentYear: 42,
+        characters: [{ id: 'char-1' }],
+        relationships: [],
+        parentChildEdges: [],
+        pregnancyRecords: [],
+        surrogacyArrangements: [],
+        adoptionRecords: [],
+        subjectProgress: {},
+        educationalInstitutions: [{
+            id: 'school-1',
+            name: 'Private Academy',
+            ownershipType: 'private',
+            ownerType: 'character',
+            ownerId: 'char-1'
+        }]
+    };
+    const before = JSON.parse(JSON.stringify(data));
+    const app = loadWipe({ data, saveResults: [true] });
+    app.confirmWipe('characters');
+
+    assert.deepEqual(data, before);
+    assert.equal(app.saves, 0);
+    assert.match(app.elements.diagnosticsStatus.textContent, /Character wipe blocked/);
+});
