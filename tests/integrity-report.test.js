@@ -357,3 +357,45 @@ test('malformed active association containers are reported by their owning domai
         'education-taughtRoles-shape', 'enterprise-workers-shape'
     ]) assert.equal(codes.has(code), true, 'expected ' + code);
 });
+
+
+test('character culture, household reciprocity and child-record references are validated', () => {
+    const data = makeWorld({
+        characters: [
+            { id: 'char-1', name: 'Ada', cultureId: 'missing-culture', household: 'missing-household', professions: [], rankAssignments: [], apprentices: [] },
+            { id: 'char-2', name: 'Bea', householdId: 'house-1', household: 'house-2', professions: [], rankAssignments: [], apprentices: [] },
+            { id: 'char-3', name: 'Cal', professions: [], rankAssignments: [], apprentices: [] }
+        ],
+        households: [
+            { id: 'house-1', members: [{ characterId: 'char-2' }, { characterId: 'char-2' }, { characterId: 'char-3' }] },
+            { id: 'house-2', members: [] }
+        ],
+        pregnancyRecords: [{
+            id: 'pregnancy-1',
+            motherId: 'missing-mother',
+            fatherId: 'char-1',
+            childIds: ['missing-child']
+        }],
+        surrogacyArrangements: [{
+            id: 'surrogacy-1',
+            intendedParentId: 'char-1',
+            surrogateId: 'missing-surrogate',
+            spermDonorId: null,
+            eggDonorId: null,
+            childIds: ['missing-surrogacy-child']
+        }],
+        adoptionRecords: [{
+            id: 'adoption-1',
+            childId: 'missing-adoptee',
+            adopterId: 'missing-adopter'
+        }]
+    });
+    const report = loadIntegrity(data).audit();
+    const codes = new Set(report.issues.map(issue => issue.code));
+    for (const code of [
+        'character-culture', 'character-household', 'character-household-mismatch',
+        'character-household-membership', 'character-household-pointer',
+        'household-member-duplicate', 'pregnancy-character', 'pregnancy-child',
+        'surrogacy-character', 'surrogacy-child', 'adoption-character'
+    ]) assert.equal(codes.has(code), true, 'expected ' + code);
+});
