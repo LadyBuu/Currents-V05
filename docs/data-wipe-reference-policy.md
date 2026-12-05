@@ -61,7 +61,7 @@ Household wipe is a domain-specific exception: it explicitly clears character ho
 - Object maps keyed by IDs (for example progress maps) need domain-specific handling; they are not treated as reference arrays.
 - Some retained records may intentionally contain dangling IDs after the live record is deleted. Those are historical references and must be classified by the owning domain's integrity rules, not blindly nulled.
 
-The source-backed persisted fields found in the Phase 1 state/command review now have explicit rules and representative regression fixtures. The classifier remains name/shape-based and is **not claimed to be an exhaustive foreign-key inventory** for every future or legacy field. The isolated Chromium/localStorage failure-injection test now passes. The remaining closure gate is a populated-world full-app verification; future persisted fields must be added to this policy and tests.
+The source-backed persisted fields found in the Phase 1 state/command review now have explicit rules and representative regression fixtures. The classifier remains name/shape-based and is **not claimed to be an exhaustive foreign-key inventory** for every future or legacy field. The actual Diagnostics page and storage.js have passed Chromium/localStorage failure-injection tests against a representative populated-world fixture. Future persisted fields must be added to this policy and tests.
 
 ## 4. Persistence and failure reporting
 
@@ -85,7 +85,7 @@ The rollback test file covers:
 - current-year rollback;
 - clearing recognised live references while retaining historical IDs.
 
-The GitHub Actions regression workflow executed `node --test tests/*.test.js` successfully: 31 tests passed, 0 failed for commit `6bdddbbd39535bb348938252df51d2e99a694b27`. Coverage includes rollback/compensation, closure-state restoration, current-year rollback, all twelve wipe scopes, actual domain-shaped references, historical provenance, and transaction rollback failure. A Chromium browser harness exercised the actual `data-wipe.js` UI with real browser `localStorage`: successful localStorage persistence was verified, and injected `QuotaExceededError` failures verified in-memory rollback, RelationshipState/FamilyState restoration, and preservation of the previously stored world. A full application session against a populated world has not been run.
+GitHub Actions run [47570969718](https://github.com/LadyBuu/Currents-V05/actions/runs/47570969718) passed 31 Node regression tests and 2 Chromium browser tests. The browser suite exercised both the actual wipe script and the actual Diagnostics page with storage.js. It verified successful persistence after reload and injected QuotaExceededError failures during a representative character wipe, confirming in-memory rollback and preservation of the previously stored world. The fixture covered characters, households, Education, Industry, Culture, locations, settlements, and event provenance; no user world was used.
 
 
 ## 6. Cross-domain transaction boundary
