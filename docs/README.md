@@ -41,6 +41,13 @@ These documents live beside their owning subsystem. Update the relevant file whe
 | Selectors | [selectors-docs.txt](../js/selectors/selectors-docs.txt) |
 | Settlements | [settlement-docs.txt](../js/settlement/settlement-docs.txt) |
 
+## Regression testing
+
+- [GitHub Actions regression workflow](../.github/workflows/regression-tests.yml) — runs the Node suite and a Chromium/localStorage failure-injection suite on pushes and pull requests.
+- [Data wipe browser regression](../tests/browser/data-wipe-browser.test.js) — exercises the Diagnostics wipe UI with real browser localStorage.
+- Node tests: `node --test tests/*.test.js`.
+- Browser test: `node --test tests/browser/data-wipe-browser.test.js` after installing Playwright and Chromium.
+
 ## Generated and operational inventories
 
 - [load order.txt](../load%20order.txt) — canonical `index.html` script order plus documented standalone-page sequences. Always verify a page's own script tags before changing dependencies.
