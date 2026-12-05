@@ -112,7 +112,7 @@ async function confirmWipe(page, scope, phrase) {
     await page.locator('#wipeConfirm').click();
 }
 
-test('Diagnostics wipe uses real browser localStorage for success, failure rollback, and reload persistence', async () => {
+test('Diagnostics wipe uses real browser localStorage for success, failure rollback, and persisted-payload verification', async () => {
     const { server, url } = await startFixtureServer();
     const browser = await chromium.launch({ headless: true });
     try {
