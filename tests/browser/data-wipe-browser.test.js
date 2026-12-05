@@ -249,6 +249,12 @@ test('actual Diagnostics page persists and rolls back a representative world thr
             window.markDataDirty();
             if (window.saveMasterData() !== true) throw new Error('Could not seed actual storage fixture');
         });
+        await page.reload();
+        await page.waitForFunction(() =>
+            document.getElementById('diagnosticsStatus') &&
+            document.getElementById('diagnosticsStatus').textContent.includes('Loaded')
+        );
+        await page.locator('[data-tab="data-wipe"]').click();
         await page.locator('[data-wipe="locations"]').click();
         await page.locator('#wipeConfirmInput').fill('DELETE LOCATIONS');
         await page.locator('#wipeConfirm').click();
@@ -300,6 +306,12 @@ test('actual Diagnostics page persists and rolls back a representative world thr
             window.markDataDirty();
             if (window.saveMasterData() !== true) throw new Error('Could not seed character fixture');
         });
+        await page.reload();
+        await page.waitForFunction(() =>
+            document.getElementById('diagnosticsStatus') &&
+            document.getElementById('diagnosticsStatus').textContent.includes('Loaded')
+        );
+        await page.locator('[data-tab="data-wipe"]').click();
         const originalStorage = await page.evaluate(() =>
             Object.fromEntries(Array.from({ length: localStorage.length }, (_, index) => {
                 const key = localStorage.key(index);
