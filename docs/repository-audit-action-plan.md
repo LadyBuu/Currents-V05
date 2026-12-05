@@ -1,9 +1,13 @@
 # Currents-V05 — Repository Audit and Remediation Plan
 
-**Status:** Approved work plan; implementation has not started  
+**Status:** Documentation baseline reconciled; implementation has not started  
 **Prepared:** 2026-12-05  
 **Baseline reviewed:** `main`, commit `6f5f1dde9354153f2dde2f3ef063715da477117d`  
 **Scope:** Repository-wide correctness, data integrity, integration, runtime behaviour, maintainability, UI consistency, tests, and documentation.
+
+## Documentation baseline update — 2026-12-05
+
+The documentation reconciliation pass has been completed before implementation. The project-wide audit reports, maintenance backlog, semantic rules, focused transaction/settlement/CSS audits, subsystem reference files, script load-order inventory, and generated repository structure now point back to this plan or record their current evidence limits. See [Documentation Index](README.md) for the full map. This update changes documentation only; no application behaviour has been changed and no tests or browser verification have been run.
 
 ## Purpose
 
