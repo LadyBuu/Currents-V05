@@ -419,6 +419,7 @@ test('schema-backed bare association arrays and structured professions are clean
     const religionData = {
         currentYear: 42,
         religions: [{ id: 'religion-1' }],
+        placesOfWorship: [],
         cultures: [{ id: 'culture-1', religions: ['religion-1', 'religion-2'] }]
     };
     const religionApp = loadWipe({ data: religionData, saveResults: [true] });
