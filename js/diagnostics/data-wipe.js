@@ -806,10 +806,10 @@
         }
 
         data.currentYear = year;
-        if (typeof window.invalidateAccessorCaches === 'function') {
-            window.invalidateAccessorCaches();
-        }
         try {
+            if (typeof window.invalidateAccessorCaches === 'function') {
+                window.invalidateAccessorCaches();
+            }
             if (typeof window.markDataDirty !== 'function' ||
                 typeof window.saveMasterData !== 'function') {
                 throw new Error('Storage persistence functions are unavailable.');
@@ -825,7 +825,7 @@
             return;
         }
         status.textContent = 'Current year set to ' + year + '.';
-    });;
+    });
 
     function boot() {
         var result = window.initializeStorage();
