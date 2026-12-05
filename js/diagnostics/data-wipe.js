@@ -467,11 +467,11 @@
 
     function referenceArrayKeyFor(configId) {
         var keys = {
-            households: /households$/i,
-            characters: /(characters?|people|children|parents|perpetrators|victims|masters|apprentices)Ids?$/i,
-            locations: /(places?|locations?)Ids?$/i,
+            households: /households?(?:Ids?)?$/i,
+            characters: /(characters?|persons?|people|children|parents|perpetrators|victims|masters|apprentices)Ids?$/i,
+            locations: /(places?|locations?|parentPlaces?|settlementLocations?)Ids?$/i,
             settlements: /settlements?Ids?$/i,
-            governments: /(governments?|departments?)Ids?$/i,
+            governments: /(governments?|departments?|leaders?)Ids?$/i,
             residences: /(residences?|units?)Ids?$/i,
             roles: /roles?Ids?$/i,
             cultures: /cultures?Ids?$/i,
