@@ -1,8 +1,19 @@
 # Maintenance Backlog
 
+**Status note — 2026-12-05:** This is a collection of reported issues and follow-up requests, not a list of defects all reproduced on the current branch. Older reports below remain open until verified or explicitly closed. Static presence of a script, tab ID, or renderer is not proof of working browser behaviour. The governing sequence is [Repository Audit and Remediation Plan](repository-audit-action-plan.md); see [Overall Systems Audit](overall-systems-audit.md) for current evidence and severity.
+
 This file tracks known issues and follow-up work that should not be lost between maintenance passes.
 
 ## Open issues
+
+### P1 — Data-wipe rollback can persist partial reference cleanup
+
+- **Area:** Diagnostics / destructive data operations
+- **Status:** Confirmed by current static source review; not yet fixed
+- **Evidence:** `js/diagnostics/data-wipe.js` traverses and mutates references across canonical data, but rollback snapshots cover the configured wipe fields plus a special relationship snapshot rather than every collection potentially mutated by that traversal. The catch path attempts a compensating save after this partial restoration.
+- **Risk:** A failed wipe may leave unrelated cross-domain references changed in memory and may persist those changes during compensation.
+- **Next step:** Follow Phase 1 in `docs/repository-audit-action-plan.md`: inventory live/historical/reusable references, establish a complete rollback boundary, validate the whole post-wipe world, and add injected storage-failure tests.
+- **Safety:** Do not run wipe or repair operations against user worlds as a test.
 
 ### Matchmaker does not identify locations
 
@@ -114,3 +125,16 @@ This file tracks known issues and follow-up work that should not be lost between
 - Individual manager HTML files: manager-specific layout differences and domain-specific component rules, scoped to that manager.
 - Tab JavaScript: semantic classes and state attributes only.
 
+
+
+## Revalidation notes — 2026-12-05
+
+The following older reports are not being silently treated as current confirmed defects:
+
+- **Crime tab click does nothing:** current source contains `js/tabs/settlement-crime-tab.js` and the settlement tab wiring. This establishes source presence only; browser activation/rendering remains unverified.
+- **Education tab is not loaded:** current source contains the Education Manager page and education tab modules. This establishes source presence only; browser load, registration, and rendering remain unverified.
+- **Government tabs unavailable:** the current source has a Government bootstrap and tab modules, and a focused tab test exists. That test has not been executed here and does not replace browser lifecycle verification.
+
+Keep these reports pending until reproduced or tested on the current branch. Do not close them solely because the corresponding files exist.
+
+The backlog's CSS items are linked to Phase 6 and the dated [CSS audit](css-styling-audit.md). Disaster, Matchmaker, dashboard, and console reports have not been independently reproduced in this refresh.
