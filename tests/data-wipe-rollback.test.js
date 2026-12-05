@@ -241,7 +241,7 @@ test('successful location wipe clears live references but preserves historical s
     assert.equal(app.saves, 1);
 });
 
-test('failed wipe with a malformed nested reference restores the whole canonical world', () => {
+test('failed wipe with nested scalar and array references restores the whole canonical world', () => {
     const data = world();
     data.deeplyNested = {
         metadata: { locationId: 'place-1', note: 'must survive' },
@@ -254,4 +254,63 @@ test('failed wipe with a malformed nested reference restores the whole canonical
 
     assert.deepEqual(data, before);
     assert.equal(app.saves, 2);
+});
+
+
+test('every configured wipe scope clears its declared scalar and array reference patterns', () => {
+    const cases = [
+        ['households', 'householdId', 'households'],
+        ['characters', 'characterId', 'characterIds'],
+        ['locations', 'locationId', 'locationIds'],
+        ['settlements', 'settlementId', 'settlementsIds'],
+        ['governments', 'departmentId', 'departmentsIds'],
+        ['residences', 'unitId', 'unitsIds'],
+        ['roles', 'roleId', 'rolesIds'],
+        ['cultures', 'cultureId', 'culturesIds'],
+        ['religions', 'worshipId', 'worshipIds'],
+        ['ranks', 'rankId', 'ranksIds'],
+        ['schools', 'subjectId', 'subjectsIds'],
+        ['industries', 'enterpriseId', 'enterprisesIds']
+    ];
+    const empty = {
+        currentYear: 42,
+        places: [], settlementData: {},
+        governmentDepartments: [], governments: [], governmentHistory: [],
+        households: [], householdPositions: [], householdAssignments: [],
+        residences: [], roles: [],
+        characters: [], relationships: [], parentChildEdges: [],
+        pregnancyRecords: [], surrogacyArrangements: [], adoptionRecords: [],
+        subjectProgress: {}, cultures: [], cultureLocationAssociations: [],
+        religions: [], placesOfWorship: [], ranks: [], rankInheritanceRules: {},
+        educationalInstitutions: [], enterprises: []
+    };
+    const targetField = {
+        households: 'households',
+        characters: 'characters',
+        locations: 'places',
+        settlements: 'settlementData',
+        governments: 'governments',
+        residences: 'residences',
+        roles: 'roles',
+        cultures: 'cultures',
+        religions: 'religions',
+        ranks: 'ranks',
+        schools: 'educationalInstitutions',
+        industries: 'enterprises'
+    };
+
+    for (const [scope, scalarKey, arrayKey] of cases) {
+        const data = JSON.parse(JSON.stringify(empty));
+        const field = targetField[scope];
+        if (field === 'settlementData') data[field] = { 'target-1': { name: 'Target' } };
+        else data[field] = [{ id: 'target-1', name: 'Target' }];
+        data.liveProbe = { [scalarKey]: 'target-1', [arrayKey]: ['target-1', 'keep-me'] };
+        const app = loadWipe({ data, saveResults: [true] });
+
+        app.confirmWipe(scope);
+
+        assert.equal(data.liveProbe[scalarKey], null, scope + ' scalar reference');
+        assert.deepEqual(data.liveProbe[arrayKey], ['keep-me'], scope + ' array reference');
+        assert.equal(app.saves, 1, scope + ' persistence');
+    }
 });
