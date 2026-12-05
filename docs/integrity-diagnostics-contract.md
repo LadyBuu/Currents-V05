@@ -35,12 +35,12 @@ Severity meanings:
 | Relationships | Canonical relationship participant A/B references |
 | Family | Parent/child edge references and genealogy cycles |
 | Households / residences | Household member and department-head references; household/residence-unit reciprocity; orphaned unit occupancy; multiple active units; household enterprise reverse links |
-| Government | Character rank assignments; active ranks; department locations/parents; position rank/role/parent links; assignment character/position links; government type and allowed-rank links |
+| Government | Character rank assignments; active ranks; department locations/parents/cycles; position rank/role/parent links and cycles; assignment character/position links; government type and allowed-rank links |
 | Culture | Place primary culture; culture location and religion associations |
 | Religion | Character religion; religion location/active-leader/worship links; worship-place religion/location/head-clergy/clergy links |
-| Education | Institution location/religion; active student/teacher/headmaster rosters; taught-role links |
-| Industry | Enterprise type, location, owner, and worker links; household enterprise reverse links |
-| Settlements | Location-keyed settlement records and settlement rank references |
+| Education | Institution location/religion/owner; active student/teacher/headmaster rosters; taught-role links |
+| Industry | Enterprise type, location, owner type/ID, and worker links; household enterprise reverse links |
+| Settlements | Location-keyed settlement records and settlement rank/specialization-role references |
 | Roles | Character profession role references; apprenticeship master/apprentice references and contradictions |
 
 Duplicate detection is per collection. It does not claim that IDs must be globally unique across unrelated entity types.
@@ -65,7 +65,7 @@ A future repair workflow must:
 
 ## Known coverage limits
 
-This is the first unified report, not yet an exhaustive schema-wide foreign-key validator. Government leader assignments, Education progress semantics, settlement-specific ownership rules, crime/vendetta actors, disaster/event live-versus-historical semantics, and any remaining domain-specific associations still require source-backed inventory and fixtures. Crime/vendetta and event/disaster provenance are deliberately not treated as live references until their lifecycle semantics are resolved.
+This is the first unified report, not yet an exhaustive schema-wide foreign-key validator. Government assignment completeness and leader/rank eligibility semantics, Education progress semantics, settlement government/ownership rules, crime/vendetta actors, disaster/event live-versus-historical semantics, and any remaining domain-specific associations still require source-backed inventory and fixtures. The old place-level `leaderAssignments` completeness check was removed after the current Government source review found no canonical use of that field. Crime/vendetta and event/disaster provenance are deliberately not treated as live references until their lifecycle semantics are resolved.
 
 The completeness checklist remains a separate set of quality prompts (for example missing birth year or gender). Those are not automatically classified as integrity errors.
 
