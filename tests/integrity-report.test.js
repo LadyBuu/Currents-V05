@@ -42,46 +42,23 @@ function loadIntegrity(data, options = {}) {
             : () => data.households || [],
         getCharacterById: id => byId(data.characters || [], id),
         getPlaceById: id => byId(data.places || [], id),
-        SettlementGovernmentDefinitions: {
-            GOVERNMENT_TYPES: [{ id: 'none' }, { id: 'monarchy' }, { id: 'theocracy' }],
-            JUSTICE_SEVERITIES: [{ id: 'lenient' }, { id: 'medium' }]
-        },
-        SettlementGovernmentRules: {
-            validateGovernmentType(value) {
-                return { valid: ['none', 'monarchy', 'theocracy'].includes(value) };
-            },
-            validateJusticeSeverity(value) {
-                return { valid: ['lenient', 'medium'].includes(value) };
-            },
-            validateWatch(value) {
-                return { valid: typeof value.hasWatch === 'boolean' &&
-                    Number.isInteger(value.watchSize) && value.watchSize >= 0 &&
-                    (value.hasWatch ? value.watchSize > 0 : value.watchSize === 0) };
-            }
-        },
-        SettlementFeatureDefinitions: { FEATURES: [{ id: 'walls' }, { id: 'town_hall' }] },
-        SettlementLawDefinitions: {
-            LAW_TYPES: [{ id: 'law' }, { id: 'taboo' }, { id: 'guideline' }],
-            LAW_DOMAINS: [{ id: 'marriage' }, { id: 'behavior' }, { id: 'worship' }],
-            LAW_SEVERITIES: [{ id: 'minor' }, { id: 'major' }, { id: 'mortal' }]
-        },
-        SettlementFiscalRules: {
-            validateFiscalUpdate(value) {
-                const valid = Object.entries(value).every(([key, amount]) =>
-                    typeof amount === 'number' && Number.isFinite(amount) &&
-                    amount >= 0 && amount <= (key === 'taxRate' ? 50 : 30));
-                return { valid };
-            },
-            validateBudgetAllocation(value) {
-                return { valid: Object.values(value).every(amount =>
-                    typeof amount === 'number' && Number.isFinite(amount) && amount >= 0) };
-            }
-        }
+
     };
-    const source = fs.readFileSync(path.join(__dirname, '../js/core/integrity.js'), 'utf8');
-    vm.runInNewContext(source, {
+    const context = {
         window, console, Map, Set, Array, Object, String, Number, Date, JSON
-    }, { filename: 'integrity.js' });
+    };
+    [
+        '../js/settlement/settlement-government-definitions.js',
+        '../js/settlement/settlement-government-rules.js',
+        '../js/settlement/settlement-feature-definitions.js',
+        '../js/settlement/settlement-law-definitions.js',
+        '../js/settlement/settlement-fiscal-definitions.js',
+        '../js/settlement/settlement-fiscal-rules.js',
+        '../js/core/integrity.js'
+    ].forEach(relativePath => {
+        const source = fs.readFileSync(path.join(__dirname, relativePath), 'utf8');
+        vm.runInNewContext(source, context, { filename: relativePath });
+    });
     return window.DataIntegrity;
 }
 
