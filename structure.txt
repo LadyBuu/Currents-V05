@@ -496,4 +496,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 ## .github
 - `.github/workflows/regression-tests.yml`
 
-Total tracked files: 480
+## tests/browser
+- `tests/browser/data-wipe-browser.test.js`
+
+Total tracked files: 481
