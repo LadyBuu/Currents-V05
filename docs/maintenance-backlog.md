@@ -138,3 +138,12 @@ The following older reports are not being silently treated as current confirmed 
 Keep these reports pending until reproduced or tested on the current branch. Do not close them solely because the corresponding files exist.
 
 The backlog's CSS items are linked to Phase 6 and the dated [CSS audit](css-styling-audit.md). Disaster, Matchmaker, dashboard, and console reports have not been independently reproduced in this refresh.
+
+
+### P1 — Data-wipe rollback: initial remediation committed, verification still open
+
+- **Status:** First implementation committed; Phase 1 remains open.
+- **Changes:** Full canonical snapshot/restore; RelationshipState and FamilyState restoration where present; no compensating save after incomplete memory rollback; explicit durable-restoration status; recognised-reference post-validation; historical-container preservation; current-year rollback persistence.
+- **Tests:** Added `tests/data-wipe-rollback.test.js`. Six direct JavaScript runtime scenarios passed. Node test runner and browser/localStorage failure injection were not run.
+- **Remaining:** Complete field-by-field live-reference inventory, verify every pattern against domain schemas and representative worlds, and perform browser persistence/reload tests.
+- **Policy:** [Data Wipe Reference Policy](data-wipe-reference-policy.md).
