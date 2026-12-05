@@ -236,3 +236,26 @@ test('government department and position hierarchy cycles are reported', () => {
     assert.equal(codes.has('government-department-cycle'), true);
     assert.equal(codes.has('government-position-cycle'), true);
 });
+
+
+test('active place leaders resolve to characters and satisfy government rank allowlists', () => {
+    const data = makeWorld({
+        characters: [{ id: 'char-1', activeRankId: 'rank-2', currentLocationId: 'place-1', professions: [], rankAssignments: [], apprentices: [] }],
+        governmentTypes: [{ id: 'government-type-1', allowedRankIds: ['rank-1'] }],
+        places: [{
+            id: 'place-1',
+            governmentTypeId: 'government-type-1',
+            leaderAssignments: [
+                { id: 'leader-1', characterId: 'char-1', isActive: true },
+                { id: 'leader-2', characterId: 'missing-character', isActive: true },
+                { id: 'leader-old', characterId: 'deleted-character', isActive: false, endYear: 20 }
+            ]
+        }]
+    });
+    const report = loadIntegrity(data).audit();
+    const codes = report.issues.map(issue => issue.code);
+    assert.equal(codes.includes('government-leader-character'), true);
+    assert.equal(codes.includes('government-leader-rank'), true);
+    assert.equal(codes.filter(code => code === 'government-leader-character').length, 1,
+        'inactive historical leader assignments are not validated as live references');
+});
