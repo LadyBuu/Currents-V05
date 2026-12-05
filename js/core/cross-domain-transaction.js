@@ -27,6 +27,9 @@
  *   - afterCommit runs only after every apply and persistence succeed.
  *   - A rollback failure is surfaced as ROLLBACK_FAILED. The service never
  *     claims atomicity when a participant cannot restore its snapshot.
+ *   - Compensating persistence is attempted only after every attempted
+ *     participant has restored successfully. Saving a partially restored
+ *     state would turn a recoverable in-memory failure into durable damage.
  *   - Atomicity is only as strong as each participant's snapshot/rollback.
  *     Participants must include canonical records, indexes and relevant
  *     in-memory caches. External side effects cannot be rolled back here.
@@ -197,9 +200,9 @@
                     }
                 }
 
-                // If a durable save was attempted and failed, persist the
-                // restored in-memory state as a best-effort compensation.
-                if (persistAttempted && !persisted) {
+                // Never persist a partially restored state. A compensating
+                // save is safe only when every participant rollback succeeded.
+                if (persistAttempted && !persisted && rollbackErrors.length === 0) {
                     try {
                         var compensation = options.persist(context);
                         if (compensation !== true &&
@@ -220,6 +223,11 @@
                             )
                         });
                     }
+                } else if (persistAttempted && !persisted) {
+                    rollbackErrors.push({
+                        participant: 'persistence',
+                        reason: 'Compensating save skipped because one or more participant rollbacks failed.'
+                    });
                 }
 
                 return _result(false,
@@ -298,7 +306,7 @@
                 }
             }
 
-            if (persistAttempted && !persisted) {
+            if (persistAttempted && !persisted && rollbackErrors.length === 0) {
                 try {
                     var exceptionCompensation = options.persist(context);
                     if (exceptionCompensation !== true &&
@@ -320,6 +328,11 @@
                         )
                     });
                 }
+            } else if (persistAttempted && !persisted) {
+                rollbackErrors.push({
+                    participant: 'persistence',
+                    reason: 'Compensating save skipped because one or more participant rollbacks failed.'
+                });
             }
 
             return _result(false,
