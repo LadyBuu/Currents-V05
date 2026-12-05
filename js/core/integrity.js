@@ -1786,7 +1786,8 @@
                 addReference('household-assignment-date-range', 'households', 'household-assignment',
                     assignment, 'endYear', assignment.endYear, 'Household assignment ends before it starts');
             }
-            if (assignment.endYear === null || assignment.endYear === undefined) {
+            if ((assignment.endYear === null || assignment.endYear === undefined) &&
+                _hasId(assignment.positionId) && _hasId(assignment.characterId)) {
                 var activeKey = assignment.positionId + '|' + assignment.characterId;
                 if (activeHouseholdAssignments.has(activeKey)) {
                     addReference('household-assignment-duplicate-active', 'households', 'household-assignment',
