@@ -195,3 +195,10 @@ The first remediation set is now in place:
 - GitHub Actions now runs all Node regression tests. The run for `d42e20fe6c34046d8b39eb8a77342c8fc1968598` passed.
 
 **Phase 1 is not formally closed.** The field-name classifier still needs a complete field-by-field foreign-key inventory from every domain schema, and browser/localStorage failure injection plus a populated-world read-only/rollback verification are still outstanding. Do not mark the phase complete until those checks are performed.
+
+
+## Phase 1 schema inventory update — 2026-12-05
+
+A review of the canonical state shapes identified additional live references that the original name-suffix patterns missed: culture/religion location associations, culture religion associations, household enterprise lists, structured character profession records, the master-profession pointer, and institution-keyed character education. The wipe logic and regression fixtures now cover these forms.
+
+The implementation is still not labelled exhaustive: the remaining inventory must compare every persisted ID-bearing field in all domain writers against the policy, especially object maps and domain-specific nested records.
