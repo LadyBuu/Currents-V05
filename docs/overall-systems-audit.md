@@ -247,6 +247,6 @@ The unified report now covers the first broad set of active domain references: g
 
 The maintenance scheduler was also corrected. Its former contract required `repairAllData()`, which was absent, and would have applied repairs without a preview. It now records read-only reports, treats failed validators as a failed audit cycle, and never mutates canonical world data.
 
-GitHub Actions run [47574290785](https://github.com/LadyBuu/Currents-V05/actions/runs/47574290785) passed 45 Node tests and 3 Chromium tests. The browser suite verified that the Diagnostics page renders the unified report without changing the underlying world.
+GitHub Actions run [47574473715](https://github.com/LadyBuu/Currents-V05/actions/runs/47574473715) passed 46 Node tests and 3 Chromium tests. The browser suite verified that the Diagnostics page renders the unified report without changing the underlying world.
 
 **Phase 2 remains open:** Government department assignment completeness, Education progress semantics, settlement government/ownership rules, legacy/imported fixtures, and the classification of Crime/Vendetta/event/disaster references as historical snapshots versus live dependencies still need source-backed resolution. Active place-level leader assignments are canonical and now have explicit reference/rank checks; inactive history is excluded. Automatic repair remains intentionally unavailable.
