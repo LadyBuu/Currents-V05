@@ -1,5 +1,7 @@
 # CSS and visual consistency audit
 
+**Current status — 2026-12-05:** The findings below are the dated 2026-11-27 source-review baseline, not a fresh verification of the current CSS. They must be rechecked before implementation or closure. The repository action plan assigns this work to Phase 6, after data integrity and runtime correctness: [Repository Audit and Remediation Plan](repository-audit-action-plan.md).
+
 Audit date: 2026-11-27  
 Repository: `LadyBuu/Currents-V05`  
 Branch reviewed: `main`
@@ -146,3 +148,10 @@ These modules call `_ensureStyles()`, but the functions are empty. Their styles 
 This audit is source-based. The 16 active HTML entry points, 7 active CSS files, and 75 tab modules were inspected for stylesheet ownership, token usage, duplicated shell rules, and inline presentation. Selected high-volume modal files were also inspected. The remaining JavaScript files were not exhaustively reviewed for every presentation string.
 
 No visual or browser tests were run. The next implementation pass should include screenshot comparisons at fixed viewport sizes and at least the default dark, light, and one named theme before declaring the styling system congruent.
+
+
+## Revalidation status — 2026-12-05
+
+This document has been reconciled with the repository-wide remediation plan, but its individual selector counts, duplicated-rule locations, font-loading claims, generated-class counts, and page-specific observations have **not** been re-scanned against the current branch in this documentation pass. Treat them as historical findings pending a fresh CSS inventory and browser visual checks. No stylesheet or presentation code was changed as part of this documentation update.
+
+The next CSS pass must verify active HTML entry points and stylesheet links from the current tree, then test desktop/mobile widths, supported themes, modals, overflow, focus states, and long-content layouts. Do not implement broad CSS extraction before the data-safety and runtime phases are stable.
