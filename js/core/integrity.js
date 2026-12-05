@@ -1350,7 +1350,13 @@
         });
 
         governmentTypes.forEach(function(type) {
-            if (!type || !Array.isArray(type.allowedRankIds)) return;
+            if (!type || typeof type !== 'object') return;
+            if (type.allowedRankIds != null && !Array.isArray(type.allowedRankIds)) {
+                addReference('government-type-ranks-shape', 'government', 'government-type',
+                    type, 'allowedRankIds', null, 'Government type allowedRankIds must be an array');
+                return;
+            }
+            if (!Array.isArray(type.allowedRankIds)) return;
             type.allowedRankIds.forEach(function(rankId, index) {
                 if (_hasId(rankId) && !has(rankIds, rankId)) {
                     addReference('government-type-rank', 'government', 'government-type',
