@@ -1572,10 +1572,10 @@
                             (household.residenceUnitNumber == null ||
                              ref.unit.unitNumber === household.residenceUnitNumber);
                     });
-                    if (matches.length !== 1) {
+                    if (household.residenceUnitNumber == null || matches.length !== 1) {
                         addReference('household-residence-unit', 'residences', 'household',
                             household, 'residenceUnitNumber', household.residenceUnitNumber,
-                            'Household residence link does not resolve to exactly one active unit (' + matches.length + ' matches)');
+                            'Household residence link does not resolve to exactly one active unit with a valid unit number (' + matches.length + ' matches)');
                     }
                 }
             }
@@ -1676,8 +1676,8 @@
                     household, 'residenceId', household.residenceId,
                     'Household residence pointer disagrees with active unit occupancy');
             }
-            if (household && firstUnit && household.residenceUnitNumber != null &&
-                firstUnit.unit.unitNumber !== household.residenceUnitNumber) {
+            if (household && firstUnit && (household.residenceUnitNumber == null ||
+                firstUnit.unit.unitNumber !== household.residenceUnitNumber)) {
                 addReference('residence-unit-number-mismatch', 'residences', 'household',
                     household, 'residenceUnitNumber', household.residenceUnitNumber,
                     'Household residence unit number disagrees with active unit occupancy');
