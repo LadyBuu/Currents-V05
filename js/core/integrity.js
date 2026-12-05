@@ -5,17 +5,18 @@
  *
  * LOCATION: js/core/integrity.js
  *
- * SINGLE SOURCE OF TRUTH for cross-entity referential integrity detection
- * and repair.
+ * READ-ONLY cross-entity referential integrity reporting.
  *
  * CONTRACT:
  *   - find*() functions are PURE. They never mutate canonical data.
  *   - auditDataIntegrity() is PURE. It runs find*() and returns a report.
- *   - repair*() functions mutate canonical data to fix detected issues.
- *   - repair*() functions do NOT persist. The orchestration layer decides
- *     whether to save.
- *   - repairAllData() performs repairs in memory only; the caller commits.
- *   - Missing dependencies throw. This module never silently no-ops.
+ *   - Legacy repair*() functions below mutate canonical data immediately
+ *     and are intentionally private. They are NOT exposed to Diagnostics.
+ *   - No repairAllData() API is exposed. A previewable, transactional repair
+ *     orchestrator has not yet been implemented.
+ *   - auditDataIntegrity() is read-only and returns a versioned report.
+ *   - Missing required dependencies fail loudly; individual validator
+ *     failures are included in the report rather than silently discarded.
  *
  * PARENTAGE:
  *   Parentage lives in FamilyState (parentChildEdges). The character
