@@ -355,6 +355,7 @@ test('character and rank wipes clear known nested domain arrays', () => {
     const rankData = {
         currentYear: 42,
         ranks: [{ id: 'rank-1' }],
+        rankInheritanceRules: {},
         governmentTypes: [{ id: 'type-1', allowedRankIds: ['rank-1', 'rank-2'] }]
     };
     const rankApp = loadWipe({ data: rankData, saveResults: [true] });
