@@ -1197,6 +1197,10 @@
         var characterIds = idSet(characters);
         var placeIds = idSet(places);
         var householdIds = idSet(households);
+        var householdById = new Map();
+        households.forEach(function(household) {
+            if (household && _hasId(household.id)) householdById.set(household.id, household);
+        });
         var residenceIds = idSet(residences);
         var roleIds = idSet(roles);
         var rankIds = idSet(ranks);
@@ -1752,10 +1756,6 @@
         // Household positions and assignments are canonical active
         // organizational records, distinct from household member rosters.
         var householdPositionIds = idSet(householdPositions);
-        var householdById = new Map();
-        households.forEach(function(household) {
-            if (household && _hasId(household.id)) householdById.set(household.id, household);
-        });
         var householdPositionById = new Map();
         householdPositions.forEach(function(position) {
             if (!position || typeof position !== 'object') return;
