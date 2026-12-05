@@ -455,7 +455,7 @@
             settlements: /settlement(id)?$/i,
             governments: /(government|department|leader)(id)?$/i,
             residences: /(residence|unit)(id)?$/i,
-            roles: /role(id)?$/i,
+            roles: /(role|profession)(id)?$/i,
             cultures: /culture(id)?$/i,
             religions: /(religion|worship)(id)?$/i,
             ranks: /rank(id)?$/i,
@@ -469,16 +469,16 @@
         var keys = {
             households: /households?(?:Ids?)?$/i,
             characters: /(characters?|persons?|people|children?|parents?|perpetrators?|victims?|masters?|apprentices?|friends?|members?)(?:Ids?)?$/i,
-            locations: /(places?|locations?|parentPlaces?|settlementLocations?)Ids?$/i,
-            settlements: /settlements?Ids?$/i,
-            governments: /(governments?|departments?|leaders?)Ids?$/i,
+            locations: /(places?|locations?|parentPlaces?|settlementLocations?)(?:Ids?)?$/i,
+            settlements: /settlements?(?:Ids?)?$/i,
+            governments: /(governments?|departments?|leaders?)(?:Ids?)?$/i,
             residences: /(residences?|units?)Ids?$/i,
             roles: /roles?Ids?$/i,
             cultures: /cultures?Ids?$/i,
-            religions: /(religions?|worships?)Ids?$/i,
+            religions: /(religions?|worships?)(?:Ids?)?$/i,
             ranks: /(?:allowed)?ranks?Ids?$/i,
-            schools: /(schools?|institutions?)Ids?$/i,
-            industries: /(enterprises?|industries?)Ids?$/i
+            schools: /(schools?|institutions?)(?:Ids?)?$/i,
+            industries: /(enterprises?|industries?)(?:Ids?)?$/i
         };
         return keys[configId];
     }
@@ -504,7 +504,19 @@
             if (!value || typeof value !== 'object') return;
             if (isHistoricalReferenceContainer(key)) return;
             if (Array.isArray(value)) {
-                if (referenceArrayKey.test(key || '')) {
+                if (configId === 'roles' && key === 'professions') {
+                    // Character professions are structured records keyed by
+                    // their own id, not a string array named roleIds.
+                    for (var professionIndex = value.length - 1; professionIndex >= 0; professionIndex--) {
+                        var profession = value[professionIndex];
+                        if (profession && typeof profession === 'object' &&
+                            deletedIds.has(profession.id)) {
+                            value.splice(professionIndex, 1);
+                        } else {
+                            visit(profession, '');
+                        }
+                    }
+                } else if (referenceArrayKey.test(key || '')) {
                     for (var i = value.length - 1; i >= 0; i--) {
                         if (deletedIds.has(value[i])) value.splice(i, 1);
                         else visit(value[i], '');
@@ -546,7 +558,16 @@
             if (!value || typeof value !== 'object' ||
                 isHistoricalReferenceContainer(key)) return;
             if (Array.isArray(value)) {
-                if (referenceArrayKey.test(key || '')) {
+                if (configId === 'roles' && key === 'professions') {
+                    value.forEach(function (profession, index) {
+                        if (profession && typeof profession === 'object' &&
+                            deletedIds.has(profession.id)) {
+                            remaining.push(path + '[' + index + '].id');
+                        } else {
+                            visit(profession, '', path + '[' + index + ']');
+                        }
+                    });
+                } else if (referenceArrayKey.test(key || '')) {
                     value.forEach(function (id, index) {
                         if (deletedIds.has(id)) remaining.push(path + '[' + index + ']');
                         else visit(id, '', path + '[' + index + ']');
