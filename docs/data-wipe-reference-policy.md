@@ -32,19 +32,19 @@ The current implementation uses typed field-name classifiers to identify likely 
 | Wipe scope | Scalar key pattern | Reference-array key pattern |
 |---|---|---|
 | Households | `household`, `householdId` | `households` |
-| Characters | character/person/perpetrator/victim/killer/parent/child/master/apprentice/adoptee/adopter/pregnant/surrogate, optionally ending in `Id` | character/people/children/parents/perpetrators/victims/masters/apprentices, ending in `Id` or `Ids` |
-| Locations | place/location/parentPlace/settlementLocation, optionally ending in `Id` | places/locations ending in `Id` or `Ids` |
-| Settlements | settlement, optionally ending in `Id` | settlements ending in `Id` or `Ids` |
-| Governments | government/department/leader, optionally ending in `Id` | governments/departments ending in `Id` or `Ids` |
-| Residences | residence/unit, optionally ending in `Id` | residences/units ending in `Id` or `Ids` |
-| Roles | role, optionally ending in `Id` | roles ending in `Id` or `Ids` |
-| Cultures | culture, optionally ending in `Id` | cultures ending in `Id` or `Ids` |
-| Religions | religion/worship, optionally ending in `Id` | religions/worship ending in `Id` or `Ids` |
-| Ranks | rank, optionally ending in `Id` | ranks ending in `Id` or `Ids` |
-| Schools | school/institution/subject, optionally ending in `Id` | schools/institutions/subjects ending in `Id` or `Ids` |
-| Industries | enterprise/industry, optionally ending in `Id` | enterprises/industries ending in `Id` or `Ids` |
+| Characters | character/person/perpetrator/victim/killer/parent/child/master/apprentice/adoptee/adopter/pregnant/surrogate, optionally ending in `Id` | character/characters/people/children/parents/perpetrators/victims/masters/apprentices followed by `Id` or `Ids` |
+| Locations | place/location/parentPlace/settlementLocation, optionally ending in `Id` | place/places/location/locations followed by `Id` or `Ids` |
+| Settlements | settlement, optionally ending in `Id` | settlement/settlements followed by `Id` or `Ids` |
+| Governments | government/department/leader, optionally ending in `Id` | government/governments/department/departments followed by `Id` or `Ids` |
+| Residences | residence/unit, optionally ending in `Id` | residence/residences/unit/units followed by `Id` or `Ids` |
+| Roles | role, optionally ending in `Id` | role/roles followed by `Id` or `Ids` |
+| Cultures | culture, optionally ending in `Id` | culture/cultures followed by `Id` or `Ids` |
+| Religions | religion/worship, optionally ending in `Id` | religion/religions/worship/worships followed by `Id` or `Ids` |
+| Ranks | rank, optionally ending in `Id` | rank/ranks followed by `Id` or `Ids` |
+| Schools | school/institution/subject, optionally ending in `Id` | school/schools/institution/institutions/subject/subjects followed by `Id` or `Ids` |
+| Industries | enterprise/industry, optionally ending in `Id` | enterprise/enterprises/industry/industries followed by `Id` or `Ids` |
 
-The patterns are applied recursively to live data containers. The post-wipe validator uses the same classifiers and fails the operation if any recognised live reference to a deleted ID remains.
+The patterns are applied recursively to live data containers. The post-wipe validator uses the same classifiers and fails the operation if any recognised live reference to a deleted ID remains. Regression coverage exercises a singular field name for every one of the twelve wipe scopes; this caught and corrected the earlier pluralisation bug in several array patterns.
 
 ### Historical containers
 
