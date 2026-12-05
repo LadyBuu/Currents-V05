@@ -1704,10 +1704,13 @@
                 }
             }
             if (settlement.governmentType === 'theocracy') {
-                if (!_hasId(settlement.stateReligionId) || !has(religionIds, settlement.stateReligionId)) {
+                var stateReligion = religions.find(function(religion) {
+                    return religion && religion.id === settlement.stateReligionId;
+                });
+                if (!_hasId(settlement.stateReligionId) || !stateReligion || stateReligion.isDeprecated === true) {
                     addReference('settlement-state-religion', 'settlements', 'settlement',
                         { id: locationId, name: locationId }, 'stateReligionId',
-                        settlement.stateReligionId, 'Theocratic settlement requires a valid state religion');
+                        settlement.stateReligionId, 'Theocratic settlement requires a valid, non-deprecated state religion');
                 }
             } else if (_hasId(settlement.stateReligionId) && !has(religionIds, settlement.stateReligionId)) {
                 addReference('settlement-state-religion', 'settlements', 'settlement',
