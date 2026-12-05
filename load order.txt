@@ -724,6 +724,7 @@ Diagnostics.html has its own verified script order:
   js/settlement/settlement-law-definitions.js
   js/settlement/settlement-fiscal-definitions.js
   js/settlement/settlement-fiscal-rules.js
+  js/crime/crime-constants.js
   js/core/integrity.js
   js/diagnostics/data-wipe.js
   js/diagnostics/data-audit.js
