@@ -1209,9 +1209,20 @@
         var governmentAssignmentIds = new Set();
         departments.forEach(function(department) {
             if (!department || typeof department !== 'object') return;
-            if (_hasId(department.locationId) && !has(placeIds, department.locationId)) {
+            if (!_hasId(department.locationId)) {
+                addReference('government-location-missing', 'government', 'government-department',
+                    department, 'locationId', null, 'Government department has no location reference', 'warning');
+            } else if (!has(placeIds, department.locationId)) {
                 addReference('government-location', 'government', 'government-department',
                     department, 'locationId', department.locationId, 'Government department references a missing location');
+            }
+            if (department.positions != null && !Array.isArray(department.positions)) {
+                addReference('government-positions-shape', 'government', 'government-department',
+                    department, 'positions', null, 'Government department positions must be an array');
+            }
+            if (department.assignments != null && !Array.isArray(department.assignments)) {
+                addReference('government-assignments-shape', 'government', 'government-department',
+                    department, 'assignments', null, 'Government department assignments must be an array');
             }
             if (_hasId(department.parentDepartmentId) && !has(departmentIds, department.parentDepartmentId)) {
                 addReference('government-parent', 'government', 'government-department',
@@ -1219,8 +1230,16 @@
             }
             var positions = Array.isArray(department.positions) ? department.positions : [];
             var positionIds = idSet(positions);
-            positions.forEach(function(position) {
-                if (!position || typeof position !== 'object') return;
+            positions.forEach(function(position, positionIndex) {
+                if (!position || typeof position !== 'object') {
+                    addReference('government-position-malformed', 'government', 'government-department',
+                        department, 'positions[' + positionIndex + ']', null, 'Government position record is malformed');
+                    return;
+                }
+                if (!_hasId(position.id)) {
+                    addReference('government-position-id-missing', 'government', 'government-department',
+                        department, 'positions[' + positionIndex + '].id', null, 'Government position has no usable ID');
+                }
                 if (_hasId(position.id)) {
                     if (governmentPositionIds.has(position.id)) {
                         addReference('government-position-duplicate', 'government', 'government-position',
@@ -1242,8 +1261,21 @@
                 }
             });
             var assignments = Array.isArray(department.assignments) ? department.assignments : [];
-            assignments.forEach(function(assignment) {
-                if (!assignment || typeof assignment !== 'object') return;
+            assignments.forEach(function(assignment, assignmentIndex) {
+                if (!assignment || typeof assignment !== 'object') {
+                    addReference('government-assignment-malformed', 'government', 'government-department',
+                        department, 'assignments[' + assignmentIndex + ']', null, 'Government assignment record is malformed');
+                    return;
+                }
+                if (!_hasId(assignment.id)) {
+                    addReference('government-assignment-id-missing', 'government', 'government-department',
+                        department, 'assignments[' + assignmentIndex + '].id', null, 'Government assignment has no usable ID');
+                }
+                if (_hasId(assignment.startYear) && _hasId(assignment.endYear) &&
+                    Number(assignment.endYear) < Number(assignment.startYear)) {
+                    addReference('government-assignment-date-range', 'government', 'government-assignment',
+                        assignment, 'endYear', assignment.endYear, 'Government assignment ends before it starts');
+                }
                 if (_hasId(assignment.id)) {
                     if (governmentAssignmentIds.has(assignment.id)) {
                         addReference('government-assignment-duplicate', 'government', 'government-assignment',
