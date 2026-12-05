@@ -1998,6 +1998,14 @@
                 addReference('education-curriculum-shape', 'education', 'educational-institution',
                     institution, 'curriculum', null, 'Educational institution curriculum must be an array');
             }
+            ['requiredYears', 'maxStudents', 'skillGainPerYear', 'reputation', 'tuitionPerYear'].forEach(function(field) {
+                if (institution[field] !== undefined &&
+                    (!Number.isFinite(Number(institution[field])) || Number(institution[field]) < 0)) {
+                    addReference('education-' + field + '-invalid', 'education', 'educational-institution',
+                        institution, field, institution[field],
+                        'Educational institution ' + field + ' must be a non-negative finite number');
+                }
+            });
             var curriculumIds = new Set();
             var curriculumItems = Array.isArray(institution.curriculum) ? institution.curriculum : [];
             curriculumItems.forEach(function(item, index) {
@@ -2020,25 +2028,59 @@
                         'Role curriculum item references a missing role');
                 }
             });
+            var activeStudentIds = new Set();
+            var activeTeacherIds = new Set();
             ['students', 'teachers'].forEach(function(field) {
                 (Array.isArray(institution[field]) ? institution[field] : []).forEach(function(entry, index) {
                     var idField = field === 'students' ? 'studentId' : 'teacherId';
-                    if (!entry || typeof entry !== 'object' || !_hasId(entry[idField])) {
+                    var entryPath = field + '[' + index + ']';
+                    if (!entry || typeof entry !== 'object' || Array.isArray(entry) || !_hasId(entry[idField])) {
                         addReference('education-roster-entry', 'education', 'educational-institution',
-                            institution, field + '[' + index + '].' + idField, null,
+                            institution, entryPath + '.' + idField, null,
                             'Active education roster entry has no valid ' + idField);
                         return;
                     }
                     var characterId = entry[idField];
+                    var seenIds = field === 'students' ? activeStudentIds : activeTeacherIds;
+                    if (seenIds.has(characterId)) {
+                        addReference('education-roster-duplicate', 'education', 'educational-institution',
+                            institution, entryPath + '.' + idField, characterId,
+                            'Character appears more than once in the active ' + field + ' roster', 'warning');
+                    }
+                    seenIds.add(characterId);
                     if (!has(characterIds, characterId)) {
                         addReference('education-roster', 'education', 'educational-institution',
-                            institution, field + '[' + index + '].' + idField, characterId,
+                            institution, entryPath + '.' + idField, characterId,
                             'Active education roster references a missing character');
                     }
-                    if (field === 'teachers') {
+                    if (field === 'students') {
+                        if (entry.enrollmentYear === undefined || entry.enrollmentYear === null ||
+                            String(entry.enrollmentYear).trim() === '') {
+                            addReference('education-enrollment-year-missing', 'education', 'educational-institution',
+                                institution, entryPath + '.enrollmentYear', null,
+                                'Active student record has no enrollment year', 'warning');
+                        } else if (!Number.isFinite(Number(entry.enrollmentYear))) {
+                            addReference('education-enrollment-year-invalid', 'education', 'educational-institution',
+                                institution, entryPath + '.enrollmentYear', entry.enrollmentYear,
+                                'Active student enrollment year must be numeric');
+                        }
+                        if (entry.progress !== undefined && (!entry.progress ||
+                            typeof entry.progress !== 'object' || Array.isArray(entry.progress))) {
+                            addReference('education-student-progress-shape', 'education', 'educational-institution',
+                                institution, entryPath + '.progress', null,
+                                'Student progress must be an object');
+                        }
+                        if (entry.attendance !== undefined &&
+                            (!Number.isFinite(Number(entry.attendance)) ||
+                             Number(entry.attendance) < 0 || Number(entry.attendance) > 100)) {
+                            addReference('education-student-attendance', 'education', 'educational-institution',
+                                institution, entryPath + '.attendance', entry.attendance,
+                                'Student attendance must be between 0 and 100');
+                        }
+                    } else {
                         if (!_hasId(entry.subjectId) || !curriculumIds.has(entry.subjectId)) {
                             addReference('education-teacher-subject', 'education', 'educational-institution',
-                                institution, 'teachers[' + index + '].subjectId', entry.subjectId,
+                                institution, entryPath + '.subjectId', entry.subjectId,
                                 'Teacher assignment references a missing curriculum item');
                         } else {
                             var curriculumItem = curriculumItems.find(function(item) {
@@ -2046,9 +2088,15 @@
                             });
                             if (entry.subjectType && curriculumItem && entry.subjectType !== curriculumItem.type) {
                                 addReference('education-teacher-subject-type', 'education', 'educational-institution',
-                                    institution, 'teachers[' + index + '].subjectType', entry.subjectType,
+                                    institution, entryPath + '.subjectType', entry.subjectType,
                                     'Teacher assignment subject type disagrees with curriculum');
                             }
+                        }
+                        if (entry.hiredYear !== undefined && entry.hiredYear !== null &&
+                            String(entry.hiredYear).trim() !== '' && !Number.isFinite(Number(entry.hiredYear))) {
+                            addReference('education-teacher-hired-year', 'education', 'educational-institution',
+                                institution, entryPath + '.hiredYear', entry.hiredYear,
+                                'Teacher hired year must be numeric');
                         }
                     }
                 });
@@ -2069,7 +2117,11 @@
             }
             (Array.isArray(institution.taughtRoles) ? institution.taughtRoles : []).forEach(function(entry, index) {
                 var roleId = typeof entry === 'string' ? entry : entry && (entry.roleId || entry.id);
-                if (_hasId(roleId) && !has(roleIds, roleId)) {
+                if (!_hasId(roleId)) {
+                    addReference('education-taught-role-entry', 'education', 'educational-institution',
+                        institution, 'taughtRoles[' + index + ']', null,
+                        'Taught role entry has no valid role ID');
+                } else if (!has(roleIds, roleId)) {
                     addReference('education-taught-role', 'education', 'educational-institution',
                         institution, 'taughtRoles[' + index + ']', roleId, 'Institution teaches a missing role');
                 }
