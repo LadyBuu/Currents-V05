@@ -1,7 +1,7 @@
 # Repository structure (generated from the current default-branch tree)
 
 Generated: 2026-12-05
-This is a complete path inventory, not a dependency/load-order specification. See `load order.txt` for script ordering and `docs/repository-audit-action-plan.md` for the audit/remediation sequence.
+This is a complete tracked-path inventory, not a dependency/load-order specification. See `docs/README.md` for the documentation map, `load order.txt` for script ordering, and `docs/repository-audit-action-plan.md` for the audit/remediation sequence.
 
 ## [root]
 - `.gitattributes`
@@ -19,6 +19,7 @@ This is a complete path inventory, not a dependency/load-order specification. Se
 - `docs/css-styling-audit.md`
 - `docs/maintenance-backlog.md`
 - `docs/overall-systems-audit.md`
+- `docs/README.md`
 - `docs/repository-audit-action-plan.md`
 - `docs/semantics.md`
 - `docs/settlement-crime-audit.md`
@@ -489,4 +490,4 @@ This is a complete path inventory, not a dependency/load-order specification. Se
 - `tests/cross-domain-transaction.test.js`
 - `tests/government-tabs.test.js`
 
-Total tracked files: 475
+Total tracked files: 476
