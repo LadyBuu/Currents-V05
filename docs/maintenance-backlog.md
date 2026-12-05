@@ -14,7 +14,7 @@ This file tracks known issues and follow-up work that should not be lost between
 - **Current checks:** Duplicate/missing IDs, place hierarchy and cycles, current character locations, relationship participants, household member/department-head links, rank/role assignments, apprenticeships, and family edges.
 - **Known gaps:** Government department assignment completeness, Education progress semantics, remaining settlement policy semantics, older/imported data, and the live-versus-historical semantics of Crime/Vendetta/event/disaster references still need explicit inventory and fixtures.
 - **Safety:** No automatic repairs are exposed. The maintenance scheduler is read-only and no longer attempts automatic repair. Existing immediate-mutation repair functions remain private until preview, domain ownership, transaction rollback, and persistence behaviour are implemented.
-- **Verification:** GitHub Actions run [47574290785](https://github.com/LadyBuu/Currents-V05/actions/runs/47574290785) passed 45 Node tests and 3 Chromium browser tests.
+- **Verification:** GitHub Actions run [47574473715](https://github.com/LadyBuu/Currents-V05/actions/runs/47574473715) passed 46 Node tests and 3 Chromium browser tests.
 - **Next step:** Complete the field-by-field reference inventory and add domain validators with clean, malformed, legacy, and partially missing fixtures. See [Integrity Diagnostics Contract](integrity-diagnostics-contract.md).
 
 ### P1 — Data-wipe rollback can persist partial reference cleanup [IMPLEMENTATION REMEDIATED]
