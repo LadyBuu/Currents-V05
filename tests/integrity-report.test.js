@@ -278,8 +278,10 @@ test('settlement integrity validates government, justice, state religion and fea
     const data = makeWorld({
         places: [
             { id: 'place-1', name: 'Town', parentId: null },
-            { id: 'place-2', name: 'Village', parentId: null }
+            { id: 'place-2', name: 'Village', parentId: null },
+            { id: 'place-3', name: 'Old Town', parentId: null }
         ],
+        religions: [{ id: 'religion-1', isDeprecated: true }],
         settlementData: {
             'place-1': {
                 governmentType: 'unknown-government',
@@ -291,6 +293,12 @@ test('settlement integrity validates government, justice, state religion and fea
                 governmentType: 'theocracy',
                 justiceSeverity: 'medium',
                 stateReligionId: 'missing-religion',
+                featureIds: []
+            },
+            'place-3': {
+                governmentType: 'theocracy',
+                justiceSeverity: 'medium',
+                stateReligionId: 'religion-1',
                 featureIds: []
             }
         }
