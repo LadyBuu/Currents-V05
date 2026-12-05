@@ -600,3 +600,40 @@ test('character wipe does not mistake location hierarchy parentId for a characte
 
     assert.equal(data.places[0].parentId, 'shared-id');
 });
+
+
+test('empty character collection wipe still clears stale live character links', () => {
+    const data = {
+        currentYear: 42,
+        characters: [],
+        relationships: [],
+        parentChildEdges: [],
+        pregnancyRecords: [],
+        surrogacyArrangements: [],
+        adoptionRecords: [],
+        subjectProgress: {},
+        households: [{ id: 'house-1', members: ['stale-character'] }],
+        educationalInstitutions: [{
+            id: 'school-1',
+            students: [{ studentId: 'stale-character' }],
+            teachers: [{ teacherId: 'stale-character' }],
+            headmaster: { characterId: 'stale-character' }
+        }],
+        enterprises: [{
+            id: 'enterprise-1',
+            ownerType: 'none',
+            ownerId: null,
+            workerList: ['stale-character'],
+            workerWages: { 'stale-character': 10 }
+        }]
+    };
+    const app = loadWipe({ data, saveResults: [true] });
+    app.confirmWipe('characters');
+
+    assert.equal(data.households[0].members.length, 0);
+    assert.equal(data.educationalInstitutions[0].students.length, 0);
+    assert.equal(data.educationalInstitutions[0].teachers.length, 0);
+    assert.equal(data.educationalInstitutions[0].headmaster, null);
+    assert.equal(data.enterprises[0].workerList.length, 0);
+    assert.deepEqual(Object.keys(data.enterprises[0].workerWages), []);
+});
