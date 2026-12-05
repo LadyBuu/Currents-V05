@@ -154,7 +154,7 @@ The backlog's CSS items are linked to Phase 6 and the dated [CSS audit](css-styl
 - **Cause:** Both persistence-failure branches attempted a compensating save even after a participant rollback failed. This could write partially restored domain state.
 - **Change:** Compensating persistence now runs only when every attempted participant rollback succeeds. If rollback is incomplete, the coordinator skips the save and reports the skipped compensation in `rollbackErrors`.
 - **Coverage:** Added a regression test proving that a failed participant rollback results in exactly one persistence attempt, not a second compensating write.
-- **Verification:** GitHub Actions run for `d42e20fe6c34046d8b39eb8a77342c8fc1968598` passed. Browser/localStorage and production integration checks remain open.
+- **Verification:** GitHub Actions passed 31 Node regression tests and 1 Chromium browser-storage test for commit `a4eb8d3d8e727cd57318bb44aedbc27995f601dc`. Production populated-world integration remains open.
 
 
 ### P1 — Data-wipe reference inventory: source-backed gaps fixed
@@ -169,5 +169,5 @@ The backlog's CSS items are linked to Phase 6 and the dated [CSS audit](css-styl
 - **Implementation status:** Complete for the source-backed fields identified in the Phase 1 inventory.
 - **Additional fixes:** Settlement data keyed by location, culture name lists keyed by culture, institution-keyed character education, structured professions, Education taught roles and active rosters, household members, enterprise owners/workers/wages, and historical provenance rules.
 - **Safety decision:** Character wipes are blocked when a private educational institution is character-owned. Enterprise ownership changes are recorded in history. Ambiguous `parentId` is not treated as a character pointer, preserving place hierarchy.
-- **Verification:** GitHub Actions completed with 31 tests passing and 0 failing for commit `6bdddbbd39535bb348938252df51d2e99a694b27`.
+- **Verification:** GitHub Actions passed 31 Node regression tests and 1 Chromium browser-storage test for commit `a4eb8d3d8e727cd57318bb44aedbc27995f601dc`.
 - **Remaining:** Full application/populated-world rollback verification. The isolated browser/localStorage test is now passing; do not overstate that as a full-world test.
