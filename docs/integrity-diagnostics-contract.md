@@ -1,0 +1,67 @@
+# Unified integrity diagnostics contract
+
+**Status:** Phase 2 implementation in progress  
+**Owner:** `js/core/integrity.js` and the Diagnostics page  
+**Plan:** [Repository audit and remediation plan](repository-audit-action-plan.md)
+
+## Purpose
+
+The integrity report checks whether canonical records and live relationships are internally consistent. It is separate from the completeness checklist: a character can be incomplete without being corrupt, and a record can be fully populated while pointing to a missing entity.
+
+## Public API
+
+`window.DataIntegrity.audit()` and the compatibility alias `window.auditDataIntegrity()` return a report. The operation is read-only and does not persist or mutate canonical data.
+
+The report shape is:
+
+- `version`: report contract version.
+- `generatedAt`: ISO timestamp.
+- `summary`: total, critical, errors, warnings, and validatorsFailed.
+- `issues[]`: stable code, severity, domain, record type/ID/label, field, target ID, message, repair disposition, and historical flag.
+
+Severity meanings:
+
+- `critical`: identity ambiguity such as duplicate IDs within one canonical collection.
+- `error`: a broken live reference, malformed canonical record, or hierarchy/genealogy cycle.
+- `warning`: a contradictory relationship that requires a domain decision rather than a deterministic cleanup.
+- A validator that throws produces an explicit `validator-failed` error. A failed check is not silently reported as a clean result.
+
+## Checks currently enabled
+
+| Domain | Checks |
+|---|---|
+| Identity | Missing/non-string IDs and duplicate IDs within characters, places, households, roles, ranks, cultures, religions, educational institutions, enterprises, government departments, and residences |
+| Locations | Character `currentLocationId` references; place parent references and circular place hierarchies |
+| Relationships | Canonical relationship participant A/B references |
+| Family | Parent/child edge references and genealogy cycles |
+| Households | Member character references and department head references |
+| Government | Character rank assignments and active rank references |
+| Roles | Character profession role references; apprenticeship master/apprentice references and contradictions |
+
+Duplicate detection is per collection. It does not claim that IDs must be globally unique across unrelated entity types.
+
+## Historical and reusable data
+
+The live-location validator checks only `characters[].currentLocationId`. It deliberately does not treat location IDs in event logs, crimes, disasters, vendettas, or other historical snapshots as live references. Historical records are provenance and are not candidates for automatic deletion.
+
+Reusable definitions and their historical use are not rewritten by the integrity report.
+
+## Repair policy
+
+No repair is applied from the Diagnostics report. The legacy repair functions in `integrity.js` mutate data immediately and do not yet provide a complete preview/transaction contract. They are intentionally not exposed through the public report API or wired to UI controls.
+
+A future repair workflow must:
+1. Show the exact records and fields that will change.
+2. Distinguish deterministic repairs from choices requiring domain authority.
+3. Preserve historical prose and snapshots.
+4. Execute through domain command boundaries and a coordinated transaction.
+5. Verify the resulting world before persistence.
+6. Restore all affected state on failure and report whether durable restoration was confirmed.
+
+## Known coverage limits
+
+This is the first unified report, not yet an exhaustive schema-wide foreign-key validator. Government leader assignments, residence occupancy, settlement ownership, culture/religion associations, education rosters and progress, enterprise ownership/workers, crime/vendetta actors, disaster references, and other domain-specific associations still require source-backed inventory and validators. Some of these have dedicated wipe policies but are not yet represented in this report.
+
+The completeness checklist remains a separate set of quality prompts (for example missing birth year or gender). Those are not automatically classified as integrity errors.
+
+Every new persisted reference field must be classified as live, historical, reusable, or intentionally detached and added to the validator or an explicit exclusion with regression fixtures.
