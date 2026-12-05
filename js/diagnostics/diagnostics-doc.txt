@@ -40,7 +40,8 @@ provides a read-only cross-domain integrity report; `data-audit.js` renders it
 alongside the completeness checklist. The integrity report currently covers identity duplicates/missing IDs,
 location hierarchy/current character location, canonical relationship
 participants, family edges, household/residence reciprocity, government
-departments/positions/assignments, culture/religion associations, Education
+departments/positions/assignments and active place leaders/rank eligibility,
+culture/religion associations, Education
 active rosters, Industry ownership/workers, and settlement location/rank links.
 It does not yet cover every persisted domain reference. See
 `docs/integrity-diagnostics-contract.md` for the report schema and explicit
