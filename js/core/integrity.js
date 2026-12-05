@@ -2035,6 +2035,22 @@
                             institution, field + '[' + index + '].' + idField, characterId,
                             'Active education roster references a missing character');
                     }
+                    if (field === 'teachers') {
+                        if (!_hasId(entry.subjectId) || !curriculumIds.has(entry.subjectId)) {
+                            addReference('education-teacher-subject', 'education', 'educational-institution',
+                                institution, 'teachers[' + index + '].subjectId', entry.subjectId,
+                                'Teacher assignment references a missing curriculum item');
+                        } else {
+                            var curriculumItem = curriculumItems.find(function(item) {
+                                return item && item.id === entry.subjectId;
+                            });
+                            if (entry.subjectType && curriculumItem && entry.subjectType !== curriculumItem.type) {
+                                addReference('education-teacher-subject-type', 'education', 'educational-institution',
+                                    institution, 'teachers[' + index + '].subjectType', entry.subjectType,
+                                    'Teacher assignment subject type disagrees with curriculum');
+                            }
+                        }
+                    }
                 });
             });
             if (institution.headmaster != null &&
