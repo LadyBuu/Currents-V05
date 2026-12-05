@@ -204,25 +204,25 @@ The first remediation for the wipe rollback defect is now committed in `js/diagn
 - The reference classifier covers nested household `members` arrays and object entries, government-type `allowedRankIds`, and deliberately leaves reusable educational subject definitions/progress links intact during school wipes.
 - The Diagnostics current-year setter now restores and attempts to persist the previous year after a failed save.
 
-**Verification:** GitHub Actions ran 31 Node regression tests and one Chromium browser-storage test successfully for commit `a4eb8d3d8e727cd57318bb44aedbc27995f601dc`. The browser test used real localStorage, verified successful persistence, injected `QuotaExceededError` on save, and confirmed memory/closure-state rollback plus preservation of the previously stored world. A full application/populated-world run remains outstanding.
+**Verification:** GitHub Actions run [47570969718](https://github.com/LadyBuu/Currents-V05/actions/runs/47570969718) passed 31 Node regression tests and 2 Chromium browser tests. The browser suite exercised the actual Diagnostics page and storage.js against a representative populated fixture, verified persistence after reload, and injected QuotaExceededError to confirm rollback and preservation of the prior stored world.
 
-**Phase 1 implementation and isolated browser-storage verification are complete; populated-world acceptance remains open.** The source-backed persisted fields found in this review have explicit policy and representative fixtures. The classifier remains name/shape-based and must be updated when new persisted ID fields are introduced. The actual Diagnostics page and storage.js have now passed Chromium tests against a representative populated-world fixture, including reload verification and injected localStorage failure. See [Data Wipe Reference Policy](data-wipe-reference-policy.md).
+**Phase 1 implementation and acceptance are complete.** The source-backed persisted fields found in this review have explicit policy and representative fixtures. The classifier remains name/shape-based and must be updated when new persisted ID fields are introduced. The actual Diagnostics page and storage.js passed Chromium tests against a representative populated-world fixture, including reload verification and injected localStorage failure. See [Data Wipe Reference Policy](data-wipe-reference-policy.md).
 
 
 ## P1 remediation update — 2026-12-05
 
 The Diagnostics wipe rollback boundary and the shared transaction coordinator have been remediated. The wipe now snapshots the complete canonical world, restores available closure-backed state, validates recognised references, and avoids compensation after incomplete in-memory rollback. The coordinator follows the same no-partial-compensation rule.
 
-The follow-up schema review also corrected live reference gaps involving settlementData, nameLists, character education maps and rosters, household enterprise/member arrays, structured character professions, taughtRoles, and enterprise character ownership/workers. Character-owned private schools now block character wipes pending reassignment. The current implementation is covered by GitHub Actions run [47570219370](https://github.com/LadyBuu/Currents-V05/actions/runs/47570219370): 31 Node regression tests and 1 Chromium browser-storage test passed, with 0 failures.
+The follow-up schema review also corrected live reference gaps involving settlementData, nameLists, character education maps and rosters, household enterprise/member arrays, structured character professions, taughtRoles, and enterprise character ownership/workers. Character-owned private schools now block character wipes pending reassignment. The current implementation is covered by GitHub Actions run [47570969718](https://github.com/LadyBuu/Currents-V05/actions/runs/47570969718): 31 Node regression tests and 2 Chromium browser-storage tests passed, with 0 failures.
 
-The isolated Chromium/localStorage failure-injection test passed. The Diagnostics wipe workflow has passed representative populated-world browser verification. This does not claim that every production domain participant or every future persisted field has been exhaustively exercised.
+The Diagnostics wipe workflow has passed representative populated-world browser verification. This does not claim that every production domain participant or every future persisted field has been exhaustively exercised.
 
 
 ## Browser storage verification update — 2026-12-05
 
-The isolated browser test now covers the actual Diagnostics wipe script in Chromium with real localStorage. It verifies successful persistence and injects a QuotaExceededError to confirm canonical data plus RelationshipState/FamilyState rollback, while checking the previous stored payload remains unchanged. GitHub Actions run [47570219370](https://github.com/LadyBuu/Currents-V05/actions/runs/47570219370) passed both jobs: 31 Node tests and 1 browser test.
+The browser suite covers both the isolated wipe script and the actual Diagnostics page with storage.js. It verifies successful persistence after reload and injects a QuotaExceededError to confirm canonical rollback and preservation of the previous stored payload. GitHub Actions run [47570969718](https://github.com/LadyBuu/Currents-V05/actions/runs/47570969718) passed 31 Node tests and 2 browser tests.
 
-The remaining limitation is full application verification against a representative populated-world fixture. The isolated browser harness does not exercise every production domain module or a user's real world.
+The test uses a representative fixture, not a user's world, and does not claim that every production manager has been exhaustively exercised.
 
 
 ## Phase 1 acceptance — passed
