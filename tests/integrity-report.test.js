@@ -17,7 +17,7 @@ function makeWorld(overrides = {}) {
         religions: [{ id: 'religion-1' }],
         educationalInstitutions: [{ id: 'school-1' }],
         enterprises: [{ id: 'enterprise-1' }],
-        governmentDepartments: [{ id: 'department-1' }],
+        governmentDepartments: [{ id: 'department-1', locationId: 'place-1' }],
         residences: [{ id: 'residence-1' }],
         relationships: [{ id: 'relationship-1', participantA: 'char-1', participantB: 'char-1' }],
         parentChildEdges: [],
