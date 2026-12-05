@@ -244,7 +244,8 @@ test('government department and position hierarchy cycles are reported', () => {
                 positions: [
                     { id: 'position-a', parentPositionId: 'position-b' },
                     { id: 'position-b', parentPositionId: 'position-a' }
-                ]
+                ],
+                assignments: [{ id: 'assignment-bad-dates', startYear: 50, endYear: 40 }]
             },
             { id: 'department-b', parentDepartmentId: 'department-a', positions: [] }
         ]
@@ -253,6 +254,8 @@ test('government department and position hierarchy cycles are reported', () => {
     const codes = new Set(report.issues.map(issue => issue.code));
     assert.equal(codes.has('government-department-cycle'), true);
     assert.equal(codes.has('government-position-cycle'), true);
+    assert.equal(codes.has('government-assignment-date-range'), true);
+    assert.equal(codes.has('government-location-missing'), true);
 });
 
 
