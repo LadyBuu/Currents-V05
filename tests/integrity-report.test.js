@@ -342,10 +342,14 @@ test('malformed active association containers are reported by their owning domai
         residences: [{ id: 'residence-1', units: {} }],
         cultures: [{ id: 'culture-1', locations: {}, religions: [] }],
         religions: [{ id: 'religion-1', locations: {}, placesOfWorship: [] }],
-        educationalInstitutions: [{
-            id: 'school-1', students: {}, teachers: [], taughtRoles: {}
-        }],
-        enterprises: [{ id: 'enterprise-1', ownerType: 'none', workerList: {} }]
+        educationalInstitutions: [
+            { id: 'school-1', students: {}, teachers: [], taughtRoles: {} },
+            { id: 'school-2', students: [{}], teachers: [{ teacherId: 'missing-teacher' }], headmaster: {} }
+        ],
+        enterprises: [
+            { id: 'enterprise-1', ownerType: 'none', workerList: {} },
+            { id: 'enterprise-2', ownerType: 'none', workerList: [null] }
+        ]
     });
     const report = loadIntegrity(data).audit();
     const codes = new Set(report.issues.map(issue => issue.code));
@@ -354,7 +358,7 @@ test('malformed active association containers are reported by their owning domai
         'government-positions-shape', 'household-members-shape',
         'residence-units-shape', 'culture-locations-shape',
         'religion-locations-shape', 'education-students-shape',
-        'education-taughtRoles-shape', 'enterprise-workers-shape'
+        'education-taughtRoles-shape', 'education-roster-entry', 'education-roster', 'education-headmaster-entry', 'enterprise-workers-shape', 'enterprise-worker-entry'
     ]) assert.equal(codes.has(code), true, 'expected ' + code);
 });
 
