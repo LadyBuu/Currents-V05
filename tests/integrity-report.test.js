@@ -277,9 +277,10 @@ test('active place leaders resolve to characters and satisfy government rank all
         places: [{
             id: 'place-1',
             governmentTypeId: 'government-type-1',
+            leaderId: 'char-1',
             leaderAssignments: [
-                { id: 'leader-1', characterId: 'char-1', isActive: true },
-                { id: 'leader-2', characterId: 'missing-character', isActive: true },
+                { id: 'leader-1', characterId: 'char-1', startYear: 10, isActive: true },
+                { id: 'leader-2', characterId: 'missing-character', startYear: 12, isActive: true },
                 { id: 'leader-old', characterId: 'deleted-character', isActive: false, endYear: 20 }
             ]
         }]
@@ -288,6 +289,8 @@ test('active place leaders resolve to characters and satisfy government rank all
     const codes = report.issues.map(issue => issue.code);
     assert.equal(codes.includes('government-leader-character'), true);
     assert.equal(codes.includes('government-leader-rank'), true);
+    assert.equal(codes.includes('government-leader-active-duplicate'), true);
+    assert.equal(codes.includes('government-leader-pointer'), true);
     assert.equal(codes.filter(code => code === 'government-leader-character').length, 1,
         'inactive historical leader assignments are not validated as live references');
 });
