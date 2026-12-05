@@ -374,25 +374,30 @@ test('character culture, household reciprocity and child-record references are v
             { id: 'house-1', members: [{ characterId: 'char-2' }, { characterId: 'char-2' }, { characterId: 'char-3' }] },
             { id: 'house-2', members: [] }
         ],
-        pregnancyRecords: [{
-            id: 'pregnancy-1',
-            motherId: 'missing-mother',
-            fatherId: 'char-1',
-            childIds: ['missing-child']
-        }],
-        surrogacyArrangements: [{
-            id: 'surrogacy-1',
-            intendedParentId: 'char-1',
-            surrogateId: 'missing-surrogate',
-            spermDonorId: null,
-            eggDonorId: null,
-            childIds: ['missing-surrogacy-child']
-        }],
-        adoptionRecords: [{
-            id: 'adoption-1',
-            childId: 'missing-adoptee',
-            adopterId: 'missing-adopter'
-        }]
+        pregnancyRecords: [
+            {
+                id: 'pregnancy-1',
+                motherId: 'missing-mother',
+                fatherId: 'char-1',
+                childIds: ['missing-child']
+            },
+            { id: 'pregnancy-2', childIds: [] }
+        ],
+        surrogacyArrangements: [
+            {
+                id: 'surrogacy-1',
+                intendedParentId: 'char-1',
+                surrogateId: 'missing-surrogate',
+                spermDonorId: null,
+                eggDonorId: null,
+                childIds: ['missing-surrogacy-child']
+            },
+            { id: 'surrogacy-2', childIds: [] }
+        ],
+        adoptionRecords: [
+            { id: 'adoption-1', childId: 'missing-adoptee', adopterId: 'missing-adopter' },
+            { id: 'adoption-2' }
+        ]
     });
     const report = loadIntegrity(data).audit();
     const codes = new Set(report.issues.map(issue => issue.code));
@@ -400,6 +405,6 @@ test('character culture, household reciprocity and child-record references are v
         'character-culture', 'character-household', 'character-household-mismatch',
         'character-household-membership', 'character-household-pointer',
         'household-member-duplicate', 'pregnancy-character', 'pregnancy-child',
-        'surrogacy-character', 'surrogacy-child', 'adoption-character'
+        'surrogacy-character', 'surrogacy-child', 'surrogacy-required-character', 'pregnancy-mother', 'adoption-character', 'adoption-required-character'
     ]) assert.equal(codes.has(code), true, 'expected ' + code);
 });
