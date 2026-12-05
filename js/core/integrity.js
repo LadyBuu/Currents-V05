@@ -1181,6 +1181,8 @@
         var characters = records('characters');
         var places = records('places');
         var households = records('households');
+        var householdPositions = records('householdPositions');
+        var householdAssignments = records('householdAssignments');
         var residences = records('residences');
         var roles = records('roles');
         var ranks = records('ranks');
@@ -1724,6 +1726,75 @@
                         record, field, record[field], 'Adoption record references a missing character');
                 }
             });
+        });
+
+        // Household positions and assignments are canonical active
+        // organizational records, distinct from household member rosters.
+        var householdPositionIds = idSet(householdPositions);
+        var householdById = new Map();
+        households.forEach(function(household) {
+            if (household && _hasId(household.id)) householdById.set(household.id, household);
+        });
+        var householdPositionById = new Map();
+        householdPositions.forEach(function(position) {
+            if (!position || typeof position !== 'object') return;
+            if (!_hasId(position.householdId) || !has(householdIds, position.householdId)) {
+                addReference('household-position-household', 'households', 'household-position',
+                    position, 'householdId', position.householdId, 'Household position references a missing household');
+            }
+            if (_hasId(position.requiredRoleId) && !has(roleIds, position.requiredRoleId)) {
+                addReference('household-position-role', 'households', 'household-position',
+                    position, 'requiredRoleId', position.requiredRoleId, 'Household position requires a missing role');
+            }
+            if (_hasId(position.id)) householdPositionById.set(position.id, position);
+            if (_hasId(position.departmentId) && has(householdIds, position.householdId)) {
+                var owningHousehold = householdById.get(position.householdId);
+                var departments = owningHousehold && Array.isArray(owningHousehold.departments)
+                    ? owningHousehold.departments : [];
+                if (!departments.some(function(department) {
+                    return department && department.id === position.departmentId;
+                })) {
+                    addReference('household-position-department', 'households', 'household-position',
+                        position, 'departmentId', position.departmentId, 'Household position references a missing department');
+                }
+            }
+        });
+        var activeHouseholdAssignments = new Set();
+        householdAssignments.forEach(function(assignment) {
+            if (!assignment || typeof assignment !== 'object') return;
+            if (!_hasId(assignment.positionId) || !has(householdPositionIds, assignment.positionId)) {
+                addReference('household-assignment-position', 'households', 'household-assignment',
+                    assignment, 'positionId', assignment.positionId, 'Household assignment references a missing position');
+            }
+            if (!_hasId(assignment.characterId) || !has(characterIds, assignment.characterId)) {
+                addReference('household-assignment-character', 'households', 'household-assignment',
+                    assignment, 'characterId', assignment.characterId, 'Household assignment references a missing character');
+            }
+            if (!_hasId(assignment.householdId) || !has(householdIds, assignment.householdId)) {
+                addReference('household-assignment-household', 'households', 'household-assignment',
+                    assignment, 'householdId', assignment.householdId, 'Household assignment references a missing household');
+            }
+            var assignedPosition = householdPositionById.get(assignment.positionId);
+            if (assignedPosition && assignment.householdId !== assignedPosition.householdId) {
+                addReference('household-assignment-household-mismatch', 'households', 'household-assignment',
+                    assignment, 'householdId', assignment.householdId, 'Assignment household disagrees with its position household');
+            }
+            if (assignment.startYear != null && assignment.endYear != null &&
+                String(assignment.startYear).trim() !== '' && String(assignment.endYear).trim() !== '' &&
+                Number.isFinite(Number(assignment.startYear)) && Number.isFinite(Number(assignment.endYear)) &&
+                Number(assignment.endYear) < Number(assignment.startYear)) {
+                addReference('household-assignment-date-range', 'households', 'household-assignment',
+                    assignment, 'endYear', assignment.endYear, 'Household assignment ends before it starts');
+            }
+            if (assignment.endYear === null || assignment.endYear === undefined) {
+                var activeKey = assignment.positionId + '|' + assignment.characterId;
+                if (activeHouseholdAssignments.has(activeKey)) {
+                    addReference('household-assignment-duplicate-active', 'households', 'household-assignment',
+                        assignment, 'positionId', assignment.positionId,
+                        'Character has duplicate active assignments to the same household position', 'warning');
+                }
+                activeHouseholdAssignments.add(activeKey);
+            }
         });
 
         // Education active rosters only. Graduate/history arrays are snapshots
