@@ -207,3 +207,12 @@ The first remediation for the wipe rollback defect is now committed in `js/diagn
 **Verification:** A direct JavaScript runtime harness executed against the current source passed six scenarios: full canonical rollback with successful compensation; compensation failure reporting; RelationshipState/FamilyState restoration; refusal to save after incomplete closure-state restoration; year rollback; and live-reference clearing with historical-ID preservation. `tests/data-wipe-rollback.test.js` adds corresponding Node test cases, but the Node test runner was not executed in this session. No browser session, actual localStorage failure injection, or populated-world end-to-end wipe was performed.
 
 **Phase 1 remains open.** The current reference classifier is name-pattern based and is not yet a complete field-by-field inventory. It can miss nonconforming foreign keys or misclassify ambiguous keys. See [Data Wipe Reference Policy](data-wipe-reference-policy.md). The next Phase 1 task is to verify the classifier against domain schemas and representative data before declaring wipe reference handling complete.
+
+
+## P1 remediation update — 2026-12-05
+
+The Diagnostics wipe rollback boundary and the shared transaction coordinator have been remediated. The wipe now snapshots the complete canonical world, restores available closure-backed state, validates recognised references, and avoids compensation after incomplete in-memory rollback. The coordinator follows the same no-partial-compensation rule.
+
+The follow-up schema review also corrected live reference gaps involving settlementData, nameLists, character education maps and rosters, household enterprise/member arrays, structured character professions, taughtRoles, and enterprise character ownership/workers. Character-owned private schools now block character wipes pending reassignment. The current implementation is covered by the GitHub Actions regression workflow: 31 passed, 0 failed for commit `6bdddbbd39535bb348938252df51d2e99a694b27`.
+
+Browser/localStorage failure injection and populated-world destructive-operation verification remain outstanding. This is an implementation remediation, not a claim that real-browser durability has been proven.
