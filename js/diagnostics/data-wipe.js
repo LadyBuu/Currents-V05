@@ -476,7 +476,16 @@
         return keys[configId];
     }
 
-    // Clear matching typed references throughout canonical data, including
+    // Historical records keep their historical IDs as provenance. A deleted
+    // live entity may no longer resolve, but rewriting an event/crime/vendetta
+    // snapshot would erase who or where the record originally described.
+    function isHistoricalReferenceContainer(key) {
+        return /history|timeline|events?|crimes?|vendettas?|incidents?|snapshots?/i.test(key || '');
+    }
+
+    // Clear matching typed references in live records. Historical containers
+    // are intentionally excluded: preserve their IDs and snapshot prose as
+    // provenance even when the referenced live record is deleted.
     // nested historical records. Scalar references become null; reference
     // arrays lose only matching IDs. Snapshot names/text are intentionally
     // preserved because they are not foreign keys.
@@ -488,6 +497,7 @@
 
         function visit(value, key) {
             if (!value || typeof value !== 'object') return;
+            if (isHistoricalReferenceContainer(key)) return;
             if (Array.isArray(value)) {
                 if (referenceArrayKey.test(key || '')) {
                     for (var i = value.length - 1; i >= 0; i--) {
@@ -499,6 +509,7 @@
                 return;
             }
             Object.keys(value).forEach(function (childKey) {
+                if (isHistoricalReferenceContainer(childKey)) return;
                 var child = value[childKey];
                 if (referenceKey.test(childKey) && deletedIds.has(child)) {
                     value[childKey] = null;
