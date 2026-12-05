@@ -581,3 +581,23 @@ test('character wipe blocks when a deleted character owns a private school', () 
     assert.equal(app.saves, 0);
     assert.match(app.elements.diagnosticsStatus.textContent, /Character wipe blocked/);
 });
+
+
+test('character wipe does not mistake location hierarchy parentId for a character link', () => {
+    const data = {
+        currentYear: 42,
+        characters: [{ id: 'shared-id' }],
+        places: [{ id: 'place-child', parentId: 'shared-id' }],
+        relationships: [],
+        parentChildEdges: [],
+        pregnancyRecords: [],
+        surrogacyArrangements: [],
+        adoptionRecords: [],
+        subjectProgress: {},
+        educationalInstitutions: []
+    };
+    const app = loadWipe({ data, saveResults: [true] });
+    app.confirmWipe('characters');
+
+    assert.equal(data.places[0].parentId, 'shared-id');
+});
