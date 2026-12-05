@@ -63,7 +63,8 @@
     var RETAINED_FIELD_POLICY = {
         locations: [
             'location types: reusable definitions',
-            'location-linked records: retained live references; review before deleting places'
+            'settlementData entries: live records keyed by deleted place IDs are removed',
+            'historical event, crime, vendetta and disaster records: retained as provenance'
         ],
         settlements: ['places and location types: reusable records/definitions'],
         governments: ['government type definitions: reusable definitions'],
@@ -496,6 +497,15 @@
     // references become null; typed reference arrays lose only matching IDs.
     function clearReferencesToWipedRecords(data, configId, deletedIds) {
         if (!deletedIds.size) return;
+        if (configId === 'locations' && data.settlementData &&
+            typeof data.settlementData === 'object' &&
+            !Array.isArray(data.settlementData)) {
+            // Settlement records are keyed by their owning location ID. They
+            // are live location-owned records, not historical snapshots.
+            deletedIds.forEach(function (locationId) {
+                delete data.settlementData[locationId];
+            });
+        }
         var referenceKey = referenceKeysFor(configId);
         var referenceArrayKey = referenceArrayKeyFor(configId);
         if (!referenceKey || !referenceArrayKey) return;
@@ -559,11 +569,19 @@
     // arbitrary domain-specific references whose field names are not listed.
     function findRemainingWipedReferences(data, configId, deletedIds) {
         if (!deletedIds.size) return [];
+        var remaining = [];
+        if (configId === 'locations' && data.settlementData &&
+            typeof data.settlementData === 'object' &&
+            !Array.isArray(data.settlementData)) {
+            deletedIds.forEach(function (locationId) {
+                if (Object.prototype.hasOwnProperty.call(data.settlementData, locationId)) {
+                    remaining.push('settlementData[' + locationId + ']');
+                }
+            });
+        }
         var referenceKey = referenceKeysFor(configId);
         var referenceArrayKey = referenceArrayKeyFor(configId);
         if (!referenceKey || !referenceArrayKey) return [];
-        var remaining = [];
-
         function visit(value, key, path) {
             if (!value || typeof value !== 'object' ||
                 isHistoricalReferenceContainer(key)) return;
