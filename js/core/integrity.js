@@ -1050,7 +1050,16 @@
             ['educationalInstitutions', 'education'],
             ['enterprises', 'industry'],
             ['governmentDepartments', 'government'],
-            ['residences', 'residences']
+            ['governmentTypes', 'government'],
+            ['governments', 'government'],
+            ['householdPositions', 'households'],
+            ['householdAssignments', 'households'],
+            ['residences', 'residences'],
+            ['placesOfWorship', 'religion'],
+            ['enterpriseTypes', 'industry'],
+            ['locationTypes', 'locations'],
+            ['relationships', 'relationships'],
+            ['parentChildEdges', 'family']
         ];
 
         idCollections.forEach(function(spec) {
