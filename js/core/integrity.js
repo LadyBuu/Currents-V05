@@ -1562,12 +1562,26 @@
                     place, 'leaderAssignments', null, 'Government leaderAssignments must be an array');
             }
             var leaderAssignments = Array.isArray(place.leaderAssignments) ? place.leaderAssignments : [];
+            var activeLeaderAssignments = [];
             leaderAssignments.forEach(function(assignment, index) {
-                if (!assignment || typeof assignment !== 'object') return;
+                if (!assignment || typeof assignment !== 'object' || Array.isArray(assignment)) {
+                    addReference('government-leader-entry', 'government', 'place',
+                        place, 'leaderAssignments[' + index + ']', null,
+                        'Government leader assignment must be an object');
+                    return;
+                }
                 var active = assignment.isActive === true ||
                     (assignment.isActive !== false &&
                      (assignment.endYear === null || assignment.endYear === undefined));
                 if (!active) return;
+                activeLeaderAssignments.push(assignment);
+                if (assignment.startYear === undefined || assignment.startYear === null ||
+                    String(assignment.startYear).trim() === '' ||
+                    !Number.isFinite(Number(assignment.startYear))) {
+                    addReference('government-leader-start-year', 'government', 'place',
+                        place, 'leaderAssignments[' + index + '].startYear', assignment.startYear,
+                        'Active Government leader assignment requires a numeric start year');
+                }
                 var leaderId = assignment.characterId;
                 if (!_hasId(leaderId) || !has(characterIds, leaderId)) {
                     addReference('government-leader-character', 'government', 'place',
@@ -1595,6 +1609,20 @@
                         'Active government leader does not hold a rank allowed by the assigned government type');
                 }
             });
+            if (activeLeaderAssignments.length > 1) {
+                addReference('government-leader-active-duplicate', 'government', 'place',
+                    place, 'leaderAssignments', activeLeaderAssignments.length,
+                    'Place has more than one active Government leader assignment');
+            }
+            if (_hasId(place.leaderId)) {
+                var currentLeader = activeLeaderAssignments.length === 1
+                    ? activeLeaderAssignments[0].characterId : null;
+                if (currentLeader !== place.leaderId) {
+                    addReference('government-leader-pointer', 'government', 'place',
+                        place, 'leaderId', place.leaderId,
+                        'Place leaderId pointer disagrees with its active leader assignment');
+                }
+            }
         });
 
         // Culture associations are live metadata: locations and religions.
