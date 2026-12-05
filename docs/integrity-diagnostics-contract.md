@@ -31,11 +31,16 @@ Severity meanings:
 | Domain | Checks |
 |---|---|
 | Identity | Missing/non-string IDs and duplicate IDs within characters, places, households, roles, ranks, cultures, religions, educational institutions, enterprises, government departments, and residences |
-| Locations | Character `currentLocationId` references; place parent references and circular place hierarchies |
+| Locations | Character `currentLocationId`; place parent references/cycles; government department and enterprise locations |
 | Relationships | Canonical relationship participant A/B references |
 | Family | Parent/child edge references and genealogy cycles |
-| Households | Member character references and department head references |
-| Government | Character rank assignments and active rank references |
+| Households / residences | Household member and department-head references; household/residence-unit reciprocity; orphaned unit occupancy; multiple active units; household enterprise reverse links |
+| Government | Character rank assignments; active ranks; department locations/parents; position rank/role/parent links; assignment character/position links; government type and allowed-rank links |
+| Culture | Place primary culture; culture location and religion associations |
+| Religion | Character religion; religion location/active-leader/worship links; worship-place religion/location/head-clergy/clergy links |
+| Education | Institution location/religion; active student/teacher/headmaster rosters; taught-role links |
+| Industry | Enterprise type, location, owner, and worker links; household enterprise reverse links |
+| Settlements | Location-keyed settlement records and settlement rank references |
 | Roles | Character profession role references; apprenticeship master/apprentice references and contradictions |
 
 Duplicate detection is per collection. It does not claim that IDs must be globally unique across unrelated entity types.
@@ -60,7 +65,7 @@ A future repair workflow must:
 
 ## Known coverage limits
 
-This is the first unified report, not yet an exhaustive schema-wide foreign-key validator. Government leader assignments, residence occupancy, settlement ownership, culture/religion associations, education rosters and progress, enterprise ownership/workers, crime/vendetta actors, disaster references, and other domain-specific associations still require source-backed inventory and validators. Some of these have dedicated wipe policies but are not yet represented in this report.
+This is the first unified report, not yet an exhaustive schema-wide foreign-key validator. Government leader assignments, Education progress semantics, settlement-specific ownership rules, crime/vendetta actors, disaster/event live-versus-historical semantics, and any remaining domain-specific associations still require source-backed inventory and fixtures. Crime/vendetta and event/disaster provenance are deliberately not treated as live references until their lifecycle semantics are resolved.
 
 The completeness checklist remains a separate set of quality prompts (for example missing birth year or gender). Those are not automatically classified as integrity errors.
 
