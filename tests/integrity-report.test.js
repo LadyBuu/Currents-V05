@@ -215,7 +215,12 @@ test('extended report validates government, culture, religion, residence, educat
                 ownerId: 'missing-owner',
                 workerList: ['missing-worker']
             },
-            { id: 'enterprise-2', ownerType: 'unrecognised-owner', ownerId: 'owner-2', workerList: [] }
+            { id: 'enterprise-2', ownerType: 'unrecognised-owner', ownerId: 'owner-2', workerList: [] },
+            {
+                id: 'enterprise-3', typeId: 'missing-enterprise-type',
+                ownerType: 'household', ownerId: 'house-1',
+                ownershipType: 'public', workerList: []
+            }
         ],
         settlementData: { 'missing-place': { rankId: 'missing-rank', specializationRoleId: 'missing-role' } }
     });
@@ -234,7 +239,7 @@ test('extended report validates government, culture, religion, residence, educat
         'household-enterprise', 'education-location', 'education-religion',
         'education-roster', 'education-headmaster', 'education-taught-role', 'education-owner',
         'enterprise-type', 'enterprise-location', 'enterprise-owner', 'enterprise-owner-type-invalid', 'enterprise-ownership-type-invalid', 'enterprise-type-missing',
-        'enterprise-worker', 'settlement-location', 'settlement-rank', 'settlement-specialization'
+        'enterprise-household-reverse', 'enterprise-worker', 'settlement-location', 'settlement-rank', 'settlement-specialization'
     ]) assert.equal(codes.has(code), true, 'expected ' + code);
 });
 
