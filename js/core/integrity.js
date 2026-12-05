@@ -1622,6 +1622,32 @@
         // Settlement records are keyed by location ID, not by record.id.
         var settlementData = data.settlementData && typeof data.settlementData === 'object'
             ? data.settlementData : {};
+        var settlementGovernmentDefinitions = window.SettlementGovernmentDefinitions;
+        var settlementFeatureDefinitions = window.SettlementFeatureDefinitions;
+        var settlementGovernmentRules = window.SettlementGovernmentRules;
+        var knownSettlementFeatures = new Set(
+            settlementFeatureDefinitions && Array.isArray(settlementFeatureDefinitions.FEATURES)
+                ? settlementFeatureDefinitions.FEATURES.filter(function(feature) {
+                    return feature && _hasId(feature.id);
+                }).map(function(feature) { return feature.id; })
+                : []
+        );
+        if (Object.keys(settlementData).length &&
+            (!settlementGovernmentDefinitions || !settlementFeatureDefinitions)) {
+            validatorErrors.push({
+                code: 'validator-failed:settlement-definitions',
+                severity: 'error',
+                domain: 'settlements',
+                recordType: 'validator',
+                recordId: null,
+                recordLabel: 'settlement-definitions',
+                field: null,
+                targetId: null,
+                message: 'Settlement definitions did not load; government, justice and feature references could not be validated',
+                repair: 'unavailable',
+                historical: false
+            });
+        }
         Object.keys(settlementData).forEach(function(locationId) {
             if (!has(placeIds, locationId)) {
                 addIssue({
@@ -1640,7 +1666,76 @@
                 });
             }
             var settlement = settlementData[locationId];
-            if (settlement && _hasId(settlement.specializationRoleId) && !has(roleIds, settlement.specializationRoleId)) {
+            if (!settlement || typeof settlement !== 'object' || Array.isArray(settlement)) {
+                addIssue({
+                    id: 'settlement-record:' + locationId,
+                    code: 'settlement-record',
+                    severity: 'error',
+                    domain: 'settlements',
+                    recordType: 'settlement',
+                    recordId: locationId,
+                    recordLabel: locationId,
+                    field: 'settlementData[' + locationId + ']',
+                    targetId: null,
+                    message: 'Settlement data is not a valid record object',
+                    repair: 'manual-review',
+                    historical: false
+                });
+                return;
+            }
+            if (settlementGovernmentRules &&
+                typeof settlementGovernmentRules.validateGovernmentType === 'function' &&
+                settlement.governmentType !== undefined) {
+                var governmentValidation = settlementGovernmentRules.validateGovernmentType(settlement.governmentType);
+                if (!governmentValidation.valid) {
+                    addReference('settlement-government-type', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, 'governmentType',
+                        settlement.governmentType, 'Settlement has an invalid government type');
+                }
+            }
+            if (settlementGovernmentRules &&
+                typeof settlementGovernmentRules.validateJusticeSeverity === 'function' &&
+                settlement.justiceSeverity !== undefined) {
+                var justiceValidation = settlementGovernmentRules.validateJusticeSeverity(settlement.justiceSeverity);
+                if (!justiceValidation.valid) {
+                    addReference('settlement-justice-severity', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, 'justiceSeverity',
+                        settlement.justiceSeverity, 'Settlement has an invalid justice severity');
+                }
+            }
+            if (settlement.governmentType === 'theocracy') {
+                if (!_hasId(settlement.stateReligionId) || !has(religionIds, settlement.stateReligionId)) {
+                    addReference('settlement-state-religion', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, 'stateReligionId',
+                        settlement.stateReligionId, 'Theocratic settlement requires a valid state religion');
+                }
+            } else if (_hasId(settlement.stateReligionId) && !has(religionIds, settlement.stateReligionId)) {
+                addReference('settlement-state-religion', 'settlements', 'settlement',
+                    { id: locationId, name: locationId }, 'stateReligionId',
+                    settlement.stateReligionId, 'Settlement state religion references a missing religion');
+            }
+            if (settlement.featureIds !== undefined) {
+                if (!Array.isArray(settlement.featureIds)) {
+                    addReference('settlement-features-shape', 'settlements', 'settlement',
+                        { id: locationId, name: locationId }, 'featureIds', null,
+                        'Settlement featureIds must be an array');
+                } else {
+                    var seenFeatureIds = new Set();
+                    settlement.featureIds.forEach(function(featureId, index) {
+                        if (!_hasId(featureId) || !knownSettlementFeatures.has(featureId)) {
+                            addReference('settlement-feature', 'settlements', 'settlement',
+                                { id: locationId, name: locationId }, 'featureIds[' + index + ']',
+                                featureId, 'Settlement references an unknown feature');
+                        } else if (seenFeatureIds.has(featureId)) {
+                            addReference('settlement-feature-duplicate', 'settlements', 'settlement',
+                                { id: locationId, name: locationId }, 'featureIds[' + index + ']',
+                                featureId, 'Settlement feature is duplicated', 'warning');
+                        }
+                        seenFeatureIds.add(featureId);
+                    });
+                }
+            }
+            if (_hasId(settlement.specializationRoleId) && !has(roleIds, settlement.specializationRoleId)) {
                 addIssue({
                     id: 'settlement-specialization:' + locationId,
                     code: 'settlement-specialization',
