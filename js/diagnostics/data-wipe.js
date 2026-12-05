@@ -774,35 +774,58 @@
         }
         var data = getData();
         var previousYear = data.currentYear;
+
+        function restorePreviousYear(reason) {
+            data.currentYear = previousYear;
+            if (typeof window.invalidateAccessorCaches === 'function') {
+                try { window.invalidateAccessorCaches(); } catch (cacheError) {
+                    reason += ' Cache restoration failed: ' +
+                        (cacheError && cacheError.message ? cacheError.message : String(cacheError));
+                }
+            }
+
+            var durable = false;
+            var storageError = null;
+            if (typeof window.markDataDirty === 'function' &&
+                typeof window.saveMasterData === 'function') {
+                try {
+                    window.markDataDirty();
+                    durable = window.saveMasterData() === true;
+                    if (!durable && typeof window.getLastSaveError === 'function') {
+                        storageError = window.getLastSaveError();
+                    }
+                } catch (rollbackSaveError) {
+                    storageError = rollbackSaveError;
+                }
+            }
+
+            status.textContent = reason + (durable
+                ? ' The previous year was restored in memory and its save was confirmed.'
+                : ' The previous year was restored in memory, but durable restoration could not be confirmed.' +
+                    (storageError && storageError.message ? ' Storage error: ' + storageError.message : ''));
+        }
+
         data.currentYear = year;
         if (typeof window.invalidateAccessorCaches === 'function') {
             window.invalidateAccessorCaches();
         }
         try {
+            if (typeof window.markDataDirty !== 'function' ||
+                typeof window.saveMasterData !== 'function') {
+                throw new Error('Storage persistence functions are unavailable.');
+            }
             window.markDataDirty();
             if (window.saveMasterData() !== true) {
-                data.currentYear = previousYear;
-                if (typeof window.invalidateAccessorCaches === 'function') {
-                    window.invalidateAccessorCaches();
-                }
-                // Keep the in-memory state marked dirty so a later save cannot
-                // silently treat the failed year change as committed.
-                window.markDataDirty();
-                status.textContent = 'Year change could not be saved; the previous year was restored in memory.';
+                restorePreviousYear('Year change could not be saved.');
                 return;
             }
         } catch (error) {
-            data.currentYear = previousYear;
-            if (typeof window.invalidateAccessorCaches === 'function') {
-                window.invalidateAccessorCaches();
-            }
-            try { window.markDataDirty(); } catch (dirtyError) {}
-            status.textContent = 'Year change failed; the previous year was restored in memory. ' +
-                (error && error.message ? error.message : String(error));
+            restorePreviousYear('Year change failed: ' +
+                (error && error.message ? error.message : String(error)) + '.');
             return;
         }
         status.textContent = 'Current year set to ' + year + '.';
-    });
+    });;
 
     function boot() {
         var result = window.initializeStorage();
