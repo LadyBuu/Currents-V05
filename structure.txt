@@ -5,32 +5,40 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 
 ## [root]
 - `.gitattributes`
+## .github
+- `.github/workflows/regression-tests.yml`
+## [root]
 - `CharacterManager.html`
+- `CultureManager.html`
+- `DataManager.html`
+- `Diagnostics.html`
+- `EducationManager.html`
+- `EventsManager.html`
+- `GENERIC.html`
+- `GENERIC_sidebar.html`
+- `GovernmentManager.html`
+- `HouseholdManager.html`
+- `LocationManager.html`
+- `Matchmaker.html`
+- `ReligionManager.html`
+- `RoleManager.html`
+- `SettlementManager.html`
 ## css
 - `css/common.css`
 - `css/nexus.css`
 - `css/themes.css`
-## [root]
-- `CultureManager.html`
-- `DataManager.html`
-- `Diagnostics.html`
 ## docs
+- `docs/README.md`
 - `docs/cross-domain-transaction-audit.md`
 - `docs/css-styling-audit.md`
 - `docs/data-wipe-reference-policy.md`
+- `docs/integrity-diagnostics-contract.md`
 - `docs/maintenance-backlog.md`
 - `docs/overall-systems-audit.md`
-- `docs/README.md`
 - `docs/repository-audit-action-plan.md`
 - `docs/semantics.md`
 - `docs/settlement-crime-audit.md`
 ## [root]
-- `EducationManager.html`
-- `EventsManager.html`
-- `GENERIC_sidebar.html`
-- `GENERIC.html`
-- `GovernmentManager.html`
-- `HouseholdManager.html`
 - `index.html`
 ## js
 - `js/apprenticeship/apprenticeship-commands.js`
@@ -447,13 +455,11 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/tabs/settlement-tab-helpers.js`
 ## [root]
 - `load order.txt`
-- `LocationManager.html`
-- `Matchmaker.html`
 ## no touch
+- `no touch/RankManager.html`
 - `no touch/accessor-audit.txt`
 - `no touch/fix-year-helpers.js`
 - `no touch/rankManager.css`
-- `no touch/RankManager.html`
 - `no touch/rkm-rank-ui.js`
 - `no touch/rm-apprenticeship-tab-ui.js`
 - `no touch/rm-education-tab-ui.js`
@@ -483,20 +489,13 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `no touch/wm-settlement-tab-ui.js`
 - `no touch/worldManager.css`
 ## [root]
-- `ReligionManager.html`
-- `RoleManager.html`
-- `SettlementManager.html`
 - `structure.txt`
+## tests/browser
+- `tests/browser/data-wipe-browser.test.js`
 ## tests
 - `tests/crime-settlement-law.test.js`
 - `tests/cross-domain-transaction.test.js`
 - `tests/data-wipe-rollback.test.js`
 - `tests/government-tabs.test.js`
-
-## .github
-- `.github/workflows/regression-tests.yml`
-
-## tests/browser
-- `tests/browser/data-wipe-browser.test.js`
-
-Total tracked files: 481
+- `tests/integrity-report.test.js`
+- `tests/maintenance-audit.test.js`
