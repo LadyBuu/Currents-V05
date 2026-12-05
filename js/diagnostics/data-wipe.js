@@ -156,8 +156,7 @@
             throw new Error('Cannot safely wipe characters: educationalInstitutions is missing or malformed. Nothing was deleted.');
         }
         var ownedInstitutions = data.educationalInstitutions.filter(function (institution) {
-            return institution && institution.ownerType === 'character' &&
-                deletedIds.has(institution.ownerId);
+            return institution && institution.ownerType === 'character';
         });
         if (ownedInstitutions.length) {
             var names = ownedInstitutions.slice(0, 3).map(function (institution) {
@@ -472,7 +471,7 @@
     function referenceKeysFor(configId) {
         var keys = {
             households: /household(id)?$/i,
-            characters: /(character|person|perpetrator|victim|killer|master|apprentice|adoptee|adopter|pregnant|surrogate)(id)?$/i,
+            characters: /(character|person|perpetrator|victim|killer|master|apprentice|adoptee|adopter|pregnant|surrogate)Id$/i,
             locations: /(place|location|parentPlace|settlementLocation)(id)?$/i,
             settlements: /settlement(id)?$/i,
             governments: /(government|department|leader)(id)?$/i,
@@ -543,26 +542,22 @@
                 });
             });
         }
+        if (configId === 'characters' && Array.isArray(data.households)) {
+            // A character wipe removes every character, so no household member
+            // row can remain valid, including rows that already had stale IDs.
+            data.households.forEach(function (household) {
+                if (household && Array.isArray(household.members)) household.members = [];
+            });
+        }
         if (configId === 'characters' && Array.isArray(data.educationalInstitutions)) {
             // Active Education rosters use domain-specific studentId and
             // teacherId fields. Graduates and headmasterHistory are retained
             // as historical records; only live assignments are removed.
             data.educationalInstitutions.forEach(function (institution) {
                 if (!institution || typeof institution !== 'object') return;
-                if (Array.isArray(institution.students)) {
-                    institution.students = institution.students.filter(function (student) {
-                        return !student || !deletedIds.has(student.studentId);
-                    });
-                }
-                if (Array.isArray(institution.teachers)) {
-                    institution.teachers = institution.teachers.filter(function (teacher) {
-                        return !teacher || !deletedIds.has(teacher.teacherId);
-                    });
-                }
-                if (institution.headmaster && typeof institution.headmaster === 'object' &&
-                    deletedIds.has(institution.headmaster.characterId)) {
-                    institution.headmaster = null;
-                }
+                if (Array.isArray(institution.students)) institution.students = [];
+                if (Array.isArray(institution.teachers)) institution.teachers = [];
+                institution.headmaster = null;
             });
         }
         if (configId === 'characters' && Array.isArray(data.enterprises)) {
@@ -570,18 +565,14 @@
             // character ownership is discriminated by ownerType + ownerId.
             data.enterprises.forEach(function (enterprise) {
                 if (!enterprise || typeof enterprise !== 'object') return;
-                if (enterprise.ownerType === 'character' && deletedIds.has(enterprise.ownerId)) {
+                if (enterprise.ownerType === 'character') {
                     enterprise.ownerType = 'none';
                     enterprise.ownerId = null;
                 }
-                if (Array.isArray(enterprise.workerList)) {
-                    enterprise.workerList = enterprise.workerList.filter(function (workerId) {
-                        return !deletedIds.has(workerId);
-                    });
-                }
+                if (Array.isArray(enterprise.workerList)) enterprise.workerList = [];
                 if (enterprise.workerWages && typeof enterprise.workerWages === 'object' &&
                     !Array.isArray(enterprise.workerWages)) {
-                    deletedIds.forEach(function (characterId) {
+                    Object.keys(enterprise.workerWages).forEach(function (characterId) {
                         delete enterprise.workerWages[characterId];
                     });
                 }
@@ -605,7 +596,11 @@
                 return;
             }
             if (Array.isArray(value)) {
-                if (configId === 'roles' && key === 'professions') {
+                if (configId === 'characters' && referenceArrayKey.test(key || '')) {
+                    // This operation removes every character, not a selected
+                    // subset. Empty typed character-reference arrays entirely.
+                    value.length = 0;
+                } else if (configId === 'roles' && key === 'professions') {
                     // Character professions are structured records keyed by
                     // their own id, not a string array named roleIds.
                     for (var professionIndex = value.length - 1; professionIndex >= 0; professionIndex--) {
@@ -630,7 +625,10 @@
             Object.keys(value).forEach(function (childKey) {
                 if (isHistoricalReferenceContainer(childKey)) return;
                 var child = value[childKey];
-                if (referenceKey.test(childKey) && deletedIds.has(child)) {
+                if (referenceKey.test(childKey) &&
+                    (configId === 'characters'
+                        ? child !== null && child !== undefined && child !== ''
+                        : deletedIds.has(child))) {
                     value[childKey] = null;
                 } else {
                     visit(child, childKey);
@@ -678,49 +676,37 @@
                 });
             });
         }
+        if (configId === 'characters' && Array.isArray(data.households)) {
+            data.households.forEach(function (household, index) {
+                if (household && Array.isArray(household.members) && household.members.length) {
+                    remaining.push('households[' + index + '].members');
+                }
+            });
+        }
         if (configId === 'characters' && Array.isArray(data.educationalInstitutions)) {
             data.educationalInstitutions.forEach(function (institution, index) {
                 if (!institution || typeof institution !== 'object') return;
                 var base = 'educationalInstitutions[' + index + ']';
-                if (Array.isArray(institution.students)) {
-                    institution.students.forEach(function (student, studentIndex) {
-                        if (student && deletedIds.has(student.studentId)) {
-                            remaining.push(base + '.students[' + studentIndex + '].studentId');
-                        }
-                    });
+                if (Array.isArray(institution.students) && institution.students.length) {
+                    remaining.push(base + '.students');
                 }
-                if (Array.isArray(institution.teachers)) {
-                    institution.teachers.forEach(function (teacher, teacherIndex) {
-                        if (teacher && deletedIds.has(teacher.teacherId)) {
-                            remaining.push(base + '.teachers[' + teacherIndex + '].teacherId');
-                        }
-                    });
+                if (Array.isArray(institution.teachers) && institution.teachers.length) {
+                    remaining.push(base + '.teachers');
                 }
-                if (institution.headmaster && typeof institution.headmaster === 'object' &&
-                    deletedIds.has(institution.headmaster.characterId)) {
-                    remaining.push(base + '.headmaster.characterId');
-                }
+                if (institution.headmaster) remaining.push(base + '.headmaster');
             });
         }
         if (configId === 'characters' && Array.isArray(data.enterprises)) {
             data.enterprises.forEach(function (enterprise, index) {
                 if (!enterprise || typeof enterprise !== 'object') return;
                 var base = 'enterprises[' + index + ']';
-                if (enterprise.ownerType === 'character' && deletedIds.has(enterprise.ownerId)) {
-                    remaining.push(base + '.ownerId');
-                }
-                if (Array.isArray(enterprise.workerList)) {
-                    enterprise.workerList.forEach(function (workerId, workerIndex) {
-                        if (deletedIds.has(workerId)) remaining.push(base + '.workerList[' + workerIndex + ']');
-                    });
+                if (enterprise.ownerType === 'character') remaining.push(base + '.ownerId');
+                if (Array.isArray(enterprise.workerList) && enterprise.workerList.length) {
+                    remaining.push(base + '.workerList');
                 }
                 if (enterprise.workerWages && typeof enterprise.workerWages === 'object' &&
-                    !Array.isArray(enterprise.workerWages)) {
-                    deletedIds.forEach(function (characterId) {
-                        if (Object.prototype.hasOwnProperty.call(enterprise.workerWages, characterId)) {
-                            remaining.push(base + '.workerWages[' + characterId + ']');
-                        }
-                    });
+                    !Array.isArray(enterprise.workerWages) && Object.keys(enterprise.workerWages).length) {
+                    remaining.push(base + '.workerWages');
                 }
             });
         }
@@ -740,7 +726,9 @@
                 return;
             }
             if (Array.isArray(value)) {
-                if (configId === 'roles' && key === 'professions') {
+                if (configId === 'characters' && referenceArrayKey.test(key || '')) {
+                    if (value.length) remaining.push(path);
+                } else if (configId === 'roles' && key === 'professions') {
                     value.forEach(function (profession, index) {
                         if (profession && typeof profession === 'object' &&
                             deletedIds.has(profession.id)) {
@@ -765,7 +753,10 @@
                 if (isHistoricalReferenceContainer(childKey)) return;
                 var child = value[childKey];
                 var childPath = path ? path + '.' + childKey : childKey;
-                if (referenceKey.test(childKey) && deletedIds.has(child)) {
+                if (referenceKey.test(childKey) &&
+                    (configId === 'characters'
+                        ? child !== null && child !== undefined && child !== ''
+                        : deletedIds.has(child))) {
                     remaining.push(childPath);
                 } else {
                     visit(child, childKey, childPath);
