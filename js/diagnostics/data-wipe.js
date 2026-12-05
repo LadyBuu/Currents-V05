@@ -151,6 +151,27 @@
         return year;
     }
 
+    function preflightCharacterWipe(data, deletedIds) {
+        if (!Array.isArray(data.educationalInstitutions)) {
+            throw new Error('Cannot safely wipe characters: educationalInstitutions is missing or malformed. Nothing was deleted.');
+        }
+        var ownedInstitutions = data.educationalInstitutions.filter(function (institution) {
+            return institution && institution.ownerType === 'character' &&
+                deletedIds.has(institution.ownerId);
+        });
+        if (ownedInstitutions.length) {
+            var names = ownedInstitutions.slice(0, 3).map(function (institution) {
+                return institution.name || institution.id || 'Unnamed institution';
+            });
+            throw new Error(
+                'Character wipe blocked: ' + ownedInstitutions.length +
+                ' educational institution(s) are privately owned by characters being deleted (' +
+                names.join(', ') +
+                '). Reassign or remove that ownership in Education before wiping characters.'
+            );
+        }
+    }
+
     function preflightHouseholdWipe(data) {
         ['characters', 'residences', 'enterprises', 'educationalInstitutions']
             .forEach(function (field) {
@@ -513,6 +534,28 @@
                 delete data.nameLists[cultureId];
             });
         }
+        if (configId === 'characters' && Array.isArray(data.educationalInstitutions)) {
+            // Active Education rosters use domain-specific studentId and
+            // teacherId fields. Graduates and headmasterHistory are retained
+            // as historical records; only live assignments are removed.
+            data.educationalInstitutions.forEach(function (institution) {
+                if (!institution || typeof institution !== 'object') return;
+                if (Array.isArray(institution.students)) {
+                    institution.students = institution.students.filter(function (student) {
+                        return !student || !deletedIds.has(student.studentId);
+                    });
+                }
+                if (Array.isArray(institution.teachers)) {
+                    institution.teachers = institution.teachers.filter(function (teacher) {
+                        return !teacher || !deletedIds.has(teacher.teacherId);
+                    });
+                }
+                if (institution.headmaster && typeof institution.headmaster === 'object' &&
+                    deletedIds.has(institution.headmaster.characterId)) {
+                    institution.headmaster = null;
+                }
+            });
+        }
         if (configId === 'characters' && Array.isArray(data.enterprises)) {
             // Industry stores worker IDs in a bare array and wage map, while
             // character ownership is discriminated by ownerType + ownerId.
@@ -613,6 +656,30 @@
             deletedIds.forEach(function (cultureId) {
                 if (Object.prototype.hasOwnProperty.call(data.nameLists, cultureId)) {
                     remaining.push('nameLists[' + cultureId + ']');
+                }
+            });
+        }
+        if (configId === 'characters' && Array.isArray(data.educationalInstitutions)) {
+            data.educationalInstitutions.forEach(function (institution, index) {
+                if (!institution || typeof institution !== 'object') return;
+                var base = 'educationalInstitutions[' + index + ']';
+                if (Array.isArray(institution.students)) {
+                    institution.students.forEach(function (student, studentIndex) {
+                        if (student && deletedIds.has(student.studentId)) {
+                            remaining.push(base + '.students[' + studentIndex + '].studentId');
+                        }
+                    });
+                }
+                if (Array.isArray(institution.teachers)) {
+                    institution.teachers.forEach(function (teacher, teacherIndex) {
+                        if (teacher && deletedIds.has(teacher.teacherId)) {
+                            remaining.push(base + '.teachers[' + teacherIndex + '].teacherId');
+                        }
+                    });
+                }
+                if (institution.headmaster && typeof institution.headmaster === 'object' &&
+                    deletedIds.has(institution.headmaster.characterId)) {
+                    remaining.push(base + '.headmaster.characterId');
                 }
             });
         }
@@ -724,6 +791,8 @@
                 Object.keys(records).forEach(function (id) { deletedIds.add(id); });
             }
         });
+
+        if (config.id === 'characters') preflightCharacterWipe(data, deletedIds);
 
         // A wipe may mutate references in any nested collection, not merely
         // the collections named in CONFIG. Snapshot the complete canonical
