@@ -1598,7 +1598,14 @@
                 if (!memberHouseholdsByCharacter.has(member.characterId)) {
                     memberHouseholdsByCharacter.set(member.characterId, []);
                 }
-                memberHouseholdsByCharacter.get(member.characterId).push(household.id);
+                var existingMemberships = memberHouseholdsByCharacter.get(member.characterId);
+                if (existingMemberships.indexOf(household.id) !== -1) {
+                    addReference('household-member-duplicate', 'households', 'household',
+                        household, 'members[' + index + '].characterId', member.characterId,
+                        'Character appears more than once in the same household membership list', 'warning');
+                } else {
+                    existingMemberships.push(household.id);
+                }
                 var character = characters.find(function(item) { return item && item.id === member.characterId; });
                 if (!character) return;
                 if (character) {
