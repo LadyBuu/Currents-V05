@@ -163,7 +163,7 @@ test('character wipe restores canonical data and relationship/family closure sta
         educationalInstitutions: []
     };
     const before = JSON.parse(JSON.stringify(data));
-    let relationships = [{ id: 'rel-1'}, participantA: 'char-1', participantB: 'char-2' }];
+    let relationships = [{ id: 'rel-1', participantA: 'char-1', participantB: 'char-2' }];
     let family = [{ id: 'edge-1', parentId: 'char-1', childId: 'char-2' }];
     const relationshipState = {
         snapshot() { return JSON.parse(JSON.stringify(relationships)); },
@@ -197,7 +197,7 @@ test('does not attempt a compensating save when a closure-state rollback fails',
         subjectProgress: {},
         educationalInstitutions: []
     };
-    let relationships = [{ id: 'rel-1'}, participantA: 'char-1', participantB: 'char-2' }];
+    let relationships = [{ id: 'rel-1', participantA: 'char-1', participantB: 'char-2' }];
     const relationshipState = {
         snapshot() { return relationships.slice(); },
         replaceAll(records) {
