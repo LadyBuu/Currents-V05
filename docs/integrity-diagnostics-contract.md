@@ -10,7 +10,7 @@ The integrity report checks whether canonical records and live relationships are
 
 ## Public API
 
-`window.DataIntegrity.audit()` and the compatibility alias `window.auditDataIntegrity()` return a report. The operation is read-only and does not persist or mutate canonical data. It requires the core accessors and, when settlement records exist, the pure Settlement government/feature/law/fiscal definitions plus government/fiscal rules.
+`window.DataIntegrity.audit()` and the compatibility alias `window.auditDataIntegrity()` return a report. The operation is read-only and does not persist or mutate canonical data. It requires the core accessors and, when settlement records exist, the pure Settlement government/feature/law/fiscal definitions plus government/fiscal rules, plus Crime constants when Crime or Vendetta records exist.
 
 The report shape is:
 
@@ -41,6 +41,7 @@ Severity meanings:
 | Education | Institution location/religion/owner; curriculum item shape and role links; active student/teacher/headmaster rosters; student enrollment/progress/attendance; character-side education and subject-progress schemas; reciprocal active institution/character enrolment; teacher-to-curriculum links; taught-role links; numeric settings |
 | Industry | Enterprise type, location, owner type/ID, and worker links; household enterprise reverse links |
 | Settlements | Location-keyed settlement records; rank/specialization-role references; government and justice enums; active/non-deprecated state religion; theocratic law policy; watch configuration; fiscal ranges and budget allocations; civil law structure/enums/crime mappings/duplicate IDs and names; feature IDs and duplicate features |
+| Crime / Vendetta | Crime solved-state/date and record-shape invariants; historical perpetrator/victim/location IDs surfaced as provenance warnings; Vendetta status/death/escalation/resolution invariants; unresolved vendetta household links as live references; resolved household and participant/death actor IDs preserved as historical provenance |
 | Roles | Character profession role references; apprenticeship master/apprentice references and contradictions |
 
 Duplicate detection is per collection. It does not claim that IDs must be globally unique across unrelated entity types. The Diagnostics page loads `accessors.js`, `settlement-government-definitions.js`, `settlement-government-rules.js`, and `settlement-feature-definitions.js` before `integrity.js`.
@@ -63,7 +64,7 @@ A future repair workflow must:
 
 ## Known coverage limits
 
-This is the first unified report, not yet an exhaustive schema-wide foreign-key validator. Older/imported Education and Government fixtures, Government eligibility snapshots after position requirements change, Settlement disaster/crime/demolition history structure, Crime/Vendetta actors, disaster/event live-versus-historical semantics, and any remaining domain-specific associations still require source-backed inventory and fixtures. Active place-level `leaderAssignments` are canonical and are validated; inactive leader history is deliberately excluded. Crime/vendetta and event/disaster provenance are not treated as live references until their lifecycle semantics are resolved.
+This is the first unified report, not yet an exhaustive schema-wide foreign-key validator. Older/imported Education and Government fixtures, Government eligibility snapshots after position requirements change, Settlement disaster/crime-impact/demolition history structure, Disaster victim and location provenance, EventLog record semantics, and any remaining domain-specific associations still require source-backed inventory and fixtures. Active place-level `leaderAssignments` are canonical and are validated; inactive leader history is deliberately excluded. Crime actor/location IDs and resolved Vendetta participant/household/death IDs are historical provenance; only unresolved Vendetta household links are live dependencies. Disaster and EventLog lifecycle semantics still require source-backed resolution.
 
 The completeness checklist remains a separate set of quality prompts (for example missing birth year or gender). Those are not automatically classified as integrity errors.
 
