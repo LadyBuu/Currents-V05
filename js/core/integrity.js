@@ -1065,7 +1065,9 @@
             ['surrogacyArrangements', 'family'],
             ['adoptionRecords', 'family'],
             ['crimes', 'crime'],
-            ['vendettas', 'crime']
+            ['vendettas', 'crime'],
+            ['disasters', 'disaster'],
+            ['eventLog', 'events']
         ];
 
         idCollections.forEach(function(spec) {
@@ -1214,6 +1216,8 @@
         var worshipPlaces = records('placesOfWorship');
         var crimes = records('crimes');
         var vendettas = records('vendettas');
+        var disasters = records('disasters');
+        var eventLog = records('eventLog');
         var crimeConstants = window.CrimeConstants;
         if ((crimes.length || vendettas.length) && !crimeConstants) {
             validatorErrors.push({
@@ -1403,6 +1407,135 @@
         });
 
 
+
+        // Disaster and EventLog records are historical snapshots. Their
+        // location/actor/entity IDs must not be deleted merely because a live
+        // entity is later removed. Validate record structure and lifecycle
+        // metadata, and surface unresolved disaster locations as provenance.
+        disasters.forEach(function(disaster) {
+            if (!disaster || typeof disaster !== 'object' || Array.isArray(disaster)) return;
+            if (typeof disaster.year !== 'number' || !Number.isFinite(disaster.year)) {
+                addReference('disaster-year-invalid', 'disaster', 'disaster', disaster,
+                    'year', disaster.year, 'Disaster requires a finite numeric year');
+            }
+            ['severity', 'deaths', 'population', 'prosperityLoss', 'crimeIncrease',
+                'schoolsDestroyed', 'actualDeaths', 'featuresDestroyed', 'enterprisesDestroyed',
+                'residencesDemolished', 'householdsDestroyed', 'totalLoss',
+                'structuralDamageStartedAt', 'structuralDamageCompletedAt'].forEach(function(field) {
+                if (disaster[field] != null &&
+                    (typeof disaster[field] !== 'number' || !Number.isFinite(disaster[field]))) {
+                    addReference('disaster-' + field + '-invalid', 'disaster', 'disaster',
+                        disaster, field, disaster[field], 'Disaster ' + field + ' must be a finite number');
+                }
+            });
+            if (_hasId(disaster.locationId) && !has(placeIds, disaster.locationId)) {
+                addHistoricalReference('disaster-location-provenance', 'disaster', disaster,
+                    'locationId', disaster.locationId,
+                    'Historical disaster location no longer resolves; preserve the recorded location snapshot');
+            }
+            if (disaster.metadata != null &&
+                (typeof disaster.metadata !== 'object' || Array.isArray(disaster.metadata))) {
+                addReference('disaster-metadata-shape', 'disaster', 'disaster', disaster,
+                    'metadata', null, 'Disaster metadata must be an object');
+            }
+            ['structuralDamageSkippedSystems', 'structuralDamageFailures', 'effectFailures'].forEach(function(field) {
+                if (disaster[field] != null && !Array.isArray(disaster[field])) {
+                    addReference('disaster-' + field + '-shape', 'disaster', 'disaster',
+                        disaster, field, null, 'Disaster ' + field + ' must be an array');
+                }
+            });
+            if (disaster.effectsStatus != null &&
+                ['complete', 'partial', 'failed', 'pending'].indexOf(disaster.effectsStatus) === -1) {
+                addReference('disaster-effects-status', 'disaster', 'disaster',
+                    disaster, 'effectsStatus', disaster.effectsStatus, 'Disaster effectsStatus is invalid');
+            }
+            if (disaster.structuralDamageStatus != null &&
+                ['in_progress', 'complete', 'partial'].indexOf(disaster.structuralDamageStatus) === -1) {
+                addReference('disaster-structural-status', 'disaster', 'disaster',
+                    disaster, 'structuralDamageStatus', disaster.structuralDamageStatus,
+                    'Disaster structuralDamageStatus is invalid');
+            }
+            if (disaster.structuralDamageStatus === 'in_progress' &&
+                disaster.structuralDamageStartedAt == null) {
+                addReference('disaster-structural-start-missing', 'disaster', 'disaster',
+                    disaster, 'structuralDamageStartedAt', null,
+                    'In-progress structural damage requires a start timestamp');
+            }
+            if (['complete', 'partial'].indexOf(disaster.structuralDamageStatus) !== -1 &&
+                disaster.structuralDamageCompletedAt == null) {
+                addReference('disaster-structural-completion-missing', 'disaster', 'disaster',
+                    disaster, 'structuralDamageCompletedAt', null,
+                    'Completed or partial structural damage requires a completion timestamp');
+            }
+            var damage = disaster.structuralDamage;
+            if (!damage || typeof damage !== 'object' || Array.isArray(damage)) {
+                addReference('disaster-structural-damage-shape', 'disaster', 'disaster',
+                    disaster, 'structuralDamage', null, 'Disaster structuralDamage must be an object');
+                return;
+            }
+            var destructionList = damage.destructionList || {};
+            ['features', 'schools', 'enterprises', 'residences', 'households'].forEach(function(field) {
+                if (!Array.isArray(destructionList[field])) {
+                    addReference('disaster-destruction-list-shape', 'disaster', 'disaster',
+                        disaster, 'structuralDamage.destructionList.' + field, null,
+                        'Disaster destruction list ' + field + ' must be an array');
+                }
+            });
+            [
+                ['featuresDestroyed', 'features'],
+                ['schoolsDestroyed', 'schools'],
+                ['enterprisesDestroyed', 'enterprises'],
+                ['residencesDemolished', 'residences'],
+                ['householdsDestroyed', 'households']
+            ].forEach(function(pair) {
+                var count = damage[pair[0]];
+                var list = destructionList[pair[1]];
+                if (typeof count !== 'number' || !Number.isFinite(count)) {
+                    addReference('disaster-damage-count-invalid', 'disaster', 'disaster',
+                        disaster, 'structuralDamage.' + pair[0], count,
+                        'Disaster structural damage count must be finite');
+                } else if (Array.isArray(list) && count !== list.length) {
+                    addReference('disaster-damage-count-mismatch', 'disaster', 'disaster',
+                        disaster, 'structuralDamage.' + pair[0], count,
+                        'Disaster structural damage count disagrees with its destruction list', 'warning');
+                }
+            });
+            if (typeof damage.totalLoss !== 'number' || !Number.isFinite(damage.totalLoss)) {
+                addReference('disaster-damage-total-loss', 'disaster', 'disaster',
+                    disaster, 'structuralDamage.totalLoss', damage.totalLoss,
+                    'Disaster structural damage totalLoss must be finite');
+            }
+        });
+        if (data.eventLog != null && !Array.isArray(data.eventLog)) {
+            addReference('event-log-collection-shape', 'events', 'world', data, 'eventLog',
+                null, 'Canonical eventLog must be an array');
+        }
+        eventLog.forEach(function(event) {
+            if (!event || typeof event !== 'object' || Array.isArray(event)) return;
+            if (typeof event.year !== 'number' || !Number.isFinite(event.year)) {
+                addReference('event-log-year-invalid', 'events', 'event', event,
+                    'year', event.year, 'EventLog record requires a finite numeric year');
+            }
+            ['category', 'type', 'message'].forEach(function(field) {
+                if (typeof event[field] !== 'string') {
+                    addReference('event-log-' + field + '-shape', 'events', 'event',
+                        event, field, event[field], 'EventLog ' + field + ' must be a string');
+                }
+            });
+            if (event.subjects != null && !Array.isArray(event.subjects)) {
+                addReference('event-log-subjects-shape', 'events', 'event',
+                    event, 'subjects', null, 'EventLog subjects must be an array');
+            }
+            if (event.subjectNames != null && !Array.isArray(event.subjectNames)) {
+                addReference('event-log-subject-names-shape', 'events', 'event',
+                    event, 'subjectNames', null, 'EventLog subjectNames must be an array');
+            }
+            if (event.timestamp != null &&
+                (typeof event.timestamp !== 'number' || !Number.isFinite(event.timestamp))) {
+                addReference('event-log-timestamp-invalid', 'events', 'event',
+                    event, 'timestamp', event.timestamp, 'EventLog timestamp must be finite');
+            }
+        });
 
         // Rank hierarchy and inheritance are live references between rank
         // definitions. Historical character rank assignments remain covered
