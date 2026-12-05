@@ -1,0 +1,178 @@
+# Currents-V05 — Repository Audit and Remediation Plan
+
+**Status:** Approved work plan; implementation has not started  
+**Prepared:** 2026-12-05  
+**Baseline reviewed:** `main`, commit `6f5f1dde9354153f2dde2f3ef063715da477117d`  
+**Scope:** Repository-wide correctness, data integrity, integration, runtime behaviour, maintainability, UI consistency, tests, and documentation.
+
+## Purpose
+
+This plan turns the repository audit into a controlled sequence of work. The priority is to protect saved worlds and prevent cross-domain corruption before attempting broad refactoring or cosmetic improvements. Changes should be small enough to verify, with regression coverage added alongside each fix.
+
+This is an audit/remediation plan, not a claim that the application has passed runtime verification. Static source inspection cannot establish that every manager works in a browser with populated data.
+
+## Working rules
+
+1. **Protect user data first.** No destructive repair, migration, wipe, or bulk normalisation is to be run against real user data as an audit shortcut.
+2. **Preserve established behaviour.** Do not redesign domain rules or remove functionality merely to simplify implementation. Confirm intended semantics before changing ambiguous behaviour.
+3. **Use domain ownership.** A domain owns its canonical state and commands; cross-domain operations must use explicit contracts and coordinated transactions.
+4. **Make rollback real.** A failed operation must restore all affected in-memory state and must not falsely claim durable recovery when storage cannot confirm it.
+5. **Test failure paths.** Include persistence failures, partial mutation, rollback failures, stale references, duplicate IDs, and reload behaviour, not just happy-path examples.
+6. **Verify before closing findings.** Distinguish source-level fixes, automated-test results, and browser/runtime confirmation. A file existing or a tab being registered is not proof that the feature works.
+7. **Keep documentation current.** Every completed phase updates the relevant domain contract, audit status, maintenance backlog, test instructions, and load-order/path inventories where applicable.
+8. **Keep scope controlled.** Character Manager receives its own deeper audit later; this plan does not silently expand that deferred work into the first phases.
+
+## Priority and phases
+
+### Phase 1 — Data safety and destructive-operation correctness (P1)
+
+**Goal:** Make wipes, year changes, and other destructive or multi-collection operations safe under failure.
+
+Work:
+- Re-audit `js/diagnostics/data-wipe.js` from entry point through reference cleanup, snapshots, persistence, rollback, and UI reporting.
+- Build a field-by-field reference inventory for every wipe scope. Classify each reference as a live foreign key, historical snapshot, reusable definition, or intentionally detached value.
+- Ensure rollback covers every collection mutated by cleanup, not only the collections selected for deletion and special-case household fields.
+- Avoid compensating saves that can persist a partially restored state. Define what can and cannot be guaranteed when the storage layer itself fails.
+- Validate the complete post-wipe world before persistence; report retained dependencies and blocked/cleared references.
+- Recheck the current-year setter and every similar mutate-then-save path. Restore memory and dirty/cache state if persistence fails.
+
+Acceptance:
+- Tests prove successful wipes preserve the declared historical/reusable records and remove or resolve all live references according to policy.
+- Injected save failure leaves memory unchanged; a subsequent reload yields the pre-operation state where durable rollback is supported.
+- Failed rollback or failed durable restoration is reported honestly and does not claim success.
+- No repair is run against real user data without a separately defined backup and recovery procedure.
+
+### Phase 2 — Unified integrity diagnostics (P1/P2)
+
+**Goal:** Give users and maintainers a reliable account of world integrity across domains.
+
+Work:
+- Reconcile `js/diagnostics/data-audit.js` with `js/core/integrity.js` and domain-owned validators.
+- Inventory IDs and references across characters/family, relationships, households/residences, locations/movement, settlements, government, culture/religion, roles/ranks/apprenticeship, education, industry, crime/vendettas, disasters/events, and historical records.
+- Add checks for dangling references, duplicate IDs, invalid ownership/membership, hierarchy/genealogy cycles, and inconsistent reciprocal links where those concepts apply.
+- Separate live-reference failures from intentional historical snapshots and reusable definitions.
+- Report severity, affected record, reference field/target, domain owner, and whether a safe repair exists.
+- Keep finders pure; keep repair orchestration explicit, previewable, and separately persisted.
+
+Acceptance:
+- Each reference class is either covered by a validator or explicitly documented as intentionally out of scope.
+- Diagnostics accurately labels completeness checks versus integrity checks.
+- Repair previews show exact changes and do not silently rewrite historical prose or snapshots.
+- Fixtures cover clean, malformed, partially missing, and legacy-shaped worlds.
+
+### Phase 3 — Shared architecture and lifecycle contracts (P2)
+
+**Goal:** Reduce recurring integration failures caused by inconsistent bootstrap, tab, state, and transaction lifecycles.
+
+Work:
+- Audit shared tab registration and lifecycle across all manager pages: script load, registration, bootstrap, selected-record changes, rerender, refresh, teardown, and duplicate listener prevention.
+- Standardise bootstrap dependency declarations and required-global checks without relying on accidental script order.
+- Audit all production callers of `js/core/cross-domain-transaction.js`; confirm participant snapshots include canonical data, indexes, caches, and all reversible state.
+- Ensure irreversible effects and notifications happen after commit; classify any external side effect that cannot be rolled back.
+- Review storage cross-tab conflict handling and define a visible conflict/reload/keep-local policy for dirty local state.
+
+Acceptance:
+- Every manager's expected tab set is tested beyond mere file/ID presence.
+- Reinitialisation and selected-record changes do not duplicate listeners or leave stale context.
+- Production transaction participants pass partial-apply, reverse rollback, rollback-failure, save-failure, and post-commit-error tests.
+- Cross-tab conflicts cannot silently discard dirty edits.
+
+### Phase 4 — Cross-domain integration and business-rule verification (P2)
+
+**Goal:** Verify that connected systems agree on ownership, lifecycle, and reference semantics.
+
+Work:
+- Trace end-to-end workflows across household/residence, culture, religion, location/movement, government/settlement, education/apprenticeship, roles/ranks, industry, crime/law, and relationships.
+- Verify create, edit, assign, move, delete, annual processing, import/export, and wipe paths where relevant.
+- Check that each command updates all required domains through explicit APIs and that query/view-model layers do not mutate canonical state.
+- Revisit historical findings only after reproducing them against current source and representative data.
+- Keep Character Manager's deeper standalone audit deferred until these shared contracts are stable.
+
+Acceptance:
+- Each workflow has a documented owner, mutation path, dependent updates, and failure behaviour.
+- Integration fixtures verify both sides of cross-domain relationships and deletion consequences.
+- No domain relies on undocumented global mutation by another domain.
+
+### Phase 5 — Browser/runtime verification and regression harness (P1/P2)
+
+**Goal:** Establish evidence that the application actually works, rather than merely looking plausible in source files.
+
+Work:
+- Build a repeatable smoke-test route for every standalone manager page and the main application.
+- Test script load order, missing globals, uncaught exceptions, tab availability, form save/reload, and navigation.
+- Use representative populated-world fixtures, including older/imported data.
+- Add failure injection for storage quota/write errors and transaction participant failures.
+- Run the existing tests and record exact commands, environment, outcomes, and known limitations.
+- Add CI checks for syntax, tests, and page/bootstrap smoke checks where the repository's deployment setup supports them.
+
+Acceptance:
+- A clean run is reproducible and documented.
+- Browser checks cover each manager entry point, not just `index.html`.
+- Test failures identify the responsible subsystem and do not depend on a developer's personal data.
+
+### Phase 6 — UI, CSS, accessibility, and performance (P2/P3)
+
+**Goal:** Remove avoidable interface inconsistency and presentation-layer fragility without destabilising working features.
+
+Work:
+- Reconcile the CSS audit against current stylesheets and active page entry points.
+- Establish canonical shared manager-shell styles and explicit page-specific modifiers.
+- Reduce JavaScript-owned presentation and generated class-name coupling where practical.
+- Check responsive layouts, overflow, modal behaviour, focus/keyboard access, contrast, and theme consistency.
+- Profile expensive renderers, repeated full-world scans, and avoidable rerenders only after correctness is stable.
+
+Acceptance:
+- Shared shell components have one canonical style owner.
+- No unverified visual refactor removes or hides existing functionality.
+- Representative pages work at desktop and mobile widths and across supported themes.
+- Performance changes are supported by measurements.
+
+### Phase 7 — Documentation reconciliation and maintenance governance (continuous)
+
+**Goal:** Make repository documentation describe the current implementation rather than preserve contradictory historical snapshots.
+
+Work:
+- Maintain this plan as the phase/status source of truth.
+- Update `docs/overall-systems-audit.md` with current findings, evidence level, resolved items, and remaining limitations.
+- Reconcile `docs/maintenance-backlog.md`: remove only verified fixes, retain unresolved reports with status and reproduction details, and flag stale/unreproduced reports.
+- Recheck `docs/css-styling-audit.md`, transaction audit, domain documentation, `load order.txt`, and `structure.txt` against current source.
+- Correct contradictory statements, stale paths, outdated dependencies, and obsolete recommendations.
+- Add links between the plan, audit reports, domain contracts, and test instructions.
+
+Acceptance:
+- No document labels a source-only check as runtime verification.
+- Every open finding has a status, evidence, owner/area, and next action.
+- Generated inventories are regenerated from the current repository tree.
+- Historical reports remain clearly dated and cannot be mistaken for current status.
+
+## Known findings at plan creation
+
+| Priority | Finding | Current evidence/status |
+|---|---|---|
+| P1 | General data-wipe rollback may not restore every collection mutated by broad reference cleanup; a compensating save may persist partial cleanup. | Confirmed by static source review; requires focused tests and a transactional redesign. |
+| P2 | Diagnostics data audit is a narrow completeness checklist, not a unified cross-domain integrity report. | Confirmed by source review; broader validators exist elsewhere and must be reconciled. |
+| P2 | Audit documentation is internally stale: the 2026-11-28 report says family edges are read-only/unrepairable, while current source includes edge-removal/repair paths. | Confirmed source/documentation mismatch; verify exact semantics and tests before closing. |
+| P2 | Existing transaction tests use synthetic participants and do not establish coverage of every production participant combination. | Test/source review; execution and production integration coverage remain unverified. |
+| P2 | Manager tab lifecycle and bootstrap behaviour need end-to-end browser verification. | Architectural risk; static registration checks are insufficient. |
+| P2/P3 | CSS duplication and JavaScript-owned presentation were previously reported. | Prior audit baseline; revalidate before treating as current defects. |
+| P2 | Maintenance backlog includes historical reports that may no longer match current source or runtime. | Requires item-by-item reproduction and status reconciliation. |
+
+## Existing work and scope boundaries
+
+Previously audited or worked-on areas include Household, Culture, Religion, Location, Government, Settlement, Education, Roles, and Data Manager. Their earlier fixes and user-data safeguards must be preserved; this plan is not permission to repeat destructive repairs or reopen resolved issues without evidence.
+
+The deeper Character Manager audit remains deferred. Shared dependencies may be inspected where necessary to verify another domain, but broad Character Manager changes are out of scope until a dedicated phase is agreed.
+
+## Reporting format
+
+For each phase, record:
+- files and systems inspected or changed;
+- finding and severity;
+- exact behavioural cause;
+- implementation decision and compatibility considerations;
+- tests added and commands/results;
+- browser/runtime verification performed or not performed;
+- documentation updated;
+- unresolved risks and next step.
+
+A finding is **not resolved** merely because code was changed. It is resolved only when the intended behaviour is demonstrated at the appropriate verification level.
