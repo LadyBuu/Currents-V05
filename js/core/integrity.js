@@ -1805,9 +1805,18 @@
         enterprises.forEach(function(enterprise) {
             if (!enterprise || typeof enterprise !== 'object') return;
             var validOwnerTypes = ['none', 'character', 'household', 'settlement', 'state'];
-            if (enterprise.ownerType != null && validOwnerTypes.indexOf(enterprise.ownerType) === -1) {
+            if (!_hasId(enterprise.ownerType) || validOwnerTypes.indexOf(enterprise.ownerType) === -1) {
                 addReference('enterprise-owner-type-invalid', 'industry', 'enterprise',
-                    enterprise, 'ownerType', enterprise.ownerType, 'Enterprise has an unsupported owner type');
+                    enterprise, 'ownerType', enterprise.ownerType, 'Enterprise has an unsupported or missing owner type');
+            }
+            var validOwnershipTypes = ['public', 'private'];
+            if (!_hasId(enterprise.ownershipType) || validOwnershipTypes.indexOf(enterprise.ownershipType) === -1) {
+                addReference('enterprise-ownership-type-invalid', 'industry', 'enterprise',
+                    enterprise, 'ownershipType', enterprise.ownershipType, 'Enterprise has an unsupported or missing ownership type');
+            }
+            if (!_hasId(enterprise.typeId)) {
+                addReference('enterprise-type-missing', 'industry', 'enterprise',
+                    enterprise, 'typeId', enterprise.typeId, 'Enterprise has no valid enterprise type ID');
             }
             if (enterprise.workerList != null && !Array.isArray(enterprise.workerList)) {
                 addReference('enterprise-workers-shape', 'industry', 'enterprise',
