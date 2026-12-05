@@ -78,3 +78,12 @@ The transaction coordinator's participant contract and the 16-call-site inventor
 Do not solve this by wrapping the current wipe function in the coordinator without first defining all affected participants and their complete snapshots. The reference cleanup must have an explicit field policy and a complete rollback boundary.
 
 No tests were executed during this documentation refresh. The existing synthetic participant tests, production participant combinations, storage failure injection, and reload durability checks remain open verification work.
+ 
+
+## Verification update — 2026-12-05
+
+The original test-execution limitation is superseded. A GitHub Actions workflow now runs the repository's Node regression suite on pushes and pull requests. The first run exposed two cross-realm assertion defects in the wipe tests; those assertions were corrected. The run for commit `d42e20fe6c34046d8b39eb8a77342c8fc1968598` completed successfully.
+
+That execution also led to a new P1 finding in the coordinator itself: after persistence failed, it attempted a compensating save even when a participant rollback had failed. This could persist partially restored state. Both normal-failure and exception-failure paths now skip compensation unless every attempted participant rollback succeeded, and report the skipped compensation as a rollback error. Regression coverage is in `tests/cross-domain-transaction.test.js`.
+
+This does not replace browser/localStorage failure injection or production integration tests. The coordinator's contract is now safer, but transaction atomicity still depends on each production participant snapshotting every state it mutates.
