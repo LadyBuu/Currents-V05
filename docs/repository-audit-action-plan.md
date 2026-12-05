@@ -1,6 +1,6 @@
 # Currents-V05 — Repository Audit and Remediation Plan
 
-**Status:** Phase 1 complete. Diagnostics page, storage persistence, rollback, and representative populated-world browser verification passed  
+**Status:** Phase 1 complete; Phase 2 implementation in progress. Unified integrity report is wired into Diagnostics; domain coverage expansion and browser verification remain open  
 **Prepared:** 2026-12-05  
 **Baseline reviewed:** `main`, commit `6f5f1dde9354153f2dde2f3ef063715da477117d`  
 **Scope:** Repository-wide correctness, data integrity, integration, runtime behaviour, maintainability, UI consistency, tests, and documentation.
@@ -51,6 +51,10 @@ Acceptance:
 ### Phase 2 — Unified integrity diagnostics (P1/P2)
 
 **Goal:** Give users and maintainers a reliable account of world integrity across domains.
+
+**Implementation update — 2026-12-05:** The original `js/core/integrity.js` was found to be an unfinished file: it ended after family-edge repair, had no closing IIFE, and exposed no public audit API. It is now syntactically complete and exposes a read-only `window.DataIntegrity.audit()` report. The Diagnostics page loads the required accessors and integrity module and displays the report alongside the separate completeness checklist. Initial checks cover duplicate/missing IDs, place hierarchy and cycles, current character locations, canonical relationship participants, household member/department-head references, rank/role assignments, apprenticeships, and family edges. Contradictory apprenticeship links are warnings. Validator exceptions are surfaced as failed checks. Existing immediate-mutation repair functions are deliberately not exposed to the UI; there is no automatic repair button.
+
+The first regression suite covers clean worlds, malformed IDs, duplicate IDs, dangling references, cycles, historical-location exclusions, contradiction severity, and report purity. The current report is an initial coverage layer, **not an exhaustive domain reference inventory**. See [Unified Integrity Diagnostics Contract](integrity-diagnostics-contract.md). Remaining work is to inventory and add government leader/location links, residences, settlement ownership, culture/religion associations, Education rosters/progress, Industry ownership/workers, Crime/Vendetta actors, disaster/event live references, and older/imported data fixtures.
 
 Work:
 - Reconcile `js/diagnostics/data-audit.js` with `js/core/integrity.js` and domain-owned validators.
@@ -156,7 +160,7 @@ Acceptance:
 | Priority | Finding | Current evidence/status |
 |---|---|---|
 | P1 | General data-wipe rollback may not restore every collection mutated by broad reference cleanup; a compensating save may persist partial cleanup. | Remediated: full canonical snapshot/restore, schema-backed reference cleanup, post-validation, and 31 passing regression tests. Browser/localStorage durability verification remains open. |
-| P2 | Diagnostics data audit is a narrow completeness checklist, not a unified cross-domain integrity report. | Confirmed by source review; broader validators exist elsewhere and must be reconciled. |
+| P2 | Diagnostics data audit was a narrow completeness checklist; the documented integrity module was unfinished and had no public API. | Initial unified read-only report is now wired into Diagnostics. Coverage expansion and representative browser fixtures remain in Phase 2. |
 | P2 | Audit documentation is internally stale: the 2026-11-28 report says family edges are read-only/unrepairable, while current source includes edge-removal/repair paths. | Confirmed source/documentation mismatch; verify exact semantics and tests before closing. |
 | P2 | Existing transaction tests use synthetic participants and do not establish coverage of every production participant combination. | Test/source review; execution and production integration coverage remain unverified. |
 | P2 | Manager tab lifecycle and bootstrap behaviour need end-to-end browser verification. | Architectural risk; static registration checks are insufficient. |
