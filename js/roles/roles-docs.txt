@@ -1696,3 +1696,25 @@ PART 7 — KNOWN HAZARDS
 ================================================================================
 END OF DOCUMENT
 ================================================================================
+
+
+================================================================================
+REPOSITORY AUDIT GOVERNANCE — 2026-12-05
+================================================================================
+
+This subsystem reference remains the domain-level contract and implementation
+history for the files named in its scope. It is not, by itself, a certification
+that the current application has passed browser/runtime verification.
+
+The repository-wide audit and remediation sequence is maintained in:
+  docs/repository-audit-action-plan.md
+
+Current cross-domain findings, evidence levels, and verification limits are
+tracked in:
+  docs/overall-systems-audit.md
+
+When a phase changes this subsystem's ownership, dependencies, persistence,
+rollback, data schema, or user-visible behaviour, update this document in the
+same change. Distinguish source inspection, automated test execution, and
+browser/runtime verification. Do not mark a finding resolved solely because
+its implementation was changed.
