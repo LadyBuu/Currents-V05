@@ -459,7 +459,7 @@
             cultures: /culture(id)?$/i,
             religions: /(religion|worship)(id)?$/i,
             ranks: /rank(id)?$/i,
-            schools: /(school|institution|subject)(id)?$/i,
+            schools: /(school|institution)(id)?$/i,
             industries: /(enterprise|industry)(id)?$/i
         };
         return keys[configId];
@@ -468,7 +468,7 @@
     function referenceArrayKeyFor(configId) {
         var keys = {
             households: /households?(?:Ids?)?$/i,
-            characters: /(characters?|persons?|people|children|parents|perpetrators|victims|masters|apprentices)Ids?$/i,
+            characters: /(characters?|persons?|people|children?|parents?|perpetrators?|victims?|masters?|apprentices?)Ids?$/i,
             locations: /(places?|locations?|parentPlaces?|settlementLocations?)Ids?$/i,
             settlements: /settlements?Ids?$/i,
             governments: /(governments?|departments?|leaders?)Ids?$/i,
@@ -477,7 +477,7 @@
             cultures: /cultures?Ids?$/i,
             religions: /(religions?|worships?)Ids?$/i,
             ranks: /ranks?Ids?$/i,
-            schools: /(schools?|institutions?|subjects?)Ids?$/i,
+            schools: /(schools?|institutions?)Ids?$/i,
             industries: /(enterprises?|industries?)Ids?$/i
         };
         return keys[configId];
