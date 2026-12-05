@@ -594,8 +594,9 @@ test('Settlement integrity validates fiscal, watch, theocracy policy and civil l
                 tradeTariff: -1,
                 educationBudget: -10,
                 civilLaws: [
-                    { id: 'law-1', name: '  ', type: 'unknown', domain: 'unknown', severity: 'unknown', lawCategory: 'other' },
-                    { id: 'law-1', name: '  ', type: 'law', domain: 'marriage', severity: 'minor', lawCategory: 'civil' },
+                    { name: '  ', type: 'unknown', domain: 'unknown', severity: 'unknown', lawCategory: 'other' },
+                    { id: 'law-1', name: 'Tax rule', type: 'law', domain: 'marriage', severity: 'minor', lawCategory: 'civil' },
+                    { id: 'law-1', name: 'Tax rule', type: 'law', domain: 'marriage', severity: 'minor', lawCategory: 'civil' },
                     null
                 ]
             }
@@ -613,6 +614,7 @@ test('Settlement integrity validates fiscal, watch, theocracy policy and civil l
         'settlement-civil-law-enum',
         'settlement-civil-law-category',
         'settlement-civil-law-duplicate-id',
+        'settlement-civil-law-duplicate-name',
         'settlement-civil-law-entry'
     ].forEach(code => assert.equal(codes.has(code), true, 'missing issue ' + code));
 });
