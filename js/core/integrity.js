@@ -1368,6 +1368,10 @@
                 addReference('location-culture', 'culture', 'place',
                     place, 'cultureId', place.cultureId, 'Place references a missing culture');
             }
+            if (place.leaderAssignments != null && !Array.isArray(place.leaderAssignments)) {
+                addReference('government-leader-assignments-shape', 'government', 'place',
+                    place, 'leaderAssignments', null, 'Government leaderAssignments must be an array');
+            }
             var leaderAssignments = Array.isArray(place.leaderAssignments) ? place.leaderAssignments : [];
             leaderAssignments.forEach(function(assignment, index) {
                 if (!assignment || typeof assignment !== 'object') return;
@@ -1407,6 +1411,14 @@
         // Culture associations are live metadata: locations and religions.
         cultures.forEach(function(culture) {
             if (!culture || typeof culture !== 'object') return;
+            if (culture.locations != null && !Array.isArray(culture.locations)) {
+                addReference('culture-locations-shape', 'culture', 'culture',
+                    culture, 'locations', null, 'Culture locations must be an array');
+            }
+            if (culture.religions != null && !Array.isArray(culture.religions)) {
+                addReference('culture-religions-shape', 'culture', 'culture',
+                    culture, 'religions', null, 'Culture religions must be an array');
+            }
             (Array.isArray(culture.locations) ? culture.locations : []).forEach(function(locationId, index) {
                 if (_hasId(locationId) && !has(placeIds, locationId)) {
                     addReference('culture-location', 'culture', 'culture',
@@ -1424,6 +1436,14 @@
         // Religion, active leaders, worship places and active clergy.
         religions.forEach(function(religion) {
             if (!religion || typeof religion !== 'object') return;
+            if (religion.locations != null && !Array.isArray(religion.locations)) {
+                addReference('religion-locations-shape', 'religion', 'religion',
+                    religion, 'locations', null, 'Religion locations must be an array');
+            }
+            if (religion.placesOfWorship != null && !Array.isArray(religion.placesOfWorship)) {
+                addReference('religion-worship-shape', 'religion', 'religion',
+                    religion, 'placesOfWorship', null, 'Religion placesOfWorship must be an array');
+            }
             (Array.isArray(religion.locations) ? religion.locations : []).forEach(function(locationId, index) {
                 if (_hasId(locationId) && !has(placeIds, locationId)) {
                     addReference('religion-location', 'religion', 'religion',
@@ -1474,7 +1494,13 @@
         // Household ↔ residence occupancy and character membership reciprocity.
         var activeUnitsByHousehold = new Map();
         residences.forEach(function(residence) {
-            if (!residence || !Array.isArray(residence.units)) return;
+            if (!residence) return;
+            if (residence.units != null && !Array.isArray(residence.units)) {
+                addReference('residence-units-shape', 'residences', 'residence',
+                    residence, 'units', null, 'Residence units must be an array');
+                return;
+            }
+            if (!Array.isArray(residence.units)) return;
             residence.units.forEach(function(unit, index) {
                 if (!unit || !_hasId(unit.householdId)) return;
                 if (!has(householdIds, unit.householdId)) {
@@ -1490,6 +1516,14 @@
         });
         households.forEach(function(household) {
             if (!household || typeof household !== 'object') return;
+            if (household.members != null && !Array.isArray(household.members)) {
+                addReference('household-members-shape', 'households', 'household',
+                    household, 'members', null, 'Household members must be an array');
+            }
+            if (household.enterprises != null && !Array.isArray(household.enterprises)) {
+                addReference('household-enterprises-shape', 'industry', 'household',
+                    household, 'enterprises', null, 'Household enterprises must be an array');
+            }
             if (_hasId(household.residenceId)) {
                 if (!has(residenceIds, household.residenceId)) {
                     addReference('household-residence', 'residences', 'household',
@@ -1563,6 +1597,12 @@
         // and are deliberately excluded from live-reference checks.
         institutions.forEach(function(institution) {
             if (!institution || typeof institution !== 'object') return;
+            ['students', 'teachers', 'taughtRoles'].forEach(function(field) {
+                if (institution[field] != null && !Array.isArray(institution[field])) {
+                    addReference('education-' + field + '-shape', 'education', 'educational-institution',
+                        institution, field, null, 'Educational institution ' + field + ' must be an array');
+                }
+            });
             if (_hasId(institution.locationId) && !has(placeIds, institution.locationId)) {
                 addReference('education-location', 'education', 'educational-institution',
                     institution, 'locationId', institution.locationId, 'Educational institution references a missing location');
@@ -1619,6 +1659,10 @@
             if (enterprise.ownerType != null && validOwnerTypes.indexOf(enterprise.ownerType) === -1) {
                 addReference('enterprise-owner-type-invalid', 'industry', 'enterprise',
                     enterprise, 'ownerType', enterprise.ownerType, 'Enterprise has an unsupported owner type');
+            }
+            if (enterprise.workerList != null && !Array.isArray(enterprise.workerList)) {
+                addReference('enterprise-workers-shape', 'industry', 'enterprise',
+                    enterprise, 'workerList', null, 'Enterprise workerList must be an array');
             }
             if (_hasId(enterprise.typeId) && !has(enterpriseTypeIds, enterprise.typeId)) {
                 addReference('enterprise-type', 'industry', 'enterprise',
