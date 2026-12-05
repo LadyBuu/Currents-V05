@@ -2238,6 +2238,29 @@
                     }
                 });
             });
+            (Array.isArray(institution.students) ? institution.students : []).forEach(function(student, index) {
+                if (!student || !_hasId(student.studentId)) return;
+                var studentCharacter = characters.find(function(character) {
+                    return character && character.id === student.studentId;
+                });
+                var characterEducation = studentCharacter && studentCharacter.education &&
+                    typeof studentCharacter.education === 'object' &&
+                    !Array.isArray(studentCharacter.education)
+                    ? studentCharacter.education[institution.id] : null;
+                if (!characterEducation || characterEducation.graduated === true ||
+                    characterEducation.withdrawn === true) {
+                    addReference('education-roster-character-mismatch', 'education', 'educational-institution',
+                        institution, 'students[' + index + '].studentId', student.studentId,
+                        'Active institution student roster has no matching active character education record');
+                } else if (student.enrollmentYear != null && characterEducation.enrolledYear != null &&
+                    Number.isFinite(Number(student.enrollmentYear)) &&
+                    Number.isFinite(Number(characterEducation.enrolledYear)) &&
+                    Number(student.enrollmentYear) !== Number(characterEducation.enrolledYear)) {
+                    addReference('education-enrollment-year-mismatch', 'education', 'educational-institution',
+                        institution, 'students[' + index + '].enrollmentYear', student.enrollmentYear,
+                        'Institution and character education enrollment years disagree', 'warning');
+                }
+            });
             if (institution.headmaster != null &&
                 (typeof institution.headmaster !== 'object' || Array.isArray(institution.headmaster))) {
                 addReference('education-headmaster-shape', 'education', 'educational-institution',
