@@ -281,29 +281,32 @@ validation.js
 
 integrity.js
   Location: js/core/integrity.js
-  Scope: cross-entity referential integrity detection and repair.
+  Scope: read-only cross-domain integrity reporting.
   Exports:
-    Finders (pure): findBrokenPlaceHierarchy, findBrokenRelationships,
-      findBrokenFriendships, findBrokenHouseholdMembers,
-      findBrokenRankAssignments, findBrokenRoleAssignments,
-      findBrokenApprenticeships.
-    Repairers (mutate memory): repairBrokenPlaceHierarchy,
-      repairBrokenRelationships, repairBrokenFriendships,
-      repairBrokenHouseholdMembers, repairBrokenRankAssignments,
-      repairBrokenRoleAssignments, repairBrokenApprenticeships.
-    Comprehensive: auditDataIntegrity, repairAllData.
-  Dependencies (required): accessors.js — getCharacters, getPlaces,
-           getRanks, getRoles, getHouseholds, getCharacterById, getPlaceById.
+    window.DataIntegrity.audit()
+    window.auditDataIntegrity() — compatibility alias returning the same
+      versioned report.
+  Dependencies (required): accessors.js — getCharacters, getPlaces, getRanks,
+      getRoles, getHouseholds, getCharacterById, getPlaceById.
+  Current report coverage:
+    - Missing/duplicate IDs within canonical entity collections.
+    - Place parent hierarchy and cycles; current character location.
+    - Canonical relationship participants and family parent-child edges.
+    - Household membership, residence occupancy, and enterprise reciprocity.
+    - Government department/position/assignment and government-type links.
+    - Culture and religion associations, active leaders, worship places/clergy.
+    - Education active rosters/headmaster/taught roles.
+    - Enterprise ownership/type/location/workers and settlement location/rank.
   Contracts:
-    - Finders may return LIVE canonical references; callers must treat as
-      read-only.
-    - Repairers do NOT persist, invalidate caches, or show UI.
-    - Parentage (family) integrity is OUT OF SCOPE. It belongs to family
-      domain (family-queries.js / family-integrity.js).
-    - Apprenticeship conflict policies: 'report' (default), 'trustMasterList',
-      'trustApprenticeId'.
-    - findBrokenParentReferences / findGenealogyCycles were removed. They
-      read removed character-record fields and produced no findings.
+    - audit() is PURE: no canonical mutation and no persistence.
+    - Findings carry severity, domain, record, field, target, and repair
+      disposition.
+    - Validator failures are reported; they are not silently treated as clean.
+    - Historical event/crime/vendetta/disaster references are not treated as
+      live references until their lifecycle semantics are explicitly settled.
+    - Legacy immediate-mutation repair functions remain private and are not
+      exposed to Diagnostics. A previewable transactional repair workflow is
+      a separate future requirement.
 
 2.4 CORE — TIME AND SIMULATION
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -592,9 +595,10 @@ maintenance.js
          orchestration; last-audit timestamp.
   Exports: autoAudit, isAuditDue, getLastAuditTime, getAuditStatus,
            MaintenanceDebug (clearAuditTimestamp, setAuditTimestamp).
-  Dependencies (required when due): integrity.js (auditDataIntegrity,
-           repairAllData), storage.js (markDataDirty, only when repairs
-           occurred).
+  Dependencies (required when due): integrity.js (auditDataIntegrity).
+  Contracts: read-only report scheduling; it never invokes repairs or marks
+           canonical world data dirty. Repair requires a separate preview and
+           transaction workflow.
   Contracts:
     - autoAudit() returns { ran, success, ... }; distinguishes "scheduler
       ran" from "audit cycle succeeded".
@@ -780,7 +784,7 @@ names.js
 3.4 Validation vs. existence
   - validation.js checks syntax/shape and semantics.
   - accessors.js::*Exists and getXById(...) !== null check existence.
-  - integrity.js checks cross-entity references and repairs them (in memory).
+  - integrity.js checks cross-entity references and returns a read-only report.
 
 3.5 Error-handling conventions
   - Missing dependency → throw.
