@@ -233,7 +233,7 @@ test('successful location wipe clears live references but preserves historical s
 
     app.confirmWipe('locations');
 
-    assert.deepEqual(data.places, []);
+    assert.equal(data.places.length, 0);
     assert.equal(data.characters[0].currentLocationId, null);
     assert.equal(data.settlementData['place-1'].locationId, null);
     assert.equal(data.events[0].locationId, 'place-1');
@@ -329,7 +329,7 @@ test('school wipe preserves reusable educational subject definitions and progres
 
     app.confirmWipe('schools');
 
-    assert.deepEqual(data.educationalInstitutions, []);
+    assert.equal(data.educationalInstitutions.length, 0);
     assert.equal(data.educationalSubjects['subject-1'].name, 'History');
     assert.equal(data.subjectProgress['char-1'].subjectId, 'subject-1');
     assert.equal(app.saves, 1);
