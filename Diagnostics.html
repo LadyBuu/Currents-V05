@@ -155,7 +155,7 @@
     <main class="diagnostics-main">
         <section class="diagnostics-intro">
             <h1>Diagnostics &amp; Repair</h1>
-            <p>Integrity tools and controlled maintenance for the current world save. Data Audit identifies incomplete records and links directly to the relevant manager and record. Data Wipe provides controlled maintenance actions.</p>
+            <p>Integrity checks identify broken references, duplicate IDs, hierarchy cycles and incomplete records. Data Wipe provides controlled maintenance actions. Integrity checks are read-only; repairs are not applied automatically.</p>
         </section>
 
         <section class="warning-panel" aria-label="Destructive actions warning">
@@ -164,11 +164,11 @@
         </section>
 
         <nav class="tab-strip" aria-label="Diagnostics sections">
-            <button class="tab-button" type="button" aria-selected="true" data-tab="data-audit">Completeness Checklist</button>
+            <button class="tab-button" type="button" aria-selected="true" data-tab="data-audit">Integrity &amp; Completeness</button>
             <button class="tab-button" type="button" aria-selected="false" data-tab="data-wipe">Data Wipe</button>
         </nav>
 
-        <section id="dataAuditPanel" aria-label="Completeness Checklist">
+        <section id="dataAuditPanel" aria-label="Integrity and Completeness Report">
             <div class="audit-groups" id="auditGroups"><div class="audit-group"><h2>Loading audit…</h2></div></div>
             <p class="diagnostics-status" id="auditStatus" role="status" aria-live="polite"></p>
         </section>
@@ -198,6 +198,8 @@
     <script src="js/core/time.js"></script>
     <script src="js/core/storage-schema.js"></script>
     <script src="js/core/storage.js"></script>
+    <script src="js/core/accessors.js"></script>
+    <script src="js/core/integrity.js"></script>
     <script src="js/diagnostics/data-wipe.js"></script>
     <script src="js/diagnostics/data-audit.js"></script>
     <script>
