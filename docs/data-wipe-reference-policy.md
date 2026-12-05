@@ -1,0 +1,86 @@
+# Data Wipe Reference Policy and Rollback Contract
+
+**Last updated:** 2026-12-05  
+**Implementation:** `js/diagnostics/data-wipe.js`  
+**Tests:** `tests/data-wipe-rollback.test.js`  
+**Work order:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)
+
+## 1. Transaction boundary
+
+Each wipe snapshots the complete `masterData.data` object before the first mutation. The snapshot is intentionally broader than the collections being deleted because reference cleanup traverses nested records throughout the world.
+
+Rollback restores the existing root data object in place:
+- keys added during the failed operation are removed;
+- every original top-level collection/value is restored from the snapshot;
+- accessor caches are invalidated after restoration;
+- closure-backed state is restored from its own snapshot.
+
+The whole-world snapshot is a deliberate memory/time cost. Wipes are infrequent destructive operations, and a complete rollback boundary is more important than saving a small amount of temporary memory.
+
+## 2. Closure-backed state
+
+The storage layer pulls `RelationshipState.snapshot()` into `masterData.data.relationships` during save. A character wipe therefore snapshots and clears RelationshipState as well as canonical data. If RelationshipState is present but does not expose both `snapshot()` and `replaceAll()`, the wipe is blocked before mutation.
+
+Character wipes also snapshot and clear FamilyState when that module is present. Both state modules are restored on failure. A failed state restoration is treated as an incomplete in-memory rollback, and **no compensating save is attempted** from that partial state.
+
+The Diagnostics page currently loads the storage layer without loading the domain state modules. The state handling is guarded for pages/builds where those modules are present.
+
+## 3. Reference classification
+
+The current implementation uses typed field-name classifiers to identify likely live references. This is a conservative compatibility layer, not a complete schema registry. It clears matching scalar references to `null` and removes matching IDs from matching reference arrays.
+
+| Wipe scope | Scalar key pattern | Reference-array key pattern |
+|---|---|---|
+| Households | `household`, `householdId` | `households` |
+| Characters | character/person/perpetrator/victim/killer/parent/child/master/apprentice/adoptee/adopter/pregnant/surrogate, optionally ending in `Id` | character/people/children/parents/perpetrators/victims/masters/apprentices, ending in `Id` or `Ids` |
+| Locations | place/location/parentPlace/settlementLocation, optionally ending in `Id` | places/locations ending in `Id` or `Ids` |
+| Settlements | settlement, optionally ending in `Id` | settlements ending in `Id` or `Ids` |
+| Governments | government/department/leader, optionally ending in `Id` | governments/departments ending in `Id` or `Ids` |
+| Residences | residence/unit, optionally ending in `Id` | residences/units ending in `Id` or `Ids` |
+| Roles | role, optionally ending in `Id` | roles ending in `Id` or `Ids` |
+| Cultures | culture, optionally ending in `Id` | cultures ending in `Id` or `Ids` |
+| Religions | religion/worship, optionally ending in `Id` | religions/worship ending in `Id` or `Ids` |
+| Ranks | rank, optionally ending in `Id` | ranks ending in `Id` or `Ids` |
+| Schools | school/institution/subject, optionally ending in `Id` | schools/institutions/subjects ending in `Id` or `Ids` |
+| Industries | enterprise/industry, optionally ending in `Id` | enterprises/industries ending in `Id` or `Ids` |
+
+The patterns are applied recursively to live data containers. The post-wipe validator uses the same classifiers and fails the operation if any recognised live reference to a deleted ID remains.
+
+### Historical containers
+
+The recursive traversal deliberately skips containers whose keys identify history, timelines, events, crimes, vendettas, incidents, or snapshots. Their IDs and descriptive text are provenance. Deleting a current entity must not rewrite the historical record to pretend that the entity never existed.
+
+Household wipe is a domain-specific exception: it explicitly clears character household history and closes residence-unit association history according to its existing household-wipe policy.
+
+### Important limitations requiring further schema work
+
+- Field-name matching can miss a genuine foreign key whose name does not match the patterns above.
+- A generic key such as `parentId` may have different meanings in different domains. The current pattern cannot infer that meaning from the key alone.
+- Object maps keyed by IDs (for example progress maps) need domain-specific handling; they are not treated as reference arrays.
+- Some retained records may intentionally contain dangling IDs after the live record is deleted. Those are historical references and must be classified by the owning domain's integrity rules, not blindly nulled.
+
+The patterns are now documented and tested as a classifier, but they are **not claimed to be a complete field-by-field foreign-key inventory**. Phase 1 remains open until domain schemas and representative fixtures establish that every live reference field is covered and every historical field is preserved intentionally.
+
+## 4. Persistence and failure reporting
+
+A failed wipe restores canonical and closure-backed memory first. A compensating save is attempted only when every in-memory restore step succeeds.
+
+The user-facing result distinguishes:
+- complete in-memory restoration plus confirmed compensating save;
+- complete in-memory restoration where durable restoration could not be confirmed;
+- incomplete in-memory restoration, where no compensating save is attempted to avoid persisting a partial rollback.
+
+The current-year setter uses the same explicit restoration-and-save-confirmation approach after a failed year change.
+
+## 5. Verification evidence
+
+The rollback test file covers:
+- failure of the initial wipe save followed by successful compensation;
+- failure of both the initial and compensating saves;
+- restoration of nested cross-domain references;
+- restoration of RelationshipState and FamilyState;
+- refusal to compensate when closure-state restoration fails;
+- current-year rollback;
+- clearing recognised live references while retaining historical IDs.
+
+A direct JavaScript runtime harness executed against the current `data-wipe.js` source passed six scenarios covering these paths. The Node test file was added but the repository's Node test runner was not available through the connected GitHub session. No browser session, real localStorage failure injection, or populated-world end-to-end wipe was run.
