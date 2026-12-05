@@ -18,3 +18,21 @@ jobs:
           node-version: 20
       - name: Run regression tests
         run: node --test tests/*.test.js
+
+  browser-storage-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: |
+          npm init -y
+          npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser storage regression
+        run: node --test tests/browser/data-wipe-browser.test.js
