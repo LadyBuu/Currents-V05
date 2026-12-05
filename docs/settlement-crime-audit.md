@@ -126,3 +126,31 @@ documentation.
 
 No browser interaction or automated test suite was run as part of this source review. The source-level regression tests for the no-settlement crime-recording policy and its failure boundary remain unexecuted. The remaining conditional risks should be confirmed with populated-data tests using a settlement with nested locations, a missing descendant query, and deleted character/location references.
 ================================================================================
+
+
+================================================================================
+REPOSITORY AUDIT RECONCILIATION — 2026-12-05
+================================================================================
+
+This focused report remains a dated source-review addendum. The repository
+remediation sequence is maintained in docs/repository-audit-action-plan.md.
+
+Correction to the earlier integrity-coverage finding: the current
+js/core/integrity.js now contains finders and repairers for dangling crime
+perpetrator/victim/location references, vendetta character/household
+references, and vendetta death victim/killer references. The 2026-11-28
+overall audit already recorded that source-level change. Therefore the older
+C1 statement in this report that these references are not checked is stale.
+The crime-reference coverage gap is closed at source level, subject to tests
+and populated-world verification. Do not remove historical snapshot names or
+prose when repairing live ID fields.
+
+The location-local incident list and settlement/sub-location vendetta union
+remain distinct scopes. Their product meaning should be retained or changed
+only through an explicit UI/product decision, not as an incidental cleanup.
+
+No browser interaction or automated test execution was performed during this
+documentation reconciliation. The nested-location fallback, partial-result
+signalling, incident/vendetta scope labelling, and current regression tests
+remain to be verified against representative data.
+================================================================================
