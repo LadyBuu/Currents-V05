@@ -45,3 +45,18 @@ Rollback regression coverage is in `tests/data-wipe-rollback.test.js`; run it wi
 The source and all twelve wipe-scope reference classifiers have been exercised with direct JavaScript runtime scenarios, but
 browser/localStorage failure injection and a populated-world end-to-end wipe
 remain outstanding. Do not use real user worlds for destructive test runs.
+
+
+## Shared transaction safety
+
+The Diagnostics wipe has its own full-world rollback boundary. Other multi-domain destructive workflows use
+`js/core/cross-domain-transaction.js`. The coordinator now refuses to make a compensating save when any
+participant rollback fails, because that would risk persisting a partial restoration. See
+`docs/cross-domain-transaction-audit.md` and `tests/cross-domain-transaction.test.js`.
+
+## Automated tests
+
+GitHub Actions runs `node --test tests/*.test.js` on pushes and pull requests through
+`.github/workflows/regression-tests.yml`. The test suite passed for commit
+`d42e20fe6c34046d8b39eb8a77342c8fc1968598`. Browser/localStorage failure injection and populated-world
+end-to-end destructive-operation checks remain outstanding.
