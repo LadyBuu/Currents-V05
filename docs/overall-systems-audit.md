@@ -213,6 +213,13 @@ The first remediation for the wipe rollback defect is now committed in `js/diagn
 
 The Diagnostics wipe rollback boundary and the shared transaction coordinator have been remediated. The wipe now snapshots the complete canonical world, restores available closure-backed state, validates recognised references, and avoids compensation after incomplete in-memory rollback. The coordinator follows the same no-partial-compensation rule.
 
-The follow-up schema review also corrected live reference gaps involving settlementData, nameLists, character education maps and rosters, household enterprise/member arrays, structured character professions, taughtRoles, and enterprise character ownership/workers. Character-owned private schools now block character wipes pending reassignment. The current implementation is covered by the GitHub Actions regression workflow: 31 passed, 0 failed for commit `6bdddbbd39535bb348938252df51d2e99a694b27`.
+The follow-up schema review also corrected live reference gaps involving settlementData, nameLists, character education maps and rosters, household enterprise/member arrays, structured character professions, taughtRoles, and enterprise character ownership/workers. Character-owned private schools now block character wipes pending reassignment. The current implementation is covered by GitHub Actions run [47570219370](https://github.com/LadyBuu/Currents-V05/actions/runs/47570219370): 31 Node regression tests and 1 Chromium browser-storage test passed, with 0 failures.
 
 The isolated Chromium/localStorage failure-injection test passed. A full application/populated-world destructive-operation verification remains outstanding. This is not a claim that every production domain participant has been exercised.
+
+
+## Browser storage verification update — 2026-12-05
+
+The isolated browser test now covers the actual Diagnostics wipe script in Chromium with real localStorage. It verifies successful persistence and injects a QuotaExceededError to confirm canonical data plus RelationshipState/FamilyState rollback, while checking the previous stored payload remains unchanged. GitHub Actions run [47570219370](https://github.com/LadyBuu/Currents-V05/actions/runs/47570219370) passed both jobs: 31 Node tests and 1 browser test.
+
+The remaining limitation is full application verification against a representative populated-world fixture. The isolated browser harness does not exercise every production domain module or a user's real world.
