@@ -517,24 +517,11 @@
 
     function wipe(config) {
         var data = getData();
-        var snapshots = {};
         var deletedIds = new Set();
-        Object.keys(config.fields).forEach(function (field) {
-            var records = data[field];
-            if (Array.isArray(records)) {
-                records.forEach(function (record) {
-                    if (record && typeof record.id === 'string') deletedIds.add(record.id);
-                });
-            } else if (records && typeof records === 'object') {
-                Object.keys(records).forEach(function (id) { deletedIds.add(id); });
-            }
-        });
-        if (config.id === 'households') {
-            preflightHouseholdWipe(data);
-            snapshots.characters = clone(data.characters);
-            snapshots.residences = clone(data.residences);
-            snapshots.enterprises = clone(data.enterprises);
-        }
+
+        // Preflight and schema checks are read-only. Complete them before
+        // taking the expensive whole-world snapshot or mutating any state.
+        if (config.id === 'households') preflightHouseholdWipe(data);
 
         Object.keys(config.fields).forEach(function (field) {
             if (!Object.prototype.hasOwnProperty.call(data, field)) {
@@ -547,31 +534,58 @@
             if (expected === 'object' && (!data[field] || typeof data[field] !== 'object' || Array.isArray(data[field]))) {
                 throw new Error('Data collection ' + field + ' is not an object. Nothing was deleted.');
             }
-            snapshots[field] = clone(data[field]);
+            var records = data[field];
+            if (Array.isArray(records)) {
+                records.forEach(function (record) {
+                    if (record && typeof record.id === 'string') deletedIds.add(record.id);
+                });
+            } else {
+                Object.keys(records).forEach(function (id) { deletedIds.add(id); });
+            }
         });
 
+        // A wipe may mutate references in any nested collection, not merely
+        // the collections named in CONFIG. Snapshot the complete canonical
+        // world so every cross-domain mutation has the same rollback boundary.
+        var dataSnapshot = clone(data);
         var relationshipSnapshot = null;
-        if (config.clearRelationshipState && window.RelationshipState &&
-            typeof window.RelationshipState.snapshot === 'function') {
+        var familySnapshot = null;
+
+        if (config.clearRelationshipState && window.RelationshipState) {
+            if (typeof window.RelationshipState.snapshot !== 'function' ||
+                typeof window.RelationshipState.replaceAll !== 'function') {
+                throw new Error('Cannot safely wipe characters: RelationshipState must support snapshot and replaceAll. Nothing was changed.');
+            }
             relationshipSnapshot = window.RelationshipState.snapshot();
         }
+        if (config.id === 'characters' && window.FamilyState) {
+            if (typeof window.FamilyState.snapshot !== 'function' ||
+                typeof window.FamilyState.replaceAll !== 'function') {
+                throw new Error('Cannot safely wipe characters: FamilyState must support snapshot and replaceAll. Nothing was changed.');
+            }
+            familySnapshot = window.FamilyState.snapshot();
+        }
 
+        var mutationStarted = false;
         try {
+            mutationStarted = true;
             Object.keys(config.fields).forEach(function (field) {
                 data[field] = config.fields[field] === 'array' ? [] : {};
             });
 
-            if (config.id === 'households') {
-                clearHouseholdReferences(data);
-            }
-
+            if (config.id === 'households') clearHouseholdReferences(data);
             clearReferencesToWipedRecords(data, config.id, deletedIds);
 
+            // Closure-backed state must be cleared as part of the same
+            // operation. RelationshipState is also pulled into the save blob
+            // by storage.js, so clearing only masterData.data is insufficient.
             if (config.clearRelationshipState && window.RelationshipState) {
-                if (typeof window.RelationshipState.replaceAll === 'function') {
-                    window.RelationshipState.replaceAll([]);
-                } else if (typeof window.RelationshipState.clear === 'function') {
-                    window.RelationshipState.clear();
+                window.RelationshipState.replaceAll([]);
+            }
+            if (config.id === 'characters' && window.FamilyState) {
+                var familyCleared = window.FamilyState.replaceAll([]);
+                if (familyCleared === false) {
+                    throw new Error('FamilyState rejected the character wipe.');
                 }
             }
 
@@ -580,11 +594,11 @@
             }
             validateWipeResult(config, data);
             if (typeof window.markDataDirty !== 'function' || typeof window.saveMasterData !== 'function') {
-                throw new Error('Storage persistence functions are unavailable. Nothing was saved.');
+                throw new Error('Storage persistence functions are unavailable. No changes were saved.');
             }
             window.markDataDirty();
             if (window.saveMasterData() !== true) {
-                throw new Error('The save failed. The previous data has been restored in memory. Check browser storage capacity and try again.');
+                throw new Error('The save failed.');
             }
 
             try {
@@ -598,22 +612,61 @@
             status.textContent = config.label + ' wiped and saved successfully.';
             return true;
         } catch (error) {
-            Object.keys(snapshots).forEach(function (field) { data[field] = snapshots[field]; });
-            if (relationshipSnapshot && window.RelationshipState &&
-                typeof window.RelationshipState.replaceAll === 'function') {
-                try { window.RelationshipState.replaceAll(relationshipSnapshot); } catch (restoreError) {
-                    console.error('[diagnostics] Relationship rollback failed:', restoreError);
+            var rollbackErrors = [];
+
+            // Restore the complete canonical object in place. Keeping the root
+            // object identity matters because masterData.data is shared by
+            // storage, accessors, and domain modules.
+            try {
+                Object.keys(data).forEach(function (field) {
+                    if (!Object.prototype.hasOwnProperty.call(dataSnapshot, field)) {
+                        delete data[field];
+                    }
+                });
+                Object.keys(dataSnapshot).forEach(function (field) {
+                    data[field] = dataSnapshot[field];
+                });
+            } catch (dataRestoreError) {
+                rollbackErrors.push('canonical data: ' +
+                    (dataRestoreError && dataRestoreError.message ? dataRestoreError.message : String(dataRestoreError)));
+            }
+
+            if (relationshipSnapshot && window.RelationshipState) {
+                try {
+                    window.RelationshipState.replaceAll(relationshipSnapshot);
+                } catch (restoreRelationshipError) {
+                    rollbackErrors.push('relationship state: ' +
+                        (restoreRelationshipError && restoreRelationshipError.message ? restoreRelationshipError.message : String(restoreRelationshipError)));
+                }
+            }
+            if (familySnapshot && window.FamilyState) {
+                try {
+                    if (window.FamilyState.replaceAll(familySnapshot) === false) {
+                        throw new Error('FamilyState rejected its snapshot.');
+                    }
+                } catch (restoreFamilyError) {
+                    rollbackErrors.push('family state: ' +
+                        (restoreFamilyError && restoreFamilyError.message ? restoreFamilyError.message : String(restoreFamilyError)));
                 }
             }
             if (typeof window.invalidateAccessorCaches === 'function') {
-                window.invalidateAccessorCaches();
+                try {
+                    window.invalidateAccessorCaches();
+                } catch (cacheRestoreError) {
+                    rollbackErrors.push('accessor caches: ' +
+                        (cacheRestoreError && cacheRestoreError.message ? cacheRestoreError.message : String(cacheRestoreError)));
+                }
             }
-            // Restore memory first, then synchronously attempt to persist that
-            // restored state. markDataDirty() alone only schedules a future
-            // write and cannot establish durable rollback.
-            var durableRollback = false;
+
+            var memoryRestored = rollbackErrors.length === 0;
+            var durableRollback = !mutationStarted;
             var rollbackError = null;
-            if (typeof window.markDataDirty === 'function' &&
+
+            // Never write a compensating save from a partially restored world.
+            // If memory restoration is complete, make one explicit attempt to
+            // persist the restored snapshot and report its result honestly.
+            if (mutationStarted && memoryRestored &&
+                typeof window.markDataDirty === 'function' &&
                 typeof window.saveMasterData === 'function') {
                 try {
                     window.markDataDirty();
@@ -623,21 +676,21 @@
                     }
                 } catch (saveError) {
                     rollbackError = saveError;
+                    durableRollback = false;
                 }
             }
 
-            if (!durableRollback) {
-                var rollbackMessage = ' In-memory rollback completed, but durable restoration could not be confirmed.';
-                if (rollbackError && rollbackError.message) {
-                    rollbackMessage += ' Storage error: ' + rollbackError.message;
-                }
-                error = new Error((error && error.message ? error.message : String(error)) +
-                    rollbackMessage);
-            } else {
-                error = new Error((error && error.message ? error.message : String(error)) +
-                    ' The pre-wipe state was restored in memory and its save was confirmed.');
+            var message = error && error.message ? error.message : String(error);
+            if (!memoryRestored) {
+                message += ' In-memory rollback is incomplete: ' + rollbackErrors.join('; ') +
+                    '. No compensating save was attempted, to avoid persisting a partially restored world.';
+            } else if (!durableRollback) {
+                message += ' The complete pre-wipe state was restored in memory, but durable restoration could not be confirmed.';
+                if (rollbackError && rollbackError.message) message += ' Storage error: ' + rollbackError.message;
+            } else if (mutationStarted) {
+                message += ' The complete pre-wipe state was restored in memory and its save was confirmed.';
             }
-            throw error;
+            throw new Error(message);
         }
     }
 
