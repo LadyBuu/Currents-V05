@@ -1932,6 +1932,16 @@
                     addReference('enterprise-owner', 'industry', 'enterprise',
                         enterprise, 'ownerId', enterprise.ownerId, 'Enterprise owner reference does not resolve');
                 }
+                if (enterprise.ownerType === 'household' && has(householdIds, enterprise.ownerId)) {
+                    var ownerHousehold = householdById.get(enterprise.ownerId);
+                    var reverseEnterprises = ownerHousehold && Array.isArray(ownerHousehold.enterprises)
+                        ? ownerHousehold.enterprises : [];
+                    if (reverseEnterprises.indexOf(enterprise.id) === -1) {
+                        addReference('enterprise-household-reverse', 'industry', 'enterprise',
+                            enterprise, 'ownerId', enterprise.ownerId,
+                            'Household-owned enterprise is missing from the household reverse index');
+                    }
+                }
                 if (enterprise.ownerType === 'none') {
                     addReference('enterprise-owner-type', 'industry', 'enterprise',
                         enterprise, 'ownerId', enterprise.ownerId, 'Unowned enterprise must not retain an owner ID', 'warning');
