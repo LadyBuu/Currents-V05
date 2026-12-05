@@ -491,3 +491,42 @@ test('rank parent/source hierarchies and inheritance rules resolve to existing r
         'rank-inheritance-parent', 'rank-inheritance-child', 'rank-inheritance-list'
     ]) assert.equal(codes.has(code), true, 'expected ' + code);
 });
+
+
+test('Education integrity validates active student and teacher record contracts', () => {
+    const data = makeWorld({
+        educationalInstitutions: [{
+            id: 'school-1',
+            requiredYears: -2,
+            curriculum: [
+                { id: 'role-1', type: 'role', name: 'Farmer' },
+                { id: 'subject-1', type: 'subject', name: 'History' }
+            ],
+            students: [
+                { studentId: 'char-1', enrollmentYear: 'not-a-year', progress: [], attendance: 120 },
+                { studentId: 'char-1', enrollmentYear: 10, progress: {}, attendance: 90 },
+                { studentId: 'missing-student', enrollmentYear: 10 }
+            ],
+            teachers: [
+                { teacherId: 'char-1', subjectId: 'missing-subject', subjectType: 'role', hiredYear: 'unknown' },
+                { teacherId: 'missing-teacher', subjectId: 'subject-1', subjectType: 'role' }
+            ],
+            taughtRoles: [{ name: 'Malformed' }, 'missing-role']
+        }]
+    });
+    const report = loadIntegrity(data).audit();
+    const codes = new Set(report.issues.map(issue => issue.code));
+    [
+        'education-requiredYears-invalid',
+        'education-roster-duplicate',
+        'education-enrollment-year-invalid',
+        'education-student-progress-shape',
+        'education-student-attendance',
+        'education-roster',
+        'education-teacher-subject',
+        'education-teacher-hired-year',
+        'education-teacher-subject-type',
+        'education-taught-role-entry',
+        'education-taught-role'
+    ].forEach(code => assert.equal(codes.has(code), true, 'missing issue ' + code));
+});
