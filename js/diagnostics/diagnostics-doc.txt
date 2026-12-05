@@ -1,14 +1,16 @@
 # Diagnostics subsystem reference
 
-**Scope:** `Diagnostics.html`, `js/diagnostics/data-wipe.js`, and `js/diagnostics/data-audit.js`  
+**Scope:** `Diagnostics.html`, `js/core/accessors.js`, `js/core/integrity.js`, `js/diagnostics/data-wipe.js`, and `js/diagnostics/data-audit.js`  
 **Audit plan:** `docs/repository-audit-action-plan.md`  
 **Wipe policy:** `docs/data-wipe-reference-policy.md`
 
 ## Entry point and load order
 
-`Diagnostics.html` loads time, storage schema, storage, accessors, integrity,
-then the Settlement definition/rule modules, integrity, and finally the wipe and audit UI modules. Accessors are required by the integrity
-finders; integrity must load before `data-audit.js`.
+`Diagnostics.html` loads time, storage schema, storage, accessors, the pure
+Settlement government/feature definition modules and government rules, then
+`js/core/integrity.js`, `js/diagnostics/data-wipe.js`, and
+`js/diagnostics/data-audit.js`. Accessors and Settlement definitions are
+required by the integrity report and must load before `integrity.js`.
 The Diagnostics page does not load the full domain state graph. The wipe
 module therefore treats RelationshipState and FamilyState as optional
 closure-backed state modules, but if either is present for a character wipe,
