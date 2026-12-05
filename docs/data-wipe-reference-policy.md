@@ -97,3 +97,18 @@ The regression test is in `tests/cross-domain-transaction.test.js`. This policy 
 ## 7. Automated verification
 
 The repository now has a GitHub Actions workflow at `.github/workflows/regression-tests.yml`, running `node --test tests/*.test.js` on pushes and pull requests. The run for commit `d42e20fe6c34046d8b39eb8a77342c8fc1968598` passed. Browser storage failure injection and populated-world destructive-operation verification remain separate requirements.
+
+
+## 8. Schema-backed references verified during Phase 1
+
+Review of the persisted character, culture, household, education, and industry shapes found several references that a suffix-only classifier would miss. The current implementation now handles these explicitly:
+
+- `culture.locations[]` and `religion.locations[]` contain place IDs; location wipes remove matching entries from bare association arrays.
+- `culture.religions[]` contains religion IDs; religion wipes remove matching entries.
+- `household.enterprises[]` contains enterprise IDs; industry wipes remove matching entries.
+- `character.professions[]` contains structured profession records whose `id` is the role ID; role wipes remove matching records.
+- `character.masterProfessionId` is treated as a role reference and nulled on role wipe.
+- `character.education` is keyed by educational institution ID; school wipes remove matching keys while preserving unrelated education entries and reusable educational subject definitions.
+- Settlement specialization role references and rank references in settlement data are covered by the typed scalar-key policy.
+
+Regression tests now exercise these actual domain shapes, not just invented singular/plural key examples. The field inventory is materially improved, but still needs a complete source-wide review of all persisted record writers and representative populated-world fixtures before it can be called exhaustive.
