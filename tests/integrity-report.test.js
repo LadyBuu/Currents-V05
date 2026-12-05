@@ -79,7 +79,10 @@ test('unified report detects duplicate and missing canonical IDs', () => {
         ]
     });
     const report = loadIntegrity(data).audit();
-    assert.equal(report.issues.some(issue => issue.code === 'duplicate-id' && issue.recordType === 'characters'), true);
+    const duplicateIssue = report.issues.find(issue => issue.code === 'duplicate-id' && issue.recordType === 'characters');
+    assert.ok(duplicateIssue);
+    assert.equal(duplicateIssue.domainOwner, 'characters');
+    assert.equal(duplicateIssue.repairStatus, 'manual-review');
     assert.equal(report.issues.some(issue => issue.code === 'missing-id' && issue.recordType === 'characters'), true);
     assert.equal(report.summary.critical, 1);
 });
