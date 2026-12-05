@@ -1,34 +1,36 @@
 # Repository structure (generated from the current default-branch tree)
 
-This is a path inventory, not a dependency/load-order specification. `load order.txt` documents the canonical `index.html` sequence and the separate Events Manager script sequence.
+Generated: 2026-12-05
+This is a complete path inventory, not a dependency/load-order specification. See `load order.txt` for script ordering and `docs/repository-audit-action-plan.md` for the audit/remediation sequence.
 
+## [root]
 - `.gitattributes`
 - `CharacterManager.html`
-- `CultureManager.html`
-- `DataManager.html`
-- `Diagnostics.html`
-- `EducationManager.html`
-- `EventsManager.html`
-- `GENERIC.html`
-- `GENERIC_sidebar.html`
-- `GovernmentManager.html`
-- `HouseholdManager.html`
-- `LocationManager.html`
-- `Matchmaker.html`
-- `ReligionManager.html`
-- `RoleManager.html`
-- `SettlementManager.html`
-
-## `css/`
+## css
 - `css/common.css`
 - `css/nexus.css`
 - `css/themes.css`
-
-## `docs/`
+## [root]
+- `CultureManager.html`
+- `DataManager.html`
+- `Diagnostics.html`
+## docs
+- `docs/cross-domain-transaction-audit.md`
+- `docs/css-styling-audit.md`
+- `docs/maintenance-backlog.md`
+- `docs/overall-systems-audit.md`
+- `docs/repository-audit-action-plan.md`
 - `docs/semantics.md`
+- `docs/settlement-crime-audit.md`
+## [root]
+- `EducationManager.html`
+- `EventsManager.html`
+- `GENERIC_sidebar.html`
+- `GENERIC.html`
+- `GovernmentManager.html`
+- `HouseholdManager.html`
 - `index.html`
-
-## `js/`
+## js
 - `js/apprenticeship/apprenticeship-commands.js`
 - `js/apprenticeship/apprenticeship-constants.js`
 - `js/apprenticeship/apprenticeship-doc.txt`
@@ -440,13 +442,15 @@ This is a path inventory, not a dependency/load-order specification. `load order
 - `js/tabs/settlement-residence-tab.js`
 - `js/tabs/settlement-roles-tab.js`
 - `js/tabs/settlement-tab-helpers.js`
+## [root]
 - `load order.txt`
-
-## `no touch/`
-- `no touch/RankManager.html`
+- `LocationManager.html`
+- `Matchmaker.html`
+## no touch
 - `no touch/accessor-audit.txt`
 - `no touch/fix-year-helpers.js`
 - `no touch/rankManager.css`
+- `no touch/RankManager.html`
 - `no touch/rkm-rank-ui.js`
 - `no touch/rm-apprenticeship-tab-ui.js`
 - `no touch/rm-education-tab-ui.js`
@@ -475,4 +479,14 @@ This is a path inventory, not a dependency/load-order specification. `load order
 - `no touch/wm-name-tab-ui.js`
 - `no touch/wm-settlement-tab-ui.js`
 - `no touch/worldManager.css`
+## [root]
+- `ReligionManager.html`
+- `RoleManager.html`
+- `SettlementManager.html`
 - `structure.txt`
+## tests
+- `tests/crime-settlement-law.test.js`
+- `tests/cross-domain-transaction.test.js`
+- `tests/government-tabs.test.js`
+
+Total tracked files: 475
