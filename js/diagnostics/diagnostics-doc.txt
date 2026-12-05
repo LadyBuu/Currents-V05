@@ -52,7 +52,7 @@ not automatically classified as data corruption.
 ## Verification
 
 Rollback regression coverage is in `tests/data-wipe-rollback.test.js`; run it with `node --test tests/data-wipe-rollback.test.js` from the repository root.
-The Node regression suite currently passes 41 tests. Three Chromium browser tests also exercise the actual Diagnostics wipe script with real localStorage, verifies successful persistence, injects quota failures, and checks canonical/closure-state rollback. The actual Diagnostics page and storage.js also pass Chromium tests against a representative populated-world fixture, including reload and injected localStorage failure. No user world is used for destructive tests.
+The Node regression suite currently passes 42 tests. Three Chromium browser tests also exercise the actual Diagnostics wipe script with real localStorage, verifies successful persistence, injects quota failures, and checks canonical/closure-state rollback. The actual Diagnostics page and storage.js also pass Chromium tests against a representative populated-world fixture, including reload and injected localStorage failure. No user world is used for destructive tests.
 
 
 ## Shared transaction safety
@@ -65,8 +65,7 @@ participant rollback fails, because that would risk persisting a partial restora
 ## Automated tests
 
 GitHub Actions runs `node --test tests/*.test.js` and a separate Playwright/Chromium browser-storage regression on pushes and pull requests through
-`.github/workflows/regression-tests.yml`. Both jobs passed for commit
-`aca4bd408ad71c230d141e8216caa161df9f1ad9` (38 Node tests, 3 browser tests). The maintenance scheduler now consumes the read-only report and never auto-repairs. The browser suite covers both the isolated wipe UI and the actual Diagnostics page with storage.js, using a representative populated fixture. Successful deletion survives reload; injected quota failure restores the in-memory world and leaves the persisted payload unchanged.
+`.github/workflows/regression-tests.yml`. Both jobs passed in [GitHub Actions run 47573048161](https://github.com/LadyBuu/Currents-V05/actions/runs/47573048161) (42 Node tests, 3 browser tests). The maintenance scheduler now consumes the read-only report and never auto-repairs. The browser suite covers both the isolated wipe UI and the actual Diagnostics page with storage.js, using a representative populated fixture. Successful deletion survives reload; injected quota failure restores the in-memory world and leaves the persisted payload unchanged.
 
 
 ## Domain-specific wipe dependencies
