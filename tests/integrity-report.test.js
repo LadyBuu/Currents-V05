@@ -353,7 +353,7 @@ test('malformed active association containers are reported by their owning domai
         religions: [{ id: 'religion-1', locations: {}, placesOfWorship: [] }],
         educationalInstitutions: [
             { id: 'school-1', students: {}, teachers: [], taughtRoles: {} },
-            { id: 'school-2', students: [{}], teachers: [{ teacherId: 'missing-teacher' }], headmaster: {} }
+            { id: 'school-2', students: [{}], teachers: [{ teacherId: 'missing-teacher', subjectId: 'missing-subject' }], headmaster: {}, curriculum: [{ id: 'missing-role', type: 'role' }, { id: 'bad-item', type: 'unknown' }] }
         ],
         enterprises: [
             { id: 'enterprise-1', ownerType: 'none', workerList: {} },
@@ -367,7 +367,7 @@ test('malformed active association containers are reported by their owning domai
         'government-positions-shape', 'household-members-shape',
         'residence-units-shape', 'culture-locations-shape',
         'religion-locations-shape', 'education-students-shape',
-        'education-taughtRoles-shape', 'education-roster-entry', 'education-roster', 'education-headmaster-entry', 'enterprise-workers-shape', 'enterprise-worker-entry'
+        'education-taughtRoles-shape', 'education-roster-entry', 'education-roster', 'education-headmaster-entry', 'education-curriculum-role', 'education-curriculum-item', 'education-teacher-subject', 'enterprise-workers-shape', 'enterprise-worker-entry'
     ]) assert.equal(codes.has(code), true, 'expected ' + code);
 });
 
