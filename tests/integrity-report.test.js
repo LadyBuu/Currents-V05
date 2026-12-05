@@ -595,3 +595,65 @@ test('Settlement integrity validates fiscal, watch, theocracy policy and civil l
         'settlement-civil-law-entry'
     ].forEach(code => assert.equal(codes.has(code), true, 'missing issue ' + code));
 });
+
+
+test('character-side Education progress and enrollment records follow their canonical schema', () => {
+    const data = makeWorld({
+        characters: [{
+            id: 'char-1',
+            currentLocationId: 'place-1',
+            professions: [],
+            rankAssignments: [],
+            apprentices: [],
+            education: {
+                'missing-school': { enrolledYear: 'not-a-year', graduated: false },
+                'school-old': { enrolledYear: 1, graduated: true }
+            },
+            educationHistory: {},
+            subjectProgress: {
+                'role_wrong-key': { level: 101, type: 'role', roleId: 'role-1', source: 12, lastStudied: 'unknown' },
+                'role_missing-role': { level: 20, type: 'role', roleId: 'missing-role' },
+                'subject-bad': { level: 10, type: 'unknown' },
+                'subject-malformed': null
+            },
+            isLiterate: 'yes'
+        }]
+    });
+    const report = loadIntegrity(data).audit();
+    const codes = new Set(report.issues.map(issue => issue.code));
+    [
+        'character-education-institution',
+        'character-education-enrollment-year',
+        'character-education-history-shape',
+        'character-subject-progress-level',
+        'character-subject-progress-role-key',
+        'character-subject-progress-role',
+        'character-subject-progress-type',
+        'character-subject-progress-source',
+        'character-subject-progress-last-studied',
+        'character-subject-progress-entry',
+        'character-literacy-shape'
+    ].forEach(code => assert.equal(codes.has(code), true, 'missing issue ' + code));
+});
+
+test('Education active rosters reconcile with character-side enrollment while withdrawn history is retained', () => {
+    const data = makeWorld({
+        characters: [{
+            id: 'char-1',
+            currentLocationId: 'place-1',
+            professions: [],
+            rankAssignments: [],
+            apprentices: [],
+            education: { 'school-1': { enrolledYear: 10, graduated: false } }
+        }],
+        educationalInstitutions: [{
+            id: 'school-1',
+            students: [{ studentId: 'char-1', enrollmentYear: 11 }],
+            teachers: [],
+            curriculum: []
+        }]
+    });
+    const report = loadIntegrity(data).audit();
+    assert.equal(report.issues.some(issue => issue.code === 'education-enrollment-year-mismatch'), true);
+    assert.equal(report.issues.some(issue => issue.code === 'education-roster-character-mismatch'), false);
+});
