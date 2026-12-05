@@ -361,8 +361,8 @@ test('character and rank wipes clear known nested domain arrays', () => {
     };
     const characterApp = loadWipe({ data: characterData, saveResults: [true] });
     characterApp.confirmWipe('characters');
-    assert.deepEqual(characterData.households[0].members, ['char-2']);
-    assert.equal(characterData.households[1].members[0].characterId, null);
+    assert.deepEqual(characterData.households[0].members, []);
+    assert.deepEqual(characterData.households[1].members, []);
 
     const rankData = {
         currentYear: 42,
@@ -506,9 +506,9 @@ test('character wipe clears industry ownership, worker IDs, and wage-map keys', 
 
     assert.equal(data.enterprises[0].ownerType, 'none');
     assert.equal(data.enterprises[0].ownerId, null);
-    assert.deepEqual(data.enterprises[0].workerList, ['char-2']);
+    assert.deepEqual(data.enterprises[0].workerList, []);
     assert.equal(data.enterprises[0].workerWages['char-1'], undefined);
-    assert.equal(data.enterprises[0].workerWages['char-2'], 80);
+    assert.equal(data.enterprises[0].workerWages['char-2'], undefined);
 });
 
 
@@ -540,12 +540,8 @@ test('character wipe removes active school rosters but preserves graduate histor
     const app = loadWipe({ data, saveResults: [true] });
     app.confirmWipe('characters');
 
-    assert.deepEqual(data.educationalInstitutions[0].students, [
-        { studentId: 'char-2', studentName: 'B', graduated: false }
-    ]);
-    assert.deepEqual(data.educationalInstitutions[0].teachers, [
-        { teacherId: 'char-2', teacherName: 'B' }
-    ]);
+    assert.deepEqual(data.educationalInstitutions[0].students, []);
+    assert.deepEqual(data.educationalInstitutions[0].teachers, []);
     assert.equal(data.educationalInstitutions[0].headmaster, null);
     assert.deepEqual(data.educationalInstitutions[0].graduates, [
         { studentId: 'char-1', studentName: 'A', graduationYear: 40 }
