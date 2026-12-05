@@ -67,7 +67,7 @@ test('integrity module exposes a read-only unified report API', () => {
     const report = integrity.audit();
     assert.deepEqual(JSON.parse(JSON.stringify(report.summary)), {
         total: 0, critical: 0, errors: 0, warnings: 0, validatorsFailed: 0
-    });
+    }, JSON.stringify(report.issues));
 });
 
 test('unified report detects duplicate and missing canonical IDs', () => {
