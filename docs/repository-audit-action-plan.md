@@ -32,7 +32,7 @@ This is an audit/remediation plan, not a claim that the application has passed r
 
 **Goal:** Make wipes, year changes, and other destructive or multi-collection operations safe under failure.
 
-**Implementation update — 2026-12-05:** The first rollback correction is committed. Wipes now snapshot the full canonical data object, restore it in place, snapshot/restore RelationshipState and FamilyState when present, avoid compensation writes after incomplete memory restoration, validate recognised remaining references, and preserve IDs inside historical containers. The year setter now attempts and reports a durable compensating save after failure. Regression fixtures exercise singular/plural scalar and array reference fields for all twelve wipe scopes; that matrix caught and corrected a pluralisation defect in the old array classifiers. Additional schema-grounded cases cover nested household member arrays, object-shaped member entries, government-type `allowedRankIds`, and the deliberate preservation of reusable educational subject references during school wipes. Historical disaster records are also preserved. Regression tests were added and a direct JavaScript runtime harness passed six scenarios. This was the initial implementation status. It has been superseded by the expanded schema-backed cleanup, 31 passing Node tests, and a passing Chromium/localStorage failure-injection test recorded in the later Phase 1 updates. Full populated-world application verification remains open. See [Data Wipe Reference Policy](data-wipe-reference-policy.md).
+**Implementation update — 2026-12-05:** The first rollback correction is committed. Wipes now snapshot the full canonical data object, restore it in place, snapshot/restore RelationshipState and FamilyState when present, avoid compensation writes after incomplete memory restoration, validate recognised remaining references, and preserve IDs inside historical containers. The year setter now attempts and reports a durable compensating save after failure. Regression fixtures exercise singular/plural scalar and array reference fields for all twelve wipe scopes; that matrix caught and corrected a pluralisation defect in the old array classifiers. Additional schema-grounded cases cover nested household member arrays, object-shaped member entries, government-type `allowedRankIds`, and the deliberate preservation of reusable educational subject references during school wipes. Historical disaster records are also preserved. Regression tests were added and a direct JavaScript runtime harness passed six scenarios. This was the initial implementation status. It has been superseded by the expanded schema-backed cleanup, 31 passing Node tests, and a passing Chromium/localStorage failure-injection test recorded in the later Phase 1 updates. The later Diagnostics-page browser test also passed against a representative populated-world fixture; see the latest Phase 1 acceptance section and [Data Wipe Reference Policy](data-wipe-reference-policy.md).
 
 Work:
 - Re-audit `js/diagnostics/data-wipe.js` from entry point through reference cleanup, snapshots, persistence, rollback, and UI reporting.
@@ -201,7 +201,7 @@ The first remediation set is now in place:
 
 A review of the canonical state and command shapes identified additional live references that the original suffix patterns missed: location-keyed settlement data, culture-keyed name lists, culture/religion location associations, culture religion associations, household enterprise/member lists, structured character professions, the master-profession pointer, institution-keyed education, active student/teacher/headmaster rosters, enterprise ownership/workers/wages, and Education taught roles. These forms now have explicit cleanup and regression fixtures.
 
-The implementation is not described as an exhaustive schema parser. The documented inventory covers the source-backed persisted forms found in this review; future persisted fields must be added to the policy and tests. Isolated browser/localStorage verification has passed; full populated-world application verification remains open.
+The implementation is not described as an exhaustive schema parser. The documented inventory covers the source-backed persisted forms found in this review; future persisted fields must be added to the policy and tests. The actual Diagnostics page and storage.js have passed against a representative populated-world fixture.
 
 
 ## Phase 1 implementation status — 2026-12-05, latest
@@ -215,11 +215,11 @@ The shared transaction coordinator also avoids compensating persistence after an
 
 ## Browser/localStorage regression — 2026-12-05
 
-GitHub Actions run [47570219370](https://github.com/LadyBuu/Currents-V05/actions/runs/47570219370) passed both jobs:
+GitHub Actions run [47570969718](https://github.com/LadyBuu/Currents-V05/actions/runs/47570969718) passed both jobs:
 
 - **Node regression suite:** 31 passed, 0 failed.
-- **Chromium browser-storage suite:** 1 passed, 0 failed.
+- **Chromium browser-storage suite:** 2 passed, 0 failed.
 
-The browser test loads the actual Diagnostics wipe script and UI in Chromium. It verifies a successful location wipe is written to real browser localStorage, then injects a QuotaExceededError during a character wipe and checks that canonical data, RelationshipState, and FamilyState are restored in memory while the previously stored localStorage payload remains unchanged.
+The browser suite exercises both the wipe script in isolation and the actual Diagnostics page with storage.js. It verifies a successful location wipe is persisted and survives page reload, then injects a QuotaExceededError during a character wipe and confirms canonical memory rollback plus preservation of the previously stored payload. The representative fixture includes characters, households, Education, Industry, Culture, locations, settlements, and event provenance.
 
-This closes the isolated browser/localStorage failure-injection requirement. The remaining Phase 1 acceptance item is a full application session against a representative populated-world fixture, including read-only inspection, reload, and rollback verification.
+**Phase 1 acceptance is complete.** Broader integration across every production manager remains continuing system maintenance; no user world was used for destructive testing.
