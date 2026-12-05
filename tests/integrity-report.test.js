@@ -184,14 +184,17 @@ test('extended report validates government, culture, religion, residence, educat
             taughtRoles: ['missing-role']
         }],
         enterpriseTypes: [],
-        enterprises: [{
-            id: 'enterprise-1',
-            typeId: 'missing-enterprise-type',
-            locationId: 'missing-place',
-            ownerType: 'character',
-            ownerId: 'missing-owner',
-            workerList: ['missing-worker']
-        }],
+        enterprises: [
+            {
+                id: 'enterprise-1',
+                typeId: 'missing-enterprise-type',
+                locationId: 'missing-place',
+                ownerType: 'character',
+                ownerId: 'missing-owner',
+                workerList: ['missing-worker']
+            },
+            { id: 'enterprise-2', ownerType: 'unrecognised-owner', ownerId: 'owner-2', workerList: [] }
+        ],
         settlementData: { 'missing-place': { rankId: 'missing-rank', specializationRoleId: 'missing-role' } }
     });
     const report = loadIntegrity(data).audit();
@@ -208,7 +211,7 @@ test('extended report validates government, culture, religion, residence, educat
         'worship-clergy', 'household-residence', 'residence-household',
         'household-enterprise', 'education-location', 'education-religion',
         'education-roster', 'education-headmaster', 'education-taught-role', 'education-owner',
-        'enterprise-type', 'enterprise-location', 'enterprise-owner',
+        'enterprise-type', 'enterprise-location', 'enterprise-owner', 'enterprise-owner-type-invalid',
         'enterprise-worker', 'settlement-location', 'settlement-rank', 'settlement-specialization'
     ]) assert.equal(codes.has(code), true, 'expected ' + code);
 });
