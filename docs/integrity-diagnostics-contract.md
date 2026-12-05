@@ -40,7 +40,7 @@ Severity meanings:
 | Religion | Character religion; religion location/active-leader/worship links; worship-place religion/location/head-clergy/clergy links |
 | Education | Institution location/religion/owner; active student/teacher/headmaster rosters; taught-role links |
 | Industry | Enterprise type, location, owner type/ID, and worker links; household enterprise reverse links |
-| Settlements | Location-keyed settlement records and settlement rank/specialization-role references |
+| Settlements | Location-keyed settlement records; rank/specialization-role references; government and justice enums; theocratic state religion; feature IDs and duplicate features |
 | Roles | Character profession role references; apprenticeship master/apprentice references and contradictions |
 
 Duplicate detection is per collection. It does not claim that IDs must be globally unique across unrelated entity types.
@@ -65,7 +65,7 @@ A future repair workflow must:
 
 ## Known coverage limits
 
-This is the first unified report, not yet an exhaustive schema-wide foreign-key validator. Government department assignment completeness, Education progress semantics, settlement government/ownership rules, crime/vendetta actors, disaster/event live-versus-historical semantics, and any remaining domain-specific associations still require source-backed inventory and fixtures. Active place-level `leaderAssignments` are canonical and are validated; inactive leader history is deliberately excluded. Crime/vendetta and event/disaster provenance are not treated as live references until their lifecycle semantics are resolved.
+This is the first unified report, not yet an exhaustive schema-wide foreign-key validator. Government department assignment completeness, Education progress semantics, remaining settlement policy semantics, crime/vendetta actors, disaster/event live-versus-historical semantics, and any remaining domain-specific associations still require source-backed inventory and fixtures. Active place-level `leaderAssignments` are canonical and are validated; inactive leader history is deliberately excluded. Crime/vendetta and event/disaster provenance are not treated as live references until their lifecycle semantics are resolved.
 
 The completeness checklist remains a separate set of quality prompts (for example missing birth year or gender). Those are not automatically classified as integrity errors.
 
