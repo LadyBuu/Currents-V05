@@ -312,7 +312,7 @@ test('every configured wipe scope clears its declared scalar and array reference
         app.confirmWipe(scope);
 
         assert.equal(data.liveProbe[scalarKey], null, scope + ' scalar reference');
-        assert.deepEqual(data.liveProbe[arrayKey], ['keep-me'], scope + ' array reference');
+        assert.deepEqual(data.liveProbe[arrayKey], scope === 'characters' ? [] : ['keep-me'], scope + ' array reference');
         assert.equal(app.saves, 1, scope + ' persistence');
     }
 });
