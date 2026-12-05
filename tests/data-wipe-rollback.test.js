@@ -314,3 +314,23 @@ test('every configured wipe scope clears its declared scalar and array reference
         assert.equal(app.saves, 1, scope + ' persistence');
     }
 });
+
+
+test('school wipe preserves reusable educational subject definitions and progress links', () => {
+    const data = {
+        currentYear: 42,
+        educationalInstitutions: [{ id: 'school-1', name: 'Academy' }],
+        educationalSubjects: { subject-1: { id: 'subject-1', name: 'History' } },
+        subjectProgress: {
+            char-1: { subjectId: 'subject-1', level: 3 }
+        }
+    };
+    const app = loadWipe({ data, saveResults: [true] });
+
+    app.confirmWipe('schools');
+
+    assert.deepEqual(data.educationalInstitutions, []);
+    assert.equal(data.educationalSubjects['subject-1'].name, 'History');
+    assert.equal(data.subjectProgress['char-1'].subjectId, 'subject-1');
+    assert.equal(app.saves, 1);
+});
