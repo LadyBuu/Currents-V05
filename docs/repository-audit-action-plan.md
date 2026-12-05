@@ -1,6 +1,6 @@
 # Currents-V05 — Repository Audit and Remediation Plan
 
-**Status:** Phase 1 code remediation complete; browser/localStorage durability verification remains outstanding  
+**Status:** Phase 1 implementation and isolated browser/localStorage verification complete; full populated-world application verification remains outstanding  
 **Prepared:** 2026-12-05  
 **Baseline reviewed:** `main`, commit `6f5f1dde9354153f2dde2f3ef063715da477117d`  
 **Scope:** Repository-wide correctness, data integrity, integration, runtime behaviour, maintainability, UI consistency, tests, and documentation.
@@ -32,7 +32,7 @@ This is an audit/remediation plan, not a claim that the application has passed r
 
 **Goal:** Make wipes, year changes, and other destructive or multi-collection operations safe under failure.
 
-**Implementation update — 2026-12-05:** The first rollback correction is committed. Wipes now snapshot the full canonical data object, restore it in place, snapshot/restore RelationshipState and FamilyState when present, avoid compensation writes after incomplete memory restoration, validate recognised remaining references, and preserve IDs inside historical containers. The year setter now attempts and reports a durable compensating save after failure. Regression fixtures exercise singular/plural scalar and array reference fields for all twelve wipe scopes; that matrix caught and corrected a pluralisation defect in the old array classifiers. Additional schema-grounded cases cover nested household member arrays, object-shaped member entries, government-type `allowedRankIds`, and the deliberate preservation of reusable educational subject references during school wipes. Historical disaster records are also preserved. Regression tests were added and a direct JavaScript runtime harness passed six scenarios. This does not close Phase 1: the typed key patterns are not yet a complete field-by-field foreign-key inventory, and browser/localStorage failure verification remains outstanding. See [Data Wipe Reference Policy](data-wipe-reference-policy.md).
+**Implementation update — 2026-12-05:** The first rollback correction is committed. Wipes now snapshot the full canonical data object, restore it in place, snapshot/restore RelationshipState and FamilyState when present, avoid compensation writes after incomplete memory restoration, validate recognised remaining references, and preserve IDs inside historical containers. The year setter now attempts and reports a durable compensating save after failure. Regression fixtures exercise singular/plural scalar and array reference fields for all twelve wipe scopes; that matrix caught and corrected a pluralisation defect in the old array classifiers. Additional schema-grounded cases cover nested household member arrays, object-shaped member entries, government-type `allowedRankIds`, and the deliberate preservation of reusable educational subject references during school wipes. Historical disaster records are also preserved. Regression tests were added and a direct JavaScript runtime harness passed six scenarios. This was the initial implementation status. It has been superseded by the expanded schema-backed cleanup, 31 passing Node tests, and a passing Chromium/localStorage failure-injection test recorded in the later Phase 1 updates. Full populated-world application verification remains open. See [Data Wipe Reference Policy](data-wipe-reference-policy.md).
 
 Work:
 - Re-audit `js/diagnostics/data-wipe.js` from entry point through reference cleanup, snapshots, persistence, rollback, and UI reporting.
@@ -201,13 +201,13 @@ The first remediation set is now in place:
 
 A review of the canonical state and command shapes identified additional live references that the original suffix patterns missed: location-keyed settlement data, culture-keyed name lists, culture/religion location associations, culture religion associations, household enterprise/member lists, structured character professions, the master-profession pointer, institution-keyed education, active student/teacher/headmaster rosters, enterprise ownership/workers/wages, and Education taught roles. These forms now have explicit cleanup and regression fixtures.
 
-The implementation is not described as an exhaustive schema parser. The documented inventory covers the source-backed persisted forms found in this review; future persisted fields must be added to the policy and tests. Browser/localStorage verification remains open.
+The implementation is not described as an exhaustive schema parser. The documented inventory covers the source-backed persisted forms found in this review; future persisted fields must be added to the policy and tests. Isolated browser/localStorage verification has passed; full populated-world application verification remains open.
 
 
 ## Phase 1 implementation status — 2026-12-05, latest
 
 The Phase 1 implementation work is complete for the currently identified findings. The wipe path now covers the schema-backed associations discovered in the follow-up audit: location-keyed settlement data, culture-keyed name lists, institution-keyed character education, structured professions, taught-role arrays, household enterprise links, active school rosters, character-owned enterprises, worker IDs/wages, and the historical-versus-live distinctions documented in the reference policy. Character-owned private schools are protected by a preflight block rather than silently reassigned.
 
-The shared transaction coordinator also avoids compensating persistence after an incomplete rollback. The regression workflow has executed the complete Node suite successfully: **31 tests passed, 0 failed** for commit `6bdddbbd39535bb348938252df51d2e99a694b27`.
+The shared transaction coordinator also avoids compensating persistence after an incomplete rollback. GitHub Actions passed the complete Node suite (**31 passed, 0 failed**) and the Chromium browser-storage suite (**1 passed, 0 failed**) for commit `a4eb8d3d8e727cd57318bb44aedbc27995f601dc`.
 
 **Remaining closure gate:** a full application session against a populated-world fixture, including read-only inspection and rollback verification, has not been run. The isolated Chromium/localStorage failure test passed. The name/shape reference policy remains subject to review whenever new persisted fields are added.
