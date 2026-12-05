@@ -85,7 +85,7 @@ The rollback test file covers:
 - current-year rollback;
 - clearing recognised live references while retaining historical IDs.
 
-The GitHub Actions regression workflow executed `node --test tests/*.test.js` successfully: 31 tests passed, 0 failed for commit `6bdddbbd39535bb348938252df51d2e99a694b27`. Coverage includes rollback/compensation, closure-state restoration, current-year rollback, all twelve wipe scopes, actual domain-shaped references, historical provenance, and transaction rollback failure. A Chromium browser harness exercised the actual `data-wipe.js` UI with real browser `localStorage`: successful persistence/reload was verified, and injected `QuotaExceededError` failures verified in-memory rollback, RelationshipState/FamilyState restoration, and preservation of the previously stored world. A full application session against a populated world has not been run.
+The GitHub Actions regression workflow executed `node --test tests/*.test.js` successfully: 31 tests passed, 0 failed for commit `6bdddbbd39535bb348938252df51d2e99a694b27`. Coverage includes rollback/compensation, closure-state restoration, current-year rollback, all twelve wipe scopes, actual domain-shaped references, historical provenance, and transaction rollback failure. A Chromium browser harness exercised the actual `data-wipe.js` UI with real browser `localStorage`: successful localStorage persistence was verified, and injected `QuotaExceededError` failures verified in-memory rollback, RelationshipState/FamilyState restoration, and preservation of the previously stored world. A full application session against a populated world has not been run.
 
 
 ## 6. Cross-domain transaction boundary
