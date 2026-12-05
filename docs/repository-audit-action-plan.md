@@ -182,3 +182,16 @@ For each phase, record:
 - unresolved risks and next step.
 
 A finding is **not resolved** merely because code was changed. It is resolved only when the intended behaviour is demonstrated at the appropriate verification level.
+
+
+## Phase 1 implementation update — 2026-12-05
+
+The first remediation set is now in place:
+- Diagnostics wipes snapshot and restore the complete canonical data object, plus available RelationshipState and FamilyState closure state.
+- Wipe post-validation checks all references recognised by the current typed-key classifier; historical provenance and reusable definitions have explicit preservation rules.
+- Current-year changes restore the prior value and attempt a confirming save on failure.
+- The shared CrossDomainTransaction coordinator no longer attempts compensating persistence after an incomplete participant rollback.
+- Regression tests cover wipe rollback and transaction compensation safety.
+- GitHub Actions now runs all Node regression tests. The run for `d42e20fe6c34046d8b39eb8a77342c8fc1968598` passed.
+
+**Phase 1 is not formally closed.** The field-name classifier still needs a complete field-by-field foreign-key inventory from every domain schema, and browser/localStorage failure injection plus a populated-world read-only/rollback verification are still outstanding. Do not mark the phase complete until those checks are performed.
