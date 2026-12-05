@@ -506,6 +506,13 @@
                 delete data.settlementData[locationId];
             });
         }
+        if (configId === 'cultures' && data.nameLists &&
+            typeof data.nameLists === 'object' && !Array.isArray(data.nameLists)) {
+            // NameLists are keyed by culture ID and are owned by that culture.
+            deletedIds.forEach(function (cultureId) {
+                delete data.nameLists[cultureId];
+            });
+        }
         var referenceKey = referenceKeysFor(configId);
         var referenceArrayKey = referenceArrayKeyFor(configId);
         if (!referenceKey || !referenceArrayKey) return;
@@ -576,6 +583,14 @@
             deletedIds.forEach(function (locationId) {
                 if (Object.prototype.hasOwnProperty.call(data.settlementData, locationId)) {
                     remaining.push('settlementData[' + locationId + ']');
+                }
+            });
+        }
+        if (configId === 'cultures' && data.nameLists &&
+            typeof data.nameLists === 'object' && !Array.isArray(data.nameLists)) {
+            deletedIds.forEach(function (cultureId) {
+                if (Object.prototype.hasOwnProperty.call(data.nameLists, cultureId)) {
+                    remaining.push('nameLists[' + cultureId + ']');
                 }
             });
         }
