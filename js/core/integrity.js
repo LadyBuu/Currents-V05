@@ -1063,7 +1063,9 @@
             ['parentChildEdges', 'family'],
             ['pregnancyRecords', 'family'],
             ['surrogacyArrangements', 'family'],
-            ['adoptionRecords', 'family']
+            ['adoptionRecords', 'family'],
+            ['crimes', 'crime'],
+            ['vendettas', 'crime']
         ];
 
         idCollections.forEach(function(spec) {
@@ -1126,6 +1128,146 @@
             });
         });
 
+        // Crime records are historical event records. Their actor and
+        // location IDs are retained as provenance; missing targets are warnings,
+        // never automatic cleanup candidates. Record lifecycle invariants still
+        // matter because CrimeState refuses malformed canonical records.
+        crimes.forEach(function(crime, index) {
+            if (!crime || typeof crime !== 'object' || Array.isArray(crime)) return;
+            if (crime.year != null && (typeof crime.year !== 'number' || !Number.isFinite(crime.year))) {
+                addReference('crime-year-invalid', 'crime', 'crime', crime, 'year',
+                    crime.year, 'Crime year must be a finite number');
+            }
+            if (crime.solved != null && typeof crime.solved !== 'boolean') {
+                addReference('crime-solved-invalid', 'crime', 'crime', crime, 'solved',
+                    crime.solved, 'Crime solved flag must be boolean');
+            }
+            if (crime.solved === true &&
+                (typeof crime.solvedAt !== 'number' || !Number.isFinite(crime.solvedAt))) {
+                addReference('crime-solved-at-missing', 'crime', 'crime', crime, 'solvedAt',
+                    crime.solvedAt, 'Solved crime requires a finite solvedAt year');
+            }
+            if (crime.solved === false && crime.solvedAt != null) {
+                addReference('crime-solved-at-inconsistent', 'crime', 'crime', crime, 'solvedAt',
+                    crime.solvedAt, 'Unsolved crime cannot have a solvedAt year');
+            }
+            if (crime.year != null && crime.solvedAt != null &&
+                typeof crime.year === 'number' && typeof crime.solvedAt === 'number' &&
+                crime.solvedAt < crime.year) {
+                addReference('crime-solved-before-recorded', 'crime', 'crime', crime, 'solvedAt',
+                    crime.solvedAt, 'Crime cannot be solved before it was recorded');
+            }
+            ['witnesses', 'evidence', 'violatedLaws'].forEach(function(field) {
+                if (crime[field] != null && !Array.isArray(crime[field])) {
+                    addReference('crime-' + field + '-shape', 'crime', 'crime', crime, field,
+                        null, 'Crime ' + field + ' must be an array');
+                }
+            });
+            if (crime.severity != null &&
+                (typeof crime.severity !== 'number' || !Number.isFinite(crime.severity))) {
+                addReference('crime-severity-invalid', 'crime', 'crime', crime, 'severity',
+                    crime.severity, 'Crime severity must be a finite number or null');
+            }
+            if (crime.metadata != null &&
+                (typeof crime.metadata !== 'object' || Array.isArray(crime.metadata))) {
+                addReference('crime-metadata-shape', 'crime', 'crime', crime, 'metadata',
+                    null, 'Crime metadata must be an object');
+            }
+            [['perpetratorId', 'perpetrator'], ['victimId', 'victim']].forEach(function(spec) {
+                var actorId = crime[spec[0]];
+                if (_hasId(actorId) && !has(characterIds, actorId)) {
+                    addHistoricalReference('crime-actor-provenance', 'crime', crime, spec[0],
+                        actorId, 'Historical crime ' + spec[1] + ' ID no longer resolves; preserve the recorded identity snapshot');
+                }
+            });
+            if (_hasId(crime.locationId) && !has(placeIds, crime.locationId)) {
+                addHistoricalReference('crime-location-provenance', 'crime', crime, 'locationId',
+                    crime.locationId, 'Historical crime location no longer resolves; preserve the recorded location snapshot');
+            }
+        });
+
+        // An unresolved vendetta still depends on both participating
+        // households. Resolved vendettas and all named character/death actors
+        // are historical snapshots and retain their IDs as provenance.
+        vendettas.forEach(function(vendetta) {
+            if (!vendetta || typeof vendetta !== 'object' || Array.isArray(vendetta)) return;
+            var validStatuses = ['active', 'escalated', 'resolved'];
+            if (validStatuses.indexOf(vendetta.status) === -1) {
+                addReference('vendetta-status-invalid', 'crime', 'vendetta', vendetta,
+                    'status', vendetta.status, 'Vendetta status must be active, escalated or resolved');
+            }
+            if (!_hasId(vendetta.householdAId) || !_hasId(vendetta.householdBId) ||
+                vendetta.householdAId === vendetta.householdBId) {
+                addReference('vendetta-households-invalid', 'crime', 'vendetta', vendetta,
+                    'householdAId/householdBId', null,
+                    'Vendetta requires two distinct household IDs');
+            } else {
+                [vendetta.householdAId, vendetta.householdBId].forEach(function(householdId, index) {
+                    if (has(householdIds, householdId)) return;
+                    if (vendetta.status === 'resolved') {
+                        addHistoricalReference('vendetta-household-provenance', 'vendetta', vendetta,
+                            index === 0 ? 'householdAId' : 'householdBId', householdId,
+                            'Resolved vendetta household ID no longer resolves; preserve historical provenance');
+                    } else {
+                        addReference('vendetta-household', 'crime', 'vendetta', vendetta,
+                            index === 0 ? 'householdAId' : 'householdBId', householdId,
+                            'Unresolved vendetta references a missing household');
+                    }
+                });
+            }
+            if (vendetta.startedYear != null &&
+                (typeof vendetta.startedYear !== 'number' || !Number.isFinite(vendetta.startedYear))) {
+                addReference('vendetta-started-year', 'crime', 'vendetta', vendetta,
+                    'startedYear', vendetta.startedYear, 'Vendetta startedYear must be finite');
+            }
+            if (vendetta.deaths != null && !Array.isArray(vendetta.deaths)) {
+                addReference('vendetta-deaths-shape', 'crime', 'vendetta', vendetta,
+                    'deaths', null, 'Vendetta deaths must be an array');
+            }
+            var deaths = Array.isArray(vendetta.deaths) ? vendetta.deaths : [];
+            deaths.forEach(function(death, index) {
+                if (!death || typeof death !== 'object' || Array.isArray(death)) {
+                    addReference('vendetta-death-entry', 'crime', 'vendetta', vendetta,
+                        'deaths[' + index + ']', null, 'Vendetta death entry must be an object');
+                    return;
+                }
+                if (death.year != null &&
+                    (typeof death.year !== 'number' || !Number.isFinite(death.year))) {
+                    addReference('vendetta-death-year', 'crime', 'vendetta', vendetta,
+                        'deaths[' + index + '].year', death.year, 'Vendetta death year must be finite');
+                }
+                [['victimId', 'victim'], ['killerId', 'killer']].forEach(function(spec) {
+                    var actorId = death[spec[0]];
+                    if (_hasId(actorId) && !has(characterIds, actorId)) {
+                        addHistoricalReference('vendetta-death-actor-provenance', 'vendetta', vendetta,
+                            'deaths[' + index + '].' + spec[0], actorId,
+                            'Historical vendetta death ' + spec[1] + ' ID no longer resolves; preserve provenance');
+                    }
+                });
+            });
+            [['characterAId', 'characterA'], ['characterBId', 'characterB']].forEach(function(spec) {
+                var actorId = vendetta[spec[0]];
+                if (_hasId(actorId) && !has(characterIds, actorId)) {
+                    addHistoricalReference('vendetta-character-provenance', 'vendetta', vendetta,
+                        spec[0], actorId, 'Historical vendetta participant ID no longer resolves; preserve provenance');
+                }
+            });
+            if (vendetta.status === 'resolved' &&
+                (typeof vendetta.resolvedAt !== 'number' || !Number.isFinite(vendetta.resolvedAt))) {
+                addReference('vendetta-resolved-at-missing', 'crime', 'vendetta', vendetta,
+                    'resolvedAt', vendetta.resolvedAt, 'Resolved vendetta requires a finite resolvedAt year');
+            }
+            if (vendetta.status === 'escalated' &&
+                (typeof vendetta.escalatedAt !== 'number' || !Number.isFinite(vendetta.escalatedAt))) {
+                addReference('vendetta-escalated-at-missing', 'crime', 'vendetta', vendetta,
+                    'escalatedAt', vendetta.escalatedAt, 'Escalated vendetta requires a finite escalatedAt year');
+            }
+            if (vendetta.status === 'escalated' && deaths.length < 3) {
+                addReference('vendetta-escalation-threshold', 'crime', 'vendetta', vendetta,
+                    'deaths', deaths.length, 'Escalated vendetta has not reached the three-death threshold', 'warning');
+            }
+        });
+
         // Current character location is a live reference. Historical event,
         // crime, disaster, and vendetta locations are deliberately excluded.
         var placeIds = new Set((Array.isArray(data.places) ? data.places : [])
@@ -1177,6 +1319,22 @@
                 historical: false
             });
         }
+        function addHistoricalReference(code, recordType, record, field, targetId, message) {
+            addIssue({
+                id: code + ':' + String(issues.length + 1),
+                code: code,
+                severity: 'warning',
+                domain: 'crime',
+                recordType: recordType,
+                recordId: record && record.id || null,
+                recordLabel: record && (record.name || record.id) || recordType,
+                field: field,
+                targetId: targetId || null,
+                message: message,
+                repair: 'preserve-provenance',
+                historical: true
+            });
+        }
 
         var characters = records('characters');
         var places = records('places');
@@ -1194,6 +1352,8 @@
         var enterpriseTypes = records('enterpriseTypes');
         var institutions = records('educationalInstitutions');
         var worshipPlaces = records('placesOfWorship');
+        var crimes = records('crimes');
+        var vendettas = records('vendettas');
         var characterIds = idSet(characters);
         var placeIds = idSet(places);
         var householdIds = idSet(households);
