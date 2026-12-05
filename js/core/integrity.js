@@ -1673,6 +1673,111 @@
                     character, 'household', character.household,
                     'Character household and householdId fields disagree', 'warning');
             }
+            if (character.education !== undefined &&
+                (!character.education || typeof character.education !== 'object' ||
+                 Array.isArray(character.education))) {
+                addReference('character-education-shape', 'education', 'character',
+                    character, 'education', null, 'Character education records must be an object keyed by institution ID');
+            }
+            var educationRecords = character.education &&
+                typeof character.education === 'object' && !Array.isArray(character.education)
+                ? character.education : {};
+            Object.keys(educationRecords).forEach(function(institutionId) {
+                var educationEntry = educationRecords[institutionId];
+                if (!educationEntry || typeof educationEntry !== 'object' || Array.isArray(educationEntry)) {
+                    addReference('character-education-entry', 'education', 'character',
+                        character, 'education[' + institutionId + ']', null,
+                        'Character education entry must be an object');
+                    return;
+                }
+                var isHistoricalEducation = educationEntry.graduated === true ||
+                    educationEntry.withdrawn === true;
+                if (isHistoricalEducation) return;
+                var institution = institutions.find(function(item) {
+                    return item && item.id === institutionId;
+                });
+                if (!institution) {
+                    addReference('character-education-institution', 'education', 'character',
+                        character, 'education[' + institutionId + ']', institutionId,
+                        'Active character education record references a missing institution');
+                } else {
+                    var roster = Array.isArray(institution.students) ? institution.students : [];
+                    if (!roster.some(function(student) {
+                        return student && student.studentId === character.id && student.graduated !== true;
+                    })) {
+                        addReference('character-education-roster', 'education', 'character',
+                            character, 'education[' + institutionId + ']',
+                            institutionId, 'Active character education record has no matching institution student roster entry');
+                    }
+                }
+                if (educationEntry.enrolledYear !== null && educationEntry.enrolledYear !== undefined &&
+                    !Number.isFinite(Number(educationEntry.enrolledYear))) {
+                    addReference('character-education-enrollment-year', 'education', 'character',
+                        character, 'education[' + institutionId + '].enrolledYear',
+                        educationEntry.enrolledYear, 'Character education enrollment year must be numeric');
+                }
+            });
+            if (character.educationHistory !== undefined && !Array.isArray(character.educationHistory)) {
+                addReference('character-education-history-shape', 'education', 'character',
+                    character, 'educationHistory', null,
+                    'Character educationHistory must be an array of historical snapshots');
+            }
+            if (character.subjectProgress !== undefined &&
+                (!character.subjectProgress || typeof character.subjectProgress !== 'object' ||
+                 Array.isArray(character.subjectProgress))) {
+                addReference('character-subject-progress-shape', 'education', 'character',
+                    character, 'subjectProgress', null, 'Character subjectProgress must be an object keyed by subject key');
+            }
+            var subjectProgress = character.subjectProgress &&
+                typeof character.subjectProgress === 'object' && !Array.isArray(character.subjectProgress)
+                ? character.subjectProgress : {};
+            Object.keys(subjectProgress).forEach(function(subjectKey) {
+                var progress = subjectProgress[subjectKey];
+                if (!progress || typeof progress !== 'object' || Array.isArray(progress)) {
+                    addReference('character-subject-progress-entry', 'education', 'character',
+                        character, 'subjectProgress[' + subjectKey + ']', null,
+                        'Subject progress entry must be an object');
+                    return;
+                }
+                if (typeof progress.level !== 'number' || !Number.isFinite(progress.level) ||
+                    progress.level < 0 || progress.level > 100) {
+                    addReference('character-subject-progress-level', 'education', 'character',
+                        character, 'subjectProgress[' + subjectKey + '].level', progress.level,
+                        'Subject progress level must be a finite number from 0 to 100');
+                }
+                if (progress.type !== undefined && progress.type !== 'subject' && progress.type !== 'role') {
+                    addReference('character-subject-progress-type', 'education', 'character',
+                        character, 'subjectProgress[' + subjectKey + '].type', progress.type,
+                        'Subject progress type must be subject or role');
+                }
+                if (progress.type === 'role') {
+                    var progressRoleId = progress.roleId;
+                    if (!_hasId(progressRoleId) || !has(roleIds, progressRoleId)) {
+                        addReference('character-subject-progress-role', 'education', 'character',
+                            character, 'subjectProgress[' + subjectKey + '].roleId', progressRoleId,
+                            'Role subject progress references a missing or invalid role');
+                    } else if (subjectKey !== 'role_' + progressRoleId) {
+                        addReference('character-subject-progress-role-key', 'education', 'character',
+                            character, 'subjectProgress[' + subjectKey + ']', progressRoleId,
+                            'Role subject progress key must use the role_ prefix and matching role ID');
+                    }
+                }
+                if (progress.source !== undefined && progress.source !== null && typeof progress.source !== 'string') {
+                    addReference('character-subject-progress-source', 'education', 'character',
+                        character, 'subjectProgress[' + subjectKey + '].source', progress.source,
+                        'Subject progress source must be a string or null');
+                }
+                if (progress.lastStudied !== undefined && progress.lastStudied !== null &&
+                    !Number.isFinite(Number(progress.lastStudied))) {
+                    addReference('character-subject-progress-last-studied', 'education', 'character',
+                        character, 'subjectProgress[' + subjectKey + '].lastStudied', progress.lastStudied,
+                        'Subject progress lastStudied must be a valid numeric year or null');
+                }
+            });
+            if (character.isLiterate !== undefined && typeof character.isLiterate !== 'boolean') {
+                addReference('character-literacy-shape', 'education', 'character',
+                    character, 'isLiterate', character.isLiterate, 'Character isLiterate must be a boolean');
+            }
         });
         worshipPlaces.forEach(function(worship) {
             if (!worship || typeof worship !== 'object') return;
