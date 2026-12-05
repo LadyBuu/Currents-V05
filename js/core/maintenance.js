@@ -8,7 +8,7 @@
  * SCOPE:
  *   - Periodic integrity audit scheduling
  *   - Deciding whether an audit is due
- *   - Orchestrating audit-then-repair for the whole canonical dataset
+ *   - Orchestrating a periodic read-only integrity report
  *   - Recording when the last successful audit cycle ran
  *
  * OUT OF SCOPE:
@@ -24,19 +24,13 @@
  *   - autoAudit() distinguishes "scheduler ran" (ran: true) from "audit
  *     cycle completed successfully" (success: true). An audit that runs
  *     and fails is { ran: true, success: false }.
- *   - When repairs occur, the module marks the data dirty so the
- *     persistence boundary saves. If markDataDirty is not available AND
- *     repairs occurred, the module throws — silent loss of repairs is
- *     not an acceptable failure mode.
- *   - The last-audit timestamp is only updated after a successful cycle,
- *     including handing changed data to the persistence boundary.
- *   - The persistence boundary is responsible for cache invalidation.
- *     repairAllData() must participate in that boundary so downstream
- *     reads do not observe stale caches. Maintenance does NOT invalidate
- *     caches itself.
- *   - markDataDirty() is a mutation-boundary notification, not a
- *     durability guarantee. autoAudit() returns before the save is
- *     necessarily durable. This is intentional.
+ *   - autoAudit() is read-only. It records the report and never repairs or
+ *     persists canonical world data.
+ *   - The last-audit timestamp advances only after a complete report is
+ *     returned. A failed validator leaves the scheduler due for retry.
+ *   - Repair previews and commits belong to a separate user-visible
+ *     workflow with explicit domain authority and transaction rollback.
+ *   - Scheduler timestamps are local metadata; they are not world data.
  *   - Timestamps are local scheduler metadata, not canonical application
  *     data. They live in localStorage under their own key, not in
  *     masterData. Cross-tab audits are not synchronized; each tab tracks
@@ -50,8 +44,7 @@
  *     "never audited."
  *
  * DEPENDENCIES (REQUIRED when an audit is actually due):
- *   - integrity.js: auditDataIntegrity, repairAllData
- *   - storage.js:   markDataDirty (only when repairs occurred)
+ *   - integrity.js: auditDataIntegrity
  *
  * ICON POLICY: No emojis. No icons.
  *
@@ -122,21 +115,6 @@
                 '(auditDataIntegrity missing).'
             );
         }
-        if (typeof window.repairAllData !== 'function') {
-            throw new Error(
-                'maintenance.js: integrity.js must load first ' +
-                '(repairAllData missing).'
-            );
-        }
-    }
-
-    function _requirePersistence() {
-        if (typeof window.markDataDirty !== 'function') {
-            throw new Error(
-                'maintenance.js: storage.js must load first ' +
-                '(markDataDirty missing). Required when repairs occur.'
-            );
-        }
     }
 
     // =========================================================================
@@ -177,13 +155,11 @@
      *     { ran: true, success: true, before: <report>,
      *       after: <report>, repairResult: null }
      *
-     *   Ran, audit succeeded, repairs applied:
+     *   Ran, audit succeeded:
      *     { ran: true, success: true, before: <report>,
-     *       after: <report>, repairResult: <result> }
+     *       after: <report>, repairResult: null }
      *
-     * If repairs occurred and markDataDirty is unavailable, this throws
-     * before recording a successful cycle — silent loss of repairs is
-     * not an acceptable failure mode.
+     * The scheduler does not perform repairs.
      *
      * The timestamp is only advanced on { ran: true, success: true }.
      *
@@ -201,27 +177,28 @@
         // Only now do we actually need integrity.js.
         _requireIntegrity();
 
-        var before = window.auditDataIntegrity();
-        if (!before.ok) {
-            return { ran: true, success: false, error: before.error };
+        var before;
+        try {
+            before = window.auditDataIntegrity();
+        } catch (error) {
+            return {
+                ran: true,
+                success: false,
+                error: error && error.message ? error.message : String(error)
+            };
+        }
+        if (!before || !before.summary || !Array.isArray(before.issues)) {
+            return {
+                ran: true,
+                success: false,
+                error: 'Integrity audit returned an invalid report.'
+            };
         }
 
         var repairResult = null;
         var after = before;
 
-        if (before.totalIssues > 0) {
-            repairResult = window.repairAllData();
-
-            if (repairResult.changed) {
-                // Persistence is required if we actually changed data.
-                _requirePersistence();
-                window.markDataDirty();
-            }
-
-            after = repairResult.after;
-        }
-
-        // Only advance the timestamp after a full successful cycle.
+        // Only advance the timestamp after a complete, validated report.
         _lastAuditTime = now;
         try {
             localStorage.setItem(LAST_AUDIT_KEY, String(now));
