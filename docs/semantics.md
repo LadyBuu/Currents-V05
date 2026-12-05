@@ -295,3 +295,19 @@ and must not be rewritten as a side effect of dangling-ID repair.
 
 The repository-wide work order and acceptance criteria are maintained in
 [repository-audit-action-plan.md](repository-audit-action-plan.md).
+
+
+## 15. Historical Reference Provenance
+
+Historical containers such as event, crime, vendetta, incident, timeline, history,
+and snapshot records preserve the IDs and descriptive values that explain past
+events. Deleting a live entity does not mean the historical event should be
+rewritten as though the entity never existed.
+
+Wipe and integrity tooling must distinguish live foreign keys from historical
+provenance. A historical ID may intentionally no longer resolve to a live
+record. The owning domain must define that classification; generic key-name
+matching is not sufficient to prove that a field is live.
+
+See [data-wipe-reference-policy.md](data-wipe-reference-policy.md) for the
+current classifier and its known limitations.
