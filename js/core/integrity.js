@@ -886,3 +886,277 @@
     }
 
 
+
+    // =========================================================================
+    // 6. UNIFIED, READ-ONLY INTEGRITY REPORT
+    // =========================================================================
+
+    /**
+     * Normalises the legacy domain finders into a stable report contract.
+     * This function and every finder it invokes are read-only.
+     *
+     * Repair is deliberately not exposed through this report API. Existing
+     * repair functions mutate immediately and do not provide a complete
+     * preview/transaction boundary. They must not be wired to a user-facing
+     * button until a separate preview + transactional commit workflow exists.
+     */
+    function auditDataIntegrity() {
+        _requireDependencies();
+        var data = window.masterData && window.masterData.data;
+        if (!data || typeof data !== 'object') {
+            throw new Error('integrity.js: masterData.data is unavailable');
+        }
+
+        var issues = [];
+        var validatorErrors = [];
+
+        function addIssue(issue) {
+            issues.push(issue);
+        }
+
+        function normaliseFinder(code, domain, findings, describe) {
+            findings.forEach(function(item) {
+                var details = describe(item);
+                addIssue({
+                    id: code + ':' + String(issues.length + 1),
+                    code: code,
+                    severity: details.severity || 'error',
+                    domain: domain,
+                    recordType: details.recordType || 'record',
+                    recordId: details.recordId || null,
+                    recordLabel: details.recordLabel || details.recordId || 'Unknown record',
+                    field: details.field || null,
+                    targetId: details.targetId || null,
+                    message: details.message || item.issue || code,
+                    repair: 'manual-review',
+                    historical: false
+                });
+            });
+        }
+
+        function runFinder(code, domain, finder, describe) {
+            try {
+                normaliseFinder(code, domain, finder(), describe);
+            } catch (error) {
+                validatorErrors.push({
+                    code: 'validator-failed:' + code,
+                    severity: 'error',
+                    domain: domain,
+                    recordType: 'validator',
+                    recordId: null,
+                    recordLabel: code,
+                    field: null,
+                    targetId: null,
+                    message: 'Integrity check could not complete: ' + (error && error.message || String(error)),
+                    repair: 'unavailable',
+                    historical: false
+                });
+            }
+        }
+
+        runFinder('place-parent', 'locations', findBrokenPlaceHierarchy, function(item) {
+            return {
+                recordType: 'place',
+                recordId: item.place && item.place.id,
+                recordLabel: item.place && (item.place.displayName || item.place.name || item.place.id),
+                field: 'parentId',
+                targetId: item.refId,
+                message: item.issue
+            };
+        });
+
+        runFinder('relationship-participant', 'relationships', findBrokenRelationships, function(item) {
+            return {
+                recordType: 'relationship',
+                recordId: item.relationship && item.relationship.id,
+                recordLabel: item.relationship && item.relationship.id,
+                field: item.participantRole,
+                targetId: item.refId,
+                message: 'Relationship has a missing character participant'
+            };
+        });
+
+        runFinder('household-member', 'households', findBrokenHouseholdMembers, function(item) {
+            var memberIssue = item.issue === 'Missing member';
+            return {
+                recordType: 'household',
+                recordId: item.household && item.household.id,
+                recordLabel: item.household && (item.household.name || item.household.id),
+                field: memberIssue ? 'members[' + item.index + '].characterId' : 'departments[' + item.departmentIndex + '].headId',
+                targetId: item.refId,
+                message: item.issue
+            };
+        });
+
+        runFinder('rank-assignment', 'government', findBrokenRankAssignments, function(item) {
+            return {
+                recordType: 'character',
+                recordId: item.character && item.character.id,
+                recordLabel: item.character && (item.character.name || item.character.id),
+                field: item.issue === 'Invalid active rank' ? 'activeRankId' : 'rankAssignments[' + item.index + '].rankId',
+                targetId: item.refId,
+                message: item.issue || 'Broken rank assignment'
+            };
+        });
+
+        runFinder('role-assignment', 'roles', findBrokenRoleAssignments, function(item) {
+            return {
+                recordType: 'character',
+                recordId: item.character && item.character.id,
+                recordLabel: item.character && (item.character.name || item.character.id),
+                field: 'professions[' + item.index + '].id',
+                targetId: item.profession && item.profession.id,
+                message: 'Character profession refers to a missing role'
+            };
+        });
+
+        runFinder('apprenticeship', 'roles', findBrokenApprenticeships, function(item) {
+            var contradictory = item.category === 'contradictory';
+            return {
+                severity: contradictory ? 'warning' : 'error',
+                recordType: 'character',
+                recordId: item.character && item.character.id,
+                recordLabel: item.character && (item.character.name || item.character.id),
+                field: item.issue === 'Missing master' ? 'masterId' : 'apprentices',
+                targetId: item.refId || (item.apprentice && item.apprentice.id),
+                message: item.issue
+            };
+        });
+
+        runFinder('family-edge', 'family', findBrokenFamilyEdges, function(item) {
+            var field = item.issue === 'Missing parent' ? 'parentId'
+                : item.issue === 'Missing child' ? 'childId' : 'parentChildEdges';
+            return {
+                recordType: 'family-edge',
+                recordId: item.edgeId || null,
+                recordLabel: item.edgeId || 'Family edge without an ID',
+                field: field,
+                targetId: item.refId,
+                message: item.issue
+            };
+        });
+
+        // Duplicate and missing IDs make every ID-based lookup ambiguous.
+        // Check only canonical entity collections; keyed maps and historical
+        // snapshots are intentionally not treated as entity arrays.
+        var idCollections = [
+            ['characters', 'characters'],
+            ['places', 'locations'],
+            ['households', 'households'],
+            ['roles', 'roles'],
+            ['ranks', 'government'],
+            ['cultures', 'culture'],
+            ['religions', 'religion'],
+            ['educationalInstitutions', 'education'],
+            ['enterprises', 'industry'],
+            ['governmentDepartments', 'government'],
+            ['residences', 'residences']
+        ];
+
+        idCollections.forEach(function(spec) {
+            var collectionName = spec[0], domain = spec[1];
+            var records = Array.isArray(data[collectionName]) ? data[collectionName] : [];
+            var firstById = new Map();
+            records.forEach(function(record, index) {
+                if (!record || typeof record !== 'object') {
+                    addIssue({
+                        id: 'invalid-record:' + collectionName + ':' + index,
+                        code: 'invalid-record',
+                        severity: 'error',
+                        domain: domain,
+                        recordType: collectionName,
+                        recordId: null,
+                        recordLabel: collectionName + '[' + index + ']',
+                        field: null,
+                        targetId: null,
+                        message: 'Collection contains a non-object record',
+                        repair: 'manual-review',
+                        historical: false
+                    });
+                    return;
+                }
+                if (!_hasId(record.id)) {
+                    addIssue({
+                        id: 'missing-id:' + collectionName + ':' + index,
+                        code: 'missing-id',
+                        severity: 'error',
+                        domain: domain,
+                        recordType: collectionName,
+                        recordId: null,
+                        recordLabel: record.name || collectionName + '[' + index + ']',
+                        field: 'id',
+                        targetId: null,
+                        message: 'Canonical record has no usable string ID',
+                        repair: 'manual-review',
+                        historical: false
+                    });
+                    return;
+                }
+                if (firstById.has(record.id)) {
+                    addIssue({
+                        id: 'duplicate-id:' + collectionName + ':' + record.id + ':' + index,
+                        code: 'duplicate-id',
+                        severity: 'critical',
+                        domain: domain,
+                        recordType: collectionName,
+                        recordId: record.id,
+                        recordLabel: record.name || record.id,
+                        field: 'id',
+                        targetId: record.id,
+                        message: 'Duplicate ID also appears at index ' + firstById.get(record.id),
+                        repair: 'manual-review',
+                        historical: false
+                    });
+                } else {
+                    firstById.set(record.id, index);
+                }
+            });
+        });
+
+        // Current character location is a live reference. Historical event,
+        // crime, disaster, and vendetta locations are deliberately excluded.
+        var placeIds = new Set((Array.isArray(data.places) ? data.places : [])
+            .filter(function(place) { return place && _hasId(place.id); })
+            .map(function(place) { return place.id; }));
+        (Array.isArray(data.characters) ? data.characters : []).forEach(function(character) {
+            if (character && _hasId(character.currentLocationId) && !placeIds.has(character.currentLocationId)) {
+                addIssue({
+                    id: 'character-location:' + character.id,
+                    code: 'character-location',
+                    severity: 'error',
+                    domain: 'locations',
+                    recordType: 'character',
+                    recordId: character.id || null,
+                    recordLabel: character.name || character.id || 'Unnamed character',
+                    field: 'currentLocationId',
+                    targetId: character.currentLocationId,
+                    message: 'Character current location does not resolve to a live place',
+                    repair: 'manual-review',
+                    historical: false
+                });
+            }
+        });
+
+        return {
+            version: 1,
+            generatedAt: new Date().toISOString(),
+            summary: {
+                total: issues.length + validatorErrors.length,
+                critical: issues.filter(function(x) { return x.severity === 'critical'; }).length,
+                errors: issues.filter(function(x) { return x.severity === 'error'; }).length + validatorErrors.length,
+                warnings: issues.filter(function(x) { return x.severity === 'warning'; }).length,
+                validatorsFailed: validatorErrors.length
+            },
+            issues: issues.concat(validatorErrors)
+        };
+    }
+
+    // Public API is read-only. Mutating repair functions remain private until
+    // a previewable, transactional repair orchestrator is implemented.
+    window.DataIntegrity = Object.freeze({
+        audit: auditDataIntegrity,
+        version: 1
+    });
+    window.auditDataIntegrity = auditDataIntegrity;
+
+})();
