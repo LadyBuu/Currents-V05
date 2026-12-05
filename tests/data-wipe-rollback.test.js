@@ -266,11 +266,11 @@ test('every configured wipe scope clears its declared scalar and array reference
         ['governments', 'departmentId', 'departmentsIds'],
         ['residences', 'unitId', 'unitsIds'],
         ['roles', 'roleId', 'rolesIds'],
-        ['cultures', 'cultureId', 'culturesIds'],
+        ['cultures', 'cultureId', 'cultureIds'],
         ['religions', 'worshipId', 'worshipIds'],
-        ['ranks', 'rankId', 'ranksIds'],
-        ['schools', 'subjectId', 'subjectsIds'],
-        ['industries', 'enterpriseId', 'enterprisesIds']
+        ['ranks', 'rankId', 'rankIds'],
+        ['schools', 'subjectId', 'subjectIds'],
+        ['industries', 'enterpriseId', 'enterpriseIds']
     ];
     const empty = {
         currentYear: 42,
