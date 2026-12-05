@@ -417,6 +417,26 @@ test('actual Diagnostics page renders the unified integrity report without mutat
                     civilLaws: []
                 }
             };
+            data.crimes = [{
+                id: 'crime-a', year: 10, solved: false, solvedAt: null,
+                witnesses: [], evidence: [], violatedLaws: [], metadata: {}
+            }];
+            data.vendettas = [];
+            data.disasters = [{
+                id: 'disaster-a', year: 10, locationId: 'place-a', metadata: {},
+                structuralDamageStatus: 'complete',
+                structuralDamageStartedAt: 1,
+                structuralDamageCompletedAt: 2,
+                structuralDamage: {
+                    destructionList: { features: [], schools: [], enterprises: [], residences: [], households: [] },
+                    featuresDestroyed: 0, schoolsDestroyed: 0, enterprisesDestroyed: 0,
+                    residencesDemolished: 0, householdsDestroyed: 0, totalLoss: 0
+                }
+            }];
+            data.eventLog = [{
+                id: 'event-a', year: 10, category: 'test', type: 'test',
+                message: 'A historical event', subjects: [], subjectNames: [], timestamp: 1
+            }];
             data.households = [{ id: 'house-a', name: 'House', members: [{ characterId: 'missing-member' }], departments: [] }];
             data.relationships = [{ id: 'rel-a', participantA: 'missing-character', participantB: 'char-a' }];
             data.parentChildEdges = [{ id: 'edge-a', parentId: 'char-a', childId: 'missing-child' }];
@@ -432,7 +452,7 @@ test('actual Diagnostics page renders the unified integrity report without mutat
                 settlementDefinitionsLoaded: !!window.SettlementGovernmentDefinitions &&
                     !!window.SettlementGovernmentRules && !!window.SettlementFeatureDefinitions &&
                     !!window.SettlementLawDefinitions && !!window.SettlementFiscalDefinitions &&
-                    !!window.SettlementFiscalRules
+                    !!window.SettlementFiscalRules && !!window.CrimeConstants
             };
         });
         assert.equal(result.settlementDefinitionsLoaded, true, 'Diagnostics must load pure Settlement definitions before integrity checks');
