@@ -235,7 +235,7 @@ test('successful location wipe clears live references but preserves historical s
 
     assert.equal(data.places.length, 0);
     assert.equal(data.characters[0].currentLocationId, null);
-    assert.equal(data.settlementData['place-1'].locationId, null);
+    assert.equal(data.settlementData['place-1'], undefined, 'live settlement records are keyed by and removed with their owning location');
     assert.equal(data.events[0].locationId, 'place-1');
     assert.equal(data.crimes[0].locationId, 'place-1');
     assert.equal(app.saves, 1);
