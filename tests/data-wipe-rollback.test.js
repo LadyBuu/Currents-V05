@@ -334,3 +334,41 @@ test('school wipe preserves reusable educational subject definitions and progres
     assert.equal(data.subjectProgress['char-1'].subjectId, 'subject-1');
     assert.equal(app.saves, 1);
 });
+
+
+test('character and rank wipes clear known nested domain arrays', () => {
+    const characterData = {
+        currentYear: 42,
+        characters: [{ id: 'char-1' }],
+        households: [
+            { id: 'house-1', members: ['char-1', 'char-2'] },
+            { id: 'house-2', members: [{ characterId: 'char-1' }] }
+        ],
+        relationships: [], parentChildEdges: [], pregnancyRecords: [],
+        surrogacyArrangements: [], adoptionRecords: [], subjectProgress: {}
+    };
+    const characterApp = loadWipe({ data: characterData, saveResults: [true] });
+    characterApp.confirmWipe('characters');
+    assert.deepEqual(characterData.households[0].members, ['char-2']);
+    assert.equal(characterData.households[1].members[0].characterId, null);
+
+    const rankData = {
+        currentYear: 42,
+        ranks: [{ id: 'rank-1' }],
+        governmentTypes: [{ id: 'type-1', allowedRankIds: ['rank-1', 'rank-2'] }]
+    };
+    const rankApp = loadWipe({ data: rankData, saveResults: [true] });
+    rankApp.confirmWipe('ranks');
+    assert.deepEqual(rankData.governmentTypes[0].allowedRankIds, ['rank-2']);
+});
+
+test('location wipe preserves disaster provenance IDs', () => {
+    const data = {
+        currentYear: 42,
+        places: [{ id: 'place-1' }],
+        disasters: [{ id: 'disaster-1', locationId: 'place-1' }]
+    };
+    const app = loadWipe({ data, saveResults: [true] });
+    app.confirmWipe('locations');
+    assert.equal(data.disasters[0].locationId, 'place-1');
+});
