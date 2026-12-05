@@ -6,8 +6,9 @@
 
 ## Entry point and load order
 
-`Diagnostics.html` loads the shared time and storage modules before
-`js/diagnostics/data-wipe.js` and `js/diagnostics/data-audit.js`.
+`Diagnostics.html` loads time, storage schema, storage, accessors, integrity,
+then the wipe and audit UI modules. Accessors are required by the integrity
+finders; integrity must load before `data-audit.js`.
 The Diagnostics page does not load the full domain state graph. The wipe
 module therefore treats RelationshipState and FamilyState as optional
 closure-backed state modules, but if either is present for a character wipe,
@@ -34,10 +35,18 @@ save fails.
 
 ## Data audit contract
 
-`data-audit.js` is a narrow completeness checklist, not a global integrity
-audit. It checks a small set of character completeness fields and missing
-government leaders. Cross-domain integrity checks live in
-`js/core/integrity.js` and are not all surfaced by this page yet.
+The Diagnostics report has two separate layers. `window.DataIntegrity.audit()`
+provides a read-only cross-domain integrity report; `data-audit.js` renders it
+alongside the completeness checklist. The integrity report currently covers
+identity duplicates/missing IDs, location hierarchy and current character
+location, canonical relationship participants, household members/department
+heads, rank and role assignments, apprenticeships, and family edges. It does
+not yet cover every persisted domain reference. See
+`docs/integrity-diagnostics-contract.md` for the report schema and explicit
+coverage limits.
+
+Completeness checks (such as missing birth year or gender) are quality prompts,
+not automatically classified as data corruption.
 
 ## Verification
 
@@ -74,3 +83,11 @@ The reference policy includes persisted shapes that are not discoverable from an
 - Generic `parentId` is not classified as a character reference because it is used for place hierarchy.
 
 See `docs/data-wipe-reference-policy.md` for the detailed contract and limitations.
+
+
+## Unified integrity report
+
+`js/core/integrity.js` exposes the read-only `window.DataIntegrity.audit()` API.
+The report never mutates or saves data. Existing legacy repair functions are
+not exposed to Diagnostics because they do not yet have a complete preview and
+transaction contract. See `docs/integrity-diagnostics-contract.md`.
