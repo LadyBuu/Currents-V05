@@ -162,13 +162,13 @@ The source inspection also confirms that the older audit narrative is a baseline
 
 The current `main` source was rechecked for the highest-risk findings. This is a targeted static refresh, not a rerun of the full 2026-11-27 audit and not a browser/runtime test.
 
-### Confirmed current P1 — General data-wipe rollback boundary is incomplete
+### P1 historical finding — General data-wipe rollback boundary (remediated in Phase 1)
 
 **Location:** `js/diagnostics/data-wipe.js`.
 
-The wipe cleanup traverses the canonical data object and mutates matching scalar and array references across nested records. The rollback path restores the configured wipe-field snapshots and the separate relationship-state snapshot. It does not snapshot every collection that the broad reference traversal may mutate. The catch path then attempts a durable compensating save. Consequently, a failed wipe can restore the deleted collections while leaving some cross-domain reference edits in memory, and the compensation save may persist that partially restored world. This is a data-integrity risk, not merely a misleading error message.
+At the time of this audit refresh, the wipe restored only configured target collections while the broad reference traversal could mutate other collections. That finding has since been remediated: the wipe snapshots the complete canonical data object, restores closure-backed state, validates recognised references, and skips compensating persistence after incomplete rollback. The current policy and regression evidence are in [Data Wipe Reference Policy](data-wipe-reference-policy.md).
 
-**Required response:** Phase 1 of the action plan. Define reference policy by field, snapshot every affected collection or make the cleanup transactional, validate the whole resulting world before commit, and test both the original save failure and compensation failure. Do not execute wipes against real user data during this work.
+**Verification still required:** browser/localStorage failure injection and populated-world reload verification. Do not execute wipes against a user's only world as a test.
 
 ### Corrected documentation — Family-edge integrity is now implemented
 
@@ -180,12 +180,12 @@ The 2026-11-28 note saying family edges were read-only and could not be repaired
 
 ### Transaction verification boundary
 
-The cross-domain transaction coordinator has a separate focused audit in [Cross-domain transaction audit](cross-domain-transaction-audit.md). Its synthetic participant tests have not been executed in this environment, and production participant combinations still need runtime/failure-injection coverage. The diagnostics wipe currently uses its own snapshot/rollback flow and is not made safe merely by the existence of the transaction coordinator.
+The cross-domain transaction coordinator has a separate focused audit in [Cross-domain transaction audit](cross-domain-transaction-audit.md). Its synthetic participant tests now execute in GitHub Actions; production participant combinations and browser storage failure injection remain unverified. The Diagnostics wipe uses its own full-world snapshot/rollback flow.
 
 ### Evidence and unresolved work
 
 - Source inspected: `js/diagnostics/data-wipe.js`, `js/diagnostics/data-audit.js`, `js/core/integrity.js`, `js/character/family-commands.js`.
-- No automated tests were executed in this refresh.
+- No automated tests were executed during the original static refresh; subsequent GitHub Actions verification is recorded below.
 - No browser session, populated-world fixture, storage-failure injection, or reload verification was run.
 - The 2026-11-27 CSS and maintenance findings remain dated baselines until each is revalidated against current source and reproduced where appropriate.
 - Follow the phase order and acceptance criteria in [repository-audit-action-plan.md](repository-audit-action-plan.md).
@@ -204,9 +204,9 @@ The first remediation for the wipe rollback defect is now committed in `js/diagn
 - The reference classifier covers nested household `members` arrays and object entries, government-type `allowedRankIds`, and deliberately leaves reusable educational subject definitions/progress links intact during school wipes.
 - The Diagnostics current-year setter now restores and attempts to persist the previous year after a failed save.
 
-**Verification:** A direct JavaScript runtime harness executed against the current source passed six scenarios: full canonical rollback with successful compensation; compensation failure reporting; RelationshipState/FamilyState restoration; refusal to save after incomplete closure-state restoration; year rollback; and live-reference clearing with historical-ID preservation. `tests/data-wipe-rollback.test.js` adds corresponding Node test cases, but the Node test runner was not executed in this session. No browser session, actual localStorage failure injection, or populated-world end-to-end wipe was performed.
+**Verification:** GitHub Actions ran the complete Node suite with 31 passed and 0 failed for commit `6bdddbbd39535bb348938252df51d2e99a694b27`. No browser session, actual localStorage failure injection, or populated-world end-to-end wipe was performed.
 
-**Phase 1 remains open.** The current reference classifier is name-pattern based and is not yet a complete field-by-field inventory. It can miss nonconforming foreign keys or misclassify ambiguous keys. See [Data Wipe Reference Policy](data-wipe-reference-policy.md). The next Phase 1 task is to verify the classifier against domain schemas and representative data before declaring wipe reference handling complete.
+**Phase 1 implementation is complete; runtime acceptance remains open.** The source-backed persisted fields found in this review have explicit policy and representative fixtures. The classifier remains name/shape-based and must be updated when new persisted ID fields are introduced. Browser/localStorage failure injection and populated-world reload verification remain outstanding. See [Data Wipe Reference Policy](data-wipe-reference-policy.md).
 
 
 ## P1 remediation update — 2026-12-05
