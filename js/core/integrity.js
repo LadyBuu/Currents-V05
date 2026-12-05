@@ -1271,7 +1271,9 @@
                     addReference('government-assignment-id-missing', 'government', 'government-department',
                         department, 'assignments[' + assignmentIndex + '].id', null, 'Government assignment has no usable ID');
                 }
-                if (_hasId(assignment.startYear) && _hasId(assignment.endYear) &&
+                if (assignment.startYear != null && assignment.endYear != null &&
+                    String(assignment.startYear).trim() !== '' && String(assignment.endYear).trim() !== '' &&
+                    Number.isFinite(Number(assignment.startYear)) && Number.isFinite(Number(assignment.endYear)) &&
                     Number(assignment.endYear) < Number(assignment.startYear)) {
                     addReference('government-assignment-date-range', 'government', 'government-assignment',
                         assignment, 'endYear', assignment.endYear, 'Government assignment ends before it starts');
