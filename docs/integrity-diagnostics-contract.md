@@ -10,7 +10,7 @@ The integrity report checks whether canonical records and live relationships are
 
 ## Public API
 
-`window.DataIntegrity.audit()` and the compatibility alias `window.auditDataIntegrity()` return a report. The operation is read-only and does not persist or mutate canonical data.
+`window.DataIntegrity.audit()` and the compatibility alias `window.auditDataIntegrity()` return a report. The operation is read-only and does not persist or mutate canonical data. It requires the core accessors and, when settlement records exist, the pure Settlement government/feature definitions and government rules.
 
 The report shape is:
 
@@ -43,7 +43,7 @@ Severity meanings:
 | Settlements | Location-keyed settlement records; rank/specialization-role references; government and justice enums; theocratic state religion; feature IDs and duplicate features |
 | Roles | Character profession role references; apprenticeship master/apprentice references and contradictions |
 
-Duplicate detection is per collection. It does not claim that IDs must be globally unique across unrelated entity types.
+Duplicate detection is per collection. It does not claim that IDs must be globally unique across unrelated entity types. The Diagnostics page loads `accessors.js`, `settlement-government-definitions.js`, `settlement-government-rules.js`, and `settlement-feature-definitions.js` before `integrity.js`.
 
 ## Historical and reusable data
 
