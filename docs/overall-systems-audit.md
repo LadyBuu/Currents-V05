@@ -6,6 +6,8 @@ Branch reviewed: `main`
 
 ## Scope and confidence
 
+**Current audit status (2026-12-05):** This dated baseline is superseded where the repository action plan and refresh note below say otherwise. It is not a runtime certification. See [Repository Audit and Remediation Plan](repository-audit-action-plan.md).
+
 This is a repository-wide **static architecture and risk audit**, not a claim that every function has been exhaustively tested. I enumerated the repository tree (498 entries), reviewed the canonical load order and core storage/integrity/transaction/maintenance modules, and inspected the diagnostics wipe/audit implementation plus the documented domain architecture and selected integration paths. The repository contains domain systems for characters/family, relationships, households/residences, locations, settlements/government, culture/religion, roles/ranks/apprenticeship/education/industry, crime/vendetta, disasters/events, names, selectors, and diagnostics.
 
 No browser session, populated-world fixture, or automated test suite was run. Findings below distinguish directly observed behavior from risks requiring runtime confirmation. Existing domain documentation is substantial, but documentation is not proof of runtime correctness.
@@ -154,3 +156,36 @@ Reviewed the current default-branch source for `js/core/integrity.js`, `js/diagn
 - **Year setter and wipe persistence:** not independently revalidated in this pass; prior findings remain open.
 
 The source inspection also confirms that the older audit narrative is a baseline, not a current status ledger. Findings above should be read alongside the dated follow-up sections; no claim of exhaustive system verification is made.
+
+
+## Repository audit refresh — 2026-12-05
+
+The current `main` source was rechecked for the highest-risk findings. This is a targeted static refresh, not a rerun of the full 2026-11-27 audit and not a browser/runtime test.
+
+### Confirmed current P1 — General data-wipe rollback boundary is incomplete
+
+**Location:** `js/diagnostics/data-wipe.js`.
+
+The wipe cleanup traverses the canonical data object and mutates matching scalar and array references across nested records. The rollback path restores the configured wipe-field snapshots and the separate relationship-state snapshot. It does not snapshot every collection that the broad reference traversal may mutate. The catch path then attempts a durable compensating save. Consequently, a failed wipe can restore the deleted collections while leaving some cross-domain reference edits in memory, and the compensation save may persist that partially restored world. This is a data-integrity risk, not merely a misleading error message.
+
+**Required response:** Phase 1 of the action plan. Define reference policy by field, snapshot every affected collection or make the cleanup transactional, validate the whole resulting world before commit, and test both the original save failure and compensation failure. Do not execute wipes against real user data during this work.
+
+### Corrected documentation — Family-edge integrity is now implemented
+
+The 2026-11-28 note saying family edges were read-only and could not be repaired is stale. Current `js/core/integrity.js` contains `findBrokenFamilyEdges()` and `repairBrokenFamilyEdges()`, and delegates removal through `FamilyCommands.removeEdgesById()` in `js/character/family-commands.js`. The finder checks missing parent/child character references and genealogy cycles; repair removes the affected edge IDs through the family command boundary. This is source-level confirmation only. Automated test execution and populated-world verification remain outstanding.
+
+### Confirmed P2 — Diagnostics completeness checklist remains deliberately narrow
+
+`js/diagnostics/data-audit.js` currently labels itself a completeness checklist and checks five conditions: characters without parents, location, birth year, or gender, and locations/governments without a leader. It explicitly tells users that it is not a global integrity audit. Broader validators exist in `js/core/integrity.js`; the remaining task is to present their coverage and results coherently rather than imply that the five-item checklist is comprehensive.
+
+### Transaction verification boundary
+
+The cross-domain transaction coordinator has a separate focused audit in [Cross-domain transaction audit](cross-domain-transaction-audit.md). Its synthetic participant tests have not been executed in this environment, and production participant combinations still need runtime/failure-injection coverage. The diagnostics wipe currently uses its own snapshot/rollback flow and is not made safe merely by the existence of the transaction coordinator.
+
+### Evidence and unresolved work
+
+- Source inspected: `js/diagnostics/data-wipe.js`, `js/diagnostics/data-audit.js`, `js/core/integrity.js`, `js/character/family-commands.js`.
+- No automated tests were executed in this refresh.
+- No browser session, populated-world fixture, storage-failure injection, or reload verification was run.
+- The 2026-11-27 CSS and maintenance findings remain dated baselines until each is revalidated against current source and reproduced where appropriate.
+- Follow the phase order and acceptance criteria in [repository-audit-action-plan.md](repository-audit-action-plan.md).
