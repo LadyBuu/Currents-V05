@@ -1768,6 +1768,27 @@
                     addReference('government-assignment-end-year', 'government', 'government-assignment',
                         assignment, 'endYear', assignment.endYear, 'Government assignment end year must be numeric or null');
                 }
+                if (assignment.roleIdAtAssignment && !has(roleIds, assignment.roleIdAtAssignment)) {
+                    addHistoricalReference('government-assignment-role-snapshot', 'government-assignment',
+                        assignment, 'roleIdAtAssignment', assignment.roleIdAtAssignment,
+                        'Role captured when this appointment was made no longer exists; preserve the historical snapshot',
+                        'government');
+                }
+                if (assignment.skillLevelAtAssignment != null &&
+                    (typeof assignment.skillLevelAtAssignment !== 'number' ||
+                     !Number.isFinite(assignment.skillLevelAtAssignment))) {
+                    addReference('government-assignment-skill-snapshot', 'government', 'government-assignment',
+                        assignment, 'skillLevelAtAssignment', assignment.skillLevelAtAssignment,
+                        'Government assignment skill snapshot must be finite');
+                }
+                if (assignment.title != null && typeof assignment.title !== 'string') {
+                    addReference('government-assignment-title', 'government', 'government-assignment',
+                        assignment, 'title', assignment.title, 'Government assignment title must be a string');
+                }
+                if (assignment.notes != null && typeof assignment.notes !== 'string') {
+                    addReference('government-assignment-notes', 'government', 'government-assignment',
+                        assignment, 'notes', assignment.notes, 'Government assignment notes must be a string');
+                }
                 if (assignment.endYear == null && _hasId(assignment.positionId) && _hasId(assignment.characterId)) {
                     var activeAssignmentKey = assignment.positionId + '|' + assignment.characterId;
                     if (activeGovernmentAssignments.has(activeAssignmentKey)) {
