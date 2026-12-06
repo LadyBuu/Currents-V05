@@ -637,3 +637,28 @@ test('empty character collection wipe still clears stale live character links', 
     assert.equal(data.enterprises[0].workerList.length, 0);
     assert.deepEqual(Object.keys(data.enterprises[0].workerWages), []);
 });
+
+
+test('household wipe is blocked before mutation when an unresolved vendetta depends on a household', () => {
+    const data = {
+        currentYear: 42,
+        households: [{ id: 'house-a' }, { id: 'house-b' }],
+        characters: [],
+        residences: [],
+        enterprises: [],
+        educationalInstitutions: [],
+        vendettas: [{
+            id: 'vendetta-1',
+            householdAId: 'house-a',
+            householdBId: 'house-b',
+            status: 'active'
+        }]
+    };
+    const before = JSON.parse(JSON.stringify(data));
+    const app = loadWipe({ data, saveResults: [true] });
+    app.confirmWipe('households');
+    assert.deepEqual(data, before, 'blocked wipe must leave all canonical data unchanged');
+    assert.equal(app.saves, 0, 'preflight must block before persistence');
+    assert.equal(app.dirty, 0, 'preflight must block before marking data dirty');
+    assert.match(app.elements.diagnosticsStatus.textContent, /unresolved vendetta/i);
+});
