@@ -57,7 +57,7 @@ not automatically classified as data corruption.
 ## Verification
 
 Rollback regression coverage is in `tests/data-wipe-rollback.test.js`; run it with `node --test tests/data-wipe-rollback.test.js` from the repository root.
-The Node regression suite currently passes 53 tests. Three Chromium browser tests also exercise the actual Diagnostics wipe script with real localStorage, verify successful persistence, inject quota failures, and check canonical/closure-state rollback. The actual Diagnostics page loads and executes a valid Settlement fixture, renders the unified integrity report and leaves canonical world data unchanged. GitHub Actions run [47585569857](https://github.com/LadyBuu/Currents-V05/actions/runs/47585569857) passed all 60 Node tests and 3 Chromium browser tests.ainst a representative populated-world fixture, including reload and injected localStorage failure. No user world is used for destructive tests.
+The Node regression suite currently passes 53 tests. Three Chromium browser tests also exercise the actual Diagnostics wipe script with real localStorage, verify successful persistence, inject quota failures, and check canonical/closure-state rollback. The actual Diagnostics page loads and executes a valid Settlement fixture, renders the unified integrity report and leaves canonical world data unchanged. GitHub Actions run [47585793141](https://github.com/LadyBuu/Currents-V05/actions/runs/47585793141) passed all 60 Node tests and 3 Chromium browser tests.ainst a representative populated-world fixture, including reload and injected localStorage failure. No user world is used for destructive tests.
 
 
 ## Shared transaction safety
