@@ -254,7 +254,7 @@ test('government department and position hierarchy cycles are reported', () => {
                     { id: 'position-a', parentPositionId: 'position-b' },
                     { id: 'position-b', parentPositionId: 'position-a' }
                 ],
-                assignments: [{ id: 'assignment-bad-dates', startYear: 50, endYear: 40 }]
+                assignments: [{ id: 'assignment-bad-dates', startYear: 50, endYear: 40, roleIdAtAssignment: 'deleted-role', skillLevelAtAssignment: 'high', title: 12 }]
             },
             { id: 'department-b', parentDepartmentId: 'department-a', positions: [] }
         ]
@@ -266,6 +266,9 @@ test('government department and position hierarchy cycles are reported', () => {
     assert.equal(codes.has('government-assignment-date-range'), true);
     assert.equal(codes.has('government-assignment-position-missing'), true);
     assert.equal(codes.has('government-assignment-character-missing'), true);
+    assert.equal(codes.has('government-assignment-role-snapshot'), true);
+    assert.equal(codes.has('government-assignment-skill-snapshot'), true);
+    assert.equal(codes.has('government-assignment-title'), true);
     assert.equal(codes.has('government-assignment-start-year'), false);
     assert.equal(codes.has('government-location-missing'), true);
 });
