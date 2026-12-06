@@ -172,7 +172,7 @@
     }
 
     function preflightHouseholdWipe(data) {
-        ['characters', 'residences', 'enterprises', 'educationalInstitutions']
+        ['households', 'characters', 'residences', 'enterprises', 'educationalInstitutions']
             .forEach(function (field) {
                 if (!Array.isArray(data[field])) {
                     throw new Error(
