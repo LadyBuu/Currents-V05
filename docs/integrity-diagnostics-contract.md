@@ -1,6 +1,6 @@
 # Unified integrity diagnostics contract
 
-**Status:** Phase 2 implementation in progress  
+**Status:** Phase 2 broad implementation complete; exhaustive legacy/imported-world coverage remains out of scope  
 **Owner:** `js/core/integrity.js` and the Diagnostics page  
 **Plan:** [Repository audit and remediation plan](repository-audit-action-plan.md)
 
