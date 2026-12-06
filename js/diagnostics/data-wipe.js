@@ -182,6 +182,24 @@
                 }
             });
 
+        if (data.vendettas != null && !Array.isArray(data.vendettas)) {
+            throw new Error('Cannot safely wipe households: vendettas is malformed. Nothing was deleted.');
+        }
+        var householdIds = new Set(data.households.map(function(household) {
+            return household && household.id;
+        }).filter(Boolean));
+        var unresolvedVendettas = (Array.isArray(data.vendettas) ? data.vendettas : []).filter(function(vendetta) {
+            return vendetta && vendetta.status !== 'resolved' &&
+                (householdIds.has(vendetta.householdAId) || householdIds.has(vendetta.householdBId));
+        });
+        if (unresolvedVendettas.length) {
+            throw new Error(
+                'Household wipe blocked: ' + unresolvedVendettas.length +
+                ' unresolved vendetta(s) still depend on household records being deleted. ' +
+                'Resolve or remove those vendettas in Crime before wiping households.'
+            );
+        }
+
         var ownedSchools = data.educationalInstitutions.filter(function (institution) {
             return institution && institution.ownerType === 'household';
         });
