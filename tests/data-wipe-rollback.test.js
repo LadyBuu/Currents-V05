@@ -662,3 +662,32 @@ test('household wipe is blocked before mutation when an unresolved vendetta depe
     assert.equal(app.dirty, 0, 'preflight must block before marking data dirty');
     assert.match(app.elements.diagnosticsStatus.textContent, /unresolved vendetta/i);
 });
+
+
+test('resolved vendetta household IDs remain as historical provenance after household wipe', () => {
+    const data = {
+        currentYear: 42,
+        households: [{ id: 'house-a' }, { id: 'house-b' }],
+        householdPositions: [],
+        householdAssignments: [],
+        characters: [],
+        residences: [],
+        enterprises: [],
+        educationalInstitutions: [],
+        vendettas: [{
+            id: 'vendetta-resolved',
+            householdAId: 'house-a',
+            householdBId: 'house-b',
+            characterAId: 'deleted-character',
+            status: 'resolved',
+            resolvedAt: 30
+        }]
+    };
+    const app = loadWipe({ data, saveResults: [true] });
+    app.confirmWipe('households');
+    assert.equal(data.households.length, 0);
+    assert.equal(data.vendettas[0].householdAId, 'house-a');
+    assert.equal(data.vendettas[0].householdBId, 'house-b');
+    assert.equal(data.vendettas[0].characterAId, 'deleted-character');
+    assert.equal(app.saves, 1);
+});
