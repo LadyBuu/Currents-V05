@@ -1394,15 +1394,13 @@
                         spec[0], actorId, 'Historical vendetta participant ID no longer resolves; preserve provenance');
                 }
             });
-            if (vendetta.status === resolvedStatus &&
-                (typeof vendetta.resolvedAt !== 'number' || !Number.isFinite(vendetta.resolvedAt))) {
+            if (vendetta.status === resolvedStatus && vendetta.resolvedAt == null) {
                 addReference('vendetta-resolved-at-missing', 'crime', 'vendetta', vendetta,
-                    'resolvedAt', vendetta.resolvedAt, 'Resolved vendetta requires a finite resolvedAt year');
+                    'resolvedAt', null, 'Resolved vendetta requires a resolvedAt year');
             }
-            if (vendetta.status === escalatedStatus &&
-                (typeof vendetta.escalatedAt !== 'number' || !Number.isFinite(vendetta.escalatedAt))) {
+            if (vendetta.status === escalatedStatus && vendetta.escalatedAt == null) {
                 addReference('vendetta-escalated-at-missing', 'crime', 'vendetta', vendetta,
-                    'escalatedAt', vendetta.escalatedAt, 'Escalated vendetta requires a finite escalatedAt year');
+                    'escalatedAt', null, 'Escalated vendetta requires an escalatedAt year');
             }
             var escalationThreshold = crimeConstants && Number.isFinite(crimeConstants.VENDETTA_ESCALATION_THRESHOLD)
                 ? crimeConstants.VENDETTA_ESCALATION_THRESHOLD : 3;
