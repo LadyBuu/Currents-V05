@@ -15,7 +15,7 @@
             phrase: 'DELETE GOVERNMENTS', fields: { governmentDepartments: 'array', governments: 'array', governmentHistory: 'array' }
         },
         {
-            id: 'households', label: 'Households', description: 'Removes households, positions and assignments; clears live character and residence links and releases household-owned enterprises. Household-owned private schools must be reassigned first.',
+            id: 'households', label: 'Households', description: 'Removes households, positions and assignments; clears live character and residence links and releases household-owned enterprises. Household-owned private schools must be reassigned and unresolved vendettas must be resolved first.',
             phrase: 'DELETE HOUSEHOLDS', fields: { households: 'array', householdPositions: 'array', householdAssignments: 'array' }
         },
         {
@@ -441,7 +441,7 @@
         currentConfig = config;
         document.getElementById('wipeModalTitle').textContent = 'Delete all ' + config.label.toLowerCase() + '?';
         var modalDescription = config.id === 'households'
-            ? 'This permanently deletes household records and clears their live cross-domain links. Historical membership and residence records are retained. The wipe is blocked if a school is still household-owned.'
+            ? 'This permanently deletes household records and clears their live cross-domain links. Historical membership and residence records are retained. The wipe is blocked if a school is still household-owned or an unresolved vendetta still depends on a household.'
             : (config.id === 'characters'
                 ? 'This removes all characters and clears live household, education, industry, government and relationship links. Graduate/headmaster history and historical event records remain. The wipe is blocked if a private school is character-owned.'
                 : 'This will permanently remove ' + countFor(config) + ' record(s) across the collections listed below. This action cannot be undone.');
