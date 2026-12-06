@@ -130,3 +130,10 @@ The follow-up source inventory added these explicit domain rules:
 Character wipe is a full-world operation, so typed live character links are cleared even when their IDs were already stale or the character collection is empty. Other scopes clear references matching the IDs in the target collection and validate those references after mutation.
 
 The current classifier remains name- and shape-based. This inventory covers the persisted cross-domain fields found in the reviewed state/command modules, but the documentation still requires ongoing updates when new persisted ID fields are introduced.
+
+
+## Active Vendetta protection
+
+CrimeState source confirms that unresolved Vendettas (active or escalated) remain indexed by both participating household IDs and are used to find an active feud between households. Those household IDs are live dependencies while the Vendetta is unresolved. A resolved Vendetta is historical provenance.
+
+The Household wipe therefore blocks before mutation when an unresolved Vendetta references a household that would be deleted. It does not silently clear the household IDs or rewrite the Vendetta as resolved. Users must resolve or remove the Vendetta through the Crime workflow first. Resolved Vendetta household IDs and participant/death actor IDs remain intact as historical snapshots.
