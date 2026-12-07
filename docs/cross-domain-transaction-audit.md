@@ -1,6 +1,6 @@
 # Cross-domain transaction audit
 
-**Status — 2026-12-05:** This is a source-level audit. Test execution and browser/storage failure verification remain outstanding. The repository-wide sequence is defined in [Repository Audit and Remediation Plan](repository-audit-action-plan.md).
+**Status — 2026-12-07:** The transaction participant inventory remains a source-level baseline; production participant integration coverage is still outstanding. Phase 3 has additionally fixed a confirmed stale cross-tab save path in `js/core/storage.js`; details and regression coverage are recorded below. The repository-wide sequence is defined in [Repository Audit and Remediation Plan](repository-audit-action-plan.md).
 
 **Scope:** static source audit of the transaction coordinator and every JavaScript file on the default branch. The scan covered 410 `.js` files and identified 16 production `CrossDomainTransaction.execute()` call sites. This is not a browser/runtime test report.
 
@@ -87,3 +87,25 @@ The original test-execution limitation is superseded. A GitHub Actions workflow 
 That execution also led to a new P1 finding in the coordinator itself: after persistence failed, it attempted a compensating save even when a participant rollback had failed. This could persist partially restored state. Both normal-failure and exception-failure paths now skip compensation unless every attempted participant rollback succeeded, and report the skipped compensation as a rollback error. Regression coverage is in `tests/cross-domain-transaction.test.js`.
 
 This does not replace browser/localStorage failure injection or production integration tests. The coordinator's contract is now safer, but transaction atomicity still depends on each production participant snapshotting every state it mutates.
+
+
+## Phase 3 persistence finding — 2026-12-07
+
+### Fixed on branch `phase-3-persistence-reliability`: ordinary saves could overwrite a newer cross-tab payload
+
+**Severity:** P1 data-loss risk.
+
+**Cause:** The storage module detected a remote storage event while local data was dirty and displayed a conflict banner. However, `saveMasterData()` and its debounced path did not enforce the conflict state. A scheduled save could therefore write the stale local world over the newer stored world without an explicit user choice. The documented conflict policy promised explicit reload or keep-local resolution, but the persistence boundary did not enforce it.
+
+**Change in `js/core/storage.js`:**
+- Track the exact storage payload last successfully observed by this tab.
+- Before an ordinary save, compare the current stored payload with that baseline.
+- If the payload changed, refuse the write, retain dirty in-memory state, and surface the conflict.
+- Refresh the baseline after successful loads, migrations, and saves.
+- Permit a single overwrite only while executing the explicit `resolveCrossTabConflict('keep-local')` action. The override is consumed by that save attempt.
+
+**Regression coverage:** Added `tests/storage-cross-tab-conflict.test.js`. It exercises a stale debounced save against a newer external payload, explicit keep-local resolution, explicit reload, and a subsequent save using the refreshed baseline.
+
+**Limit:** This is optimistic compare-before-write protection. The browser's localStorage API does not provide an atomic compare-and-swap operation, so this does not claim a formal multi-writer lock or eliminate every possible simultaneous-tab race. A stronger revision/lease protocol would be a separate design decision.
+
+**Verification:** GitHub Actions execution is pending at the time of this documentation update. Do not mark the Phase 3 acceptance criterion complete until the new tests pass and broader storage/runtime scenarios are covered.
