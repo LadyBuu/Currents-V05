@@ -556,7 +556,7 @@ test('Government Manager boots and routes every registered tab in the real page'
     try {
         await page.goto(url + 'GovernmentManager.html', { waitUntil: 'load' });
         await page.waitForFunction(() =>
-            window.GovernmentManagerBoot &&
+            window.GovernmentManagerBootstrap &&
             document.querySelectorAll('#governmentTabStrip [data-tab]').length === 5
         );
 
