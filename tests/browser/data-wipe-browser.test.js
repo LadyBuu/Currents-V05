@@ -523,7 +523,7 @@ test('two real browser tabs cannot silently overwrite a newer world with a stale
             return window.masterData.data;
         });
         assert.equal(beforeResolution.characters[0].name, 'Second tab committed');
-        assert.equal(beforeResolution.characters[0].name, 'Original',
+        assert.equal(beforeResolution.characters[0].name, 'Second tab committed',
             'the first tab must not silently overwrite the second tab');
 
         const resolution = await first.evaluate(() => window.resolveCrossTabConflict('keep-local'));
