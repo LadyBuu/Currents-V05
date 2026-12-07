@@ -57,6 +57,12 @@
         return error && error.message ? error.message : fallback;
     }
 
+    function _isThenable(value) {
+        return value !== null &&
+            (typeof value === 'object' || typeof value === 'function') &&
+            typeof value.then === 'function';
+    }
+
     function _validate(options) {
         if (!options || typeof options !== 'object') {
             return 'Transaction options are required.';
@@ -119,12 +125,21 @@
         var failure = null;
         var persisted = false;
         var persistAttempted = false;
+        var persistenceOutcomeUnknown = false;
+        var asyncParticipant = null;
 
         try {
             // Validate every participant before taking snapshots or mutating.
             for (var i = 0; i < participants.length; i++) {
                 if (participants[i].prepare) {
                     var prepared = participants[i].prepare(context);
+                    if (_isThenable(prepared)) {
+                        return _result(false, 'PREPARATION_FAILED', {
+                            transactionId: transactionId,
+                            participant: participants[i].name,
+                            reason: 'Asynchronous participant callbacks are not supported.'
+                        });
+                    }
                     if (prepared === false ||
                         (prepared && prepared.success === false)) {
                         return _result(false, 'PREPARATION_FAILED', {
@@ -140,7 +155,14 @@
 
             // Capture all snapshots before the first mutation.
             for (var j = 0; j < participants.length; j++) {
-                snapshots.push(participants[j].snapshot(context));
+                var snapshot = participants[j].snapshot(context);
+                if (_isThenable(snapshot)) {
+                    throw new Error(
+                        'Participant "' + participants[j].name +
+                        '" returned an asynchronous snapshot; transactions are synchronous.'
+                    );
+                }
+                snapshots.push(snapshot);
             }
 
             // Include the currently executing participant before calling apply:
@@ -148,6 +170,14 @@
             for (var k = 0; k < participants.length; k++) {
                 attempted.push(k);
                 var applied = participants[k].apply(context);
+                if (_isThenable(applied)) {
+                    asyncParticipant = participants[k].name;
+                    failure = {
+                        participant: participants[k].name,
+                        reason: 'Participant returned asynchronous work. Its later effects cannot be rolled back safely.'
+                    };
+                    break;
+                }
                 if (applied === false ||
                     (applied && applied.success === false)) {
                     failure = {
@@ -163,7 +193,13 @@
             if (!failure && options.persist) {
                 persistAttempted = true;
                 var saveResult = options.persist(context);
-                if (saveResult !== true &&
+                if (_isThenable(saveResult)) {
+                    persistenceOutcomeUnknown = true;
+                    failure = {
+                        participant: 'persistence',
+                        reason: 'Persistence returned asynchronous work. Its durable outcome is unknown.'
+                    };
+                } else if (saveResult !== true &&
                     !(saveResult && saveResult.success === true)) {
                     failure = {
                         participant: 'persistence',
@@ -183,7 +219,12 @@
                         var restored = participants[index].rollback(
                             snapshots[index], context
                         );
-                        if (restored === false ||
+                        if (_isThenable(restored)) {
+                            rollbackErrors.push({
+                                participant: participants[index].name,
+                                reason: 'Rollback returned asynchronous work; restoration cannot be confirmed.'
+                            });
+                        } else if (restored === false ||
                             (restored && restored.success === false)) {
                             rollbackErrors.push({
                                 participant: participants[index].name,
@@ -202,7 +243,15 @@
 
                 // Never persist a partially restored state. A compensating
                 // save is safe only when every participant rollback succeeded.
-                if (persistAttempted && !persisted && rollbackErrors.length === 0) {
+                if (asyncParticipant) {
+                    rollbackErrors.push({
+                        participant: asyncParticipant,
+                        reason: 'Asynchronous participant work may continue after synchronous rollback.'
+                    });
+                }
+
+                if (persistAttempted && !persisted &&
+                    !persistenceOutcomeUnknown && rollbackErrors.length === 0) {
                     try {
                         var compensation = options.persist(context);
                         if (compensation !== true &&
@@ -226,7 +275,9 @@
                 } else if (persistAttempted && !persisted) {
                     rollbackErrors.push({
                         participant: 'persistence',
-                        reason: 'Compensating save skipped because one or more participant rollbacks failed.'
+                        reason: persistenceOutcomeUnknown
+                            ? 'Compensating save skipped because the asynchronous persistence outcome is unknown.'
+                            : 'Compensating save skipped because one or more participant rollbacks failed.'
                     });
                 }
 
@@ -252,7 +303,13 @@
                 for (var n = 0; n < participants.length; n++) {
                     if (!participants[n].afterCommit) continue;
                     try {
-                        participants[n].afterCommit(context);
+                        var notificationResult = participants[n].afterCommit(context);
+                        if (_isThenable(notificationResult)) {
+                            notificationErrors.push({
+                                participant: participants[n].name,
+                                reason: 'Post-commit notification returned asynchronous work; it was not awaited.'
+                            });
+                        }
                     } catch (notificationError) {
                         notificationErrors.push({
                             participant: participants[n].name,
@@ -289,7 +346,12 @@
                     var rollbackResult = participants[rollbackIndex].rollback(
                         snapshots[rollbackIndex], context
                     );
-                    if (rollbackResult === false ||
+                    if (_isThenable(rollbackResult)) {
+                        rollbackErrors.push({
+                            participant: participants[rollbackIndex].name,
+                            reason: 'Rollback returned asynchronous work; restoration cannot be confirmed.'
+                        });
+                    } else if (rollbackResult === false ||
                         (rollbackResult && rollbackResult.success === false)) {
                         rollbackErrors.push({
                             participant: participants[rollbackIndex].name,
@@ -306,7 +368,15 @@
                 }
             }
 
-            if (persistAttempted && !persisted && rollbackErrors.length === 0) {
+            if (asyncParticipant) {
+                rollbackErrors.push({
+                    participant: asyncParticipant,
+                    reason: 'Asynchronous participant work may continue after synchronous rollback.'
+                });
+            }
+
+            if (persistAttempted && !persisted &&
+                !persistenceOutcomeUnknown && rollbackErrors.length === 0) {
                 try {
                     var exceptionCompensation = options.persist(context);
                     if (exceptionCompensation !== true &&
@@ -331,7 +401,9 @@
             } else if (persistAttempted && !persisted) {
                 rollbackErrors.push({
                     participant: 'persistence',
-                    reason: 'Compensating save skipped because one or more participant rollbacks failed.'
+                    reason: persistenceOutcomeUnknown
+                        ? 'Compensating save skipped because the asynchronous persistence outcome is unknown.'
+                        : 'Compensating save skipped because one or more participant rollbacks failed.'
                 });
             }
 
