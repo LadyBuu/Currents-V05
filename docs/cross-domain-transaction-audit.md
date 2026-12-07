@@ -108,4 +108,4 @@ This does not replace browser/localStorage failure injection or production integ
 
 **Limit:** This is optimistic compare-before-write protection. The browser's localStorage API does not provide an atomic compare-and-swap operation, so this does not claim a formal multi-writer lock or eliminate every possible simultaneous-tab race. A stronger revision/lease protocol would be a separate design decision.
 
-**Verification:** GitHub Actions execution is pending at the time of this documentation update. Do not mark the Phase 3 acceptance criterion complete until the new tests pass and broader storage/runtime scenarios are covered.
+**Verification:** GitHub Actions run [47877767989](https://github.com/LadyBuu/Currents-V05/actions/runs/47877767989) passed 62 Node tests and 4 Chromium browser tests. The browser suite now includes two real same-origin pages sharing localStorage; it verifies the remote write remains durable while the stale tab is dirty, and that only explicit keep-local resolution replaces it. Broader storage/runtime scenarios and the rest of Phase 3 remain open.
