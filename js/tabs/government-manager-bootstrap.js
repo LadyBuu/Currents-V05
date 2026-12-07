@@ -857,11 +857,46 @@
     function init() {
         if (_initialized) return;
 
+        // Storage must be initialised before the domain scripts execute.
+        // GovernmentManager.html performs that early load; reuse its result
+        // here rather than loading the world a second time.
+        var storageResult = window.__governmentManagerStorageInitResult;
+        if (!storageResult) {
+            try {
+                if (typeof window.initializeStorage !== 'function') {
+                    throw new Error('Storage initialisation is unavailable. Load js/core/storage.js first.');
+                }
+                storageResult = window.initializeStorage();
+            } catch (storageError) {
+                storageResult = {
+                    ok: false,
+                    error: storageError && storageError.message
+                        ? storageError.message
+                        : 'storage-error'
+                };
+            }
+        }
+        if (!storageResult || storageResult.ok !== true) {
+            var storageMessage = 'Government Manager could not load your world: ' +
+                (storageResult && storageResult.error ? storageResult.error : 'storage initialisation failed.');
+            if (typeof console !== 'undefined' && console.error) {
+                console.error('government-manager-bootstrap:', storageMessage);
+            }
+            var storagePanel = document.getElementById('panelContent');
+            if (storagePanel) {
+                storagePanel.innerHTML =
+                    '<div class="empty-state" style="color:var(--danger-lt);">' +
+                    _esc(storageMessage) +
+                    '</div>';
+            }
+            return;
+        }
+
         // --- Dependency check: loud failure, visible to the user ---
         var TabManager, uiState;
         try {
             TabManager = _requireTabManager();
-            uiState    = _requireUIState();
+            uiState = _requireUIState();
             _requireQueries();
             _requireLocationQueries();
             if (!_resolveContainerRoot()) {
@@ -872,49 +907,14 @@
             }
         } catch (depErr) {
             if (typeof console !== 'undefined' && console.error) {
-                console.error(
-                    'government-manager-bootstrap: dependency check failed',
-                    depErr
-                );
+                console.error('government-manager-bootstrap: dependency check failed', depErr);
             }
             var panel = document.getElementById('panelContent');
             if (panel) {
                 panel.innerHTML =
                     '<div class="empty-state" style="color:var(--danger-lt);">' +
-                        'Government Manager failed to start: ' +
-                        _esc(depErr.message || 'missing dependency') +
-                    '</div>';
-            }
-            return;
-        }
-
-        // --- Storage + data ---
-        // initializeStorage() already performs the initial load and starts
-        // cross-tab synchronisation. Calling loadMasterData() again here was
-        // redundant, and both return values were previously ignored. That
-        // allowed the manager to continue with an empty/stale world after a
-        // corrupt save or failed storage initialisation.
-        try {
-            if (typeof window.initializeStorage !== 'function') {
-                throw new Error('Storage initialisation is unavailable. Load js/core/storage.js first.');
-            }
-            var storageResult = window.initializeStorage();
-            if (!storageResult || storageResult.ok !== true) {
-                throw new Error(
-                    'Could not load the saved world' +
-                    (storageResult && storageResult.error ? ': ' + storageResult.error : '.')
-                );
-            }
-        } catch (storageError) {
-            if (typeof console !== 'undefined' && console.error) {
-                console.error('government-manager-bootstrap: storage initialisation failed', storageError);
-            }
-            var storagePanel = document.getElementById('panelContent');
-            if (storagePanel) {
-                storagePanel.innerHTML =
-                    '<div class="empty-state" style="color:var(--danger-lt);">' +
-                    'Government Manager could not load your world: ' +
-                    _esc(storageError.message || 'storage error') +
+                    'Government Manager failed to start: ' +
+                    _esc(depErr.message || 'missing dependency') +
                     '</div>';
             }
             return;
