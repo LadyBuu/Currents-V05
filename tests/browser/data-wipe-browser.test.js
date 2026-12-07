@@ -545,3 +545,38 @@ test('two real browser tabs cannot silently overwrite a newer world with a stale
         await new Promise(resolve => server.close(resolve));
     }
 });
+
+
+test('Government Manager boots and routes every registered tab in the real page', async () => {
+    const { server, url } = await startFixtureServer();
+    const browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage();
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    try {
+        await page.goto(url + 'GovernmentManager.html', { waitUntil: 'load' });
+        await page.waitForFunction(() =>
+            window.GovernmentManagerBoot &&
+            document.querySelectorAll('#governmentTabStrip [data-tab]').length === 5
+        );
+
+        const expected = ['details', 'departments', 'history', 'laws', 'economy'];
+        for (const tabId of expected) {
+            await page.locator('#governmentTabStrip [data-tab="' + tabId + '"]').click();
+            await page.waitForFunction(id => {
+                const button = document.querySelector('#governmentTabStrip [data-tab="' + id + '"]');
+                const pane = document.querySelector('#government-pane-' + id);
+                return button && button.classList.contains('active') &&
+                    pane && pane.classList.contains('active');
+            }, tabId);
+        }
+
+        assert.deepEqual(pageErrors, [], 'Government Manager must not throw during boot or tab navigation');
+        const registered = await page.evaluate(() => window.TabManager.listTabs('government'));
+        assert.deepEqual(registered, expected);
+    } finally {
+        await page.close();
+        await browser.close();
+        await new Promise(resolve => server.close(resolve));
+    }
+});
