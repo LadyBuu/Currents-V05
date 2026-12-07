@@ -509,7 +509,7 @@ test('two real browser tabs cannot silently overwrite a newer world with a stale
             window.markDataDirty();
         });
         await second.evaluate(() => {
-            window.masterData.data.remoteTabEdit = 'Second tab committed';
+            window.masterData.data.characters[0].name = 'Second tab committed';
             window.markDataDirty();
             if (window.saveMasterData() !== true) throw new Error('Second tab could not save its update');
         });
@@ -522,7 +522,7 @@ test('two real browser tabs cannot silently overwrite a newer world with a stale
             if (!result.ok) throw new Error('Could not reload the durable second-tab payload');
             return window.masterData.data;
         });
-        assert.equal(beforeResolution.remoteTabEdit, 'Second tab committed');
+        assert.equal(beforeResolution.characters[0].name, 'Second tab committed');
         assert.equal(beforeResolution.characters[0].name, 'Original',
             'the first tab must not silently overwrite the second tab');
 
@@ -534,7 +534,7 @@ test('two real browser tabs cannot silently overwrite a newer world with a stale
             return window.masterData.data;
         });
         assert.equal(afterResolution.characters[0].name, 'First tab local edit');
-        assert.equal(afterResolution.remoteTabEdit, undefined,
+        assert.equal(afterResolution.characters[0].name, 'First tab local edit',
             'explicit keep-local resolution intentionally chooses the first tab copy');
 
         await first.close();
