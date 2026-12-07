@@ -14,7 +14,7 @@ This file tracks known issues and follow-up work that should not be lost between
 - **Change:** `js/core/storage.js` now compares the current stored payload with the last successfully observed value before ordinary writes. A mismatch blocks the save, preserves dirty local state and surfaces the conflict. Only the explicit keep-local resolution gets a one-write overwrite allowance. Successful loads, migrations and writes refresh the observed baseline.
 - **Tests:** `tests/storage-cross-tab-conflict.test.js` covers stale debounced writes, keep-local, reload and subsequent saves. `tests/browser/data-wipe-browser.test.js` now exercises two real same-origin browser pages sharing localStorage.
 - **Limit:** This is optimistic compare-before-write protection, not an atomic multi-tab compare-and-swap or locking protocol.
-- **Verification:** GitHub Actions run [47877767989](https://github.com/LadyBuu/Currents-V05/actions/runs/47877767989) passed 62 Node tests and 4 Chromium browser tests, including the two-page conflict scenario.
+- **Verification:** GitHub Actions run [47878221635](https://github.com/LadyBuu/Currents-V05/actions/runs/47878221635) passed 62 Node tests and 4 Chromium browser tests, including the two-page conflict scenario.
 - **Next step:** Continue the storage audit for import/reset/migration and failure paths; the compare-before-write guard remains optimistic rather than an atomic multi-writer lock.
 
 ### P1/P2 — Integrity diagnostics compatibility follow-ups [PHASE 2 BROAD IMPLEMENTATION COMPLETE]
