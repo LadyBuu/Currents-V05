@@ -9,12 +9,13 @@ This file tracks known issues and follow-up work that should not be lost between
 ### P1 — Cross-tab stale-save overwrite [PHASE 3 FIX IMPLEMENTED; CI PENDING]
 
 - **Area:** Core storage / cross-tab persistence
-- **Status:** A confirmed defect has been fixed on branch `phase-3-persistence-reliability`; acceptance awaits CI and further runtime coverage.
+- **Status:** Fixed on branch `phase-3-persistence-reliability`; Node and Chromium CI passed. Broader storage/runtime coverage remains open.
 - **Cause:** A dirty tab could detect a remote storage update and display the conflict banner, but an ordinary debounced save was still allowed to overwrite the remote payload without an explicit user choice.
 - **Change:** `js/core/storage.js` now compares the current stored payload with the last successfully observed value before ordinary writes. A mismatch blocks the save, preserves dirty local state and surfaces the conflict. Only the explicit keep-local resolution gets a one-write overwrite allowance. Successful loads, migrations and writes refresh the observed baseline.
-- **Tests:** `tests/storage-cross-tab-conflict.test.js` covers stale debounced writes, keep-local, reload and subsequent saves.
+- **Tests:** `tests/storage-cross-tab-conflict.test.js` covers stale debounced writes, keep-local, reload and subsequent saves. `tests/browser/data-wipe-browser.test.js` now exercises two real same-origin browser pages sharing localStorage.
 - **Limit:** This is optimistic compare-before-write protection, not an atomic multi-tab compare-and-swap or locking protocol.
-- **Next step:** Confirm CI passes, then extend browser tests to two real pages sharing one browser storage context and verify conflict handling during concurrent edits.
+- **Verification:** GitHub Actions run [47877767989](https://github.com/LadyBuu/Currents-V05/actions/runs/47877767989) passed 62 Node tests and 4 Chromium browser tests, including the two-page conflict scenario.
+- **Next step:** Continue the storage audit for import/reset/migration and failure paths; the compare-before-write guard remains optimistic rather than an atomic multi-writer lock.
 
 ### P1/P2 — Integrity diagnostics compatibility follow-ups [PHASE 2 BROAD IMPLEMENTATION COMPLETE]
 
