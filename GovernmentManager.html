@@ -510,6 +510,20 @@
      ================================================================ -->
 <script src="js/core/storage-schema.js"></script>
 <script src="js/core/storage.js"></script>
+<script>
+    // Domain modules auto-hydrate while their scripts load, so storage must
+    // establish masterData before the first domain state module executes.
+    (function () {
+        try {
+            window.__governmentManagerStorageInitResult = window.initializeStorage();
+        } catch (error) {
+            window.__governmentManagerStorageInitResult = {
+                ok: false,
+                error: error && error.message ? error.message : 'initialisation-failed'
+            };
+        }
+    })();
+</script>
 <script src="js/core/accessors.js"></script>
 
 <!-- ================================================================
