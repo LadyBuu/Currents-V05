@@ -1,6 +1,6 @@
 # Currents-V05 — Repository Audit and Remediation Plan
 
-**Status:** Phase 1 accepted; Phase 2 broad implementation complete with compatibility follow-ups open; Phase 3 in progress on `phase-3-persistence-reliability`. The first Phase 3 persistence guard now prevents stale cross-tab writes unless the user explicitly chooses to keep the local copy.  
+**Status:** Phase 1 complete; Phase 2 broad implementation complete, with documented verification limits. Unified integrity report is wired into Diagnostics and browser-verified; legacy/imported-world coverage and EventLog archival policy remain open  
 **Prepared:** 2026-12-05  
 **Baseline reviewed:** `main`, commit `6f5f1dde9354153f2dde2f3ef063715da477117d`  
 **Scope:** Repository-wide correctness, data integrity, integration, runtime behaviour, maintainability, UI consistency, tests, and documentation.
@@ -73,8 +73,6 @@ Acceptance:
 ### Phase 3 — Shared architecture and lifecycle contracts (P2)
 
 **Goal:** Reduce recurring integration failures caused by inconsistent bootstrap, tab, state, and transaction lifecycles.
-
-**Implementation update — 2026-12-07:** Phase 3 has started on branch `phase-3-persistence-reliability`. A confirmed storage-contract defect allowed ordinary/debounced saves to overwrite a newer cross-tab payload after a conflict was detected. `js/core/storage.js` now records the last successfully observed storage payload, checks it before ordinary writes, preserves dirty in-memory state when the stored value has changed, and permits a one-write overwrite only through the explicit `keep-local` conflict resolution. A new Node regression suite covers stale debounced writes, explicit keep-local resolution, explicit reload, and subsequent saves against the refreshed baseline. GitHub Actions run [47878221635](https://github.com/LadyBuu/Currents-V05/actions/runs/47878221635) passed **62 Node tests and 4 Chromium browser tests**, including a two-page same-origin browser test that exercises real storage events, stale debounced writes, and explicit keep-local resolution. This is the first Phase 3 fix, not completion of the phase. The compare-before-write guard is optimistic protection, not an atomic cross-tab compare-and-swap guarantee.
 
 Work:
 - Audit shared tab registration and lifecycle across all manager pages: script load, registration, bootstrap, selected-record changes, rerender, refresh, teardown, and duplicate listener prevention.
