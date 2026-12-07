@@ -555,9 +555,20 @@ test('Government Manager boots and routes every registered tab in the real page'
     page.on('pageerror', error => pageErrors.push(error.message));
     try {
         await page.goto(url + 'GovernmentManager.html', { waitUntil: 'load' });
-        await page.waitForFunction(() =>
-            window.GovernmentManagerBootstrap &&
-            document.querySelectorAll('#governmentTabStrip [data-tab]').length === 5
+        await page.waitForFunction(() => {
+            const ready = window.GovernmentManagerBootstrap &&
+                document.querySelectorAll('#governmentTabStrip [data-tab]').length === 5;
+            const failed = document.getElementById('panelContent') &&
+                /failed to start|could not load|could not initialise/i.test(
+                    document.getElementById('panelContent').textContent
+                );
+            return ready || failed;
+        });
+        const startupState = await page.locator('#panelContent').innerText();
+        assert.equal(
+            await page.locator('#governmentTabStrip [data-tab]').count(),
+            5,
+            'Government Manager should build all five tabs. Startup panel: ' + startupState
         );
 
         const expected = ['details', 'departments', 'history', 'laws', 'economy'];
@@ -592,7 +603,7 @@ test('Government Manager stops visibly when persisted world data cannot be loade
         await page.goto(url + 'GovernmentManager.html', { waitUntil: 'load' });
         await page.waitForFunction(() =>
             document.getElementById('panelContent') &&
-            document.getElementById('panelContent').textContent.includes('could not load your world')
+            document.getElementById('panelContent').textContent.trim().length > 0
         );
         const message = await page.locator('#panelContent').innerText();
         assert.match(message, /could not load your world/i);
