@@ -411,6 +411,11 @@
     var _isDirty = false;
     var _lastSaveError = null;
     var _crossTabConflict = false;
+    // Last storage payload successfully observed by this tab. This is an
+    // optimistic stale-write guard; localStorage does not provide CAS.
+    var _lastObservedStorageValue = null;
+    var _hasObservedStorageValue = false;
+    var _allowConflictOverwriteOnce = false;
 
     function _ensureConflictBanner() {
         if (document.getElementById('crossTabConflictBanner')) return;
@@ -469,6 +474,9 @@
             return { ok: false, error: reloaded && reloaded.error ? reloaded.error : 'reload-failed' };
         }
         if (choice === 'keep-local') {
+            // Explicit user choice is the only path allowed to overwrite a
+            // newer cross-tab payload. The bypass is consumed by one save.
+            _allowConflictOverwriteOnce = true;
             if (saveMasterData() !== true) {
                 return { ok: false, error: _lastSaveError && _lastSaveError.message ? _lastSaveError.message : 'save-failed' };
             }
@@ -633,6 +641,8 @@
 
             if (stored === null) {
                 window.masterData = createDefaultMasterData();
+                _lastObservedStorageValue = null;
+                _hasObservedStorageValue = true;
                 _isDirty = false;
                 _lastSaveError = null;
                 return { ok: true, source: 'defaults', warnings: [] };
@@ -688,6 +698,8 @@
             envelope = window.normalizeMasterData(envelope);
 
             window.masterData = envelope;
+            _lastObservedStorageValue = stored;
+            _hasObservedStorageValue = true;
             _isDirty = false;
             _lastSaveError = null;
 
@@ -700,10 +712,10 @@
                 // so a failed write leaves the original v3 value intact.
                 try {
                     window.masterData.savedAt = new Date().toISOString();
-                    localStorage.setItem(
-                        STORAGE_CONFIG.STORAGE_KEY,
-                        _encodeStoredPayload(_serializeWithoutMarkers(window.masterData))
-                    );
+                    var migratedPayload = _encodeStoredPayload(_serializeWithoutMarkers(window.masterData));
+                    localStorage.setItem(STORAGE_CONFIG.STORAGE_KEY, migratedPayload);
+                    _lastObservedStorageValue = migratedPayload;
+                    _hasObservedStorageValue = true;
                     _isDirty = false;
                     warnings.push(
                         'Save data was migrated from schema v' +
@@ -800,6 +812,20 @@
                 return { ok: false, error: new Error('masterData not initialized') };
             }
 
+            // Refuse stale writes if another tab changed storage since this
+            // tab last loaded or saved. The explicit keep-local resolution
+            // consumes a one-write override; ordinary/debounced saves cannot.
+            if (_hasObservedStorageValue && !_allowConflictOverwriteOnce) {
+                var currentStoredValue = localStorage.getItem(STORAGE_CONFIG.STORAGE_KEY);
+                if (currentStoredValue !== _lastObservedStorageValue) {
+                    _setCrossTabConflict(true);
+                    return {
+                        ok: false,
+                        error: new Error('Another tab changed the stored world. Resolve the cross-tab conflict before saving local changes.')
+                    };
+                }
+            }
+
             // Pull closure-backed domain state into the save envelope.
             // Without this, RelationshipState's records never reach the
             // serialized blob and are lost on every reload. See DOMAIN
@@ -813,8 +839,11 @@
             window.masterData.savedAt = new Date().toISOString();
 
             var serialized = _serializeWithoutMarkers(window.masterData);
+            var storedPayload = _encodeStoredPayload(serialized);
 
-            localStorage.setItem(STORAGE_CONFIG.STORAGE_KEY, _encodeStoredPayload(serialized));
+            localStorage.setItem(STORAGE_CONFIG.STORAGE_KEY, storedPayload);
+            _lastObservedStorageValue = storedPayload;
+            _hasObservedStorageValue = true;
             return { ok: true };
         } catch (e) {
             return { ok: false, error: e };
@@ -842,8 +871,13 @@
             return false;
         }
         _isSaving = true;
-        var result = _performSave();
-        _isSaving = false;
+        var result;
+        try {
+            result = _performSave();
+        } finally {
+            _isSaving = false;
+            _allowConflictOverwriteOnce = false;
+        }
 
         if (result.ok) {
             _isDirty = false;
