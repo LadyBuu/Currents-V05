@@ -889,30 +889,73 @@
         }
 
         // --- Storage + data ---
+        // initializeStorage() already performs the initial load and starts
+        // cross-tab synchronisation. Calling loadMasterData() again here was
+        // redundant, and both return values were previously ignored. That
+        // allowed the manager to continue with an empty/stale world after a
+        // corrupt save or failed storage initialisation.
         try {
-            if (typeof window.initializeStorage === 'function') {
-                window.initializeStorage();
+            if (typeof window.initializeStorage !== 'function') {
+                throw new Error('Storage initialisation is unavailable. Load js/core/storage.js first.');
             }
-        } catch (e) { /* ignore */ }
-        try {
-            if (typeof window.loadMasterData === 'function') {
-                window.loadMasterData();
+            var storageResult = window.initializeStorage();
+            if (!storageResult || storageResult.ok !== true) {
+                throw new Error(
+                    'Could not load the saved world' +
+                    (storageResult && storageResult.error ? ': ' + storageResult.error : '.')
+                );
             }
-        } catch (e) { /* ignore */ }
+        } catch (storageError) {
+            if (typeof console !== 'undefined' && console.error) {
+                console.error('government-manager-bootstrap: storage initialisation failed', storageError);
+            }
+            var storagePanel = document.getElementById('panelContent');
+            if (storagePanel) {
+                storagePanel.innerHTML =
+                    '<div class="empty-state" style="color:var(--danger-lt);">' +
+                    'Government Manager could not load your world: ' +
+                    _esc(storageError.message || 'storage error') +
+                    '</div>';
+            }
+            return;
+        }
 
         // --- Domain bootstrap: hydrate GovernmentState ---
-        if (window.GovernmentBootstrap
-            && typeof window.GovernmentBootstrap.init === 'function') {
-            try { window.GovernmentBootstrap.init(); }
-            catch (e) {
-                if (typeof console !== 'undefined' && console.error) {
-                    console.error(
-                        'government-manager-bootstrap: ' +
-                        'GovernmentBootstrap.init threw',
-                        e
-                    );
-                }
+        if (!window.GovernmentBootstrap ||
+            typeof window.GovernmentBootstrap.init !== 'function') {
+            var bootstrapError = new Error(
+                'GovernmentBootstrap is missing. Load js/government/government-bootstrap.js first.'
+            );
+            if (typeof console !== 'undefined' && console.error) {
+                console.error('government-manager-bootstrap:', bootstrapError);
             }
+            var bootstrapPanel = document.getElementById('panelContent');
+            if (bootstrapPanel) {
+                bootstrapPanel.innerHTML =
+                    '<div class="empty-state" style="color:var(--danger-lt);">' +
+                    _esc(bootstrapError.message) +
+                    '</div>';
+            }
+            return;
+        }
+        try {
+            var domainResult = window.GovernmentBootstrap.init();
+            if (domainResult && domainResult.success === false) {
+                throw new Error(domainResult.reason || 'Government domain hydration failed.');
+            }
+        } catch (domainError) {
+            if (typeof console !== 'undefined' && console.error) {
+                console.error('government-manager-bootstrap: domain hydration failed', domainError);
+            }
+            var domainPanel = document.getElementById('panelContent');
+            if (domainPanel) {
+                domainPanel.innerHTML =
+                    '<div class="empty-state" style="color:var(--danger-lt);">' +
+                    'Government Manager could not initialise government data: ' +
+                    _esc(domainError.message || 'domain initialisation error') +
+                    '</div>';
+            }
+            return;
         }
 
         // --- Static shell: strip + panes + text ---
