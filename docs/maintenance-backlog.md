@@ -6,7 +6,17 @@ This file tracks known issues and follow-up work that should not be lost between
 
 ## Open issues
 
-### P1/P2 — Integrity diagnostics coverage is incomplete [PHASE 2 IN PROGRESS]
+### P1 — Cross-tab stale-save overwrite [PHASE 3 FIX IMPLEMENTED; CI PENDING]
+
+- **Area:** Core storage / cross-tab persistence
+- **Status:** A confirmed defect has been fixed on branch `phase-3-persistence-reliability`; acceptance awaits CI and further runtime coverage.
+- **Cause:** A dirty tab could detect a remote storage update and display the conflict banner, but an ordinary debounced save was still allowed to overwrite the remote payload without an explicit user choice.
+- **Change:** `js/core/storage.js` now compares the current stored payload with the last successfully observed value before ordinary writes. A mismatch blocks the save, preserves dirty local state and surfaces the conflict. Only the explicit keep-local resolution gets a one-write overwrite allowance. Successful loads, migrations and writes refresh the observed baseline.
+- **Tests:** `tests/storage-cross-tab-conflict.test.js` covers stale debounced writes, keep-local, reload and subsequent saves.
+- **Limit:** This is optimistic compare-before-write protection, not an atomic multi-tab compare-and-swap or locking protocol.
+- **Next step:** Confirm CI passes, then extend browser tests to two real pages sharing one browser storage context and verify conflict handling during concurrent edits.
+
+### P1/P2 — Integrity diagnostics compatibility follow-ups [PHASE 2 BROAD IMPLEMENTATION COMPLETE]
 
 - **Area:** Diagnostics / cross-domain data integrity
 - **Status:** Phase 2 broad read-only integrity implementation is complete and rendered in Diagnostics. Legacy/imported-world verification and the EventLog archival policy remain open.
@@ -14,8 +24,8 @@ This file tracks known issues and follow-up work that should not be lost between
 - **Current checks:** Duplicate/missing IDs, place hierarchy and cycles, current character locations, relationship participants, household member/department-head links, rank/role assignments, apprenticeships, and family edges.
 - **Known gaps:** legacy/imported-world fixtures and a product decision on whether EventLog's 5,000-entry retention cap is sufficient for long-term archival. Government, Education, Settlement, Crime/Vendetta, Disaster and EventLog structures have explicit validators and regression fixtures.
 - **Safety:** No automatic repairs are exposed. The maintenance scheduler is read-only and no longer attempts automatic repair. Existing immediate-mutation repair functions remain private until preview, domain ownership, transaction rollback, and persistence behaviour are implemented.
-- **Verification:** GitHub Actions run [47584430357](https://github.com/LadyBuu/Currents-V05/actions/runs/47584430357) passed 56 Node tests and 3 Chromium browser tests.
-- **Next step:** Complete the field-by-field reference inventory and add domain validators with clean, malformed, legacy, and partially missing fixtures. See [Integrity Diagnostics Contract](integrity-diagnostics-contract.md).
+- **Verification:** The latest recorded main-branch run before Phase 3, [47585956975](https://github.com/LadyBuu/Currents-V05/actions/runs/47585956975), completed successfully; the Phase 2 implementation report records 60 Node tests and 3 Chromium browser tests.
+- **Next step:** Legacy/imported-world compatibility fixtures and the EventLog archival decision. Do not reopen broad validator implementation without a reproduced gap. See [Integrity Diagnostics Contract](integrity-diagnostics-contract.md).
 
 ### P1 — Data-wipe rollback can persist partial reference cleanup [IMPLEMENTATION REMEDIATED]
 
