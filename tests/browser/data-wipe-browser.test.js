@@ -552,7 +552,15 @@ test('Government Manager boots and routes every registered tab in the real page'
     const browser = await chromium.launch({ headless: true });
     const page = await browser.newPage();
     const pageErrors = [];
+    const consoleErrors = [];
+    const failedRequests = [];
     page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('console', message => {
+        if (message.type() === 'error') consoleErrors.push(message.text());
+    });
+    page.on('requestfailed', request => failedRequests.push(
+        request.url() + ': ' + (request.failure() && request.failure().errorText)
+    ));
     try {
         await page.goto(url + 'GovernmentManager.html', { waitUntil: 'load' });
         await page.waitForFunction(() => {
@@ -568,7 +576,10 @@ test('Government Manager boots and routes every registered tab in the real page'
         assert.equal(
             await page.locator('#governmentTabStrip [data-tab]').count(),
             5,
-            'Government Manager should build all five tabs. Startup panel: ' + startupState
+            'Government Manager should build all five tabs. Startup panel: ' + startupState +
+            '\nPage errors: ' + pageErrors.join(' | ') +
+            '\nConsole errors: ' + consoleErrors.join(' | ') +
+            '\nFailed requests: ' + failedRequests.join(' | ')
         );
 
         const expected = ['details', 'departments', 'history', 'laws', 'economy'];
