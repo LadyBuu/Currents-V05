@@ -518,11 +518,9 @@ test('two real browser tabs cannot silently overwrite a newer world with a stale
             window.hasCrossTabConflict() === true && window.hasUnsavedChanges() === true
         );
         const beforeResolution = await second.evaluate(() => {
-            const raw = localStorage.getItem('stillwaters_master');
-            const parsed = raw.indexOf('SWLZW1:') === 0
-                ? null
-                : JSON.parse(raw);
-            return parsed && parsed.data;
+            const result = window.forceReloadData();
+            if (!result.ok) throw new Error('Could not reload the durable second-tab payload');
+            return window.masterData.data;
         });
         assert.equal(beforeResolution.remoteTabEdit, 'Second tab committed');
         assert.equal(beforeResolution.characters[0].name, 'Original',
@@ -531,8 +529,9 @@ test('two real browser tabs cannot silently overwrite a newer world with a stale
         const resolution = await first.evaluate(() => window.resolveCrossTabConflict('keep-local'));
         assert.equal(resolution.ok, true);
         const afterResolution = await second.evaluate(() => {
-            const raw = localStorage.getItem('stillwaters_master');
-            return raw.indexOf('SWLZW1:') === 0 ? null : JSON.parse(raw).data;
+            const result = window.forceReloadData();
+            if (!result.ok) throw new Error('Could not reload the chosen local payload');
+            return window.masterData.data;
         });
         assert.equal(afterResolution.characters[0].name, 'First tab local edit');
         assert.equal(afterResolution.remoteTabEdit, undefined,
