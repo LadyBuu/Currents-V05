@@ -254,9 +254,12 @@ PR #5 was merged into `main` as `456e2b08ce51cc6a4295b50d7dfe12d554161803`. GitH
 
 ## P2 priority manager browser smoke coverage — 2026-12-09
 
-Branch `p2-manager-page-smoke` adds a Node check for local script references and Chromium startup/tab-activation smoke tests for Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager. Government and Events are covered by their own dedicated real-page tests; Diagnostics already has persistence/integrity browser coverage. The suite records uncaught page errors and failed local script responses. Final CI is pending. Character Manager remains excluded by the existing audit deferral; dependency pinning and save/reload coverage remain open.
+PR #6 was merged into `main` as `c5c41170ff69b9303c372716d03e4ec04cb08ac6`. GitHub Actions run [48297438024](https://github.com/LadyBuu/Currents-V05/actions/runs/48297438024) passed 68/68 Node tests and 8/8 Chromium browser tests. The suite checks local script references, exact tab sets, tab activation, uncaught page errors, and failed local script responses for Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager. Government and Events are covered by their own dedicated real-page tests; Diagnostics has persistence/integrity browser coverage. The Location Manager empty-world pane deletion found by this suite was fixed and regression-tested. Character Manager remains excluded by the existing audit deferral; dependency pinning and save/reload coverage remain open.
 
 
 ## P2 Location Manager empty-world tab routing — 2026-12-09
 
 The first real-page manager smoke pass exposed that Location Manager replaced the complete `#panelContent` when no place existed, deleting all five panes after they had been created. The tab strip remained visible but its buttons could not route to a pane. Branch `p2-manager-page-smoke` now preserves the panes and delegates the no-selection message to TabManager's existing `no-context` empty state. Node and Chromium regressions cover the contract; final CI is pending.
+
+
+**P2 manager smoke acceptance — complete for the priority set (2026-12-09):** PR #6 is merged as `c5c41170ff69b9303c372716d03e4ec04cb08ac6`; CI run [48297438024](https://github.com/LadyBuu/Currents-V05/actions/runs/48297438024) passed 68 Node and 8 Chromium tests. This is not a claim that every standalone page is covered: Character Manager remains deferred, and dependency pinning plus save/reload workflow coverage remain open.
