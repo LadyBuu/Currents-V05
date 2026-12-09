@@ -305,3 +305,13 @@ Implementation is on branch `p2-manager-page-smoke`; final CI is pending.
 - **Chromium coverage:** `tests/browser/data-wipe-browser.test.js` now opens Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager pages; verifies exact tab sets; activates every declared tab; and checks uncaught page errors and failed local script responses.
 - **Existing dedicated coverage:** Government and Events tab activation, plus Diagnostics persistence/integrity and failure rollback.
 - **Still open:** Reproducible Playwright dependency pinning, save/reload tests across manager workflows, and Character Manager after its deferred audit.
+
+
+### P2 — Location Manager destroys tab panes in an empty world
+
+- **Area:** Location Manager / tab lifecycle
+- **File:** `js/tabs/location-manager-bootstrap.js`.
+- **Status:** Corrected on branch `p2-manager-page-smoke`, pending CI and merge.
+- **Cause:** When no locations existed, bootstrap replaced `#panelContent` with a standalone empty-state message, deleting all five panes after tab registration.
+- **Change:** Keep the pane container intact and render the existing `no-context` message inside the active pane.
+- **Regression coverage:** The manager-page Chromium smoke test activates all five Location tabs with an empty world; a Node contract test protects the empty-world pane-preservation path.
