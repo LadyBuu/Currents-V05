@@ -10,7 +10,7 @@ const root = path.join(__dirname, '..');
 
 function loadEducationCommands(options = {}) {
     let institutions = [
-        { id: 'school-a', locationId: 'town-a', governmentFunding: 10, lastFunded: 1 },
+        { id: 'school-a', locationId: 'town-a', governmentFunding: 10, lastFunded: 1, reputation: 50 },
         { id: 'school-b', locationId: 'town-a', governmentFunding: 20, lastFunded: 1 },
         { id: 'school-c', locationId: 'town-b', governmentFunding: 30, lastFunded: 1 }
     ];
@@ -18,10 +18,17 @@ function loadEducationCommands(options = {}) {
     let publishedNotifications = 0;
     let discardedNotifications = 0;
     let flushPhaseWasCorrect = false;
+    let reputationHistoryEntries = 0;
 
     const window = {
+        EducationHistory: {
+            recordReputationChanged() { reputationHistoryEntries++; }
+        },
         EducationState: {
             isHydrated: () => true,
+            _getInstitutionCanonical(id) {
+                return institutions.find(item => item.id === id) || null;
+            },
             getInstitutionsByLocation(locationId) {
                 return institutions
                     .filter(item => item.locationId === locationId)
@@ -59,7 +66,7 @@ function loadEducationCommands(options = {}) {
         }
     };
 
-    const context = { window, module: { exports: {} }, console };
+    const context = { window, module: { exports: {} }, console, getCurrentYear: () => 42 };
     const coordinator = fs.readFileSync(
         path.join(root, 'js/core/cross-domain-transaction.js'), 'utf8'
     );
@@ -74,7 +81,8 @@ function loadEducationCommands(options = {}) {
         get institutions() { return JSON.parse(JSON.stringify(institutions)); },
         get publishedNotifications() { return publishedNotifications; },
         get discardedNotifications() { return discardedNotifications; },
-        get flushPhaseWasCorrect() { return flushPhaseWasCorrect; }
+        get flushPhaseWasCorrect() { return flushPhaseWasCorrect; },
+        get reputationHistoryEntries() { return reputationHistoryEntries; }
     };
 }
 
@@ -139,4 +147,26 @@ test('settlement education budget rejects invalid totals before mutation', () =>
         [10, 20, 30]
     );
     assert.equal(harness.publishedNotifications, 0);
+});
+
+
+test('institution reputation failure does not create a reputation history entry', () => {
+    const harness = loadEducationCommands({ failUpdateId: 'school-a' });
+
+    const result = harness.commands.updateReputation('school-a', 10);
+
+    assert.equal(result.success, false);
+    assert.match(result.reason, /failed to update institution reputation/i);
+    assert.equal(harness.institutions[0].reputation, 50);
+    assert.equal(harness.reputationHistoryEntries, 0);
+});
+
+test('institution reputation history is recorded only after the state write succeeds', () => {
+    const harness = loadEducationCommands();
+
+    const result = harness.commands.updateReputation('school-a', 10);
+
+    assert.equal(result.success, true);
+    assert.equal(harness.institutions[0].reputation, 60);
+    assert.equal(harness.reputationHistoryEntries, 1);
 });
