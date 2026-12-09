@@ -2252,3 +2252,10 @@ Public-school funding and private-school profit now inspect the result of their 
 
 
 PR #11 accepted and merged as e704c16c40ad9a2916703782e5f28fd5b7e020b3. CI run 48339201725 passed Node regression and Chromium browser-storage jobs. The reputation write validation and finance compensation-result checks are now on main.
+
+
+## Graduation transaction boundary — owner/API findings
+
+A deeper trace confirms that graduation currently writes the Education institution roster, Character education/history, curriculum proficiency, and Role assignment through separate command calls. CharacterState.updateCharacter is a merge-write with immediate notifications and no public snapshot/restore API. Curriculum proficiency is capped item-by-item, with failures logged and skipped. EducationHistory.recordStudentGraduated and updateReputation results are currently ignored by graduateStudent. RoleCommands and CharacterState notifications are emitted immediately, so wrapping existing calls in CrossDomainTransaction would not provide notification isolation.
+
+Do not claim graduation is atomic. The next safe design requires a CharacterCommands batch operation for graduation plus all curriculum caps, deferred notifications for Character/Role, and explicit handling of EducationHistory and reputation write failures. See docs/cross-domain-transaction-audit.md.
