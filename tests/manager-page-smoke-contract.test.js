@@ -22,12 +22,12 @@ test('priority manager pages reference only existing local JavaScript files', ()
     for (const pageName of managerPages) {
         const html = fs.readFileSync(path.join(root, pageName), 'utf8');
         const sources = Array.from(
-            html.matchAll(/<script\\b[^>]*\\bsrc\\s*=\\s*["']([^"']+)["']/gi),
+            html.matchAll(/<script\b[^>]*src\s*=\s*["']([^"']+)["']/gi),
             match => match[1]
         );
 
         for (const source of sources) {
-            if (/^(?:https?:)?\\/\\//i.test(source) || source.startsWith('data:')) continue;
+            if (source.startsWith('http:') || source.startsWith('https:') || source.startsWith('//') || source.startsWith('data:')) continue;
             const localPath = decodeURIComponent(source.split(/[?#]/, 1)[0]);
             assert.ok(
                 fs.existsSync(path.resolve(root, localPath)),
