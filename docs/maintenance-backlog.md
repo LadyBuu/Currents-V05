@@ -337,3 +337,13 @@ PR #8 is merged into `main` as `2dad000977cc03bb5f54f3dcc1ab2434f47f6865`; CI ru
 - **Change:** Validate transaction dependencies and each snapshot; abort on any rejected enterprise update; surface rejected restores as rollback failures; preserve coordinator error details; snapshot/restore the complete Household record; publish the Household wealth change via `commitTransactionUpdate` after commit; return post-commit notification errors.
 - **Regression coverage:** `tests/industry-owner-succession-transaction.test.js` uses the production coordinator and IndustryCommands code to cover partial apply, failed rollback, post-commit notification timing, and complete Household restoration. CI run [48325332253](https://github.com/LadyBuu/Currents-V05/actions/runs/48325332253) passed 74/74 Node and 9/9 Chromium tests.
 - **Next step:** Continue the remaining production transaction participant audit. The 16-call-site audit remains open.
+
+
+## P2 — Education annual pipeline saves outside its transaction boundary
+
+- **Area:** Education annual processing / cross-domain transactions
+- **Files:** `js/education/education-annual.js`, `js/education/education-commands.js`.
+- **Status:** Confirmed; implementation design and mutation-owner map required.
+- **Defect:** Each eligible student's learning runs in an independent transaction and publishes notifications after that student commits. The global annual pipeline then performs optional graduation, settlement budget allocation, and school finance work before a single persistence call outside any transaction. If that save fails, prior in-memory mutations are not rolled back. The single-institution pipeline likewise leaves persistence to its caller.
+- **Impact:** The command reports a persistence failure while in-memory annual changes remain. A reload can discard them; a later save can persist them despite the failed annual result.
+- **Required next step:** Map the complete mutation scope for learning, graduation, budget allocation, and school finances, including Household/Industry side effects. Choose either one outer transaction with deferred student notifications or explicitly durable stage commits with accurate partial-completion results. Add final-save failure injection before implementation.
