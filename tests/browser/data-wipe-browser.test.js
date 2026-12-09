@@ -759,3 +759,82 @@ test('priority manager pages boot and every declared tab activates its pane', as
         await new Promise(resolve => server.close(resolve));
     }
 });
+
+test('priority managers persist and reload canonical world state through the real storage module', async () => {
+    const specs = [
+        { page: 'HouseholdManager.html', root: '#householdsTabStrip', count: 6 },
+        { page: 'CultureManager.html', root: '#panelSubtabs', count: 5 },
+        { page: 'ReligionManager.html', root: '#panelSubtabs', count: 5 },
+        { page: 'LocationManager.html', root: '#locationTabStrip', count: 5 },
+        { page: 'SettlementManager.html', root: '#settlementTabStrip', count: 10 },
+        { page: 'EducationManager.html', root: '#educationTabStrip', count: 7 },
+        { page: 'RoleManager.html', root: '#panelSubtabs', count: 6 },
+        { page: 'DataManager.html', root: '.data-manager-app', count: 4 }
+    ];
+
+    const { server, url } = await startFixtureServer();
+    const browser = await chromium.launch({ headless: true });
+    const failures = [];
+    try {
+        for (let index = 0; index < specs.length; index++) {
+            const spec = specs[index];
+            const expectedYear = 2100 + index;
+            const context = await browser.newContext();
+            const page = await context.newPage();
+            const pageErrors = [];
+            page.on('pageerror', error => pageErrors.push(error.message));
+
+            try {
+                await page.goto(url + spec.page, { waitUntil: 'load' });
+                await page.waitForFunction(({ root, count }) =>
+                    document.querySelectorAll(root + ' [data-tab]').length === count &&
+                    window.masterData && window.masterData.data &&
+                    typeof window.markDataDirty === 'function' &&
+                    typeof window.saveMasterData === 'function',
+                    { root: spec.root, count: spec.count },
+                    { timeout: 10000 }
+                );
+
+                const saved = await page.evaluate(year => {
+                    window.masterData.data.currentYear = year;
+                    window.markDataDirty();
+                    const ok = window.saveMasterData();
+                    return {
+                        ok: ok === true,
+                        hasStoredPayload: localStorage.getItem('stillwaters_master') !== null,
+                        currentYear: window.masterData.data.currentYear
+                    };
+                }, expectedYear);
+
+                assert.equal(saved.ok, true, spec.page + ' must save through storage.js');
+                assert.equal(saved.hasStoredPayload, true, spec.page + ' must write the canonical storage key');
+                assert.equal(saved.currentYear, expectedYear);
+
+                await page.reload({ waitUntil: 'load' });
+                await page.waitForFunction(({ root, count, year }) =>
+                    document.querySelectorAll(root + ' [data-tab]').length === count &&
+                    window.masterData && window.masterData.data &&
+                    window.masterData.data.currentYear === year,
+                    { root: spec.root, count: spec.count, year: expectedYear },
+                    { timeout: 10000 }
+                );
+
+                const reloadedYear = await page.evaluate(() => window.masterData.data.currentYear);
+                assert.equal(reloadedYear, expectedYear,
+                    spec.page + ' must hydrate the saved canonical state after a real page reload');
+                assert.deepEqual(pageErrors, [],
+                    spec.page + ' threw during save/reload: ' + pageErrors.join(' | '));
+            } catch (error) {
+                failures.push(spec.page + ': ' + (error && error.message ? error.message : String(error)) +
+                    '\\nPage errors: ' + pageErrors.join(' | '));
+            } finally {
+                await context.close();
+            }
+        }
+
+        assert.deepEqual(failures, [], 'Manager save/reload failures:\\n' + failures.join('\\n\\n'));
+    } finally {
+        await browser.close();
+        await new Promise(resolve => server.close(resolve));
+    }
+});
