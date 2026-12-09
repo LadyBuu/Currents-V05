@@ -2580,3 +2580,19 @@ rollback, data schema, or user-visible behaviour, update this document in the
 same change. Distinguish source inspection, automated test execution, and
 browser/runtime verification. Do not mark a finding resolved solely because
 its implementation was changed.
+
+
+## Cross-domain owner succession transaction — 2026-12-09
+
+`IndustryCommands.resolveOwnerDeath` coordinates enterprise ownership/status changes and, for sale succession, optional Household sale proceeds.
+
+Transaction invariants:
+
+- Every owned enterprise must have a valid snapshot before the transaction begins.
+- Each enterprise update must return a record; a rejected update aborts the transaction so earlier enterprise changes are rolled back.
+- Every enterprise restore must succeed. A rejected restore is surfaced as a rollback failure rather than being reported as a successful rollback.
+- Sale succession snapshots the complete Household record, not only wealth, because the deferred Household update also changes metadata such as `updatedAt`.
+- Sale proceeds are written with `deferCommit: true`; `HouseholdCommands.commitTransactionUpdate(householdId, ['wealth'])` publishes the change only from the coordinator's `afterCommit` phase.
+- The command result preserves transaction code, rollback status, rollback errors, and post-commit notification errors.
+
+Production regression coverage is in `tests/industry-owner-succession-transaction.test.js`. It verifies partial apply rollback, rollback failure reporting, post-commit Household notification, and full Household snapshot restoration. See [Cross-domain Transaction Audit](../../docs/cross-domain-transaction-audit.md) for the broader participant inventory and remaining audit scope.
