@@ -693,11 +693,14 @@ test('priority manager pages boot and every declared tab activates its pane', as
                 }
             });
 
+            let stage = 'navigation';
             try {
                 await page.goto(url + spec.page, { waitUntil: 'load' });
+                stage = 'waiting for expected tab count';
                 await page.waitForFunction(({ root, count }) =>
                     document.querySelectorAll(root + ' [data-tab]').length === count,
-                    { root: spec.root, count: spec.tabs.length }
+                    { root: spec.root, count: spec.tabs.length },
+                    { timeout: 7000 }
                 );
                 const actualTabs = await page.locator(spec.root + ' [data-tab]').evaluateAll(
                     buttons => buttons.map(button => button.getAttribute('data-tab'))
@@ -706,6 +709,7 @@ test('priority manager pages boot and every declared tab activates its pane', as
                     spec.page + ' tab set changed unexpectedly');
 
                 for (const tabId of spec.tabs) {
+                    stage = 'activating tab ' + tabId;
                     await page.locator(spec.root + ' [data-tab="' + tabId + '"]').click();
                     await page.waitForFunction(({ root, id }) => {
                         const button = Array.from(document.querySelectorAll(root + ' [data-tab]'))
@@ -715,7 +719,7 @@ test('priority manager pages boot and every declared tab activates its pane', as
                         return button && (button.classList.contains('active') ||
                             button.getAttribute('aria-selected') === 'true') &&
                             pane && pane.classList.contains('active');
-                    }, { root: spec.root, id: tabId });
+                    }, { root: spec.root, id: tabId }, { timeout: 5000 });
                 }
 
                 assert.deepEqual(pageErrors, [],
@@ -725,7 +729,23 @@ test('priority manager pages boot and every declared tab activates its pane', as
                 assert.deepEqual(scriptFailures, [],
                     spec.page + ' local script failures: ' + scriptFailures.join(' | '));
             } catch (error) {
-                failures.push(spec.page + ': ' + (error && error.message ? error.message : String(error)) +
+                let domState = null;
+                try {
+                    domState = await page.evaluate(root => ({
+                        tabCount: document.querySelectorAll(root + ' [data-tab]').length,
+                        stripHtml: document.querySelector(root) ? document.querySelector(root).outerHTML : null,
+                        panelText: document.getElementById('panelContent') ?
+                            document.getElementById('panelContent').innerText.slice(0, 300) : null,
+                        registeredLocationTabs: window.TabManager &&
+                            typeof window.TabManager.listTabs === 'function' ?
+                            window.TabManager.listTabs('location') : null
+                    }), spec.root);
+                } catch (diagnosticError) {
+                    domState = { diagnosticError: diagnosticError.message };
+                }
+                failures.push(spec.page + ' [' + stage + ']: ' +
+                    (error && error.message ? error.message : String(error)) +
+                    '\nDOM state: ' + JSON.stringify(domState) +
                     '\nPage errors: ' + pageErrors.join(' | ') +
                     '\nConsole errors: ' + consoleErrors.join(' | ') +
                     '\nFailed local scripts: ' + scriptFailures.join(' | '));
