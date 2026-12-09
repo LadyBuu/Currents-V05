@@ -3,7 +3,7 @@
 **Baseline reviewed:** `main`, commit `b8628776a8e4c3cbdd8249dfcc4f2bd96f6154f8`  
 **Remediation:** [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3), merged into `main` as `894d512e9bb8bec90d28565465f8f31222fce695`  
 **Audit type:** Static source review, repository/test inventory, and regression verification  
-**Application files changed:** P1 reliability remediation merged into `main`; Government Manager bootstrap remediation is in the current P2 branch pending CI  
+**Application files changed:** P1 reliability and Government Manager bootstrap remediations merged into `main`  
 **Character Manager:** Deep audit remains deferred.
 
 This report records the current findings from the 2026-12-09 repository audit. It supersedes older statements only where it explicitly says so. Static inspection, automated CI, and browser/runtime verification are separate evidence levels; this audit did not perform a fresh end-to-end browser pass across every manager.
@@ -12,7 +12,7 @@ This report records the current findings from the 2026-12-09 repository audit. I
 
 The repository has a useful domain-oriented structure and a meaningful foundation for data-integrity work. The unified read-only integrity report, destructive-operation rollback work, transaction coordinator, and focused regression tests are valuable improvements. There is no evidence here that the project needs an architectural rewrite.
 
-There were two P1 reliability defects on the audited `main` baseline: a production JavaScript syntax error prevented the FamilyCommands module from loading, and the storage layer detected cross-tab conflicts without preventing a pending stale save from overwriting newer data. Both were corrected in PR #3 and merged into `main`. The P2 Government Manager bootstrap correction is now being handled separately on the current remediation branch.
+There were two P1 reliability defects on the audited `main` baseline: a production JavaScript syntax error prevented the FamilyCommands module from loading, and the storage layer detected cross-tab conflicts without preventing a pending stale save from overwriting newer data. Both were corrected in PR #3 and merged into `main`. The P2 Government Manager bootstrap correction has also been implemented and merged into `main` via PR #4.
 
 The main quality gap is verification breadth. CI passing does not establish that every active production module parses or that every manager and tab works in a browser. One syntax error escaped the current regression suite, demonstrating that gap directly.
 
@@ -55,11 +55,11 @@ A tab can therefore detect that another tab has changed the world and still writ
 
 This creates duplicate hydration and an unclear startup failure boundary.
 
-**Status:** Confirmed on the audited baseline. The targeted correction is implemented on branch `p2-government-bootstrap`, pending final CI and merge.
+**Status:** Fixed and merged into `main` via [PR #4](https://github.com/LadyBuu/Currents-V05/pull/4), merge commit `4ec86984cf2a3074c147943bebeccd5f57f0445e`.
 
 **Change:** `GovernmentManager.html` now captures the result of its required early `initializeStorage()` call. `government-manager-bootstrap.js` reuses that result, stops visibly if it is unsuccessful, and no longer calls `loadMasterData()` a second time. It also fails visibly if the Government domain bootstrap is missing or reports an unsuccessful result.
 
-**Regression coverage:** Added a Node contract test for early initialisation order and no duplicate load, plus Chromium tests for successful startup/tab routing and corrupt-world startup. Final CI is pending; do not mark accepted until both jobs pass.
+**Verification:** GitHub Actions run [48294353020](https://github.com/LadyBuu/Currents-V05/actions/runs/48294353020) passed both jobs: 64/64 Node tests and 6/6 Chromium browser tests. The browser suite exercised the real Government Manager page, all five tab routes, and corrupt-world startup handling.
 
 ### P2 — Events Manager has stale and malformed explanatory comments
 
@@ -170,4 +170,4 @@ PR #3 was merged into `main` as `894d512e9bb8bec90d28565465f8f31222fce695`. GitH
 
 ## P2 Government Manager bootstrap remediation — 2026-12-09
 
-The duplicate initialisation finding is being addressed on branch `p2-government-bootstrap`. The page captures the early storage result before domain state scripts load; the page bootstrap consumes that result rather than reloading the same world. Failed/corrupt storage now stops startup with a visible message. Node and Chromium regression coverage has been added; final verification and merge are pending.
+PR #4 was merged into `main` as `4ec86984cf2a3074c147943bebeccd5f57f0445e`. The page captures the early storage result before domain state scripts load; the page bootstrap consumes that result rather than reloading the same world. Failed/corrupt storage now stops startup with a visible message. GitHub Actions run [48294353020](https://github.com/LadyBuu/Currents-V05/actions/runs/48294353020) passed 64/64 Node tests and 6/6 Chromium browser tests, including all five Government tab routes and corrupt-world startup.
