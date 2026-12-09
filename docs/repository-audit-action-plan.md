@@ -1,6 +1,6 @@
 # Currents-V05 — Repository Audit and Remediation Plan
 
-**Status:** Phase 1 complete; Phase 2 broad implementation complete, with documented verification limits. P1 FamilyCommands and cross-tab persistence fixes are merged into `main` via [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3). P2 Government Manager bootstrap correction is on branch `p2-government-bootstrap`, pending CI and merge. Unified integrity report is browser-verified; legacy/imported-world coverage and EventLog archival policy remain open  
+**Status:** Phase 1 complete; Phase 2 broad implementation complete, with documented verification limits. P1 FamilyCommands and cross-tab persistence fixes are merged into `main` via [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3). P2 Government Manager bootstrap correction is merged into `main` via [PR #4](https://github.com/LadyBuu/Currents-V05/pull/4). Unified integrity report is browser-verified; legacy/imported-world coverage and EventLog archival policy remain open  
 **Prepared:** 2026-12-05  
 **Baseline reviewed:** `main`, commit `6f5f1dde9354153f2dde2f3ef063715da477117d`  
 **Scope:** Repository-wide correctness, data integrity, integration, runtime behaviour, maintainability, UI consistency, tests, and documentation.
@@ -15,7 +15,7 @@ PR #3 was merged into `main` as `894d512e9bb8bec90d28565465f8f31222fce695`. GitH
 
 ## P2 Government Manager bootstrap remediation — 2026-12-09
 
-The next Phase 3 lifecycle item is the Government Manager's duplicated storage initialisation. The page now captures the early `initializeStorage()` result before domain modules load; the page bootstrap reuses that result, refuses to continue when storage hydration failed, and no longer performs a second `loadMasterData()` call. Regression coverage includes a Node load-order/contract test and real-page Chromium tests for successful tab routing and corrupt-world startup. The implementation is on branch `p2-government-bootstrap`; acceptance remains conditional on the latest Node and Chromium CI jobs passing.
+The next Phase 3 lifecycle item is the Government Manager's duplicated storage initialisation. The page now captures the early `initializeStorage()` result before domain modules load; the page bootstrap reuses that result, refuses to continue when storage hydration failed, and no longer performs a second `loadMasterData()` call. Regression coverage includes a Node load-order/contract test and real-page Chromium tests for successful tab routing and corrupt-world startup. PR #4 was merged into `main` as `4ec86984cf2a3074c147943bebeccd5f57f0445e`. GitHub Actions run [48294353020](https://github.com/LadyBuu/Currents-V05/actions/runs/48294353020) passed both jobs: 64/64 Node tests and 6/6 Chromium browser tests. The Government Manager bootstrap correction is accepted.
 
 ## Purpose
 
