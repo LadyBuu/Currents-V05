@@ -545,3 +545,84 @@ test('two real browser tabs cannot silently overwrite a newer world with a stale
         await new Promise(resolve => server.close(resolve));
     }
 });
+
+
+test('Government Manager boots and routes every registered tab in the real page', async () => {
+    const { server, url } = await startFixtureServer();
+    const browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage();
+    const pageErrors = [];
+    const consoleErrors = [];
+    const failedRequests = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('console', message => {
+        if (message.type() === 'error') consoleErrors.push(message.text());
+    });
+    page.on('requestfailed', request => failedRequests.push(
+        request.url() + ': ' + (request.failure() && request.failure().errorText)
+    ));
+    try {
+        await page.goto(url + 'GovernmentManager.html', { waitUntil: 'load' });
+        await page.waitForFunction(() => {
+            const ready = window.GovernmentManagerBootstrap &&
+                document.querySelectorAll('#governmentTabStrip [data-tab]').length === 5;
+            const failed = document.getElementById('panelContent') &&
+                /failed to start|could not load|could not initialise/i.test(
+                    document.getElementById('panelContent').textContent
+                );
+            return ready || failed;
+        });
+        const startupState = await page.locator('#panelContent').innerText();
+        assert.equal(
+            await page.locator('#governmentTabStrip [data-tab]').count(),
+            5,
+            'Government Manager should build all five tabs. Startup panel: ' + startupState +
+            '\nPage errors: ' + pageErrors.join(' | ') +
+            '\nConsole errors: ' + consoleErrors.join(' | ') +
+            '\nFailed requests: ' + failedRequests.join(' | ')
+        );
+
+        const expected = ['details', 'departments', 'history', 'laws', 'economy'];
+        for (const tabId of expected) {
+            await page.locator('#governmentTabStrip [data-tab="' + tabId + '"]').click();
+            await page.waitForFunction(id => {
+                const button = document.querySelector('#governmentTabStrip [data-tab="' + id + '"]');
+                const pane = document.querySelector('#government-pane-' + id);
+                return button && button.classList.contains('active') &&
+                    pane && pane.classList.contains('active');
+            }, tabId);
+        }
+
+        assert.deepEqual(pageErrors, [], 'Government Manager must not throw during boot or tab navigation');
+        const registered = await page.evaluate(() => window.TabManager.listTabs('government'));
+        assert.deepEqual(registered, expected);
+    } finally {
+        await page.close();
+        await browser.close();
+        await new Promise(resolve => server.close(resolve));
+    }
+});
+
+
+test('Government Manager stops visibly when persisted world data cannot be loaded', async () => {
+    const { server, url } = await startFixtureServer();
+    const browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage();
+    try {
+        await page.goto(url + 'fixture.html');
+        await page.evaluate(() => localStorage.setItem('stillwaters_master', '{ definitely not valid json'));
+        await page.goto(url + 'GovernmentManager.html', { waitUntil: 'load' });
+        await page.waitForFunction(() =>
+            document.getElementById('panelContent') &&
+            document.getElementById('panelContent').textContent.trim().length > 0
+        );
+        const message = await page.locator('#panelContent').innerText();
+        assert.match(message, /could not load your world/i);
+        assert.equal(await page.locator('#governmentTabStrip [data-tab]').count(), 0,
+            'the manager must not continue into an apparently usable but unhydrated state');
+    } finally {
+        await page.close();
+        await browser.close();
+        await new Promise(resolve => server.close(resolve));
+    }
+});
