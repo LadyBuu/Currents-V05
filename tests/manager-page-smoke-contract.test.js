@@ -1,0 +1,38 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+
+const root = path.join(__dirname, '..');
+
+const managerPages = [
+    'HouseholdManager.html',
+    'CultureManager.html',
+    'ReligionManager.html',
+    'LocationManager.html',
+    'SettlementManager.html',
+    'EducationManager.html',
+    'RoleManager.html',
+    'DataManager.html'
+];
+
+test('priority manager pages reference only existing local JavaScript files', () => {
+    for (const pageName of managerPages) {
+        const html = fs.readFileSync(path.join(root, pageName), 'utf8');
+        const sources = Array.from(
+            html.matchAll(/<script\\b[^>]*\\bsrc\\s*=\\s*["']([^"']+)["']/gi),
+            match => match[1]
+        );
+
+        for (const source of sources) {
+            if (/^(?:https?:)?\\/\\//i.test(source) || source.startsWith('data:')) continue;
+            const localPath = decodeURIComponent(source.split(/[?#]/, 1)[0]);
+            assert.ok(
+                fs.existsSync(path.resolve(root, localPath)),
+                pageName + ' references missing script: ' + source
+            );
+        }
+    }
+});
