@@ -1,6 +1,6 @@
 # Maintenance Backlog
 
-**Status note — 2026-12-09:** P1 FamilyCommands and cross-tab persistence fixes are merged into `main` via PR #3; Government Manager bootstrap correction is merged via PR #4. This is a collection of reported issues and follow-up requests, not a list of defects all reproduced on the current branch. Older reports below remain open until verified or explicitly closed. Static presence of a script, tab ID, or renderer is not proof of working browser behaviour. The governing sequence is [Repository Audit and Remediation Plan](repository-audit-action-plan.md); see [Overall Systems Audit](overall-systems-audit.md) for current evidence and severity.
+**Status note — 2026-12-09:** P1 FamilyCommands and cross-tab persistence fixes are merged into `main` via PR #3; Government Manager bootstrap correction is merged via PR #4; Events Manager facet clarity remediation is merged via PR #5. This is a collection of reported issues and follow-up requests, not a list of defects all reproduced on the current branch. Older reports below remain open until verified or explicitly closed. Static presence of a script, tab ID, or renderer is not proof of working browser behaviour. The governing sequence is [Repository Audit and Remediation Plan](repository-audit-action-plan.md); see [Overall Systems Audit](overall-systems-audit.md) for current evidence and severity.
 
 This file tracks known issues and follow-up work that should not be lost between maintenance passes.
 
@@ -221,19 +221,19 @@ See [Repository Audit Findings — 2026-12-09](repository-audit-findings-2026-12
 
 - **Area:** Events Manager markup
 - **File:** `EventsManager.html`, around lines 2430–2460.
-- **Status:** Corrected on branch `p2-events-facet-availability`, pending CI and merge.
+- **Status:** Fixed and merged into `main` via [PR #5](https://github.com/LadyBuu/Currents-V05/pull/5), merge commit `456e2b08ce51cc6a4295b50d7dfe12d554161803`.
 - **Cause:** Commentary claimed the Disasters renderer was missing despite the singularly named module being included. Nested HTML comments could terminate early.
 - **Change:** Corrected the script/renderer explanation, updated the eight-facet count, and removed the malformed nested comment block.
-- **Regression coverage:** Node source-contract test plus a real-page Chromium test for the Events Manager shell and Educational tab.
+- **Verification:** GitHub Actions run [48295320194](https://github.com/LadyBuu/Currents-V05/actions/runs/48295320194) passed 66/66 Node tests and 7/7 Chromium browser tests.
 
 ### P2 — Events Manager educational facet has no renderer
 
 - **Area:** Events Manager / tab renderer coverage
 - **File:** `js/tabs/events-manager-bootstrap.js`.
-- **Status:** Scope decision made; explicit unavailable state implemented on branch `p2-events-facet-availability`, pending CI and merge.
+- **Status:** Scope decision implemented and merged into `main` via [PR #5](https://github.com/LadyBuu/Currents-V05/pull/5), merge commit `456e2b08ce51cc6a4295b50d7dfe12d554161803`.
 - **Cause:** The `educational` tab ID was in the known tab set but had no renderer and fell back to the generic `no-renderer` state.
-- **Change:** Keep the facet catalog entry, but show a specific message explaining that the aggregate enrollment/graduation/apprenticeship timeline is deferred. The EventsQueries stub now returns the same reason. Existing Education and Apprenticeship records remain owned by their domains and are not changed.
-- **Regression coverage:** Node contract tests and a real-page Chromium test for selecting Educational and verifying the message. This is separate from the Education Manager, which remains a distinct page/subsystem.
+- **Change:** Keep the facet catalog entry, but show a specific message explaining that the aggregate enrollment/graduation/apprenticeship timeline is deferred. The EventsQueries stub returns the same reason. Existing Education and Apprenticeship records remain owned by their domains and are not changed.
+- **Verification:** GitHub Actions run [48295320194](https://github.com/LadyBuu/Currents-V05/actions/runs/48295320194) passed 66/66 Node tests and 7/7 Chromium browser tests. This is separate from the Education Manager, which remains a distinct page/subsystem.
 
 ### P2 — Production syntax and browser verification coverage is insufficient
 
@@ -287,11 +287,11 @@ PR #4 is merged into `main` as `4ec86984cf2a3074c147943bebeccd5f57f0445e`. GitHu
 
 
 
-## P2 Events Manager facet clarity remediation — 2026-12-09
+## P2 Events Manager facet clarity remediation — accepted 2026-12-09
 
-Implementation is on branch `p2-events-facet-availability`; final CI and merge are pending.
+PR #5 is merged into `main` as `456e2b08ce51cc6a4295b50d7dfe12d554161803`. GitHub Actions run [48295320194](https://github.com/LadyBuu/Currents-V05/actions/runs/48295320194) passed 66/66 Node tests and 7/7 Chromium browser tests.
 
 - **Files:** `EventsManager.html`, `js/tabs/events-manager-bootstrap.js`, `js/events/events-queries.js`.
 - **Changes:** Corrected stale Disasters comments and malformed nested comments. Kept Educational in the tab catalog but explicitly marked its aggregate timeline unavailable until the Education/Apprenticeship event projection and renderer are implemented.
 - **Tests:** Added `tests/events-manager-contract.test.js` and a Chromium regression in `tests/browser/data-wipe-browser.test.js`.
-- **Acceptance:** Both Node and Chromium jobs must pass on the final branch head before merge.
+- **Acceptance:** Complete. No Education or Apprenticeship records were changed.
