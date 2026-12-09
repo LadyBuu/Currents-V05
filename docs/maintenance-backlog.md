@@ -1,6 +1,6 @@
 # Maintenance Backlog
 
-**Status note — 2026-12-09:** P1 FamilyCommands and cross-tab persistence fixes are merged into `main` via PR #3; Government Manager bootstrap remediation is pending on branch `p2-government-bootstrap`. This is a collection of reported issues and follow-up requests, not a list of defects all reproduced on the current branch. Older reports below remain open until verified or explicitly closed. Static presence of a script, tab ID, or renderer is not proof of working browser behaviour. The governing sequence is [Repository Audit and Remediation Plan](repository-audit-action-plan.md); see [Overall Systems Audit](overall-systems-audit.md) for current evidence and severity.
+**Status note — 2026-12-09:** P1 FamilyCommands and cross-tab persistence fixes are merged into `main` via PR #3; Government Manager bootstrap correction is merged via PR #4. This is a collection of reported issues and follow-up requests, not a list of defects all reproduced on the current branch. Older reports below remain open until verified or explicitly closed. Static presence of a script, tab ID, or renderer is not proof of working browser behaviour. The governing sequence is [Repository Audit and Remediation Plan](repository-audit-action-plan.md); see [Overall Systems Audit](overall-systems-audit.md) for current evidence and severity.
 
 This file tracks known issues and follow-up work that should not be lost between maintenance passes.
 
@@ -211,10 +211,11 @@ See [Repository Audit Findings — 2026-12-09](repository-audit-findings-2026-12
 
 - **Area:** Government Manager / bootstrap
 - **Files:** `GovernmentManager.html`, `js/tabs/government-manager-bootstrap.js`.
-- **Status:** Confirmed on the audit baseline; targeted correction implemented on branch `p2-government-bootstrap`, pending CI and merge.
+- **Status:** Fixed and merged into `main` via [PR #4](https://github.com/LadyBuu/Currents-V05/pull/4), merge commit `4ec86984cf2a3074c147943bebeccd5f57f0445e`.
 - **Cause:** Storage initialisation/loading occurs before domain modules and is repeated by the later bootstrap. The first result is not retained and checked, so an unsuccessful initialisation can be followed by continued startup and duplicate hydration.
 - **Change:** The page now captures the early storage initialisation result; the later bootstrap reuses it, stops visibly on failure, and does not reload the same world a second time. Added Node contract coverage and Chromium tests for normal startup/tab routing and corrupt-world startup.
-- **Next step:** Confirm both CI jobs pass, then merge and record the merge SHA.
+- **Verification:** GitHub Actions run [48294353020](https://github.com/LadyBuu/Currents-V05/actions/runs/48294353020) passed both jobs: 64/64 Node tests and 6/6 Chromium browser tests, including real Government Manager startup, all five tab routes, and corrupt-world handling.
+- **Next step:** Keep the bootstrap contract and regression coverage current when changing Government Manager load order or startup behaviour.
 
 ### P2 — Events Manager has stale/nested comments
 
@@ -275,10 +276,10 @@ PR #3 is merged into `main` as `894d512e9bb8bec90d28565465f8f31222fce695`.
 
 ## P2 Government Manager bootstrap remediation — 2026-12-09
 
-Implementation is on branch `p2-government-bootstrap`; final CI and merge are pending.
+PR #4 is merged into `main` as `4ec86984cf2a3074c147943bebeccd5f57f0445e`. GitHub Actions run [48294353020](https://github.com/LadyBuu/Currents-V05/actions/runs/48294353020) passed both Node and Chromium jobs: 64/64 Node tests and 6/6 browser tests.
 
 - **Files:** `GovernmentManager.html`, `js/tabs/government-manager-bootstrap.js`.
 - **Change:** Capture the early storage result before domain state modules load; consume it in the page bootstrap; stop visibly if hydration fails; remove the duplicate later `loadMasterData()` path.
 - **Regression coverage:** Node contract test verifies early initialisation order and no duplicate load. Chromium tests verify successful page startup, all five tab routes, and a visible stop when persisted data is corrupt.
-- **Acceptance:** Both Node and Chromium jobs must pass on the final branch head before merge.
+- **Acceptance:** Complete. The final PR head passed both Node and Chromium jobs; no real user world or saved data was used.
 
