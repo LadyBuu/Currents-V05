@@ -1,6 +1,6 @@
 # Currents-V05 — Repository Audit and Remediation Plan
 
-**Status:** Phase 1 complete; Phase 2 broad implementation complete, with documented verification limits. P1 FamilyCommands and cross-tab persistence fixes are merged via [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3). Government Manager bootstrap is merged via [PR #4](https://github.com/LadyBuu/Currents-V05/pull/4); Events Manager facet clarity via [PR #5](https://github.com/LadyBuu/Currents-V05/pull/5); priority manager tab smoke coverage via [PR #6](https://github.com/LadyBuu/Currents-V05/pull/6); and pinned regression tooling via [PR #7](https://github.com/LadyBuu/Currents-V05/pull/7). Unified integrity report is browser-verified; legacy/imported-world coverage, EventLog archival policy, and manager save/reload verification remain open  
+**Status:** Phase 1 complete; Phase 2 broad implementation complete, with documented verification limits. P1 FamilyCommands and cross-tab persistence fixes are merged via [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3). Government Manager bootstrap is merged via [PR #4](https://github.com/LadyBuu/Currents-V05/pull/4); Events Manager facet clarity via [PR #5](https://github.com/LadyBuu/Currents-V05/pull/5); priority manager tab smoke coverage via [PR #6](https://github.com/LadyBuu/Currents-V05/pull/6); and pinned regression tooling via [PR #7](https://github.com/LadyBuu/Currents-V05/pull/7). Unified integrity report is browser-verified; legacy/imported-world coverage, EventLog archival policy, and domain-specific form/command persistence verification remains open  
 **Prepared:** 2026-12-05  
 **Baseline reviewed:** `main`, commit `6f5f1dde9354153f2dde2f3ef063715da477117d`  
 **Scope:** Repository-wide correctness, data integrity, integration, runtime behaviour, maintainability, UI consistency, tests, and documentation.
@@ -269,8 +269,13 @@ The first real-page manager smoke pass exposed that Location Manager replaced th
 
 PR #7 was merged into `main` as `52f642ce66b983163a8c7debf90e02f763d433d2`. GitHub Actions run [48298391087](https://github.com/LadyBuu/Currents-V05/actions/runs/48298391087) passed both Node and Chromium jobs on the final PR head. CI now uses Node `20.20.2` from `.nvmrc`, exact Playwright `1.65.2` with its matching `playwright-core`, a committed `package.json`/`package-lock.json`, strict engine enforcement, and `npm ci`. `tests/toolchain-contract.test.js` guards the manifest, lockfile, runtime pin, and workflow commands.
 
-## P2 priority manager save/reload smoke — in progress 2026-12-09
+## P2 priority manager save/reload smoke — accepted 2026-12-09
 
-Branch `p2-manager-save-reload-smoke` adds a real Chromium round-trip test for Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager. Each page is opened with its real script stack; the test changes the canonical current year, saves through the production `markDataDirty()`/`saveMasterData()` path, reloads the actual page, and verifies that the saved year is hydrated again. The test records uncaught page errors and requires the expected tab strip to be present both before and after reload. Final CI is pending.
+PR #8 was merged into `main` as `2dad000977cc03bb5f54f3dcc1ab2434f47f6865`. GitHub Actions run [48321948575](https://github.com/LadyBuu/Currents-V05/actions/runs/48321948575) passed both jobs: **70/70 Node tests and 9/9 Chromium browser tests**. The new browser test opens Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager using their real page script stacks, changes the canonical current year, saves through `markDataDirty()`/`saveMasterData()`, reloads each page, and verifies that the saved value is hydrated again without uncaught page errors.
 
-**Scope limit:** This is a shared storage/bootstrap round-trip check across the eight priority managers. It does not claim that every domain-specific create/edit/delete form or command has been exercised. Character Manager remains deferred.
+**Scope limit:** This verifies shared storage/bootstrap round trips across the eight priority managers. It does not claim that every domain-specific create/edit/delete form or command has been exercised. Character Manager remains deferred.
+
+
+## P2 priority manager save/reload smoke — accepted 2026-12-09
+
+PR #8 merged as `2dad000977cc03bb5f54f3dcc1ab2434f47f6865`; CI run [48321948575](https://github.com/LadyBuu/Currents-V05/actions/runs/48321948575) passed 70 Node and 9 Chromium tests. All eight priority manager pages now have a real-page save/reload round-trip check through the production storage module. Domain-specific CRUD persistence and the deferred Character Manager audit remain open.
