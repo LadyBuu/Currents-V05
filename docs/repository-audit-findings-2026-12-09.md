@@ -1,9 +1,9 @@
 # Repository Audit Findings — 2026-12-09
 
 **Baseline reviewed:** `main`, commit `b8628776a8e4c3cbdd8249dfcc4f2bd96f6154f8`  
-**Remediation:** [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3), branch `p1-persistence-reliability`  
+**Remediation:** [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3), merged into `main` as `894d512e9bb8bec90d28565465f8f31222fce695`  
 **Audit type:** Static source review, repository/test inventory, and regression verification  
-**Application files changed:** PR branch only; not yet merged into `main`  
+**Application files changed:** P1 reliability remediation merged into `main`; Government Manager bootstrap remediation is in the current P2 branch pending CI  
 **Character Manager:** Deep audit remains deferred.
 
 This report records the current findings from the 2026-12-09 repository audit. It supersedes older statements only where it explicitly says so. Static inspection, automated CI, and browser/runtime verification are separate evidence levels; this audit did not perform a fresh end-to-end browser pass across every manager.
@@ -12,7 +12,7 @@ This report records the current findings from the 2026-12-09 repository audit. I
 
 The repository has a useful domain-oriented structure and a meaningful foundation for data-integrity work. The unified read-only integrity report, destructive-operation rollback work, transaction coordinator, and focused regression tests are valuable improvements. There is no evidence here that the project needs an architectural rewrite.
 
-There were two P1 reliability defects on the audited `main` baseline: a production JavaScript syntax error prevented the FamilyCommands module from loading, and the storage layer detected cross-tab conflicts without preventing a pending stale save from overwriting newer data. Both have now been corrected on PR #3, with regression coverage. The fixes are not yet part of `main` pending final CI and merge.
+There were two P1 reliability defects on the audited `main` baseline: a production JavaScript syntax error prevented the FamilyCommands module from loading, and the storage layer detected cross-tab conflicts without preventing a pending stale save from overwriting newer data. Both were corrected in PR #3 and merged into `main`. The P2 Government Manager bootstrap correction is now being handled separately on the current remediation branch.
 
 The main quality gap is verification breadth. CI passing does not establish that every active production module parses or that every manager and tab works in a browser. One syntax error escaped the current regression suite, demonstrating that gap directly.
 
@@ -29,11 +29,11 @@ removeAllReferencesTo: removeAllReferencesTo,\n        removeEdgesById: removeEd
 
 This is not a JavaScript line break. It is an invalid token in the source, so the module fails during parsing and none of its exports become available. This is a module-level failure, not merely a broken individual command.
 
-**Status:** Fixed on [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3); not yet merged into `main`. The malformed literal escape was replaced with a real source line break. A new Node regression test parses every JavaScript file under `js/`.
+**Status:** Fixed and merged into `main` via [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3), merge commit `894d512e9bb8bec90d28565465f8f31222fce695`. The malformed literal escape was replaced with a real source line break. A Node regression test parses every JavaScript file under `js/`.
 
-**Required action:** Merge PR #3 after its complete CI run passes. Continue to verify FamilyCommands consumers as part of the wider Character Manager audit, which remains deferred.
+**Required action:** Continue to verify FamilyCommands consumers as part of the wider Character Manager audit, which remains deferred. No further P1 remediation is outstanding.
 
-**Verification:** The new production syntax test passed in CI: all JavaScript files under `js/` parsed successfully. The complete Node suite passed 63/63 on the initial PR head; the final PR head includes the real-browser cross-tab test and requires its own CI result.
+**Verification:** GitHub Actions run [48291334013](https://github.com/LadyBuu/Currents-V05/actions/runs/48291334013) passed both Node and Chromium jobs on the final PR head. The Node suite passed 63/63 tests; the browser-storage job, including the two-tab cross-tab regression, also passed.
 
 ### P1 — Cross-tab conflict detection does not prevent stale writes
 
@@ -42,11 +42,11 @@ This is not a JavaScript line break. It is an invalid token in the source, so th
 
 A tab can therefore detect that another tab has changed the world and still write its stale in-memory copy afterwards. That can overwrite newer saved data. A warning without a write barrier is a particularly decorative form of data protection.
 
-**Status:** Fixed on [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3); not yet merged into `main`. Ordinary saves now compare the current stored payload with the last payload observed by this tab and refuse to overwrite a changed value. Explicit Keep Local resolution permits one deliberate overwrite; Reload adopts the latest stored value.
+**Status:** Fixed and merged into `main` via [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3), merge commit `894d512e9bb8bec90d28565465f8f31222fce695`. Ordinary saves now compare the current stored payload with the last payload observed by this tab and refuse to overwrite a changed value. Explicit Keep Local resolution permits one deliberate overwrite; Reload adopts the latest stored value.
 
-**Required action:** Merge PR #3 after its final CI run passes. Keep the documented limitation: localStorage does not provide atomic compare-and-swap or a multi-writer lock, so a narrow race remains between the comparison and `setItem()`.
+**Required action:** Keep the documented limitation visible: localStorage does not provide atomic compare-and-swap or a multi-writer lock, so a narrow race remains between the comparison and `setItem()`.
 
-**Verification:** Node regression tests passed for pending debounced saves, conflict detection, Keep Local, and Reload. A real two-page Chromium regression has been added to the final PR head; its CI result is pending.
+**Verification:** GitHub Actions run [48291334013](https://github.com/LadyBuu/Currents-V05/actions/runs/48291334013) passed both Node and Chromium jobs on the final PR head. Node tests cover pending debounced saves, conflict detection, Keep Local, and Reload. The real two-page Chromium regression passed.
 
 ### P2 — Government Manager initialisation is duplicated and its first result is ignored
 
@@ -55,11 +55,11 @@ A tab can therefore detect that another tab has changed the world and still writ
 
 This creates duplicate hydration and an unclear startup failure boundary.
 
-**Status:** Confirmed by static source inspection on main. PR #2 includes a correction that retains and reuses the initial storage result and avoids the duplicate load path.
+**Status:** Confirmed on the audited baseline. The targeted correction is implemented on branch `p2-government-bootstrap`, pending final CI and merge.
 
-**Required action:** Integrate the bootstrap correction and test successful startup, corrupt/unreadable stored data, and a failed initialisation path in the actual Government Manager page.
+**Change:** `GovernmentManager.html` now captures the result of its required early `initializeStorage()` call. `government-manager-bootstrap.js` reuses that result, stops visibly if it is unsuccessful, and no longer calls `loadMasterData()` a second time. It also fails visibly if the Government domain bootstrap is missing or reports an unsuccessful result.
 
-**Verification boundary:** Source-level finding. No fresh Government Manager browser lifecycle test was run in this audit.
+**Regression coverage:** Added a Node contract test for early initialisation order and no duplicate load, plus Chromium tests for successful startup/tab routing and corrupt-world startup. Final CI is pending; do not mark accepted until both jobs pass.
 
 ### P2 — Events Manager has stale and malformed explanatory comments
 
@@ -162,3 +162,12 @@ PR #3 contains both P1 fixes and the regression coverage requested by this audit
 
 The first PR CI run passed all 63 Node tests, including the repository-wide syntax test and two storage-conflict tests. That run preceded the addition of the real-browser cross-tab case. The final PR head must pass its own Node and browser jobs before merge. The optimistic guard is not an atomic multi-writer lock; this limitation is intentional and documented.
 
+
+
+## P1 remediation acceptance — 2026-12-09
+
+PR #3 was merged into `main` as `894d512e9bb8bec90d28565465f8f31222fce695`. GitHub Actions run [48291334013](https://github.com/LadyBuu/Currents-V05/actions/runs/48291334013) passed both Node and Chromium jobs on the final PR head. The Node suite passed 63/63 tests. The browser-storage suite, including the real two-tab stale-write regression, passed. The localStorage compare-before-write limitation remains documented: it is not an atomic multi-writer lock.
+
+## P2 Government Manager bootstrap remediation — 2026-12-09
+
+The duplicate initialisation finding is being addressed on branch `p2-government-bootstrap`. The page captures the early storage result before domain state scripts load; the page bootstrap consumes that result rather than reloading the same world. Failed/corrupt storage now stops startup with a visible message. Node and Chromium regression coverage has been added; final verification and merge are pending.

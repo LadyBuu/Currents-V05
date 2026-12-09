@@ -2422,3 +2422,42 @@ rollback, data schema, or user-visible behaviour, update this document in the
 same change. Distinguish source inspection, automated test execution, and
 browser/runtime verification. Do not mark a finding resolved solely because
 its implementation was changed.
+
+
+================================================================================
+PART 8 — GOVERNMENT MANAGER PAGE BOOTSTRAP CONTRACT (2026-12-09)
+================================================================================
+
+The standalone `GovernmentManager.html` entry point has an additional page
+bootstrap contract beyond the Government domain bootstrap described above.
+
+1. `js/core/storage-schema.js` and `js/core/storage.js` load first.
+2. Immediately after `storage.js`, the page calls
+   `window.initializeStorage()` and stores its complete result in
+   `window.__governmentManagerStorageInitResult`.
+3. This early call is required because domain state modules hydrate while
+   their script tags execute. Storage must establish `window.masterData`
+   before the first such module is loaded.
+4. `js/tabs/government-manager-bootstrap.js` consumes the captured result.
+   It must not call `loadMasterData()` again or silently repeat hydration.
+5. If the result is missing or `ok !== true`, the manager stops before
+   configuring tabs and displays a visible startup error in `#panelContent`.
+6. The page bootstrap then verifies its UI dependencies and the
+   `GovernmentBootstrap.init()` domain entry point. Missing dependencies
+   or an explicit unsuccessful domain result must also stop startup visibly.
+7. Import/refresh reinitialisation is separate from first-page storage
+   hydration; it must not be used to bypass a failed initial load.
+
+Regression coverage:
+  - `tests/government-tabs.test.js` checks the HTML load order, captured
+    result, bootstrap result check, and absence of a second
+    `loadMasterData()` call.
+  - `tests/browser/data-wipe-browser.test.js` opens the actual page in
+    Chromium, activates all five registered tabs, and verifies that corrupt
+    persisted data produces a visible failure instead of an apparently
+    usable unhydrated manager.
+
+Verification status at the time of this documentation update:
+  - Implementation and regression tests are committed to the
+    `p2-government-bootstrap` branch.
+  - Final Node and Chromium CI results and merge are pending.

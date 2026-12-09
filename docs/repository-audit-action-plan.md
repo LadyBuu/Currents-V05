@@ -1,6 +1,6 @@
 # Currents-V05 — Repository Audit and Remediation Plan
 
-**Status:** Phase 1 complete; Phase 2 broad implementation complete, with documented verification limits. P1 FamilyCommands and cross-tab persistence fixes are implemented on [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3), awaiting final CI and merge. Unified integrity report is browser-verified; legacy/imported-world coverage and EventLog archival policy remain open  
+**Status:** Phase 1 complete; Phase 2 broad implementation complete, with documented verification limits. P1 FamilyCommands and cross-tab persistence fixes are merged into `main` via [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3). P2 Government Manager bootstrap correction is on branch `p2-government-bootstrap`, pending CI and merge. Unified integrity report is browser-verified; legacy/imported-world coverage and EventLog archival policy remain open  
 **Prepared:** 2026-12-05  
 **Baseline reviewed:** `main`, commit `6f5f1dde9354153f2dde2f3ef063715da477117d`  
 **Scope:** Repository-wide correctness, data integrity, integration, runtime behaviour, maintainability, UI consistency, tests, and documentation.
@@ -9,16 +9,13 @@
 
 The documentation reconciliation pass has been completed before implementation. The project-wide audit reports, maintenance backlog, semantic rules, focused transaction/settlement/CSS audits, subsystem reference files, script load-order inventory, and generated repository structure now point back to this plan or record their current evidence limits. See [Documentation Index](README.md) for the full map. This update changes documentation only; no application behaviour has been changed and no tests or browser verification have been run.
 
-## P1 reliability update — 2026-12-09
+## P1 reliability acceptance — 2026-12-09
 
-The two P1 reliability findings from the 2026-12-09 audit have been corrected on PR #3 (branch `p1-persistence-reliability`), not yet merged into `main`:
+PR #3 was merged into `main` as `894d512e9bb8bec90d28565465f8f31222fce695`. GitHub Actions run [48291334013](https://github.com/LadyBuu/Currents-V05/actions/runs/48291334013) passed both Node and Chromium jobs on the final PR head. The Node suite passed 63/63 tests, and the Chromium browser-storage suite, including the real two-tab stale-write regression, passed. The optimistic compare-before-write guard remains explicitly limited by localStorage's lack of atomic compare-and-swap.
 
-- `js/character/family-commands.js`: corrected the malformed literal escape in the `FamilyCommands` export object.
-- `js/core/storage.js`: added an optimistic compare-before-write guard against the last payload observed by this tab. Ordinary saves are blocked when storage has changed. Conflict resolution is explicit: Reload adopts the stored version; Keep Local authorises one write.
-- Added `tests/production-syntax.test.js`, which parses every JavaScript file under `js/` using Node's parser.
-- Added Node regression tests for pending debounced writes, conflict detection, Reload and Keep Local, plus a two-tab Chromium test in `tests/browser/data-wipe-browser.test.js`.
+## P2 Government Manager bootstrap remediation — 2026-12-09
 
-The initial PR CI head passed 63/63 Node tests, including the syntax and conflict tests. A subsequent commit added the real-browser cross-tab test, so final acceptance remains conditional on CI for the latest PR head. localStorage does not offer atomic compare-and-swap; the read-before-write guard narrows but cannot eliminate every simultaneous-writer race. No user world or saved data was used for testing.
+The next Phase 3 lifecycle item is the Government Manager's duplicated storage initialisation. The page now captures the early `initializeStorage()` result before domain modules load; the page bootstrap reuses that result, refuses to continue when storage hydration failed, and no longer performs a second `loadMasterData()` call. Regression coverage includes a Node load-order/contract test and real-page Chromium tests for successful tab routing and corrupt-world startup. The implementation is on branch `p2-government-bootstrap`; acceptance remains conditional on the latest Node and Chromium CI jobs passing.
 
 ## Purpose
 
@@ -240,6 +237,6 @@ The browser suite exercises both the wipe script in isolation and the actual Dia
 **Phase 1 acceptance is complete.** Broader integration across every production manager remains continuing system maintenance; no user world was used for destructive testing.
 
 
-## P1 reliability acceptance — pending final PR verification
+## P1 reliability acceptance — complete
 
-The FamilyCommands parse failure and stale cross-tab overwrite path are implemented on PR #3. Do not mark the findings fully accepted or merge until the latest PR head passes both Node and Chromium jobs. After merge, record the merge commit and exact CI run here. The broader manager/browser audit remains a separate phase; the new syntax test covers production JavaScript syntax, not runtime correctness of every manager.
+The FamilyCommands parse failure and stale cross-tab overwrite path are merged into `main` via PR #3, merge commit `894d512e9bb8bec90d28565465f8f31222fce695`. GitHub Actions run [48291334013](https://github.com/LadyBuu/Currents-V05/actions/runs/48291334013) passed both Node and Chromium jobs. The Node suite passed 63/63 tests; the Chromium browser-storage suite passed. The broader manager/browser audit remains a separate phase; the syntax test establishes parseability, not runtime correctness of every manager.
