@@ -857,11 +857,46 @@
     function init() {
         if (_initialized) return;
 
+        // Storage must be initialised before the domain scripts execute.
+        // GovernmentManager.html performs that early load; reuse its result
+        // here rather than loading the world a second time.
+        var storageResult = window.__governmentManagerStorageInitResult;
+        if (!storageResult) {
+            try {
+                if (typeof window.initializeStorage !== 'function') {
+                    throw new Error('Storage initialisation is unavailable. Load js/core/storage.js first.');
+                }
+                storageResult = window.initializeStorage();
+            } catch (storageError) {
+                storageResult = {
+                    ok: false,
+                    error: storageError && storageError.message
+                        ? storageError.message
+                        : 'storage-error'
+                };
+            }
+        }
+        if (!storageResult || storageResult.ok !== true) {
+            var storageMessage = 'Government Manager could not load your world: ' +
+                (storageResult && storageResult.error ? storageResult.error : 'storage initialisation failed.');
+            if (typeof console !== 'undefined' && console.error) {
+                console.error('government-manager-bootstrap:', storageMessage);
+            }
+            var storagePanel = document.getElementById('panelContent');
+            if (storagePanel) {
+                storagePanel.innerHTML =
+                    '<div class="empty-state" style="color:var(--danger-lt);">' +
+                    _esc(storageMessage) +
+                    '</div>';
+            }
+            return;
+        }
+
         // --- Dependency check: loud failure, visible to the user ---
         var TabManager, uiState;
         try {
             TabManager = _requireTabManager();
-            uiState    = _requireUIState();
+            uiState = _requireUIState();
             _requireQueries();
             _requireLocationQueries();
             if (!_resolveContainerRoot()) {
@@ -872,47 +907,55 @@
             }
         } catch (depErr) {
             if (typeof console !== 'undefined' && console.error) {
-                console.error(
-                    'government-manager-bootstrap: dependency check failed',
-                    depErr
-                );
+                console.error('government-manager-bootstrap: dependency check failed', depErr);
             }
             var panel = document.getElementById('panelContent');
             if (panel) {
                 panel.innerHTML =
                     '<div class="empty-state" style="color:var(--danger-lt);">' +
-                        'Government Manager failed to start: ' +
-                        _esc(depErr.message || 'missing dependency') +
+                    'Government Manager failed to start: ' +
+                    _esc(depErr.message || 'missing dependency') +
                     '</div>';
             }
             return;
         }
 
-        // --- Storage + data ---
-        try {
-            if (typeof window.initializeStorage === 'function') {
-                window.initializeStorage();
-            }
-        } catch (e) { /* ignore */ }
-        try {
-            if (typeof window.loadMasterData === 'function') {
-                window.loadMasterData();
-            }
-        } catch (e) { /* ignore */ }
-
         // --- Domain bootstrap: hydrate GovernmentState ---
-        if (window.GovernmentBootstrap
-            && typeof window.GovernmentBootstrap.init === 'function') {
-            try { window.GovernmentBootstrap.init(); }
-            catch (e) {
-                if (typeof console !== 'undefined' && console.error) {
-                    console.error(
-                        'government-manager-bootstrap: ' +
-                        'GovernmentBootstrap.init threw',
-                        e
-                    );
-                }
+        if (!window.GovernmentBootstrap ||
+            typeof window.GovernmentBootstrap.init !== 'function') {
+            var bootstrapError = new Error(
+                'GovernmentBootstrap is missing. Load js/government/government-bootstrap.js first.'
+            );
+            if (typeof console !== 'undefined' && console.error) {
+                console.error('government-manager-bootstrap:', bootstrapError);
             }
+            var bootstrapPanel = document.getElementById('panelContent');
+            if (bootstrapPanel) {
+                bootstrapPanel.innerHTML =
+                    '<div class="empty-state" style="color:var(--danger-lt);">' +
+                    _esc(bootstrapError.message) +
+                    '</div>';
+            }
+            return;
+        }
+        try {
+            var domainResult = window.GovernmentBootstrap.init();
+            if (domainResult && domainResult.success === false) {
+                throw new Error(domainResult.reason || 'Government domain hydration failed.');
+            }
+        } catch (domainError) {
+            if (typeof console !== 'undefined' && console.error) {
+                console.error('government-manager-bootstrap: domain hydration failed', domainError);
+            }
+            var domainPanel = document.getElementById('panelContent');
+            if (domainPanel) {
+                domainPanel.innerHTML =
+                    '<div class="empty-state" style="color:var(--danger-lt);">' +
+                    'Government Manager could not initialise government data: ' +
+                    _esc(domainError.message || 'domain initialisation error') +
+                    '</div>';
+            }
+            return;
         }
 
         // --- Static shell: strip + panes + text ---
