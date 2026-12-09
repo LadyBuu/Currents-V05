@@ -240,8 +240,8 @@ See [Repository Audit Findings — 2026-12-09](repository-audit-findings-2026-12
 - **Area:** CI / regression testing
 - **Status:** Partially remediated and merged via PR #6, merge commit `c5c41170ff69b9303c372716d03e4ec04cb08ac6`. PR #3 added production syntax parsing for all JavaScript under `js/`. PR #6 adds Node local-script-reference checks and Chromium startup/tab-activation coverage for Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager. Government and Events have dedicated browser tests; Diagnostics has its own real-page suite.
 - **Verification:** GitHub Actions run [48297438024](https://github.com/LadyBuu/Currents-V05/actions/runs/48297438024) passed 68/68 Node tests and 8/8 Chromium browser tests.
-- **Remaining gaps:** Manager save/reload verification is in progress; Character Manager remains deferred. PR #7 has closed the dependency/toolchain reproducibility gap.
-- **Next step:** Pass CI for the eight-manager save/reload smoke, then add domain-specific form/command persistence tests where risk warrants.
+- **Remaining gaps:** Shared save/reload round trips are now covered for all eight priority managers. Character Manager remains deferred; domain-specific create/edit/delete form and command persistence is not yet comprehensively exercised. PR #7 closed the dependency/toolchain reproducibility gap.
+- **Next step:** Add focused persistence tests for high-risk domain commands and forms as part of the cross-domain integration audit; keep Character Manager as a separately scheduled audit.
 
 ### P2 — Documentation phase labels need reconciliation
 
@@ -321,3 +321,8 @@ PR #7 is merged into `main` as `52f642ce66b983163a8c7debf90e02f763d433d2`; GitHu
 ## P2 priority manager save/reload smoke — in progress 2026-12-09
 
 Branch `p2-manager-save-reload-smoke` adds a real-page Chromium round trip for Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager. It writes a controlled current-year change using the production storage API, reloads the manager page, and checks the value is restored with no uncaught page errors. CI is pending. This validates shared persistence/bootstrap wiring; it is not a substitute for testing each domain's create/edit/delete workflows. Character Manager remains deferred.
+
+
+## P2 priority manager save/reload smoke — accepted 2026-12-09
+
+PR #8 is merged into `main` as `2dad000977cc03bb5f54f3dcc1ab2434f47f6865`; CI run [48321948575](https://github.com/LadyBuu/Currents-V05/actions/runs/48321948575) passed 70/70 Node and 9/9 Chromium tests. Real-page save/reload round trips now cover Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager through the production storage module. This does not cover every domain-specific CRUD form or command. Character Manager remains deferred.
