@@ -159,3 +159,18 @@ The public-school funding and private-school profit paths previously ignored the
 
 
 **Acceptance update (2026-12-09):** The reputation/history write check and school-finance compensation-result checks described above were merged to main in PR #11 (`e704c16c40ad9a2916703782e5f28fd5b7e020b3`). CI run `48339201725` passed both Node and Chromium browser-storage jobs. These are local consistency/reporting improvements, not a complete cross-domain transaction. Graduation and annual-pipeline atomicity remain open.
+
+
+### Graduation transaction boundary — deeper owner/API trace (2026-12-09)
+
+The first graduation trace is now expanded beyond the initial owner list:
+
+- RoleCommands.assignRoleToCharacter delegates to CharacterCommands profession writes and emits roleAssigned immediately after success. The role catalogue itself is not changed by an ordinary assignment.
+- CharacterCommands.completeEducationGraduation performs one combined CharacterState update for the character's education enrolment marker and educationHistory entry. CharacterState.updateCharacter is a merge-write that emits its change notification immediately; it has no public transaction snapshot/restore API.
+- Curriculum proficiency is then capped through repeated CharacterCommands.updateSubjectProgress calls, each a separate CharacterState merge-write and notification. A failure is logged and skipped, so a partially capped curriculum is explicitly possible.
+- Education institution roster/graduates are written separately through EducationState._updateInstitution.
+- EducationHistory.recordStudentGraduated can return null if its institution/character lookup fails, but graduateStudent currently does not inspect that result.
+- updateReputation now returns an explicit failure when its institution write fails, but graduateStudent currently does not inspect that result either. The reputation change is therefore a non-blocking side effect today, and the caller receives no warning if it fails.
+- RoleCommands notifications are immediate, and CharacterState notifications are immediate. A coordinator transaction cannot currently defer these notifications merely by wrapping the existing commands.
+
+**Conclusion:** do not retrofit an outer transaction by snapshotting only Education and Character. A safe graduation transaction needs a batch CharacterCommands operation that atomically applies graduation + all curriculum caps, a defined way to defer Role/Character notifications until commit, and verified EducationHistory + reputation writes. Until those owner APIs exist, the current compensation remains best-effort and must surface incomplete rollback explicitly. The annual pipeline transaction design depends on resolving this smaller graduation boundary first.
