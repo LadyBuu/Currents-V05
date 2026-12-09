@@ -105,3 +105,20 @@ This is the first production-participant correction in the broader 16-call-site 
 
 
 **Acceptance update — 2026-12-09:** Industry owner succession remediation is merged and CI-verified (PR #9, merge `401f04041198b20d794712b6e5629555b1f7ed33`; run `48325332253`: 74 Node, 9 Chromium). The remaining production transaction call sites are still open for review.
+
+
+## Confirmed persistence-boundary gap — Education annual processing (2026-12-09)
+
+The Education annual pipeline's student-level transactions do not include persistence:
+
+- `education-annual.js::_advanceStudentYear` runs a separate coordinator transaction for each eligible student. That transaction snapshots one Character and one Education institution, applies learning and the annual marker, then flushes Education, Character, and Role notifications in `afterCommit`.
+- `processAnnualEducation` runs all student transactions, optional graduations, settlement budget allocation, and school finances, then calls `EducationCommands.persist()` once outside any coordinator transaction.
+- `processAnnualInstitution` also commits student-level transactions and can apply institution finances, but explicitly does not persist; its caller owns the save boundary.
+
+Consequently, a final annual-pipeline save failure does not roll back already committed student learning, annual markers, graduations, budget allocations, or finance changes. The command reports a persistence error, but the mutated state remains in memory and may be lost on reload. Per-student rollback protects an individual student's learning apply; it does not make the complete annual operation durable or atomic.
+
+**Classification:** P2 persistence/transaction-boundary gap. This is a confirmed contract mismatch, not a claim that the per-student snapshot is incomplete.
+
+**Remediation required:** Define the intended unit of atomicity before changing code. The complete annual pipeline spans Education institutions, Character education/skills, Role events, settlement budget state, and school-finance owners (including Household/Industry where applicable). A safe fix must either coordinate those domains under one outer transaction with nested student transactions removed/deferred, or explicitly adopt and document durable per-stage commits with truthful partial-completion reporting. Do not merely add a second save or restore only the student and institution after the final save fails.
+
+No production code was changed for this finding. The next implementation pass must first map the exact mutation and persistence owners of budget allocation, graduation, and school finance, then add failure-injection tests at the final save boundary.
