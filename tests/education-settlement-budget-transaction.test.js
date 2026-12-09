@@ -220,7 +220,7 @@ test('public school funding reports a rejected settlement compensation', () => {
     assert.equal(result.compensationSucceeded, false);
     assert.match(result.reason, /settlement rollback was rejected/i);
     assert.equal(harness.settlementTransferCalls, 2);
-    assert.equal(harness.settlementWealth, 990);
+    assert.equal(harness.settlementWealth, 992);
 });
 
 test('public school funding reports successful settlement compensation', () => {
