@@ -220,7 +220,7 @@ test('sale succession publishes the deferred Household update only after commit'
     assert.equal(harness.householdNotifications[0].id, 'household-a');
     assert.deepEqual(Array.from(harness.householdNotifications[0].changed), ['wealth']);
     assert.equal(harness.householdNotificationSawAfterCommit, true);
-    assert.deepEqual(result.notificationErrors, []);
+    assert.equal(result.notificationErrors.length, 0);
     assert.equal(harness.saveCalls, 1);
 });
 
