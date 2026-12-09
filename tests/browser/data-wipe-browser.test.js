@@ -626,3 +626,33 @@ test('Government Manager stops visibly when persisted world data cannot be loade
         await new Promise(resolve => server.close(resolve));
     }
 });
+
+
+test('Events Manager labels the unfinished Educational facet explicitly', async () => {
+    const { server, url } = await startFixtureServer();
+    const browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage();
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    try {
+        await page.goto(url + 'EventsManager.html', { waitUntil: 'load' });
+        await page.waitForFunction(() =>
+            window.EventsManagerBootstrap &&
+            document.querySelector('#eventsTabStrip [data-tab="educational"]')
+        );
+        await page.locator('#eventsTabStrip [data-tab="educational"]').click();
+        await page.waitForFunction(() =>
+            document.getElementById('panelContent') &&
+            document.getElementById('panelContent').textContent.includes(
+                'Educational events are not available in this build.'
+            )
+        );
+        const message = await page.locator('#panelContent').innerText();
+        assert.match(message, /Enrollment, graduation, and apprenticeship history are not yet combined/i);
+        assert.deepEqual(pageErrors, [], 'Events Manager should not throw when opening the unavailable facet');
+    } finally {
+        await page.close();
+        await browser.close();
+        await new Promise(resolve => server.close(resolve));
+    }
+});
