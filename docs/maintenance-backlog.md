@@ -347,3 +347,12 @@ PR #8 is merged into `main` as `2dad000977cc03bb5f54f3dcc1ab2434f47f6865`; CI ru
 - **Defect:** Each eligible student's learning runs in an independent transaction and publishes notifications after that student commits. The global annual pipeline then performs optional graduation, settlement budget allocation, and school finance work before a single persistence call outside any transaction. If that save fails, prior in-memory mutations are not rolled back. The single-institution pipeline likewise leaves persistence to its caller.
 - **Impact:** The command reports a persistence failure while in-memory annual changes remain. A reload can discard them; a later save can persist them despite the failed annual result.
 - **Required next step:** Map the complete mutation scope for learning, graduation, budget allocation, and school finances, including Household/Industry side effects. Choose either one outer transaction with deferred student notifications or explicitly durable stage commits with accurate partial-completion results. Add final-save failure injection before implementation.
+
+
+### Education annual pipeline follow-up: settlement budget sub-operation
+
+- **Sub-issue:** `receiveSettlementBudget` ignored individual institution update failures and could partially allocate a settlement budget.
+- **Status:** Fix and regression coverage are on branch `p2-education-budget-transaction`; final CI pending.
+- **Change:** Full Education institution snapshot, checked per-institution writes, rollback on partial apply, notification discard on rollback, and post-commit notification flush.
+- **Test:** `tests/education-settlement-budget-transaction.test.js` covers success, partial apply, rollback failure, and invalid totals.
+- **Remaining:** The outer annual pipeline still has no encompassing transaction around learning, graduation, budgets, finances, and final persistence. The broader P2 item remains open.
