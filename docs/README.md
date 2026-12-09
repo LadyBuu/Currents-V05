@@ -53,6 +53,7 @@ These documents live beside their owning subsystem. Update the relevant file whe
 - [Events Manager facet contract](../tests/events-manager-contract.test.js) — checks the real Disasters renderer reference and the explicit unavailable state for the deferred Educational facet.
 - [Manager page smoke contract](../tests/manager-page-smoke-contract.test.js) — checks that local script references in the priority standalone managers resolve to existing files.
 - [Regression toolchain contract](../tests/toolchain-contract.test.js) — checks exact Node/Playwright versions, lockfile alignment, and CI's use of `npm ci`.
+- [Industry owner succession transaction tests](../tests/industry-owner-succession-transaction.test.js) — loads the production IndustryCommands module and transaction coordinator to test partial apply, rollback failure, and post-commit Household notifications.
 - [Integrity report tests](../tests/integrity-report.test.js) — covers pure report output, duplicate IDs, and cross-domain references.
 - [Maintenance scheduler tests](../tests/maintenance-audit.test.js) — proves scheduled audits do not mutate or automatically repair saved worlds.
 - Node tests: `node --test tests/*.test.js`.

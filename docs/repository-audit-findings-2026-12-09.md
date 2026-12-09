@@ -219,3 +219,10 @@ Branch `p2-manager-save-reload-smoke` adds a Chromium round-trip check across Ho
 ## P2 priority manager save/reload coverage — accepted 2026-12-09
 
 PR #8 merged into `main` as `2dad000977cc03bb5f54f3dcc1ab2434f47f6865`. CI run [48321948575](https://github.com/LadyBuu/Currents-V05/actions/runs/48321948575) passed 70/70 Node tests and 9/9 Chromium tests. The browser suite verifies real storage save/reload round trips on Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager. This is shared storage/bootstrap verification, not full domain-specific CRUD coverage. Character Manager remains deferred.
+
+
+## P2 Industry owner succession transaction defects — confirmed 2026-12-09
+
+The production `IndustryCommands.resolveOwnerDeath` participant did not check whether each `_updateEnterprise` call succeeded, and its rollback ignored rejected enterprise restores. This allowed partial succession to be treated as committed or a failed restore to be reported as successful. The sale-to-Household participant also deferred its mutation without an `afterCommit` notification and snapshotted only wealth rather than the complete Household record.
+
+A focused correction and production-module regression harness are on branch `p2-industry-succession-transaction`. The harness uses the real transaction coordinator and IndustryCommands module. It covers partial apply failure, rollback failure, Household notification timing, and complete Household restoration. Final CI is pending. This closes only the owner-succession path; the broader 16-call-site participant audit remains open.

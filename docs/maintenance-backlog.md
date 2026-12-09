@@ -326,3 +326,14 @@ Branch `p2-manager-save-reload-smoke` adds a real-page Chromium round trip for H
 ## P2 priority manager save/reload smoke — accepted 2026-12-09
 
 PR #8 is merged into `main` as `2dad000977cc03bb5f54f3dcc1ab2434f47f6865`; CI run [48321948575](https://github.com/LadyBuu/Currents-V05/actions/runs/48321948575) passed 70/70 Node and 9/9 Chromium tests. Real-page save/reload round trips now cover Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager through the production storage module. This does not cover every domain-specific CRUD form or command. Character Manager remains deferred.
+
+
+## P2 — Industry owner succession can report partial success and omit Household sale notification
+
+- **Area:** Industry / cross-domain transactions
+- **File:** `js/industry/industry-commands.js`, `IndustryCommands.resolveOwnerDeath`.
+- **Status:** Fix and regression tests are on branch `p2-industry-succession-transaction`; final CI is pending.
+- **Confirmed defects:** Multi-enterprise update results were ignored; restore results were ignored; sale proceeds used a deferred Household mutation without an `afterCommit` publisher; and the Household rollback snapshot stored only wealth even though the update also changes metadata.
+- **Change:** Validate transaction dependencies and each snapshot; abort on any rejected enterprise update; surface rejected restores as rollback failures; preserve coordinator error details; snapshot/restore the complete Household record; publish the Household wealth change via `commitTransactionUpdate` after commit; return post-commit notification errors.
+- **Regression coverage:** `tests/industry-owner-succession-transaction.test.js` uses the production coordinator and IndustryCommands code to cover partial apply, failed rollback, post-commit notification timing, and complete Household restoration.
+- **Next step:** Pass Node and Chromium CI, then continue the remaining production transaction participant audit. The 16-call-site audit remains open.
