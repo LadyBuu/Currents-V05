@@ -122,3 +122,12 @@ Consequently, a final annual-pipeline save failure does not roll back already co
 **Remediation required:** Define the intended unit of atomicity before changing code. The complete annual pipeline spans Education institutions, Character education/skills, Role events, settlement budget state, and school-finance owners (including Household/Industry where applicable). A safe fix must either coordinate those domains under one outer transaction with nested student transactions removed/deferred, or explicitly adopt and document durable per-stage commits with truthful partial-completion reporting. Do not merely add a second save or restore only the student and institution after the final save fails.
 
 No production code was changed for this finding. The next implementation pass must first map the exact mutation and persistence owners of budget allocation, graduation, and school finance, then add failure-injection tests at the final save boundary.
+
+
+### Remediated sub-operation: settlement Education budget allocation
+
+`EducationCommands.receiveSettlementBudget` previously updated each institution in a loop and ignored rejected `_updateInstitution` results. A failure part-way through could leave only some institutions funded while the command still returned success. The operation now uses one `CrossDomainTransaction` participant: it snapshots the full Education institution store, checks every write, restores the full snapshot on failure, discards notifications on rollback, and flushes them only after commit.
+
+Regression coverage is in `tests/education-settlement-budget-transaction.test.js`, using the production EducationCommands module and real transaction coordinator. It covers successful multi-institution allocation, partial update rollback, rollback failure reporting, and invalid budget rejection.
+
+This closes the atomicity gap inside the settlement-budget sub-operation only. It does **not** close the separate annual-pipeline persistence-boundary finding above: the global annual operation still saves after student, budget, graduation, and finance stages have already committed in memory.
