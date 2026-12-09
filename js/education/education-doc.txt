@@ -2249,3 +2249,6 @@ EducationCommands.updateReputation now checks the result of EducationState._upda
 ## School finance compensation verification — 2026-12-09
 
 Public-school funding and private-school profit now inspect the result of their compensating settlement/household transfer when the Education institution write fails. A rejected or throwing compensation returns an explicit failure with compensationSucceeded=false and the compensation result/error, warning that the external balance may remain changed. A successful reversal is reported separately with compensationSucceeded=true. Regression tests inject both successful and rejected compensation outcomes for both finance paths. This reports partial failure honestly; it does not yet provide a single cross-domain atomic transaction.
+
+
+PR #11 accepted and merged as e704c16c40ad9a2916703782e5f28fd5b7e020b3. CI run 48339201725 passed Node regression and Chromium browser-storage jobs. The reputation write validation and finance compensation-result checks are now on main.
