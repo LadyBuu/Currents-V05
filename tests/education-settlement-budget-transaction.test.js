@@ -10,18 +10,60 @@ const root = path.join(__dirname, '..');
 
 function loadEducationCommands(options = {}) {
     let institutions = [
-        { id: 'school-a', locationId: 'town-a', governmentFunding: 10, lastFunded: 1 },
-        { id: 'school-b', locationId: 'town-a', governmentFunding: 20, lastFunded: 1 },
+        { id: 'school-a', name: 'Public School', locationId: 'town-a', ownershipType: 'public', type: 'town_school', students: [{ studentId: 'student-a' }], governmentFunding: 10, lastFunded: 1, reputation: 50 },
+        { id: 'school-b', name: 'Private School', locationId: 'town-a', ownershipType: 'private', ownerId: 'house-a', ownerType: 'household', customTuition: 100, students: [{ studentId: 'student-b' }], teachers: [], governmentFunding: 20, lastFunded: 1 },
         { id: 'school-c', locationId: 'town-b', governmentFunding: 30, lastFunded: 1 }
     ];
     let pendingNotifications = 0;
     let publishedNotifications = 0;
     let discardedNotifications = 0;
     let flushPhaseWasCorrect = false;
+    let reputationHistoryEntries = 0;
+    let settlementWealth = 1000;
+    let householdWealth = 500;
+    let settlementTransferCalls = 0;
+    let householdTransferCalls = 0;
 
     const window = {
+        INSTITUTION_TYPES: { TOWN_SCHOOL: { id: 'town_school', baseTuition: 10 } },
+        TUITION_DEFAULTS: { defaultTuition: 10, reputationNeutral: 50, reputationModifierMin: 0.5, reputationModifierMax: 1.5 },
+        TUITION_TYPE_MULTIPLIERS: { town_school: 1 },
+        SettlementQueries: {
+            getSettlementSummary() { return { prosperity: 50 }; }
+        },
+        SettlementCommands: {
+            updateWealth(locationId, delta) {
+                settlementTransferCalls++;
+                if (delta > 0 && options.failSettlementCompensation) {
+                    return { success: false, reason: 'Injected settlement compensation rejection.' };
+                }
+                settlementWealth += delta;
+                return { success: true, wealth: settlementWealth };
+            }
+        },
+        HouseholdState: {
+            getHousehold(id) { return id === 'house-a' ? { id, name: 'House A' } : null; }
+        },
+        HouseholdEconomy: {
+            getHouseholdWealth() { return householdWealth; },
+            updateHouseholdWealth(id, delta) {
+                householdTransferCalls++;
+                if (delta < 0 && options.failHouseholdCompensation) {
+                    return { success: false, reason: 'Injected household compensation rejection.' };
+                }
+                householdWealth += delta;
+                return { success: true, wealth: householdWealth };
+            }
+        },
+        getCurrentYear: () => 42,
+        EducationHistory: {
+            recordReputationChanged() { reputationHistoryEntries++; }
+        },
         EducationState: {
             isHydrated: () => true,
+            _getInstitutionCanonical(id) {
+                return institutions.find(item => item.id === id) || null;
+            },
             getInstitutionsByLocation(locationId) {
                 return institutions
                     .filter(item => item.locationId === locationId)
@@ -59,7 +101,7 @@ function loadEducationCommands(options = {}) {
         }
     };
 
-    const context = { window, module: { exports: {} }, console };
+    const context = { window, module: { exports: {} }, console, getCurrentYear: () => 42 };
     const coordinator = fs.readFileSync(
         path.join(root, 'js/core/cross-domain-transaction.js'), 'utf8'
     );
@@ -74,7 +116,12 @@ function loadEducationCommands(options = {}) {
         get institutions() { return JSON.parse(JSON.stringify(institutions)); },
         get publishedNotifications() { return publishedNotifications; },
         get discardedNotifications() { return discardedNotifications; },
-        get flushPhaseWasCorrect() { return flushPhaseWasCorrect; }
+        get flushPhaseWasCorrect() { return flushPhaseWasCorrect; },
+        get reputationHistoryEntries() { return reputationHistoryEntries; },
+        get settlementWealth() { return settlementWealth; },
+        get householdWealth() { return householdWealth; },
+        get settlementTransferCalls() { return settlementTransferCalls; },
+        get householdTransferCalls() { return householdTransferCalls; }
     };
 }
 
@@ -139,4 +186,79 @@ test('settlement education budget rejects invalid totals before mutation', () =>
         [10, 20, 30]
     );
     assert.equal(harness.publishedNotifications, 0);
+});
+
+
+test('institution reputation failure does not create a reputation history entry', () => {
+    const harness = loadEducationCommands({ failUpdateId: 'school-a' });
+
+    const result = harness.commands.updateReputation('school-a', 10);
+
+    assert.equal(result.success, false);
+    assert.match(result.reason, /failed to update institution reputation/i);
+    assert.equal(harness.institutions[0].reputation, 50);
+    assert.equal(harness.reputationHistoryEntries, 0);
+});
+
+test('institution reputation history is recorded only after the state write succeeds', () => {
+    const harness = loadEducationCommands();
+
+    const result = harness.commands.updateReputation('school-a', 10);
+
+    assert.equal(result.success, true);
+    assert.equal(harness.institutions[0].reputation, 60);
+    assert.equal(harness.reputationHistoryEntries, 1);
+});
+
+
+test('public school funding reports a rejected settlement compensation', () => {
+    const harness = loadEducationCommands({
+        failUpdateId: 'school-a',
+        failSettlementCompensation: true
+    });
+
+    const result = harness.commands.applyGovernmentFunding('school-a', 42);
+
+    assert.equal(result.success, false);
+    assert.equal(result.compensationSucceeded, false);
+    assert.match(result.reason, /settlement rollback was rejected/i);
+    assert.equal(harness.settlementTransferCalls, 2);
+    assert.equal(harness.settlementWealth, 992);
+});
+
+test('public school funding reports successful settlement compensation', () => {
+    const harness = loadEducationCommands({ failUpdateId: 'school-a' });
+
+    const result = harness.commands.applyGovernmentFunding('school-a', 42);
+
+    assert.equal(result.success, false);
+    assert.equal(result.compensationSucceeded, true);
+    assert.equal(harness.settlementTransferCalls, 2);
+    assert.equal(harness.settlementWealth, 1000);
+});
+
+test('private school profit reports a rejected household compensation', () => {
+    const harness = loadEducationCommands({
+        failUpdateId: 'school-b',
+        failHouseholdCompensation: true
+    });
+
+    const result = harness.commands.processPrivateSchoolProfit('school-b', 42);
+
+    assert.equal(result.success, false);
+    assert.equal(result.compensationSucceeded, false);
+    assert.match(result.reason, /household rollback was rejected/i);
+    assert.equal(harness.householdTransferCalls, 2);
+    assert.ok(harness.householdWealth > 500);
+});
+
+test('private school profit reports successful household compensation', () => {
+    const harness = loadEducationCommands({ failUpdateId: 'school-b' });
+
+    const result = harness.commands.processPrivateSchoolProfit('school-b', 42);
+
+    assert.equal(result.success, false);
+    assert.equal(result.compensationSucceeded, true);
+    assert.equal(harness.householdTransferCalls, 2);
+    assert.equal(harness.householdWealth, 500);
 });

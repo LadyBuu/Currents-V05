@@ -364,3 +364,21 @@ PR #8 is merged into `main` as `2dad000977cc03bb5f54f3dcc1ab2434f47f6865`; CI ru
 - **Change/test:** Full Education institution snapshot, checked per-institution writes, rollback on partial apply, notification discard on rollback, and post-commit notification flush. Four regression tests cover success, partial failure, rollback failure, and invalid totals.
 - **Remaining annual gap:** Still open. Mutation mapping identified RoleCommands, CharacterCommands, EducationHistory, SettlementCommands, HouseholdEconomy, EducationState, and saveMasterData as owners across learning, graduation, and finance.
 - **New local consistency findings:** graduation's updateReputation ignores a failed institution write; public-school funding and private-school profit attempt compensating settlement/household transfers but do not inspect the compensation result. Address these with local transactions and injected-failure tests before designing the annual transaction boundary.
+
+ 
+### Education graduation reputation/history consistency
+
+- **Defect:** updateReputation ignored a rejected EducationState._updateInstitution result and still recorded reputation history.
+- **Change:** The command now returns failure before writing history when the institution state update is rejected.
+- **Regression coverage:** Tests cover failed and successful institution writes and verify history is written only after success.
+- **Status:** Implemented on branch p2-education-reputation-write-check; CI pending.
+- **Remaining:** Graduation still spans RoleCommands, CharacterCommands, EducationState, and EducationHistory without one encompassing transaction. Public/private finance compensation results also remain unchecked.
+
+
+### School finance compensation reporting
+
+- **Change:** Public funding and private profit now verify the reverse SettlementCommands/HouseholdEconomy transfer when the Education institution write fails.
+- **Failure reporting:** A rejected or thrown compensation returns compensationSucceeded=false and exposes the compensation result/error; successful reversal is explicitly marked true.
+- **Tests:** Injected failure tests cover settlement and household compensation success/rejection.
+- **Status:** Implemented on p2-education-reputation-write-check; CI pending.
+- **Remaining:** This detects and reports a partial cross-domain failure but does not prevent it. A true transaction still needs snapshots/restore support for settlement and household wealth plus Education state.

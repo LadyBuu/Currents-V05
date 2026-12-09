@@ -2239,3 +2239,13 @@ EducationCommands.receiveSettlementBudget is now transactional across all instit
 Regression test: tests/education-settlement-budget-transaction.test.js (success, partial update rollback, rollback failure, invalid total). PR #10 merged as 37ef7065159a076e54ebe7e87e9f31ea5d3b2caa; CI run 48329276875 passed 78/78 Node tests and the Chromium browser-storage regression.
 
 This only makes the settlement-budget sub-operation atomic. The annual pipeline still has no encompassing transaction. The mutation-owner audit has also identified graduation writes across RoleCommands, CharacterCommands, EducationState, and EducationHistory, plus public finance transfers through SettlementCommands and private finance transfers through HouseholdEconomy. Existing compensation paths in both finance methods do not check whether the reverse transfer succeeded. updateReputation likewise ignores a rejected Education institution update. These local consistency issues are tracked in docs/cross-domain-transaction-audit.md and must be fixed before an outer annual transaction is designed.
+
+ 
+## Institution reputation write validation — 2026-12-09
+
+EducationCommands.updateReputation now checks the result of EducationState._updateInstitution before recording reputation history. A rejected state write returns a failure result and does not append a history entry. Regression coverage verifies both rejected and successful writes in tests/education-settlement-budget-transaction.test.js. This closes the reputation/history consistency defect only; the finance compensation checks remain open.
+
+
+## School finance compensation verification — 2026-12-09
+
+Public-school funding and private-school profit now inspect the result of their compensating settlement/household transfer when the Education institution write fails. A rejected or throwing compensation returns an explicit failure with compensationSucceeded=false and the compensation result/error, warning that the external balance may remain changed. A successful reversal is reported separately with compensationSucceeded=true. Regression tests inject both successful and rejected compensation outcomes for both finance paths. This reports partial failure honestly; it does not yet provide a single cross-domain atomic transaction.
