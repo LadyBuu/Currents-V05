@@ -56,7 +56,7 @@ These documents live beside their owning subsystem. Update the relevant file whe
 - [Integrity report tests](../tests/integrity-report.test.js) — covers pure report output, duplicate IDs, and cross-domain references.
 - [Maintenance scheduler tests](../tests/maintenance-audit.test.js) — proves scheduled audits do not mutate or automatically repair saved worlds.
 - Node tests: `node --test tests/*.test.js`.
-- Browser test: `node --test tests/browser/data-wipe-browser.test.js` after installing Playwright and Chromium.
+- Browser tests: `npm run test:browser` after `npm ci` and `npx playwright install chromium`.
 
 ## Generated and operational inventories
 

@@ -1,6 +1,6 @@
 # Maintenance Backlog
 
-**Status note — 2026-12-09:** P1 FamilyCommands and cross-tab persistence fixes are merged into `main` via PR #3; Government Manager bootstrap correction is merged via PR #4; Events Manager facet clarity remediation is merged via PR #5. This is a collection of reported issues and follow-up requests, not a list of defects all reproduced on the current branch. Older reports below remain open until verified or explicitly closed. Static presence of a script, tab ID, or renderer is not proof of working browser behaviour. The governing sequence is [Repository Audit and Remediation Plan](repository-audit-action-plan.md); see [Overall Systems Audit](overall-systems-audit.md) for current evidence and severity.
+**Status note — 2026-12-09:** P1 FamilyCommands and cross-tab persistence fixes are merged into `main` via PR #3; Government Manager bootstrap correction via PR #4; Events Manager facet clarity via PR #5; priority manager tab smoke coverage via PR #6; and pinned regression tooling via PR #7. This is a collection of reported issues and follow-up requests, not a list of defects all reproduced on the current branch. Older reports below remain open until verified or explicitly closed. Static presence of a script, tab ID, or renderer is not proof of working browser behaviour. The governing sequence is [Repository Audit and Remediation Plan](repository-audit-action-plan.md); see [Overall Systems Audit](overall-systems-audit.md) for current evidence and severity.
 
 This file tracks known issues and follow-up work that should not be lost between maintenance passes.
 
@@ -240,8 +240,8 @@ See [Repository Audit Findings — 2026-12-09](repository-audit-findings-2026-12
 - **Area:** CI / regression testing
 - **Status:** Partially remediated and merged via PR #6, merge commit `c5c41170ff69b9303c372716d03e4ec04cb08ac6`. PR #3 added production syntax parsing for all JavaScript under `js/`. PR #6 adds Node local-script-reference checks and Chromium startup/tab-activation coverage for Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager. Government and Events have dedicated browser tests; Diagnostics has its own real-page suite.
 - **Verification:** GitHub Actions run [48297438024](https://github.com/LadyBuu/Currents-V05/actions/runs/48297438024) passed 68/68 Node tests and 8/8 Chromium browser tests.
-- **Remaining gaps:** Save/reload coverage is not yet a full manager matrix; Character Manager remains deferred. Branch `p2-pin-test-dependencies` adds exact Node/Playwright pins and a committed lockfile; CI verification is pending.
-- **Next step:** Pass CI for the pinned toolchain, then add save/reload checks for priority managers.
+- **Remaining gaps:** Manager save/reload verification is in progress; Character Manager remains deferred. PR #7 has closed the dependency/toolchain reproducibility gap.
+- **Next step:** Pass CI for the eight-manager save/reload smoke, then add domain-specific form/command persistence tests where risk warrants.
 
 ### P2 — Documentation phase labels need reconciliation
 
@@ -308,11 +308,16 @@ PR #6 is merged into `main` as `c5c41170ff69b9303c372716d03e4ec04cb08ac6`. GitHu
 - **Still open:** Reproducible Playwright dependency pinning, save/reload tests across manager workflows, and Character Manager after its deferred audit.
 
 
-## P2 reproducible regression toolchain — 2026-12-09
+## P2 reproducible regression toolchain — accepted 2026-12-09
 
-Implementation is on branch `p2-pin-test-dependencies`; final CI is pending.
+PR #7 is merged into `main` as `52f642ce66b983163a8c7debf90e02f763d433d2`; GitHub Actions run [48298391087](https://github.com/LadyBuu/Currents-V05/actions/runs/48298391087) passed both Node and Chromium jobs.
 
 - **Runtime:** Node `20.20.2` via `.nvmrc` and `actions/setup-node` `node-version-file`.
 - **Browser automation:** Playwright `1.65.2`, with matching `playwright-core`, committed in `package.json` and `package-lock.json`.
 - **Install:** CI uses `npm ci`; the previous ephemeral `npm init` and floating `npm install --no-save playwright` are removed.
 - **Guard:** `tests/toolchain-contract.test.js` checks the manifest, lockfile, runtime pin, and workflow install commands.
+
+
+## P2 priority manager save/reload smoke — in progress 2026-12-09
+
+Branch `p2-manager-save-reload-smoke` adds a real-page Chromium round trip for Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager. It writes a controlled current-year change using the production storage API, reloads the manager page, and checks the value is restored with no uncaught page errors. CI is pending. This validates shared persistence/bootstrap wiring; it is not a substitute for testing each domain's create/edit/delete workflows. Character Manager remains deferred.
