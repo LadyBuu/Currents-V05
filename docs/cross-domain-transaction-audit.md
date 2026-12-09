@@ -97,8 +97,11 @@ A focused review of the production owner-succession participant found three gaps
 - Its rollback ignored rejected restore results, which could falsely report that all enterprises had been restored.
 - The Household sale-proceeds participant used `updateHousehold(..., { deferCommit: true })` but had no `afterCommit` publisher. It also snapshotted only wealth even though the update changes the Household record's `updatedAt` field.
 
-The current branch `p2-industry-succession-transaction` now checks every enterprise update and restore, validates transaction dependencies and snapshots, preserves rollback status/error details in the command result, snapshots/restores the complete Household record for sale proceeds, and publishes the deferred Household update through `commitTransactionUpdate` after commit. Notification errors are returned to the caller.
+PR #9 merged into `main` as `401f04041198b20d794712b6e5629555b1f7ed33`. The fix checks every enterprise update and restore, validates transaction dependencies and snapshots, preserves rollback status/error details in the command result, snapshots/restores the complete Household record for sale proceeds, and publishes the deferred Household update through `commitTransactionUpdate` after commit. Notification errors are returned to the caller.
 
-Regression coverage in `tests/industry-owner-succession-transaction.test.js` uses the real coordinator and production IndustryCommands module. It exercises partial apply failure, rollback failure, successful sale notification phase, and complete Household restoration after a partially failed sale update. Final CI is pending.
+Regression coverage in `tests/industry-owner-succession-transaction.test.js` uses the real coordinator and production IndustryCommands module. GitHub Actions run [48325332253](https://github.com/LadyBuu/Currents-V05/actions/runs/48325332253) passed **74/74 Node tests and 9/9 Chromium tests**. It exercises partial apply failure, rollback failure, successful sale notification phase, and complete Household restoration after a partially failed sale update.
 
 This is the first production-participant correction in the broader 16-call-site audit. The remaining call sites still require systematic verification; this update does not close the full transaction audit.
+
+
+**Acceptance update — 2026-12-09:** Industry owner succession remediation is merged and CI-verified (PR #9, merge `401f04041198b20d794712b6e5629555b1f7ed33`; run `48325332253`: 74 Node, 9 Chromium). The remaining production transaction call sites are still open for review.
