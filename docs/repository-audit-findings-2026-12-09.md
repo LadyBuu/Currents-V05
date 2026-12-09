@@ -198,7 +198,7 @@ PR #6 was merged into `main` as `c5c41170ff69b9303c372716d03e4ec04cb08ac6`. GitH
 - Government and Events Manager already have dedicated page/tab browser regressions. Diagnostics has its own real-page persistence/integrity tests.
 - The smoke suite exposed and fixed Location Manager's empty-world pane deletion bug. Its five tabs now remain navigable when no locations exist.
 - Character Manager remains deliberately excluded from this pass, consistent with the deferred deeper audit.
-- Dependency pinning is now merged via PR #7; manager save/reload round-trip coverage is the next verification task. Character Manager remains deferred.
+- Dependency pinning is now merged via PR #7; shared save/reload round-trip coverage is merged via PR #8; domain-specific form/command persistence checks and the deferred Character Manager audit remain open.
 
 
 ## P2 regression toolchain reproducibility — accepted 2026-12-09
@@ -214,3 +214,8 @@ PR #7 is merged into `main` as `52f642ce66b983163a8c7debf90e02f763d433d2`. GitHu
 ## P2 priority manager save/reload smoke — in progress 2026-12-09
 
 Branch `p2-manager-save-reload-smoke` adds a Chromium round-trip check across Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager. It saves a controlled current-year change through the production storage API, reloads the real page, and checks that the saved value is restored without uncaught page errors. CI is pending. This tests shared storage/bootstrap wiring, not every domain-specific form or command. Character Manager remains deferred.
+
+
+## P2 priority manager save/reload coverage — accepted 2026-12-09
+
+PR #8 merged into `main` as `2dad000977cc03bb5f54f3dcc1ab2434f47f6865`. CI run [48321948575](https://github.com/LadyBuu/Currents-V05/actions/runs/48321948575) passed 70/70 Node tests and 9/9 Chromium tests. The browser suite verifies real storage save/reload round trips on Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager. This is shared storage/bootstrap verification, not full domain-specific CRUD coverage. Character Manager remains deferred.
