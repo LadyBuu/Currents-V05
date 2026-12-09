@@ -66,18 +66,22 @@ This creates duplicate hydration and an unclear startup failure boundary.
 **File:** `EventsManager.html`, around lines 2430–2460  
 **Evidence:** A comment claims that `events-disasters-tab.js` does not exist, but the implemented file is `js/tabs/events-disaster-tab.js` (singular), is included by the page, and the bootstrap lists the disasters facet as implemented. The same region contains nested HTML comments. HTML comments do not nest, so an inner closing marker terminates the outer comment early and leaves some explanatory text outside the intended comment.
 
-**Status:** Confirmed documentation/markup defect by source inspection.
+**Status:** Corrected on branch `p2-events-facet-availability`, pending final CI and merge.
 
-**Required action:** Correct the filename and implementation description; replace nested comments with one valid comment block or remove obsolete commentary. Check the rendered page for stray text after the edit.
+**Change:** Updated the facet count, documented the actual singular `events-disaster-tab.js` renderer, and removed the nested/obsolete future-facet comment block.
+
+**Regression coverage:** Added a Node contract test that rejects the stale plural filename and nested-comment block, plus a real-page Chromium test that opens the Events Manager without page errors.
 
 ### P2 — Educational facet is registered but has no renderer
 
 **Files:** `js/tabs/events-manager-bootstrap.js` and Events Manager tab wiring  
 **Evidence:** The `educational` tab ID is in the known tab set, but there is no corresponding renderer. The bootstrap routes it to the `no-renderer` empty state. This is an unfinished Events Manager facet, not evidence that the separate Education Manager is missing.
 
-**Status:** Confirmed by static source inspection.
+**Status:** Scope decision made; the aggregate Educational timeline is deferred, but the catalogued tab remains selectable with an explicit unavailable state. The implementation is on branch `p2-events-facet-availability`, pending final CI and merge.
 
-**Required action:** Decide whether the Events educational facet is in scope. If it is, implement and register its renderer with a browser test. If it is not, remove it from the user-presented tab set or label it explicitly as unavailable rather than presenting a tab that resolves to a generic placeholder.
+**Change:** Added a facet-specific empty state explaining that enrollment, graduation, and apprenticeship history are not yet combined into an Events timeline. The query stub now returns the same explicit unavailability reason. Existing Education and Apprenticeship records are not modified.
+
+**Regression coverage:** Added Node contract tests and a real-page Chromium test that selects Educational and checks the explicit message. The separate Education Manager is not affected.
 
 ### P2 — Production syntax and browser coverage are too narrow
 
@@ -110,10 +114,10 @@ This creates duplicate hydration and an unclear startup failure boundary.
 
 **Evidence:**
 - The Crime tab report in the backlog describes a click failure. Current source contains the Crime tab module and registration/wiring. That is evidence of source presence, not proof that browser activation and rendering work.
-- The Education tab report is ambiguous. The separate Education Manager has its own page, bootstrap, and tab modules. The Events Manager's `educational` facet is a distinct unfinished no-renderer case.
+- The Education tab report is ambiguous. The separate Education Manager has its own page, bootstrap, and tab modules. The Events Manager's `educational` facet is a distinct deferred timeline, now explicitly labelled unavailable.
 - The Government tab test is static and cannot establish the complete browser lifecycle.
 
-**Status:** Historical reports remain unverified at runtime. Do not mark the Crime or Education Manager reports fixed based only on source presence. Track the Events educational facet separately as a confirmed source-level placeholder.
+**Status:** Historical Crime and Education Manager reports remain unverified at runtime. The Events educational facet is separately tracked as a deferred timeline with an explicit unavailable state.
 
 **Required action:** Reproduce the original reported behaviour in the relevant page and add browser activation/rendering tests. Clarify the backlog wording so “Education Manager” and “Events educational facet” cannot be confused.
 
@@ -136,7 +140,7 @@ Do not destabilise these safeguards while addressing the current findings.
 1. **P1:** Fix FamilyCommands parsing and add repository-wide production syntax checking.
 2. **P1:** Fix cross-tab stale-write protection and add a multi-page/debounce conflict regression.
 3. **P2:** Correct Government Manager initialisation and add browser startup failure tests.
-4. **P2:** Fix Events Manager comments and decide the intended status of the educational facet.
+4. **P2:** Correct Events Manager comments and explicitly label the deferred Educational timeline as unavailable.
 5. **P2:** Expand browser smoke coverage across manager pages and tab activation.
 6. **P2:** Pin CI dependencies for reproducible test runs.
 7. **P2:** Reconcile the action plan and maintenance backlog against this report.
@@ -171,3 +175,14 @@ PR #3 was merged into `main` as `894d512e9bb8bec90d28565465f8f31222fce695`. GitH
 ## P2 Government Manager bootstrap remediation — 2026-12-09
 
 PR #4 was merged into `main` as `4ec86984cf2a3074c147943bebeccd5f57f0445e`. The page captures the early storage result before domain state scripts load; the page bootstrap consumes that result rather than reloading the same world. Failed/corrupt storage now stops startup with a visible message. GitHub Actions run [48294353020](https://github.com/LadyBuu/Currents-V05/actions/runs/48294353020) passed 64/64 Node tests and 6/6 Chromium browser tests, including all five Government tab routes and corrupt-world startup.
+
+
+## P2 Events Manager facet clarity remediation — 2026-12-09
+
+The implementation is on branch `p2-events-facet-availability`; final CI and merge are pending.
+
+- Corrected the stale claim that the Disasters renderer is missing; the page loads `events-disaster-tab.js`.
+- Removed the nested HTML comments that could expose stray explanatory text.
+- Kept the Educational facet in the catalog but made the scope decision explicit: its aggregate enrollment/graduation/apprenticeship timeline is deferred, and the tab now explains that it is unavailable in this build.
+- Updated the EventsQueries stub to return the same specific reason.
+- Added Node contract tests and a real-page Chromium test for selecting Educational without page errors.

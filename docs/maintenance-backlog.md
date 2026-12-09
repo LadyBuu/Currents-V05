@@ -221,17 +221,19 @@ See [Repository Audit Findings — 2026-12-09](repository-audit-findings-2026-12
 
 - **Area:** Events Manager markup
 - **File:** `EventsManager.html`, around lines 2430–2460.
-- **Status:** Confirmed source/markup defect.
-- **Cause:** Commentary claims the disaster facet module is missing although the singularly named module is included and implemented. Nested HTML comments also terminate early, potentially exposing stray explanatory text.
-- **Next step:** Correct the filename/status description, remove nested comments, and inspect the rendered page.
+- **Status:** Corrected on branch `p2-events-facet-availability`, pending CI and merge.
+- **Cause:** Commentary claimed the Disasters renderer was missing despite the singularly named module being included. Nested HTML comments could terminate early.
+- **Change:** Corrected the script/renderer explanation, updated the eight-facet count, and removed the malformed nested comment block.
+- **Regression coverage:** Node source-contract test plus a real-page Chromium test for the Events Manager shell and Educational tab.
 
 ### P2 — Events Manager educational facet has no renderer
 
 - **Area:** Events Manager / tab renderer coverage
 - **File:** `js/tabs/events-manager-bootstrap.js`.
-- **Status:** Confirmed source-level placeholder.
-- **Cause:** The `educational` tab ID is in the known tab set but has no renderer and falls back to the generic `no-renderer` state.
-- **Next step:** Implement and browser-test the facet, or remove/clearly mark it as unavailable. Do not confuse this with the separate Education Manager, whose page and tab modules exist.
+- **Status:** Scope decision made; explicit unavailable state implemented on branch `p2-events-facet-availability`, pending CI and merge.
+- **Cause:** The `educational` tab ID was in the known tab set but had no renderer and fell back to the generic `no-renderer` state.
+- **Change:** Keep the facet catalog entry, but show a specific message explaining that the aggregate enrollment/graduation/apprenticeship timeline is deferred. The EventsQueries stub now returns the same reason. Existing Education and Apprenticeship records remain owned by their domains and are not changed.
+- **Regression coverage:** Node contract tests and a real-page Chromium test for selecting Educational and verifying the message. This is separate from the Education Manager, which remains a distinct page/subsystem.
 
 ### P2 — Production syntax and browser verification coverage is insufficient
 
@@ -249,7 +251,7 @@ See [Repository Audit Findings — 2026-12-09](repository-audit-findings-2026-12
 ### Historical reports retained pending runtime verification
 
 - **Crime tab click does nothing:** source module and registration are present, but browser activation/rendering has not been demonstrated in this audit. Keep pending until reproduced or tested.
-- **Education tab is not loaded:** distinguish the separate Education Manager from the Events Manager's unfinished `educational` facet. Do not close the Education Manager report solely because its files exist.
+- **Education tab is not loaded:** distinguish the separate Education Manager from the Events Manager's deferred `educational` facet, which now has an explicit unavailable message. Do not close the Education Manager report solely because its files exist.
 - **Missing location-tab references and duplicate script includes:** withdrawn as false positives after inspection showed the matches were in comments/explanatory text, not active script tags. Do not treat these as defects.
 
 
@@ -283,3 +285,13 @@ PR #4 is merged into `main` as `4ec86984cf2a3074c147943bebeccd5f57f0445e`. GitHu
 - **Regression coverage:** Node contract test verifies early initialisation order and no duplicate load. Chromium tests verify successful page startup, all five tab routes, and a visible stop when persisted data is corrupt.
 - **Acceptance:** Complete. The final PR head passed both Node and Chromium jobs; no real user world or saved data was used.
 
+
+
+## P2 Events Manager facet clarity remediation — 2026-12-09
+
+Implementation is on branch `p2-events-facet-availability`; final CI and merge are pending.
+
+- **Files:** `EventsManager.html`, `js/tabs/events-manager-bootstrap.js`, `js/events/events-queries.js`.
+- **Changes:** Corrected stale Disasters comments and malformed nested comments. Kept Educational in the tab catalog but explicitly marked its aggregate timeline unavailable until the Education/Apprenticeship event projection and renderer are implemented.
+- **Tests:** Added `tests/events-manager-contract.test.js` and a Chromium regression in `tests/browser/data-wipe-browser.test.js`.
+- **Acceptance:** Both Node and Chromium jobs must pass on the final branch head before merge.

@@ -240,3 +240,8 @@ The browser suite exercises both the wipe script in isolation and the actual Dia
 ## P1 reliability acceptance — complete
 
 The FamilyCommands parse failure and stale cross-tab overwrite path are merged into `main` via PR #3, merge commit `894d512e9bb8bec90d28565465f8f31222fce695`. GitHub Actions run [48291334013](https://github.com/LadyBuu/Currents-V05/actions/runs/48291334013) passed both Node and Chromium jobs. The Node suite passed 63/63 tests; the Chromium browser-storage suite passed. The broader manager/browser audit remains a separate phase; the syntax test establishes parseability, not runtime correctness of every manager.
+
+
+## P2 Events Manager facet clarity — 2026-12-09
+
+The stale Disasters filename comment and nested HTML comments are corrected on branch `p2-events-facet-availability`. The Disasters renderer is `events-disaster-tab.js` (singular). The Educational facet remains in the catalog but is intentionally deferred; it now renders a specific unavailable message explaining that enrollment, graduation, and apprenticeship history are not yet combined into an Events timeline. The query stub returns the same reason. Node contract tests and a real-page Chromium test have been added. Final CI and merge are pending.

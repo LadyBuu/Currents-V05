@@ -2416,7 +2416,7 @@
 <script src="js/character/modals-character.js"></script>
 
 <!-- ============================================================ -->
-<!-- EVENTS MODULE (aggregate read facade over the seven facets)   -->
+<!-- EVENTS MODULE (aggregate read facade over the eight facets)   -->
 <!-- ============================================================ -->
 <script src="js/events/events-constants.js"></script>
 <script src="js/events/events-queries.js"></script>
@@ -2431,12 +2431,10 @@
 <!-- The bootstrap configures TabManager and renders the initial   -->
 <!-- tab after every tab file has had a chance to register.        -->
 <!--                                                                -->
-<!-- events-disasters-tab.js does not exist in the tree yet. The   -->
-<!-- disasters facet button will render the "not loaded in this    -->
-<!-- build" empty state from _buildEmptyState('no-renderer').      -->
-<!-- When the tab file lands, uncomment the reference below.       -->
-<!--                                                                -->
-<!-- Educational remains a future facet. Social has a renderer. -->
+<!-- events-disaster-tab.js is the implemented Disasters renderer. -->
+<!-- Educational remains in the facet catalog, but its aggregate   -->
+<!-- education/apprenticeship timeline and renderer are not yet    -->
+<!-- implemented. Selecting it shows a facet-specific explanation. -->
 <!-- ============================================================ -->
 
 <script src="js/tabs/events-deaths-tab.js"></script>
@@ -2446,13 +2444,6 @@
 <script src="js/tabs/events-disaster-tab.js"></script>
 <script src="js/tabs/events-crime-tab.js"></script>
 <script src="js/tabs/events-social-tab.js"></script>
-
-<!-- Future facet tabs land here as they are built:
-     <!-- No plural disaster renderer or educational renderer exists in this build. -->
-     <!-- No plural disaster renderer or educational renderer exists in this build. -->
-     Until then, the corresponding tabs render via the
-     "no-renderer" empty state from _buildEmptyState in the
-     bootstrap. -->
 
 <script src="js/tabs/events-manager-bootstrap.js"></script>
 
