@@ -34,3 +34,21 @@ test('Government Manager preserves the complete expected tab set', () => {
             `${filename} must register its renderer with TabManager`);
     }
 });
+
+
+test('Government Manager captures one early storage result and reuses it instead of reloading', () => {
+    const html = fs.readFileSync(path.join(root, 'GovernmentManager.html'), 'utf8');
+    const storageScript = html.indexOf('<script src="js/core/storage.js"></script>');
+    const initCapture = html.indexOf('window.__governmentManagerStorageInitResult = window.initializeStorage();');
+    const firstDomainState = html.indexOf('<script src="js/government/government-state.js"></script>');
+    assert.ok(storageScript >= 0 && initCapture > storageScript,
+        'the page must initialise storage immediately after loading storage.js');
+    assert.ok(firstDomainState > initCapture,
+        'storage must hydrate before GovernmentState and other domain state modules load');
+    assert.match(bootstrap, /var storageResult = window\.__governmentManagerStorageInitResult;/,
+        'the bootstrap must consume the captured early result');
+    assert.match(bootstrap, /storageResult\.ok !== true/,
+        'an unsuccessful early storage result must stop startup');
+    assert.doesNotMatch(bootstrap, /window\.loadMasterData\s*\(/,
+        'the page bootstrap must not hydrate the same world a second time');
+});
