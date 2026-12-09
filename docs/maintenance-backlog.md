@@ -247,3 +247,28 @@ See [Repository Audit Findings — 2026-12-09](repository-audit-findings-2026-12
 - **Crime tab click does nothing:** source module and registration are present, but browser activation/rendering has not been demonstrated in this audit. Keep pending until reproduced or tested.
 - **Education tab is not loaded:** distinguish the separate Education Manager from the Events Manager's unfinished `educational` facet. Do not close the Education Manager report solely because its files exist.
 - **Missing location-tab references and duplicate script includes:** withdrawn as false positives after inspection showed the matches were in comments/explanatory text, not active script tags. Do not treat these as defects.
+
+
+## P1 reliability remediation — 2026-12-09
+
+Implementation is on [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3), branch `p1-persistence-reliability`. The fixes are not yet merged into `main`.
+
+### P1 — FamilyCommands module parse failure [FIXED ON PR BRANCH; FINAL CI PENDING]
+
+- **Area:** Character / family commands
+- **File:** `js/character/family-commands.js`, export object near the end of the file.
+- **Change:** Replaced the literal `\\n` token between object properties with a real source line break.
+- **Regression coverage:** `tests/production-syntax.test.js` parses every JavaScript file under `js/`; the test passed in the initial PR CI run.
+- **Verification:** Initial PR Node job passed 63/63 tests. The final PR head needs its own successful CI run before merge.
+- **Next step:** Merge only after final Node and Chromium jobs pass.
+
+### P1 — Cross-tab stale write can overwrite newer world data [FIXED ON PR BRANCH; FINAL CI PENDING]
+
+- **Area:** Core storage / persistence
+- **File:** `js/core/storage.js`.
+- **Change:** Records the last payload observed by this tab. Before an ordinary save, compares the current localStorage value with that baseline. A mismatch blocks the save and records a conflict. The user must explicitly choose Reload or Keep Local; Keep Local grants a one-write override.
+- **Regression coverage:** `tests/storage-cross-tab-conflict.test.js` covers pending debounced saves, Keep Local, and Reload. `tests/browser/data-wipe-browser.test.js` now includes a two-tab Chromium test that exercises real storage events and verifies that the stale tab cannot silently overwrite the newer save.
+- **Verification:** Node conflict tests and the production syntax test passed in the initial PR CI run (63/63 Node tests). The real-browser cross-tab test was added to a later PR commit; final Chromium CI is pending.
+- **Limitation:** localStorage has no atomic compare-and-swap or multi-writer lock. The guard prevents the observed stale-write path but cannot eliminate a narrow race between the comparison and write.
+- **Next step:** Confirm both jobs pass on the latest PR head, then merge and record the merge SHA.
+

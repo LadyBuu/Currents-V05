@@ -46,7 +46,9 @@ These documents live beside their owning subsystem. Update the relevant file whe
 ## Regression testing
 
 - [GitHub Actions regression workflow](../.github/workflows/regression-tests.yml) — runs the Node suite and a Chromium/localStorage failure-injection suite on pushes and pull requests.
-- [Data wipe and integrity browser regression](../tests/browser/data-wipe-browser.test.js) — exercises Diagnostics wipe persistence and the unified read-only integrity report in Chromium.
+- [Data wipe, integrity, and cross-tab browser regression](../tests/browser/data-wipe-browser.test.js) — exercises Diagnostics wipe persistence, the unified read-only integrity report, and stale-write prevention across two Chromium tabs.
+- [Cross-tab storage conflict tests](../tests/storage-cross-tab-conflict.test.js) — covers debounced-save blocking and explicit Reload/Keep Local resolution.
+- [Production JavaScript syntax test](../tests/production-syntax.test.js) — parses all JavaScript files under `js/` so module parse failures fail CI.
 - [Integrity report tests](../tests/integrity-report.test.js) — covers pure report output, duplicate IDs, and cross-domain references.
 - [Maintenance scheduler tests](../tests/maintenance-audit.test.js) — proves scheduled audits do not mutate or automatically repair saved worlds.
 - Node tests: `node --test tests/*.test.js`.

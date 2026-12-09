@@ -852,7 +852,8 @@
         changeParentType: changeParentType,
 
         handleCharacterDeath: handleCharacterDeath,
-        removeAllReferencesTo: removeAllReferencesTo,\n        removeEdgesById: removeEdgesById,
+        removeAllReferencesTo: removeAllReferencesTo,
+        removeEdgesById: removeEdgesById,
         _transactionFlushSideEffects: _transactionFlushSideEffects,
         _transactionDiscardSideEffects: _transactionDiscardSideEffects
     };
