@@ -1181,7 +1181,18 @@
         var oldRep = (inst.reputation !== undefined) ? inst.reputation : 50;
         var newRep = Math.min(100, Math.max(0, oldRep + delta));
 
-        _state()._updateInstitution(institutionId, { reputation: newRep });
+        var updated = _state()._updateInstitution(institutionId, { reputation: newRep });
+        if (!updated) {
+            return _fail(
+                'Failed to update institution reputation; no reputation history was recorded.',
+                {
+                    institutionId: institutionId,
+                    previousReputation: oldRep,
+                    requestedReputation: newRep
+                }
+            );
+        }
+
         _history().recordReputationChanged(
             institutionId, oldRep, newRep, _getCurrentYear(), 'Adjusted by ' + delta
         );
