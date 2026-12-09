@@ -478,3 +478,70 @@ test('actual Diagnostics page renders the unified integrity report without mutat
         await new Promise(resolve => server.close(resolve));
     }
 });
+
+
+test('two real browser tabs cannot silently overwrite a newer world with a stale debounced save', async () => {
+    const { server, url } = await startFixtureServer();
+    const browser = await chromium.launch({ headless: true });
+    const context = await browser.newContext();
+    try {
+        const first = await context.newPage();
+        await first.goto(url + 'Diagnostics.html');
+        await first.waitForFunction(() =>
+            document.getElementById('diagnosticsStatus') &&
+            document.getElementById('diagnosticsStatus').textContent.includes('Loaded')
+        );
+        await first.evaluate(() => {
+            window.masterData.data.characters = [{ id: 'char-shared', name: 'Original' }];
+            window.markDataDirty();
+            if (window.saveMasterData() !== true) throw new Error('Could not seed shared browser world');
+        });
+
+        const second = await context.newPage();
+        await second.goto(url + 'Diagnostics.html');
+        await second.waitForFunction(() =>
+            document.getElementById('diagnosticsStatus') &&
+            document.getElementById('diagnosticsStatus').textContent.includes('Loaded')
+        );
+
+        await first.evaluate(() => {
+            window.masterData.data.characters[0].name = 'First tab local edit';
+            window.markDataDirty();
+        });
+        await second.evaluate(() => {
+            window.masterData.data.characters[0].name = 'Second tab committed';
+            window.markDataDirty();
+            if (window.saveMasterData() !== true) throw new Error('Second tab could not save its update');
+        });
+
+        await first.waitForFunction(() =>
+            window.hasCrossTabConflict() === true && window.hasUnsavedChanges() === true
+        );
+        const beforeResolution = await second.evaluate(() => {
+            const result = window.forceReloadData();
+            if (!result.ok) throw new Error('Could not reload the durable second-tab payload');
+            return window.masterData.data;
+        });
+        assert.equal(beforeResolution.characters[0].name, 'Second tab committed');
+        assert.equal(beforeResolution.characters[0].name, 'Second tab committed',
+            'the first tab must not silently overwrite the second tab');
+
+        const resolution = await first.evaluate(() => window.resolveCrossTabConflict('keep-local'));
+        assert.equal(resolution.ok, true);
+        const afterResolution = await second.evaluate(() => {
+            const result = window.forceReloadData();
+            if (!result.ok) throw new Error('Could not reload the chosen local payload');
+            return window.masterData.data;
+        });
+        assert.equal(afterResolution.characters[0].name, 'First tab local edit');
+        assert.equal(afterResolution.characters[0].name, 'First tab local edit',
+            'explicit keep-local resolution intentionally chooses the first tab copy');
+
+        await first.close();
+        await second.close();
+    } finally {
+        await context.close();
+        await browser.close();
+        await new Promise(resolve => server.close(resolve));
+    }
+});
