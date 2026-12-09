@@ -261,3 +261,8 @@ PR #8 completed the next browser verification pass and merged as `2dad000977cc03
 ## Cross-domain transaction follow-up — 2026-12-09
 
 The existing 16-call-site transaction inventory is being revalidated against current production code, not treated as proof of atomicity. The first confirmed defect was in Industry owner succession: ignored update/restore results could hide partial mutation, and deferred Household sale proceeds had no post-commit publisher. PR #9 merged the fix as `401f04041198b20d794712b6e5629555b1f7ed33`; CI run [48325332253](https://github.com/LadyBuu/Currents-V05/actions/runs/48325332253) passed 74 Node and 9 Chromium tests. Remaining production participants still require review.
+
+
+## Education annual persistence boundary — 2026-12-09
+
+A further P2 transaction gap is confirmed. Per-student learning transactions commit and flush notifications before the global annual pipeline's single save. Graduations, settlement budget allocation, and school finances also occur before that save. If persistence fails, the pipeline reports failure but does not restore those in-memory mutations. The single-institution entry point similarly delegates persistence to its caller. The full mutation-owner map and failure-injection design are tracked in [Cross-domain Transaction Audit](cross-domain-transaction-audit.md) and [Maintenance Backlog](maintenance-backlog.md). No production code change is included yet; a partial rollback of only Character/Education state would be unsafe.
