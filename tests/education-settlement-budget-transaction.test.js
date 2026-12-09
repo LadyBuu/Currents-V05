@@ -61,10 +61,10 @@ function loadEducationCommands(options = {}) {
 
     const context = { window, module: { exports: {} }, console };
     const coordinator = fs.readFileSync(
-        path.join(root, '../js/core/cross-domain-transaction.js'), 'utf8'
+        path.join(root, 'js/core/cross-domain-transaction.js'), 'utf8'
     );
     const commands = fs.readFileSync(
-        path.join(root, '../js/education/education-commands.js'), 'utf8'
+        path.join(root, 'js/education/education-commands.js'), 'utf8'
     );
     vm.runInNewContext(coordinator, context, { filename: 'cross-domain-transaction.js' });
     vm.runInNewContext(commands, context, { filename: 'education-commands.js' });
