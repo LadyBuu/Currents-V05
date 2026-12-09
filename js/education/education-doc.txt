@@ -2231,3 +2231,11 @@ This is a confirmed P2 transaction-boundary gap. Before implementation, map the 
 `EducationCommands.receiveSettlementBudget` now treats the allocation across all institutions in one settlement as a single in-memory transaction. It snapshots the full Education institution state before the first write, checks every institution update, restores the complete snapshot on partial failure, discards queued notifications on rollback, and flushes notifications only after the allocation commits. The command returns transaction and rollback metadata on failure.
 
 The caller still owns persistence. In the global annual pipeline, this allocation remains one stage inside a larger operation whose final save occurs outside a single outer transaction. The broader annual-pipeline persistence gap remains open; see [Cross-domain Transaction Audit](../../docs/cross-domain-transaction-audit.md).
+
+## Settlement budget transaction — accepted 2026-12-09
+
+EducationCommands.receiveSettlementBudget is now transactional across all institutions in one settlement. It validates a finite non-negative total, snapshots the complete Education institution state, checks every write, restores the snapshot on partial failure, discards notifications on rollback, and flushes notifications only after commit.
+
+Regression test: tests/education-settlement-budget-transaction.test.js (success, partial update rollback, rollback failure, invalid total). PR #10 merged as 37ef7065159a076e54ebe7e87e9f31ea5d3b2caa; CI run 48329276875 passed 78/78 Node tests and the Chromium browser-storage regression.
+
+This only makes the settlement-budget sub-operation atomic. The annual pipeline still has no encompassing transaction. The mutation-owner audit has also identified graduation writes across RoleCommands, CharacterCommands, EducationState, and EducationHistory, plus public finance transfers through SettlementCommands and private finance transfers through HouseholdEconomy. Existing compensation paths in both finance methods do not check whether the reverse transfer succeeded. updateReputation likewise ignores a rejected Education institution update. These local consistency issues are tracked in docs/cross-domain-transaction-audit.md and must be fixed before an outer annual transaction is designed.
