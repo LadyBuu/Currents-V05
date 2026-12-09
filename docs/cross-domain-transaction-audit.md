@@ -87,3 +87,18 @@ The original test-execution limitation is superseded. A GitHub Actions workflow 
 That execution also led to a new P1 finding in the coordinator itself: after persistence failed, it attempted a compensating save even when a participant rollback had failed. This could persist partially restored state. Both normal-failure and exception-failure paths now skip compensation unless every attempted participant rollback succeeded, and report the skipped compensation as a rollback error. Regression coverage is in `tests/cross-domain-transaction.test.js`.
 
 This does not replace browser/localStorage failure injection or production integration tests. The coordinator's contract is now safer, but transaction atomicity still depends on each production participant snapshotting every state it mutates.
+
+
+## Verification update — 2026-12-09: Industry owner succession
+
+A focused review of the production owner-succession participant found three gaps in `IndustryCommands.resolveOwnerDeath`:
+
+- The Industry participant ignored a rejected `_updateEnterprise` result, allowing a partially applied multi-enterprise succession to proceed to persistence.
+- Its rollback ignored rejected restore results, which could falsely report that all enterprises had been restored.
+- The Household sale-proceeds participant used `updateHousehold(..., { deferCommit: true })` but had no `afterCommit` publisher. It also snapshotted only wealth even though the update changes the Household record's `updatedAt` field.
+
+The current branch `p2-industry-succession-transaction` now checks every enterprise update and restore, validates transaction dependencies and snapshots, preserves rollback status/error details in the command result, snapshots/restores the complete Household record for sale proceeds, and publishes the deferred Household update through `commitTransactionUpdate` after commit. Notification errors are returned to the caller.
+
+Regression coverage in `tests/industry-owner-succession-transaction.test.js` uses the real coordinator and production IndustryCommands module. It exercises partial apply failure, rollback failure, successful sale notification phase, and complete Household restoration after a partially failed sale update. Final CI is pending.
+
+This is the first production-participant correction in the broader 16-call-site audit. The remaining call sites still require systematic verification; this update does not close the full transaction audit.
