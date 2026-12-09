@@ -1453,7 +1453,7 @@
         var eq = _requireModule('EducationQueries', []);
         if (!eq.ok) return _unavailable(eq.reason);
         return _unavailable(
-            'EducationQueries does not expose an aggregate read in this build.'
+            'Educational event timeline is not implemented in this build; no aggregate education/apprenticeship projection is exposed.'
         );
     }
 
