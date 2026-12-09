@@ -2011,3 +2011,34 @@ rollback, data schema, or user-visible behaviour, update this document in the
 same change. Distinguish source inspection, automated test execution, and
 browser/runtime verification. Do not mark a finding resolved solely because
 its implementation was changed.
+
+
+================================================================================
+PART — LOCATION MANAGER EMPTY-WORLD TAB CONTRACT (2026-12-09)
+================================================================================
+
+The Location Manager must preserve its tab/pane structure even when the
+world contains no places.
+
+- `_ensureStripAndPanes()` creates the five known tab buttons and panes
+  before TabManager is configured.
+- `_pickInitialSelection()` may find no place in an empty world.
+- In that case, the bootstrap must NOT replace `#panelContent.innerHTML`
+  with a standalone message. Doing so deletes every registered pane while
+  leaving the tab strip visible, so tab routing cannot resolve a container.
+- Instead, call `TabManager.renderActive('location')`. The context builder
+  returns `null`, and the existing `no-context` empty-state builder
+  renders “Select a location from the sidebar.” inside the active pane.
+- Every tab remains navigable; each selected pane shows the same empty-world
+  guidance until a location exists.
+
+Regression coverage:
+  - `tests/manager-page-smoke-contract.test.js` checks the bootstrap does
+    not overwrite the pane container in the no-selection path.
+  - `tests/browser/data-wipe-browser.test.js` opens Location Manager with
+    an empty world and activates all five tabs, verifying each pane remains
+    active and no uncaught page errors occur.
+
+Verification status at the time of this documentation update:
+  - Fix and tests are on branch `p2-manager-page-smoke`.
+  - Final Node and Chromium CI results and merge are pending.
