@@ -281,8 +281,8 @@ PR #8 was merged into `main` as `2dad000977cc03bb5f54f3dcc1ab2434f47f6865`. GitH
 PR #8 merged as `2dad000977cc03bb5f54f3dcc1ab2434f47f6865`; CI run [48321948575](https://github.com/LadyBuu/Currents-V05/actions/runs/48321948575) passed 70 Node and 9 Chromium tests. All eight priority manager pages now have a real-page save/reload round-trip check through the production storage module. Domain-specific CRUD persistence and the deferred Character Manager audit remain open.
 
 
-## P2 production transaction participant verification — in progress 2026-12-09
+## P2 production transaction participant verification — first workflow accepted 2026-12-09
 
-The first production participant correction is on branch `p2-industry-succession-transaction`. Industry owner succession now rejects failed enterprise updates, checks every restore, preserves rollback metadata, and commits deferred Household sale notifications only after the coordinator commits. Sale proceeds use a full Household snapshot so rollback restores metadata as well as wealth. A Node integration harness loads the real transaction coordinator and IndustryCommands module to exercise these paths. Final CI is pending.
+PR #9 merged into `main` as `401f04041198b20d794712b6e5629555b1f7ed33`. GitHub Actions run [48325332253](https://github.com/LadyBuu/Currents-V05/actions/runs/48325332253) passed **74/74 Node tests and 9/9 Chromium tests**. Industry owner succession now rejects failed enterprise updates, checks every restore, preserves rollback metadata, and commits deferred Household sale notifications only after the coordinator commits. Sale proceeds use a full Household snapshot so rollback restores metadata as well as wealth. The Node integration harness loads the real transaction coordinator and IndustryCommands module.
 
 This is one production workflow, not acceptance of the full 16-call-site inventory. Continue through the remaining Character, Location, Education, Industry, Household, and Role participants, with tests for partial apply, rollback failure, persistence failure, and post-commit notification ordering.
