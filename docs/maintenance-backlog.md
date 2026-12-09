@@ -382,3 +382,6 @@ PR #8 is merged into `main` as `2dad000977cc03bb5f54f3dcc1ab2434f47f6865`; CI ru
 - **Tests:** Injected failure tests cover settlement and household compensation success/rejection.
 - **Status:** Implemented on p2-education-reputation-write-check; CI pending.
 - **Remaining:** This detects and reports a partial cross-domain failure but does not prevent it. A true transaction still needs snapshots/restore support for settlement and household wealth plus Education state.
+
+
+**Acceptance update:** Reputation/history write validation and public/private school-finance compensation checks are fixed and merged via PR #11 (`e704c16c40ad9a2916703782e5f28fd5b7e020b3`). CI run `48339201725` passed Node and Chromium browser-storage jobs. Graduation transaction boundary and full annual Education pipeline persistence remain open.
