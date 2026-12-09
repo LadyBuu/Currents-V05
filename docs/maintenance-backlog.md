@@ -240,8 +240,8 @@ See [Repository Audit Findings — 2026-12-09](repository-audit-findings-2026-12
 - **Area:** CI / regression testing
 - **Status:** Partially remediated and merged via PR #6, merge commit `c5c41170ff69b9303c372716d03e4ec04cb08ac6`. PR #3 added production syntax parsing for all JavaScript under `js/`. PR #6 adds Node local-script-reference checks and Chromium startup/tab-activation coverage for Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager. Government and Events have dedicated browser tests; Diagnostics has its own real-page suite.
 - **Verification:** GitHub Actions run [48297438024](https://github.com/LadyBuu/Currents-V05/actions/runs/48297438024) passed 68/68 Node tests and 8/8 Chromium browser tests.
-- **Remaining gaps:** No committed package manifest/lockfile pins Playwright; save/reload coverage is not yet a full manager matrix; Character Manager remains deferred.
-- **Next step:** Pin test dependencies and add save/reload checks for priority managers.
+- **Remaining gaps:** Save/reload coverage is not yet a full manager matrix; Character Manager remains deferred. Branch `p2-pin-test-dependencies` adds exact Node/Playwright pins and a committed lockfile; CI verification is pending.
+- **Next step:** Pass CI for the pinned toolchain, then add save/reload checks for priority managers.
 
 ### P2 — Documentation phase labels need reconciliation
 
@@ -306,3 +306,13 @@ PR #6 is merged into `main` as `c5c41170ff69b9303c372716d03e4ec04cb08ac6`. GitHu
 - **Chromium coverage:** `tests/browser/data-wipe-browser.test.js` opens Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager pages; verifies exact tab sets; activates every declared tab; and checks uncaught page errors and failed local script responses.
 - **Existing dedicated coverage:** Government and Events tab activation, plus Diagnostics persistence/integrity and failure rollback.
 - **Still open:** Reproducible Playwright dependency pinning, save/reload tests across manager workflows, and Character Manager after its deferred audit.
+
+
+## P2 reproducible regression toolchain — 2026-12-09
+
+Implementation is on branch `p2-pin-test-dependencies`; final CI is pending.
+
+- **Runtime:** Node `20.20.2` via `.nvmrc` and `actions/setup-node` `node-version-file`.
+- **Browser automation:** Playwright `1.65.2`, with matching `playwright-core`, committed in `package.json` and `package-lock.json`.
+- **Install:** CI uses `npm ci`; the previous ephemeral `npm init` and floating `npm install --no-save playwright` are removed.
+- **Guard:** `tests/toolchain-contract.test.js` checks the manifest, lockfile, runtime pin, and workflow install commands.
