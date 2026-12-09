@@ -356,3 +356,11 @@ PR #8 is merged into `main` as `2dad000977cc03bb5f54f3dcc1ab2434f47f6865`; CI ru
 - **Change:** Full Education institution snapshot, checked per-institution writes, rollback on partial apply, notification discard on rollback, and post-commit notification flush.
 - **Test:** `tests/education-settlement-budget-transaction.test.js` covers success, partial apply, rollback failure, and invalid totals.
 - **Remaining:** The outer annual pipeline still has no encompassing transaction around learning, graduation, budgets, finances, and final persistence. The broader P2 item remains open.
+
+### Education annual pipeline follow-up: settlement budget sub-operation — accepted
+
+- **Status:** Fixed, merged, and CI-verified via PR #10, merge 37ef7065159a076e54ebe7e87e9f31ea5d3b2caa.
+- **CI:** Workflow run 48329276875 passed 78/78 Node tests and the Chromium browser-storage regression.
+- **Change/test:** Full Education institution snapshot, checked per-institution writes, rollback on partial apply, notification discard on rollback, and post-commit notification flush. Four regression tests cover success, partial failure, rollback failure, and invalid totals.
+- **Remaining annual gap:** Still open. Mutation mapping identified RoleCommands, CharacterCommands, EducationHistory, SettlementCommands, HouseholdEconomy, EducationState, and saveMasterData as owners across learning, graduation, and finance.
+- **New local consistency findings:** graduation's updateReputation ignores a failed institution write; public-school funding and private-school profit attempt compensating settlement/household transfers but do not inspect the compensation result. Address these with local transactions and injected-failure tests before designing the annual transaction boundary.
