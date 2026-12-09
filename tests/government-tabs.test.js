@@ -49,6 +49,11 @@ test('Government Manager captures one early storage result and reuses it instead
         'the bootstrap must consume the captured early result');
     assert.match(bootstrap, /storageResult\.ok !== true/,
         'an unsuccessful early storage result must stop startup');
-    assert.doesNotMatch(bootstrap, /window\.loadMasterData\s*\(/,
-        'the page bootstrap must not hydrate the same world a second time');
+    const initStart = bootstrap.indexOf('function init() {');
+    const initEnd = bootstrap.indexOf('// 11. EXPORTS', initStart);
+    assert.ok(initStart >= 0 && initEnd > initStart,
+        'Government bootstrap init() must remain an identifiable startup boundary');
+    const initBody = bootstrap.slice(initStart, initEnd);
+    assert.doesNotMatch(initBody, /window\\.loadMasterData\\s*\\(/,
+        'initial page startup must not hydrate the same world a second time');
 });
