@@ -90,7 +90,7 @@ Work:
 - Review storage cross-tab conflict handling and define a visible conflict/reload/keep-local policy for dirty local state.
 
 Acceptance:
-- Every manager's expected tab set is tested beyond mere file/ID presence.
+- Priority manager tab sets are tested in Chromium beyond mere file/ID presence; Government and Events have dedicated suites. Character Manager remains deferred, and the remaining page matrix must be expanded when its audit is scheduled.
 - Reinitialisation and selected-record changes do not duplicate listeners or leave stale context.
 - Production transaction participants pass partial-apply, reverse rollback, rollback-failure, save-failure, and post-commit-error tests.
 - Cross-tab conflicts cannot silently discard dirty edits.
@@ -250,3 +250,13 @@ The stale Disasters filename comment and nested HTML comments are corrected on b
 ## P2 Events Manager facet clarity — accepted 2026-12-09
 
 PR #5 was merged into `main` as `456e2b08ce51cc6a4295b50d7dfe12d554161803`. GitHub Actions run [48295320194](https://github.com/LadyBuu/Currents-V05/actions/runs/48295320194) passed both jobs: 66/66 Node tests and 7/7 Chromium browser tests. The Disasters renderer comment now names the actual singular script, malformed nested HTML comments are removed, and the Educational tab remains in the catalog with a specific unavailable message. The aggregate enrollment/graduation/apprenticeship timeline remains deferred; the tab no longer masquerades as a generic missing-script failure.
+
+
+## P2 priority manager browser smoke coverage — 2026-12-09
+
+Branch `p2-manager-page-smoke` adds a Node check for local script references and Chromium startup/tab-activation smoke tests for Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager. Government and Events are covered by their own dedicated real-page tests; Diagnostics already has persistence/integrity browser coverage. The suite records uncaught page errors and failed local script responses. Final CI is pending. Character Manager remains excluded by the existing audit deferral; dependency pinning and save/reload coverage remain open.
+
+
+## P2 Location Manager empty-world tab routing — 2026-12-09
+
+The first real-page manager smoke pass exposed that Location Manager replaced the complete `#panelContent` when no place existed, deleting all five panes after they had been created. The tab strip remained visible but its buttons could not route to a pane. Branch `p2-manager-page-smoke` now preserves the panes and delegates the no-selection message to TabManager's existing `no-context` empty state. Node and Chromium regressions cover the contract; final CI is pending.

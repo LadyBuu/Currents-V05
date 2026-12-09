@@ -656,3 +656,106 @@ test('Events Manager labels the unfinished Educational facet explicitly', async 
         await new Promise(resolve => server.close(resolve));
     }
 });
+
+
+test('priority manager pages boot and every declared tab activates its pane', async () => {
+    const specs = [
+        { page: 'HouseholdManager.html', root: '#householdsTabStrip', tabs: ['details', 'members', 'positions', 'economy', 'holdings', 'activity'] },
+        { page: 'CultureManager.html', root: '#panelSubtabs', tabs: ['details', 'appearance', 'mythology', 'characters', 'names'] },
+        { page: 'ReligionManager.html', root: '#panelSubtabs', tabs: ['details', 'gods', 'laws', 'places', 'followers'] },
+        { page: 'LocationManager.html', root: '#locationTabStrip', tabs: ['details', 'hierarchy', 'population', 'movement', 'leadership'] },
+        { page: 'SettlementManager.html', root: '#settlementTabStrip', tabs: ['overview', 'economy', 'features', 'roles', 'industry', 'residence', 'education', 'religion', 'crime', 'history'] },
+        { page: 'EducationManager.html', root: '#educationTabStrip', tabs: ['overview', 'institutions', 'students', 'finances', 'analytics', 'apprenticeships', 'history'] },
+        { page: 'RoleManager.html', root: '#panelSubtabs', tabs: ['details', 'characters', 'apprenticeships', 'analytics', 'assignments', 'categories'] },
+        { page: 'DataManager.html', root: '.data-manager-app', tabs: ['locationtypes', 'governmenttypes', 'ranks', 'categories'] }
+    ];
+
+    const { server, url } = await startFixtureServer();
+    const browser = await chromium.launch({ headless: true });
+    const failures = [];
+    try {
+        for (const spec of specs) {
+            const context = await browser.newContext();
+            const page = await context.newPage();
+            const pageErrors = [];
+            const scriptFailures = [];
+            const consoleErrors = [];
+            page.on('pageerror', error => pageErrors.push(error.message));
+            page.on('console', message => {
+                if (message.type() === 'error') consoleErrors.push(message.text());
+            });
+            page.on('response', response => {
+                const request = response.request();
+                if (request.resourceType() === 'script' &&
+                    response.url().startsWith(url) &&
+                    response.status() >= 400) {
+                    scriptFailures.push(response.status() + ' ' + response.url());
+                }
+            });
+
+            let stage = 'navigation';
+            try {
+                await page.goto(url + spec.page, { waitUntil: 'load' });
+                stage = 'waiting for expected tab count';
+                await page.waitForFunction(({ root, count }) =>
+                    document.querySelectorAll(root + ' [data-tab]').length === count,
+                    { root: spec.root, count: spec.tabs.length },
+                    { timeout: 7000 }
+                );
+                const actualTabs = await page.locator(spec.root + ' [data-tab]').evaluateAll(
+                    buttons => buttons.map(button => button.getAttribute('data-tab'))
+                );
+                assert.deepEqual(actualTabs, spec.tabs,
+                    spec.page + ' tab set changed unexpectedly');
+
+                for (const tabId of spec.tabs) {
+                    stage = 'activating tab ' + tabId;
+                    await page.locator(spec.root + ' [data-tab="' + tabId + '"]').click();
+                    await page.waitForFunction(({ root, id }) => {
+                        const button = Array.from(document.querySelectorAll(root + ' [data-tab]'))
+                            .find(item => item.getAttribute('data-tab') === id);
+                        const pane = document.querySelector('[data-tab-content="' + id + '"]') ||
+                            document.getElementById('tab-' + id);
+                        return button && (button.classList.contains('active') ||
+                            button.getAttribute('aria-selected') === 'true') &&
+                            pane && pane.classList.contains('active');
+                    }, { root: spec.root, id: tabId }, { timeout: 5000 });
+                }
+
+                assert.deepEqual(pageErrors, [],
+                    spec.page + ' uncaught page errors: ' + pageErrors.join(' | ') +
+                    '\nConsole errors: ' + consoleErrors.join(' | ') +
+                    '\nFailed local scripts: ' + scriptFailures.join(' | '));
+                assert.deepEqual(scriptFailures, [],
+                    spec.page + ' local script failures: ' + scriptFailures.join(' | '));
+            } catch (error) {
+                let domState = null;
+                try {
+                    domState = await page.evaluate(root => ({
+                        tabCount: document.querySelectorAll(root + ' [data-tab]').length,
+                        stripHtml: document.querySelector(root) ? document.querySelector(root).outerHTML : null,
+                        panelText: document.getElementById('panelContent') ?
+                            document.getElementById('panelContent').innerText.slice(0, 300) : null,
+                        registeredLocationTabs: window.TabManager &&
+                            typeof window.TabManager.listTabs === 'function' ?
+                            window.TabManager.listTabs('location') : null
+                    }), spec.root);
+                } catch (diagnosticError) {
+                    domState = { diagnosticError: diagnosticError.message };
+                }
+                failures.push(spec.page + ' [' + stage + ']: ' +
+                    (error && error.message ? error.message : String(error)) +
+                    '\nDOM state: ' + JSON.stringify(domState) +
+                    '\nPage errors: ' + pageErrors.join(' | ') +
+                    '\nConsole errors: ' + consoleErrors.join(' | ') +
+                    '\nFailed local scripts: ' + scriptFailures.join(' | '));
+            } finally {
+                await context.close();
+            }
+        }
+        assert.deepEqual(failures, [], 'Manager smoke failures:\n' + failures.join('\n\n'));
+    } finally {
+        await browser.close();
+        await new Promise(resolve => server.close(resolve));
+    }
+});
