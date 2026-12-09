@@ -10,8 +10,8 @@ const root = path.join(__dirname, '..');
 
 function loadEducationCommands(options = {}) {
     let institutions = [
-        { id: 'school-a', locationId: 'town-a', governmentFunding: 10, lastFunded: 1, reputation: 50 },
-        { id: 'school-b', locationId: 'town-a', governmentFunding: 20, lastFunded: 1 },
+        { id: 'school-a', name: 'Public School', locationId: 'town-a', ownershipType: 'public', type: 'town_school', students: [{ studentId: 'student-a' }], governmentFunding: 10, lastFunded: 1, reputation: 50 },
+        { id: 'school-b', name: 'Private School', locationId: 'town-a', ownershipType: 'private', ownerId: 'house-a', ownerType: 'household', customTuition: 100, students: [{ studentId: 'student-b' }], teachers: [], governmentFunding: 20, lastFunded: 1 },
         { id: 'school-c', locationId: 'town-b', governmentFunding: 30, lastFunded: 1 }
     ];
     let pendingNotifications = 0;
@@ -19,8 +19,39 @@ function loadEducationCommands(options = {}) {
     let discardedNotifications = 0;
     let flushPhaseWasCorrect = false;
     let reputationHistoryEntries = 0;
+    let settlementWealth = 1000;
+    let householdWealth = 500;
+    let settlementTransferCalls = 0;
+    let householdTransferCalls = 0;
 
     const window = {
+        SettlementQueries: {
+            getSettlementSummary() { return { prosperity: 50 }; }
+        },
+        SettlementCommands: {
+            updateWealth(locationId, delta) {
+                settlementTransferCalls++;
+                if (delta > 0 && options.failSettlementCompensation) {
+                    return { success: false, reason: 'Injected settlement compensation rejection.' };
+                }
+                settlementWealth += delta;
+                return { success: true, wealth: settlementWealth };
+            }
+        },
+        HouseholdState: {
+            getHousehold(id) { return id === 'house-a' ? { id, name: 'House A' } : null; }
+        },
+        HouseholdEconomy: {
+            getHouseholdWealth() { return householdWealth; },
+            updateHouseholdWealth(id, delta) {
+                householdTransferCalls++;
+                if (delta < 0 && options.failHouseholdCompensation) {
+                    return { success: false, reason: 'Injected household compensation rejection.' };
+                }
+                householdWealth += delta;
+                return { success: true, wealth: householdWealth };
+            }
+        },
         getCurrentYear: () => 42,
         EducationHistory: {
             recordReputationChanged() { reputationHistoryEntries++; }
@@ -83,7 +114,11 @@ function loadEducationCommands(options = {}) {
         get publishedNotifications() { return publishedNotifications; },
         get discardedNotifications() { return discardedNotifications; },
         get flushPhaseWasCorrect() { return flushPhaseWasCorrect; },
-        get reputationHistoryEntries() { return reputationHistoryEntries; }
+        get reputationHistoryEntries() { return reputationHistoryEntries; },
+        get settlementWealth() { return settlementWealth; },
+        get householdWealth() { return householdWealth; },
+        get settlementTransferCalls() { return settlementTransferCalls; },
+        get householdTransferCalls() { return householdTransferCalls; }
     };
 }
 
@@ -170,4 +205,57 @@ test('institution reputation history is recorded only after the state write succ
     assert.equal(result.success, true);
     assert.equal(harness.institutions[0].reputation, 60);
     assert.equal(harness.reputationHistoryEntries, 1);
+});
+
+
+test('public school funding reports a rejected settlement compensation', () => {
+    const harness = loadEducationCommands({
+        failUpdateId: 'school-a',
+        failSettlementCompensation: true
+    });
+
+    const result = harness.commands.applyGovernmentFunding('school-a', 42);
+
+    assert.equal(result.success, false);
+    assert.equal(result.compensationSucceeded, false);
+    assert.match(result.reason, /settlement rollback was rejected/i);
+    assert.equal(harness.settlementTransferCalls, 2);
+    assert.equal(harness.settlementWealth, 990);
+});
+
+test('public school funding reports successful settlement compensation', () => {
+    const harness = loadEducationCommands({ failUpdateId: 'school-a' });
+
+    const result = harness.commands.applyGovernmentFunding('school-a', 42);
+
+    assert.equal(result.success, false);
+    assert.equal(result.compensationSucceeded, true);
+    assert.equal(harness.settlementTransferCalls, 2);
+    assert.equal(harness.settlementWealth, 1000);
+});
+
+test('private school profit reports a rejected household compensation', () => {
+    const harness = loadEducationCommands({
+        failUpdateId: 'school-b',
+        failHouseholdCompensation: true
+    });
+
+    const result = harness.commands.processPrivateSchoolProfit('school-b', 42);
+
+    assert.equal(result.success, false);
+    assert.equal(result.compensationSucceeded, false);
+    assert.match(result.reason, /household rollback was rejected/i);
+    assert.equal(harness.householdTransferCalls, 2);
+    assert.ok(harness.householdWealth > 500);
+});
+
+test('private school profit reports successful household compensation', () => {
+    const harness = loadEducationCommands({ failUpdateId: 'school-b' });
+
+    const result = harness.commands.processPrivateSchoolProfit('school-b', 42);
+
+    assert.equal(result.success, false);
+    assert.equal(result.compensationSucceeded, true);
+    assert.equal(harness.householdTransferCalls, 2);
+    assert.equal(harness.householdWealth, 500);
 });
