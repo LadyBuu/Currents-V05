@@ -1,0 +1,149 @@
+# Repository Audit Findings — 2026-12-09
+
+**Reviewed branch:** `main`  
+**Reviewed commit:** `b8628776a8e4c3cbdd8249dfcc4f2bd96f6154f8`  
+**Audit type:** Static source review, repository/test inventory, CI and pull-request status review  
+**Application files changed:** None  
+**Character Manager:** Deep audit remains deferred.
+
+This report records the current findings from the 2026-12-09 repository audit. It supersedes older statements only where it explicitly says so. Static inspection, automated CI, and browser/runtime verification are separate evidence levels; this audit did not perform a fresh end-to-end browser pass across every manager.
+
+## Executive assessment
+
+The repository has a useful domain-oriented structure and a meaningful foundation for data-integrity work. The unified read-only integrity report, destructive-operation rollback work, transaction coordinator, and focused regression tests are valuable improvements. There is no evidence here that the project needs an architectural rewrite.
+
+There are, however, two P1 reliability defects on the current `main` branch: a production JavaScript syntax error prevents the FamilyCommands module from loading, and the storage layer detects cross-tab conflicts without preventing a pending stale save from overwriting newer data. These should be addressed before broad UI or refactoring work.
+
+The main quality gap is verification breadth. CI passing does not establish that every active production module parses or that every manager and tab works in a browser. One syntax error escaped the current regression suite, demonstrating that gap directly.
+
+## Findings
+
+### P1 — FamilyCommands module fails to parse on main
+
+**File:** `js/character/family-commands.js`, around line 855  
+**Evidence:** The object literal contains a literal backslash-n sequence between properties:
+
+```js
+removeAllReferencesTo: removeAllReferencesTo,\n        removeEdgesById: removeEdgesById,
+```
+
+This is not a JavaScript line break. It is an invalid token in the source, so the module fails during parsing and none of its exports become available. This is a module-level failure, not merely a broken individual command.
+
+**Status:** Confirmed on the audited `main` commit. An open draft remediation PR, [#2](https://github.com/LadyBuu/Currents-V05/pull/2), contains the syntax correction, but that branch has not been merged into `main`.
+
+**Required action:** Apply the correction on the intended integration branch, add a regression check that parses every active production JavaScript file, and verify the FamilyCommands consumers load successfully.
+
+**Verification boundary:** Static source inspection confirmed the malformed token. CI passing on main does not contradict this finding because the current workflow does not parse every active production file.
+
+### P1 — Cross-tab conflict detection does not prevent stale writes
+
+**File:** `js/core/storage.js`  
+**Evidence:** The storage event path detects an external change while local state is dirty and records a conflict state/banner. However, the pending debounced save is not cancelled or blocked. The save path proceeds through `scheduleSave()`, `saveMasterData()`, and `_performSave()` without guarding against the conflict flag or verifying that the stored payload is still the version this tab originally loaded.
+
+A tab can therefore detect that another tab has changed the world and still write its stale in-memory copy afterwards. That can overwrite newer saved data. A warning without a write barrier is a particularly decorative form of data protection.
+
+**Status:** Confirmed by source-path inspection on the audited `main` commit. [PR #2](https://github.com/LadyBuu/Currents-V05/pull/2) adds an optimistic compare-before-write guard and a deliberate one-write override for the user's Keep Local choice.
+
+**Required action:** Integrate the guard, add tests for a dirty tab receiving an external storage update while a debounce is pending, and test both conflict choices. Document the remaining race boundary: localStorage does not provide an atomic compare-and-swap operation, so a narrow interleaving race cannot be eliminated by a client-side read-then-write check alone.
+
+**Verification boundary:** The defect is established by the current control flow. A fresh multi-page browser race test was not run during this audit.
+
+### P2 — Government Manager initialisation is duplicated and its first result is ignored
+
+**Files:** `GovernmentManager.html`; `js/tabs/government-manager-bootstrap.js`  
+**Evidence:** The page calls `initializeStorage()` before loading domain modules, which is sensible for dependency order. The later bootstrap calls `initializeStorage()` and `loadMasterData()` again. The early result is not retained and checked. Since storage initialisation can return an unsuccessful result without throwing, the page can continue into domain loading; the later bootstrap repeats the work without consistently handling the original failure.
+
+This creates duplicate hydration and an unclear startup failure boundary.
+
+**Status:** Confirmed by static source inspection on main. PR #2 includes a correction that retains and reuses the initial storage result and avoids the duplicate load path.
+
+**Required action:** Integrate the bootstrap correction and test successful startup, corrupt/unreadable stored data, and a failed initialisation path in the actual Government Manager page.
+
+**Verification boundary:** Source-level finding. No fresh Government Manager browser lifecycle test was run in this audit.
+
+### P2 — Events Manager has stale and malformed explanatory comments
+
+**File:** `EventsManager.html`, around lines 2430–2460  
+**Evidence:** A comment claims that `events-disasters-tab.js` does not exist, but the implemented file is `js/tabs/events-disaster-tab.js` (singular), is included by the page, and the bootstrap lists the disasters facet as implemented. The same region contains nested HTML comments. HTML comments do not nest, so an inner closing marker terminates the outer comment early and leaves some explanatory text outside the intended comment.
+
+**Status:** Confirmed documentation/markup defect by source inspection.
+
+**Required action:** Correct the filename and implementation description; replace nested comments with one valid comment block or remove obsolete commentary. Check the rendered page for stray text after the edit.
+
+### P2 — Educational facet is registered but has no renderer
+
+**Files:** `js/tabs/events-manager-bootstrap.js` and Events Manager tab wiring  
+**Evidence:** The `educational` tab ID is in the known tab set, but there is no corresponding renderer. The bootstrap routes it to the `no-renderer` empty state. This is an unfinished Events Manager facet, not evidence that the separate Education Manager is missing.
+
+**Status:** Confirmed by static source inspection.
+
+**Required action:** Decide whether the Events educational facet is in scope. If it is, implement and register its renderer with a browser test. If it is not, remove it from the user-presented tab set or label it explicitly as unavailable rather than presenting a tab that resolves to a generic placeholder.
+
+### P2 — Production syntax and browser coverage are too narrow
+
+**Evidence:**
+- The repository has no `package.json` or committed lockfile.
+- The CI workflow runs the Node regression suite and a focused Chromium suite, but it does not syntax-parse every active production JavaScript file.
+- Playwright is installed dynamically by the workflow rather than being pinned through a committed dependency manifest/lockfile.
+- The Government tab test checks source-level tab IDs/registration patterns; it does not open the page and activate every tab.
+- The existing browser tests focus on Diagnostics, data wipe, storage persistence, rollback, and reload behaviour. They do not constitute an end-to-end smoke suite for every manager entry point.
+- The FamilyCommands syntax error on main escaped CI.
+
+**Status:** Confirmed test/build coverage gap.
+
+**Required action:**
+1. Add a deterministic syntax-check step for every active production JavaScript file, excluding intentionally non-executable/generated/vendor files by an explicit documented rule.
+2. Pin test dependencies and browser versions using a committed package manifest and lockfile, or document and enforce an equally reproducible dependency mechanism.
+3. Add page-level browser smoke tests for manager startup, expected tab activation, renderer invocation, console/page errors, and a basic save/reload path.
+4. Keep source-registration tests as useful fast checks, but do not treat them as substitutes for browser behaviour.
+
+### P2 — Audit documentation and backlog status have drifted
+
+**Files:** `docs/repository-audit-action-plan.md`, `docs/maintenance-backlog.md`  
+**Evidence:** The action plan describes Phase 2's broad implementation as complete with remaining limitations, while the backlog heading still labels Phase 2 as in progress. The backlog also retains historical reports whose current status is not established by their original descriptions.
+
+**Status:** Confirmed documentation inconsistency.
+
+**Required action:** Reconcile the phase label and retain historical reports with explicit current evidence/status rather than deleting them merely because a corresponding file exists.
+
+### P2 — Historical Crime and Education tab reports need more precise classification
+
+**Evidence:**
+- The Crime tab report in the backlog describes a click failure. Current source contains the Crime tab module and registration/wiring. That is evidence of source presence, not proof that browser activation and rendering work.
+- The Education tab report is ambiguous. The separate Education Manager has its own page, bootstrap, and tab modules. The Events Manager's `educational` facet is a distinct unfinished no-renderer case.
+- The Government tab test is static and cannot establish the complete browser lifecycle.
+
+**Status:** Historical reports remain unverified at runtime. Do not mark the Crime or Education Manager reports fixed based only on source presence. Track the Events educational facet separately as a confirmed source-level placeholder.
+
+**Required action:** Reproduce the original reported behaviour in the relevant page and add browser activation/rendering tests. Clarify the backlog wording so “Education Manager” and “Events educational facet” cannot be confused.
+
+## False positives withdrawn from the initial review
+
+The initial scan appeared to show missing `js/tabs/location-tab.js` references and duplicate script includes in `GENERIC_sidebar.html` and `ReligionManager.html`. Follow-up inspection showed those occurrences were in comments or explanatory text, not active script tags. These are **not current findings** and must not be added to the defect backlog.
+
+## Existing strengths worth preserving
+
+- Domain separation and explicit state/command boundaries provide a sound basis for further maintenance.
+- The unified integrity report is read-only and distinguishes integrity findings from completeness prompts.
+- Data-wipe rollback and reference classification have meaningful Node and Chromium regression coverage.
+- The cross-domain transaction coordinator has explicit rollback behaviour and tests for avoiding compensating persistence after an incomplete rollback.
+- Historical snapshots and reusable definitions are treated differently from live foreign-key references in the integrity and wipe policies.
+
+Do not destabilise these safeguards while addressing the current findings.
+
+## Recommended order of work
+
+1. **P1:** Fix FamilyCommands parsing and add repository-wide production syntax checking.
+2. **P1:** Fix cross-tab stale-write protection and add a multi-page/debounce conflict regression.
+3. **P2:** Correct Government Manager initialisation and add browser startup failure tests.
+4. **P2:** Fix Events Manager comments and decide the intended status of the educational facet.
+5. **P2:** Expand browser smoke coverage across manager pages and tab activation.
+6. **P2:** Pin CI dependencies for reproducible test runs.
+7. **P2:** Reconcile the action plan and maintenance backlog against this report.
+8. **P3:** Continue the existing CSS ownership, presentation-layer, accessibility, and performance work only after the reliability issues are contained.
+
+## Scope and next audit areas
+
+The review covered repository structure, CI/test inventory, the current FamilyCommands and storage paths, Government Manager initialisation, Events Manager tab wiring, and relevant documentation. It was not a complete line-by-line audit of all 416 JavaScript files or a browser test of every manager.
+
+Further targeted review should cover production callers of the cross-domain transaction coordinator, manager bootstrap/tab lifecycles, remaining cross-domain workflows, CSS ownership, and the open historical backlog items. The deeper Character Manager audit remains deferred as previously agreed.
