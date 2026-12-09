@@ -52,6 +52,7 @@ These documents live beside their owning subsystem. Update the relevant file whe
 - [Government Manager bootstrap contract](../tests/government-tabs.test.js) — checks storage initialisation order, result reuse, and the complete expected tab registration contract.
 - [Events Manager facet contract](../tests/events-manager-contract.test.js) — checks the real Disasters renderer reference and the explicit unavailable state for the deferred Educational facet.
 - [Manager page smoke contract](../tests/manager-page-smoke-contract.test.js) — checks that local script references in the priority standalone managers resolve to existing files.
+- [Regression toolchain contract](../tests/toolchain-contract.test.js) — checks exact Node/Playwright versions, lockfile alignment, and CI's use of `npm ci`.
 - [Integrity report tests](../tests/integrity-report.test.js) — covers pure report output, duplicate IDs, and cross-domain references.
 - [Maintenance scheduler tests](../tests/maintenance-audit.test.js) — proves scheduled audits do not mutate or automatically repair saved worlds.
 - Node tests: `node --test tests/*.test.js`.
@@ -75,3 +76,6 @@ These documents live beside their owning subsystem. Update the relevant file whe
 5. Update `load order.txt` when script tags or dependencies change.
 6. State whether verification was static source inspection, automated test execution, or browser/runtime testing. Never conflate them.
 7. Keep dated findings as history, but clearly mark them superseded when current source contradicts them.
+
+
+**Regression toolchain:** CI uses Node `20.20.2` from `.nvmrc` and Playwright `1.65.2` from the committed npm manifest/lockfile. Browser dependencies are installed with `npm ci`; do not replace this with an unpinned global/latest install.
