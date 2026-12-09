@@ -3,7 +3,7 @@
 **Baseline reviewed:** `main`, commit `b8628776a8e4c3cbdd8249dfcc4f2bd96f6154f8`  
 **Remediation:** [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3), merged into `main` as `894d512e9bb8bec90d28565465f8f31222fce695`  
 **Audit type:** Static source review, repository/test inventory, and regression verification  
-**Application files changed:** P1 reliability and Government Manager bootstrap remediations merged into `main`  
+**Application files changed:** P1 reliability, Government Manager bootstrap, and Events Manager facet clarity remediations merged into `main`  
 **Character Manager:** Deep audit remains deferred.
 
 This report records the current findings from the 2026-12-09 repository audit. It supersedes older statements only where it explicitly says so. Static inspection, automated CI, and browser/runtime verification are separate evidence levels; this audit did not perform a fresh end-to-end browser pass across every manager.
@@ -66,22 +66,22 @@ This creates duplicate hydration and an unclear startup failure boundary.
 **File:** `EventsManager.html`, around lines 2430–2460  
 **Evidence:** A comment claims that `events-disasters-tab.js` does not exist, but the implemented file is `js/tabs/events-disaster-tab.js` (singular), is included by the page, and the bootstrap lists the disasters facet as implemented. The same region contains nested HTML comments. HTML comments do not nest, so an inner closing marker terminates the outer comment early and leaves some explanatory text outside the intended comment.
 
-**Status:** Corrected on branch `p2-events-facet-availability`, pending final CI and merge.
+**Status:** Fixed and merged into `main` via [PR #5](https://github.com/LadyBuu/Currents-V05/pull/5), merge commit `456e2b08ce51cc6a4295b50d7dfe12d554161803`.
 
 **Change:** Updated the facet count, documented the actual singular `events-disaster-tab.js` renderer, and removed the nested/obsolete future-facet comment block.
 
-**Regression coverage:** Added a Node contract test that rejects the stale plural filename and nested-comment block, plus a real-page Chromium test that opens the Events Manager without page errors.
+**Verification:** GitHub Actions run [48295320194](https://github.com/LadyBuu/Currents-V05/actions/runs/48295320194) passed both jobs: 66/66 Node tests and 7/7 Chromium browser tests.
 
 ### P2 — Educational facet is registered but has no renderer
 
 **Files:** `js/tabs/events-manager-bootstrap.js` and Events Manager tab wiring  
 **Evidence:** The `educational` tab ID is in the known tab set, but there is no corresponding renderer. The bootstrap routes it to the `no-renderer` empty state. This is an unfinished Events Manager facet, not evidence that the separate Education Manager is missing.
 
-**Status:** Scope decision made; the aggregate Educational timeline is deferred, but the catalogued tab remains selectable with an explicit unavailable state. The implementation is on branch `p2-events-facet-availability`, pending final CI and merge.
+**Status:** Scope decision implemented and merged into `main` via [PR #5](https://github.com/LadyBuu/Currents-V05/pull/5), merge commit `456e2b08ce51cc6a4295b50d7dfe12d554161803`. The aggregate Educational timeline remains deferred, but the catalogued tab stays selectable with an explicit unavailable state.
 
-**Change:** Added a facet-specific empty state explaining that enrollment, graduation, and apprenticeship history are not yet combined into an Events timeline. The query stub now returns the same explicit unavailability reason. Existing Education and Apprenticeship records are not modified.
+**Change:** Added a facet-specific empty state explaining that enrollment, graduation, and apprenticeship history are not yet combined into an Events timeline. The query stub returns the same explicit unavailability reason. Existing Education and Apprenticeship records are not modified.
 
-**Regression coverage:** Added Node contract tests and a real-page Chromium test that selects Educational and checks the explicit message. The separate Education Manager is not affected.
+**Verification:** GitHub Actions run [48295320194](https://github.com/LadyBuu/Currents-V05/actions/runs/48295320194) passed both jobs: 66/66 Node tests and 7/7 Chromium browser tests. The browser test selects Educational in the real Events Manager page and checks the explicit message without page errors.
 
 ### P2 — Production syntax and browser coverage are too narrow
 
@@ -177,9 +177,9 @@ PR #3 was merged into `main` as `894d512e9bb8bec90d28565465f8f31222fce695`. GitH
 PR #4 was merged into `main` as `4ec86984cf2a3074c147943bebeccd5f57f0445e`. The page captures the early storage result before domain state scripts load; the page bootstrap consumes that result rather than reloading the same world. Failed/corrupt storage now stops startup with a visible message. GitHub Actions run [48294353020](https://github.com/LadyBuu/Currents-V05/actions/runs/48294353020) passed 64/64 Node tests and 6/6 Chromium browser tests, including all five Government tab routes and corrupt-world startup.
 
 
-## P2 Events Manager facet clarity remediation — 2026-12-09
+## P2 Events Manager facet clarity remediation — accepted 2026-12-09
 
-The implementation is on branch `p2-events-facet-availability`; final CI and merge are pending.
+PR #5 was merged into `main` as `456e2b08ce51cc6a4295b50d7dfe12d554161803`. GitHub Actions run [48295320194](https://github.com/LadyBuu/Currents-V05/actions/runs/48295320194) passed both jobs: 66/66 Node tests and 7/7 Chromium browser tests.
 
 - Corrected the stale claim that the Disasters renderer is missing; the page loads `events-disaster-tab.js`.
 - Removed the nested HTML comments that could expose stray explanatory text.
