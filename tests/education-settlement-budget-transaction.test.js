@@ -21,6 +21,7 @@ function loadEducationCommands(options = {}) {
     let reputationHistoryEntries = 0;
 
     const window = {
+        getCurrentYear: () => 42,
         EducationHistory: {
             recordReputationChanged() { reputationHistoryEntries++; }
         },
