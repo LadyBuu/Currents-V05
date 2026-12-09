@@ -42,13 +42,13 @@ function loadIndustryCommands(options = {}) {
     };
 
     const constantsSource = fs.readFileSync(
-        path.join(root, '../js/industry/industry-constants.js'), 'utf8'
+        path.join(root, 'js/industry/industry-constants.js'), 'utf8'
     );
     const coordinatorSource = fs.readFileSync(
-        path.join(root, '../js/core/cross-domain-transaction.js'), 'utf8'
+        path.join(root, 'js/core/cross-domain-transaction.js'), 'utf8'
     );
     const commandsSource = fs.readFileSync(
-        path.join(root, '../js/industry/industry-commands.js'), 'utf8'
+        path.join(root, 'js/industry/industry-commands.js'), 'utf8'
     );
 
     vm.runInNewContext(constantsSource, context, { filename: 'industry-constants.js' });
