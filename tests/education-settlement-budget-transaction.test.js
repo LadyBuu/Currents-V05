@@ -25,6 +25,9 @@ function loadEducationCommands(options = {}) {
     let householdTransferCalls = 0;
 
     const window = {
+        INSTITUTION_TYPES: { TOWN_SCHOOL: { id: 'town_school', baseTuition: 10 } },
+        TUITION_DEFAULTS: { defaultTuition: 10, reputationNeutral: 50, reputationModifierMin: 0.5, reputationModifierMax: 1.5 },
+        TUITION_TYPE_MULTIPLIERS: { town_school: 1 },
         SettlementQueries: {
             getSettlementSummary() { return { prosperity: 50 }; }
         },
