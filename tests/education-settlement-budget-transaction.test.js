@@ -296,7 +296,7 @@ test('graduation reports successful history and reputation side effects', () => 
     assert.equal(result.success, true);
     assert.equal(result.historyRecorded, true);
     assert.equal(result.reputationUpdate.success, true);
-    assert.deepEqual(result.warnings, []);
+    assert.equal(result.warnings.length, 0);
     assert.equal(harness.institutions[0].students.length, 0);
     assert.equal(harness.institutions[0].graduates.length, 1);
 });
