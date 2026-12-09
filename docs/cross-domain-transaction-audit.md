@@ -151,3 +151,8 @@ The first owner-mapping pass confirms that a single outer Education-only snapsho
 ### Graduation sub-operation: reputation/history write consistency
 
 The first graduation mutation-owner pass found that updateReputation ignored the result of EducationState._updateInstitution and recorded EducationHistory regardless. This could create a reputation-history entry for a reputation value that was never stored. The command now checks the write result and returns failure without recording history when the institution update is rejected. Regression coverage is included in tests/education-settlement-budget-transaction.test.js. The fix is on branch p2-education-reputation-write-check pending CI. This does not make the complete graduation operation transactional.
+
+
+### School finance compensation results are now verified
+
+The public-school funding and private-school profit paths previously ignored the result of their compensating settlement/household transfer. They now check both the returned result and thrown errors. If compensation fails, the command returns compensationSucceeded=false, includes the compensation result/error, and explicitly warns that the external balance may remain changed. Successful compensation is marked separately. Failure-injection tests cover both finance paths and both compensation outcomes. This improves failure reporting but does not make the transfer and institution write atomic; a coordinator transaction with snapshots for Settlement/Household and Education remains the stronger future design.
