@@ -6,6 +6,9 @@ const path = require('node:path');
 const test = require('node:test');
 
 const root = path.join(__dirname, '..');
+const locationBootstrap = fs.readFileSync(
+    path.join(root, 'js/tabs/location-manager-bootstrap.js'), 'utf8'
+);
 
 const managerPages = [
     'HouseholdManager.html',
@@ -35,4 +38,10 @@ test('priority manager pages reference only existing local JavaScript files', ()
             );
         }
     }
+});
+
+
+test('Location Manager keeps tab panes mounted when no location is selected', () => {
+    assert.match(locationBootstrap, /if \(!_currentPlaceId\) \{\s*TabManager\.renderActive\(SCOPE\);/);
+    assert.doesNotMatch(locationBootstrap, /panel\.innerHTML\s*=\s*'<div class="empty-state">Select a location/);
 });
