@@ -93,7 +93,7 @@ This creates duplicate hydration and an unclear startup failure boundary.
 - The existing browser tests focus on Diagnostics, data wipe, storage persistence, rollback, and reload behaviour. They do not constitute an end-to-end smoke suite for every manager entry point.
 - The FamilyCommands syntax error on main escaped CI.
 
-**Status:** Partially remediated. PR #3 added repository-wide production syntax parsing. Branch `p2-manager-page-smoke` adds real Chromium startup and full tab-activation coverage for Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager pages; Government and Events already have dedicated browser coverage. The first run exposed a Location Manager empty-world bug that deleted its tab panes; the branch now preserves those panes and adds a focused regression. Final CI is pending. Reproducible dependency pinning and the deferred Character Manager smoke pass remain open.
+**Status:** Partially remediated and merged via [PR #6](https://github.com/LadyBuu/Currents-V05/pull/6), merge commit `c5c41170ff69b9303c372716d03e4ec04cb08ac6`. PR #3 added repository-wide production syntax parsing. PR #6 adds real Chromium startup and full tab-activation coverage for Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager pages; Government and Events already have dedicated browser coverage. The first run exposed a Location Manager empty-world bug that deleted its tab panes; the branch preserves those panes and adds a focused regression. GitHub Actions run [48297438024](https://github.com/LadyBuu/Currents-V05/actions/runs/48297438024) passed 68/68 Node tests and 8/8 Chromium browser tests. Reproducible dependency pinning and the deferred Character Manager smoke pass remain open.
 
 **Remaining required action:**
 1. Pin test dependencies and browser versions using a committed package manifest and lockfile, or document and enforce an equally reproducible dependency mechanism.
@@ -189,24 +189,13 @@ PR #5 was merged into `main` as `456e2b08ce51cc6a4295b50d7dfe12d554161803`. GitH
 - Added Node contract tests and a real-page Chromium test for selecting Educational without page errors.
 
 
-## P2 priority manager browser smoke coverage — 2026-12-09
+## P2 priority manager browser smoke coverage — accepted 2026-12-09
 
-Implementation is on branch `p2-manager-page-smoke`; final CI is pending.
+PR #6 was merged into `main` as `c5c41170ff69b9303c372716d03e4ec04cb08ac6`. GitHub Actions run [48297438024](https://github.com/LadyBuu/Currents-V05/actions/runs/48297438024) passed 68/68 Node tests and 8/8 Chromium browser tests.
 
 - Added a Node contract test that checks every local JavaScript `src` in the priority manager pages resolves to a tracked file.
 - Added a Chromium smoke suite that opens Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager pages, checks their exact tab sets, activates every tab, and checks for uncaught page errors and failed local script responses.
 - Government and Events Manager already have dedicated page/tab browser regressions. Diagnostics has its own real-page persistence/integrity tests.
+- The smoke suite exposed and fixed Location Manager's empty-world pane deletion bug. Its five tabs now remain navigable when no locations exist.
 - Character Manager remains deliberately excluded from this pass, consistent with the deferred deeper audit.
-- Dependency pinning and persistence save/reload coverage remain open follow-up work.
-
-
-### P2 — Location Manager removes its tab panes when no location is selected
-
-**File:** `js/tabs/location-manager-bootstrap.js`  
-**Evidence:** The bootstrap created all five tab panes, then replaced `#panelContent.innerHTML` with a single “Select a location” message when the world contained no locations. That removed every pane while leaving the tab strip and TabManager registrations intact, so tab activation could no longer resolve a pane.
-
-**Status:** Corrected on branch `p2-manager-page-smoke`, pending final CI and merge.
-
-**Change:** The empty-world path now asks TabManager to render its existing `no-context` empty state inside the active pane rather than replacing the pane container.
-
-**Regression coverage:** The Chromium manager smoke test opens Location Manager with an empty world and activates all five tabs. A Node contract test guards the pane-preservation path.
+- Dependency pinning and save/reload coverage remain open follow-up work.
