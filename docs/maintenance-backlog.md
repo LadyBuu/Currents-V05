@@ -1,6 +1,6 @@
 # Maintenance Backlog
 
-**Status note — 2026-12-05:** This is a collection of reported issues and follow-up requests, not a list of defects all reproduced on the current branch. Older reports below remain open until verified or explicitly closed. Static presence of a script, tab ID, or renderer is not proof of working browser behaviour. The governing sequence is [Repository Audit and Remediation Plan](repository-audit-action-plan.md); see [Overall Systems Audit](overall-systems-audit.md) for current evidence and severity.
+**Status note — 2026-12-09:** P1 FamilyCommands and cross-tab persistence fixes are merged into `main` via PR #3; Government Manager bootstrap remediation is pending on branch `p2-government-bootstrap`. This is a collection of reported issues and follow-up requests, not a list of defects all reproduced on the current branch. Older reports below remain open until verified or explicitly closed. Static presence of a script, tab ID, or renderer is not proof of working browser behaviour. The governing sequence is [Repository Audit and Remediation Plan](repository-audit-action-plan.md); see [Overall Systems Audit](overall-systems-audit.md) for current evidence and severity.
 
 This file tracks known issues and follow-up work that should not be lost between maintenance passes.
 
@@ -192,26 +192,29 @@ See [Repository Audit Findings — 2026-12-09](repository-audit-findings-2026-12
 
 - **Area:** Character / family commands
 - **File:** `js/character/family-commands.js`, around line 855.
-- **Status:** Confirmed on audited `main`; correction exists in open draft [PR #2](https://github.com/LadyBuu/Currents-V05/pull/2), not yet merged.
+- **Status:** Fixed and merged into `main` via [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3), merge commit `894d512e9bb8bec90d28565465f8f31222fce695`.
 - **Cause:** A literal `\\n` sequence appears between object properties, producing an invalid JavaScript token. The module cannot parse and its exports are unavailable.
-- **Next step:** Integrate the correction and add a repository-wide syntax check for active production JavaScript files.
+- **Verification:** Final PR CI run [48291334013](https://github.com/LadyBuu/Currents-V05/actions/runs/48291334013) passed both jobs; the Node suite passed 63/63 tests, including the repository-wide production syntax test.
+- **Next step:** Continue with the deferred Character Manager audit when scheduled.
 
 ### P1 — Cross-tab conflict detection permits a stale pending save
 
 - **Area:** Core storage / persistence
 - **File:** `js/core/storage.js`.
-- **Status:** Confirmed by source-path inspection on audited `main`; mitigation is present in open draft [PR #2](https://github.com/LadyBuu/Currents-V05/pull/2).
+- **Status:** Fixed and merged into `main` via [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3), merge commit `894d512e9bb8bec90d28565465f8f31222fce695`.
 - **Cause:** An external storage change is detected while local state is dirty, but the pending debounced save is not cancelled or blocked. The save path does not guard against the conflict state or compare the current stored payload before overwriting it.
 - **Risk:** A stale tab can overwrite newer world data after detecting the conflict.
-- **Next step:** Integrate the optimistic compare-before-write guard and add regression coverage for pending debounce, conflict resolution, and the documented localStorage race limitation.
+- **Verification:** Final PR CI run [48291334013](https://github.com/LadyBuu/Currents-V05/actions/runs/48291334013) passed Node and Chromium jobs, including the real two-tab stale-write regression. The remaining limitation is that localStorage does not provide atomic compare-and-swap, so a narrow simultaneous-writer race remains.
+- **Next step:** Keep the limitation documented; no further P1 implementation is outstanding.
 
 ### P2 — Government Manager initialisation is duplicated
 
 - **Area:** Government Manager / bootstrap
 - **Files:** `GovernmentManager.html`, `js/tabs/government-manager-bootstrap.js`.
-- **Status:** Confirmed by static source inspection on audited `main`; correction is included in open draft [PR #2](https://github.com/LadyBuu/Currents-V05/pull/2).
+- **Status:** Confirmed on the audit baseline; targeted correction implemented on branch `p2-government-bootstrap`, pending CI and merge.
 - **Cause:** Storage initialisation/loading occurs before domain modules and is repeated by the later bootstrap. The first result is not retained and checked, so an unsuccessful initialisation can be followed by continued startup and duplicate hydration.
-- **Next step:** Integrate the bootstrap correction and test success and failure paths in the actual page.
+- **Change:** The page now captures the early storage initialisation result; the later bootstrap reuses it, stops visibly on failure, and does not reload the same world a second time. Added Node contract coverage and Chromium tests for normal startup/tab routing and corrupt-world startup.
+- **Next step:** Confirm both CI jobs pass, then merge and record the merge SHA.
 
 ### P2 — Events Manager has stale/nested comments
 
@@ -251,24 +254,31 @@ See [Repository Audit Findings — 2026-12-09](repository-audit-findings-2026-12
 
 ## P1 reliability remediation — 2026-12-09
 
-Implementation is on [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3), branch `p1-persistence-reliability`. The fixes are not yet merged into `main`.
+PR #3 is merged into `main` as `894d512e9bb8bec90d28565465f8f31222fce695`.
 
-### P1 — FamilyCommands module parse failure [FIXED ON PR BRANCH; FINAL CI PENDING]
+### P1 — FamilyCommands module parse failure [FIXED AND MERGED]
 
 - **Area:** Character / family commands
-- **File:** `js/character/family-commands.js`, export object near the end of the file.
-- **Change:** Replaced the literal `\\n` token between object properties with a real source line break.
-- **Regression coverage:** `tests/production-syntax.test.js` parses every JavaScript file under `js/`; the test passed in the initial PR CI run.
-- **Verification:** Initial PR Node job passed 63/63 tests. The final PR head needs its own successful CI run before merge.
-- **Next step:** Merge only after final Node and Chromium jobs pass.
+- **File:** `js/character/family-commands.js`.
+- **Change:** Replaced the malformed literal escape between export properties with a real line break.
+- **Regression coverage:** `tests/production-syntax.test.js` parses every JavaScript file under `js/`.
+- **Verification:** GitHub Actions run [48291334013](https://github.com/LadyBuu/Currents-V05/actions/runs/48291334013) passed both jobs; Node suite 63/63.
 
-### P1 — Cross-tab stale write can overwrite newer world data [FIXED ON PR BRANCH; FINAL CI PENDING]
+### P1 — Cross-tab stale write can overwrite newer world data [FIXED AND MERGED]
 
 - **Area:** Core storage / persistence
 - **File:** `js/core/storage.js`.
-- **Change:** Records the last payload observed by this tab. Before an ordinary save, compares the current localStorage value with that baseline. A mismatch blocks the save and records a conflict. The user must explicitly choose Reload or Keep Local; Keep Local grants a one-write override.
-- **Regression coverage:** `tests/storage-cross-tab-conflict.test.js` covers pending debounced saves, Keep Local, and Reload. `tests/browser/data-wipe-browser.test.js` now includes a two-tab Chromium test that exercises real storage events and verifies that the stale tab cannot silently overwrite the newer save.
-- **Verification:** Node conflict tests and the production syntax test passed in the initial PR CI run (63/63 Node tests). The real-browser cross-tab test was added to a later PR commit; final Chromium CI is pending.
-- **Limitation:** localStorage has no atomic compare-and-swap or multi-writer lock. The guard prevents the observed stale-write path but cannot eliminate a narrow race between the comparison and write.
-- **Next step:** Confirm both jobs pass on the latest PR head, then merge and record the merge SHA.
+- **Change:** Ordinary saves compare current localStorage with the last payload observed by this tab. A mismatch blocks the save and requires explicit Reload or Keep Local; Keep Local grants a one-write override.
+- **Regression coverage:** Node tests cover pending debounced saves and both conflict resolutions. Chromium test uses two real tabs to verify stale-write prevention and explicit Keep Local.
+- **Verification:** GitHub Actions run [48291334013](https://github.com/LadyBuu/Currents-V05/actions/runs/48291334013) passed Node and Chromium jobs.
+- **Limitation:** localStorage has no atomic compare-and-swap or multi-writer lock; a narrow race remains between comparison and write.
+
+## P2 Government Manager bootstrap remediation — 2026-12-09
+
+Implementation is on branch `p2-government-bootstrap`; final CI and merge are pending.
+
+- **Files:** `GovernmentManager.html`, `js/tabs/government-manager-bootstrap.js`.
+- **Change:** Capture the early storage result before domain state modules load; consume it in the page bootstrap; stop visibly if hydration fails; remove the duplicate later `loadMasterData()` path.
+- **Regression coverage:** Node contract test verifies early initialisation order and no duplicate load. Chromium tests verify successful page startup, all five tab routes, and a visible stop when persisted data is corrupt.
+- **Acceptance:** Both Node and Chromium jobs must pass on the final branch head before merge.
 
