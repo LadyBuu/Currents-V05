@@ -156,3 +156,6 @@ The first graduation mutation-owner pass found that updateReputation ignored the
 ### School finance compensation results are now verified
 
 The public-school funding and private-school profit paths previously ignored the result of their compensating settlement/household transfer. They now check both the returned result and thrown errors. If compensation fails, the command returns compensationSucceeded=false, includes the compensation result/error, and explicitly warns that the external balance may remain changed. Successful compensation is marked separately. Failure-injection tests cover both finance paths and both compensation outcomes. This improves failure reporting but does not make the transfer and institution write atomic; a coordinator transaction with snapshots for Settlement/Household and Education remains the stronger future design.
+
+
+**Acceptance update (2026-12-09):** The reputation/history write check and school-finance compensation-result checks described above were merged to main in PR #11 (`e704c16c40ad9a2916703782e5f28fd5b7e020b3`). CI run `48339201725` passed both Node and Chromium browser-storage jobs. These are local consistency/reporting improvements, not a complete cross-domain transaction. Graduation and annual-pipeline atomicity remain open.
