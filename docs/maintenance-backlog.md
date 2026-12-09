@@ -395,3 +395,12 @@ PR #8 is merged into `main` as `2dad000977cc03bb5f54f3dcc1ab2434f47f6865`; CI ru
 - **History/reputation:** graduateStudent ignores the return values from EducationHistory.recordStudentGraduated and updateReputation.
 - **Decision:** do not wrap the existing calls in an Education-only or superficial coordinator transaction. First add a CharacterCommands batch operation and a defined deferred-notification boundary, then make history/reputation outcomes explicit and test rollback.
 - **Status:** audited, not yet fixed. Annual Education transaction remains blocked on these owner contracts.
+
+
+### Graduation side-effect reporting
+
+- **Change:** graduateStudent now checks EducationHistory.recordStudentGraduated and updateReputation outcomes.
+- **Result contract:** Returns historyRecorded, reputationUpdate and warnings. Graduation remains successful when these secondary effects fail, avoiding a false claim that committed core graduation was rolled back.
+- **Tests:** Covers successful side effects and injected history/reputation failures.
+- **Status:** Implemented on branch p2-education-graduation-outcome-reporting; CI pending.
+- **Remaining:** Multi-domain graduation atomicity, Character batch writes, and deferred Character/Role notifications remain unresolved.
