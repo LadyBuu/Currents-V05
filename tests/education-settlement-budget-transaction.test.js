@@ -57,7 +57,13 @@ function loadEducationCommands(options = {}) {
         },
         getCurrentYear: () => 42,
         EducationHistory: {
-            recordReputationChanged() { reputationHistoryEntries++; }
+            recordReputationChanged() { reputationHistoryEntries++; },
+            recordStudentGraduated() {
+                return options.failGraduationHistory ? null : { id: 'graduation-event' };
+            }
+        },
+        CharacterCommands: {
+            completeEducationGraduation() { return { success: true }; }
         },
         EducationState: {
             isHydrated: () => true,
@@ -91,7 +97,9 @@ function loadEducationCommands(options = {}) {
                 pendingNotifications = 0;
             },
             _updateInstitution(id, patch) {
-                if (id === options.failUpdateId) return null;
+                if (id === options.failUpdateId ||
+                    (id === 'school-a' && options.failReputationUpdate &&
+                     Object.prototype.hasOwnProperty.call(patch, 'reputation'))) return null;
                 const index = institutions.findIndex(item => item.id === id);
                 if (index < 0) return null;
                 institutions[index] = Object.assign({}, institutions[index], patch);
@@ -261,4 +269,34 @@ test('private school profit reports successful household compensation', () => {
     assert.equal(result.compensationSucceeded, true);
     assert.equal(harness.householdTransferCalls, 2);
     assert.equal(harness.householdWealth, 500);
+});
+
+
+test('graduation reports missing Education history and reputation side effects without hiding completed graduation', () => {
+    const harness = loadEducationCommands({
+        failGraduationHistory: true,
+        failReputationUpdate: true
+    });
+
+    const result = harness.commands.graduateStudent('school-a', 'student-a', 42);
+
+    assert.equal(result.success, true);
+    assert.equal(result.historyRecorded, false);
+    assert.equal(result.reputationUpdate.success, false);
+    assert.equal(result.warnings.length, 2);
+    assert.equal(harness.institutions[0].students.length, 0);
+    assert.equal(harness.institutions[0].graduates.length, 1);
+});
+
+test('graduation reports successful history and reputation side effects', () => {
+    const harness = loadEducationCommands();
+
+    const result = harness.commands.graduateStudent('school-a', 'student-a', 42);
+
+    assert.equal(result.success, true);
+    assert.equal(result.historyRecorded, true);
+    assert.equal(result.reputationUpdate.success, true);
+    assert.deepEqual(result.warnings, []);
+    assert.equal(harness.institutions[0].students.length, 0);
+    assert.equal(harness.institutions[0].graduates.length, 1);
 });
