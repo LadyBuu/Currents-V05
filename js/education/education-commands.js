@@ -2564,7 +2564,12 @@
 
         var y = year !== undefined ? year : _getCurrentYear();
         var totalBudget = amount || 0;
-        var institutions = _state().getInstitutionsByLocation(locationId);
+        if (typeof totalBudget !== 'number' || !Number.isFinite(totalBudget) || totalBudget < 0) {
+            return _fail('Settlement education budget must be a finite, non-negative number.');
+        }
+
+        var ES = _state();
+        var institutions = ES.getInstitutionsByLocation(locationId);
 
         if (institutions.length === 0) {
             return _ok({
@@ -2576,14 +2581,81 @@
             });
         }
 
-        var perInstitution = totalBudget / institutions.length;
+        var TX = window.CrossDomainTransaction;
+        if (!TX || typeof TX.execute !== 'function' ||
+            typeof ES._transactionSnapshotInstitutionState !== 'function' ||
+            typeof ES._transactionRestoreInstitutionState !== 'function' ||
+            typeof ES._transactionDiscardNotifications !== 'function' ||
+            typeof ES._transactionFlushNotifications !== 'function') {
+            return _fail('Education transaction support is unavailable; no settlement budget was allocated.');
+        }
 
-        for (var i = 0; i < institutions.length; i++) {
-            _state()._updateInstitution(institutions[i].id, {
-                governmentFunding: perInstitution,
-                governmentFundingYear: y,
-                lastFunded: y
-            });
+        var perInstitution = totalBudget / institutions.length;
+        var transaction = TX.execute({
+            id: 'education-settlement-budget-' + locationId + '-' + y,
+            context: {
+                locationId: locationId,
+                year: y,
+                institutionIds: institutions.map(function (institution) { return institution.id; })
+            },
+            participants: [{
+                name: 'education-settlement-budget',
+                prepare: function () {
+                    if (!ES.isHydrated || ES.isHydrated() !== true) {
+                        return { success: false, reason: 'Education state is not hydrated.' };
+                    }
+                    return { success: true };
+                },
+                snapshot: function () {
+                    return ES._transactionSnapshotInstitutionState();
+                },
+                apply: function (context) {
+                    for (var i = 0; i < context.institutionIds.length; i++) {
+                        var updated = ES._updateInstitution(context.institutionIds[i], {
+                            governmentFunding: perInstitution,
+                            governmentFundingYear: y,
+                            lastFunded: y
+                        });
+                        if (!updated) {
+                            return {
+                                success: false,
+                                reason: 'Could not allocate settlement education budget to institution ' +
+                                    context.institutionIds[i] + '.'
+                            };
+                        }
+                    }
+                    return { success: true };
+                },
+                rollback: function (snapshot) {
+                    var restored = ES._transactionRestoreInstitutionState(snapshot);
+                    ES._transactionDiscardNotifications();
+                    if (!restored || restored.success !== true) {
+                        return {
+                            success: false,
+                            reason: restored && restored.reason
+                                ? restored.reason
+                                : 'Education institution state could not be restored.'
+                        };
+                    }
+                    return { success: true };
+                },
+                afterCommit: function () {
+                    ES._transactionFlushNotifications();
+                }
+            }]
+        });
+
+        if (!transaction || transaction.success !== true) {
+            return _fail(
+                transaction && transaction.reason
+                    ? transaction.reason
+                    : 'Settlement education budget transaction failed.',
+                {
+                    transactionCode: transaction && transaction.code,
+                    rolledBack: transaction && transaction.rolledBack === true,
+                    rollbackErrors: transaction && transaction.rollbackErrors || []
+                }
+            );
         }
 
         return _ok({
@@ -2591,7 +2663,9 @@
             year: y,
             institutions: institutions.length,
             total: totalBudget,
-            perInstitution: perInstitution
+            perInstitution: perInstitution,
+            transactionId: transaction.transactionId,
+            notificationErrors: transaction.notificationErrors || []
         });
     }
 
