@@ -373,3 +373,12 @@ PR #8 is merged into `main` as `2dad000977cc03bb5f54f3dcc1ab2434f47f6865`; CI ru
 - **Regression coverage:** Tests cover failed and successful institution writes and verify history is written only after success.
 - **Status:** Implemented on branch p2-education-reputation-write-check; CI pending.
 - **Remaining:** Graduation still spans RoleCommands, CharacterCommands, EducationState, and EducationHistory without one encompassing transaction. Public/private finance compensation results also remain unchecked.
+
+
+### School finance compensation reporting
+
+- **Change:** Public funding and private profit now verify the reverse SettlementCommands/HouseholdEconomy transfer when the Education institution write fails.
+- **Failure reporting:** A rejected or thrown compensation returns compensationSucceeded=false and exposes the compensation result/error; successful reversal is explicitly marked true.
+- **Tests:** Injected failure tests cover settlement and household compensation success/rejection.
+- **Status:** Implemented on p2-education-reputation-write-check; CI pending.
+- **Remaining:** This detects and reports a partial cross-domain failure but does not prevent it. A true transaction still needs snapshots/restore support for settlement and household wealth plus Education state.
