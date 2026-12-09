@@ -6,7 +6,7 @@ This file tracks known issues and follow-up work that should not be lost between
 
 ## Open issues
 
-### P1/P2 — Integrity diagnostics coverage is incomplete [PHASE 2 IN PROGRESS]
+### P1/P2 — Integrity diagnostics coverage is incomplete [PHASE 2 IMPLEMENTATION COMPLETE; FOLLOW-UPS OPEN]
 
 - **Area:** Diagnostics / cross-domain data integrity
 - **Status:** Phase 2 broad read-only integrity implementation is complete and rendered in Diagnostics. Legacy/imported-world verification and the EventLog archival policy remain open.
@@ -182,3 +182,68 @@ The backlog's CSS items are linked to Phase 6 and the dated [CSS audit](css-styl
 - **Safety decision:** Character wipes are blocked when a private educational institution is character-owned. Enterprise ownership changes are recorded in history. Ambiguous `parentId` is not treated as a character pointer, preserving place hierarchy.
 - **Verification:** GitHub Actions passed 31 Node regression tests and 1 Chromium browser-storage test for commit `a4eb8d3d8e727cd57318bb44aedbc27995f601dc`.
 - **Status:** Phase 1 accepted. The actual Diagnostics page and storage.js were tested with a representative populated-world fixture, real localStorage persistence/reload, and injected quota failure. Broader all-domain integration remains ongoing system maintenance.
+
+
+## Repository audit update — 2026-12-09
+
+See [Repository Audit Findings — 2026-12-09](repository-audit-findings-2026-12-09.md) for the full evidence and remediation plan. The following findings were confirmed against `main` at `b8628776a8e4c3cbdd8249dfcc4f2bd96f6154f8`.
+
+### P1 — FamilyCommands production module has a syntax error
+
+- **Area:** Character / family commands
+- **File:** `js/character/family-commands.js`, around line 855.
+- **Status:** Confirmed on audited `main`; correction exists in open draft [PR #2](https://github.com/LadyBuu/Currents-V05/pull/2), not yet merged.
+- **Cause:** A literal `\\n` sequence appears between object properties, producing an invalid JavaScript token. The module cannot parse and its exports are unavailable.
+- **Next step:** Integrate the correction and add a repository-wide syntax check for active production JavaScript files.
+
+### P1 — Cross-tab conflict detection permits a stale pending save
+
+- **Area:** Core storage / persistence
+- **File:** `js/core/storage.js`.
+- **Status:** Confirmed by source-path inspection on audited `main`; mitigation is present in open draft [PR #2](https://github.com/LadyBuu/Currents-V05/pull/2).
+- **Cause:** An external storage change is detected while local state is dirty, but the pending debounced save is not cancelled or blocked. The save path does not guard against the conflict state or compare the current stored payload before overwriting it.
+- **Risk:** A stale tab can overwrite newer world data after detecting the conflict.
+- **Next step:** Integrate the optimistic compare-before-write guard and add regression coverage for pending debounce, conflict resolution, and the documented localStorage race limitation.
+
+### P2 — Government Manager initialisation is duplicated
+
+- **Area:** Government Manager / bootstrap
+- **Files:** `GovernmentManager.html`, `js/tabs/government-manager-bootstrap.js`.
+- **Status:** Confirmed by static source inspection on audited `main`; correction is included in open draft [PR #2](https://github.com/LadyBuu/Currents-V05/pull/2).
+- **Cause:** Storage initialisation/loading occurs before domain modules and is repeated by the later bootstrap. The first result is not retained and checked, so an unsuccessful initialisation can be followed by continued startup and duplicate hydration.
+- **Next step:** Integrate the bootstrap correction and test success and failure paths in the actual page.
+
+### P2 — Events Manager has stale/nested comments
+
+- **Area:** Events Manager markup
+- **File:** `EventsManager.html`, around lines 2430–2460.
+- **Status:** Confirmed source/markup defect.
+- **Cause:** Commentary claims the disaster facet module is missing although the singularly named module is included and implemented. Nested HTML comments also terminate early, potentially exposing stray explanatory text.
+- **Next step:** Correct the filename/status description, remove nested comments, and inspect the rendered page.
+
+### P2 — Events Manager educational facet has no renderer
+
+- **Area:** Events Manager / tab renderer coverage
+- **File:** `js/tabs/events-manager-bootstrap.js`.
+- **Status:** Confirmed source-level placeholder.
+- **Cause:** The `educational` tab ID is in the known tab set but has no renderer and falls back to the generic `no-renderer` state.
+- **Next step:** Implement and browser-test the facet, or remove/clearly mark it as unavailable. Do not confuse this with the separate Education Manager, whose page and tab modules exist.
+
+### P2 — Production syntax and browser verification coverage is insufficient
+
+- **Area:** CI / regression testing
+- **Status:** Confirmed coverage gap.
+- **Evidence:** No `package.json` or committed lockfile; Playwright is installed dynamically; CI does not parse every active production JavaScript file; the Government tab test is source-level rather than browser activation; current browser tests do not smoke-test every manager entry point. The FamilyCommands parse failure escaped CI.
+- **Next step:** Add production syntax validation, pin test dependencies, and add browser smoke tests for manager startup, tab activation/rendering, console/page errors, and save/reload.
+
+### P2 — Documentation phase labels need reconciliation
+
+- **Area:** Audit governance
+- **Status:** Corrected in this file: Phase 2's broad implementation is complete; legacy/imported-world fixtures and EventLog archival policy remain open. The action plan remains the work-order source of truth.
+- **Next step:** Keep dated audit evidence linked from the documentation index and update phase labels when implementation status changes.
+
+### Historical reports retained pending runtime verification
+
+- **Crime tab click does nothing:** source module and registration are present, but browser activation/rendering has not been demonstrated in this audit. Keep pending until reproduced or tested.
+- **Education tab is not loaded:** distinguish the separate Education Manager from the Events Manager's unfinished `educational` facet. Do not close the Education Manager report solely because its files exist.
+- **Missing location-tab references and duplicate script includes:** withdrawn as false positives after inspection showed the matches were in comments/explanatory text, not active script tags. Do not treat these as defects.
