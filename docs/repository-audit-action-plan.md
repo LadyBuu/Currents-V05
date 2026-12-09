@@ -1,6 +1,6 @@
 # Currents-V05 — Repository Audit and Remediation Plan
 
-**Status:** Phase 1 complete; Phase 2 broad implementation complete, with documented verification limits. P1 FamilyCommands and cross-tab persistence fixes are merged into `main` via [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3). P2 Government Manager bootstrap correction is merged into `main` via [PR #4](https://github.com/LadyBuu/Currents-V05/pull/4). Unified integrity report is browser-verified; legacy/imported-world coverage and EventLog archival policy remain open  
+**Status:** Phase 1 complete; Phase 2 broad implementation complete, with documented verification limits. P1 FamilyCommands and cross-tab persistence fixes are merged into `main` via [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3). P2 Government Manager bootstrap correction is merged into `main` via [PR #4](https://github.com/LadyBuu/Currents-V05/pull/4); Events Manager facet clarity remediation is merged via [PR #5](https://github.com/LadyBuu/Currents-V05/pull/5). Unified integrity report is browser-verified; legacy/imported-world coverage and EventLog archival policy remain open  
 **Prepared:** 2026-12-05  
 **Baseline reviewed:** `main`, commit `6f5f1dde9354153f2dde2f3ef063715da477117d`  
 **Scope:** Repository-wide correctness, data integrity, integration, runtime behaviour, maintainability, UI consistency, tests, and documentation.
@@ -245,3 +245,8 @@ The FamilyCommands parse failure and stale cross-tab overwrite path are merged i
 ## P2 Events Manager facet clarity — 2026-12-09
 
 The stale Disasters filename comment and nested HTML comments are corrected on branch `p2-events-facet-availability`. The Disasters renderer is `events-disaster-tab.js` (singular). The Educational facet remains in the catalog but is intentionally deferred; it now renders a specific unavailable message explaining that enrollment, graduation, and apprenticeship history are not yet combined into an Events timeline. The query stub returns the same reason. Node contract tests and a real-page Chromium test have been added. Final CI and merge are pending.
+
+
+## P2 Events Manager facet clarity — accepted 2026-12-09
+
+PR #5 was merged into `main` as `456e2b08ce51cc6a4295b50d7dfe12d554161803`. GitHub Actions run [48295320194](https://github.com/LadyBuu/Currents-V05/actions/runs/48295320194) passed both jobs: 66/66 Node tests and 7/7 Chromium browser tests. The Disasters renderer comment now names the actual singular script, malformed nested HTML comments are removed, and the Educational tab remains in the catalog with a specific unavailable message. The aggregate enrollment/graduation/apprenticeship timeline remains deferred; the tab no longer masquerades as a generic missing-script failure.
