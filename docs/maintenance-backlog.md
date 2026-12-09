@@ -238,9 +238,10 @@ See [Repository Audit Findings — 2026-12-09](repository-audit-findings-2026-12
 ### P2 — Production syntax and browser verification coverage is insufficient
 
 - **Area:** CI / regression testing
-- **Status:** Partially remediated. PR #3 added production syntax parsing for all JavaScript under `js/`. Branch `p2-manager-page-smoke` adds Node local-script-reference checks and Chromium startup/tab-activation coverage for Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager. Government and Events have dedicated browser tests; Diagnostics has its own real-page suite.
+- **Status:** Partially remediated and merged via PR #6, merge commit `c5c41170ff69b9303c372716d03e4ec04cb08ac6`. PR #3 added production syntax parsing for all JavaScript under `js/`. PR #6 adds Node local-script-reference checks and Chromium startup/tab-activation coverage for Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager. Government and Events have dedicated browser tests; Diagnostics has its own real-page suite.
+- **Verification:** GitHub Actions run [48297438024](https://github.com/LadyBuu/Currents-V05/actions/runs/48297438024) passed 68/68 Node tests and 8/8 Chromium browser tests.
 - **Remaining gaps:** No committed package manifest/lockfile pins Playwright; save/reload coverage is not yet a full manager matrix; Character Manager remains deferred.
-- **Next step:** Pass CI for the new smoke suite, then pin test dependencies and add save/reload checks for priority managers.
+- **Next step:** Pin test dependencies and add save/reload checks for priority managers.
 
 ### P2 — Documentation phase labels need reconciliation
 
@@ -297,21 +298,11 @@ PR #5 is merged into `main` as `456e2b08ce51cc6a4295b50d7dfe12d554161803`. GitHu
 - **Acceptance:** Complete. No Education or Apprenticeship records were changed.
 
 
-## P2 priority manager browser smoke coverage — 2026-12-09
+## P2 priority manager browser smoke coverage — accepted 2026-12-09
 
-Implementation is on branch `p2-manager-page-smoke`; final CI is pending.
+PR #6 is merged into `main` as `c5c41170ff69b9303c372716d03e4ec04cb08ac6`. GitHub Actions run [48297438024](https://github.com/LadyBuu/Currents-V05/actions/runs/48297438024) passed 68/68 Node tests and 8/8 Chromium browser tests.
 
-- **Node contract:** `tests/manager-page-smoke-contract.test.js` verifies that the priority manager HTML files reference existing local JavaScript files.
-- **Chromium coverage:** `tests/browser/data-wipe-browser.test.js` now opens Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager pages; verifies exact tab sets; activates every declared tab; and checks uncaught page errors and failed local script responses.
+- **Node contract:** `tests/manager-page-smoke-contract.test.js` verifies local script references and the Location empty-world pane-preservation contract.
+- **Chromium coverage:** `tests/browser/data-wipe-browser.test.js` opens Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager pages; verifies exact tab sets; activates every declared tab; and checks uncaught page errors and failed local script responses.
 - **Existing dedicated coverage:** Government and Events tab activation, plus Diagnostics persistence/integrity and failure rollback.
 - **Still open:** Reproducible Playwright dependency pinning, save/reload tests across manager workflows, and Character Manager after its deferred audit.
-
-
-### P2 — Location Manager destroys tab panes in an empty world
-
-- **Area:** Location Manager / tab lifecycle
-- **File:** `js/tabs/location-manager-bootstrap.js`.
-- **Status:** Corrected on branch `p2-manager-page-smoke`, pending CI and merge.
-- **Cause:** When no locations existed, bootstrap replaced `#panelContent` with a standalone empty-state message, deleting all five panes after tab registration.
-- **Change:** Keep the pane container intact and render the existing `no-context` message inside the active pane.
-- **Regression coverage:** The manager-page Chromium smoke test activates all five Location tabs with an empty world; a Node contract test protects the empty-world pane-preservation path.
