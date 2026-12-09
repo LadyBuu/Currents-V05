@@ -1,9 +1,9 @@
 # Repository Audit Findings — 2026-12-09
 
-**Reviewed branch:** `main`  
-**Reviewed commit:** `b8628776a8e4c3cbdd8249dfcc4f2bd96f6154f8`  
-**Audit type:** Static source review, repository/test inventory, CI and pull-request status review  
-**Application files changed:** None  
+**Baseline reviewed:** `main`, commit `b8628776a8e4c3cbdd8249dfcc4f2bd96f6154f8`  
+**Remediation:** [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3), branch `p1-persistence-reliability`  
+**Audit type:** Static source review, repository/test inventory, and regression verification  
+**Application files changed:** PR branch only; not yet merged into `main`  
 **Character Manager:** Deep audit remains deferred.
 
 This report records the current findings from the 2026-12-09 repository audit. It supersedes older statements only where it explicitly says so. Static inspection, automated CI, and browser/runtime verification are separate evidence levels; this audit did not perform a fresh end-to-end browser pass across every manager.
@@ -12,7 +12,7 @@ This report records the current findings from the 2026-12-09 repository audit. I
 
 The repository has a useful domain-oriented structure and a meaningful foundation for data-integrity work. The unified read-only integrity report, destructive-operation rollback work, transaction coordinator, and focused regression tests are valuable improvements. There is no evidence here that the project needs an architectural rewrite.
 
-There are, however, two P1 reliability defects on the current `main` branch: a production JavaScript syntax error prevents the FamilyCommands module from loading, and the storage layer detects cross-tab conflicts without preventing a pending stale save from overwriting newer data. These should be addressed before broad UI or refactoring work.
+There were two P1 reliability defects on the audited `main` baseline: a production JavaScript syntax error prevented the FamilyCommands module from loading, and the storage layer detected cross-tab conflicts without preventing a pending stale save from overwriting newer data. Both have now been corrected on PR #3, with regression coverage. The fixes are not yet part of `main` pending final CI and merge.
 
 The main quality gap is verification breadth. CI passing does not establish that every active production module parses or that every manager and tab works in a browser. One syntax error escaped the current regression suite, demonstrating that gap directly.
 
@@ -29,11 +29,11 @@ removeAllReferencesTo: removeAllReferencesTo,\n        removeEdgesById: removeEd
 
 This is not a JavaScript line break. It is an invalid token in the source, so the module fails during parsing and none of its exports become available. This is a module-level failure, not merely a broken individual command.
 
-**Status:** Confirmed on the audited `main` commit. An open draft remediation PR, [#2](https://github.com/LadyBuu/Currents-V05/pull/2), contains the syntax correction, but that branch has not been merged into `main`.
+**Status:** Fixed on [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3); not yet merged into `main`. The malformed literal escape was replaced with a real source line break. A new Node regression test parses every JavaScript file under `js/`.
 
-**Required action:** Apply the correction on the intended integration branch, add a regression check that parses every active production JavaScript file, and verify the FamilyCommands consumers load successfully.
+**Required action:** Merge PR #3 after its complete CI run passes. Continue to verify FamilyCommands consumers as part of the wider Character Manager audit, which remains deferred.
 
-**Verification boundary:** Static source inspection confirmed the malformed token. CI passing on main does not contradict this finding because the current workflow does not parse every active production file.
+**Verification:** The new production syntax test passed in CI: all JavaScript files under `js/` parsed successfully. The complete Node suite passed 63/63 on the initial PR head; the final PR head includes the real-browser cross-tab test and requires its own CI result.
 
 ### P1 — Cross-tab conflict detection does not prevent stale writes
 
@@ -42,11 +42,11 @@ This is not a JavaScript line break. It is an invalid token in the source, so th
 
 A tab can therefore detect that another tab has changed the world and still write its stale in-memory copy afterwards. That can overwrite newer saved data. A warning without a write barrier is a particularly decorative form of data protection.
 
-**Status:** Confirmed by source-path inspection on the audited `main` commit. [PR #2](https://github.com/LadyBuu/Currents-V05/pull/2) adds an optimistic compare-before-write guard and a deliberate one-write override for the user's Keep Local choice.
+**Status:** Fixed on [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3); not yet merged into `main`. Ordinary saves now compare the current stored payload with the last payload observed by this tab and refuse to overwrite a changed value. Explicit Keep Local resolution permits one deliberate overwrite; Reload adopts the latest stored value.
 
-**Required action:** Integrate the guard, add tests for a dirty tab receiving an external storage update while a debounce is pending, and test both conflict choices. Document the remaining race boundary: localStorage does not provide an atomic compare-and-swap operation, so a narrow interleaving race cannot be eliminated by a client-side read-then-write check alone.
+**Required action:** Merge PR #3 after its final CI run passes. Keep the documented limitation: localStorage does not provide atomic compare-and-swap or a multi-writer lock, so a narrow race remains between the comparison and `setItem()`.
 
-**Verification boundary:** The defect is established by the current control flow. A fresh multi-page browser race test was not run during this audit.
+**Verification:** Node regression tests passed for pending debounced saves, conflict detection, Keep Local, and Reload. A real two-page Chromium regression has been added to the final PR head; its CI result is pending.
 
 ### P2 — Government Manager initialisation is duplicated and its first result is ignored
 
@@ -147,3 +147,18 @@ Do not destabilise these safeguards while addressing the current findings.
 The review covered repository structure, CI/test inventory, the current FamilyCommands and storage paths, Government Manager initialisation, Events Manager tab wiring, and relevant documentation. It was not a complete line-by-line audit of all 416 JavaScript files or a browser test of every manager.
 
 Further targeted review should cover production callers of the cross-domain transaction coordinator, manager bootstrap/tab lifecycles, remaining cross-domain workflows, CSS ownership, and the open historical backlog items. The deeper Character Manager audit remains deferred as previously agreed.
+
+
+## P1 remediation update — 2026-12-09
+
+PR #3 contains both P1 fixes and the regression coverage requested by this audit:
+
+- FamilyCommands export syntax corrected.
+- Storage saves use optimistic compare-before-write against the last payload observed by the current tab.
+- An ordinary/debounced save cannot overwrite a different stored payload. The conflict remains visible until the user chooses Reload or Keep Local.
+- Keep Local is an explicit one-write override; Reload adopts the current stored payload and refreshes the comparison baseline.
+- Added a Node test for all JavaScript files under `js/`, plus focused Node tests for cross-tab conflict handling.
+- Added a real-browser test using two tabs in one Chromium browser context to verify the stale tab cannot silently overwrite the newer tab's save and that explicit Keep Local behaves as chosen.
+
+The first PR CI run passed all 63 Node tests, including the repository-wide syntax test and two storage-conflict tests. That run preceded the addition of the real-browser cross-tab case. The final PR head must pass its own Node and browser jobs before merge. The optimistic guard is not an atomic multi-writer lock; this limitation is intentional and documented.
+
