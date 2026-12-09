@@ -46,7 +46,7 @@ These documents live beside their owning subsystem. Update the relevant file whe
 ## Regression testing
 
 - [GitHub Actions regression workflow](../.github/workflows/regression-tests.yml) — runs the Node suite and a Chromium/localStorage failure-injection suite on pushes and pull requests.
-- [Data wipe, integrity, cross-tab, manager-page, Government Manager, and Events Manager browser regression](../tests/browser/data-wipe-browser.test.js) — exercises Diagnostics persistence/integrity, stale-write prevention across two tabs, eight priority manager page/tab sets, Government Manager startup, and the Events Manager's explicit Educational unavailable state.
+- [Data wipe, integrity, cross-tab, manager-page, Government Manager, and Events Manager browser regression](../tests/browser/data-wipe-browser.test.js) — exercises Diagnostics persistence/integrity, stale-write prevention across two tabs, eight priority manager page/tab sets, Government Manager startup, the Events Manager's explicit Educational unavailable state, and real save/reload round trips across the eight priority managers (PR #8, CI run 48321948575: 9/9 Chromium tests).
 - [Cross-tab storage conflict tests](../tests/storage-cross-tab-conflict.test.js) — covers debounced-save blocking and explicit Reload/Keep Local resolution.
 - [Production JavaScript syntax test](../tests/production-syntax.test.js) — parses all JavaScript files under `js/` so module parse failures fail CI.
 - [Government Manager bootstrap contract](../tests/government-tabs.test.js) — checks storage initialisation order, result reuse, and the complete expected tab registration contract.
