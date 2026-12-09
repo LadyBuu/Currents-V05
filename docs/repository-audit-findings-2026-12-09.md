@@ -93,7 +93,7 @@ This creates duplicate hydration and an unclear startup failure boundary.
 - The existing browser tests focus on Diagnostics, data wipe, storage persistence, rollback, and reload behaviour. They do not constitute an end-to-end smoke suite for every manager entry point.
 - The FamilyCommands syntax error on main escaped CI.
 
-**Status:** Partially remediated and merged via [PR #6](https://github.com/LadyBuu/Currents-V05/pull/6), merge commit `c5c41170ff69b9303c372716d03e4ec04cb08ac6`. PR #3 added repository-wide production syntax parsing. PR #6 adds real Chromium startup and full tab-activation coverage for Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager pages; Government and Events already have dedicated browser coverage. The first run exposed a Location Manager empty-world bug that deleted its tab panes; the branch preserves those panes and adds a focused regression. GitHub Actions run [48297438024](https://github.com/LadyBuu/Currents-V05/actions/runs/48297438024) passed 68/68 Node tests and 8/8 Chromium browser tests. Reproducible dependency pinning and the deferred Character Manager smoke pass remain open.
+**Status:** Partially remediated and merged via [PR #6](https://github.com/LadyBuu/Currents-V05/pull/6), merge commit `c5c41170ff69b9303c372716d03e4ec04cb08ac6`. PR #3 added repository-wide production syntax parsing. PR #6 adds real Chromium startup and full tab-activation coverage for Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager pages; Government and Events already have dedicated browser coverage. The first run exposed a Location Manager empty-world bug that deleted its tab panes; the branch preserves those panes and adds a focused regression. GitHub Actions run [48297438024](https://github.com/LadyBuu/Currents-V05/actions/runs/48297438024) passed 68/68 Node tests and 8/8 Chromium browser tests. Branch `p2-pin-test-dependencies` now pins Node 20.20.2 and Playwright 1.65.2 with a committed package manifest and lockfile; its CI verification is pending. The deferred Character Manager smoke pass remains open.
 
 **Remaining required action:**
 1. Pin test dependencies and browser versions using a committed package manifest and lockfile, or document and enforce an equally reproducible dependency mechanism.
@@ -199,3 +199,13 @@ PR #6 was merged into `main` as `c5c41170ff69b9303c372716d03e4ec04cb08ac6`. GitH
 - The smoke suite exposed and fixed Location Manager's empty-world pane deletion bug. Its five tabs now remain navigable when no locations exist.
 - Character Manager remains deliberately excluded from this pass, consistent with the deferred deeper audit.
 - Dependency pinning and save/reload coverage remain open follow-up work.
+
+
+## P2 regression toolchain reproducibility — 2026-12-09
+
+Implementation is on branch `p2-pin-test-dependencies`; final CI is pending.
+
+- Added `package.json` and `package-lock.json` with exact Playwright `1.65.2` and matching `playwright-core`.
+- Added `.nvmrc` for Node `20.20.2` and `.npmrc` with strict engine enforcement.
+- Updated CI to use the version file, `npm ci`, and the lockfile-installed Playwright CLI. Removed dynamic `npm init` and unpinned `npm install --no-save playwright`.
+- Added a Node contract test to prevent dependency/workflow drift.
