@@ -1,0 +1,252 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.join(__dirname, '..');
+
+function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+}
+
+function loadIndustryCommands(options = {}) {
+    const records = clone(options.enterprises || []);
+    const household = options.household ? clone(options.household) : null;
+    const enterpriseNotifications = [];
+    const householdNotifications = [];
+    const dispatchedEvents = [];
+    let saveCalls = 0;
+    let householdNotificationSawAfterCommit = false;
+
+    const window = {
+        IndustryRules: {},
+        generateId: () => 'generated-id',
+        saveMasterData: () => { saveCalls++; return true; },
+        getCurrentYear: () => 42,
+        getCharacterById: id => id === 'heir' ? { id: 'heir', isDeceased: false } : null,
+        getPlaceById: () => null,
+        getHouseholdById: id => household && household.id === id ? household : null,
+        CustomEvent: function (type, init) {
+            this.type = type;
+            this.detail = init && init.detail;
+        },
+        dispatchEvent: event => { dispatchedEvents.push(event); return true; }
+    };
+
+    const context = {
+        window,
+        module: { exports: {} },
+        console
+    };
+
+    const constantsSource = fs.readFileSync(
+        path.join(root, '../js/industry/industry-constants.js'), 'utf8'
+    );
+    const coordinatorSource = fs.readFileSync(
+        path.join(root, '../js/core/cross-domain-transaction.js'), 'utf8'
+    );
+    const commandsSource = fs.readFileSync(
+        path.join(root, '../js/industry/industry-commands.js'), 'utf8'
+    );
+
+    vm.runInNewContext(constantsSource, context, { filename: 'industry-constants.js' });
+    vm.runInNewContext(coordinatorSource, context, { filename: 'cross-domain-transaction.js' });
+
+    const constants = window.IndustryConstants;
+    window.IndustryState = {
+        getEnterprisesByOwner(ownerId, ownerType) {
+            return clone(records.filter(record =>
+                record.ownerId === ownerId && record.ownerType === ownerType
+            ));
+        },
+        getEnterprise(id) {
+            const record = records.find(item => item.id === id);
+            return record ? clone(record) : null;
+        },
+        _transactionSnapshotEnterprise(id) {
+            const index = records.findIndex(item => item.id === id);
+            if (index < 0) return null;
+            return { enterpriseId: id, index, record: clone(records[index]) };
+        },
+        _transactionRestoreEnterprise(snapshot) {
+            if (options.failRestoreId === snapshot.enterpriseId) return false;
+            const index = records.findIndex(item => item.id === snapshot.enterpriseId);
+            if (index < 0 || index !== snapshot.index) {
+                throw new Error('Enterprise structure changed during test rollback.');
+            }
+            records[index] = clone(snapshot.record);
+            return true;
+        },
+        _updateEnterprise(id, patch) {
+            if (options.failUpdateId === id) return null;
+            const index = records.findIndex(item => item.id === id);
+            if (index < 0) return null;
+            records[index] = Object.assign({}, records[index], clone(patch));
+            return clone(records[index]);
+        },
+        _notifyTransactionEnterpriseUpdated(id) {
+            enterpriseNotifications.push(id);
+            return true;
+        }
+    };
+
+    if (household) {
+        window.HouseholdState = {
+            _internal: {
+                transactionSnapshotHousehold(id) {
+                    if (!household || household.id !== id) return null;
+                    return { householdId: id, record: clone(household) };
+                },
+                transactionRestoreHousehold(snapshot) {
+                    if (options.failHouseholdRestore) return false;
+                    if (!household || household.id !== snapshot.householdId) {
+                        throw new Error('Household disappeared during test rollback.');
+                    }
+                    Object.keys(household).forEach(key => { delete household[key]; });
+                    Object.assign(household, clone(snapshot.record));
+                    return true;
+                }
+            }
+        };
+        window.HouseholdCommands = {
+            addEnterpriseToHousehold() { return { success: true }; },
+            removeEnterpriseFromHousehold() { return { success: true }; },
+            commitTransactionEnterpriseOwnership() { return { success: true }; },
+            updateHousehold(id, updates, updateOptions) {
+                if (!window.CrossDomainTransaction.isActive() ||
+                    !updateOptions || updateOptions.deferCommit !== true) {
+                    return { success: false, reason: 'Deferred Household write outside transaction.' };
+                }
+                Object.assign(household, clone(updates));
+                household.updatedAt = 999;
+                if (options.failHouseholdApply) {
+                    return { success: false, reason: 'Injected partial Household update failure.' };
+                }
+                return { success: true };
+            },
+            commitTransactionUpdate(id, changed) {
+                householdNotificationSawAfterCommit =
+                    window.CrossDomainTransaction.isAfterCommit() === true;
+                householdNotifications.push({ id, changed: changed.slice() });
+                return { success: true };
+            }
+        };
+        window.IndustryEconomics = {
+            calculateAnnualProfit() { return 25; }
+        };
+    }
+
+    vm.runInNewContext(commandsSource, context, { filename: 'industry-commands.js' });
+
+    return {
+        commands: window.IndustryCommands,
+        constants,
+        records,
+        household,
+        enterpriseNotifications,
+        householdNotifications,
+        dispatchedEvents,
+        get saveCalls() { return saveCalls; },
+        get householdNotificationSawAfterCommit() { return householdNotificationSawAfterCommit; }
+    };
+}
+
+function enterprise(id) {
+    return {
+        id,
+        name: id,
+        ownerType: 'character',
+        ownerId: 'deceased',
+        workerList: [],
+        workerWages: {},
+        history: [],
+        wealth: 100,
+        status: 'active'
+    };
+}
+
+test('owner succession aborts and rolls back when any enterprise update is rejected', () => {
+    const harness = loadIndustryCommands({
+        enterprises: [enterprise('enterprise-a'), enterprise('enterprise-b')],
+        failUpdateId: 'enterprise-b'
+    });
+
+    const result = harness.commands.resolveOwnerDeath('deceased', 'inherit', 'heir');
+
+    assert.equal(result.success, false);
+    assert.match(result.reason, /could not update enterprise "enterprise-b"/i);
+    assert.deepEqual(harness.records.map(record => record.ownerId), ['deceased', 'deceased']);
+    assert.deepEqual(harness.enterpriseNotifications, []);
+    assert.equal(harness.saveCalls, 0, 'a partially applied succession must not be persisted');
+});
+
+test('owner succession exposes rollback failure instead of claiming restoration succeeded', () => {
+    const harness = loadIndustryCommands({
+        enterprises: [enterprise('enterprise-a'), enterprise('enterprise-b')],
+        failUpdateId: 'enterprise-b',
+        failRestoreId: 'enterprise-a'
+    });
+
+    const result = harness.commands.resolveOwnerDeath('deceased', 'inherit', 'heir');
+
+    assert.equal(result.success, false);
+    assert.equal(result.code, 'ROLLBACK_FAILED');
+    assert.equal(result.rolledBack, false);
+    assert.ok(result.rollbackErrors.length > 0);
+    assert.equal(harness.records[0].ownerId, 'heir',
+        'the injected restore failure leaves the first enterprise changed and must be reported honestly');
+    assert.deepEqual(harness.enterpriseNotifications, []);
+    assert.equal(harness.saveCalls, 0);
+});
+
+test('sale succession publishes the deferred Household update only after commit', () => {
+    const harness = loadIndustryCommands({
+        enterprises: [enterprise('enterprise-a')],
+        household: { id: 'household-a', wealth: 100, updatedAt: 1, notes: 'preserve me' }
+    });
+
+    const result = harness.commands.resolveOwnerDeath(
+        'deceased', 'sell', 'heir', 'household-a'
+    );
+
+    assert.equal(result.success, true);
+    assert.equal(harness.records[0].ownerType, 'none');
+    assert.equal(harness.household.wealth, 125);
+    assert.equal(harness.householdNotifications.length, 1);
+    assert.deepEqual(harness.householdNotifications[0], {
+        id: 'household-a',
+        changed: ['wealth']
+    });
+    assert.equal(harness.householdNotificationSawAfterCommit, true);
+    assert.deepEqual(result.notificationErrors, []);
+    assert.equal(harness.saveCalls, 1);
+});
+
+test('failed sale proceeds restore the complete Household snapshot and publish no notification', () => {
+    const original = {
+        id: 'household-a',
+        wealth: 100,
+        updatedAt: 1,
+        notes: 'preserve me',
+        eventLog: [{ type: 'existing', year: 41 }]
+    };
+    const harness = loadIndustryCommands({
+        enterprises: [enterprise('enterprise-a')],
+        household: original,
+        failHouseholdApply: true
+    });
+
+    const result = harness.commands.resolveOwnerDeath(
+        'deceased', 'sell', 'heir', 'household-a'
+    );
+
+    assert.equal(result.success, false);
+    assert.equal(result.rolledBack, true);
+    assert.deepEqual(harness.household, original);
+    assert.equal(harness.records[0].ownerId, 'deceased');
+    assert.deepEqual(harness.enterpriseNotifications, []);
+    assert.deepEqual(harness.householdNotifications, []);
+    assert.equal(harness.saveCalls, 0);
+});
