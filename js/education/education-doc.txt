@@ -2224,3 +2224,10 @@ Student learning is protected by a per-student `CrossDomainTransaction` that sna
 A failure in the final global save therefore does not roll back the already committed in-memory stages. The result reports a persistence error, but the changes remain in memory and may be lost on reload. The per-student transaction is not an outer annual-pipeline transaction.
 
 This is a confirmed P2 transaction-boundary gap. Before implementation, map the full mutation owners for student learning, graduation, settlement budget allocation, and school finances (including Household/Industry effects). The safe design must either coordinate the complete annual operation or explicitly use durable stage commits with truthful partial-completion reporting. Do not add a partial rollback that restores only Character and Education while leaving budgets or finance mutations behind. See [Cross-domain Transaction Audit](../../docs/cross-domain-transaction-audit.md).
+
+
+## Settlement budget allocation transaction — 2026-12-09
+
+`EducationCommands.receiveSettlementBudget` now treats the allocation across all institutions in one settlement as a single in-memory transaction. It snapshots the full Education institution state before the first write, checks every institution update, restores the complete snapshot on partial failure, discards queued notifications on rollback, and flushes notifications only after the allocation commits. The command returns transaction and rollback metadata on failure.
+
+The caller still owns persistence. In the global annual pipeline, this allocation remains one stage inside a larger operation whose final save occurs outside a single outer transaction. The broader annual-pipeline persistence gap remains open; see [Cross-domain Transaction Audit](../../docs/cross-domain-transaction-audit.md).
