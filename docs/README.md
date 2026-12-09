@@ -1,6 +1,6 @@
 # Currents-V05 Documentation Index
 
-**Last reconciled:** 2026-12-05  
+**Last reconciled:** 2026-12-09  
 **Repository audit plan:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)
 
 This index distinguishes current project conventions, subsystem contracts, focused audit reports, and generated inventories. A subsystem document describes its documented implementation scope; it is not proof that the current application has passed browser/runtime verification.
@@ -8,6 +8,7 @@ This index distinguishes current project conventions, subsystem contracts, focus
 ## Project-wide documentation
 
 - [Repository Audit and Remediation Plan](repository-audit-action-plan.md) — remediation order, priorities, acceptance criteria, safety rules, and verification standards. This is the work-order source of truth.
+- [Repository Audit Findings — 2026-12-09](repository-audit-findings-2026-12-09.md) — current confirmed defects, evidence limits, withdrawn false positives, and recommended remediation order.
 - [Overall Systems Audit](overall-systems-audit.md) — repository-wide findings, severity, evidence, and current corrections.
 - [Maintenance Backlog](maintenance-backlog.md) — reported bugs and requests awaiting reproduction, verification, or implementation.
 - [Semantic Rules](semantics.md) — cross-project data, time, dependency, presentation, audit, persistence, and rollback conventions.
