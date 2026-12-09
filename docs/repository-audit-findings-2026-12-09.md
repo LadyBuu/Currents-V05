@@ -93,13 +93,14 @@ This creates duplicate hydration and an unclear startup failure boundary.
 - The existing browser tests focus on Diagnostics, data wipe, storage persistence, rollback, and reload behaviour. They do not constitute an end-to-end smoke suite for every manager entry point.
 - The FamilyCommands syntax error on main escaped CI.
 
-**Status:** Confirmed test/build coverage gap.
+**Status:** Partially remediated. PR #3 added repository-wide production syntax parsing. Branch `p2-manager-page-smoke` adds real Chromium startup and full tab-activation coverage for Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager pages; Government and Events already have dedicated browser coverage. Final CI is pending. Reproducible dependency pinning and the deferred Character Manager smoke pass remain open.
 
-**Required action:**
-1. Add a deterministic syntax-check step for every active production JavaScript file, excluding intentionally non-executable/generated/vendor files by an explicit documented rule.
-2. Pin test dependencies and browser versions using a committed package manifest and lockfile, or document and enforce an equally reproducible dependency mechanism.
-3. Add page-level browser smoke tests for manager startup, expected tab activation, renderer invocation, console/page errors, and a basic save/reload path.
-4. Keep source-registration tests as useful fast checks, but do not treat them as substitutes for browser behaviour.
+**Remaining required action:**
+1. Pin test dependencies and browser versions using a committed package manifest and lockfile, or document and enforce an equally reproducible dependency mechanism.
+2. Run the new priority-manager smoke suite in CI and resolve any real startup/tab activation failures it exposes.
+3. Extend the browser matrix to remaining standalone pages after the deferred Character Manager audit is scheduled.
+4. Add save/reload checks for the managers whose workflows persist domain data; do not treat tab activation alone as proof of data correctness.
+5. Keep source-registration tests as useful fast checks, but do not treat them as substitutes for browser behaviour.
 
 ### P2 — Audit documentation and backlog status have drifted
 
@@ -186,3 +187,14 @@ PR #5 was merged into `main` as `456e2b08ce51cc6a4295b50d7dfe12d554161803`. GitH
 - Kept the Educational facet in the catalog but made the scope decision explicit: its aggregate enrollment/graduation/apprenticeship timeline is deferred, and the tab now explains that it is unavailable in this build.
 - Updated the EventsQueries stub to return the same specific reason.
 - Added Node contract tests and a real-page Chromium test for selecting Educational without page errors.
+
+
+## P2 priority manager browser smoke coverage — 2026-12-09
+
+Implementation is on branch `p2-manager-page-smoke`; final CI is pending.
+
+- Added a Node contract test that checks every local JavaScript `src` in the priority manager pages resolves to a tracked file.
+- Added a Chromium smoke suite that opens Household, Culture, Religion, Location, Settlement, Education, Role, and Data Manager pages, checks their exact tab sets, activates every tab, and checks for uncaught page errors and failed local script responses.
+- Government and Events Manager already have dedicated page/tab browser regressions. Diagnostics has its own real-page persistence/integrity tests.
+- Character Manager remains deliberately excluded from this pass, consistent with the deferred deeper audit.
+- Dependency pinning and persistence save/reload coverage remain open follow-up work.
