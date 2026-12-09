@@ -2349,15 +2349,25 @@
         });
         if (!updated) {
             // Compensate the debit if the institution record cannot be updated.
+            var rollbackResult;
             try {
-                _updateSettlementWealth(inst.locationId, funding,
+                rollbackResult = _updateSettlementWealth(inst.locationId, funding,
                     'Rollback failed education funding record for ' + inst.name);
             } catch (rollbackError) {
-                return _fail('Funding record failed and settlement rollback threw', {
-                    rollbackError: rollbackError.message || 'unknown error'
+                return _fail('Funding record failed and settlement rollback threw; settlement balance may remain debited', {
+                    compensationSucceeded: false,
+                    compensationError: rollbackError.message || 'unknown error'
                 });
             }
-            return _fail('Funding record failed; settlement debit was reversed');
+            if (!rollbackResult || rollbackResult.success !== true) {
+                return _fail('Funding record failed and settlement rollback was rejected; settlement balance may remain debited', {
+                    compensationSucceeded: false,
+                    compensationResult: rollbackResult || null
+                });
+            }
+            return _fail('Funding record failed; settlement debit was successfully reversed', {
+                compensationSucceeded: true
+            });
         }
 
         return _ok({
@@ -2476,17 +2486,27 @@
             profitHistory: history
         });
         if (!updated) {
+            var rollbackResult;
             try {
-                _updateHouseholdWealth(
+                rollbackResult = _updateHouseholdWealth(
                     householdId, -calc.profit,
                     'Rollback failed private school profit record for ' + inst.name
                 );
             } catch (rollbackError) {
-                return _fail('Profit record failed and household rollback threw', {
-                    rollbackError: rollbackError.message || 'unknown error'
+                return _fail('Profit record failed and household rollback threw; owner balance may remain changed', {
+                    compensationSucceeded: false,
+                    compensationError: rollbackError.message || 'unknown error'
                 });
             }
-            return _fail('Profit record failed; owner transfer was reversed');
+            if (!rollbackResult || rollbackResult.success !== true) {
+                return _fail('Profit record failed and household rollback was rejected; owner balance may remain changed', {
+                    compensationSucceeded: false,
+                    compensationResult: rollbackResult || null
+                });
+            }
+            return _fail('Profit record failed; owner transfer was successfully reversed', {
+                compensationSucceeded: true
+            });
         }
 
         return _ok({
