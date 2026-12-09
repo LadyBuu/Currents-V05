@@ -385,3 +385,13 @@ PR #8 is merged into `main` as `2dad000977cc03bb5f54f3dcc1ab2434f47f6865`; CI ru
 
 
 **Acceptance update:** Reputation/history write validation and public/private school-finance compensation checks are fixed and merged via PR #11 (`e704c16c40ad9a2916703782e5f28fd5b7e020b3`). CI run `48339201725` passed Node and Chromium browser-storage jobs. Graduation transaction boundary and full annual Education pipeline persistence remain open.
+
+
+### Education graduation transaction boundary — owner/API gap
+
+- **Confirmed:** graduation spans EducationState, CharacterState/CharacterCommands, RoleCommands and EducationHistory.
+- **Character writes:** completion is one merge-write, but curriculum proficiency caps are separate merge-writes; each emits notifications immediately. CharacterState exposes no public transaction snapshot/restore API.
+- **Role writes:** role assignment delegates to CharacterCommands and emits its notification immediately.
+- **History/reputation:** graduateStudent ignores the return values from EducationHistory.recordStudentGraduated and updateReputation.
+- **Decision:** do not wrap the existing calls in an Education-only or superficial coordinator transaction. First add a CharacterCommands batch operation and a defined deferred-notification boundary, then make history/reputation outcomes explicit and test rollback.
+- **Status:** audited, not yet fixed. Annual Education transaction remains blocked on these owner contracts.
