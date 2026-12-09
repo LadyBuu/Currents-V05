@@ -2458,6 +2458,7 @@ Regression coverage:
     usable unhydrated manager.
 
 Verification status at the time of this documentation update:
-  - Implementation and regression tests are committed to the
-    `p2-government-bootstrap` branch.
-  - Final Node and Chromium CI results and merge are pending.
+  - Merged into `main` via PR #4, commit
+    `4ec86984cf2a3074c147943bebeccd5f57f0445e`.
+  - GitHub Actions run `48294353020` passed 64/64 Node tests and
+    6/6 Chromium browser tests.
