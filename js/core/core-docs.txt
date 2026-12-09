@@ -164,7 +164,8 @@ storage.js
   Exports: STORAGE_CONFIG, createDefaultMasterData, loadMasterData,
            reloadMasterData, forceReloadData (deprecated), saveMasterData,
            saveMasterDataOrThrow, scheduleSave, flushPendingSave,
-           markDataDirty, hasUnsavedChanges, getLastSaveError, importData,
+           markDataDirty, hasUnsavedChanges, hasCrossTabConflict,
+           resolveCrossTabConflict, getLastSaveError, importData,
            resetMasterData, initializeStorage.
   Dependencies (required): time.js (TIME_CONSTANTS.DEFAULT_YEAR),
            storage-schema.js (createDefaultMasterDataOverride,
@@ -178,6 +179,17 @@ storage.js
     - saveMasterData() returns true ONLY on a real write. It cancels any
       pending debounced save.
     - markDataDirty() is the single persistence trigger.
+    - Each tab records the last storage payload it successfully loaded or
+      saved. Before an ordinary save, _performSave compares the current
+      localStorage payload with that baseline; if they differ, the write is
+      refused and a cross-tab conflict is raised.
+    - A conflict requires an explicit resolveCrossTabConflict(choice):
+      `reload` adopts the latest stored payload; `keep-local` authorises one
+      deliberate overwrite. The one-write override is consumed by save.
+    - hasCrossTabConflict() exposes the current conflict state.
+    - The comparison is optimistic, not atomic compare-and-swap. localStorage
+      has no multi-writer lock, so a narrow race remains between read and
+      write. Do not describe this as full concurrent-write serialisation.
     - Cross-tab reload invalidates accessor caches BEFORE dispatching the
       masterDataUpdated CustomEvent.
     - Envelope markers are stripped from the serialized form by _performSave.
