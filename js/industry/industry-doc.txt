@@ -2596,3 +2596,6 @@ Transaction invariants:
 - The command result preserves transaction code, rollback status, rollback errors, and post-commit notification errors.
 
 Production regression coverage is in `tests/industry-owner-succession-transaction.test.js`. It verifies partial apply rollback, rollback failure reporting, post-commit Household notification, and full Household snapshot restoration. See [Cross-domain Transaction Audit](../../docs/cross-domain-transaction-audit.md) for the broader participant inventory and remaining audit scope.
+
+
+**Verification update — 2026-12-09:** The owner-succession transaction contract and regression tests were merged in PR #9 as `401f04041198b20d794712b6e5629555b1f7ed33`. GitHub Actions run [48325332253](https://github.com/LadyBuu/Currents-V05/actions/runs/48325332253) passed 74 Node tests and 9 Chromium browser tests.
