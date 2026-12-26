@@ -1296,6 +1296,9 @@ cross-domain-transaction.js
       domain participants must avoid triggering independent durable writes.
     - A failed rollback returns ROLLBACK_FAILED. The caller must surface this
       as an integrity incident, not as an ordinary rejected operation.
+    - Callbacks must be synchronous. A promise returned by prepare, snapshot,
+      apply, persist or rollback is reported as a failure; from afterCommit it
+      is reported as a notification error.
     - This coordinator does not provide crash consistency, asynchronous
       transactions, cross-tab locking, or rollback of external side effects.
       Those require a durable journal or storage-layer transaction support.
