@@ -2133,10 +2133,12 @@
                         matched++;
                         return;
                     }
-                    var birthYear = Number(source.birthYear);
+                    var birthYear = source.birthYear === null || source.birthYear === undefined || source.birthYear === ''
+                        ? NaN : Number(source.birthYear);
                     if (!Number.isInteger(birthYear)) birthYear = currentYear;
                     var deceased = source.deceased === true;
-                    var deathYear = Number(source.deathYear);
+                    var deathYear = source.deathYear === null || source.deathYear === undefined || source.deathYear === ''
+                        ? NaN : Number(source.deathYear);
                     if (deceased && !Number.isInteger(deathYear)) {
                         failed.push(name + ': deceased character has no valid death year; skipped.');
                         return;
@@ -2197,7 +2199,8 @@
                         || Object.keys(byName).map(function (k) { return byName[k]; }).find(function (x) { return x.id === parentId; });
                     var childCharacter = Object.keys(byName).map(function (k) { return byName[k]; }).find(function (x) { return x.id === childId; })
                         || existing.find(function (x) { return x.id === childId; });
-                    var startYear = Number(edge.startYear);
+                    var startYear = edge.startYear === null || edge.startYear === undefined || edge.startYear === ''
+                        ? NaN : Number(edge.startYear);
                     if (!Number.isInteger(startYear)) {
                         startYear = childCharacter && Number.isInteger(childCharacter.birthYear)
                             ? childCharacter.birthYear : currentYear;
@@ -2218,7 +2221,8 @@
                         return;
                     }
                     linksCreated++;
-                    if (edge.status === 'ended' && Number.isInteger(Number(edge.endYear))) {
+                    if (edge.status === 'ended' && edge.endYear !== null && edge.endYear !== undefined
+                        && edge.endYear !== '' && Number.isInteger(Number(edge.endYear))) {
                         var ended = FC.removeParent(setResult.edgeId, { endYear: Number(edge.endYear) });
                         if (!ended || ended.success !== true) {
                             failed.push('Family link ' + parentId + ' → ' + childId + ' was created but could not be marked ended.');
