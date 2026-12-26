@@ -16,7 +16,7 @@ A missing birth year uses the current Currents year for character creation. A mi
 
 ## Limits
 
-- Existing characters are matched by name because Story's external IDs are not persisted into Currents' canonical character schema. Name collisions can therefore require manual review.
+- Existing characters are matched by unique exact names because Story's external IDs are not persisted into Currents' canonical character schema. If either the transfer or current world contains duplicate names, those ambiguous records are skipped and reported rather than silently collapsed.
 - This is additive import, not bidirectional synchronisation. It does not update or delete existing characters.
 - Fields without a safe one-to-one mapping are not imported.
 - Unknown parent types are skipped and counted.
