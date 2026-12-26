@@ -10,8 +10,7 @@ Older sections below are history; where they disagree with this list, this list 
 
 ### Ready to fix
 
-1. **Backdated disasters** choose residents by where they live now, not where they lived in the disaster year.
-2. **No repair button** for old descriptions that contradict their death toll; Diagnostics only flags them.
+1. **No repair button** for old descriptions that contradict their death toll; Diagnostics only flags them.
 
 Fixed 2026-12-26: stale location lookups (surrogacy, adoption, events filtering), same-named places counting as one (affairs, matchmaking), unborn residents in disaster population, Diagnostics finding for contradictory death tolls.
 
@@ -22,6 +21,11 @@ Fixed 2026-12-26: stale location lookups (surrogacy, adoption, events filtering)
 8. Remaining cross-domain transaction call sites need a participant audit.
 9. Character Manager deep audit.
 10. EventLog 5,000-entry retention policy; legacy/imported-world fixtures.
+
+### Backdated disasters: remaining limits
+
+- Later moves protect a character; later children, marriages or jobs do not yet.
+- Structural damage still applies to what exists now, not in the disaster year.
 
 ### Needs the author's decision or data
 

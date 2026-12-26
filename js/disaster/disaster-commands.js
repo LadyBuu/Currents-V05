@@ -325,9 +325,9 @@
             Math.floor(severity * locationModifier)
         );
 
-        // Living residents, minus anyone not yet born in the disaster year.
+        // Everyone alive and living there in the disaster year.
         var disasterYear = (typeof year === 'number') ? year : _now();
-        var population = _getCharactersAtLocation(locationId).filter(function(c) {
+        var population = _getCharactersAtLocation(locationId, disasterYear).filter(function(c) {
             return !(c.birthYear > disasterYear);
         }).length;
 
@@ -393,7 +393,27 @@
     // 7. VICTIM COLLECTION
     // =========================================================================
 
-    function _getCharactersAtLocation(locationId) {
+    // Where a character lived in a given year: the latest move up to that
+    // year, otherwise the birthplace (the same rules as current location).
+    function _residenceIn(character, year) {
+        return window.getCurrentLocationId({
+            birthplaceId: character.birthplaceId,
+            moves: (character.moves || []).filter(function(move) {
+                return move && move.year <= year;
+            })
+        });
+    }
+
+    // A recorded move after the year proves the character survived it.
+    function _movedAfter(character, year) {
+        return (character.moves || []).some(function(move) {
+            return move && window.isValidYear(move.year) && move.year > year;
+        });
+    }
+
+    // Residents in that year. Includes people who have died since, and
+    // people born later (callers report and exclude those).
+    function _getCharactersAtLocation(locationId, year) {
         var allLocationIds = window.getAllSubLocationIds(locationId);
         if (!Array.isArray(allLocationIds) || allLocationIds.length === 0) {
             allLocationIds = [locationId];
@@ -405,9 +425,11 @@
         var affected = [];
         for (var c = 0; c < characters.length; c++) {
             var char = characters[c];
-            if (!char || char.isDeceased) continue;
+            if (!char) continue;
+            // Already dead before this year.
+            if (char.isDeceased && !(char.deathYear >= year)) continue;
             // Match by ID: place names are not unique across the hierarchy.
-            var charLocationId = window.getCurrentLocationId(char);
+            var charLocationId = _residenceIn(char, year);
             if (charLocationId && allSet[charLocationId]) {
                 affected.push(char);
             }
@@ -422,6 +444,7 @@
         var cascadeFailures = [];
         var skippedFutureBirths = [];
         var skippedUnknownBirthYear = [];
+        var skippedLaterHistory = [];
         var eligible = [];
 
         // Never attempt to kill someone who has not yet been born in the
@@ -435,6 +458,10 @@
             }
             if (candidate.birthYear > disaster.year) {
                 skippedFutureBirths.push(candidate.id || null);
+                continue;
+            }
+            if (_movedAfter(candidate, disaster.year)) {
+                skippedLaterHistory.push(candidate.id || null);
                 continue;
             }
             eligible.push(candidate);
@@ -539,6 +566,7 @@
             failures: failures,
             cascadeFailures: cascadeFailures,
             skippedFutureBirths: skippedFutureBirths,
+            skippedLaterHistory: skippedLaterHistory,
             skippedUnknownBirthYear: skippedUnknownBirthYear,
             eligibleVictims: eligible.length,
             targetVictims: targetCount
@@ -614,6 +642,7 @@
             victimDeathFailures: [],
             deathCascadeFailures: [],
             skippedFutureBirths: [],
+            skippedLaterHistory: [],
             skippedUnknownBirthYear: [],
             eligibleVictims: 0,
             targetVictims: 0,
@@ -630,7 +659,7 @@
 
         // 2. Character deaths.
         try {
-            var victims = _getCharactersAtLocation(locationId);
+            var victims = _getCharactersAtLocation(locationId, disaster.year);
             var killResult = _killVictims(victims, disaster);
             results.victimsKilled = killResult.killed;
             if (disaster.id) {
@@ -647,6 +676,7 @@
             results.victimDeathFailures = killResult.failures;
             results.deathCascadeFailures = killResult.cascadeFailures;
             results.skippedFutureBirths = killResult.skippedFutureBirths;
+            results.skippedLaterHistory = killResult.skippedLaterHistory;
             results.skippedUnknownBirthYear = killResult.skippedUnknownBirthYear;
             results.eligibleVictims = killResult.eligibleVictims;
             results.targetVictims = killResult.targetVictims;
@@ -891,16 +921,19 @@
         var generated = generateDisaster(locationId, year, disasterTypeId);
         if (!generated.success) return generated;
         var disaster = generated.data;
-        var residents = _getCharactersAtLocation(locationId);
+        var residents = _getCharactersAtLocation(locationId, disaster.year);
         var eligible = 0;
         var futureBorn = 0;
         var unknownBirthYear = 0;
+        var laterHistory = 0;
         residents.forEach(function(character) {
             if (!character || character.isDeceased) return;
             if (typeof character.birthYear !== 'number' || !isFinite(character.birthYear)) {
                 unknownBirthYear++;
             } else if (character.birthYear > disaster.year) {
                 futureBorn++;
+            } else if (_movedAfter(character, disaster.year)) {
+                laterHistory++;
             } else {
                 eligible++;
             }
@@ -916,6 +949,7 @@
             expectedCharacterDeaths: expectedVictims,
             futureBornExcluded: futureBorn,
             unknownBirthYearExcluded: unknownBirthYear,
+            laterHistoryExcluded: laterHistory,
             structuralDamageChance: window.DisasterDamage &&
                 typeof window.DisasterDamage._calculateDestructionChance === 'function'
                 ? window.DisasterDamage._calculateDestructionChance(disaster.severity)
