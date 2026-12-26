@@ -43,6 +43,10 @@ These documents live beside their owning subsystem. Update the relevant file whe
 | Selectors | [selectors-docs.txt](../js/selectors/selectors-docs.txt) |
 | Settlements | [settlement-docs.txt](../js/settlement/settlement-docs.txt) |
 
+## Cross-application interchange
+
+- [Story Organiser merge import](story-organiser-import.md) — additive-only character and family-edge import. It deliberately avoids the full-world replacement importer.
+
 ## Regression testing
 
 - [GitHub Actions regression workflow](../.github/workflows/regression-tests.yml) — runs the Node suite and a Chromium/localStorage failure-injection suite on pushes and pull requests.
