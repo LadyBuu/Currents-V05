@@ -2093,9 +2093,11 @@
                 var CC = window.CharacterCreationCommands;
                 var CS = window.CharacterState;
                 var FC = window.FamilyCommands;
+                var FQ = window.FamilyQueries;
                 if (!CC || typeof CC.createCharacter !== 'function'
                     || !CS || typeof CS.getAllCharacters !== 'function'
-                    || !FC || typeof FC.setParent !== 'function') {
+                    || !FC || typeof FC.setParent !== 'function'
+                    || !FQ || typeof FQ.getEdgesForChild !== 'function') {
                     _toast('The character or family import services are unavailable. No data was changed.', 'error');
                     return;
                 }
@@ -2195,10 +2197,25 @@
                     }
                     var parentRole = ['mother', 'father', 'parent'].indexOf(edge.parentRole) >= 0
                         ? edge.parentRole : 'parent';
-                    var parentCharacter = existing.find(function (x) { return x.id === parentId; })
-                        || Object.keys(byName).map(function (k) { return byName[k]; }).find(function (x) { return x.id === parentId; });
                     var childCharacter = Object.keys(byName).map(function (k) { return byName[k]; }).find(function (x) { return x.id === childId; })
                         || existing.find(function (x) { return x.id === childId; });
+                    var recordedEndYear = edge.endYear === null || edge.endYear === undefined || edge.endYear === ''
+                        ? NaN : Number(edge.endYear);
+                    if (edge.status === 'ended' && !Number.isInteger(recordedEndYear)) {
+                        linksSkipped++;
+                        return;
+                    }
+                    var previousEdges = FQ.getEdgesForChild(childId) || [];
+                    var alreadyRecorded = previousEdges.some(function (oldEdge) {
+                        if (oldEdge.parentId !== parentId || oldEdge.parentType !== parentType
+                            || oldEdge.parentRole !== parentRole || oldEdge.status !== (edge.status === 'ended' ? 'ended' : 'ongoing')) return false;
+                        if (edge.status === 'ended') return oldEdge.endYear === recordedEndYear;
+                        return true;
+                    });
+                    if (alreadyRecorded) {
+                        linksMatched++;
+                        return;
+                    }
                     var startYear = edge.startYear === null || edge.startYear === undefined || edge.startYear === ''
                         ? NaN : Number(edge.startYear);
                     if (!Number.isInteger(startYear)) {
@@ -2221,9 +2238,8 @@
                         return;
                     }
                     linksCreated++;
-                    if (edge.status === 'ended' && edge.endYear !== null && edge.endYear !== undefined
-                        && edge.endYear !== '' && Number.isInteger(Number(edge.endYear))) {
-                        var ended = FC.removeParent(setResult.edgeId, { endYear: Number(edge.endYear) });
+                    if (edge.status === 'ended') {
+                        var ended = FC.removeParent(setResult.edgeId, { endYear: recordedEndYear });
                         if (!ended || ended.success !== true) {
                             failed.push('Family link ' + parentId + ' → ' + childId + ' was created but could not be marked ended.');
                         }
