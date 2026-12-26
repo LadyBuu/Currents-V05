@@ -366,6 +366,24 @@
         }
     }
 
+    // EducationState refuses reads until it is given the institution list.
+    // This page only reads it, so masterData is not written back.
+    function _hydrateEducation() {
+        var state = window.EducationState;
+        var data = window.masterData && window.masterData.data;
+        if (!state || typeof state.hydrateFromMasterData !== 'function') return;
+        try {
+            state.hydrateFromMasterData(
+                (data && data.educationalInstitutions) || [],
+                { syncToMasterData: false }
+            );
+        } catch (e) {
+            // Bad education data must not take down the other facets.
+            _warnOnce('hydrate-EducationState',
+                'EducationState could not be hydrated: ' + (e && e.message));
+        }
+    }
+
     function _hydrateAll() {
         // CharacterState is loaded very early; hydrate is called
         // implicitly during its initial _rebuildCaches. No explicit
@@ -375,6 +393,7 @@
         _hydrateState('ChildrenState', window.ChildrenState, 'snapshotPregnancies');
         _hydrateState('RelationshipState', window.RelationshipState, 'isInitialized');
         _hydrateState('DisasterState', window.DisasterState, 'hydrateFromMasterData');
+        _hydrateEducation();
     }
 
     // =========================================================================

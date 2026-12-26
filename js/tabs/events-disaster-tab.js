@@ -44,6 +44,7 @@
  *   container instance, via a __eventsDisastersWired marker).
  *     data-action="toggle-expand" data-disaster-id=<id>
  *     data-action="open-destroyed-items" data-disaster-id=<id>
+ *     data-action="fix-description" data-disaster-id=<id>
  *     data-action="create-disaster"
  *     data-action="mass-death"
  *     data-action="random-disaster"
@@ -646,6 +647,13 @@
             html += '<div class="events-disasters-row__detail-label">Description</div>';
             html += '<div class="events-disasters-row__detail-value">' +
                 _esc(d.description) + '</div>';
+            if (_descriptionTollIsStale(d)) {
+                html += '<p>This description quotes a different death toll from the record (' +
+                    _esc(String(d.deaths)) + ').</p>' +
+                    '<button type="button" class="events-disasters-row__detail-btn" ' +
+                    'data-action="fix-description" data-disaster-id="' + _esc(d.id) + '">' +
+                    'Fix description</button>';
+            }
             html += '</div>';
         }
 
@@ -667,6 +675,33 @@
 
         html += '</div>'; // details
         return html;
+    }
+
+    var QUOTED_TOLL = /claiming (\d+) lives/;
+
+    function _descriptionTollIsStale(d) {
+        var quoted = QUOTED_TOLL.exec((d && d.description) || '');
+        return !!quoted && typeof d.deaths === 'number' && Number(quoted[1]) !== d.deaths;
+    }
+
+    // Replaces only the quoted number; any hand-written text is kept.
+    function _fixDescription(disasterId) {
+        var state = window.DisasterState;
+        var d = state && state.getDisaster ? state.getDisaster(disasterId) : null;
+        if (!d || !_descriptionTollIsStale(d)) return;
+        var result = state.updateDisaster(disasterId, {
+            description: d.description.replace(QUOTED_TOLL, 'claiming ' + d.deaths + ' lives')
+        });
+        if (!result || result.success === false) {
+            if (window.showToast) {
+                window.showToast((result && result.reason) || 'Could not update description.', 'error');
+            }
+            return;
+        }
+        if (window.saveMasterData() !== true && window.showToast) {
+            window.showToast('Description changed but could not be saved.', 'error');
+        }
+        _refresh();
     }
 
     function _hasAnyDamage(damage) {
@@ -893,6 +928,13 @@
                 var current = _readExpandedId(panelId);
                 _writeExpandedId(panelId, current === id ? null : id);
                 _refresh();
+                return;
+            }
+
+            if (action === 'fix-description') {
+                e.preventDefault();
+                e.stopPropagation();
+                _fixDescription(actionEl.getAttribute('data-disaster-id'));
                 return;
             }
 

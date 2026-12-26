@@ -1453,12 +1453,125 @@
     // 10. EDUCATIONAL FACET
     // =========================================================================
 
+    /**
+     * Enrolments, graduations, withdrawals and apprenticeship starts/ends.
+     *
+     * Read-only projection over three sources, de-duplicated:
+     * character.education / educationHistory, institution rosters
+     * (for data without character-side records), and apprenticeships.
+     * School events are scoped by the institution's location;
+     * apprenticeship events by the apprentice's residence.
+     * Events without a recorded year are omitted.
+     */
     function getEducationalEvents(locationId) {
-        var eq = _requireModule('EducationQueries', []);
+        var eq = _requireModule('EducationQueries', ['getInstitutions', 'getInstitutionDetails']);
         if (!eq.ok) return _unavailable(eq.reason);
-        return _unavailable(
-            'Educational event timeline is not implemented in this build; no aggregate education/apprenticeship projection is exposed.'
-        );
+
+        var scope = _locationIdSetForFilter(locationId);
+        var characters = (window.masterData && window.masterData.data &&
+            window.masterData.data.characters) || [];
+        var charactersById = {};
+        var institutions = {};
+        var seen = {};
+        var events = [];
+
+        characters.forEach(function(c) {
+            if (c && c.id) charactersById[c.id] = c;
+        });
+        try {
+            eq.module.getInstitutions().forEach(function(inst) {
+                institutions[inst.id] = inst;
+            });
+        } catch (e) {
+            return _unavailable('Education records could not be read: ' + (e && e.message));
+        }
+
+        function fullName(id, fallback) {
+            var c = charactersById[id];
+            var name = c ? ((c.name || '') + ' ' + (c.surname || '')).trim() : '';
+            return name || fallback || 'Unknown';
+        }
+
+        function addSchoolEvent(type, year, characterId, institutionId, fallback) {
+            if (typeof year !== 'number' || !isFinite(year)) return;
+            var inst = institutions[institutionId];
+            if (scope && !(inst && scope[inst.locationId])) return;
+            var key = [type, characterId, institutionId, year].join('|');
+            if (seen[key]) return;
+            seen[key] = true;
+            events.push({
+                type: type,
+                year: year,
+                characterId: characterId,
+                characterName: fullName(characterId, fallback && fallback.studentName),
+                institutionId: institutionId,
+                institutionName: (inst && inst.name) ||
+                    (fallback && fallback.institutionName) || 'Unknown institution'
+            });
+        }
+
+        function addFromRecord(characterId, institutionId, record) {
+            if (!record) return;
+            addSchoolEvent('enrolment', record.enrolledYear, characterId, institutionId, record);
+            if (record.graduated || record.graduationYear != null) {
+                addSchoolEvent('graduation', record.graduationYear, characterId, institutionId, record);
+            }
+            if (record.withdrawn) {
+                addSchoolEvent('withdrawal', record.withdrawnYear, characterId, institutionId, record);
+            }
+        }
+
+        characters.forEach(function(c) {
+            if (!c || !c.id) return;
+            var education = c.education || {};
+            Object.keys(education).forEach(function(institutionId) {
+                addFromRecord(c.id, institutionId, education[institutionId]);
+            });
+            (Array.isArray(c.educationHistory) ? c.educationHistory : []).forEach(function(entry) {
+                if (entry) addFromRecord(c.id, entry.institutionId, entry);
+            });
+        });
+
+        Object.keys(institutions).forEach(function(institutionId) {
+            var details = eq.module.getInstitutionDetails(institutionId);
+            if (!details) return;
+            details.students.forEach(function(s) {
+                addSchoolEvent('enrolment', s.enrollmentYear, s.studentId, institutionId, s);
+            });
+            details.graduates.forEach(function(g) {
+                addSchoolEvent('graduation', g.graduationYear, g.studentId, institutionId, g);
+            });
+        });
+
+        var aq = _requireModule('ApprenticeshipQueries', ['getAllApprenticeships']);
+        if (aq.ok) {
+            aq.module.getAllApprenticeships().forEach(function(a) {
+                if (!a) return;
+                var apprentice = charactersById[a.apprenticeId];
+                if (scope && !(apprentice && scope[_residenceIdOf(apprentice)])) return;
+                [['apprenticeship-start', a.startYear], ['apprenticeship-end', a.endYear]]
+                    .forEach(function(pair) {
+                        if (typeof pair[1] !== 'number' || !isFinite(pair[1])) return;
+                        events.push({
+                            type: pair[0],
+                            year: pair[1],
+                            characterId: a.apprenticeId,
+                            characterName: a.apprenticeName,
+                            masterId: a.masterId,
+                            masterName: a.masterName,
+                            roleName: a.roleName,
+                            status: a.status
+                        });
+                    });
+            });
+        }
+
+        events.sort(function(x, y) {
+            return (y.year - x.year) ||
+                String(x.characterName).localeCompare(String(y.characterName));
+        });
+
+        return _available({ events: events, totalCount: events.length });
     }
 
     // =========================================================================
