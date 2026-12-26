@@ -10,9 +10,8 @@ Older sections below are history; where they disagree with this list, this list 
 
 ### Ready to fix
 
-1. **Graduation warnings:** already written in pull request #12; it only needs merging.
-2. **Backdated disasters** choose residents by where they live now, not where they lived in the disaster year.
-3. **No repair button** for old descriptions that contradict their death toll; Diagnostics only flags them.
+1. **Backdated disasters** choose residents by where they live now, not where they lived in the disaster year.
+2. **No repair button** for old descriptions that contradict their death toll; Diagnostics only flags them.
 
 Fixed 2026-12-26: stale location lookups (surrogacy, adoption, events filtering), same-named places counting as one (affairs, matchmaking), unborn residents in disaster population, Diagnostics finding for contradictory death tolls.
 

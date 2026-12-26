@@ -170,3 +170,38 @@ test('failed participant rollback skips compensating persistence to protect part
         error.reason.includes('skipped')
     ), true);
 });
+
+
+test('asynchronous participant apply is rejected and rollback is not falsely reported as complete', async () => {
+    const tx = loadCoordinator();
+    const log = [];
+    const p = participant('AsyncParticipant', log);
+    p.apply = async () => {
+        log.push('AsyncParticipant:apply');
+        p._lateMutation = true;
+    };
+    const result = tx.execute({ participants: [p] });
+    assert.equal(result.code, 'ROLLBACK_FAILED');
+    assert.equal(result.rolledBack, false);
+    assert.equal(result.rollbackErrors[0].participant, 'AsyncParticipant');
+    assert.match(result.rollbackErrors[0].reason, /asynchronous participant work/i);
+});
+
+test('asynchronous persistence is not treated as durable success or compensated blindly', () => {
+    const tx = loadCoordinator();
+    const log = [];
+    const p = participant('A', log);
+    let saves = 0;
+    const result = tx.execute({
+        participants: [p],
+        persist() {
+            saves++;
+            return Promise.resolve(true);
+        }
+    });
+    assert.equal(result.code, 'ROLLBACK_FAILED');
+    assert.equal(result.persisted, undefined);
+    assert.equal(result.rolledBack, false);
+    assert.equal(saves, 1, 'unknown asynchronous persistence must not trigger a second save');
+    assert.match(result.rollbackErrors[0].reason, /asynchronous persistence outcome is unknown/i);
+});
