@@ -38,8 +38,8 @@
  *
  * SAVE SEMANTICS:
  *   One "Save changes" button at the bottom, dirty-aware. On click:
- *     a. Trait delta (add/remove against the loaded model) is applied
- *        via addTrait / removeTrait.
+ *     a. Trait changes are committed as one complete selected set through
+ *        CharacterCommands.replaceTraits.
  *     b. Religion change (if the select differs from the model) is
  *        applied via assignCharacterReligion (which appends history).
  *     c. Character-owned field patch (name, surname, surnameSource,
@@ -50,6 +50,11 @@
  *        validates the resulting record with MortalityRules.
  *   Steps run in fixed order; failures accumulate; if any fail the form
  *   stays dirty so the user can retry the failed portion.
+ *
+ *   After a successful save, the tab refreshes and reads the committed
+ *   trait set through CharacterCommands.getTraits(characterId). It syncs
+ *   the visible checkboxes and the initial/reset baseline to that set so
+ *   a stale view projection cannot visually undo a successful trait save.
  *
  * ATOMIC-ACTION BUTTONS (outside the bulk Save):
  *   - Add Change           — recordCharacterSurnameChange
@@ -220,10 +225,15 @@
     }
 
     function _refresh() {
-        if (window.CharacterManagerBootstrap
-            && typeof window.CharacterManagerBootstrap.renderActive === 'function') {
-            try { window.CharacterManagerBootstrap.renderActive(); }
-            catch (e) { /* non-fatal */ }
+        if (window.CharacterManagerBootstrap) {
+            if (typeof window.CharacterManagerBootstrap.refreshSidebar === 'function') {
+                try { window.CharacterManagerBootstrap.refreshSidebar(); }
+                catch (e) { /* non-fatal */ }
+            }
+            if (typeof window.CharacterManagerBootstrap.renderActive === 'function') {
+                try { window.CharacterManagerBootstrap.renderActive(); }
+                catch (e) { /* non-fatal */ }
+            }
         }
     }
 
@@ -560,6 +570,26 @@
         '</div>';
     }
 
+    function _genderField(currentGender) {
+        var icon = '';
+        if (typeof window.getGenderIcon === 'function') {
+            try { icon = window.getGenderIcon(currentGender || 'unknown') || ''; }
+            catch (e) { icon = ''; }
+        }
+        return '<div class="character-tab-field">' +
+            '<label class="character-tab-field__label character-tab-field__label--icon" aria-label="Gender" title="Gender">' +
+                icon +
+            '</label>' +
+            '<div class="character-tab-field__value">' +
+                '<select data-field="gender" class="character-tab-input">' +
+                    '<option value="male"' + (currentGender === 'male' ? ' selected' : '') + '>Male</option>' +
+                    '<option value="female"' + (currentGender === 'female' ? ' selected' : '') + '>Female</option>' +
+                    '<option value="unknown"' + (!currentGender || currentGender === 'unknown' ? ' selected' : '') + '>Unknown</option>' +
+                '</select>' +
+            '</div>' +
+        '</div>';
+    }
+
     function _fieldReadonly(label, valueHtml) {
         return '<div class="character-tab-field">' +
             '<div class="character-tab-field__label">' + _esc(label) + '</div>' +
@@ -675,19 +705,7 @@
                         'data-action="random-epithet">Random</button>' +
                 '</div>'
             ) +
-            _field('Gender',
-                '<select data-field="gender" class="character-tab-input">' +
-                    '<option value="male"' +
-                        (id.gender === 'male' ? ' selected' : '') +
-                        '>Male</option>' +
-                    '<option value="female"' +
-                        (id.gender === 'female' ? ' selected' : '') +
-                        '>Female</option>' +
-                    '<option value="unknown"' +
-                        (id.gender === 'unknown' ? ' selected' : '') +
-                        '>Unknown</option>' +
-                '</select>'
-            );
+            _genderField(id.gender);
 
         var cultureField;
         if (cultureOptions !== null) {
@@ -1030,31 +1048,44 @@
     function _birthplaceControlHtml(placeId, placeName) {
         var places = [];
         if (typeof window.getAllPlaces === 'function') {
-            try { places = window.getAllPlaces() || []; }
-            catch (e) { places = []; }
+            try { places = window.getAllPlaces() || []; } catch (e) { places = []; }
         } else if (typeof window.getPlaces === 'function') {
-            try { places = window.getPlaces() || []; }
-            catch (e) { places = []; }
+            try { places = window.getPlaces() || []; } catch (e) { places = []; }
         }
-
         if (!Array.isArray(places) || places.length === 0) {
             return _esc(placeName || placeId || '—') +
-                ' <span class="character-tab-note">' +
-                '(World is not loaded; birthplace edit disabled)</span>';
+                ' <span class="character-tab-note">(World is not loaded; birthplace edit disabled)</span>';
         }
-
-        var html = '<select data-field="birthplaceId" class="character-tab-input">' +
-            '<option value=""' + (_hasId(placeId) ? '' : ' selected') +
-                '>— None —</option>';
-        for (var i = 0; i < places.length; i++) {
-            var p = places[i];
-            if (!p || !_hasId(p.id)) continue;
-            var name = p.displayName || p.name || p.id;
-            var selected = (p.id === placeId) ? ' selected' : '';
-            html += '<option value="' + _esc(p.id) + '"' + selected + '>' +
-                _esc(name) + '</option>';
+        var byId = Object.create(null), children = Object.create(null);
+        places.forEach(function(p) {
+            if (!p || !_hasId(p.id)) return;
+            byId[p.id] = p;
+            var parent = _hasId(p.parentId) ? p.parentId : '';
+            if (!children[parent]) children[parent] = [];
+            children[parent].push(p);
+        });
+        Object.keys(children).forEach(function(k) {
+            children[k].sort(function(a,b){return String(a.displayName||a.name||a.id).localeCompare(String(b.displayName||b.name||b.id));});
+        });
+        var chain = [], current = placeId, seen = Object.create(null);
+        while (_hasId(current) && byId[current] && !seen[current]) {
+            seen[current] = true; chain.unshift(current); current = byId[current].parentId;
         }
-        return html + '</select>';
+        var html = '<div class="birthplace-cascade" data-birthplace-cascade>';
+        html += '<input type="hidden" data-field="birthplaceId" value="' + _esc(placeId || '') + '">';
+        for (var level=0; level<8; level++) {
+            var parentId = level===0 ? '' : (chain[level-1] || '');
+            var options = children[parentId] || [];
+            if (level>0 && !parentId) break;
+            html += '<select class="character-tab-input" data-birthplace-level="' + level + '" aria-label="Birthplace level ' + (level+1) + '"' + (options.length ? '' : ' hidden') + '>';
+            html += '<option value="">' + (level===0?'— Select country or region —':'— Select sub-location —') + '</option>';
+            options.forEach(function(p){var id=p.id, label=p.displayName||p.name||id;html+='<option value="'+_esc(id)+'"'+(chain[level]===id?' selected':'')+'>'+_esc(label)+'</option>';});
+            html += '</select>';
+            if (!options.length) break;
+            if (level>=chain.length) break;
+        }
+        html += '</div>';
+        return html;
     }
 
     function _deathCauseControlHtml(cause, locked) {
@@ -1347,8 +1378,48 @@
             });
         }
 
+        _wireBirthplaceCascade(container);
         _wireDirtyTracking(container, model);
         _wireFullNamePreview(container);
+    }
+
+    function _wireBirthplaceCascade(container) {
+        var cascade = container.querySelector('[data-birthplace-cascade]');
+        if (!cascade || cascade.__wired) return;
+        cascade.__wired = true;
+        cascade.addEventListener('change', function(e) {
+            var select = e.target;
+            if (!select || !select.hasAttribute('data-birthplace-level')) return;
+            var level = parseInt(select.getAttribute('data-birthplace-level'), 10);
+            var selected = select.value || '';
+            var hidden = cascade.querySelector('input[data-field="birthplaceId"]');
+            var levels = cascade.querySelectorAll('select[data-birthplace-level]');
+            var fallback = '';
+            for (var i=0;i<levels.length;i++) {
+                var idx = parseInt(levels[i].getAttribute('data-birthplace-level'),10);
+                if (idx < level && levels[i].value) fallback = levels[i].value;
+                if (idx > level) { levels[i].value=''; levels[i].hidden=true; }
+            }
+            // Clearing a child level means "use the selected parent", not
+            // "erase the birthplace entirely".
+            if (hidden) hidden.value = selected || fallback;
+            if (!selected) return;
+            var places = [];
+            if (typeof window.getAllPlaces==='function') { try { places=window.getAllPlaces()||[]; } catch(err){} }
+            var children = places.filter(function(p){return p && p.parentId===selected;});
+            if (!children.length) return;
+            var next = cascade.querySelector('select[data-birthplace-level="'+(level+1)+'"]');
+            if (!next) {
+                next=document.createElement('select');
+                next.className='character-tab-input';
+                next.setAttribute('data-birthplace-level',String(level+1));
+                next.setAttribute('aria-label','Birthplace level '+(level+2));
+                select.parentNode.appendChild(next);
+            }
+            next.innerHTML='<option value="">— Select sub-location —</option>';
+            children.sort(function(a,b){return String(a.displayName||a.name||a.id).localeCompare(String(b.displayName||b.name||b.id));}).forEach(function(p){var o=document.createElement('option');o.value=p.id;o.textContent=p.displayName||p.name||p.id;next.appendChild(o);});
+            next.hidden=false;
+        });
     }
 
     function _onToggleSection(e) {
@@ -1633,8 +1704,8 @@
             ? val('select[data-field="religionId"]')
             : null;
         var newBirthYearRaw = val('input[data-field="birthYear"]');
-        var newBirthplaceId = container.querySelector('select[data-field="birthplaceId"]')
-            ? val('select[data-field="birthplaceId"]')
+        var newBirthplaceId = container.querySelector('[data-field="birthplaceId"]')
+            ? val('[data-field="birthplaceId"]')
             : null;
         var newDeathYearRaw = val('input[data-field="deathYear"]');
         var newDeathCause = val('select[data-field="deathCause"]');
@@ -1906,6 +1977,28 @@
 
         _toast('Saved.', 'success');
         _refresh();
+
+        // Read the committed traits from the canonical command layer after
+        // rendering. This keeps the visible controls and reset baseline in
+        // sync even if a presentation projection is one render behind.
+        if (typeof CC.getTraits === 'function') {
+            var committedTraits = CC.getTraits(characterId);
+            if (Array.isArray(committedTraits)) {
+                var committedSet = Object.create(null);
+                committedTraits.forEach(function (trait) {
+                    committedSet[trait] = true;
+                });
+                var refreshedChecks = container.querySelectorAll('input[data-trait]');
+                for (var ci = 0; ci < refreshedChecks.length; ci++) {
+                    var traitId = refreshedChecks[ci].getAttribute('data-trait');
+                    refreshedChecks[ci].checked = committedSet[traitId] === true;
+                }
+                if (container.__characterTabInitial) {
+                    container.__characterTabInitial.__traits = committedTraits.join(',');
+                }
+                if (model.identity) model.identity.traits = committedTraits.slice();
+            }
+        }
     }
 
     function _onResetForm(container) {

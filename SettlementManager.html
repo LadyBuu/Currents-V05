@@ -373,6 +373,12 @@
         @media (prefers-reduced-motion: reduce) {
             .manager-subtab, .loading { animation: none; transition: none; }
         }
+    
+        /* Shared manager topbar baseline */
+        .topbar { background: var(--bg2); padding: 0.5rem 1rem; display: flex; align-items: center; gap: 0.625rem; border-bottom: 1px solid var(--border); min-height: 3rem; flex-wrap: wrap; position: relative; z-index: 100; flex-shrink: 0; }
+        @media (max-width: 700px) { .topbar { padding: 0.375rem 0.625rem; gap: 0.375rem; min-height: 2.625rem; } }
+.theme-toggle__btn #themeName { display: none !important; }
+    .tb-btn[aria-label="Import"], .tb-btn[aria-label="Export"], .tb-btn[aria-label="Refresh"] { min-width: 36px; padding-inline: 8px; }
     </style>
 </head>
 <body>
@@ -384,6 +390,7 @@
             <path d="M3 6h18M3 12h18M3 18h18"/>
         </svg>
     </button>
+    <a id="dashboardBtn" class="tb-btn" href="index.html">← Dashboard</a>
     <div class="title">Settlement Manager</div>
     <div class="spacer"></div>
     <div class="year-input">
@@ -391,9 +398,9 @@
         <input type="number" id="yearInput" min="1" step="1" />
         <button id="setYearBtn" class="tb-btn" type="button">Set</button>
     </div>
-    <button id="refreshBtn" class="tb-btn" type="button">Refresh</button>
-    <button id="importBtn" class="tb-btn" type="button">Import</button>
-    <button id="exportBtn" class="tb-btn" type="button">Export</button>
+    <button id="refreshBtn" aria-label="Refresh" title="Refresh" class="tb-btn" type="button"><span aria-hidden="true">↻</span></button>
+    <button id="importBtn" aria-label="Import" title="Import" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
+    <button id="exportBtn" aria-label="Export" title="Export" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
     <input type="file" id="fileInput" accept=".json" style="display:none;" />
 </div>
 
@@ -629,6 +636,22 @@
 <script src="js/religion/modals-religion.js"></script>
 <script src="js/religion/religion-bootstrap.js"></script>
 
+<!-- BLOCK 34 — LOCATION SUBSYSTEM (before disaster and crime) -->
+<script src="js/location/location-state.js"></script>
+<script src="js/location/location-hierarchy.js"></script>
+<script src="js/location/location-commands.js"></script>
+<script src="js/location/location-queries.js"></script>
+<script src="js/location/location-movement.js"></script>
+<script src="js/location/location-view-models.js"></script>
+<script src="js/location/location-ui-state.js"></script>
+<script src="js/location/location-ui-list.js"></script>
+<script src="js/location/location-presentation.js"></script>
+<script src="js/location/modals-location-helper.js"></script>
+<script src="js/location/modals-location.js"></script>
+<script src="js/location/modals-moves.js"></script>
+<script src="js/location/location-bootstrap.js"></script>
+
+
 <!-- BLOCK 21 — CULTURE SUBSYSTEM -->
 <script src="js/culture/culture-constants.js"></script>
 <script src="js/culture/culture-validation.js"></script>
@@ -795,22 +818,20 @@
 <script src="js/industry/modals-industry.js"></script>
 <script src="js/industry/industry-bootstrap.js"></script>
 
-<!-- BLOCK 34 — LOCATION SUBSYSTEM (before disaster and crime) -->
-<script src="js/location/location-state.js"></script>
-<script src="js/location/location-hierarchy.js"></script>
-<script src="js/location/location-commands.js"></script>
-<script src="js/location/location-queries.js"></script>
-<script src="js/location/location-movement.js"></script>
-<script src="js/location/location-view-models.js"></script>
-<script src="js/location/location-ui-state.js"></script>
-<script src="js/location/location-ui-list.js"></script>
-<script src="js/location/location-presentation.js"></script>
-<script src="js/location/modals-location-helper.js"></script>
-<script src="js/location/modals-location.js"></script>
-<script src="js/location/modals-moves.js"></script>
-<script src="js/location/location-bootstrap.js"></script>
-
 <!-- BLOCK 32 — DISASTER SUBSYSTEM (requires LocationQueries) -->
+<!-- BLOCK 36 — EDUCATION SUBSYSTEM -->
+<script src="js/education/education-constants.js"></script>
+<script src="js/education/education-rules.js"></script>
+<script src="js/education/education-state.js"></script>
+<script src="js/education/education-learning.js"></script>
+<script src="js/education/education-history.js"></script>
+<script src="js/education/education-queries.js"></script>
+<script src="js/education/education-commands.js"></script>
+<script src="js/education/education-annual.js"></script>
+<script src="js/education/education-ui-list.js"></script>
+<script src="js/education/modals-education.js"></script>
+
+
 <!-- BLOCK 35 — SETTLEMENT SUBSYSTEM -->
 <script src="js/settlement/settlement-fiscal-definitions.js"></script>
 <script src="js/settlement/settlement-government-definitions.js"></script>
@@ -865,18 +886,6 @@
 
 <script src="js/settlement/settlement-view-models.js"></script>
 <script src="js/settlement/settlement-ui-state.js"></script>
-
-<!-- BLOCK 36 — EDUCATION SUBSYSTEM -->
-<script src="js/education/education-constants.js"></script>
-<script src="js/education/education-rules.js"></script>
-<script src="js/education/education-state.js"></script>
-<script src="js/education/education-learning.js"></script>
-<script src="js/education/education-history.js"></script>
-<script src="js/education/education-queries.js"></script>
-<script src="js/education/education-commands.js"></script>
-<script src="js/education/education-annual.js"></script>
-<script src="js/education/education-ui-list.js"></script>
-<script src="js/education/modals-education.js"></script>
 
 <!-- BLOCK 37 — CRIME SUBSYSTEM (requires LocationQueries + RelationshipQueries) -->
 <script src="js/crime/crime-constants.js"></script>
@@ -1012,6 +1021,15 @@
         } catch (e) { console.error('HouseholdBootstrap:', e); }
 
         try { if (window.DisasterBootstrap && window.DisasterBootstrap.init) window.DisasterBootstrap.init(); } catch (e) { console.error('DisasterBootstrap:', e); }
+
+        try {
+            if (window.EducationState && typeof window.EducationState.hydrateFromMasterData === 'function') {
+                var educationRecords = window.masterData && window.masterData.data
+                    && Array.isArray(window.masterData.data.educationalInstitutions)
+                    ? window.masterData.data.educationalInstitutions : [];
+                window.EducationState.hydrateFromMasterData(educationRecords);
+            }
+        } catch (e) { console.error('EducationState hydration:', e); }
 
         try { if (window.SettlementManagerBootstrap && window.SettlementManagerBootstrap.init) window.SettlementManagerBootstrap.init(); } catch (e) { console.error('SettlementManagerBootstrap:', e); }
     })();

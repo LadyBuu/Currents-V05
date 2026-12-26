@@ -169,6 +169,11 @@
         return '<input type="search" id="' + _esc(searchId) + '" ' +
             'class="character-tab-input" ' +
             'placeholder="' + _esc(placeholder) + '" autocomplete="off">' +
+            '<div class="character-tab-picker-location" data-picker-location="' + _esc(listId) + '" data-target-character-id="' + _esc(options.targetId || '') + '">' +
+                '<select class="character-tab-input" data-location-level="0" aria-label="Filter by country">' +
+                    '<option value="">All locations</option>' +
+                '</select>' +
+            '</div>' +
             '<div id="' + _esc(listId) + '" ' +
                 'class="character-tab-history" ' +
                 'style="max-height:220px;overflow-y:auto;margin-top:0.5rem;">' +
@@ -177,7 +182,19 @@
                 _esc(listId) + '">No character selected</div>';
     }
 
-    function _renderCharacterPickerRows(listEl, candidates) {
+    function _canonicalLocationId(characterId) {
+        if (!characterId || typeof window.getCurrentLocationId !== 'function') return null;
+        var full = null;
+        try {
+            if (CQ && typeof CQ.getCharacter === 'function') full = CQ.getCharacter(characterId);
+            if (!full && CQ && typeof CQ.getCharacterById === 'function') full = CQ.getCharacterById(characterId);
+        } catch (e) { full = null; }
+        if (!full) return null;
+        try { return window.getCurrentLocationId(full) || null; }
+        catch (e) { return null; }
+    }
+
+    function _renderCharacterPickerRows(listEl, candidates, targetLocationId) {
         if (!listEl) return;
         if (!Array.isArray(candidates) || candidates.length === 0) {
             listEl.innerHTML = '<div class="character-tab-empty">' +
@@ -192,6 +209,14 @@
             if (!name) name = c.id;
             var meta = [];
             if (typeof c.age === 'number') meta.push(c.age + 'y');
+            var locationId = _canonicalLocationId(c.id);
+            var locationName = '';
+            if (locationId && typeof window.getPlaceById === 'function') {
+                var place = window.getPlaceById(locationId);
+                locationName = place ? (place.displayName || place.name || '') : '';
+            }
+            if (locationName) meta.push(locationName);
+            var isNeighbor = !!(targetLocationId && locationId === targetLocationId);
             if (c.gender) meta.push(c.gender);
             if (c.isDeceased === true) meta.push('deceased');
             var metaStr = meta.length > 0 ? ' · ' + meta.join(' · ') : '';
@@ -205,13 +230,14 @@
                     '<span class="character-tab-history__reason">' +
                         _esc(metaStr) +
                     '</span>' +
+                    (isNeighbor ? '<span class="character-tab-history__reason" title="Same location" aria-label="Same location">⌖ Neighbor</span>' : '') +
                 '</div>' +
             '</div>';
         }
         listEl.innerHTML = html;
     }
 
-    function _getCharacterCandidates(query, excludeIds) {
+    function _getCharacterCandidates(query, excludeIds, gender) {
         var excludeSet = {};
         if (Array.isArray(excludeIds)) {
             for (var i = 0; i < excludeIds.length; i++) {
@@ -233,6 +259,7 @@
             var c = all[j];
             if (!c || !c.id) continue;
             if (excludeSet[c.id] === true) continue;
+            if (gender && c.gender !== gender) continue;
             if (lower.length > 0) {
                 var name = ((c.name || '') + ' ' + (c.surname || '')).toLowerCase();
                 if (name.indexOf(lower) === -1) continue;
@@ -243,7 +270,12 @@
             if (!summary) continue;
             out.push(summary);
         }
+        // Family pickers use the same oldest-first convention as the
+        // shared character selector. Unknown birth years remain at the end.
         out.sort(function (a, b) {
+            var ay = typeof a.birthYear === 'number' ? a.birthYear : Infinity;
+            var by = typeof b.birthYear === 'number' ? b.birthYear : Infinity;
+            if (ay !== by) return ay - by;
             var an = ((a.name || '') + ' ' + (a.surname || '')).trim();
             var bn = ((b.name || '') + ' ' + (b.surname || '')).trim();
             return an.localeCompare(bn);
@@ -251,14 +283,82 @@
         return out;
     }
 
-    function _wireCharacterPicker(root, listId, searchId, excludeIds, onSelect) {
+    function _wireCharacterPicker(root, listId, searchId, excludeIds, onSelect, gender) {
         var listEl = root.querySelector('#' + listId);
         var searchEl = root.querySelector('#' + searchId);
         var noteEl = root.querySelector('[data-picker-selection="' + listId + '"]');
+        var locationWrap = root.querySelector('[data-picker-location="' + listId + '"]');
+        var locationSelects = [];
+        var selectedLocationId = '';
+        var targetSummary = null;
+        // The modal's current character is the target for neighbor marking.
+        var targetNode = root.querySelector('[data-target-character-id]');
+        if (targetNode && targetNode.getAttribute('data-target-character-id')) {
+            try { targetSummary = CQ.getCharacterSummary(targetNode.getAttribute('data-target-character-id')); } catch (e) {}
+        }
+        var targetLocationId = targetSummary ? _canonicalLocationId(targetSummary.id) : null;
 
+        function places() {
+            try { return typeof window.getPlaces === 'function' ? window.getPlaces() || [] : []; } catch (e) { return []; }
+        }
+        function childrenOf(parentId) {
+            return places().filter(function (p) { return p && (parentId ? p.parentId === parentId : (p.parentId === null || p.parentId === undefined || p.parentId === '')); })
+                .sort(function (a,b) { return String(a.displayName || a.name || a.id).localeCompare(String(b.displayName || b.name || b.id)); });
+        }
+        function addLocationLevel(parentId, level) {
+            if (!locationWrap) return;
+            var select = locationWrap.querySelector('[data-location-level="' + level + '"]');
+            if (!select) {
+                select = document.createElement('select');
+                select.className = 'character-tab-input';
+                select.setAttribute('data-location-level', String(level));
+                select.setAttribute('aria-label', 'Filter by location level ' + (level + 1));
+                locationWrap.appendChild(select);
+            }
+            select.innerHTML = '<option value="">All locations</option>';
+            childrenOf(parentId).forEach(function (place) {
+                var option = document.createElement('option');
+                option.value = place.id;
+                option.textContent = place.displayName || place.name || place.id;
+                select.appendChild(option);
+            });
+            select.hidden = select.options.length <= 1;
+            locationSelects[level] = select;
+        }
+        function locationChanged(level) {
+            selectedLocationId = '';
+            for (var i = 0; i < locationSelects.length; i++) {
+                if (i < level && locationSelects[i] && locationSelects[i].value) selectedLocationId = locationSelects[i].value;
+                if (i > level && locationSelects[i]) { locationSelects[i].value = ''; locationSelects[i].hidden = true; }
+            }
+            var current = locationSelects[level] && locationSelects[level].value;
+            if (current) { selectedLocationId = current; addLocationLevel(current, level + 1); }
+            refresh(searchEl ? searchEl.value : '');
+        }
+        if (locationWrap) {
+            addLocationLevel('', 0);
+            locationWrap.addEventListener('change', function (e) {
+                var select = e.target;
+                if (!select || !select.hasAttribute('data-location-level')) return;
+                locationChanged(parseInt(select.getAttribute('data-location-level'), 10));
+            });
+        }
+        function isWithinLocation(char, locationId) {
+            if (!locationId) return true;
+            var id = _canonicalLocationId(char.id);
+            var guard = 0;
+            while (id && guard++ < 100) {
+                if (id === locationId) return true;
+                var place = typeof window.getPlaceById === 'function' ? window.getPlaceById(id) : null;
+                id = place && place.parentId;
+            }
+            return false;
+        }
         function refresh(query) {
-            var candidates = _getCharacterCandidates(query, excludeIds);
-            _renderCharacterPickerRows(listEl, candidates);
+            var candidates = _getCharacterCandidates(query, excludeIds, gender).filter(function (candidate) {
+                return isWithinLocation(candidate, selectedLocationId);
+            });
+            _renderCharacterPickerRows(listEl, candidates, targetLocationId);
         }
 
         if (searchEl) {
@@ -424,7 +524,8 @@
                         _esc(roleLabel) + '</label>' +
                     _buildCharacterPickerHtml({
                         listId: 'sp-list',
-                        searchId: 'sp-search'
+                        searchId: 'sp-search',
+                        targetId: childId
                     }) +
                 '</div>' +
             '</div>';
@@ -497,7 +598,7 @@
         _Modals.onOpen(modal, function (root) {
             var exclude = [childId];
             _wireCharacterPicker(root, 'sp-list', 'sp-search', exclude,
-                function (id) { selectedId = id; });
+                function (id) { selectedId = id; }, role === 'mother' ? 'female' : 'male');
         });
 
         return modal;
@@ -558,7 +659,8 @@
                     '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Child</label>' +
                     _buildCharacterPickerHtml({
                         listId: 'aec-list',
-                        searchId: 'aec-search'
+                        searchId: 'aec-search',
+                        targetId: parentId
                     }) +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
@@ -777,7 +879,8 @@
                         '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Other Parent</label>' +
                         _buildCharacterPickerHtml({
                             listId: 'gb-list',
-                            searchId: 'gb-search'
+                            searchId: 'gb-search',
+                            targetId: parentSummary.id
                         }) +
                     '</div>') +
                 '<div style="margin-bottom:12px;">' +
@@ -980,7 +1083,8 @@
                     '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Sibling</label>' +
                     _buildCharacterPickerHtml({
                         listId: 'asib-list',
-                        searchId: 'asib-search'
+                        searchId: 'asib-search',
+                        targetId: childSummary.id
                     }) +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
@@ -1165,7 +1269,8 @@
                     '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Sibling</label>' +
                     _buildCharacterPickerHtml({
                         listId: 'adoptsib-list',
-                        searchId: 'adoptsib-search'
+                        searchId: 'adoptsib-search',
+                        targetId: childSummary.id
                     }) +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
@@ -1346,7 +1451,8 @@
                         _esc(kindLabel) + '</label>' +
                     _buildCharacterPickerHtml({
                         listId: 'afw-list',
-                        searchId: 'afw-search'
+                        searchId: 'afw-search',
+                        targetId: parentSummary.id
                     }) +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +

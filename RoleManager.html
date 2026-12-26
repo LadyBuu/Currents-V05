@@ -7,10 +7,12 @@
     <link rel="icon" href="data:," />
 
     <script src="js/core/theme-boot.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="css/themes.css">
     <link rel="stylesheet" href="css/common.css">
-    <link rel="stylesheet" href="css/role-manager.css">
 
     <style>
         /* ============================================================
@@ -374,6 +376,12 @@
             background: var(--overlay, rgba(0, 0, 0, 0.6));
             z-index: 999;
         }
+    
+        /* Shared manager topbar baseline */
+        .topbar { background: var(--bg2); padding: 0.5rem 1rem; display: flex; align-items: center; gap: 0.625rem; border-bottom: 1px solid var(--border); min-height: 3rem; flex-wrap: wrap; position: relative; z-index: 100; flex-shrink: 0; }
+        @media (max-width: 700px) { .topbar { padding: 0.375rem 0.625rem; gap: 0.375rem; min-height: 2.625rem; } }
+.theme-toggle__btn #themeName { display: none !important; }
+    .tb-btn[aria-label="Import"], .tb-btn[aria-label="Export"], .tb-btn[aria-label="Refresh"] { min-width: 36px; padding-inline: 8px; }
     </style>
 </head>
 <body>
@@ -384,12 +392,11 @@
             <path d="M3 6h18M3 12h18M3 18h18"/>
         </svg>
     </button>
+    <a id="dashboardBtn" class="tb-btn" href="index.html">← Dashboard</a>
     <div class="title" id="roleManagerTitle">Role Manager</div>
     <div class="spacer"></div>
 
     <button id="createRoleBtn" class="tb-btn primary" type="button">+ Role</button>
-    <button id="editRoleBtn" class="tb-btn" type="button" disabled>Edit</button>
-    <button id="deleteRoleBtn" class="tb-btn" type="button" disabled>Delete</button>
 
     <div class="year-input">
         <label for="yearInput">Year</label>
@@ -397,14 +404,14 @@
         <button id="setYearBtn" class="tb-btn" type="button">Set</button>
     </div>
 
-    <button id="importBtn" class="tb-btn" type="button">Import</button>
-    <button id="exportBtn" class="tb-btn" type="button">Export</button>
-    <button id="refreshBtn" class="tb-btn" type="button">Refresh</button>
+    <button id="importBtn" aria-label="Import" title="Import" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
+    <button id="exportBtn" aria-label="Export" title="Export" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
+    <button id="refreshBtn" aria-label="Refresh" title="Refresh" class="tb-btn" type="button"><span aria-hidden="true">↻</span></button>
 
     <input type="file" id="fileInput" accept=".json" style="display:none;" />
 
     <div class="theme-toggle" role="group" aria-label="Theme">
-        <button class="tb-btn theme-toggle__btn" id="themeBtn" type="button" aria-haspopup="menu" aria-expanded="false">
+        <button class="tb-btn theme-toggle__btn" id="themeBtn" aria-label="Choose theme" title="Choose theme" type="button" aria-haspopup="menu" aria-expanded="false">
             <span aria-hidden="true">◐</span>
             <span id="themeName">Dark</span>
         </button>
@@ -753,161 +760,7 @@
 <script src="js/tabs/category-manager-tab.js"></script>
 
 <!-- ============================================================ -->
-<!-- DIAGNOSTIC HOOK                                                -->
-<!-- ============================================================ -->
-<script>
-(function () {
-    'use strict';
 
-    window.__roleDiag = {
-        snapshot: function (label) {
-            label = label || 'snapshot';
-            console.group('[role-diag] ' + label);
-
-            var md = window.masterData;
-            console.log('masterData present:', !!md);
-            console.log('masterData.data present:', !!(md && md.data));
-            var inMemoryRoles = (md && md.data && md.data.roles);
-            var inMemoryCats = (md && md.data && md.data.roleCategories);
-            console.log('masterData.data.roles type:',
-                Array.isArray(inMemoryRoles) ? 'array' : typeof inMemoryRoles);
-            console.log('masterData.data.roles length:',
-                Array.isArray(inMemoryRoles) ? inMemoryRoles.length : '(not array)');
-            console.log('masterData.data.roleCategories type:',
-                inMemoryCats && typeof inMemoryCats === 'object' && !Array.isArray(inMemoryCats)
-                    ? 'object'
-                    : typeof inMemoryCats);
-            if (Array.isArray(inMemoryRoles)) {
-                console.log('masterData.data.roles content:',
-                    inMemoryRoles.map(function (r) {
-                        return r && r.id ? (r.name || r.id) : '(invalid)';
-                    }));
-            }
-
-            var keys = Object.keys(localStorage);
-            console.log('localStorage keys:', keys);
-            var storageKey = null;
-            for (var i = 0; i < keys.length; i++) {
-                var k = keys[i];
-                var v = null;
-                try { v = localStorage.getItem(k); } catch (e) {}
-                if (v && v.length > 100) {
-                    var parsed = null;
-                    try { parsed = JSON.parse(v); } catch (e) {}
-                    if (parsed && (parsed.data || parsed.schemaVersion)) {
-                        storageKey = k;
-                        console.log('detected save key:', k, 'length:', v.length);
-                        var storageRoles = parsed && parsed.data && parsed.data.roles;
-                        console.log('  storage roles type:',
-                            Array.isArray(storageRoles) ? 'array' : typeof storageRoles);
-                        console.log('  storage roles length:',
-                            Array.isArray(storageRoles) ? storageRoles.length : '(not array)');
-                        if (Array.isArray(storageRoles)) {
-                            console.log('  storage roles content:',
-                                storageRoles.map(function (r) {
-                                    return r && r.id ? (r.name || r.id) : '(invalid)';
-                                }));
-                        }
-                        console.log('  schemaVersion:', parsed.schemaVersion);
-                        console.log('  savedAt:', parsed.savedAt);
-                    }
-                }
-            }
-            if (!storageKey) {
-                console.warn('No save key detected in localStorage. ' +
-                    'Nothing has been persisted under a recognizable schema.');
-            }
-
-            if (storageKey && Array.isArray(inMemoryRoles)) {
-                var parsed = JSON.parse(localStorage.getItem(storageKey));
-                var storageRoles = parsed && parsed.data && parsed.data.roles;
-                if (Array.isArray(storageRoles)) {
-                    console.log('SAME ROLE COUNT?',
-                        inMemoryRoles.length === storageRoles.length,
-                        '(memory:', inMemoryRoles.length,
-                        'storage:', storageRoles.length, ')');
-                }
-            }
-
-            console.groupEnd();
-            return { storageKey: storageKey };
-        },
-
-        saveAndInspect: function () {
-            console.group('[role-diag] saveAndInspect');
-
-            if (typeof window.saveMasterData !== 'function') {
-                console.error('saveMasterData is not a function. Storage module not loaded.');
-                console.groupEnd();
-                return;
-            }
-
-            var before = window.__roleDiag._countInStorage();
-            console.log('storage role count BEFORE save:', before);
-
-            var ok = null;
-            try { ok = window.saveMasterData(); }
-            catch (e) {
-                console.error('saveMasterData threw:', e);
-                console.groupEnd();
-                return;
-            }
-            console.log('saveMasterData() returned:', ok);
-
-            if (typeof window.getLastSaveError === 'function') {
-                var err = window.getLastSaveError();
-                console.log('getLastSaveError():', err);
-            }
-
-            var after = window.__roleDiag._countInStorage();
-            console.log('storage role count AFTER save:', after);
-            console.log('count increased by save?', (after - before));
-
-            window.__roleDiag.snapshot('after-save');
-            console.groupEnd();
-        },
-
-        _countInStorage: function () {
-            var keys = Object.keys(localStorage);
-            for (var i = 0; i < keys.length; i++) {
-                var v = null;
-                try { v = localStorage.getItem(keys[i]); } catch (e) {}
-                if (v && v.length > 100) {
-                    var parsed = null;
-                    try { parsed = JSON.parse(v); } catch (e) {}
-                    if (parsed && parsed.data && Array.isArray(parsed.data.roles)) {
-                        return parsed.data.roles.length;
-                    }
-                }
-            }
-            return -1;
-        },
-
-        keys: function () {
-            var keys = Object.keys(localStorage);
-            console.table(keys.map(function (k) {
-                var v = localStorage.getItem(k);
-                return {
-                    key: k,
-                    length: v ? v.length : 0,
-                    preview: v ? v.slice(0, 60) : ''
-                };
-            }));
-        }
-    };
-
-    console.log('[role-diag] Diagnostic hook installed. ' +
-        'Run one of these in the console:\n' +
-        '  __roleDiag.snapshot()          — current memory vs storage\n' +
-        '  __roleDiag.saveAndInspect()    — force save, then compare\n' +
-        '  __roleDiag.keys()              — list localStorage keys\n' +
-        '  __roleDiag._countInStorage()   — count roles in storage');
-
-    setTimeout(function () {
-        window.__roleDiag.snapshot('after-load');
-    }, 500);
-})();
-</script>
 
 <!-- ============================================================ -->
 <!-- ORCHESTRATOR                                                  -->

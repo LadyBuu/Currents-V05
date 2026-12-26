@@ -360,10 +360,10 @@
 
 <!-- ============================================================
      BLOCK 29 — APPRENTICESHIP SUBSYSTEM
-     apprenticeship-commands.js requires
-     CharacterCommands.addProfessionSpecialization, which does not
-     exist in character-commands.js. Either add that method to
-     character-commands.js or patch apprenticeship-commands.js.
+     apprenticeship-commands.js has a load-time guard requiring
+     CharacterCommands.addProfessionSpecialization. The method is now
+     present in character-commands.js. Keep character-commands.js loaded
+     before this block; the dependency must remain satisfied.
      ============================================================ -->
 <script src="js/apprenticeship/apprenticeship-constants.js"></script>
 <script src="js/apprenticeship/apprenticeship-rules.js"></script>
@@ -648,3 +648,88 @@
        js/government/government-laws.js
        js/households/modals-residence-snapshot.js
      ============================================================ -->
+
+
+================================================================================
+PART 8 — CURRENT PAGE-SPECIFIC SCRIPT ORDERS (VERIFIED)
+================================================================================
+
+This file's flat sequence describes the canonical index.html application.
+It is not a universal script list for every standalone manager page. Those
+pages have their own script tags and may omit or reorder modules.
+
+EventsManager.html currently loads its event feature in this order:
+
+  js/events/events-constants.js
+  js/events/events-queries.js
+  js/events/events-view-models.js
+  js/events/events-ui-list.js
+  js/events/events-bootstrap.js
+  js/tabs/events-deaths-tab.js
+  js/tabs/events-stork-tab.js
+  js/tabs/events-adoption-tab.js
+  js/tabs/events-surrogacy-tab.js
+  js/tabs/events-disaster-tab.js
+  js/tabs/events-crime-tab.js
+  js/tabs/events-social-tab.js
+  js/tabs/events-manager-bootstrap.js
+
+The Crime domain itself is loaded earlier on EventsManager.html, after
+settlement query modules and before education, in this order:
+
+  crime-constants.js
+  crime-state.js
+  crime-law-integration.js
+  crime-queries.js
+  crime-commands.js
+  crime-view-models.js
+  modals-crime.js
+  crime-ui-stats.js
+  vendetta-system.js
+  crime-bootstrap.js
+
+Use the complete script tags in the target HTML as the source of truth when
+changing a page. Do not infer a manager's dependencies from index.html alone.
+
+================================================================================
+PART 9 — DOCUMENTATION MAINTENANCE
+================================================================================
+
+The repository-wide audit and remediation sequence is maintained in
+docs/repository-audit-action-plan.md. Update this inventory when page script
+tags or dependency order change, and distinguish source inspection from
+browser verification.
+
+- structure.txt is a generated path inventory. Refresh it from the repository
+  tree after file additions, removals, or moves; it is not an architecture map.
+- Domain documentation files describe subsystem contracts and may contain
+  historical audits. Verify any claimed export, dependency, or load order
+  against current source before relying on it.
+- docs/semantics.md defines cross-project conventions; domain docs may add
+  specifics but must not contradict it.
+- The current repository includes standalone manager pages beyond index.html,
+  including EventsManager.html, Diagnostics.html, and Matchmaker.html. Treat
+  each page's own script tags as its actual load order.
+
+
+Diagnostics.html has its own verified script order:
+
+  js/core/time.js
+  js/core/storage-schema.js
+  js/core/storage.js
+  js/core/accessors.js
+  js/settlement/settlement-government-definitions.js
+  js/settlement/settlement-government-rules.js
+  js/settlement/settlement-feature-definitions.js
+  js/settlement/settlement-law-definitions.js
+  js/settlement/settlement-fiscal-definitions.js
+  js/settlement/settlement-fiscal-rules.js
+  js/crime/crime-constants.js
+  js/core/integrity.js
+  js/diagnostics/data-wipe.js
+  js/diagnostics/data-audit.js
+
+The integrity module requires the accessors loaded immediately before it.
+The audit UI consumes window.DataIntegrity.audit() and keeps completeness
+checks separate from cross-domain integrity findings.
+

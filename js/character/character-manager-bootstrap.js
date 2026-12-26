@@ -32,10 +32,10 @@
  *   expected ids so the tab strip can be rendered and so missing tabs
  *   produce a clean empty state instead of a silent no-render.
  *
- *   Identity is the only tab shipped in this revision. The other six
- *   are declared here so their strip buttons exist and their panes
- *   render the "no-renderer" empty state. When each tab file lands,
- *   its tab stops being empty with no bootstrap change.
+ *   All seven tabs currently have renderer files: Identity, Location,
+ *   Family, Romance, Friendship, Skills, and Overview. Each renderer
+ *   self-registers when its script loads. The no-renderer empty state
+ *   remains a fallback for a tab whose registration is missing or fails.
  *
  * CONTAINER ROOT:
  *   TabManager's click router finds [data-tab] buttons by walking up
@@ -85,8 +85,8 @@
  * REFACTOR HISTORY:
  *   Initial revision.
  *     - Configures TabManager for the 'character' scope.
- *     - KNOWN_TAB_IDS declares all seven tabs; only Identity is
- *       expected to have a registered renderer in this revision.
+ *     - KNOWN_TAB_IDS declares all seven tabs, and all seven currently
+ *       have renderer files registered by their own scripts.
  *     - _syncTabStrip toggles .active / aria-selected / tabindex on
  *       strip buttons, and .active on panes. Required because
  *       TabManager does not do this.
@@ -408,14 +408,73 @@
 
         var searchInput = _byId('characterSearchInput');
         var query = searchInput ? (searchInput.value || '') : '';
-
-        var characters = (query.trim().length > 0)
-            ? queries.searchCharacters(query)
-            : queries.getAllCharacters();
+        var characters = query.trim() ? queries.searchCharacters(query) : queries.getAllCharacters();
+        var includeDeceased = !!(_byId('characterIncludeDeceased') && _byId('characterIncludeDeceased').checked);
+        var gender=(_byId('characterGenderFilter')||{}).value||'', role=(_byId('characterRoleFilter')||{}).value||'';
+        var life=(_byId('characterLifeStatusFilter')||{}).value||'', romance=(_byId('characterRelationshipFilter')||{}).value||'';
+        var locs=['characterLocation1','characterLocation2','characterLocation3'].map(function(id){return (_byId(id)||{}).value||'';}).filter(Boolean);
+        var chosen=locs.length?locs[locs.length-1]:'', L=window.LocationQueries, desc=chosen&&L&&L.getAllSubLocationIds?L.getAllSubLocationIds(chosen):[], descSet=Object.create(null);
+        // Include the selected place itself as well as its descendants.
+        if (chosen) descSet[chosen]=true;
+        desc.forEach(function(id){descSet[id]=true;});
+        characters=characters.filter(function(c){
+            if(!includeDeceased&&c.isDeceased)return false;
+            if(gender&&String(c.gender||'')!==gender)return false;
+            if(life==='living'&&c.isDeceased)return false;if(life==='deceased'&&!c.isDeceased)return false;
+            if(chosen){
+                var currentLocationId = null;
+                if (typeof window.getCurrentLocationId === 'function') {
+                    try { currentLocationId = window.getCurrentLocationId(c); }
+                    catch (e) { currentLocationId = null; }
+                }
+                if (!descSet[currentLocationId]) return false;
+            }
+            if(role){var ps=queries.getCharacterProfessions(c.id)||[];if(!ps.some(function(p){return String(p.professionId||p.roleId||p.id||p.name||'')===role;}))return false;}
+            if(romance){var committed=!!(window.RomanceQueries&&window.RomanceQueries.hasActiveCommittedRelationship&&window.RomanceQueries.hasActiveCommittedRelationship(c.id));if(romance==='committed'?!committed:committed)return false;}
+            return true;
+        });
 
         var selectedId = uiState.getSelectedCharacterId();
 
+        var groups=null, stages=window.LIFE_STAGES;
+        if(stages){
+            var stageList=Object.keys(stages).map(function(k){return stages[k];}).filter(function(s){
+                return s && typeof s.group==='string' && typeof s.min==='number';
+            }).sort(function(a,b){return b.min-a.min;});
+            var groupMap=Object.create(null), groupList=[];
+            stageList.forEach(function(stage){
+                var key=stage.group;
+                if(!groupMap[key]){
+                    groupMap[key]={label:key,stages:[],characters:[],min:Infinity,max:-Infinity};
+                    groupList.push(groupMap[key]);
+                }
+                var group=groupMap[key];
+                group.stages.push(stage);
+                group.min=Math.min(group.min,stage.min);
+                group.max=Math.max(group.max,stage.max===null?Infinity:(typeof stage.max==='number'?stage.max:stage.min));
+            });
+            // Sort groups by their actual age bounds, oldest range first.
+            groupList.sort(function(a,b){
+                if(a.max!==b.max)return b.max-a.max;
+                return b.min-a.min;
+            });
+            var unknownGroup={label:'Unknown age',characters:[]};
+            characters.forEach(function(c){
+                var sum=queries.getCharacterSummary(c.id);
+                var age=sum&&typeof sum.age==='number'?sum.age:null;
+                var stage=age===null?null:stageList.find(function(s){
+                    return age>=s.min&&(s.max===null||age<=s.max);
+                });
+                var group=stage&&groupMap[stage.group];
+                (group?group.characters:unknownGroup.characters).push(c);
+            });
+            groups=groupList.filter(function(group){return group.characters.length;}).map(function(group){
+                return {label:group.label,characters:group.characters};
+            });
+            if(unknownGroup.characters.length)groups.push(unknownGroup);
+        }
         uiList.renderCharacterList(container, {
+            groups: groups,
             filteredCharacters: characters,
             emptyMessage: query.trim().length > 0
                 ? 'No characters match "' + query.trim() + '".'
@@ -484,20 +543,36 @@
         }
     }
 
-    function _wireSidebarSearch() {
-        var input = _byId('characterSearchInput');
-        if (!input) return;
-        if (input.__characterBootstrapWired) return;
-        input.__characterBootstrapWired = true;
-
-        input.addEventListener('input', function () {
-            if (_searchDebounceTimer) clearTimeout(_searchDebounceTimer);
-            _searchDebounceTimer = setTimeout(function () {
-                _searchDebounceTimer = null;
-                _renderSidebarList();
-            }, 200);
+    function _wireSidebarFilterCollapse() {
+        var toggle = _byId('characterFiltersToggle');
+        var filters = _byId('characterFilters');
+        if (!toggle || !filters || toggle.__characterCollapseWired) return;
+        toggle.__characterCollapseWired = true;
+        var collapsed = false;
+        try { collapsed = window.localStorage.getItem('characterSidebarFiltersCollapsed') === 'true'; }
+        catch (e) { collapsed = false; }
+        filters.hidden = collapsed;
+        toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        toggle.addEventListener('click', function () {
+            var nextCollapsed = !filters.hidden;
+            filters.hidden = nextCollapsed;
+            toggle.setAttribute('aria-expanded', nextCollapsed ? 'false' : 'true');
+            try { window.localStorage.setItem('characterSidebarFiltersCollapsed', nextCollapsed ? 'true' : 'false'); }
+            catch (e) { /* private browsing/storage restrictions must not break filters */ }
         });
     }
+
+    function _wireSidebarSearch() {
+        _wireSidebarFilterCollapse();
+        var input=_byId('characterSearchInput');
+        if(input&&!input.__characterBootstrapWired){input.__characterBootstrapWired=true;input.addEventListener('input',function(){if(_searchDebounceTimer)clearTimeout(_searchDebounceTimer);_searchDebounceTimer=setTimeout(function(){_searchDebounceTimer=null;_renderSidebarList();},200);});}
+        ['characterLocation1','characterLocation2','characterLocation3','characterGenderFilter','characterRoleFilter','characterLifeStatusFilter','characterRelationshipFilter','characterIncludeDeceased'].forEach(function(id){var el=_byId(id);if(el&&!el.__characterFilterWired){el.__characterFilterWired=true;el.addEventListener('change',function(){if(id.indexOf('characterLocation')===0)_populateLocationFilters(id);_renderSidebarList();});}});
+        _populateSidebarFilterOptions();
+    }
+    function _fillFilter(select,items,placeholder,selected){if(!select)return;select.innerHTML='<option value="">'+_esc(placeholder)+'</option>';items.forEach(function(x){var o=document.createElement('option');o.value=x.value;o.textContent=x.label;select.appendChild(o);});if(selected&&items.some(function(x){return x.value===selected;}))select.value=selected;}
+    function _populateLocationFilters(changed){var L=window.LocationQueries;if(!L)return;var ids=['characterLocation1','characterLocation2','characterLocation3'],i=ids.indexOf(changed);if(i<0)i=0;for(var j=i+1;j<3;j++){var later=_byId(ids[j]);if(later){later.value='';later.hidden=true;}}var parent=i===0?((_byId(ids[0])||{}).value||null):((_byId(ids[i])||{}).value||null),next=_byId(ids[i+1]);if(!next)return;var places=parent?L.getPlacesByParent(parent,{includeDeprecated:false}):L.getRootPlaces({includeDeprecated:false});_fillFilter(next,places.map(function(p){return {value:p.id,label:p.name||p.displayName||p.id};}),i===0?'All sub-locations':'All further sub-locations','');next.hidden=!places.length;}
+    function _populateSidebarFilterOptions(){var q=_requireQueries(),all=q.getAllCharacters(),g={};all.forEach(function(c){if(c.gender)g[c.gender]=true;});_fillFilter(_byId('characterGenderFilter'),Object.keys(g).sort().map(function(x){return {value:x,label:x};}),'All genders',(_byId('characterGenderFilter')||{}).value||'');var roles={};all.forEach(function(c){(q.getCharacterProfessions(c.id)||[]).forEach(function(p){var v=String(p.professionId||p.roleId||p.id||p.name||'');if(v)roles[v]=String(p.name||p.title||p.professionName||v);});});_fillFilter(_byId('characterRoleFilter'),Object.keys(roles).sort().map(function(x){return {value:x,label:roles[x]};}),'All roles',(_byId('characterRoleFilter')||{}).value||'');var L=window.LocationQueries;if(L){var roots=L.getRootPlaces({includeDeprecated:false})||[];_fillFilter(_byId('characterLocation1'),roots.map(function(p){return {value:p.id,label:p.name||p.displayName||p.id};}),'All locations',(_byId('characterLocation1')||{}).value||'');}}
+
 
     // =========================================================================
     // 8. TAB STRIP WIRING
@@ -618,6 +693,17 @@
         // Dependencies are now available. Latch only after this point so a
         // failed early boot can be retried after its missing scripts load.
         _initialized = true;
+
+        // Diagnostics deep links: select the requested character and tab before rendering.
+        try {
+            var params = new URLSearchParams(window.location.search || '');
+            var requestedCharacterId = params.get('characterId');
+            var requestedTabId = params.get('tab');
+            if (_hasId(requestedCharacterId)) uiState.setSelectedCharacterId(requestedCharacterId);
+            if (_hasId(requestedTabId) && KNOWN_TAB_IDS.indexOf(requestedTabId) !== -1) uiState.setActiveTabId(requestedTabId);
+        } catch (deepLinkError) {
+            if (typeof console !== 'undefined' && console.warn) console.warn('Character Manager ignored an invalid deep link:', deepLinkError);
+        }
 
         // -- Declare the known tab ids. The strip and panes are static
         //    in the shell; this is a bookkeeping call so state reflects

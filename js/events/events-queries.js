@@ -18,10 +18,13 @@
  *                    ChildrenQueries / ChildrenRules
  *     adoption    -> ChildrenState / ChildrenQueries / CharacterQueries
  *     surrogacy   -> ChildrenState / ChildrenQueries / CharacterQueries
+ *     crime       -> CrimeQueries
  *     disasters   -> DisasterQueries
- *     social      -> RelationshipQueries / RomanceQueries /
- *                    FriendshipQueries / RivalryQueries
- *     educational -> EducationQueries / ApprenticeshipQueries
+ *     social      -> RelationshipQueries, CrimeQueries, LocationQueries,
+ *                    HouseholdQueries (relationships, vendettas, moves,
+ *                    and current household-departure candidates)
+ *     educational -> EducationQueries (availability check; aggregate
+ *                    event read is not implemented)
  *
  *   This module does NOT own any state. It composes other domains'
  *   public read surfaces. It does NOT mutate. It does NOT persist.
@@ -61,9 +64,10 @@
  *   - window.ChildrenState         (adoption + surrogacy records)
  *   - window.ChildrenRules         (stork fertility math)
  *   - window.LocationQueries       (sub-location expansion)
- *   - window.DisasterQueries       (disasters facet)
- *   - window.RelationshipQueries   (social facet)
- *   - window.EducationQueries      (educational facet)
+ *   - window.CrimeQueries           (crime facet)
+ *   - window.DisasterQueries        (disasters facet)
+ *   - window.RelationshipQueries    (social facet)
+ *   - window.EducationQueries       (educational facet availability)
  *   - window.getCurrentYear        (time.js)
  *   - window.getPlaceById          (accessors.js)
  *   - window.getEventLog           (accessors.js)
@@ -75,51 +79,16 @@
  * ICON POLICY: No emojis. No icons. Returns data; the tab renders.
  * =============================================================================
  *
- * REFACTOR HISTORY:
- *   Current revision (Phase 3C):
- *     - Added the surrogacy facet's query set:
- *         getSurrogacyRecords(locationId)
- *       reads every surrogacy arrangement record via
- *       ChildrenState.allSurrogacyIds() when available, or by
- *       iterating every character and calling
- *       ChildrenQueries.getSurrogacyArrangementsForIntendedParent
- *       when it isn't.
- *     - Records are enriched with character summaries for:
- *         intended parent, intended partner, surrogate,
- *         sperm donor, egg donor, and each child in childIds.
- *     - Derived fields added for the tab's family-chain renderer:
- *         surrogateIsGeneticMother  (traditional surrogacy only)
- *         spermDonorIsGeneticFather (sperm donor present)
- *         eggDonorIsGeneticMother   (egg donor present)
- *         childrenMissingDespiteCompletion
- *           (status === 'completed' && childIds.length === 0;
- *            a legitimate state produced by
- *            completeSurrogacyArrangement when the arrangement was
- *            created with birthYear > currentYear and then
- *            completed without ever having children recorded --
- *            the tab must render this honestly rather than as an
- *            empty child circles block that looks like a
- *            rendering bug)
- *     - Location filter axis is EXPLICIT: filters by the INTENDED
- *       PARENT's currentLocationId. Rationale documented inline.
- *       A user who wants to find arrangements by surrogate or donor
- *       location must filter through the character roster, not
- *       through this query.
- *     - Added _getAllSurrogaciesRaw() and _enrichSurrogacyRecord()
- *       private helpers.
- *     - getFacetRecords now dispatches 'surrogacy' to
- *       getSurrogacyRecords.
- *     - No behavioural change to any deaths-, stork-, or
- *       adoption-facet function.
- *   Previous revision (Phase 3B):
- *     - Added the adoption facet's query set.
- *   Previous revision (Phase 3A):
- *     - Added the stork facet's query set.
- *   Initial revision:
- *     - Created with the deaths facet's read API and the facet
- *       stubs (getDisasterRecords, getSocialEvents,
- *       getEducationalEvents).
- * =============================================================================
+ * FACET IMPLEMENTATION NOTES:
+ *   - Deaths, stork, adoption, surrogacy, crime, disasters, and
+ *     social have query entry points in this module.
+ *   - Educational availability can be reported when its domain is
+ *     loaded, but no aggregate educational event query is exposed.
+ *   - Adoption and surrogacy prefer ChildrenState record indexes and
+ *     fall back to ChildrenQueries scans when necessary.
+ *   - Crime and disaster reads delegate filtering to their owning
+ *     domain query APIs.
+ *   - getFacetRecords() is the canonical generic facet dispatcher.
  */
 
 (function() {
@@ -208,6 +177,14 @@
         return (name + ' ' + surname).trim();
     }
 
+    // Move history, then birthplace. The stored currentLocationId field is
+    // only set by some workflows, so it cannot be used for filtering.
+    function _residenceIdOf(character) {
+        return typeof window.getCurrentLocationId === 'function'
+            ? window.getCurrentLocationId(character)
+            : character.currentLocationId;
+    }
+
     function _locationIdSetForFilter(locationId) {
         if (!_hasId(locationId)) return null;
 
@@ -289,8 +266,7 @@
             if (proj.isDeleted === true) continue;
 
             if (locationIdSet !== null) {
-                if (!_hasId(proj.currentLocationId)
-                    || locationIdSet[proj.currentLocationId] !== true) {
+                if (locationIdSet[_residenceIdOf(proj)] !== true) {
                     continue;
                 }
             }
@@ -403,8 +379,7 @@
             if (c.isDeceased === true) deceased++;
             else living++;
             if (locationIdSet !== null
-                && _hasId(c.currentLocationId)
-                && locationIdSet[c.currentLocationId] === true) {
+                && locationIdSet[_residenceIdOf(c)] === true) {
                 inLocation++;
             }
         }
@@ -466,8 +441,7 @@
             for (var i = 0; i < all.length; i++) {
                 var c = all[i];
                 if (!c || !_hasId(c.id)) continue;
-                if (_hasId(c.currentLocationId)
-                    && locationIdSet[c.currentLocationId] === true) {
+                if (locationIdSet[_residenceIdOf(c)] === true) {
                     inLocationIds[c.id] = true;
                 }
             }
@@ -756,8 +730,7 @@
             if (femaleProj.gender !== 'female') continue;
 
             if (locationIdSet !== null) {
-                if (!_hasId(femaleProj.currentLocationId)
-                    || locationIdSet[femaleProj.currentLocationId] !== true) {
+                if (locationIdSet[_residenceIdOf(femaleProj)] !== true) {
                     continue;
                 }
             }
@@ -1375,39 +1348,121 @@
     }
 
     // =========================================================================
-    // 8. SOCIAL FACET
+    // 8. CRIME FACET
+    // =========================================================================
+
+    /**
+     * Read canonical crime records through the Crime domain.
+     * A location filter is delegated to CrimeQueries so Events does
+     * not duplicate crime ownership or filtering rules.
+     */
+    function getCrimeRecords(locationId) {
+        var cq = _requireModule('CrimeQueries', ['getAllCrimes', 'getCrimesByLocation']);
+        if (!cq.ok) return _unavailable(cq.reason);
+
+        try {
+            var list = _hasId(locationId)
+                ? cq.module.getCrimesByLocation(locationId)
+                : cq.module.getAllCrimes();
+            if (!Array.isArray(list)) {
+                return _unavailable('CrimeQueries returned a non-array.');
+            }
+            return _available({ records: list, totalCount: list.length });
+        } catch (e) {
+            return _unavailable('CrimeQueries threw: ' +
+                (e && e.message ? e.message : 'unknown error'));
+        }
+    }
+
+    // =========================================================================
+    // 9. SOCIAL FACET
     // =========================================================================
 
     function getSocialEvents(locationId) {
         var rq = _requireModule('RelationshipQueries', ['getAll']);
         if (!rq.ok) return _unavailable(rq.reason);
 
+        var socialTypes = [
+            'friendship',
+            'rivalry',
+            'enmity'
+        ];
+        var relationshipTypes = window.RELATIONSHIP_TYPES;
+        if (relationshipTypes &&
+            typeof relationshipTypes.getArchetypesByCategory === 'function') {
+            try {
+                var declared = relationshipTypes.getArchetypesByCategory('social');
+                if (Array.isArray(declared) && declared.length) socialTypes = declared.slice();
+            } catch (e) { /* retain the explicit social vocabulary */ }
+        }
+
         try {
             var list = rq.module.getAll();
             if (!Array.isArray(list)) {
                 return _unavailable('RelationshipQueries returned a non-array.');
             }
-            return _available({ records: list, totalCount: list.length });
+
+            // RelationshipState is shared by Romance, Social and
+            // Professional. The Events Social facet must never expose
+            // romance or apprenticeship/employment records.
+            list = list.filter(function(record) {
+                return record && socialTypes.indexOf(record.type) !== -1;
+            });
+
+            if (_hasId(locationId)) {
+                var cq = _requireModule('CharacterQueries', ['getAllCharacters']);
+                if (!cq.ok) return _unavailable(cq.reason);
+
+                var characters = cq.module.getAllCharacters();
+                if (!Array.isArray(characters)) {
+                    return _unavailable('CharacterQueries returned a non-array.');
+                }
+                var locationSet = _locationIdSetForFilter(locationId) || {};
+                var lq = _requireModule('LocationQueries', ['getCurrentLocationId']);
+                if (!lq.ok) return _unavailable(lq.reason);
+                var characterLocations = {};
+                for (var ci = 0; ci < characters.length; ci++) {
+                    var character = characters[ci];
+                    if (!character || !_hasId(character.id) || character.isDeleted === true) continue;
+                    characterLocations[character.id] =
+                        lq.module.getCurrentLocationId(character.id) || null;
+                }
+
+                list = list.filter(function(record) {
+                    var aLocation = characterLocations[record.participantA];
+                    var bLocation = characterLocations[record.participantB];
+                    return !!aLocation && !!bLocation &&
+                        locationSet[aLocation] === true &&
+                        locationSet[bLocation] === true;
+                });
+            }
+
+            return _available({
+                records: list,
+                totalCount: list.length,
+                locationFilterApplied: _hasId(locationId),
+                includedTypes: socialTypes.slice()
+            });
         } catch (e) {
-            return _unavailable('RelationshipQueries threw: ' +
+            return _unavailable('Social event query threw: ' +
                 (e && e.message ? e.message : 'unknown error'));
         }
     }
 
     // =========================================================================
-    // 9. EDUCATIONAL FACET
+    // 10. EDUCATIONAL FACET
     // =========================================================================
 
     function getEducationalEvents(locationId) {
         var eq = _requireModule('EducationQueries', []);
         if (!eq.ok) return _unavailable(eq.reason);
         return _unavailable(
-            'EducationQueries does not expose an aggregate read in this build.'
+            'Educational event timeline is not implemented in this build; no aggregate education/apprenticeship projection is exposed.'
         );
     }
 
     // =========================================================================
-    // 10. FACET DISPATCH
+    // 11. FACET DISPATCH
     // =========================================================================
     //
     // A single entry point that dispatches to the correct facet read.
@@ -1421,6 +1476,7 @@
             case 'stork':       return getFertileCouples(locationId);
             case 'adoption':    return getAdoptionRecords(locationId);
             case 'surrogacy':   return getSurrogacyRecords(locationId);
+            case 'crime':       return getCrimeRecords(locationId);
             case 'disasters':   return getDisasterRecords(locationId);
             case 'social':      return getSocialEvents(locationId);
             case 'educational': return getEducationalEvents(locationId);
@@ -1429,7 +1485,120 @@
     }
 
     // =========================================================================
-    // 11. EXPORTS
+    // 11. SOCIAL WORKFLOW PROJECTIONS
+    // =========================================================================
+
+    function getVendettaRecords(locationId) {
+        var cq = _requireModule('CrimeQueries', ['getAllVendettas']);
+        var hq = _requireModule('HouseholdQueries', ['getHousehold']);
+        if (!cq.ok) return _unavailable(cq.reason);
+        if (!hq.ok) return _unavailable(hq.reason);
+        try {
+            var list = cq.module.getAllVendettas({includeResolved:true});
+            if (!Array.isArray(list)) return _unavailable('CrimeQueries returned invalid vendetta records.');
+            var scope = _locationIdSetForFilter(locationId), records = [];
+            list.forEach(function(v) {
+                if (!v) return;
+                var ha = hq.module.getHousehold(v.householdAId);
+                var hb = hq.module.getHousehold(v.householdBId);
+                var la = ha && ha.locationId, lb = hb && hb.locationId;
+                if (scope && !scope[la] && !scope[lb]) return;
+                var copy = Object.assign({},v);
+                copy.householdA = ha || {id:v.householdAId,name:v.householdAName || 'Unknown',locationId:la || null};
+                copy.householdB = hb || {id:v.householdBId,name:v.householdBName || 'Unknown',locationId:lb || null};
+                records.push(copy);
+            });
+            records.sort(function(x,y){return (y.startedYear || 0)-(x.startedYear || 0);});
+            return _available({records:records,totalCount:records.length});
+        } catch(e) { return _unavailable('Vendetta query failed: '+(e.message || String(e))); }
+    }
+
+    function getRelocationRecords(locationId) {
+        var cq = _requireModule('CharacterQueries',['getAllCharacters','getMoveHistory']);
+        var lq = _requireModule('LocationQueries',['getCurrentLocationId']);
+        if (!cq.ok) return _unavailable(cq.reason);
+        if (!lq.ok) return _unavailable(lq.reason);
+        try {
+            var characters = cq.module.getAllCharacters();
+            if (!Array.isArray(characters)) return _unavailable('CharacterQueries returned invalid characters.');
+            var scope = _locationIdSetForFilter(locationId), records = [];
+            characters.forEach(function(c) {
+                if (!c || !c.id) return;
+                var current = lq.module.getCurrentLocationId(c.id);
+                var moves = cq.module.getMoveHistory(c.id) || [];
+                moves.forEach(function(m) {
+                    if (!m) return;
+                    if (scope && !scope[current] && !scope[m.locationId] && !scope[m.fromLocationId]) return;
+                    records.push({
+                        characterId:c.id,
+                        characterName:[c.name,c.surname].filter(Boolean).join(' ') || c.id,
+                        currentLocationId:current || null,
+                        fromLocationId:m.fromLocationId || null,
+                        fromLocationName:m.fromLocationName || null,
+                        locationId:m.locationId || null,
+                        locationName:m.locationName || null,
+                        year:m.year !== undefined ? m.year : null,
+                        note:m.note || null,
+                        isBirthMove:m.isBirthMove === true
+                    });
+                });
+            });
+            records.sort(function(x,y){return (y.year || 0)-(x.year || 0);});
+            return _available({records:records,totalCount:records.length});
+        } catch(e) { return _unavailable('Relocation query failed: '+(e.message || String(e))); }
+    }
+
+    function getHouseholdDepartureCandidates(locationId) {
+        var hq = _requireModule('HouseholdQueries',['getAllHouseholds','getHouseholdMembers','getHousehold']);
+        var cq = _requireModule('CharacterQueries',['getAllCharacters']);
+        if (!hq.ok) return _unavailable(hq.reason);
+        if (!cq.ok) return _unavailable(cq.reason);
+        try {
+            var all = hq.module.getAllHouseholds();
+            if (!Array.isArray(all)) return _unavailable('HouseholdQueries returned invalid households.');
+            var scope = _locationIdSetForFilter(locationId), records = [];
+            all.forEach(function(h) {
+                if (!h || !h.id || (scope && !scope[h.locationId])) return;
+                (hq.module.getHouseholdMembers(h.id) || []).forEach(function(m) {
+                    if (!m || !m.characterId) return;
+                    records.push({
+                        householdId:h.id, householdName:h.name || h.id,
+                        householdLocationId:h.locationId || null,
+                        characterId:m.characterId,
+                        characterName:m.characterName || m.characterId,
+                        isHead:m.isHead === true,
+                        joinedYear:m.joinedYear !== undefined ? m.joinedYear : null,
+                        isDeceased:m.isDeceased === true
+                    });
+                });
+            });
+            var departed = [];
+            var characters = cq.module.getAllCharacters();
+            (Array.isArray(characters) ? characters : []).forEach(function(c) {
+                if (!c || !c.id || !Array.isArray(c.householdHistory)) return;
+                c.householdHistory.forEach(function(entry) {
+                    if (!entry || entry.leftYear === null || entry.leftYear === undefined) return;
+                    var household = hq.module.getHousehold(entry.householdId);
+                    if (scope && (!household || !scope[household.locationId])) return;
+                    departed.push({
+                        characterId:c.id,
+                        characterName:[c.name,c.surname].filter(Boolean).join(' ') || c.id,
+                        householdId:entry.householdId || null,
+                        householdName:entry.householdName || (household && household.name) || 'Unknown household',
+                        joinedYear:entry.joinedYear !== undefined ? entry.joinedYear : null,
+                        leftYear:entry.leftYear,
+                        reason:entry.leftReason || null,
+                        isHead:entry.isHead === true
+                    });
+                });
+            });
+            departed.sort(function(x,y){return (y.leftYear || 0)-(x.leftYear || 0);});
+            return _available({records:records,totalCount:records.length,departures:departed,departureCount:departed.length});
+        } catch(e) { return _unavailable('Household departure query failed: '+(e.message || String(e))); }
+    }
+
+    // =========================================================================
+    // 12. EXPORTS
     // =========================================================================
 
     window.EventsQueries = {
@@ -1450,11 +1619,17 @@
         // Surrogacy facet
         getSurrogacyRecords: getSurrogacyRecords,
 
+        // Crime facet
+        getCrimeRecords: getCrimeRecords,
+
         // Disasters facet
         getDisasterRecords: getDisasterRecords,
 
-        // Social facet (stub)
+        // Social facet (social archetypes only)
         getSocialEvents: getSocialEvents,
+        getVendettaRecords: getVendettaRecords,
+        getRelocationRecords: getRelocationRecords,
+        getHouseholdDepartureCandidates: getHouseholdDepartureCandidates,
 
         // Educational facet (stub)
         getEducationalEvents: getEducationalEvents,

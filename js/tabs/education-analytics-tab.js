@@ -354,8 +354,8 @@
     function _unavailableCard(label, reason) {
         return '<div class="edu-manager-stat">' +
             '<div class="edu-manager-stat-label">' + _esc(label) + '</div>' +
-            '<div class="edu-manager-stat-value" style="color:var(--tmut);">—</div>' +
-            '<div class="edu-manager-stat-hint" style="color:var(--danger-lt);">' +
+            '<div class="edu-manager-stat-value edu-analytics-muted-value">—</div>' +
+            '<div class="edu-manager-stat-hint edu-analytics-danger-hint">' +
                 _esc(reason || 'Unavailable') +
             '</div>' +
         '</div>';
@@ -409,17 +409,17 @@
     }
 
     function _renderRecommendationsSection(recsRead, minPop) {
-        var html = '<div class="edu-manager-card" style="margin-top:16px;">';
+        var html = '<div class="edu-manager-card edu-analytics-card-spaced">';
         html += '<h3 class="edu-manager-card-title">Recommended new school locations</h3>';
         html += '<div class="edu-manager-card-body">';
 
         // ---- Local control: min school-age pop ----
-        html += '<div class="edu-manager-filters" style="margin-bottom:12px;">' +
-            '<label style="display:flex;align-items:center;gap:6px;font-size:0.65rem;color:var(--dim);">' +
+        html += '<div class="edu-manager-filters edu-analytics-filter-spaced">' +
+            '<label class="edu-analytics-filter-label">' +
                 'Min school-age pop:' +
                 '<input type="number" id="eduAnalyticsMinPop" ' +
                     'value="' + _esc(String(minPop)) + '" min="0" step="10" ' +
-                    'style="width:80px;padding:4px 8px;background:var(--bg);' +
+                    'class="edu-analytics-width-field"' +
                     'border:1px solid var(--border);border-radius:var(--radius);' +
                     'color:var(--text);font-family:var(--f-body);font-size:0.65rem;">' +
             '</label>' +
@@ -429,8 +429,8 @@
         '</div>';
 
         if (!recsRead.ok) {
-            html += '<div class="edu-manager-empty" style="padding:20px 12px;">' +
-                '<div style="color:var(--danger-lt);font-size:0.65rem;">' +
+            html += '<div class="edu-manager-empty edu-analytics-empty-roomy">' +
+                '<div class="edu-analytics-danger-message">' +
                     'Could not compute recommendations. ' +
                     _esc(recsRead.reason || 'Unknown reason.') +
                 '</div>' +
@@ -443,7 +443,7 @@
         if (!Array.isArray(recs)) recs = [];
 
         if (recs.length === 0) {
-            html += '<div class="edu-manager-empty" style="padding:24px 12px;">' +
+            html += '<div class="edu-manager-empty edu-analytics-empty-large">' +
                 '<div class="edu-manager-empty-hint">' +
                     'No settlements currently need new schools at this threshold.' +
                 '</div>' +
@@ -452,7 +452,7 @@
             return html;
         }
 
-        html += '<div id="eduAnalyticsRecList" style="display:flex;flex-direction:column;gap:4px;">';
+        html += '<div id="eduAnalyticsRecList" class="edu-analytics-recommendation-list">';
         for (var i = 0; i < recs.length; i++) {
             var rec = recs[i];
             if (!rec || !rec.locationId) continue;

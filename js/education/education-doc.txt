@@ -2193,3 +2193,74 @@ PART 7 — KNOWN HAZARDS
 ================================================================================
 END OF DOCUMENT
 ================================================================================
+
+
+================================================================================
+REPOSITORY AUDIT GOVERNANCE — 2026-12-05
+================================================================================
+
+This subsystem reference remains the domain-level contract and implementation
+history for the files named in its scope. It is not, by itself, a certification
+that the current application has passed browser/runtime verification.
+
+The repository-wide audit and remediation sequence is maintained in:
+  docs/repository-audit-action-plan.md
+
+Current cross-domain findings, evidence levels, and verification limits are
+tracked in:
+  docs/overall-systems-audit.md
+
+When a phase changes this subsystem's ownership, dependencies, persistence,
+rollback, data schema, or user-visible behaviour, update this document in the
+same change. Distinguish source inspection, automated test execution, and
+browser/runtime verification. Do not mark a finding resolved solely because
+its implementation was changed.
+
+
+## Annual processing transaction boundary — audit finding 2026-12-09
+
+Student learning is protected by a per-student `CrossDomainTransaction` that snapshots the Character and Education institution and defers Character, Education, and Role notifications until that student's apply succeeds. However, the global `processAnnualEducation` pipeline runs those student transactions, optional graduations, settlement budget allocation, and school finances before calling `EducationCommands.persist()` once outside the coordinator. `processAnnualInstitution` also does not persist; its caller owns that boundary.
+
+A failure in the final global save therefore does not roll back the already committed in-memory stages. The result reports a persistence error, but the changes remain in memory and may be lost on reload. The per-student transaction is not an outer annual-pipeline transaction.
+
+This is a confirmed P2 transaction-boundary gap. Before implementation, map the full mutation owners for student learning, graduation, settlement budget allocation, and school finances (including Household/Industry effects). The safe design must either coordinate the complete annual operation or explicitly use durable stage commits with truthful partial-completion reporting. Do not add a partial rollback that restores only Character and Education while leaving budgets or finance mutations behind. See [Cross-domain Transaction Audit](../../docs/cross-domain-transaction-audit.md).
+
+
+## Settlement budget allocation transaction — 2026-12-09
+
+`EducationCommands.receiveSettlementBudget` now treats the allocation across all institutions in one settlement as a single in-memory transaction. It snapshots the full Education institution state before the first write, checks every institution update, restores the complete snapshot on partial failure, discards queued notifications on rollback, and flushes notifications only after the allocation commits. The command returns transaction and rollback metadata on failure.
+
+The caller still owns persistence. In the global annual pipeline, this allocation remains one stage inside a larger operation whose final save occurs outside a single outer transaction. The broader annual-pipeline persistence gap remains open; see [Cross-domain Transaction Audit](../../docs/cross-domain-transaction-audit.md).
+
+## Settlement budget transaction — accepted 2026-12-09
+
+EducationCommands.receiveSettlementBudget is now transactional across all institutions in one settlement. It validates a finite non-negative total, snapshots the complete Education institution state, checks every write, restores the snapshot on partial failure, discards notifications on rollback, and flushes notifications only after commit.
+
+Regression test: tests/education-settlement-budget-transaction.test.js (success, partial update rollback, rollback failure, invalid total). PR #10 merged as 37ef7065159a076e54ebe7e87e9f31ea5d3b2caa; CI run 48329276875 passed 78/78 Node tests and the Chromium browser-storage regression.
+
+This only makes the settlement-budget sub-operation atomic. The annual pipeline still has no encompassing transaction. The mutation-owner audit has also identified graduation writes across RoleCommands, CharacterCommands, EducationState, and EducationHistory, plus public finance transfers through SettlementCommands and private finance transfers through HouseholdEconomy. Existing compensation paths in both finance methods do not check whether the reverse transfer succeeded. updateReputation likewise ignores a rejected Education institution update. These local consistency issues are tracked in docs/cross-domain-transaction-audit.md and must be fixed before an outer annual transaction is designed.
+
+ 
+## Institution reputation write validation — 2026-12-09
+
+EducationCommands.updateReputation now checks the result of EducationState._updateInstitution before recording reputation history. A rejected state write returns a failure result and does not append a history entry. Regression coverage verifies both rejected and successful writes in tests/education-settlement-budget-transaction.test.js. This closes the reputation/history consistency defect only; the finance compensation checks remain open.
+
+
+## School finance compensation verification — 2026-12-09
+
+Public-school funding and private-school profit now inspect the result of their compensating settlement/household transfer when the Education institution write fails. A rejected or throwing compensation returns an explicit failure with compensationSucceeded=false and the compensation result/error, warning that the external balance may remain changed. A successful reversal is reported separately with compensationSucceeded=true. Regression tests inject both successful and rejected compensation outcomes for both finance paths. This reports partial failure honestly; it does not yet provide a single cross-domain atomic transaction.
+
+
+PR #11 accepted and merged as e704c16c40ad9a2916703782e5f28fd5b7e020b3. CI run 48339201725 passed Node regression and Chromium browser-storage jobs. The reputation write validation and finance compensation-result checks are now on main.
+
+
+## Graduation transaction boundary — owner/API findings
+
+A deeper trace confirms that graduation currently writes the Education institution roster, Character education/history, curriculum proficiency, and Role assignment through separate command calls. CharacterState.updateCharacter is a merge-write with immediate notifications and no public snapshot/restore API. Curriculum proficiency is capped item-by-item, with failures logged and skipped. EducationHistory.recordStudentGraduated and updateReputation results are currently ignored by graduateStudent. RoleCommands and CharacterState notifications are emitted immediately, so wrapping existing calls in CrossDomainTransaction would not provide notification isolation.
+
+Do not claim graduation is atomic. The next safe design requires a CharacterCommands batch operation for graduation plus all curriculum caps, deferred notifications for Character/Role, and explicit handling of EducationHistory and reputation write failures. See docs/cross-domain-transaction-audit.md.
+
+
+## Graduation side-effect outcome reporting — 2026-12-09
+
+graduateStudent now checks the EducationHistory.recordStudentGraduated result and the updateReputation result. The graduation itself remains successful if either non-core side effect fails, because the student, Character record, and any granted role may already have been committed. Instead, the command returns historyRecorded, reputationUpdate, and a warnings array so callers can distinguish completed graduation from incomplete history/reputation side effects. This is reporting, not transactionality; the larger graduation transaction boundary remains open.

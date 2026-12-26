@@ -1,0 +1,100 @@
+# Diagnostics subsystem reference
+
+**Scope:** `Diagnostics.html`, `js/core/accessors.js`, `js/core/integrity.js`, `js/diagnostics/data-wipe.js`, and `js/diagnostics/data-audit.js`  
+**Audit plan:** `docs/repository-audit-action-plan.md`  
+**Wipe policy:** `docs/data-wipe-reference-policy.md`
+
+## Entry point and load order
+
+`Diagnostics.html` loads time, storage schema, storage, accessors, the pure
+Settlement government/feature/law/fiscal definition modules, government rules and fiscal rules, then `js/crime/crime-constants.js`, then
+`js/core/integrity.js`, `js/diagnostics/data-wipe.js`, and
+`js/diagnostics/data-audit.js`. Accessors and Settlement definitions/rules are
+required by the integrity report and must load before `integrity.js`.
+The Diagnostics page does not load the full domain state graph. The wipe
+module therefore treats RelationshipState and FamilyState as optional
+closure-backed state modules, but if either is present for a character wipe,
+it requires a restorable snapshot/replace contract before mutation.
+
+## Data wipe contract
+
+- Wipes are infrequent destructive operations and snapshot the complete
+  `masterData.data` object before changing canonical data.
+- The existing root data object is restored in place after failure.
+- RelationshipState and FamilyState are snapshotted/restored when available.
+- Accessor caches are invalidated after mutation and restoration.
+- A compensating save is attempted only after all in-memory rollback steps
+  succeed. A partial rollback is never deliberately written back.
+- The result distinguishes memory restoration from confirmed durable
+  restoration.
+- Post-wipe validation checks the target collections, household-specific
+  reverse links, and references recognised by the current typed-key policy.
+- Historical containers preserve their IDs as provenance; see the wipe
+  reference policy for exclusions and known classifier limits.
+
+The current-year setter uses the same restore-and-confirm pattern when a
+save fails.
+
+## Data audit contract
+
+The Diagnostics report has two separate layers. `window.DataIntegrity.audit()`
+provides a read-only cross-domain integrity report; `data-audit.js` renders it
+alongside the completeness checklist. The integrity report currently covers identity duplicates/missing IDs,
+location hierarchy/current character location, character culture/household,
+canonical relationship participants, family edges and pregnancy/surrogacy/
+adoption links, household membership/positions/assignments and residence reciprocity,
+government
+departments/positions/assignments and active place leaders/rank eligibility,
+culture/religion associations, Education
+active rosters, Industry ownership/workers, and settlement location/rank/specialization/government/justice/religion/feature/watch/theocracy-policy/fiscal/budget/civil-law links, plus Crime/Vendetta lifecycle invariants, Disaster structural-damage records, EventLog record shape and historical-provenance warnings.
+It does not yet cover every persisted domain reference. See
+`docs/integrity-diagnostics-contract.md` for the report schema and explicit
+coverage limits.
+
+Completeness checks (such as missing birth year or gender) are quality prompts,
+not automatically classified as data corruption.
+
+## Verification
+
+Rollback regression coverage is in `tests/data-wipe-rollback.test.js`; run it with `node --test tests/data-wipe-rollback.test.js` from the repository root.
+The Node regression suite currently passes 60 tests. Three Chromium browser tests exercise the actual Diagnostics wipe script with real localStorage, verify successful persistence, inject quota failures, and check canonical/closure-state rollback. The actual Diagnostics page loads the Settlement and Crime definitions, executes valid Settlement, Crime, Disaster and EventLog fixtures, renders the unified integrity report and leaves canonical world data unchanged. GitHub Actions run [47585793141](https://github.com/LadyBuu/Currents-V05/actions/runs/47585793141) passed all 60 Node tests and 3 Chromium browser tests. Tests use representative fixtures, not a user's world; no destructive test has been run against user data.
+
+## Shared transaction safety
+
+The Diagnostics wipe has its own full-world rollback boundary. Other multi-domain destructive workflows use
+`js/core/cross-domain-transaction.js`. The coordinator now refuses to make a compensating save when any
+participant rollback fails, because that would risk persisting a partial restoration. See
+`docs/cross-domain-transaction-audit.md` and `tests/cross-domain-transaction.test.js`.
+
+## Automated tests
+
+GitHub Actions runs `node --test tests/*.test.js` and a separate Playwright/Chromium browser-storage regression on pushes and pull requests through
+`.github/workflows/regression-tests.yml`. Both jobs passed in [GitHub Actions run 47573048161](https://github.com/LadyBuu/Currents-V05/actions/runs/47573048161) (42 Node tests, 3 browser tests). The maintenance scheduler now consumes the read-only report and never auto-repairs. The browser suite covers both the isolated wipe UI and the actual Diagnostics page with storage.js, using a representative populated fixture. Successful deletion survives reload; injected quota failure restores the in-memory world and leaves the persisted payload unchanged.
+
+
+## Domain-specific wipe dependencies
+
+The reference policy includes persisted shapes that are not discoverable from an `*Id` suffix alone:
+
+- Location wipe removes live `settlementData` entries keyed by place ID.
+- Culture wipe removes `nameLists` entries keyed by culture ID.
+- School wipe clears each character's institution-keyed `education` map but retains reusable subjects and subject progress.
+- Role wipe removes structured character professions, `masterProfessionId`, and Education `taughtRoles`.
+- Industry wipe clears household enterprise associations.
+- Character wipe clears household members, active Education student/teacher/headmaster links, enterprise workers/wages, and character-owned enterprise ownership. The ownership change is retained in enterprise history.
+- Character-owned private educational institutions block the wipe until ownership is reassigned or removed.
+- Graduate and headmaster history, plus historical crime, vendetta, disaster, and event provenance, are retained intentionally.
+- Generic `parentId` is not classified as a character reference because it is used for place hierarchy.
+
+See `docs/data-wipe-reference-policy.md` for the detailed contract and limitations.
+
+
+## Unified integrity report
+
+`js/core/integrity.js` exposes the read-only `window.DataIntegrity.audit()` API.
+The report never mutates or saves data. Existing legacy repair functions are
+not exposed to Diagnostics because they do not yet have a complete preview and
+transaction contract. See `docs/integrity-diagnostics-contract.md`.
+
+
+The maintenance scheduler in `js/core/maintenance.js` is read-only. It records a successful audit report but does not call legacy immediate-mutation repair functions. Repairs require a future previewable, transactional workflow.

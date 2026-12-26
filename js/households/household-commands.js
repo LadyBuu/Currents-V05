@@ -597,16 +597,14 @@
     }
 
     // Publishes the Household side of a successfully committed cross-domain
-    // transaction. The transaction coordinator calls this only after the
-    // shared persistence operation succeeds.
+    // transaction. The coordinator closes its mutation window before running
+    // afterCommit callbacks, so these publisher methods must run post-commit.
     function commitTransactionUpdate(householdId, changed) {
         if (!window.CrossDomainTransaction ||
-            typeof window.CrossDomainTransaction.isActive !== 'function' ||
-            window.CrossDomainTransaction.isActive() !== true) {
-            return _fail(
-                'TRANSACTION_REQUIRED',
-                'Transaction notifications must run inside CrossDomainTransaction.'
-            );
+            typeof window.CrossDomainTransaction.isAfterCommit !== 'function' ||
+            window.CrossDomainTransaction.isAfterCommit() !== true) {
+            return _fail('TRANSACTION_REQUIRED',
+                'Household transaction notifications are only valid after commit.');
         }
         if (typeof householdId !== 'string' || householdId === '') {
             return _fail('INVALID_ID', 'Household id is required');
@@ -792,6 +790,25 @@
                     ? update.reason
                     : 'CharacterCommands.updateCharacterFields refused the write.'
             );
+        }
+        return _ok(null);
+    }
+
+    /** Updates the joined year on the open character household-history entry. */
+    function _updateCharacterMembershipJoinedYear(characterId, householdId, joinedYear) {
+        var history = _getCharacterHistory(characterId);
+        for (var i = history.length - 1; i >= 0; i--) {
+            var entry = history[i];
+            if (entry.householdId === householdId && !entry.leftYear) {
+                entry.joinedYear = joinedYear;
+                break;
+            }
+        }
+        var update = _cc.updateCharacterFields(characterId, { householdHistory: history });
+        if (!update || update.success !== true) {
+            return _fail(update && update.code ? update.code : 'CHARACTER_UPDATE_FAILED',
+                update && update.reason ? update.reason :
+                'CharacterCommands.updateCharacterFields refused the joined-year update.');
         }
         return _ok(null);
     }
@@ -1850,6 +1867,14 @@
             member.departmentId = updates.departmentId;
             changed.push('departmentId');
         }
+        if (updates.joinedYear !== undefined) {
+            var joinedYear = _resolveYear(updates.joinedYear);
+            if (joinedYear === null) return _fail('INVALID_YEAR', 'Invalid joined year');
+            if (joinedYear !== member.joinedYear) {
+                member.joinedYear = joinedYear;
+                changed.push('joinedYear');
+            }
+        }
         if (updates.notes !== undefined) {
             member.notes = updates.notes;
             changed.push('notes');
@@ -1868,6 +1893,16 @@
         }
 
         household.updatedAt = Date.now();
+
+        // Keep the character reverse-index history aligned with the member record.
+        if (changed.indexOf('joinedYear') !== -1) {
+            var joinedResult = _updateCharacterMembershipJoinedYear(
+                characterId, householdId, member.joinedYear
+            );
+            if (!joinedResult.success) {
+                return _fail(joinedResult.code, joinedResult.reason);
+            }
+        }
 
         // If role changed, update the character's householdHistory entry.
         if (updates.role !== undefined) {
@@ -2734,10 +2769,10 @@
     // cross-domain transaction has committed all canonical mutations.
     function commitTransactionEnterpriseIndexRepair(householdIds, enterpriseCount) {
         if (!window.CrossDomainTransaction ||
-            typeof window.CrossDomainTransaction.isActive !== 'function' ||
-            window.CrossDomainTransaction.isActive() !== true) {
+            typeof window.CrossDomainTransaction.isAfterCommit !== 'function' ||
+            window.CrossDomainTransaction.isAfterCommit() !== true) {
             return _fail('TRANSACTION_REQUIRED',
-                'Enterprise index repair notifications require an active CrossDomainTransaction.');
+                'Enterprise index repair notifications are only valid after commit.');
         }
         if (!Array.isArray(householdIds) ||
             typeof enterpriseCount !== 'number' ||
@@ -2754,10 +2789,10 @@
 
     function commitTransactionEnterpriseOwnership(changes) {
         if (!window.CrossDomainTransaction ||
-            typeof window.CrossDomainTransaction.isActive !== 'function' ||
-            window.CrossDomainTransaction.isActive() !== true) {
+            typeof window.CrossDomainTransaction.isAfterCommit !== 'function' ||
+            window.CrossDomainTransaction.isAfterCommit() !== true) {
             return _fail('TRANSACTION_REQUIRED',
-                'Enterprise ownership notifications require an active CrossDomainTransaction.');
+                'Enterprise ownership notifications are only valid after commit.');
         }
         if (!Array.isArray(changes)) {
             return _fail('INVALID_INPUT', 'Ownership changes must be an array.');
@@ -3734,7 +3769,9 @@
         clearLocationReferences: clearLocationReferences,
         clearLocationReferencesMany: clearLocationReferencesMany,
         commitTransactionLocationCleanup: function (locationIds, data) {
-            if (!window.CrossDomainTransaction || typeof window.CrossDomainTransaction.isActive !== 'function' || window.CrossDomainTransaction.isActive() !== true) return _fail('TRANSACTION_REQUIRED', 'Location cleanup notifications require an active CrossDomainTransaction.');
+            if (!window.CrossDomainTransaction ||
+                typeof window.CrossDomainTransaction.isAfterCommit !== 'function' ||
+                window.CrossDomainTransaction.isAfterCommit() !== true) return _fail('TRANSACTION_REQUIRED', 'Location cleanup notifications are only valid after commit.');
             data = data || {};
             _commit('householdsLocationCleared', { locationIds: Array.isArray(locationIds) ? locationIds.slice() : [], clearedCount: Number(data.clearedCount) || 0, households: Array.isArray(data.households) ? data.households : [], year: _getCurrentYear(), transaction: true });
             return _ok(null);

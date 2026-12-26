@@ -112,6 +112,133 @@
     }
 
     // =========================================================================
+    // CASCADING LOCATION PICKER
+    // =========================================================================
+
+    // Names a picker level after the type(s) actually present in it, so
+    // skipped or same-priority types never cut the cascade short.
+    function _levelLabel(places) {
+        var names = [];
+        places.forEach(function(place) {
+            var type = window.LocationQueries.getLocationType(place.typeId);
+            var name = type && (type.displayName || type.name);
+            if (name && names.indexOf(name) === -1) names.push(name);
+        });
+        return names.join(' / ') || 'Location';
+    }
+
+    function _locationLabel(place) {
+        return place.displayName || place.name || place.id;
+    }
+
+    function _locationOptions(places, selectedId) {
+        var html = '<option value="">Select...</option>';
+        places.slice().sort(function(a, b) {
+            return _locationLabel(a).localeCompare(_locationLabel(b));
+        }).forEach(function(place) {
+            if (!place || !place.id) return;
+            html += '<option value="' + _escape(place.id) + '"' +
+                (place.id === selectedId ? ' selected' : '') + '>' +
+                _escape(_locationLabel(place)) + '</option>';
+        });
+        return html;
+    }
+
+    function _buildCascadingLocationPicker(root, defaultLocationId) {
+        var holder = root.querySelector('#disasterLocationCascade');
+        var selectedInput = root.querySelector('#disasterLocation');
+        if (!holder || !selectedInput) return;
+
+        var allRoots = window.LocationQueries.getRootPlaces({ includeDeprecated: false });
+        var initialChain = [];
+        var current = defaultLocationId
+            ? window.getPlaceById(defaultLocationId)
+            : null;
+        var seen = {};
+        while (current && current.id && !seen[current.id]) {
+            seen[current.id] = true;
+            initialChain.unshift(current);
+            current = current.parentId ? window.getPlaceById(current.parentId) : null;
+        }
+
+        function childrenFor(parent) {
+            return window.LocationQueries.getPlacesByParent(
+                parent.id,
+                { includeDeprecated: false }
+            );
+        }
+
+        holder.innerHTML = '';
+        selectedInput.value = '';
+        if (!allRoots.length) {
+            holder.innerHTML = '<div style="font-size:0.6rem;color:var(--dim);">No top-level locations available.</div>';
+            return;
+        }
+
+        // If a saved location has an unusual hierarchy, start at its actual
+        // root and use its actual child types rather than losing the default.
+        var rootPlace = initialChain.length ? initialChain[0] : null;
+        var rootWrap = document.createElement('div');
+        rootWrap.style.marginBottom = '9px';
+        var rootLabel = document.createElement('label');
+        rootLabel.textContent = _levelLabel(allRoots);
+        rootLabel.style.cssText = 'display:block;font-size:0.6rem;color:var(--accent);margin-bottom:4px;';
+        var rootSelect = document.createElement('select');
+        rootSelect.className = 'disaster-location-level';
+        rootSelect.dataset.level = '0';
+        rootSelect.style.cssText = 'width:100%;padding:6px 8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.65rem;';
+        rootSelect.innerHTML = _locationOptions(allRoots, rootPlace ? rootPlace.id : null);
+        rootWrap.appendChild(rootLabel);
+        rootWrap.appendChild(rootSelect);
+        holder.appendChild(rootWrap);
+
+        function appendChildren(parent, level, selectedId) {
+            var children = childrenFor(parent);
+            if (!children.length) return;
+            var wrap = document.createElement('div');
+            wrap.style.marginBottom = '9px';
+            var label = document.createElement('label');
+            label.textContent = _levelLabel(children);
+            label.style.cssText = 'display:block;font-size:0.6rem;color:var(--accent);margin-bottom:4px;';
+            var select = document.createElement('select');
+            select.className = 'disaster-location-level';
+            select.dataset.level = String(level);
+            select.style.cssText = 'width:100%;padding:6px 8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.65rem;';
+            select.innerHTML = _locationOptions(children, selectedId || null);
+            wrap.appendChild(label);
+            wrap.appendChild(select);
+            holder.appendChild(wrap);
+            select.addEventListener('change', function() {
+                while (wrap.nextSibling) holder.removeChild(wrap.nextSibling);
+                selectedInput.value = select.value;
+                var place = select.value ? window.getPlaceById(select.value) : null;
+                if (place) appendChildren(place, level + 1, null);
+            });
+            if (selectedId) {
+                selectedInput.value = selectedId;
+                var selectedPlace = window.getPlaceById(selectedId);
+                if (selectedPlace) appendChildren(selectedPlace, level + 1,
+                    initialChain[level + 1] ? initialChain[level + 1].id : null);
+            }
+        }
+
+        rootSelect.addEventListener('change', function() {
+            while (rootWrap.nextSibling) holder.removeChild(rootWrap.nextSibling);
+            selectedInput.value = rootSelect.value;
+            var place = rootSelect.value ? window.getPlaceById(rootSelect.value) : null;
+            if (place) appendChildren(place, 1, null);
+        });
+
+        if (rootPlace) {
+            selectedInput.value = rootPlace.id;
+            appendChildren(rootPlace, 1,
+                initialChain[1] ? initialChain[1].id : null);
+        } else {
+            selectedInput.value = '';
+        }
+    }
+
+    // =========================================================================
     // 2. CREATE DISASTER MODAL
     // =========================================================================
 
@@ -119,7 +246,6 @@
         options = options || {};
         var vm = VM.toCreateDisasterModalViewModel(options, window.getCurrentYearSafe());
 
-        var locationOptions = window.getFilteredLocationOptions(vm.defaultLocationId);
         var typeOptions = '<option value="">Select Disaster Type...</option>';
         for (var i = 0; i < C.DISASTER_TYPES.length; i++) {
             var dt = C.DISASTER_TYPES[i];
@@ -132,9 +258,8 @@
             '<div style="margin-bottom:12px;">' +
             '<div style="margin-bottom:12px;">' +
             '<label style="display:block;font-size:0.65rem;color:var(--accent);margin-bottom:4px;">Location</label>' +
-            '<select id="disasterLocation" style="width:100%;padding:6px 8px;background:var(--bg);' +
-            'border:1px solid var(--border);border-radius:6px;font-size:0.65rem;">' +
-            locationOptions + '</select>' +
+            '<div id="disasterLocationCascade"></div>' +
+            '<input type="hidden" id="disasterLocation" value="">' +
             '</div>' +
             '<div style="margin-bottom:12px;">' +
             '<label style="display:block;font-size:0.65rem;color:var(--accent);margin-bottom:4px;">Disaster Type</label>' +
@@ -159,10 +284,28 @@
             'Apply effects to characters and settlements' +
             '</label>' +
             '</div>' +
-            '<div style="padding:8px;background:var(--bg3);border-radius:6px;font-size:0.6rem;color:var(--dim);">' +
-            'This will generate a disaster and optionally apply its effects ' +
-            '(deaths, prosperity loss, crime increase, structural damage).' +
+            '<div style="margin-bottom:12px;">' +
+            '<label style="display:block;font-size:0.65rem;color:var(--accent);margin-bottom:4px;">Consequences</label>' +
+            '<select id="disasterEffectsMode" style="width:100%;padding:6px 8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.65rem;">' +
+            '<option value="random">Generate random consequences</option>' +
+            '<option value="custom">Set consequences manually</option>' +
+            '</select>' +
+            '<div id="disasterCustomEffects" style="display:none;margin-top:8px;padding:8px;background:var(--bg3);border-radius:6px;">' +
+            '<div style="font-size:0.58rem;color:var(--dim);margin-bottom:8px;">Set the consequences to apply. Character deaths are scaled to the eligible character population at this location.</div>' +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;">' +
+            '<label style="font-size:0.6rem;">Deaths as<select id="disasterDeathsMode" style="display:block;width:100%;margin-top:3px;padding:6px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:5px;"><option value="number">Number of people</option><option value="percent">% of population</option></select></label>' +
+            '<label style="font-size:0.6rem;">Deaths<input id="disasterCustomDeaths" type="number" min="0" step="any" value="0" style="display:block;width:100%;margin-top:3px;padding:6px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:5px;"></label>' +
+            '<label style="font-size:0.6rem;">Prosperity loss<input id="disasterCustomProsperity" type="number" min="0" step="1" value="0" style="display:block;width:100%;margin-top:3px;padding:6px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:5px;"></label>' +
+            '<label style="font-size:0.6rem;">Crime increase (0.25 = 25%)<input id="disasterCustomCrime" type="number" min="0" step="0.01" value="0" style="display:block;width:100%;margin-top:3px;padding:6px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:5px;"></label>' +
             '</div>' +
+            '<label style="display:flex;align-items:center;gap:7px;font-size:0.6rem;margin-top:9px;"><input type="checkbox" id="disasterCustomStructural" checked> Apply random structural damage</label>' +
+            '</div>' +
+            '</div>' +
+            '<div id="disasterPreview" style="padding:9px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;font-size:0.62rem;">' +
+            '<div style="font-weight:bold;margin-bottom:5px;">Effect preview</div>' +
+            '<div style="color:var(--dim);">Select a location to calculate the estimated consequences.</div>' +
+            '</div>' +
+            '<div style="margin-top:8px;font-size:0.55rem;color:var(--dim);">The preview is calculated before submission. Structural destruction uses a random roll when enabled; the exact items destroyed are determined when effects are applied.</div>' +
             '</div>';
 
         return window.openModal({
@@ -170,10 +313,144 @@
             content: content,
             confirmText: 'Generate Disaster',
             cancelText: 'Cancel',
+            onMount: function(root) {
+                _buildCascadingLocationPicker(root, vm.defaultLocationId);
+                _setupDisasterPreview(root);
+            },
             onConfirm: function(root) {
                 return _submitCreateDisaster(root, options);
             }
         });
+    }
+
+    function _readNonNegativeNumber(root, selector, label) {
+        var input = root.querySelector(selector);
+        var value = input ? Number(input.value) : NaN;
+        if (!isFinite(value) || value < 0) {
+            _toast(label + ' must be a non-negative number', 'error');
+            return null;
+        }
+        return value;
+    }
+
+    // Converts the manual entry to a whole head count within [0, population].
+    // Percentages round to the nearest person.
+    function _customDeathCount(root, population) {
+        var value = Number(root.querySelector('#disasterCustomDeaths').value);
+        if (!isFinite(value) || value < 0) return 0;
+        if (root.querySelector('#disasterDeathsMode').value === 'percent') {
+            value = population * Math.min(100, value) / 100;
+        }
+        return Math.min(Math.round(value), population);
+    }
+
+    function _setupDisasterPreview(root) {
+        var previewNode = root.querySelector('#disasterPreview');
+        var locationInput = root.querySelector('#disasterLocation');
+        var typeInput = root.querySelector('#disasterType');
+        var yearInput = root.querySelector('#disasterYear');
+        var modeInput = root.querySelector('#disasterEffectsMode');
+        var customPanel = root.querySelector('#disasterCustomEffects');
+        if (!previewNode || !locationInput || !typeInput || !yearInput || !modeInput) return;
+
+        function renderPreview() {
+            var cached = root.__disasterPreview;
+            if (!cached || !cached.success) return;
+            var data = cached.data;
+            var disaster = data.disaster;
+            var custom = modeInput.value === 'custom';
+            var deaths = custom ? _customDeathCount(root, disaster.population) : disaster.deaths;
+            var prosperity = custom ? Number(root.querySelector('#disasterCustomProsperity').value) : disaster.prosperityLoss;
+            var expectedCharacterDeaths = disaster.population > 0
+                ? Math.round(data.eligibleVictims * Math.min(1, Math.max(0, deaths) / disaster.population))
+                : 0;
+            var crime = custom ? Number(root.querySelector('#disasterCustomCrime').value) : disaster.crimeIncrease;
+            var structural = custom
+                ? root.querySelector('#disasterCustomStructural').checked
+                : true;
+            var rows = [
+                ['Disaster', _escape(disaster.disasterType)],
+                ['Severity', disaster.severity + '/100'],
+                ['Population', String(disaster.population)],
+                ['Estimated deaths', String(deaths) + (disaster.population > 0 ? ' (' + Math.round(deaths / disaster.population * 100) + '%)' : '')],
+                ['Eligible characters', String(data.eligibleVictims)],
+                ['Expected character deaths', String(expectedCharacterDeaths)],
+                ['Prosperity loss', String(prosperity)],
+                ['Crime increase', (crime * 100).toFixed(1) + '%'],
+                ['Structural damage', structural ? 'Random roll' + (data.structuralDamageChance == null ? '' : ' (' + Math.round(data.structuralDamageChance * 100) + '% chance)') : 'Disabled']
+            ];
+            var html = '<div style="font-weight:bold;margin-bottom:6px;">Effect preview</div>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:5px;">';
+            rows.forEach(function(row) {
+                html += '<div style="padding:5px;background:var(--bg2);border-radius:4px;">' +
+                    '<div style="font-size:0.52rem;color:var(--dim);">' + row[0] + '</div>' +
+                    '<div style="font-weight:600;">' + row[1] + '</div></div>';
+            });
+            html += '</div><div style="margin-top:7px;color:var(--dim);font-size:0.54rem;">' +
+                data.futureBornExcluded + ' future-born and ' + data.unknownBirthYearExcluded +
+                ' characters with unknown birth years will be excluded from victim selection.</div>';
+            previewNode.innerHTML = html;
+        }
+
+        function generatePreview() {
+            var locationId = locationInput.value;
+            var year = yearInput.value === '' ? window.getCurrentYearSafe() : parseInt(yearInput.value, 10);
+            if (!locationId || !isFinite(year)) {
+                root.__disasterPreview = null;
+                previewNode.innerHTML = '<div style="font-weight:bold;margin-bottom:5px;">Effect preview</div><div style="color:var(--dim);">Select a location and valid year to calculate effects.</div>';
+                return;
+            }
+            var result = Commands.previewDisaster(locationId, typeInput.value || null, year);
+            root.__disasterPreview = result.success ? result : null;
+            if (!result.success) {
+                previewNode.textContent = 'Preview unavailable: ' + result.reason;
+                return;
+            }
+            if (modeInput.value === 'custom' && !root.__customEffectsInitialized) {
+                root.querySelector('#disasterCustomDeaths').value = result.data.disaster.deaths;
+                root.querySelector('#disasterCustomProsperity').value = result.data.disaster.prosperityLoss;
+                root.querySelector('#disasterCustomCrime').value = result.data.disaster.crimeIncrease;
+                root.__customEffectsInitialized = true;
+            }
+            renderPreview();
+        }
+
+        modeInput.addEventListener('change', function() {
+            customPanel.style.display = modeInput.value === 'custom' ? 'block' : 'none';
+            if (modeInput.value === 'custom' && !root.__customEffectsInitialized) {
+                generatePreview();
+            } else if (!root.__disasterPreview) {
+                generatePreview();
+            } else {
+                renderPreview();
+            }
+        });
+        [typeInput, yearInput].forEach(function(input) {
+            input.addEventListener('change', generatePreview);
+        });
+        locationInput.addEventListener('change', generatePreview);
+        ['#disasterCustomDeaths', '#disasterCustomProsperity', '#disasterCustomCrime', '#disasterCustomStructural']
+            .forEach(function(selector) {
+                var input = root.querySelector(selector);
+                if (input) input.addEventListener('input', renderPreview);
+                if (input && input.type === 'checkbox') input.addEventListener('change', renderPreview);
+            });
+        root.querySelector('#disasterLocationCascade').addEventListener('change', generatePreview);
+        var deathsMode = root.querySelector('#disasterDeathsMode');
+        deathsMode.addEventListener('change', function() {
+            var cached = root.__disasterPreview;
+            var population = cached ? cached.data.disaster.population : 0;
+            var input = root.querySelector('#disasterCustomDeaths');
+            if (population > 0) {
+                // Carry the current toll across to the new unit.
+                var value = Number(input.value) || 0;
+                input.value = deathsMode.value === 'percent'
+                    ? +(Math.min(value, population) / population * 100).toFixed(2)
+                    : Math.round(population * Math.min(value, 100) / 100);
+            }
+            renderPreview();
+        });
+        generatePreview();
     }
 
     function _submitCreateDisaster(root, options) {
@@ -184,7 +461,7 @@
             ? window.getCurrentYearSafe()
             : parseInt(yearRaw, 10);
         var applyEffects = root.querySelector('#disasterApplyEffects').checked;
-
+        var mode = root.querySelector('#disasterEffectsMode').value;
         if (!locationId) {
             _toast('Please select a location', 'error');
             return false;
@@ -194,8 +471,41 @@
             return false;
         }
 
+        var previewResult = root.__disasterPreview;
+        if (!previewResult || !previewResult.success ||
+            previewResult.data.disaster.locationId !== locationId ||
+            previewResult.data.disaster.year !== year ||
+            (disasterType && previewResult.data.disaster.disasterId !== disasterType)) {
+            previewResult = Commands.previewDisaster(locationId, disasterType, year);
+        }
+        if (!previewResult.success) {
+            _toast('Could not preview disaster: ' + previewResult.reason, 'error');
+            return false;
+        }
+        var previewRecord = previewResult.data.disaster;
+        var customEffects = null;
+        if (mode === 'custom') {
+            customEffects = {
+                deaths: _readNonNegativeNumber(root, '#disasterCustomDeaths', 'Deaths') === null
+                    ? null
+                    : _customDeathCount(root, previewRecord.population),
+                prosperityLoss: _readNonNegativeNumber(root, '#disasterCustomProsperity', 'Prosperity loss'),
+                crimeIncrease: _readNonNegativeNumber(root, '#disasterCustomCrime', 'Crime increase'),
+                applyStructuralDamage: root.querySelector('#disasterCustomStructural').checked
+            };
+            if (customEffects.deaths === null || customEffects.prosperityLoss === null ||
+                customEffects.crimeIncrease === null) return false;
+            previewRecord.deaths = customEffects.deaths;
+            previewRecord.prosperityLoss = customEffects.prosperityLoss;
+            previewRecord.crimeIncrease = customEffects.crimeIncrease;
+            previewRecord.metadata = previewRecord.metadata || {};
+            previewRecord.metadata.effectsMode = 'custom';
+        }
+
         var result = Commands.triggerDisaster(locationId, disasterType, year, {
-            applyEffects: applyEffects
+            applyEffects: applyEffects,
+            generatedRecord: previewRecord,
+            customEffects: customEffects
         });
 
         var partialFailure = !result.success &&

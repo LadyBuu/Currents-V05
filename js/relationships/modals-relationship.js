@@ -169,7 +169,8 @@
         ['FriendshipCommands',       'friendship-commands.js'],
         ['RivalryCommands',          'rivalry-commands.js'],
         ['ProfessionalCommands',     'professional-commands.js'],
-        ['ApprenticeshipCommands',   'apprenticeship-commands.js']
+        ['ApprenticeshipCommands',   'apprenticeship-commands.js'],
+        ['LocationCommands',          'location-commands.js']
     ];
 
     for (var _i = 0; _i < REQUIRED.length; _i++) {
@@ -274,7 +275,7 @@
         }
     ];
 
-    function _typeOptionsHtml() {
+    function _typeOptionsHtml(allowedTypes) {
         var html = '';
         var values = [];
 
@@ -286,6 +287,7 @@
             var groupHtml = '';
             for (var i = 0; i < cat.types.length; i++) {
                 var t = cat.types[i];
+                if (Array.isArray(allowedTypes) && allowedTypes.indexOf(t) === -1) continue;
                 var name = UI.archetypeName(t);
                 if (name === null) continue;
                 var iconName = UI.archetypeIcon(t);
@@ -514,7 +516,7 @@
         var checkIcon = _icon('CHECK_SIMPLE');
         var warningIcon = _icon('WARNING');
 
-        var options = _typeOptionsHtml();
+        var options = _typeOptionsHtml(context.allowedTypes);
         var initialType = _resolveInitialType(options.values, context.defaultType);
 
         if (initialType === null) {
@@ -561,6 +563,16 @@
                 '</select>' +
             '</div>' +
 
+            '<div id="relLocationSection" style="display:none;margin-bottom:12px;">' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Different locations</label>' +
+                '<select id="relLocationChoice" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
+                    '<option value="long_distance">Keep them in separate locations (long-distance)</option>' +
+                    '<option value="move1">Move ' + _esc(char1.name + ' ' + (char1.surname || '')) + ' to ' + _esc(String(loc2 || 'the other location')) + '</option>' +
+                    '<option value="move2">Move ' + _esc(char2.name + ' ' + (char2.surname || '')) + ' to ' + _esc(String(loc1 || 'the other location')) + '</option>' +
+                '</select>' +
+                '<small style="font-size:0.6rem;color:var(--dim);">Moving records a location-history entry using the Location system.</small>' +
+            '</div>' +
+
             '<div id="relAttributesSection" style="display:none;margin-bottom:12px;">' +
                 '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Attributes</label>' +
                 // Use the new class for the container
@@ -597,6 +609,18 @@
                     'placeholder="e.g., journeyman">' +
             '</div>' +
 
+            '<div id="relHouseholdSection" style="display:none;margin-bottom:12px;">' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Household</label>' +
+                '<select id="relHouseholdChoice" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
+                    '<option value="none">Leave household membership unchanged</option>' +
+                    '<option value="partner1">Join ' + _esc(char1.name + ' ' + (char1.surname || '')) + '\'s household</option>' +
+                    '<option value="partner2">Join ' + _esc(char2.name + ' ' + (char2.surname || '')) + '\'s household</option>' +
+                    '<option value="new">Create a new household for both</option>' +
+                '</select>' +
+                '<input id="relHouseholdName" type="text" placeholder="New household name" style="display:none;width:100%;margin-top:8px;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
+                '<small style="font-size:0.6rem;color:var(--dim);">Household membership is updated through HouseholdCommands.</small>' +
+            '</div>' +
+
             '<div style="margin-bottom:12px;">' +
                 '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Start Year</label>' +
                 '<input type="number" id="relStartYear" value="' + currentYear + '" ' +
@@ -622,11 +646,17 @@
                 var roleSection = modalEl.querySelector('#relRoleSection');
                 var empSection = modalEl.querySelector('#relEmploymentSection');
                 var guildSection = modalEl.querySelector('#relGuildSection');
+                var locationSection = modalEl.querySelector('#relLocationSection');
+                var householdSection = modalEl.querySelector('#relHouseholdSection');
+                var householdChoice = modalEl.querySelector('#relHouseholdChoice');
+                var householdName = modalEl.querySelector('#relHouseholdName');
 
                 if (!select) return;
 
                 function sync() {
                     var t = select.value;
+                    if (locationSection) locationSection.style.display = (loc1 && loc2 && loc1 !== loc2 && (t === A.CASUAL_DATING || t === A.ONE_NIGHT_STAND || t === A.COMMITTED)) ? 'block' : 'none';
+                    if (householdSection) householdSection.style.display = (t === A.CASUAL_DATING || t === A.ONE_NIGHT_STAND || t === A.COMMITTED) ? 'block' : 'none';
                     if (attrsSection) {
                         attrsSection.style.display = (t === A.COMMITTED) ? 'block' : 'none';
                     }
@@ -644,6 +674,11 @@
                 select.value = initialType;
                 select.addEventListener('change', sync);
                 sync();
+                if (householdChoice && householdName) {
+                    householdChoice.addEventListener('change', function() {
+                        householdName.style.display = householdChoice.value === 'new' ? 'block' : 'none';
+                    });
+                }
 
                 // --- START FAMILY WARNING LOGIC ---
                 var warningBox = modalEl.querySelector('#relFamilyWarning');
@@ -729,13 +764,54 @@
                     form.rank = gEl ? (gEl.value || '').trim() : null;
                 }
 
-                var result = _dispatchCreate(type, char1.id, char2.id, form);
+                var householdChoicePreflight = modalEl.querySelector('#relHouseholdChoice');
+                if ((type === A.CASUAL_DATING || type === A.ONE_NIGHT_STAND || type === A.COMMITTED) &&
+                    householdChoicePreflight && householdChoicePreflight.value === 'new') {
+                    var householdNamePreflight = modalEl.querySelector('#relHouseholdName');
+                    if (!householdNamePreflight || !(householdNamePreflight.value || '').trim()) {
+                        _toast('Enter a name for the new household', 'error');
+                        return false;
+                    }
+                    if (!loc1 && !loc2) {
+                        _toast('A household requires at least one character with a current location', 'error');
+                        return false;
+                    }
+                }
 
+                // Create the relationship first. A failed relationship command must
+                // never leave an unrelated location move behind.
+                var locationChoiceEl = modalEl.querySelector('#relLocationChoice');
+                var locationChoice = locationChoiceEl ? locationChoiceEl.value : 'long_distance';
+                var pendingMove = null;
+                if (loc1 && loc2 && loc1 !== loc2 &&
+                    (type === A.CASUAL_DATING || type === A.ONE_NIGHT_STAND || type === A.COMMITTED) &&
+                    locationChoice !== 'long_distance') {
+                    pendingMove = {
+                        characterId: locationChoice === 'move1' ? char1.id : char2.id,
+                        originalLocationId: locationChoice === 'move1' ? loc1 : loc2,
+                        destinationId: locationChoice === 'move1' ? loc2 : loc1,
+                        note: 'Moved to be with ' + (locationChoice === 'move1'
+                            ? (char2.name + ' ' + (char2.surname || ''))
+                            : (char1.name + ' ' + (char1.surname || '')))
+                    };
+                }
+
+                var result = _dispatchCreate(type, char1.id, char2.id, form);
                 if (!result || !result.success) {
-                    var msg = (result && (result.message || result.reason)) ||
-                              'Failed to create relationship';
-                    _toast(msg, 'error');
+                    _toast((result && (result.message || result.reason)) || 'Failed to create relationship.', 'error');
                     return false;
+                }
+
+                if (pendingMove) {
+                    var moveResult = window.LocationCommands.recordMove(
+                        pendingMove.characterId, pendingMove.destinationId, {
+                            year: startYear,
+                            note: pendingMove.note
+                        });
+                    if (!moveResult || !moveResult.success) {
+                        var moveError = (moveResult && (moveResult.message || moveResult.reason)) || 'unknown error';
+                        _toast('Relationship created, but the requested move failed. Relationship remains active; no move was recorded. Error: ' + moveError, 'warning');
+                    }
                 }
 
                 // Toast warnings if the command returned any (e.g. underage)
@@ -746,6 +822,81 @@
                             ? warning.message
                             : (warning && warning.code ? String(warning.code) : 'Warning.');
                         _toast(warningText, 'warning');
+                    }
+                }
+
+                // Apply the requested household integration after relationship creation.
+                // HouseholdCommands owns membership history and cross-household transfers.
+                var householdChoiceEl = modalEl.querySelector('#relHouseholdChoice');
+                var householdChoiceValue = householdChoiceEl ? householdChoiceEl.value : 'none';
+                if ((type === A.CASUAL_DATING || type === A.ONE_NIGHT_STAND || type === A.COMMITTED) &&
+                    householdChoiceValue !== 'none' && window.HouseholdCommands && window.HouseholdQueries) {
+                    var householdTargetId = null;
+                    if (householdChoiceValue === 'partner1' || householdChoiceValue === 'partner2') {
+                        var targetCharacterId = householdChoiceValue === 'partner1' ? char1.id : char2.id;
+                        var targetHouseholds = window.HouseholdQueries.getHouseholdsByMember(targetCharacterId);
+                        if (!targetHouseholds.length) {
+                            _toast('Relationship created, but the selected partner has no household to join.', 'warning');
+                            if (typeof onSuccess === 'function') onSuccess(result);
+                            _closeModal();
+                            return true;
+                        }
+                        householdTargetId = targetHouseholds[0].id;
+                    } else if (householdChoiceValue === 'new') {
+                        var householdNameEl = modalEl.querySelector('#relHouseholdName');
+                        var newHouseholdName = householdNameEl ? (householdNameEl.value || '').trim() : '';
+                        if (!newHouseholdName) {
+                            _toast('Relationship created, but a name is required to create the household.', 'warning');
+                            if (typeof onSuccess === 'function') onSuccess(result);
+                            _closeModal();
+                            return true;
+                        }
+                        var householdLocationId = loc1 || loc2;
+                        if (!householdLocationId) {
+                            _toast('Relationship created, but a household cannot be created without a location.', 'warning');
+                            if (typeof onSuccess === 'function') onSuccess(result);
+                            _closeModal();
+                            return true;
+                        }
+                        var createHouseholdResult = window.HouseholdCommands.createHousehold({
+                            name: newHouseholdName,
+                            foundedYear: startYear,
+                            locationId: householdLocationId,
+                            headId: char1.id
+                        });
+                        if (!createHouseholdResult || !createHouseholdResult.success) {
+                            _toast('Relationship created, but household creation failed: ' +
+                                ((createHouseholdResult && (createHouseholdResult.message || createHouseholdResult.reason)) || 'unknown error'), 'warning');
+                            if (typeof onSuccess === 'function') onSuccess(result);
+                            _closeModal();
+                            return true;
+                        }
+                        householdTargetId = createHouseholdResult.data && createHouseholdResult.data.householdId;
+                    }
+                    if (householdTargetId) {
+                        var householdFailure = null;
+                        var householdNameForRecovery = householdChoiceValue === 'new'
+                            ? (newHouseholdName || 'new household')
+                            : (window.HouseholdQueries.getAllHouseholds().find(function(h) { return h.id === householdTargetId; }) || {}).name || householdTargetId;
+                        [char1.id, char2.id].forEach(function(memberId) {
+                            if (householdFailure) return;
+                            var currentHouseholds = window.HouseholdQueries.getHouseholdsByMember(memberId);
+                            if (currentHouseholds.some(function(h) { return h.id === householdTargetId; })) return;
+                            var transferResult = window.HouseholdCommands.transferMember(memberId, householdTargetId, {
+                                year: startYear,
+                                reason: 'Joined household with romantic partner',
+                                type: 'family',
+                                role: 'Family Member'
+                            });
+                            if (!transferResult || !transferResult.success) {
+                                householdFailure = (transferResult && (transferResult.message || transferResult.reason)) || 'unknown error';
+                            }
+                        });
+                        if (householdFailure) {
+                            _toast('Relationship created, but household integration is PARTIAL. Household "' +
+                                householdNameForRecovery + '" (ID ' + householdTargetId + ') remains. Check both partners’ memberships in Household Manager and manually transfer any missing member. Failure: ' +
+                                householdFailure, 'warning');
+                        }
                     }
                 }
 

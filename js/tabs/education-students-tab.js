@@ -539,9 +539,9 @@
                 opt('enrollment', 'Sort: Enrollment year', filters.sortBy) +
                 opt('readiness',  'Sort: Ready first',    filters.sortBy) +
             '</select>' +
-            '<label class="edu-manager-btn" style="cursor:pointer;">' +
+            '<label class="edu-manager-btn edu-students-label">' +
                 '<input type="checkbox" id="eduStudentsFilterReady"' +
-                (filters.readyOnly ? ' checked' : '') + ' style="margin:0 4px 0 0;">' +
+                (filters.readyOnly ? ' checked' : '') + ' class="edu-students-checkbox">' +
                 'Ready only' +
             '</label>' +
             '<button type="button" id="eduStudentsFilterClear" class="edu-manager-btn">' +
@@ -554,18 +554,16 @@
         var chips = _skillChipsFor(entry);
         var chipsHtml = '';
         if (chips && chips.length > 0) {
-            chipsHtml = '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">';
+            chipsHtml = '<div class="edu-student-chip-row">';
             var shown = Math.min(chips.length, MAX_SKILL_CHIPS);
             for (var i = 0; i < shown; i++) {
                 var c = chips[i];
-                chipsHtml += '<span style="font-size:0.5rem;background:var(--bg3);' +
-                    'border:1px solid var(--border-light);border-radius:10px;' +
-                    'padding:1px 7px;color:' + _skillColor(c.level) + ';">' +
+                chipsHtml += '<span class="edu-students-skill-chip" style="color:' + _skillColor(c.level) + ';">' +
                     _esc(c.name) + ' ' + c.level +
                 '</span>';
             }
             if (chips.length > shown) {
-                chipsHtml += '<span style="font-size:0.5rem;color:var(--dim);">' +
+                chipsHtml += '<span class="edu-history-tiny-muted">' +
                     '+' + (chips.length - shown) + ' more' +
                 '</span>';
             }
@@ -580,7 +578,7 @@
             metaParts.push('Enrolled ' + entry.enrollmentYear);
         }
         if (entry.readyForGraduation) {
-            metaParts.push('<span style="color:var(--ok);font-weight:600;">' +
+            metaParts.push('<span class="edu-students-ready">' +
                 '✓ Ready to graduate' +
             '</span>');
         }

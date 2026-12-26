@@ -73,8 +73,10 @@
  * COMMIT TAIL (_commit):
  *   1. CrimeState.hydrateFromMasterData(true)
  *   2. markDataDirty()
- *   3. CrimeState.publish()
- *   4. dispatchEvent(CustomEvent)
+ *   3. dispatchEvent(CustomEvent)
+ *
+ *   CrimeState mutations publish their own in-process events; CrimeState
+ *   intentionally does not expose a public publish() method.
  *
  *   No saveMasterData inside a command. Persistence is
  *   CrimeCommands.persist(), called by the UI once per modal action.
@@ -118,20 +120,15 @@
  *   - SettlementGovernmentCommands.recordCrimeImpact (optional; absence
  *     warns once and skips settlement effects)
  *
- * KNOWN HAZARD (external, not fixable from this file):
- *   CrimeLawIntegration._getCivilLaws resolves through
- *   SettlementLawQueries.getCivilLaws(locationId). That function
- *   returns null when the settlement record does not exist (see
- *   settlement-law-queries.js::_getLawsArray →
- *   SettlementQueries.getSettlementData → null → getCivilLaws
- *   returns null). CrimeLawIntegration.getApplicableLaws does
- *   civilLaws.length without a null guard, so evaluateAction throws
- *   TypeError when the locationId resolves to a place that has no
- *   settlement record. The try/catch that wraps every command here
- *   catches that, and the command returns { success: false, reason:
- *   'Cannot read ...' }. The fix belongs in crime-law-integration.js
- *   (return [] instead of null, or guard the caller) and is out of
- *   scope for this file.
+ * MISSING-SETTLEMENT LAW POLICY:
+ *   A valid location without a SettlementState record has no
+ *   settlement-level civil laws. CrimeLawIntegration explicitly returns
+ *   an empty civil-law list for that case; follower religious laws still
+ *   apply independently. If a settlement record exists but its civil-law
+ *   query returns null or a non-array value, law evaluation fails with an
+ *   explicit data-availability error rather than treating broken data as
+ *   a lawless settlement. See crime-law-integration.js and
+ *   tests/crime-settlement-law.test.js.
  *
  * ICON POLICY: No emojis. No icons.
  *
@@ -263,9 +260,9 @@
     // =========================================================================
     //
     // Runs after every successful command. Rebuilds indexes over whatever
-    // mutations the command performed, marks the data dirty, publishes the
-    // in-process event, and dispatches a CustomEvent for cross-domain
-    // consumers.
+    // mutations the command performed, marks the data dirty, and dispatches
+    // a CustomEvent for cross-domain consumers. CrimeState mutations publish
+    // their own in-process events.
     //
     // This is the transaction boundary. It does NOT save. Callers that
     // need persistence call CrimeCommands.persist() once after the command
@@ -274,7 +271,9 @@
     function _commit(eventName, payload) {
         State.hydrateFromMasterData(true);
         window.markDataDirty();
-        State.publish(eventName, payload);
+        // CrimeState mutations publish their own domain events. It does not
+        // expose a public State.publish method; the command layer only emits
+        // the cross-domain DOM notification here.
         _dispatch(eventName, payload);
     }
 
@@ -1199,6 +1198,48 @@
     }
 
     // =========================================================================
+    // 12. MANUAL VENDETTA WORKFLOWS
+    // =========================================================================
+
+    function createVendetta(data) {
+        data = data || {};
+        var aId = data.householdAId, bId = data.householdBId;
+        if (!aId || !bId) return _fail('Both households are required.', C.CODES.VALIDATION);
+        if (aId === bId) return _fail('A vendetta requires two different households.', C.CODES.SAME_HOUSEHOLD);
+        var a = window.getHouseholdById(aId), b = window.getHouseholdById(bId);
+        if (!a || !b) return _fail('One or both households could not be found.', C.CODES.NOT_FOUND);
+        var year = typeof data.year === 'number' ? data.year : _now();
+        if (typeof window.isValidYear === 'function' && !window.isValidYear(year)) return _fail('A valid world year is required.', C.CODES.VALIDATION);
+        try {
+            var result = State.createVendetta({
+                householdAId:aId, householdBId:bId,
+                characterAId:data.characterAId || null,
+                characterBId:data.characterBId || null,
+                cause:data.cause || 'Unspecified dispute',
+                notes:data.notes || null, year:year
+            });
+            if (!result || result.success !== true) return _fail(result && result.reason || 'Vendetta creation failed.', result && result.code || C.CODES.VALIDATION);
+            _log('vendetta','Vendetta Created','Vendetta created between '+(a.name || aId)+' and '+(b.name || bId),[]);
+            _commit(C.EVENTS.VENDETTA_CREATED,{vendettaId:result.data.id,householdAId:aId,householdBId:bId,manual:true});
+            return _ok(result.data);
+        } catch(e) { return _fail(e.message || String(e),C.CODES.VALIDATION); }
+    }
+
+    function resolveVendetta(vendettaId, options) {
+        options = _normaliseOptions(options);
+        if (!vendettaId) return _fail('Vendetta id is required.',C.CODES.VALIDATION);
+        var year = _resolveYear(options);
+        if (typeof window.isValidYear === 'function' && !window.isValidYear(year)) return _fail('A valid world year is required.',C.CODES.VALIDATION);
+        try {
+            var result = State.resolveVendetta(vendettaId,{year:year,resolution:options.resolution || 'Resolved',notes:options.notes || null});
+            if (!result || result.success !== true) return _fail(result && result.reason || 'Vendetta resolution failed.',result && result.code || C.CODES.VALIDATION);
+            _log('vendetta','Vendetta Resolved','Vendetta '+vendettaId+' resolved: '+(options.resolution || 'Resolved'),[]);
+            _commit(C.EVENTS.VENDETTA_RESOLVED,{vendettaId:vendettaId,resolution:options.resolution || 'Resolved',manual:true});
+            return _ok(result.data);
+        } catch(e) { return _fail(e.message || String(e),C.CODES.VALIDATION); }
+    }
+
+    // =========================================================================
     // 12. VENDETTA ESCALATION
     // =========================================================================
 
@@ -1478,6 +1519,8 @@
         triggerMurder: triggerMurder,
         triggerExecution: triggerExecution,
         escalateVendetta: escalateVendetta,
+        createVendetta: createVendetta,
+        resolveVendetta: resolveVendetta,
         createBloodFeud: createBloodFeud,
 
         // Persistence

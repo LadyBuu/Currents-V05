@@ -634,8 +634,7 @@
 
         return '<div class="edu-manager-filters">' +
             '<label for="eduAppRoleSelect" ' +
-                'style="font-family:var(--f-display);font-size:0.65rem;' +
-                'text-transform:uppercase;letter-spacing:0.06em;color:var(--dim);">' +
+                'class="edu-apprenticeship-role-label">' +
                 'Role' +
             '</label>' +
             '<select id="eduAppRoleSelect" aria-label="Select role to display">' +
@@ -663,10 +662,10 @@
                 opt('ended',     'Ended') +
                 opt('cancelled', 'Cancelled') +
             '</select>' +
-            '<label class="edu-manager-btn" style="cursor:pointer;">' +
+            '<label class="edu-manager-btn edu-apprenticeship-label">' +
                 '<input type="checkbox" id="eduAppFilterOngoingOnly"' +
                 (filters.ongoingOnly ? ' checked' : '') +
-                ' style="margin:0 0.25rem 0 0;">' +
+                ' class="edu-apprenticeship-checkbox">' +
                 'Ongoing only' +
             '</label>' +
             '<button type="button" id="eduAppFilterClear" class="edu-manager-btn">' +
@@ -682,14 +681,14 @@
 
         var masterDisplay = row.master
             ? _esc(proj.masterName || 'Unknown')
-            : '<span style="color:var(--danger-lt);">(missing)</span>';
+            : '<span class="edu-apprenticeship-missing">(missing)</span>';
         var apprenticeDisplay = row.apprentice
             ? _esc(proj.apprenticeName || 'Unknown')
             : '<span style="color:var(--danger-lt);">(missing)</span>';
 
         var titleHtml =
             masterDisplay +
-            ' <span style="color:var(--dim);">→</span> ' +
+            ' <span class="edu-apprenticeship-arrow">→</span> ' +
             apprenticeDisplay;
 
         var metaParts = [];

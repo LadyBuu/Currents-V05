@@ -80,38 +80,29 @@
  *   the character query layer. See character-queries.js's LOCATION
  *   DISPLAY header section for the rationale.
  *
- *   This module therefore resolves location display strings itself,
- *   through world.js:
+ *   This module resolves location display strings through the World
+ *   resolver first, then falls back to the explicit currentLocationId:
  *
- *     summary.locationId           raw currentLocationId (may be dangling)
- *     world.getCurrentPlace(char)  canonical resolution (honors the
- *                                  currentLocationId override and the
- *                                  moves-based fallback)
- *     place.displayName            the display string
+ *     world.getCurrentPlace(char)  latest valid move, then birthplaceId
+ *     getPlaceById(currentLocationId) explicit stored-location fallback
+ *     LocationQueries.getPlace(id)  secondary explicit lookup
+ *     LocationQueries.getPlaceSummary(id) displayName fallback
  *
- *   Three states are distinguished and rendered differently:
+ *   Important: the current World implementation does NOT use
+ *   currentLocationId as its primary source. It derives location from
+ *   the latest valid move and otherwise birthplaceId. The UI's explicit
+ *   currentLocationId lookup is a fallback when World cannot resolve a
+ *   place. Keep this distinction accurate; it is the reason location
+ *   display needs more than a raw summary.locationId check.
  *
- *     no location recorded      summary.locationId === null
- *                               → fallback text ("No location")
- *     recorded but dangling     locationId non-null, resolved place null
- *                               → fallback text ("Unknown location")
- *     resolved                  place non-null
- *                               → place.displayName
+ *   "No location" means no usable place ID was derived or stored.
+ *   "Unknown location" means a location reference exists but cannot be
+ *   resolved to a display name. A resolved place uses displayName first,
+ *   then LocationQueries' display summary, then place.name.
  *
- *   The distinction matters: "this character has no recorded location"
- *   and "this character's recorded location no longer exists" are
- *   different data problems, and a UI that collapses them into
- *   "Unknown" hides the second one.
- *
- *   If world.js is not loaded (bare test harness), resolution returns
- *   null and the fallback text is used. This module does not throw for
- *   a missing optional resolver — the character list still renders, and
- *   location fields simply show the fallback. This is different from
- *   the query layer's culture badge, which is also optional but
- *   resolves to '' (empty string) rather than a fallback text, because
- *   the culture badge is a supplementary piece of decoration while
- *   location is a first-class field in the card grid and the row
- *   details line.
+ *   All location providers are optional at this renderer boundary. A
+ *   missing provider must not prevent the list or card from rendering;
+ *   the relevant fallback text is shown instead.
  *
  * REQUIRED CSS:
  *   This module emits the following classes. The stylesheet must define
@@ -120,10 +111,10 @@
  *     .character-row
  *     .character-row__name
  *     .character-row__details
- *     .character-row__status
  *     .character-row--deceased
  *     .character-row__death-marker
  *     .character-row__culture-badge
+ *     .character-row__gender-icon
  *     .character-empty-message
  *     .character-card
  *     .character-card__header
@@ -135,6 +126,7 @@
  *     .character-card__field
  *     .character-card__field-label
  *     .character-card__field-value
+ *     .character-card__gender-icon
  *     .character-card__appearance
  *     .character-card__notes
  *
@@ -146,16 +138,28 @@
  * DEPENDENCIES (OPTIONAL):
  *   - CultureQueries.getCultureDisplay(cultureId) — for culture badges
  *     If absent, culture badges are omitted.
- *   - world.getCurrentPlace(character) — for location display resolution
- *     If absent, location fields render the fallback text
- *     ("No location"/"Unknown location") based on summary.locationId.
+ *   - world.getCurrentPlace(character) — canonical move-history /
+ *     birthplace resolution
+ *   - getPlaceById(currentLocationId) — explicit stored-location fallback
+ *   - LocationQueries.getPlace / getPlaceSummary — secondary lookup and
+ *     display-name fallback
+ *     If all location providers are absent, location fields render fallback
+ *     text without preventing the list or card from rendering.
  *
  * ICON POLICY: Uses SVG from icons.js if available. No emojis. No Unicode
  * gender symbols.
  *
  * =============================================================================
  * REFACTOR HISTORY:
- *   Current revision (P2-2):
+ *   Current revision:
+ *     - Location resolution now asks World first (latest valid move, then
+ *       birthplace), then falls back to the explicit currentLocationId via
+ *       getPlaceById / LocationQueries. The old header incorrectly claimed
+ *       World treated currentLocationId as its primary override.
+ *     - Sidebar rows render age, location, and a gender icon; deceased rows
+ *       use a cross marker. Household and textual Living/Deceased details
+ *       are not rendered in sidebar rows. Cards retain textual life status.
+ *     - Restored and retained _formatAge after sidebar refactoring.
  *     - Added CALLBACK CONTRACT — PROJECTIONS, NOT LIVE ENTITIES section
  *       to the header. The onSelect callback receives a projection, not
  *       a live canonical entity; mutating it does not affect canonical
@@ -231,6 +235,9 @@
 
     _requireDependencies();
 
+    // Remember disclosure state across list rerenders (selection/filter changes).
+    var _groupOpenState = Object.create(null);
+
     // =========================================================================
     // 1. INTERNAL HELPERS
     // =========================================================================
@@ -247,15 +254,31 @@
         return typeof v === 'string' && v.length > 0;
     }
 
-    /**
-     * Returns a display string for age, or the fallback string when null.
-     */
     function _formatAge(age) {
         if (age === null || age === undefined) return 'Unknown age';
         if (typeof age !== 'number' || !Number.isFinite(age) || age < 0) return 'Unknown age';
         if (age === 0) return '<1y';
         return age + 'y';
     }
+
+    /**
+     * Returns a display string for age, or the fallback string when null.
+     */
+    function _genderIconHtml(gender) {
+        var icon = '';
+        if (typeof window.getGenderIcon === 'function') {
+            try { icon = window.getGenderIcon(gender) || ''; } catch (e) { icon = ''; }
+        }
+        if (!icon && window.Icons) {
+            icon = gender === 'male' ? (window.Icons.MALE || '')
+                : gender === 'female' ? (window.Icons.FEMALE || '')
+                : (window.Icons.GENDER_NEUTRAL || window.Icons.CIRCLE || '');
+        }
+        return '<span class="character-row__gender-icon character-card__gender-icon" role="img" aria-label="Gender: '
+            + _esc(gender || 'unknown') + '" title="' + _esc(gender || 'unknown') + '">'
+            + icon + '</span>';
+    }
+
 
     /**
      * Resolves the culture badge text for a character, or ''.
@@ -317,23 +340,51 @@
         if (options && options.showLocation === false) return '';
         if (!summary) return '';
 
-        var locationId = summary.locationId;
-        if (!_hasId(locationId)) return 'No location';
+        // CharacterQueries deliberately exposes the character's current
+        // location under locationId (mapped from projection.currentLocationId).
+        // Keep the summary contract here; currentLocationId is the source field.
+        // The raw field can be empty even when the character has a valid
+        // location derived from move history or birthplace. Do not return
+        // "No location" until the canonical World resolver has had a chance
+        // to apply that precedence.
+        var locationId = summary.locationId || character.currentLocationId || null;
 
-        // world.js is an optional resolver. If it is absent, the location
-        // exists (locationId is non-null) but we cannot resolve the
-        // display string. Return the dangling-state text rather than
-        // fabricating a name.
-        if (typeof window.getCurrentPlace !== 'function') {
-            return 'Unknown location';
+        var resolver = typeof window.getCurrentPlace === 'function'
+            ? window.getCurrentPlace
+            : (window.world && typeof window.world.getCurrentPlace === 'function'
+                ? window.world.getCurrentPlace.bind(window.world) : null);
+        var place = null;
+        if (resolver) {
+            try { place = resolver(character); } catch (e) { place = null; }
         }
 
-        var place = window.getCurrentPlace(character);
-        if (!place) return 'Unknown location';
-        if (typeof place.displayName !== 'string' || place.displayName.length === 0) {
-            return 'Unknown location';
+        // If World is unavailable or cannot resolve a derived location,
+        // fall back to the explicit currentLocationId.
+        if (!place && _hasId(locationId) && typeof window.getPlaceById === 'function') {
+            try { place = window.getPlaceById(locationId); } catch (e) { place = null; }
         }
-        return place.displayName;
+        if (!place && _hasId(locationId) && window.LocationQueries
+            && typeof window.LocationQueries.getPlace === 'function') {
+            try { place = window.LocationQueries.getPlace(locationId); } catch (e) { place = null; }
+        }
+
+        // Resolve the display projection from the actual place selected by
+        // World when it supplied a move-history/birthplace fallback.
+        var resolvedLocationId = locationId || (place && place.id) || null;
+        if (!place && !_hasId(resolvedLocationId)) return 'No location';
+
+        var placeSummary = null;
+        if (_hasId(resolvedLocationId) && window.LocationQueries
+            && typeof window.LocationQueries.getPlaceSummary === 'function') {
+            try { placeSummary = window.LocationQueries.getPlaceSummary(resolvedLocationId); }
+            catch (e) { placeSummary = null; }
+        }
+        var displayName = place && typeof place.displayName === 'string' && place.displayName.length
+            ? place.displayName
+            : (placeSummary && typeof placeSummary.displayName === 'string'
+                ? placeSummary.displayName
+                : (place && typeof place.name === 'string' ? place.name : ''));
+        return displayName || 'Unknown location';
     }
 
     // =========================================================================
@@ -344,7 +395,7 @@
      * Builds one row's HTML.
      *
      * @param {Object} character
-     * @param {Object} options - { showStatus, showLocation, showAge, showCulture }
+     * @param {Object} options - { showLocation, showAge, showCulture }
      * @returns {string}
      */
     function _renderRow(character, options) {
@@ -367,9 +418,13 @@
         html += '<span class="character-row__name">';
         html += _esc(summary.fullName || summary.name || 'Unnamed');
         if (summary.isDeceased) {
-            html += '<span class="character-row__death-marker" aria-label="Deceased">';
-            html += '<span aria-hidden="true">&dagger;</span>';
-            html += '</span>';
+            var deathIcon = window.Icons && window.Icons.CROSS
+                ? window.Icons.CROSS
+                : '<span aria-hidden="true">+</span>';
+            html += '<span class="character-row__death-marker" role="img"'
+                 + ' aria-label="Deceased" title="Deceased">'
+                 + deathIcon
+                 + '</span>';
         }
 
         // Culture badge — gated on options.showCulture BEFORE resolving.
@@ -392,22 +447,15 @@
             if (locationText) details.push(locationText);
         }
 
-        if (_hasId(character.household)) details.push(character.household);
+        details.push(_genderIconHtml(summary.gender || character.gender || 'unknown'));
 
         if (details.length > 0) {
             html += '<span class="character-row__details">';
             for (var i = 0; i < details.length; i++) {
                 if (i > 0) html += ' &middot; ';
-                html += _esc(details[i]);
+                html += details[i].indexOf('<span class=\"character-row__gender-icon') === 0 ? details[i] : _esc(details[i]);
             }
             html += '</span>';
-        }
-
-        // Status
-        if (options.showStatus) {
-            html += '<span class="character-row__status">'
-                 + (summary.isDeceased ? 'Deceased' : 'Living')
-                 + '</span>';
         }
 
         html += '</button>';
@@ -433,7 +481,6 @@
      * @param {Function} [options.onSelect] - called with the character
      *   projection on click. See CALLBACK CONTRACT in the header.
      * @param {string} [options.emptyMessage] - default 'No characters found'
-     * @param {boolean} [options.showStatus] - default true
      * @param {boolean} [options.showLocation] - default true
      * @param {boolean} [options.showAge] - default true
      * @param {boolean} [options.showCulture] - default true
@@ -452,7 +499,6 @@
 
         if (!container) return false;
 
-        var showStatus = options.showStatus !== false;
         var showLocation = options.showLocation !== false;
         var showAge = options.showAge !== false;
         var showCulture = options.showCulture !== false;
@@ -476,28 +522,65 @@
             return true;
         }
 
-        // Sort by full name for stable presentation.
-        var sorted = characters.slice().sort(function(a, b) {
+        // Oldest first. Use the query projection's age; unknown ages go last.
+        // Name is a stable tie-breaker so equal-age rows do not jump around.
+        function compareOldestFirst(a, b) {
+            var aSummary = window.CharacterQueries.getCharacterSummary(a.id);
+            var bSummary = window.CharacterQueries.getCharacterSummary(b.id);
+            var aAge = aSummary && typeof aSummary.age === 'number' && Number.isFinite(aSummary.age)
+                ? aSummary.age : null;
+            var bAge = bSummary && typeof bSummary.age === 'number' && Number.isFinite(bSummary.age)
+                ? bSummary.age : null;
+
+            if (aAge !== null && bAge === null) return -1;
+            if (aAge === null && bAge !== null) return 1;
+            if (aAge !== null && bAge !== null && aAge !== bAge) return bAge - aAge;
+
             var aName = (typeof a.name === 'string' ? a.name : '') + ' '
                       + (typeof a.surname === 'string' ? a.surname : '');
             var bName = (typeof b.name === 'string' ? b.name : '') + ' '
                       + (typeof b.surname === 'string' ? b.surname : '');
             return aName.localeCompare(bName);
-        });
+        }
+
+        var sorted = characters.slice().sort(compareOldestFirst);
 
         var rowOptions = {
-            showStatus: showStatus,
             showLocation: showLocation,
             showAge: showAge,
             showCulture: showCulture,
             rowClass: options.rowClass
         };
 
-        var html = '<div class="character-list">';
-        for (var i = 0; i < sorted.length; i++) {
-            html += _renderRow(sorted[i], rowOptions);
+        // Capture the current disclosure state before replacing the list DOM.
+        var existingGroups = container.querySelectorAll('details.character-group');
+        for (var gi = 0; gi < existingGroups.length; gi++) {
+            var existingSummary = existingGroups[gi].querySelector('summary');
+            if (existingSummary) {
+                var existingLabel = existingSummary.textContent.replace(/\s+\(\d+\)$/, '');
+                _groupOpenState[existingLabel] = existingGroups[gi].open;
+            }
         }
-        html += '</div>';
+
+        var html = '';
+        if (Array.isArray(options.groups)) {
+            options.groups.forEach(function(group) {
+                var groupCharacters = group.characters.slice().sort(compareOldestFirst);
+                var isOpen = Object.prototype.hasOwnProperty.call(_groupOpenState, group.label)
+                    ? _groupOpenState[group.label] : true;
+                html += '<details class="character-group"' + (isOpen ? ' open' : '') + '><summary>'
+                     + _esc(group.label) + ' (' + groupCharacters.length
+                     + ')</summary><div class="character-list">';
+                groupCharacters.forEach(function(character) {
+                    html += _renderRow(character, rowOptions);
+                });
+                html += '</div></details>';
+            });
+        } else {
+            html='<div class="character-list">';
+            for (var i = 0; i < sorted.length; i++) html += _renderRow(sorted[i], rowOptions);
+            html += '</div>';
+        }
 
         container.innerHTML = html;
 
@@ -622,9 +705,9 @@
              + '</div></div>';
 
         html += '<div class="character-card__field">'
-             + '<div class="character-card__field-label">Gender</div>'
+             + '<div class="character-card__field-label" aria-label="Gender"></div>'
              + '<div class="character-card__field-value">'
-             + _esc(summary.gender || 'Unknown')
+             + _genderIconHtml(summary.gender || 'unknown')
              + '</div></div>';
 
         // Location field. showLocation === false omits the field entirely

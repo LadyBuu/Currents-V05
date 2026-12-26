@@ -164,7 +164,8 @@ storage.js
   Exports: STORAGE_CONFIG, createDefaultMasterData, loadMasterData,
            reloadMasterData, forceReloadData (deprecated), saveMasterData,
            saveMasterDataOrThrow, scheduleSave, flushPendingSave,
-           markDataDirty, hasUnsavedChanges, getLastSaveError, importData,
+           markDataDirty, hasUnsavedChanges, hasCrossTabConflict,
+           resolveCrossTabConflict, getLastSaveError, importData,
            resetMasterData, initializeStorage.
   Dependencies (required): time.js (TIME_CONSTANTS.DEFAULT_YEAR),
            storage-schema.js (createDefaultMasterDataOverride,
@@ -178,6 +179,17 @@ storage.js
     - saveMasterData() returns true ONLY on a real write. It cancels any
       pending debounced save.
     - markDataDirty() is the single persistence trigger.
+    - Each tab records the last storage payload it successfully loaded or
+      saved. Before an ordinary save, _performSave compares the current
+      localStorage payload with that baseline; if they differ, the write is
+      refused and a cross-tab conflict is raised.
+    - A conflict requires an explicit resolveCrossTabConflict(choice):
+      `reload` adopts the latest stored payload; `keep-local` authorises one
+      deliberate overwrite. The one-write override is consumed by save.
+    - hasCrossTabConflict() exposes the current conflict state.
+    - The comparison is optimistic, not atomic compare-and-swap. localStorage
+      has no multi-writer lock, so a narrow race remains between read and
+      write. Do not describe this as full concurrent-write serialisation.
     - Cross-tab reload invalidates accessor caches BEFORE dispatching the
       masterDataUpdated CustomEvent.
     - Envelope markers are stripped from the serialized form by _performSave.
@@ -281,29 +293,34 @@ validation.js
 
 integrity.js
   Location: js/core/integrity.js
-  Scope: cross-entity referential integrity detection and repair.
+  Scope: read-only cross-domain integrity reporting.
   Exports:
-    Finders (pure): findBrokenPlaceHierarchy, findBrokenRelationships,
-      findBrokenFriendships, findBrokenHouseholdMembers,
-      findBrokenRankAssignments, findBrokenRoleAssignments,
-      findBrokenApprenticeships.
-    Repairers (mutate memory): repairBrokenPlaceHierarchy,
-      repairBrokenRelationships, repairBrokenFriendships,
-      repairBrokenHouseholdMembers, repairBrokenRankAssignments,
-      repairBrokenRoleAssignments, repairBrokenApprenticeships.
-    Comprehensive: auditDataIntegrity, repairAllData.
-  Dependencies (required): accessors.js — getCharacters, getPlaces,
-           getRanks, getRoles, getHouseholds, getCharacterById, getPlaceById.
+    window.DataIntegrity.audit()
+    window.auditDataIntegrity() — compatibility alias returning the same
+      versioned report.
+  Dependencies (required): accessors.js — getCharacters, getPlaces, getRanks,
+      getRoles, getHouseholds, getCharacterById, getPlaceById; pure Settlement
+      government/feature definitions and government rules when settlement data
+      exists.
+  Current report coverage:
+    - Missing/duplicate IDs within canonical entity collections.
+    - Place parent hierarchy and cycles; current character location.
+    - Canonical relationship participants and family parent-child edges.
+    - Household membership, residence occupancy, and enterprise reciprocity.
+    - Government department/position/assignment and government-type links.
+    - Culture and religion associations, active leaders, worship places/clergy.
+    - Education active rosters/headmaster/taught roles.
+    - Enterprise ownership/type/location/workers and settlement location/rank.
   Contracts:
-    - Finders may return LIVE canonical references; callers must treat as
-      read-only.
-    - Repairers do NOT persist, invalidate caches, or show UI.
-    - Parentage (family) integrity is OUT OF SCOPE. It belongs to family
-      domain (family-queries.js / family-integrity.js).
-    - Apprenticeship conflict policies: 'report' (default), 'trustMasterList',
-      'trustApprenticeId'.
-    - findBrokenParentReferences / findGenealogyCycles were removed. They
-      read removed character-record fields and produced no findings.
+    - audit() is PURE: no canonical mutation and no persistence.
+    - Findings carry severity, domain, record, field, target, and repair
+      disposition.
+    - Validator failures are reported; they are not silently treated as clean.
+    - Historical event/crime/vendetta/disaster references are not treated as
+      live references until their lifecycle semantics are explicitly settled.
+    - Legacy immediate-mutation repair functions remain private and are not
+      exposed to Diagnostics. A previewable transactional repair workflow is
+      a separate future requirement.
 
 2.4 CORE — TIME AND SIMULATION
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -592,9 +609,10 @@ maintenance.js
          orchestration; last-audit timestamp.
   Exports: autoAudit, isAuditDue, getLastAuditTime, getAuditStatus,
            MaintenanceDebug (clearAuditTimestamp, setAuditTimestamp).
-  Dependencies (required when due): integrity.js (auditDataIntegrity,
-           repairAllData), storage.js (markDataDirty, only when repairs
-           occurred).
+  Dependencies (required when due): integrity.js (auditDataIntegrity).
+  Contracts: read-only report scheduling; it never invokes repairs or marks
+           canonical world data dirty. Repair requires a separate preview and
+           transaction workflow.
   Contracts:
     - autoAudit() returns { ran, success, ... }; distinguishes "scheduler
       ran" from "audit cycle succeeded".
@@ -780,7 +798,7 @@ names.js
 3.4 Validation vs. existence
   - validation.js checks syntax/shape and semantics.
   - accessors.js::*Exists and getXById(...) !== null check existence.
-  - integrity.js checks cross-entity references and repairs them (in memory).
+  - integrity.js checks cross-entity references and returns a read-only report.
 
 3.5 Error-handling conventions
   - Missing dependency → throw.
@@ -1304,3 +1322,25 @@ cross-domain-transaction.js
 END OF DOCUMENTATION
 ================================================================================
 ```
+
+
+================================================================================
+REPOSITORY AUDIT GOVERNANCE — 2026-12-05
+================================================================================
+
+This subsystem reference remains the domain-level contract and implementation
+history for the files named in its scope. It is not, by itself, a certification
+that the current application has passed browser/runtime verification.
+
+The repository-wide audit and remediation sequence is maintained in:
+  docs/repository-audit-action-plan.md
+
+Current cross-domain findings, evidence levels, and verification limits are
+tracked in:
+  docs/overall-systems-audit.md
+
+When a phase changes this subsystem's ownership, dependencies, persistence,
+rollback, data schema, or user-visible behaviour, update this document in the
+same change. Distinguish source inspection, automated test execution, and
+browser/runtime verification. Do not mark a finding resolved solely because
+its implementation was changed.

@@ -1968,3 +1968,79 @@ That cross-domain transaction remains outstanding.
 LOCATION DELETION TRANSACTION SNAPSHOTS
 
 The Location, Settlement, Government, Religion, Culture, Character and Household state modules now expose internal transaction snapshot/restore adapters for the Location-deletion workflow. These adapters preserve canonical stores and rebuild their derived indexes/caches on restoration. Character snapshots deep-copy records because Character batch updates mutate records in place; other affected workflows replace canonical arrays or delete Settlement map keys, so their snapshots retain the prior canonical containers. These adapters are infrastructure only: LocationCommands.deletePlace has not yet been moved under CrossDomainTransaction, and no global atomicity guarantee should be inferred until the coordinator migration and failure-injection tests are complete.
+
+
+LOCATION MANAGER CSS MIGRATION AND MODULE AUDIT — 2026-11-27 (STATIC)
+
+CSS migration:
+- Extracted the page-level stylesheet from LocationManager.html into css/location-manager.css.
+- LocationManager.html continues to load css/themes.css and css/common.css before the new page stylesheet.
+- Existing selectors and declarations were preserved. This change does not consolidate tokens or redesign components.
+
+Audit scope:
+- Location domain: bootstrap, state, queries, commands, hierarchy, movement, presentation, UI list/state, view models, location modal helpers/modals, and move modals.
+- Location Manager tabs: detail, hierarchy, leadership, movement, population, and type manager.
+- LocationManager.html page-level styling and this domain documentation.
+
+Static findings:
+- Domain code is separated into state/query/command and supporting hierarchy, movement, presentation, and view-model modules.
+- Most reviewed domain and tab modules do not assign inline styles. Exceptions observed: three inline style assignments in modals-moves.js and one in location-leadership-tab.js. These remain localized styling debt.
+- No confirmed source-level defect was established in this static pass. This is not a runtime correctness guarantee.
+- The stylesheet extraction preserves the prior CSS rather than attempting to harmonize Location Manager with other managers; visual consistency and token cleanup remain separate work.
+
+Runtime verification remains outstanding for location creation/edit/deletion, hierarchy changes, movement and occupancy updates, leadership changes, location-type management, persistence/rollback, theme variants, responsive widths, keyboard focus, and modal stacking/overflow.
+
+
+================================================================================
+REPOSITORY AUDIT GOVERNANCE — 2026-12-05
+================================================================================
+
+This subsystem reference remains the domain-level contract and implementation
+history for the files named in its scope. It is not, by itself, a certification
+that the current application has passed browser/runtime verification.
+
+The repository-wide audit and remediation sequence is maintained in:
+  docs/repository-audit-action-plan.md
+
+Current cross-domain findings, evidence levels, and verification limits are
+tracked in:
+  docs/overall-systems-audit.md
+
+When a phase changes this subsystem's ownership, dependencies, persistence,
+rollback, data schema, or user-visible behaviour, update this document in the
+same change. Distinguish source inspection, automated test execution, and
+browser/runtime verification. Do not mark a finding resolved solely because
+its implementation was changed.
+
+
+================================================================================
+PART — LOCATION MANAGER EMPTY-WORLD TAB CONTRACT (2026-12-09)
+================================================================================
+
+The Location Manager must preserve its tab/pane structure even when the
+world contains no places.
+
+- `_ensureStripAndPanes()` creates the five known tab buttons and panes
+  before TabManager is configured.
+- `_pickInitialSelection()` may find no place in an empty world.
+- In that case, the bootstrap must NOT replace `#panelContent.innerHTML`
+  with a standalone message. Doing so deletes every registered pane while
+  leaving the tab strip visible, so tab routing cannot resolve a container.
+- Instead, call `TabManager.renderActive('location')`. The context builder
+  returns `null`, and the existing `no-context` empty-state builder
+  renders “Select a location from the sidebar.” inside the active pane.
+- Every tab remains navigable; each selected pane shows the same empty-world
+  guidance until a location exists.
+
+Regression coverage:
+  - `tests/manager-page-smoke-contract.test.js` checks the bootstrap does
+    not overwrite the pane container in the no-selection path.
+  - `tests/browser/data-wipe-browser.test.js` opens Location Manager with
+    an empty world and activates all five tabs, verifying each pane remains
+    active and no uncaught page errors occur.
+
+Verification:
+  - Merged into `main` via PR #6, commit
+    `c5c41170ff69b9303c372716d03e4ec04cb08ac6`.
+  - GitHub Actions run `48297438024` passed 68/68 Node tests and
+    8/8 Chromium browser tests.

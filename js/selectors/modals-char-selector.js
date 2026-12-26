@@ -201,7 +201,23 @@
     }
 
     function _getCharacterLocationId(char) {
-        if (!char) return null;
+        if (!char || !char.id) return null;
+        if (typeof window.getCurrentLocationId === 'function'
+            && window.CharacterQueries) {
+            var full = null;
+            try {
+                if (typeof window.CharacterQueries.getCharacter === 'function') {
+                    full = window.CharacterQueries.getCharacter(char.id);
+                }
+                if (!full && typeof window.CharacterQueries.getCharacterById === 'function') {
+                    full = window.CharacterQueries.getCharacterById(char.id);
+                }
+            } catch (e) { full = null; }
+            if (full) {
+                try { return window.getCurrentLocationId(full) || null; }
+                catch (e) { return null; }
+            }
+        }
         return typeof char.currentLocationId === 'string' && char.currentLocationId.length > 0
             ? char.currentLocationId
             : null;
@@ -264,7 +280,7 @@
     // =========================================================================
 
     var FILTER_PRESETS = {
-        'partner':    { status: 'single', ageGroup: '21-30', peers: true, showDeceased: false },
+        'partner':    { status: 'single', peers: true, showDeceased: false },
         'father':     { gender: 'male', ageGroup: '31-40', hasChildren: true, showDeceased: false },
         'mother':     { gender: 'female', ageGroup: '31-40', hasChildren: true, showDeceased: false },
         'child':      { ageGroup: '0-10', showDeceased: false },
@@ -309,7 +325,12 @@
     function CharacterSelector(options) {
         _SelectorBase.call(this, options);
 
-        this.targetId = options.targetId || null;
+        this.targetId = options.targetId || options.targetCharacterId
+            || options.sourceCharacterId || options.characterId || null;
+        if (!this.targetId && window.CharacterUIState
+            && typeof window.CharacterUIState.getSelectedCharacterId === 'function') {
+            this.targetId = window.CharacterUIState.getSelectedCharacterId() || null;
+        }
         this.excludeIds = options.excludeIds || [];
         this.allowedIds = Array.isArray(options.allowedIds) ? options.allowedIds : null;
         this.preset = options.preset || null;
@@ -349,6 +370,12 @@
             }
         }
 
+        // Preset gender is a hard constraint for parent pickers. Caller
+        // filters may refine the selector, but must not turn a mother picker
+        // into an unrestricted or father picker.
+        if (this.preset === 'mother') defaultFilters.gender = 'female';
+        if (this.preset === 'father') defaultFilters.gender = 'male';
+
         this.state.filters = defaultFilters;
 
         this._availableChars = this._getAvailableCharacters();
@@ -358,10 +385,10 @@
             ? window.CharacterQueries.getCharacterSummary(this.targetId)
             : null;
         this._targetLocationId = this._targetChar
-            ? this._targetChar.locationId
+            ? _getCharacterLocationId(this._targetChar)
             : null;
-        this._targetBirthYear = this._targetChar
-            ? this._targetChar.birthYear
+        this._targetAge = this._targetChar
+            ? window.calculateAge(this._targetChar.birthYear, this._targetChar.isDeceased === true, this._targetChar.deathYear)
             : null;
 
         // Root element (modal element) cached during _cacheElements.
@@ -423,7 +450,7 @@
 
     CharacterSelector.prototype._applyFilters = function(characters) {
         var filters = this.state.filters;
-        var targetBirthYear = this._targetBirthYear;
+        var targetAge = this._targetAge;
         var targetLocationId = this._targetLocationId;
         var result = [];
         var searchLower = filters.search ? filters.search.toLowerCase() : '';
@@ -435,6 +462,7 @@
 
         for (var i = 0; i < characters.length; i++) {
             var char = characters[i];
+            if (this.targetId && char.id === this.targetId) continue;
             var isDeceased = char.isDeceased === true;
 
             if (!filters.showDeceased && isDeceased) continue;
@@ -445,9 +473,10 @@
                 char.deathYear
             );
 
-            if (filters.peers && targetBirthYear && char.birthYear) {
-                var ageDiff = Math.abs(targetBirthYear - char.birthYear);
-                if (ageDiff > 10) continue;
+            if (filters.peers) {
+                if (typeof targetAge !== 'number' || !Number.isFinite(targetAge)
+                    || typeof age !== 'number' || !Number.isFinite(age)) continue;
+                if (Math.abs(targetAge - age) > 10) continue;
             }
 
             if (filters.gender !== 'all' && char.gender !== filters.gender) continue;
@@ -505,9 +534,16 @@
         var currentYear = window.getCurrentYear();
         if (filters.sortBy === 'age_desc') {
             result.sort(function(a, b) {
-                var aAge = a.birthYear ? currentYear - a.birthYear : -1;
-                var bAge = b.birthYear ? currentYear - b.birthYear : -1;
-                return bAge - aAge;
+                var aAge = window.calculateAge(a.birthYear, a.isDeceased === true, a.deathYear);
+                var bAge = window.calculateAge(b.birthYear, b.isDeceased === true, b.deathYear);
+                var aKnown = typeof aAge === 'number' && Number.isFinite(aAge);
+                var bKnown = typeof bAge === 'number' && Number.isFinite(bAge);
+                if (aKnown && !bKnown) return -1;
+                if (!aKnown && bKnown) return 1;
+                if (aKnown && bKnown && aAge !== bAge) return bAge - aAge;
+                return ((a.name || '') + ' ' + (a.surname || '')).localeCompare(
+                    ((b.name || '') + ' ' + (b.surname || ''))
+                );
             });
         } else if (filters.sortBy === 'age_asc') {
             result.sort(function(a, b) {

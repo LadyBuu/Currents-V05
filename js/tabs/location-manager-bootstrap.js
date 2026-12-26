@@ -673,12 +673,10 @@
 
         // Pick the initial place, then render the active tab.
         _pickInitialSelection();
+        // Keep the tab panes intact when the world has no locations.
+        // TabManager's no-context empty state belongs inside the active pane;
+        // replacing #panelContent would remove every pane and break tab routing.
         if (!_currentPlaceId) {
-            var p2 = document.getElementById('panelContent');
-            if (p2) {
-                p2.innerHTML = '<div class="empty-state">Select a location from the sidebar.</div>';
-            }
-        } else {
             TabManager.renderActive(SCOPE);
         }
     }

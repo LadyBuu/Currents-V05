@@ -555,7 +555,7 @@
                         ? _esc(String(filters.yearFrom))
                         : '') + '" ' +
                 'aria-label="Minimum year" ' +
-                'style="width:90px;">' +
+                'class="edu-history-year-field">' +
             '<input type="number" id="eduHistoryFilterYearTo" ' +
                 'placeholder="To year" min="1" ' +
                 'value="' +
@@ -563,7 +563,7 @@
                         ? _esc(String(filters.yearTo))
                         : '') + '" ' +
                 'aria-label="Maximum year" ' +
-                'style="width:90px;">' +
+                'class="edu-history-year-field">' +
             '<button type="button" id="eduHistoryFilterClear" ' +
                 'class="edu-manager-btn">Clear</button>' +
         '</div>';
@@ -590,7 +590,7 @@
 
         var reasonPart = '';
         if (ev.reason && ev.reason !== ev.details) {
-            reasonPart = ' <span style="color:var(--dim);">(' +
+            reasonPart = ' <span class="edu-history-reason">(' +
                 _esc(ev.reason) + ')</span>';
         }
 
@@ -605,7 +605,7 @@
             }
             if (metaPieces.length > 0) {
                 metaPart =
-                    '<div style="font-size:0.5rem;color:var(--dim);margin-top:2px;">' +
+                    '<div class="edu-history-meta-tiny">' +
                         metaPieces.join(' · ') +
                     '</div>';
             }
@@ -615,18 +615,17 @@
         if (ev.previousValue !== null && ev.previousValue !== undefined
             && ev.newValue !== null && ev.newValue !== undefined) {
             valuePart =
-                '<div style="font-size:0.55rem;color:var(--dim);margin-top:2px;">' +
+                '<div class="edu-history-value-change">' +
                     _esc(String(ev.previousValue)) + ' → ' +
                     _esc(String(ev.newValue)) +
                 '</div>';
         }
 
         return '<div class="edu-manager-row" ' +
-                'style="border-left:3px solid ' + color + ';">' +
+                'class="edu-history-event-row" style="border-left:3px solid ' + color + ';">' +
             '<div class="edu-manager-row-main">' +
                 '<div class="edu-manager-row-title">' +
-                    '<span style="color:var(--dim);font-family:var(--f-mono);' +
-                    'font-size:0.65rem;margin-right:8px;">' +
+                    '<span class="edu-history-year">' +
                         _esc(yearDisplay) +
                     '</span>' +
                     '<span style="color:' + color + ';font-weight:600;">' +
@@ -636,8 +635,8 @@
                     detailsPart +
                     reasonPart +
                 '</div>' +
-                '<div class="edu-manager-row-meta" style="margin-top:2px;">' +
-                    '<span style="color:var(--dim);">' +
+                '<div class="edu-manager-row-meta edu-history-row-meta-spaced">' +
+                    '<span class="edu-history-institution">' +
                         _esc(mergedItem.institutionName) +
                     '</span>' +
                 '</div>' +
@@ -684,7 +683,7 @@
     function _renderTruncationNote(totalShown, totalAvailable) {
         if (totalShown <= totalAvailable) return '';
         return '<div class="edu-manager-empty-hint" ' +
-            'style="text-align:center;padding:8px;">' +
+            'class="edu-history-truncation-note">' +
             'Showing first ' + MAX_EVENTS_RENDERED + ' of ' +
             totalAvailable + ' events. Narrow the filters to see more.' +
         '</div>';

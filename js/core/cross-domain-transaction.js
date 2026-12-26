@@ -27,6 +27,9 @@
  *   - afterCommit runs only after every apply and persistence succeed.
  *   - A rollback failure is surfaced as ROLLBACK_FAILED. The service never
  *     claims atomicity when a participant cannot restore its snapshot.
+ *   - Compensating persistence is attempted only after every attempted
+ *     participant has restored successfully. Saving a partially restored
+ *     state would turn a recoverable in-memory failure into durable damage.
  *   - Atomicity is only as strong as each participant's snapshot/rollback.
  *     Participants must include canonical records, indexes and relevant
  *     in-memory caches. External side effects cannot be rolled back here.
@@ -40,6 +43,7 @@
     'use strict';
 
     var _active = false;
+    var _afterCommitDepth = 0;
     var _sequence = 0;
 
     function _result(success, code, details) {
@@ -196,9 +200,9 @@
                     }
                 }
 
-                // If a durable save was attempted and failed, persist the
-                // restored in-memory state as a best-effort compensation.
-                if (persistAttempted && !persisted) {
+                // Never persist a partially restored state. A compensating
+                // save is safe only when every participant rollback succeeded.
+                if (persistAttempted && !persisted && rollbackErrors.length === 0) {
                     try {
                         var compensation = options.persist(context);
                         if (compensation !== true &&
@@ -219,6 +223,11 @@
                             )
                         });
                     }
+                } else if (persistAttempted && !persisted) {
+                    rollbackErrors.push({
+                        participant: 'persistence',
+                        reason: 'Compensating save skipped because one or more participant rollbacks failed.'
+                    });
                 }
 
                 return _result(false,
@@ -238,19 +247,24 @@
             _active = false;
 
             var notificationErrors = [];
-            for (var n = 0; n < participants.length; n++) {
-                if (!participants[n].afterCommit) continue;
-                try {
-                    participants[n].afterCommit(context);
-                } catch (notificationError) {
-                    notificationErrors.push({
-                        participant: participants[n].name,
-                        reason: _errorMessage(
-                            notificationError,
-                            'Post-commit notification failed.'
-                        )
-                    });
+            _afterCommitDepth++;
+            try {
+                for (var n = 0; n < participants.length; n++) {
+                    if (!participants[n].afterCommit) continue;
+                    try {
+                        participants[n].afterCommit(context);
+                    } catch (notificationError) {
+                        notificationErrors.push({
+                            participant: participants[n].name,
+                            reason: _errorMessage(
+                                notificationError,
+                                'Post-commit notification failed.'
+                            )
+                        });
+                    }
                 }
+            } finally {
+                _afterCommitDepth--;
             }
 
             return _result(true, 'COMMITTED', {
@@ -292,7 +306,7 @@
                 }
             }
 
-            if (persistAttempted && !persisted) {
+            if (persistAttempted && !persisted && rollbackErrors.length === 0) {
                 try {
                     var exceptionCompensation = options.persist(context);
                     if (exceptionCompensation !== true &&
@@ -314,6 +328,11 @@
                         )
                     });
                 }
+            } else if (persistAttempted && !persisted) {
+                rollbackErrors.push({
+                    participant: 'persistence',
+                    reason: 'Compensating save skipped because one or more participant rollbacks failed.'
+                });
             }
 
             return _result(false,
@@ -330,7 +349,8 @@
 
     window.CrossDomainTransaction = Object.freeze({
         execute: execute,
-        isActive: function () { return _active; }
+        isActive: function () { return _active; },
+        isAfterCommit: function () { return _afterCommitDepth > 0; }
     });
 
     if (typeof module !== 'undefined' && module.exports) {

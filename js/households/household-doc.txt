@@ -3,7 +3,7 @@ STILL WATERS — HOUSEHOLD SUBSYSTEM DOCUMENTATION AND LOAD ORDER
 ================================================================================
 
 Scope of this document:
-  - Every household file provided in this batch (24 files):
+  - Every household file provided in this batch (26 files):
       js/households/household-constants.js
       js/households/household-rules.js
       js/households/household-view-models.js
@@ -3165,3 +3165,120 @@ run when Household identity or Enterprise owner references are ambiguous.
 LOCATION DELETION TRANSACTION ADAPTER
 
 HouseholdState now exposes internal snapshot/restore adapters for Location deletion. The snapshot retains the canonical Household, position and assignment arrays; restoration reinstalls them and rebuilds Household indexes/caches. This does not itself coordinate Location deletion.
+
+
+HOUSEHOLD + RESIDENCE AUDIT (2026-11-27)
+
+Scope reviewed: household state, commands, queries, rules, assignment,
+orchestration, bootstrap, and residence-system, alongside this document and
+the canonical index.html script order.
+
+Findings:
+- No confirmed source-level defect was identified in the reviewed core
+  household/residence paths. This is a static audit, not a browser/runtime
+  regression pass.
+- Residence occupancy is canonically stored on residence.units[].householdId;
+  household.residenceId and residenceUnitNumber are reverse indexes. Mutations
+  must continue through ResidenceSystem and HouseholdCommands rather than
+  editing either side directly.
+- HouseholdState diagnostics cover missing/mismatched residence references,
+  multiple active unit occupancy, orphan unit references, and occupied units
+  without household IDs. ResidenceSystem also exposes its own integrity report.
+  Run HouseholdBootstrap's integrity report against seeded and migrated data;
+  diagnostics do not automatically repair corruption.
+- Residence and household duplicate IDs fail hydration. Treat this as a data
+  integrity failure requiring inspection, not as a recoverable UI condition.
+- The document's scope count was stale: its enumerated list contains 26 paths,
+  not 24. Corrected above.
+
+Verification limits: no live browser, seeded-world mutation sequence, or
+runtime integrity report was executed during this audit. In particular, test
+cross-domain rollback and persistence for household deletion, residence
+vacancy/demolition, unit reassignment, and location deletion before treating
+those workflows as runtime-verified.
+
+
+FULL HOUSEHOLD / RESIDENCE MODULE AUDIT (2026-11-27)
+
+Scope expanded to the household/residence inventory in structure.txt: domain
+modules, manager HTML/bootstrap/runtime, household tabs, residence tab, modal
+implementations and compatibility shims, selector integration, and this document.
+The manager presentation/loading approach was compared with EducationManager
+and shared manager conventions.
+
+CODE REVIEW
+- Household tabs use HouseholdTabRuntime and the shared TabManager contract;
+  the residence tab uses shared runtime helpers and delegated container events.
+  No confirmed source-level defect was established in this pass.
+- The domain separates policy, state, queries, commands, orchestration, and
+  presentation. Mutations must preserve reverse-index and persistence
+  contracts; diagnostics detect corruption but do not repair it.
+- Compatibility/deprecated modal files are shims or stubs, not behavior owners.
+  Callers should target canonical modal implementations.
+- This was not execution of every command path. Cross-domain rollback, save
+  boundaries, event-driven rerendering, and import/export remain runtime checks.
+
+STYLING / PRESENTATION FINDINGS
+- HouseholdManager.html embeds theme definitions and compatibility aliases in
+  a large inline style block, while EducationManager loads shared
+  css/themes.css and css/common.css. This creates a second source of theme
+  tokens and a concrete consistency/drift risk.
+- Household/residence modal renderers and several tab renderers contain
+  substantial inline presentation styles. Shared classes/tokens are used less
+  consistently than in neighboring manager patterns, complicating uniform
+  spacing, typography, responsive behavior, and theme updates.
+- Legacy aliases (--bg2/--bg3/--text/--dim/--border) appear intentional for
+  compatibility. Do not remove them until household renderers and themes are
+  migrated together.
+- No CSS migration was made: moving the theme layer or converting generated
+  inline styles without visual regression coverage could alter every theme
+  and modal. This is identified styling debt, not a verified screen defect.
+
+NEXT VERIFICATION
+Run desktop and narrow-width checks across representative light/dark and
+accent themes. Exercise every household/residence tab, modal, empty/error
+state, and shim entrypoint; check keyboard focus, overflow, modal stacking,
+and contrast. Then migrate theme definitions to the shared stylesheet and
+replace repeated inline declarations with shared classes in visually checked
+batches.
+
+
+HOUSEHOLD MANAGER THEME CSS MIGRATION (2026-11-27)
+
+HouseholdManager.html now loads css/themes.css before css/common.css, matching
+EducationManager's shared theme setup. The duplicated inline theme-system
+block was removed; the remaining inline stylesheet is page-specific layout
+and household/residence presentation CSS. Legacy token aliases remain in the
+shared theme stylesheet for compatibility with existing renderers.
+
+This is a stylesheet-source consolidation, not a full conversion of generated
+inline styles in household/residence tabs and modals. Those remain follow-up
+styling debt and require visual regression checks across themes and viewport
+sizes.
+
+
+CSS MIGRATION — HOUSEHOLD MANAGER
+
+The Household Manager page-level stylesheet has been extracted from the inline <style> block into css/household-manager.css. HouseholdManager.html continues to load css/themes.css and css/common.css first, then the page stylesheet. This is a stylesheet-ownership migration only: selectors, declarations, legacy theme aliases, and component-specific rules were preserved rather than consolidated or renamed. Runtime visual regression testing is still required across themes, responsive widths, and modal stacking before further token/class consolidation.
+
+
+================================================================================
+REPOSITORY AUDIT GOVERNANCE — 2026-12-05
+================================================================================
+
+This subsystem reference remains the domain-level contract and implementation
+history for the files named in its scope. It is not, by itself, a certification
+that the current application has passed browser/runtime verification.
+
+The repository-wide audit and remediation sequence is maintained in:
+  docs/repository-audit-action-plan.md
+
+Current cross-domain findings, evidence levels, and verification limits are
+tracked in:
+  docs/overall-systems-audit.md
+
+When a phase changes this subsystem's ownership, dependencies, persistence,
+rollback, data schema, or user-visible behaviour, update this document in the
+same change. Distinguish source inspection, automated test execution, and
+browser/runtime verification. Do not mark a finding resolved solely because
+its implementation was changed.

@@ -23,7 +23,7 @@
  *   - Cache invalidation orchestration -> mutation boundaries (but
  *     storage.js performs the invalidation at the cross-tab boundary)
  *   - UI feedback -> caller
- *   - Cross-tab conflict prevention beyond "do not discard dirty state"
+ *   - Multi-writer locking or atomic compare-and-swap (not available in localStorage)
  *
  * SEMANTIC RULES:
  *   - markDataDirty() marks the data dirty AND schedules a debounced
@@ -45,8 +45,10 @@
  *   - reset: does not delete the storage key before attempting to save
  *     defaults.
  *
- *   - cross-tab: does not silently overwrite unsaved local changes, but
- *     also does not prevent a later overwrite.
+ *   - cross-tab: detects remote writes while local data is dirty, blocks
+ *     ordinary saves when the stored payload differs from this tab's last
+ *     observed payload, and requires explicit reload or keep-local
+ *     resolution. This is optimistic compare-before-write, not atomic CAS.
  *
  * DOMAIN STATE PULLING (NEW):
  *
@@ -143,10 +145,11 @@
  *   reintroduce it.
  *
  * CROSS-TAB CONFLICT:
- *   The policy is: "do not automatically discard unsaved local changes."
- *   It is NOT: "prevent two tabs from overwriting each other's data."
- *   If tab A has dirty state and tab B writes storage, tab A will not
- *   auto-reload, but when tab A later saves, it will overwrite tab B's
+ *   The policy prevents an ordinary stale save after this tab has observed
+ *   a different stored payload. Explicit Keep Local is the only one-write
+ *   override. This remains optimistic compare-before-write, not an atomic
+ *   multi-writer lock: a write can still occur between the comparison and
+ *   localStorage.setItem().
  *   changes. Preventing that requires a revision/compare-before-write
  *   strategy, which is out of scope for this module.
  *
@@ -409,6 +412,81 @@
 
     var _isDirty = false;
     var _lastSaveError = null;
+    var _crossTabConflict = false;
+    // Last storage payload successfully observed by this tab. This is an
+    // optimistic stale-write guard; localStorage does not provide CAS.
+    var _lastObservedStorageValue = null;
+    var _hasObservedStorageValue = false;
+    var _allowConflictOverwriteOnce = false;
+
+    function _ensureConflictBanner() {
+        if (document.getElementById('crossTabConflictBanner')) return;
+        function mount() {
+            if (document.getElementById('crossTabConflictBanner') || !document.body) return;
+            var banner = document.createElement('section');
+            banner.id = 'crossTabConflictBanner';
+            banner.setAttribute('role', 'alert');
+            banner.setAttribute('aria-live', 'assertive');
+            banner.style.cssText = 'display:none;position:sticky;top:0;z-index:10000;padding:12px 16px;background:#5b2b18;color:#fff;border-bottom:2px solid #e6a23c;font:14px/1.45 system-ui,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.25)';
+            banner.innerHTML = '<strong>Another tab changed this save.</strong> This tab has local edits. Choose which copy to keep. <span id="crossTabConflictStatus" role="status"></span><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" data-conflict-choice="reload">Reload other tab’s version (discard local edits)</button><button type="button" data-conflict-choice="keep-local">Keep this tab’s edits (overwrite stored version)</button></div>';
+            banner.addEventListener('click', function(event) {
+                var button = event.target.closest('[data-conflict-choice]');
+                if (!button) return;
+                var status = banner.querySelector('#crossTabConflictStatus');
+                var choice = button.getAttribute('data-conflict-choice');
+                var result = resolveCrossTabConflict(choice);
+                if (result.ok) {
+                    banner.style.display = 'none';
+                } else if (status) {
+                    status.textContent = ' Resolution failed: ' + (result.error || 'unknown error') + '. Your local data has not been intentionally discarded.';
+                }
+            });
+            document.body.insertBefore(banner, document.body.firstChild);
+            banner.style.display = _crossTabConflict ? 'block' : 'none';
+        }
+        if (document.body) mount();
+        else document.addEventListener('DOMContentLoaded', mount, { once: true });
+    }
+
+    function _setCrossTabConflict(conflicted) {
+        _crossTabConflict = conflicted === true;
+        try {
+            _ensureConflictBanner();
+            var banner = document.getElementById('crossTabConflictBanner');
+            if (banner) banner.style.display = _crossTabConflict ? 'block' : 'none';
+            window.dispatchEvent(new CustomEvent('masterDataConflict', {
+                detail: { conflicted: _crossTabConflict, dirty: _isDirty === true }
+            }));
+        } catch (e) { /* Conflict notification must never break persistence. */ }
+    }
+
+    function hasCrossTabConflict() {
+        return _crossTabConflict === true;
+    }
+
+    // Explicitly choose which copy to keep.
+    function resolveCrossTabConflict(choice) {
+        if (!_crossTabConflict) return { ok: true, resolved: false };
+        if (choice === 'reload') {
+            var reloaded = reloadMasterData(true);
+            if (reloaded && reloaded.ok) {
+                _setCrossTabConflict(false);
+                return { ok: true, resolved: true, choice: choice };
+            }
+            return { ok: false, error: reloaded && reloaded.error ? reloaded.error : 'reload-failed' };
+        }
+        if (choice === 'keep-local') {
+            // Explicit user choice is the only path allowed to overwrite a
+            // newer cross-tab payload. The bypass is consumed by one save.
+            _allowConflictOverwriteOnce = true;
+            if (saveMasterData() !== true) {
+                return { ok: false, error: _lastSaveError && _lastSaveError.message ? _lastSaveError.message : 'save-failed' };
+            }
+            _setCrossTabConflict(false);
+            return { ok: true, resolved: true, choice: choice };
+        }
+        return { ok: false, error: 'invalid-choice' };
+    }
 
     function _emitSaveStatus(status, error) {
         try {
@@ -565,6 +643,8 @@
 
             if (stored === null) {
                 window.masterData = createDefaultMasterData();
+                _lastObservedStorageValue = null;
+                _hasObservedStorageValue = true;
                 _isDirty = false;
                 _lastSaveError = null;
                 return { ok: true, source: 'defaults', warnings: [] };
@@ -620,6 +700,8 @@
             envelope = window.normalizeMasterData(envelope);
 
             window.masterData = envelope;
+            _lastObservedStorageValue = stored;
+            _hasObservedStorageValue = true;
             _isDirty = false;
             _lastSaveError = null;
 
@@ -632,10 +714,10 @@
                 // so a failed write leaves the original v3 value intact.
                 try {
                     window.masterData.savedAt = new Date().toISOString();
-                    localStorage.setItem(
-                        STORAGE_CONFIG.STORAGE_KEY,
-                        _encodeStoredPayload(_serializeWithoutMarkers(window.masterData))
-                    );
+                    var migratedPayload = _encodeStoredPayload(_serializeWithoutMarkers(window.masterData));
+                    localStorage.setItem(STORAGE_CONFIG.STORAGE_KEY, migratedPayload);
+                    _lastObservedStorageValue = migratedPayload;
+                    _hasObservedStorageValue = true;
                     _isDirty = false;
                     warnings.push(
                         'Save data was migrated from schema v' +
@@ -732,6 +814,20 @@
                 return { ok: false, error: new Error('masterData not initialized') };
             }
 
+            // Refuse stale writes if another tab changed storage since this
+            // tab last loaded or saved. The explicit keep-local resolution
+            // consumes a one-write override; ordinary/debounced saves cannot.
+            if (_hasObservedStorageValue && !_allowConflictOverwriteOnce) {
+                var currentStoredValue = localStorage.getItem(STORAGE_CONFIG.STORAGE_KEY);
+                if (currentStoredValue !== _lastObservedStorageValue) {
+                    _setCrossTabConflict(true);
+                    return {
+                        ok: false,
+                        error: new Error('Another tab changed the stored world. Resolve the cross-tab conflict before saving local changes.')
+                    };
+                }
+            }
+
             // Pull closure-backed domain state into the save envelope.
             // Without this, RelationshipState's records never reach the
             // serialized blob and are lost on every reload. See DOMAIN
@@ -745,8 +841,11 @@
             window.masterData.savedAt = new Date().toISOString();
 
             var serialized = _serializeWithoutMarkers(window.masterData);
+            var storedPayload = _encodeStoredPayload(serialized);
 
-            localStorage.setItem(STORAGE_CONFIG.STORAGE_KEY, _encodeStoredPayload(serialized));
+            localStorage.setItem(STORAGE_CONFIG.STORAGE_KEY, storedPayload);
+            _lastObservedStorageValue = storedPayload;
+            _hasObservedStorageValue = true;
             return { ok: true };
         } catch (e) {
             return { ok: false, error: e };
@@ -774,8 +873,13 @@
             return false;
         }
         _isSaving = true;
-        var result = _performSave();
-        _isSaving = false;
+        var result;
+        try {
+            result = _performSave();
+        } finally {
+            _isSaving = false;
+            _allowConflictOverwriteOnce = false;
+        }
 
         if (result.ok) {
             _isDirty = false;
@@ -1152,10 +1256,10 @@
                 _syncTimeout = null;
 
                 if (_isDirty) {
+                    _setCrossTabConflict(true);
                     console.warn(
-                        'storage.js: another tab updated storage while this tab ' +
-                        'has unsaved changes. Skipping auto-reload to prevent ' +
-                        'data loss. Call reloadMasterData(true) to force.'
+                        'storage.js: another tab updated storage while this tab has unsaved changes. ' +
+                        'Conflict recorded; choose reload or keep-local to resolve.'
                     );
                     return;
                 }
@@ -1170,6 +1274,7 @@
                     _lastSaveError = null;
 
                     try {
+                        _setCrossTabConflict(false);
                         window.dispatchEvent(new CustomEvent('masterDataUpdated', {
                             detail: {
                                 source: 'cross-tab',
@@ -1225,6 +1330,8 @@
     // Dirty state
     window.markDataDirty = markDataDirty;
     window.hasUnsavedChanges = hasUnsavedChanges;
+    window.hasCrossTabConflict = hasCrossTabConflict;
+    window.resolveCrossTabConflict = resolveCrossTabConflict;
     window.getLastSaveError = getLastSaveError;
 
     // Import / reset

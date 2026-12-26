@@ -27,7 +27,7 @@
  * COMMIT TAIL (_commit):
  *   1. DisasterState.hydrateFromMasterData()  — rebuild indexes
  *   2. markDataDirty()                        — flag for next save
- *   3. DisasterState.publish()                — in-process subscribers
+ *   3. DisasterState mutation methods         — in-process subscribers
  *   4. dispatchEvent(CustomEvent)             — cross-domain consumers
  *
  *   No saveMasterData inside a command. Persistence is
@@ -53,7 +53,7 @@
  *   - killCharacter, logEvent
  *   - getCharacterById, getCharacters
  *   - getPlaceById, getPlaces, getLocationPopulationCount
- *   - getAllSubLocationIds, getCurrentLocation
+ *   - getAllSubLocationIds, getCurrentLocationId
  *   - chance, randomInt, pickRandom, pickWeighted
  *   - SettlementGovernmentCommands.recordDisasterImpact
  *   - SettlementFeatureCommands.demolishFeature
@@ -121,8 +121,8 @@
     if (typeof window.getAllSubLocationIds !== 'function') {
         throw new Error('disaster-commands.js requires getAllSubLocationIds');
     }
-    if (typeof window.getCurrentLocation !== 'function') {
-        throw new Error('disaster-commands.js requires getCurrentLocation');
+    if (typeof window.getCurrentLocationId !== 'function') {
+        throw new Error('disaster-commands.js requires getCurrentLocationId');
     }
     if (typeof window.chance !== 'function') {
         throw new Error('disaster-commands.js requires chance');
@@ -170,7 +170,8 @@
     function _commit(eventName, payload) {
         State.hydrateFromMasterData(true);
         window.markDataDirty();
-        State.publish(eventName, payload);
+        // DisasterState mutation methods already publish through subscribe().
+        // The command layer only emits the DOM event for cross-domain UI listeners.
         _dispatch(eventName, payload);
     }
 
@@ -324,8 +325,11 @@
             Math.floor(severity * locationModifier)
         );
 
-        var population = window.getLocationPopulationCount(locationId);
-        if (typeof population !== 'number' || !isFinite(population)) population = 0;
+        // Living residents, minus anyone not yet born in the disaster year.
+        var disasterYear = (typeof year === 'number') ? year : _now();
+        var population = _getCharactersAtLocation(locationId).filter(function(c) {
+            return !(c.birthYear > disasterYear);
+        }).length;
 
         var deathPercentage = severity / 100;
         if (disasterType.id === 'plague') {
@@ -397,22 +401,13 @@
         var allSet = {};
         for (var i = 0; i < allLocationIds.length; i++) allSet[allLocationIds[i]] = true;
 
-        var places = window.getPlaces();
-        var nameToId = {};
-        for (var p = 0; p < places.length; p++) {
-            if (places[p] && places[p].displayName) {
-                nameToId[places[p].displayName] = places[p].id;
-            }
-        }
-
         var characters = window.getCharacters();
         var affected = [];
         for (var c = 0; c < characters.length; c++) {
             var char = characters[c];
             if (!char || char.isDeceased) continue;
-            var charLocation = window.getCurrentLocation(char);
-            if (!charLocation) continue;
-            var charLocationId = nameToId[charLocation];
+            // Match by ID: place names are not unique across the hierarchy.
+            var charLocationId = window.getCurrentLocationId(char);
             if (charLocationId && allSet[charLocationId]) {
                 affected.push(char);
             }
@@ -425,9 +420,53 @@
         var subjects = [];
         var failures = [];
         var cascadeFailures = [];
+        var skippedFutureBirths = [];
+        var skippedUnknownBirthYear = [];
+        var eligible = [];
 
-        for (var i = 0; i < victims.length; i++) {
-            var char = victims[i];
+        // Never attempt to kill someone who has not yet been born in the
+        // disaster year, or whose birth year cannot be verified.
+        for (var vi = 0; vi < victims.length; vi++) {
+            var candidate = victims[vi];
+            if (!candidate || candidate.isDeceased) continue;
+            if (typeof candidate.birthYear !== 'number' || !isFinite(candidate.birthYear)) {
+                skippedUnknownBirthYear.push(candidate.id || null);
+                continue;
+            }
+            if (candidate.birthYear > disaster.year) {
+                skippedFutureBirths.push(candidate.id || null);
+                continue;
+            }
+            eligible.push(candidate);
+        }
+
+        // disaster.deaths is a population-level estimate. Convert it to
+        // the corresponding share of character records at this location;
+        // it must not mean "kill every character in the location".
+        var population = typeof disaster.population === 'number' && disaster.population > 0
+            ? disaster.population
+            : 0;
+        var estimatedDeaths = typeof disaster.deaths === 'number'
+            ? Math.max(0, disaster.deaths)
+            : 0;
+        var targetCount = population > 0
+            ? Math.round(eligible.length * Math.min(1, estimatedDeaths / population))
+            : 0;
+        targetCount = Math.min(eligible.length, Math.max(0, targetCount));
+
+        // Randomly select only the estimated number of victims.
+        var pool = eligible.slice();
+        var selected = [];
+        while (selected.length < targetCount && pool.length) {
+            var picked = window.pickRandom(pool);
+            var pickedIndex = pool.indexOf(picked);
+            if (pickedIndex < 0) break;
+            selected.push(picked);
+            pool.splice(pickedIndex, 1);
+        }
+
+        for (var i = 0; i < selected.length; i++) {
+            var char = selected[i];
             if (!char || char.isDeceased) continue;
 
             // CharacterLifecycle.killCharacter accepts (characterId, deathData).
@@ -498,7 +537,11 @@
             killed: killed,
             subjects: subjects,
             failures: failures,
-            cascadeFailures: cascadeFailures
+            cascadeFailures: cascadeFailures,
+            skippedFutureBirths: skippedFutureBirths,
+            skippedUnknownBirthYear: skippedUnknownBirthYear,
+            eligibleVictims: eligible.length,
+            targetVictims: targetCount
         };
     }
 
@@ -553,7 +596,8 @@
     // 9. EFFECTS: ORCHESTRATION
     // =========================================================================
 
-    function applyDisasterEffects(locationId, disaster) {
+    function applyDisasterEffects(locationId, disaster, options) {
+        options = options || {};
         var location = window.getPlaceById(locationId);
         if (!location) {
             return _fail('Location not found', C.CODES.LOCATION_NOT_FOUND);
@@ -569,6 +613,10 @@
             victimsKilled: 0,
             victimDeathFailures: [],
             deathCascadeFailures: [],
+            skippedFutureBirths: [],
+            skippedUnknownBirthYear: [],
+            eligibleVictims: 0,
+            targetVictims: 0,
             structuralDamage: null,
             failures: []
         };
@@ -585,8 +633,23 @@
             var victims = _getCharactersAtLocation(locationId);
             var killResult = _killVictims(victims, disaster);
             results.victimsKilled = killResult.killed;
+            if (disaster.id) {
+                var countUpdate = State.updateDisaster(disaster.id, {
+                    actualDeaths: killResult.killed
+                });
+                if (!countUpdate || countUpdate.success !== true) {
+                    results.failures.push({
+                        system: 'disaster-state',
+                        reason: 'Could not record the character death count.'
+                    });
+                }
+            }
             results.victimDeathFailures = killResult.failures;
             results.deathCascadeFailures = killResult.cascadeFailures;
+            results.skippedFutureBirths = killResult.skippedFutureBirths;
+            results.skippedUnknownBirthYear = killResult.skippedUnknownBirthYear;
+            results.eligibleVictims = killResult.eligibleVictims;
+            results.targetVictims = killResult.targetVictims;
             for (var vf = 0; vf < killResult.failures.length; vf++) {
                 results.failures.push({
                     system: 'character-death',
@@ -619,7 +682,12 @@
         }
 
         // 3. Structural damage via the coordinator.
-        if (typeof window.DisasterDamage !== 'undefined' &&
+        if (options.applyStructuralDamage === false) {
+            results.structuralDamage = {
+                skipped: true,
+                reason: 'Structural damage disabled by the disaster configuration.'
+            };
+        } else if (typeof window.DisasterDamage !== 'undefined' &&
             typeof window.DisasterDamage.applyStructuralDamage === 'function') {
             try {
                 var damageResult = window.DisasterDamage.applyStructuralDamage(
@@ -723,9 +791,39 @@
         options = options || {};
         var resolvedYear = (typeof year === 'number') ? year : _now();
 
-        var genResult = generateDisaster(locationId, resolvedYear, disasterTypeId);
+        var genResult;
+        if (options.generatedRecord && options.generatedRecord.locationId === locationId
+            && options.generatedRecord.year === resolvedYear) {
+            genResult = _ok(options.generatedRecord);
+        } else {
+            genResult = generateDisaster(locationId, resolvedYear, disasterTypeId);
+        }
         if (!genResult.success) return genResult;
         var record = genResult.data;
+
+        // Explicit custom consequences override generated estimates before
+        // the record is stored and before any effects are applied.
+        if (options.customEffects && typeof options.customEffects === 'object') {
+            var custom = options.customEffects;
+            ['deaths', 'prosperityLoss', 'crimeIncrease'].forEach(function(key) {
+                if (typeof custom[key] === 'number' && isFinite(custom[key]) && custom[key] >= 0) {
+                    record[key] = custom[key];
+                }
+            });
+            if (typeof custom.applyStructuralDamage === 'boolean') {
+                record.applyStructuralDamage = custom.applyStructuralDamage;
+            }
+            record.metadata = record.metadata || {};
+            record.metadata.effectsMode = 'custom';
+
+            // The narrative must quote the same toll as the record.
+            record.description = generateDisasterDescription(
+                C.getDisasterTypeById(record.disasterId),
+                window.getPlaceById(locationId),
+                record.severity,
+                record.deaths
+            );
+        }
 
         var addResult = State.addDisaster(record);
         if (!addResult.success) {
@@ -738,7 +836,10 @@
 
         var applyResult = null;
         if (options.applyEffects !== false) {
-            applyResult = applyDisasterEffects(locationId, stored);
+            applyResult = applyDisasterEffects(locationId, stored, {
+                applyStructuralDamage: options.customEffects &&
+                    options.customEffects.applyStructuralDamage === false ? false : true
+            });
             if (!applyResult.success) {
                 // The disaster itself is already recorded and some effects may
                 // already have happened. Preserve the record in the failure
@@ -783,6 +884,42 @@
             crimeIncrease: applyResult ? applyResult.data.crimeIncrease : 0,
             victimsKilled: applyResult ? applyResult.data.victimsKilled : 0,
             structuralDamage: applyResult ? applyResult.data.structuralDamage : null
+        });
+    }
+
+    function previewDisaster(locationId, disasterTypeId, year) {
+        var generated = generateDisaster(locationId, year, disasterTypeId);
+        if (!generated.success) return generated;
+        var disaster = generated.data;
+        var residents = _getCharactersAtLocation(locationId);
+        var eligible = 0;
+        var futureBorn = 0;
+        var unknownBirthYear = 0;
+        residents.forEach(function(character) {
+            if (!character || character.isDeceased) return;
+            if (typeof character.birthYear !== 'number' || !isFinite(character.birthYear)) {
+                unknownBirthYear++;
+            } else if (character.birthYear > disaster.year) {
+                futureBorn++;
+            } else {
+                eligible++;
+            }
+        });
+        var population = disaster.population > 0 ? disaster.population : 0;
+        var expectedVictims = population > 0
+            ? Math.round(eligible * Math.min(1, Math.max(0, disaster.deaths) / population))
+            : 0;
+        return _ok({
+            disaster: disaster,
+            residentCount: residents.length,
+            eligibleVictims: eligible,
+            expectedCharacterDeaths: expectedVictims,
+            futureBornExcluded: futureBorn,
+            unknownBirthYearExcluded: unknownBirthYear,
+            structuralDamageChance: window.DisasterDamage &&
+                typeof window.DisasterDamage._calculateDestructionChance === 'function'
+                ? window.DisasterDamage._calculateDestructionChance(disaster.severity)
+                : null
         });
     }
 
@@ -843,6 +980,7 @@
     window.DisasterCommands = {
         // Generation (does not persist, does not apply effects)
         generateDisaster: generateDisaster,
+        previewDisaster: previewDisaster,
         generateDisasterDescription: generateDisasterDescription,
         getDisasterLocationModifier: getDisasterLocationModifier,
 

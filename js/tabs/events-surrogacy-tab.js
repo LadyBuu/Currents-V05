@@ -507,64 +507,66 @@
             if (!RQ || typeof RQ.getActiveRomanticRelationships !== 'function') return;
             (RQ.getActiveRomanticRelationships(c.id) || []).forEach(function(rel) {
                 var id = rel.partnerId;
-                if (!id || id === c.id || !characters.some(function(x){return x.id === id;})) return;
+                if (!id || id === c.id) return;
+                var other = characters.find(function(x){ return x.id === id; });
+                if (!other) return;
                 var key = [c.id,id].sort().join('|');
                 if (seen[key]) return;
                 seen[key] = true;
-                var other = characters.find(function(x){return x.id === id;});
                 couples.push([c,other]);
             });
         });
-        couples.sort(function(a,b) {
-            var aa = typeof a[0].age === 'number' ? a[0].age : -1;
-            var ab = typeof a[1].age === 'number' ? a[1].age : -1;
-            var ba = typeof b[0].age === 'number' ? b[0].age : -1;
-            var bb = typeof b[1].age === 'number' ? b[1].age : -1;
-            return Math.max(bb,ba) - Math.max(ab,aa);
+        // Derive age from birth year when the character query has not
+        // hydrated an age field; ordering and labels must remain meaningful.
+        var currentYear = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null;
+        characters.forEach(function(c) {
+            if (typeof c.age !== 'number' && typeof c.birthYear === 'number' && typeof currentYear === 'number') c.age = currentYear - c.birthYear;
         });
-        var men = couples.filter(function(pair){return String(pair[0].gender||'').toLowerCase()==='male' || String(pair[1].gender||'').toLowerCase()==='male';});
-        var women = couples.filter(function(pair){return String(pair[0].gender||'').toLowerCase()==='female' || String(pair[1].gender||'').toLowerCase()==='female';});
+        function age(c) { return typeof c.age === 'number' ? c.age : -1; }
+        function gender(c) { return String(c.gender||'').toLowerCase(); }
+        couples.forEach(function(pair) { pair.sort(function(a,b) { var ga=gender(a)==='male'?0:gender(a)==='female'?1:2, gb=gender(b)==='male'?0:gender(b)==='female'?1:2; return ga-gb || age(b)-age(a); }); });
+        couples.sort(function(a,b) { return Math.max(age(b[0]),age(b[1]))-Math.max(age(a[0]),age(a[1])); });
         function pairAids(pair) {
-            var aids = [];
-            var a = pair[0], b = pair[1];
-            var al = a.currentLocationId || a.locationId || null;
-            var bl = b.currentLocationId || b.locationId || null;
-            if (al && bl && al === bl) aids.push('<small class="events-surrogacy-aid">⌂ Same location</small>');
-            var FQ = window.FamilyQueries;
-            if (FQ && typeof FQ.classifyKinship === 'function') {
-                var kin = FQ.classifyKinship(a.id, b.id);
-                if (kin && String(kin.type || '').toLowerCase() !== 'unrelated') {
-                    var label = String(kin.type || '').replace(/_/g, ' ');
-                    if (kin.degree) label = kin.degree + ' degree ' + label;
-                    aids.push('<small class="events-surrogacy-aid">Family: '+_esc(label)+'</small>');
-                }
+            var aids = [], a=pair[0], b=pair[1];
+            var al=window.getCurrentLocationId(a);
+            var bl=window.getCurrentLocationId(b);
+            if (al && bl && String(al)===String(bl)) aids.push('<small class="events-surrogacy-aid">Same location</small>');
+            var FQ=window.FamilyQueries, kin=null;
+            if (FQ) {
+                if (typeof FQ.getRelationshipBetween==='function') kin=FQ.getRelationshipBetween(a.id,b.id);
+                else if (typeof FQ.getKinship==='function') kin=FQ.getKinship(a.id,b.id);
+                else if (typeof FQ.classifyKinship==='function') kin=FQ.classifyKinship(a.id,b.id);
             }
-            return aids.length ? '<span class="events-surrogacy-aids">'+aids.join('')+'</span>' : '';
+            if (kin) {
+                var label=String(kin.label||kin.relationship||kin.type||'').replace(/_/g,' ');
+                if (label && !/unrelated/i.test(label)) aids.push('<small class="events-surrogacy-aid">Family: '+_esc((kin.degree?kin.degree+' degree ':'')+label)+'</small>');
+            }
+            return aids.length?'<span class="events-surrogacy-aids">'+aids.join('')+'</span>':'';
         }
         function pairLabel(pair) {
-            var sorted = pair.slice().sort(function(a,b){return (b.age||-1)-(a.age||-1);});
-            return sorted.map(function(c){return _esc((c.name||'')+' '+(c.surname||'')+' ('+(c.age==null?'?':c.age)+')');}).join(' + ');
+            return pair.map(function(c){return _esc((c.name||'')+' '+(c.surname||'')+' ('+(c.age==null?'?':c.age)+')');}).join(' + ');
         }
-        var html = '<div class="events-surrogacy-new"><div class="events-surrogacy-new__header">'+_icon('GUARDIANSHIP')+'<span>New Surrogacy Arrangement</span></div>';
-        html += '<label><input type="checkbox" data-input="show-different-sex"> Show different-sex couples</label>';
-        html += '<div class="events-surrogacy-new__columns"><section><h4>Couples</h4>';
-        html += '<div class="events-surrogacy-new__couples" data-list="same-sex">';
-        couples.filter(function(pair){return String(pair[0].gender||'').toLowerCase()==='male' && String(pair[1].gender||'').toLowerCase()==='male';}).forEach(function(pair){
-            html += '<button type="button" data-action="choose-surrogacy-couple" data-ids="'+_esc(pair[0].id+'|'+pair[1].id)+'"'>'+pairLabel(pair)+pairAids(pair)+'</button>';
+        function renderPair(pair) {
+            return '<label class="events-surrogacy-couple-choice"><input type="checkbox" data-swap-couple="'+_esc(pair[0].id+'|'+pair[1].id)+'"><span>'+pairLabel(pair)+pairAids(pair)+'</span></label>';
+        }
+        var html='<div class="events-surrogacy-new"><div class="events-surrogacy-new__header">'+_icon('GUARDIANSHIP')+'<span>New Surrogacy Arrangement</span></div>';
+        html+='<label><input type="checkbox" data-input="show-different-sex"> Show different-sex couples</label>';
+        html+='<div class="events-surrogacy-new__columns"><section><h4>Couples</h4><div class="events-surrogacy-new__couples" data-list="same-sex">';
+        couples.filter(function(p){return gender(p[0])==='male'&&gender(p[1])==='male';}).forEach(function(p){html+=renderPair(p);});
+        couples.filter(function(p){return gender(p[0])==='female'&&gender(p[1])==='female';}).forEach(function(p){html+=renderPair(p);});
+        html+='</div><button type="button" data-action="create-surrogacy-swap">Create reciprocal surrogacy with selected couples</button><div class="events-surrogacy-new__couples" data-list="different-sex" hidden>';
+        couples.filter(function(p){return gender(p[0])!==gender(p[1]);}).forEach(function(p){html+=renderPair(p);});
+        html+='</div></section><section><h4>Singles</h4>';
+        var singles=characters.filter(function(c){return !couples.some(function(p){return p[0].id===c.id||p[1].id===c.id;});});
+        singles.sort(function(a,b){
+            var gm=gender(a)==='male'?0:gender(a)==='female'?1:2, gn=gender(b)==='male'?0:gender(b)==='female'?1:2;
+            return gm-gn || age(b)-age(a);
+        }).forEach(function(c){
+            var aids=[], locId=window.getCurrentLocationId(c), place=locId&&window.getPlaceById(locId), loc=place&&place.displayName;
+            if(loc) aids.push('<small class="events-surrogacy-aid">'+_icon('HOME')+' Location: '+_esc(String(loc))+'</small>');
+            html+='<button type="button" data-action="new-surrogacy-single" data-id="'+_esc(c.id)+'">'+_esc((c.name||'')+' '+(c.surname||'')+' ('+(c.age==null?'?':c.age)+')')+(aids.length?'<span class="events-surrogacy-aids">'+aids.join('')+'</span>':'')+'</button>';
         });
-        couples.filter(function(pair){return String(pair[0].gender||'').toLowerCase()==='female' && String(pair[1].gender||'').toLowerCase()==='female';}).forEach(function(pair){
-            html += '<button type="button" data-action="choose-surrogacy-couple" data-ids="'+_esc(pair[0].id+'|'+pair[1].id)+'">'+pairLabel(pair)+'</button>';
-        });
-        html += '</div><div class="events-surrogacy-new__couples" data-list="different-sex" hidden>';
-        couples.filter(function(pair){return String(pair[0].gender||'').toLowerCase()!==String(pair[1].gender||'').toLowerCase();}).forEach(function(pair){
-            html += '<button type="button" data-action="choose-surrogacy-couple" data-ids="'+_esc(pair[0].id+'|'+pair[1].id)+'">'+pairLabel(pair)+'</button>';
-        });
-        html += '</div></section><section><h4>Singles</h4>';
-        characters.filter(function(c){return !couples.some(function(pair){return pair[0].id===c.id||pair[1].id===c.id;});}).sort(function(a,b){return (b.age||-1)-(a.age||-1);}).forEach(function(c){
-            html += '<button type="button" data-action="new-surrogacy-single" data-id="'+_esc(c.id)+'">'+_esc((c.name||'')+' '+(c.surname||'')+' ('+(c.age==null?'?':c.age)+')')+'</button>';
-        });
-        html += '</section></div></div>';
-        return html;
+        html+='</section></div></div>'; return html;
     }
 
     function _wireNewArrangementBlock(container) {
@@ -633,7 +635,7 @@
 
         // Body of filters (collapses)
         html += '<div class="events-filters__body"' +
-            (collapsed ? ' style="display:none;"' : '') + '>';
+            (collapsed ? ' hidden' : '') + '>';
 
         html += '<input type="search" class="ev-surrogacy-input events-filters__search" ' +
             'data-input="search" placeholder="Search by name…" ' +
@@ -835,6 +837,7 @@
             if (action === 'new-surrogacy') { e.preventDefault(); _handleNewArrangement(container); return; }
             if (action === 'new-surrogacy-single') { e.preventDefault(); _openArrangementFor(actionEl.getAttribute('data-id'), null); return; }
             if (action === 'choose-surrogacy-couple') { e.preventDefault(); var ids=(actionEl.getAttribute('data-ids')||'').split('|'); _openArrangementFor(ids[0], ids[1]||null); return; }
+            if (action === 'create-surrogacy-swap') { e.preventDefault(); _createSelectedSwap(container); return; }
 
             if (action === 'complete-surrogacy') {
                 e.preventDefault();
@@ -908,6 +911,56 @@
     // =========================================================================
     // 13. ACTION HANDLERS
     // =========================================================================
+
+    function _createSelectedSwap(container) {
+        var selected = Array.prototype.slice.call(container.querySelectorAll('[data-swap-couple]:checked'));
+        if (selected.length !== 2) { _toast('Select exactly two couples for a reciprocal surrogacy.', 'error'); return; }
+        var pairs = selected.map(function(el){ return el.getAttribute('data-swap-couple').split('|'); });
+        var chars = _livingCharacters() || [];
+        function get(id){ return chars.find(function(c){return String(c.id)===String(id);}); }
+        function age(c){ return c && typeof c.age==='number' ? c.age : -1; }
+        function byGender(pair, gender){ return pair.map(get).filter(function(c){return c && String(c.gender||'').toLowerCase()===gender;}).sort(function(a,b){return age(b)-age(a);}); }
+        var A=pairs[0], B=pairs[1], am=byGender(A,'male'), aw=byGender(A,'female'), bm=byGender(B,'male'), bw=byGender(B,'female');
+        var malePair=am.length===2?am:bm.length===2?bm:null;
+        var femalePair=aw.length===2?aw:bw.length===2?bw:null;
+        if (!malePair || !femalePair) { _toast('Select one male couple and one female couple.', 'error'); return; }
+        var cmd=window.ChildrenCommands;
+        if (!cmd || typeof cmd.recordSwapSurrogacy!=='function') { _toast('Reciprocal surrogacy command is unavailable.', 'error'); return; }
+        var year=typeof window.getCurrentYear==='function'?window.getCurrentYear():null;
+        // Female couple's child: oldest man provides sperm; oldest woman
+        // provides the egg and is recorded as the biological mother.
+        // Male couple's child: youngest man provides sperm; youngest woman
+        // provides the egg and carries. Keep intended/legal parentage distinct.
+        var oldestMan=malePair[0], youngestMan=malePair[malePair.length-1];
+        var oldestWoman=femalePair[0], youngestWoman=femalePair[femalePair.length-1];
+        var result=cmd.recordSwapSurrogacy(
+            {
+                intendedParentId: oldestWoman.id,
+                intendedPartnerId: femalePair[1].id,
+                intendedParentType: 'biological',
+                intendedPartnerType: 'legal',
+                surrogateId: oldestWoman.id,
+                spermDonorId: oldestMan.id
+            },
+            {
+                intendedParentId: youngestMan.id,
+                intendedPartnerId: malePair[0].id,
+                intendedParentType: 'biological',
+                intendedPartnerType: 'legal',
+                surrogateId: youngestWoman.id,
+                spermDonorId: youngestMan.id,
+                eggDonorId: youngestWoman.id
+            },
+            {
+                arrangementYear:year,
+                birthYear:year,
+                type:'traditional',
+                notes:'Reciprocal surrogacy'
+            }
+        );
+        if (!result || result.success!==true || !result.successA || !result.successB) { _toast(result&&result.reason||'Could not create reciprocal surrogacy.', 'error'); return; }
+        _toast('Reciprocal surrogacy arrangements created.', 'success'); _refresh();
+    }
 
     function _openArrangementFor(parentId, partnerId) {
         if (!parentId || typeof window.openSurrogacyArrangementModal !== 'function') {
@@ -1062,399 +1115,7 @@
     // dim left border. That is the tab's visual signature for "this
     // is what I do".
 
-    function _ensureStyles() {
-        if (document.getElementById('events-surrogacy-tab-styles')) return;
-        var style = document.createElement('style');
-        style.id = 'events-surrogacy-tab-styles';
-        style.textContent = [
-            '.events-surrogacy-tab {',
-            '  display: flex;',
-            '  flex-direction: column;',
-            '  gap: 0.75rem;',
-            '}',
-
-            // Filter bar additions
-            '.events-filters--surrogacy .events-filters__body {',
-            '  gap: 0.5rem;',
-            '  flex-wrap: wrap;',
-            '}',
-
-            // New arrangement block
-            '.events-surrogacy-new {',
-            '  display: flex;',
-            '  flex-direction: column;',
-            '  gap: 0.5rem;',
-            '  padding: 0.5rem 0.75rem;',
-            '  background: var(--bg2);',
-            '  border: 1px solid var(--border);',
-            '  border-radius: var(--radius);',
-            '}',
-            '.events-surrogacy-new__header {',
-            '  display: flex;',
-            '  align-items: center;',
-            '  gap: 0.375rem;',
-            '  font-family: var(--f-display);',
-            '  font-size: 0.6rem;',
-            '  text-transform: uppercase;',
-            '  letter-spacing: 0.06em;',
-            '  color: var(--accent);',
-            '}',
-            '.events-surrogacy-new__header svg {',
-            '  width: 0.9em;',
-            '  height: 0.9em;',
-            '  fill: currentColor;',
-            '}',
-            '.events-surrogacy-new__intro {',
-            '  font-size: 0.65rem;',
-            '  line-height: 1.5;',
-            '  color: var(--dim);',
-            '}',
-            '.events-surrogacy-new__pickers {',
-            '  display: flex;',
-            '  gap: 0.5rem;',
-            '  align-items: flex-end;',
-            '  flex-wrap: wrap;',
-            '}',
-            '.events-surrogacy-new__field {',
-            '  display: flex;',
-            '  flex-direction: column;',
-            '  gap: 0.1875rem;',
-            '  flex: 1 1 12rem;',
-            '  min-width: 0;',
-            '  font-size: 0.55rem;',
-            '  text-transform: uppercase;',
-            '  letter-spacing: 0.05em;',
-            '  color: var(--dim);',
-            '}',
-            '.events-surrogacy-new__select {',
-            '  padding: 0.3125rem 0.5rem;',
-            '  background: var(--bg);',
-            '  border: 1px solid var(--border);',
-            '  border-radius: var(--radius);',
-            '  color: var(--text);',
-            '  font-family: var(--f-body);',
-            '  font-size: 0.72rem;',
-            '  text-transform: none;',
-            '  letter-spacing: 0;',
-            '}',
-            '.events-surrogacy-new__select:focus {',
-            '  outline: none;',
-            '  border-color: var(--accent);',
-            '}',
-            '.events-surrogacy-new__create {',
-            '  display: inline-flex;',
-            '  align-items: center;',
-            '  gap: 0.3125rem;',
-            '  padding: 0.375rem 0.875rem;',
-            '  background: var(--accent);',
-            '  border: 1px solid var(--accent);',
-            '  border-radius: var(--radius);',
-            '  color: var(--accent-fg);',
-            '  font-family: var(--f-body);',
-            '  font-size: 0.7rem;',
-            '  font-weight: 600;',
-            '  cursor: pointer;',
-            '}',
-            '.events-surrogacy-new__create:hover {',
-            '  background: var(--accent-dark);',
-            '  border-color: var(--accent-dark);',
-            '}',
-            '.events-surrogacy-new__create:disabled {',
-            '  opacity: 0.5;',
-            '  cursor: not-allowed;',
-            '}',
-            '.events-surrogacy-new__create svg {',
-            '  width: 0.85em;',
-            '  height: 0.85em;',
-            '  fill: currentColor;',
-            '}',
-            '.events-surrogacy-new__hint {',
-            '  font-size: 0.6rem;',
-            '  color: var(--danger-lt);',
-            '  font-style: italic;',
-            '}',
-
-            // Status groups
-            '.events-surrogacy-list {',
-            '  display: flex;',
-            '  flex-direction: column;',
-            '  gap: 0.5rem;',
-            '}',
-            '.events-surrogacy-group {',
-            '  background: var(--bg2);',
-            '  border: 1px solid var(--border);',
-            '  border-radius: var(--radius);',
-            '  overflow: hidden;',
-            '}',
-            '.events-surrogacy-group__header {',
-            '  display: flex;',
-            '  align-items: center;',
-            '  gap: 0.375rem;',
-            '  padding: 0.5rem 0.75rem;',
-            '  background: var(--bg3);',
-            '  border-bottom: 1px solid var(--border);',
-            '  font-family: var(--f-display);',
-            '  font-size: 0.6rem;',
-            '  text-transform: uppercase;',
-            '  letter-spacing: 0.06em;',
-            '  color: var(--accent);',
-            '}',
-            '.events-surrogacy-group__header svg {',
-            '  width: 0.9em;',
-            '  height: 0.9em;',
-            '  fill: currentColor;',
-            '}',
-            '.events-surrogacy-group__count {',
-            '  color: var(--dim);',
-            '  font-size: 0.55rem;',
-            '}',
-            '.events-surrogacy-group__rows {',
-            '  display: flex;',
-            '  flex-direction: column;',
-            '}',
-
-            // Row
-            '.events-surrogacy-row {',
-            '  display: flex;',
-            '  flex-direction: column;',
-            '  gap: 0.375rem;',
-            '  padding: 0.5rem 0.75rem;',
-            '  border-bottom: 1px solid var(--border);',
-            '  border-left: 3px solid var(--border);',
-            '  background: var(--bg2);',
-            '}',
-            '.events-surrogacy-row:last-child {',
-            '  border-bottom: none;',
-            '}',
-            '.events-surrogacy-row--active {',
-            '  border-left-color: var(--accent);',
-            '}',
-            '.events-surrogacy-row--completed {',
-            '  border-left-color: var(--success);',
-            '}',
-            '.events-surrogacy-row--cancelled {',
-            '  border-left-color: var(--dim);',
-            '}',
-
-            // Line 1: relationship
-            '.events-surrogacy-row__line1 {',
-            '  display: flex;',
-            '  align-items: center;',
-            '  gap: 0.5rem;',
-            '  flex-wrap: wrap;',
-            '}',
-            '.events-surrogacy-row__type-icon {',
-            '  display: inline-flex;',
-            '  align-items: center;',
-            '  justify-content: center;',
-            '  width: 1.25rem;',
-            '  height: 1.25rem;',
-            '  color: var(--accent);',
-            '  flex-shrink: 0;',
-            '}',
-            '.events-surrogacy-row__type-icon svg {',
-            '  width: 100%;',
-            '  height: 100%;',
-            '  fill: currentColor;',
-            '}',
-            '.events-surrogacy-row__originators {',
-            '  display: flex;',
-            '  align-items: baseline;',
-            '  gap: 0.375rem;',
-            '  flex-wrap: wrap;',
-            '  min-width: 0;',
-            '}',
-            '.events-surrogacy-row__party {',
-            '  display: inline-flex;',
-            '  align-items: baseline;',
-            '  gap: 0.3125rem;',
-            '}',
-            '.events-surrogacy-row__party--unknown {',
-            '  color: var(--dim);',
-            '  font-style: italic;',
-            '}',
-            '.events-surrogacy-row__gender-icon {',
-            '  display: inline-flex;',
-            '  width: 0.85em;',
-            '  height: 0.85em;',
-            '}',
-            '.events-surrogacy-row__gender-icon svg {',
-            '  width: 100%;',
-            '  height: 100%;',
-            '  fill: currentColor;',
-            '}',
-            '.events-surrogacy-row__name {',
-            '  font-family: var(--f-display);',
-            '  font-size: 0.78rem;',
-            '  font-weight: 600;',
-            '  color: var(--text);',
-            '}',
-            '.events-surrogacy-row__age {',
-            '  font-size: 0.55rem;',
-            '  color: var(--dim);',
-            '}',
-            '.events-surrogacy-row__deceased {',
-            '  display: inline-flex;',
-            '  width: 0.75em;',
-            '  height: 0.75em;',
-            '  color: var(--danger-lt);',
-            '}',
-            '.events-surrogacy-row__deceased svg {',
-            '  width: 100%;',
-            '  height: 100%;',
-            '  fill: currentColor;',
-            '}',
-            '.events-surrogacy-row__pair-sep {',
-            '  color: var(--dim);',
-            '  font-size: 0.6rem;',
-            '  font-style: italic;',
-            '}',
-            '.events-surrogacy-row__arrow {',
-            '  display: inline-flex;',
-            '  width: 0.85em;',
-            '  height: 0.85em;',
-            '  color: var(--dim);',
-            '  flex-shrink: 0;',
-            '}',
-            '.events-surrogacy-row__arrow svg {',
-            '  width: 100%;',
-            '  height: 100%;',
-            '  fill: currentColor;',
-            '}',
-            '.events-surrogacy-row__surrogate {',
-            '  display: inline-flex;',
-            '  align-items: baseline;',
-            '  gap: 0.3125rem;',
-            '  flex-shrink: 0;',
-            '}',
-            '.events-surrogacy-row__children {',
-            '  display: flex;',
-            '  align-items: center;',
-            '  gap: 0.25rem;',
-            '  flex-shrink: 0;',
-            '}',
-            '.events-surrogacy-row__no-children {',
-            '  font-size: 0.6rem;',
-            '  color: var(--dim);',
-            '  font-style: italic;',
-            '}',
-            '.events-surrogacy-row__warning {',
-            '  display: inline-flex;',
-            '  align-items: center;',
-            '  gap: 0.1875rem;',
-            '  padding: 0.125rem 0.5rem;',
-            '  background: var(--warning-soft);',
-            '  border: 1px solid var(--warn);',
-            '  border-radius: var(--radius);',
-            '  color: var(--warn);',
-            '  font-size: 0.6rem;',
-            '}',
-            '.events-surrogacy-row__warning svg {',
-            '  width: 0.85em;',
-            '  height: 0.85em;',
-            '  fill: currentColor;',
-            '}',
-
-            // Line 2: administration
-            '.events-surrogacy-row__line2 {',
-            '  display: flex;',
-            '  align-items: center;',
-            '  gap: 0.75rem;',
-            '  flex-wrap: wrap;',
-            '  padding-top: 0.25rem;',
-            '  border-top: 1px dashed var(--border-light, var(--border));',
-            '}',
-            '.events-surrogacy-row__genetic-parents {',
-            '  display: flex;',
-            '  align-items: baseline;',
-            '  gap: 0.5rem;',
-            '  flex: 1 1 16rem;',
-            '  min-width: 0;',
-            '  font-size: 0.55rem;',
-            '  color: var(--dim);',
-            '  flex-wrap: wrap;',
-            '}',
-            '.events-surrogacy-row__genetic-label {',
-            '  font-family: var(--f-display);',
-            '  text-transform: uppercase;',
-            '  letter-spacing: 0.05em;',
-            '  color: var(--tmut, var(--dim));',
-            '}',
-            '.events-surrogacy-row__genetic-name {',
-            '  color: var(--text);',
-            '  font-weight: 500;',
-            '}',
-            '.events-surrogacy-row__genetic-note {',
-            '  color: var(--dim);',
-            '  font-style: italic;',
-            '}',
-            '.events-surrogacy-row__sep {',
-            '  opacity: 0.5;',
-            '}',
-            '.events-surrogacy-row__status {',
-            '  display: flex;',
-            '  flex-direction: column;',
-            '  align-items: flex-end;',
-            '  gap: 0.125rem;',
-            '  font-size: 0.55rem;',
-            '  flex-shrink: 0;',
-            '}',
-            '.events-surrogacy-row__status-badge {',
-            '  display: inline-flex;',
-            '  align-items: center;',
-            '  gap: 0.1875rem;',
-            '  font-weight: 600;',
-            '  letter-spacing: 0.03em;',
-            '  text-transform: uppercase;',
-            '}',
-            '.events-surrogacy-row__status-badge svg {',
-            '  width: 0.85em;',
-            '  height: 0.85em;',
-            '  fill: currentColor;',
-            '}',
-            '.events-surrogacy-row__year {',
-            '  color: var(--dim);',
-            '  font-family: var(--f-mono);',
-            '}',
-            '.events-surrogacy-row__actions {',
-            '  display: flex;',
-            '  gap: 0.3125rem;',
-            '  flex-shrink: 0;',
-            '}',
-            '.events-surrogacy-row__action {',
-            '  display: inline-flex;',
-            '  align-items: center;',
-            '  gap: 0.1875rem;',
-            '  padding: 0.25rem 0.625rem;',
-            '  background: var(--bg3);',
-            '  border: 1px solid var(--border);',
-            '  border-radius: var(--radius);',
-            '  color: var(--text);',
-            '  font-family: var(--f-body);',
-            '  font-size: 0.65rem;',
-            '  font-weight: 500;',
-            '  cursor: pointer;',
-            '}',
-            '.events-surrogacy-row__action:hover {',
-            '  filter: brightness(1.1);',
-            '}',
-            '.events-surrogacy-row__action svg {',
-            '  width: 0.85em;',
-            '  height: 0.85em;',
-            '  fill: currentColor;',
-            '}',
-            '.events-surrogacy-row__action--complete {',
-            '  border-color: var(--accent);',
-            '  color: var(--accent);',
-            '}',
-            '.events-surrogacy-row__action--cancel {',
-            '  border-color: var(--danger-lt);',
-            '  color: var(--danger-lt);',
-            '}'
-        ].join('\n');
-        document.head.appendChild(style);
-    }
-
+    function _ensureStyles() {}
     // =========================================================================
     // 17. REGISTRATION
     // =========================================================================

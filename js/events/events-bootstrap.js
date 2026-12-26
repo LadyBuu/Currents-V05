@@ -33,7 +33,7 @@
  *
  * WHAT THIS MODULE DOES NOT DO:
  *   - It does NOT configure TabManager. (events-manager-bootstrap)
- *   - It does NOT render. (events-deaths-tab / future facet tabs)
+ *   - It does NOT render. (the individual events-*-tab modules)
  *   - It does NOT touch the DOM.
  *   - It does NOT own the events data. (each facet's owning domain)
  *   - It does NOT silence a missing required dependency.
@@ -127,6 +127,14 @@
         }
     }
 
+    function hasMethods(module, names) {
+        if (!module) return false;
+        for (var i = 0; i < names.length; i++) {
+            if (typeof module[names[i]] !== 'function') return false;
+        }
+        return true;
+    }
+
     var _warned = {};
     function _warnOnce(key, message) {
         if (_warned[key]) return;
@@ -174,8 +182,10 @@
         _requireMethod('EventsConstants', window.EventsConstants, 'panelIdFor');
         _requireMethod('EventsConstants', window.EventsConstants, 'getDefaultFiltersForFacet');
 
-        // EventsQueries: the generic dispatcher + the deaths facet
-        // (the only fully-implemented facet today).
+        // EventsQueries: verify the generic facet dispatcher and
+        // the deaths-specific read methods used by the shared stats
+        // and recent-activity surfaces. Other facets expose their
+        // own query methods and are checked by their tab/domain code.
         _requireMethod('EventsQueries', window.EventsQueries, 'getFacetRecords');
         _requireMethod('EventsQueries', window.EventsQueries, 'getCharacterRoster');
         _requireMethod('EventsQueries', window.EventsQueries, 'getCharacterPopulationStats');
@@ -230,6 +240,61 @@
             _warnOnce('facet-stork',
                 'ChildrenQueries is not loaded -- the stork facet will ' +
                 'render as unavailable.'
+            );
+        }
+
+        // Adoption and surrogacy use the Children domain's record
+        // readers plus CharacterQueries for party enrichment. Each
+        // can read directly from ChildrenState, or fall back to the
+        // corresponding ChildrenQueries scan.
+        var characterReadReady = hasMethods(window.CharacterQueries, [
+            'getCharacterSummary'
+        ]);
+        var characterScanReady = hasMethods(window.CharacterQueries, [
+            'getCharacterSummary',
+            'getAllCharacters'
+        ]);
+        var adoptionStateReady = hasMethods(window.ChildrenState, [
+            'allAdoptionIds',
+            'getAdoptionCopy'
+        ]);
+        var adoptionQueryReady = hasMethods(window.ChildrenQueries, [
+            'getAdoptionsForAdopter'
+        ]);
+        var adoptionActionsReady = hasMethods(window, [
+            'openCreateAdoptionModal',
+            'openEditAdoptionModal',
+            'openEndAdoptionModal'
+        ]);
+        if (!characterReadReady ||
+            (!adoptionStateReady && !(adoptionQueryReady && characterScanReady)) ||
+            !adoptionActionsReady) {
+            absent.push('adoption (read path, CharacterQueries enrichment, or action modals)');
+            _warnOnce('facet-adoption',
+                'Adoption record readers, CharacterQueries enrichment, or create/edit/end modals ' +
+                'are incomplete -- the facet is not fully action-ready.'
+            );
+        }
+
+        var surrogacyStateReady = hasMethods(window.ChildrenState, [
+            'allSurrogacyIds',
+            'getSurrogacyCopy'
+        ]);
+        var surrogacyQueryReady = hasMethods(window.ChildrenQueries, [
+            'getSurrogacyArrangementsForIntendedParent'
+        ]);
+        var surrogacyActionsReady = hasMethods(window, [
+            'openSurrogacyArrangementModal',
+            'openCompleteSurrogacyModal',
+            'openCancelSurrogacyModal'
+        ]);
+        if (!characterReadReady ||
+            (!surrogacyStateReady && !(surrogacyQueryReady && characterScanReady)) ||
+            !surrogacyActionsReady) {
+            absent.push('surrogacy (read path, CharacterQueries enrichment, or action modals)');
+            _warnOnce('facet-surrogacy',
+                'Surrogacy record readers, CharacterQueries enrichment, or create/complete/cancel modals ' +
+                'are incomplete -- the facet is not fully action-ready.'
             );
         }
 
@@ -372,11 +437,11 @@
         _runIntegrityCheck();
 
         // Expose the aggregate facade. This is the ONLY place the
-        // Events Manager's module set is assembled under a single
-        // namespace. Callers that reach for window.Events get the
-        // same surface as the four module globals, plus a `facets`
-        // helper that reports the declared facet catalog and which
-        // of them are currently unavailable.
+        // Events Manager's shared modules are assembled under a
+        // single namespace. Callers that reach for window.Events get
+        // the module globals plus a facets helper that reports the
+        // declared catalog and the availability checks implemented
+        // below for each owning domain.
         window.Events = {
             constants:  window.EventsConstants,
             queries:    window.EventsQueries,
@@ -386,7 +451,9 @@
             /**
              * Returns the declared facet catalog (id, label, iconName,
              * description) with an `available` flag indicating
-             * whether the facet's owning domain is loaded.
+             * whether the facet's required owning-domain readers
+             * are present. This is a dependency-presence check, not
+             * a guarantee that a query will succeed for every record.
              */
             facets: (function() {
                 var list = window.EventsConstants.EVENT_FACETS;
@@ -397,6 +464,20 @@
                     switch (facet.id) {
                         case 'deaths':      available = typeof window.MortalityQueries !== 'undefined'; break;
                         case 'stork':       available = typeof window.ChildrenQueries !== 'undefined'; break;
+                        case 'adoption':
+                            available = hasMethods(window.CharacterQueries, ['getCharacterSummary']) &&
+                                (hasMethods(window.ChildrenState, ['allAdoptionIds', 'getAdoptionCopy']) ||
+                                 (hasMethods(window.ChildrenQueries, ['getAdoptionsForAdopter']) &&
+                                  hasMethods(window.CharacterQueries, ['getAllCharacters']))) &&
+                                hasMethods(window, ['openCreateAdoptionModal', 'openEditAdoptionModal', 'openEndAdoptionModal']);
+                            break;
+                        case 'surrogacy':
+                            available = hasMethods(window.CharacterQueries, ['getCharacterSummary']) &&
+                                (hasMethods(window.ChildrenState, ['allSurrogacyIds', 'getSurrogacyCopy']) ||
+                                 (hasMethods(window.ChildrenQueries, ['getSurrogacyArrangementsForIntendedParent']) &&
+                                  hasMethods(window.CharacterQueries, ['getAllCharacters']))) &&
+                                hasMethods(window, ['openSurrogacyArrangementModal', 'openCompleteSurrogacyModal', 'openCancelSurrogacyModal']);
+                            break;
                         case 'disasters':   available = typeof window.DisasterQueries !== 'undefined'; break;
                         case 'social':      available = typeof window.RelationshipQueries !== 'undefined'; break;
                         case 'educational': available = typeof window.EducationQueries !== 'undefined'; break;

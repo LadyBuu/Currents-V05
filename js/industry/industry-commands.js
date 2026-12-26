@@ -2189,6 +2189,7 @@
                 return _fail('A living successor must be selected.');
             }
         }
+        var householdInternal = null;
         if (action === 'sell') {
             household = _hasId(householdId) && typeof window.getHouseholdById === 'function'
                 ? window.getHouseholdById(householdId) : null;
@@ -2196,6 +2197,20 @@
                 || typeof window.HouseholdCommands.updateHousehold !== 'function') {
                 return _fail('The deceased owner household is required for sale proceeds.');
             }
+            householdInternal = window.HouseholdState && window.HouseholdState._internal;
+            if (!householdInternal ||
+                typeof householdInternal.transactionSnapshotHousehold !== 'function' ||
+                typeof householdInternal.transactionRestoreHousehold !== 'function' ||
+                typeof window.HouseholdCommands.commitTransactionUpdate !== 'function') {
+                return _fail('Household snapshot, restore, and post-commit notification support is required for sale proceeds.');
+            }
+        }
+
+        if (typeof IS._transactionSnapshotEnterprise !== 'function' ||
+            typeof IS._transactionRestoreEnterprise !== 'function' ||
+            typeof IS._updateEnterprise !== 'function' ||
+            typeof IS._notifyTransactionEnterpriseUpdated !== 'function') {
+            return _fail('Industry transaction snapshot, restore, update, and notification support is unavailable.');
         }
 
         var snapshots = [];
@@ -2215,7 +2230,11 @@
                 var profit = window.IndustryEconomics.calculateAnnualProfit(enterprise);
                 totalPayment += Math.max(0, Number.isFinite(profit) ? profit : 0);
             }
-            snapshots.push(IS._transactionSnapshotEnterprise(enterprise.id));
+            var enterpriseSnapshot = IS._transactionSnapshotEnterprise(enterprise.id);
+            if (!enterpriseSnapshot) {
+                return _fail('Could not snapshot enterprise "' + enterprise.id + '" for owner succession.');
+            }
+            snapshots.push(enterpriseSnapshot);
             plans.push({
                 id: enterprise.id,
                 patch: action === 'close'
@@ -2240,19 +2259,31 @@
             snapshot: function () { return snapshots; },
             apply: function () {
                 for (var p = 0; p < plans.length; p++) {
-                    IS._updateEnterprise(plans[p].id, plans[p].patch, { silent: true });
+                    var updated = IS._updateEnterprise(plans[p].id, plans[p].patch, { silent: true });
+                    if (!updated) {
+                        return {
+                            success: false,
+                            reason: 'Could not update enterprise "' + plans[p].id + '" during owner succession.'
+                        };
+                    }
                 }
                 return { success: true };
             },
             rollback: function (saved) {
                 for (var p = saved.length - 1; p >= 0; p--) {
-                    IS._transactionRestoreEnterprise(saved[p]);
+                    var restored = IS._transactionRestoreEnterprise(saved[p]);
+                    if (restored !== true) {
+                        throw new Error('Could not restore enterprise "' + saved[p].enterpriseId + '" during owner succession rollback.');
+                    }
                 }
                 return { success: true };
             },
             afterCommit: function () {
                 for (var p = 0; p < plans.length; p++) {
-                    IS._notifyTransactionEnterpriseUpdated(plans[p].id);
+                    var notified = IS._notifyTransactionEnterpriseUpdated(plans[p].id);
+                    if (notified !== true) {
+                        throw new Error('Could not publish enterprise update for "' + plans[p].id + '" after owner succession.');
+                    }
                 }
             }
         }];
@@ -2266,19 +2297,30 @@
                     return current ? { success: true }
                         : _fail('Household no longer exists.');
                 },
-                snapshot: function () { return originalWealth; },
+                snapshot: function () {
+                    var saved = householdInternal.transactionSnapshotHousehold(householdId);
+                    if (!saved) throw new Error('Could not snapshot Household sale proceeds.');
+                    return saved;
+                },
                 apply: function () {
                     return window.HouseholdCommands.updateHousehold(householdId,
                         { wealth: originalWealth + totalPayment }, { deferCommit: true });
                 },
                 rollback: function (saved) {
-                    var restored = window.HouseholdCommands.updateHousehold(householdId,
-                        { wealth: saved }, { deferCommit: true });
-                    if (!restored || restored.success !== true) {
-                        throw new Error(restored && restored.reason
-                            || 'Could not restore household sale proceeds.');
+                    var restored = householdInternal.transactionRestoreHousehold(saved);
+                    if (restored !== true) {
+                        throw new Error('Could not restore the complete Household record after failed sale proceeds.');
                     }
                     return { success: true };
+                },
+                afterCommit: function () {
+                    var committed = window.HouseholdCommands.commitTransactionUpdate(
+                        householdId, ['wealth']
+                    );
+                    if (!committed || committed.success !== true) {
+                        throw new Error(committed && committed.reason
+                            || 'Household sale-proceeds notification failed.');
+                    }
                 }
             });
         }
@@ -2289,11 +2331,19 @@
             persist: function () { return persist(); }
         });
         if (!transaction || transaction.success !== true) {
-            return _fail(transaction && transaction.reason
-                || 'Enterprise succession transaction failed.'
-                + (transaction && transaction.code ? ' (' + transaction.code + ')' : ''));
+            return {
+                success: false,
+                code: transaction && transaction.code || 'TRANSACTION_FAILED',
+                reason: transaction && transaction.reason || 'Enterprise succession transaction failed.',
+                rolledBack: transaction && transaction.rolledBack === true,
+                rollbackErrors: transaction && transaction.rollbackErrors || []
+            };
         }
-        return _ok({ enterpriseIds: plans.map(function (plan) { return plan.id; }), action: action });
+        return _ok({
+            enterpriseIds: plans.map(function (plan) { return plan.id; }),
+            action: action,
+            notificationErrors: transaction.notificationErrors || []
+        });
     }
     // =========================================================================
     // 15. EXPORTS

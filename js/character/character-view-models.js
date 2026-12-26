@@ -1410,28 +1410,27 @@
     // =========================================================================
 
     function _resolveCurrentLocationBlock(summary, characterId) {
-        var raw = (summary && typeof summary.locationId === 'string') ? summary.locationId : null;
-        var resolved = raw;
-        var source = raw ? 'explicit' : 'none';
+        var resolved = null;
 
         if (typeof window.getCurrentLocationId === 'function' && summary) {
             try {
-                var semantic = window.getCurrentLocationId(summary);
+                var character = typeof window.getCharacterById === 'function'
+                    ? window.getCharacterById(characterId) : null;
+                var semantic = window.getCurrentLocationId(character || summary);
                 if (typeof semantic === 'string' && semantic.length > 0) {
-                    if (semantic === raw) { resolved = raw; source = 'explicit'; }
-                    else { resolved = semantic; source = raw ? 'explicit' : 'move'; }
+                    resolved = semantic;
                 }
-            } catch (e) { /* fall through */ }
+            } catch (e) { /* leave unresolved */ }
         }
 
         var name = resolved ? resolvePlaceName(resolved) : null;
 
         return {
-            locationId: resolved || null,
+            locationId: resolved,
             locationName: name || null,
-            source: source,
-            rawCurrentLocationId: raw,
-            resolvedDiffersFromRaw: (resolved || null) !== (raw || null)
+            source: resolved ? (summary.birthplaceId === resolved ? 'birthplace' : 'move') : 'none',
+            rawCurrentLocationId: null,
+            resolvedDiffersFromRaw: false
         };
     }
 
@@ -1733,6 +1732,125 @@
         }, errors);
     }
 
+    function buildSkillsModel(characterId) {
+        if (!_hasId(characterId)) return null;
+        var errors = {};
+        var character = null;
+        try { character = window.CharacterState.getLiveCharacterForMutation(characterId); }
+        catch (e) { errors.character = e.message || String(e); }
+        if (!character) return null;
+        function safe(key, fn, fallback) {
+            try { return fn(); }
+            catch (e) { errors[key] = e && e.message ? e.message : String(e); return fallback; }
+        }
+        var progress = safe('subjectProgress', function () {
+            return CC.getAllSubjectProgress(characterId);
+        }, null);
+        var literacyProgress = progress && progress.filter(function (p) {
+            return String(p.key || p.subjectId || p.name || '').toLowerCase() === 'literacy';
+        })[0] || null;
+        var literacyLevel = literacyProgress && typeof literacyProgress.level === 'number'
+            ? literacyProgress.level : 0;
+        var literacy = {
+            isLiterate: safe('literacy', function () { return CC.isLiterate(characterId); }, false) === true,
+            literacyLevel: literacyLevel,
+            tierLabel: skillTierLabel(literacyLevel),
+            canTeach: literacyLevel >= 76
+        };
+        var professions = safe('professions', function () {
+            return CC.getProfessions(characterId).map(function (p) {
+                return {
+                    id: p.id, roleName: p.name || p.roleName || p.id,
+                    skillLevel: p.skillLevel || 0, tierLabel: skillTierLabel(p.skillLevel || 0),
+                    primary: p.primary === true, specs: Array.isArray(p.specs) ? p.specs.slice() : []
+                };
+            });
+        }, null);
+        var traits = safe('traits', function () { return CC.getTraits(characterId); }, null);
+        var education = safe('education', function () {
+            var eq = window.EducationQueries;
+            if (!eq || typeof eq.getStudentInstitutions !== 'function') return null;
+            return eq.getStudentInstitutions(characterId);
+        }, null);
+        var educationHistory = safe('educationHistory', function () {
+            var eh = window.EducationHistory;
+            if (!eh || typeof eh.getCharacterEducationHistory !== 'function') return [];
+            return eh.getCharacterEducationHistory(characterId);
+        }, []);
+        var apprenticeship = safe('apprenticeship', function () {
+            var aq = window.ApprenticeshipQueries;
+            if (!aq || typeof aq.getApprenticeshipsByApprentice !== 'function'
+                || typeof aq.getApprenticeshipsByMaster !== 'function') {
+                return { available: false, reason: 'Apprenticeship query API is unavailable.', master: null, apprentices: [] };
+            }
+            var masters = aq.getApprenticeshipsByApprentice(characterId) || [];
+            var apprentices = aq.getApprenticeshipsByMaster(characterId) || [];
+            return {
+                available: true,
+                master: masters.length ? masters[0] : null,
+                masters: masters,
+                apprentices: apprentices
+            };
+        }, null);
+        return {
+            characterId: characterId, literacy: literacy, professions: professions,
+            education: Array.isArray(education) ? education : education,
+            educationHistory: Array.isArray(educationHistory) ? educationHistory : [],
+            subjectProgress: progress && progress.map(function (p) {
+                var level = typeof p.level === 'number' ? p.level : 0;
+                return { name: p.name || p.subjectName || p.key, level: level,
+                    tierLabel: skillTierLabel(level), lastStudied: p.lastStudied };
+            }),
+            apprenticeship: apprenticeship, traits: traits, errors: errors
+        };
+    }
+
+    function buildOverviewModel(characterId) {
+        if (!_hasId(characterId)) return null;
+        var summary = CQ.getCharacterSummary(characterId);
+        if (!summary) return null;
+        var groups = { family: [], romantic: [], social: [], professional: [] };
+        var seen = {};
+        function add(category, id, label, status) {
+            if (!_hasId(id) || id === characterId) return;
+            var key = category + ':' + id + ':' + label;
+            if (seen[key]) return;
+            seen[key] = true;
+            var other = CQ.getCharacterSummary(id);
+            if (!other) return;
+            groups[category].push({
+                id: id, name: other.fullName || [other.name, other.surname].filter(Boolean).join(' ') || id,
+                age: typeof other.age === 'number' ? other.age : _computeAgeFromBirthYear(other.birthYear, other.isDeceased === true, other.deathYear, _getCurrentYear()),
+                gender: other.gender || 'unknown', rank: resolveRankDisplay(other.rankId),
+                relationship: label, status: status || ''
+            });
+        }
+        try {
+            var family = buildFamilyModel(characterId);
+            if (family) {
+                ['parents','children','siblings','grandchildren','surrogacyChildren','adoptedParents'].forEach(function(k) {
+                    var block = family[k];
+                    var rows = Array.isArray(block) ? block : (block && Array.isArray(block.all) ? block.all : []);
+                    rows.forEach(function(x) { add('family', x.id || x.characterId, x.relationship || x.type || k); });
+                });
+                ['fosterAsChild','wardAsChild'].forEach(function(k) { (family[k] || []).forEach(function(x) { add('family',x.id || x.characterId,k); }); });
+            }
+        } catch(e) {}
+        var RQ = window.RelationshipQueries;
+        if (RQ && typeof RQ.getForCharacter === 'function') {
+            (RQ.getForCharacter(characterId) || []).forEach(function(r) {
+                var otherId = r.participantA === characterId ? r.participantB : r.participantA;
+                var type = r.type || '';
+                var category = /casual_dating|one_night_stand|committed/.test(type) ? 'romantic'
+                    : /friendship|rivalry|enmity/.test(type) ? 'social'
+                    : /apprenticeship|mastership|employment|guild_membership/.test(type) ? 'professional' : null;
+                if (category) add(category, otherId, type.replace(/_/g,' '), r.status);
+            });
+        }
+        Object.keys(groups).forEach(function(k) { groups[k].sort(function(a,b){return a.name.localeCompare(b.name);}); });
+        return { characterId: characterId, groups: groups };
+    }
+
     function buildLocationModel(characterId) {
         if (!_hasId(characterId)) return null;
         var summary;
@@ -1804,6 +1922,8 @@
     }
 
     window.CharacterViewModels = {
+        buildOverviewModel: buildOverviewModel,
+        buildSkillsModel: buildSkillsModel,
         resolveName: resolveName,
         resolvePlaceName: resolvePlaceName,
         resolveRankDisplay: resolveRankDisplay,

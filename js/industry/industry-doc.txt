@@ -2541,3 +2541,61 @@ that saves after a successful ordinary command must handle a later save
 failure according to its own batch contract.
 
 ================================================================================
+
+
+INDUSTRY MODULE AUDIT — 2026-11-27 (STATIC)
+
+Scope reviewed: industry domain JavaScript modules (state, constants, rules, queries, commands, type registry/defaults/init/type commands, migration, economics, processor, view models, UI list, bootstrap, and industry modals), settlement-industry-tab.js, SettlementManager.html styling conventions, and this domain documentation.
+
+Architecture observations:
+- The domain has explicit read/write boundaries: IndustryState owns runtime catalogue state; IndustryQueries reads and enriches; IndustryCommands owns enterprise mutations and persistence; IndustryTypeCommands owns type mutations; IndustryRules validates/normalises; IndustryEconomics calculates annual transitions; IndustryProcessor orchestrates processing and delegates commits.
+- Settlement industry UI reads through IndustryQueries and delegates mutations to IndustryModals, consistent with the documented renderer contract.
+- Migration is a dedicated one-time path and strips derived fields from canonical enterprise records.
+- The settlement tab uses the Settlement Manager's st-* class system and contains no inline style attributes in its renderer. Industry modal code contains inline style assignments, so presentation is not fully class/token-driven.
+- SettlementManager.html embeds the shared settlement tab class system in a large page-level style block. This is a manager-wide styling concern, not industry-only; the industry tab currently consumes those classes.
+
+Audit result and limits:
+- No confirmed source-level defect was established during this static pass. This is not a runtime correctness guarantee.
+- No CSS migration was made for Industry: extracting or rewriting the settlement-wide class system would affect other tabs and needs a broader visual regression pass. Industry modal inline styles remain styling debt.
+- Runtime checks remain outstanding for type initialization/hydration, enterprise create/edit/delete and ownership transfers, annual processing persistence/rollback, location-scoped batches, modal validation/focus/stacking, and theme/responsive rendering.
+
+
+================================================================================
+REPOSITORY AUDIT GOVERNANCE — 2026-12-05
+================================================================================
+
+This subsystem reference remains the domain-level contract and implementation
+history for the files named in its scope. It is not, by itself, a certification
+that the current application has passed browser/runtime verification.
+
+The repository-wide audit and remediation sequence is maintained in:
+  docs/repository-audit-action-plan.md
+
+Current cross-domain findings, evidence levels, and verification limits are
+tracked in:
+  docs/overall-systems-audit.md
+
+When a phase changes this subsystem's ownership, dependencies, persistence,
+rollback, data schema, or user-visible behaviour, update this document in the
+same change. Distinguish source inspection, automated test execution, and
+browser/runtime verification. Do not mark a finding resolved solely because
+its implementation was changed.
+
+
+## Cross-domain owner succession transaction — 2026-12-09
+
+`IndustryCommands.resolveOwnerDeath` coordinates enterprise ownership/status changes and, for sale succession, optional Household sale proceeds.
+
+Transaction invariants:
+
+- Every owned enterprise must have a valid snapshot before the transaction begins.
+- Each enterprise update must return a record; a rejected update aborts the transaction so earlier enterprise changes are rolled back.
+- Every enterprise restore must succeed. A rejected restore is surfaced as a rollback failure rather than being reported as a successful rollback.
+- Sale succession snapshots the complete Household record, not only wealth, because the deferred Household update also changes metadata such as `updatedAt`.
+- Sale proceeds are written with `deferCommit: true`; `HouseholdCommands.commitTransactionUpdate(householdId, ['wealth'])` publishes the change only from the coordinator's `afterCommit` phase.
+- The command result preserves transaction code, rollback status, rollback errors, and post-commit notification errors.
+
+Production regression coverage is in `tests/industry-owner-succession-transaction.test.js`. It verifies partial apply rollback, rollback failure reporting, post-commit Household notification, and full Household snapshot restoration. See [Cross-domain Transaction Audit](../../docs/cross-domain-transaction-audit.md) for the broader participant inventory and remaining audit scope.
+
+
+**Verification update — 2026-12-09:** The owner-succession transaction contract and regression tests were merged in PR #9 as `401f04041198b20d794712b6e5629555b1f7ed33`. GitHub Actions run [48325332253](https://github.com/LadyBuu/Currents-V05/actions/runs/48325332253) passed 74 Node tests and 9 Chromium browser tests.

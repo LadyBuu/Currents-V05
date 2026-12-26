@@ -8,6 +8,11 @@
 
     <script src="js/core/theme-boot.js"></script>
 
+    <!-- Shared theme fonts: keep these in sync with css/themes.css -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
     <link rel="stylesheet" href="css/themes.css">
     <link rel="stylesheet" href="css/common.css">
 
@@ -238,6 +243,20 @@
             outline: none;
             border-color: var(--accent);
         }
+        .character-filters { padding:0.5rem; display:grid; gap:0.35rem; border-bottom:1px solid var(--border); }
+        .character-filters__toggle { display:flex; align-items:center; justify-content:space-between; width:100%; padding:0.4rem 0.5rem; background:var(--bg3); border:0; border-bottom:1px solid var(--border); color:var(--accent); font:600 0.68rem var(--f-display); text-align:left; cursor:pointer; }
+        .character-filters__toggle:hover { background:var(--accent-dim); }
+        .character-filters__toggle-icon { transition:transform 120ms ease; }
+        .character-filters__toggle[aria-expanded="false"] .character-filters__toggle-icon { transform:rotate(-90deg); }
+        .character-filters[hidden] { display:none; }
+        .character-row__gender-icon, .character-card__gender-icon { display:inline-flex; width:1em; height:1em; align-items:center; justify-content:center; vertical-align:middle; }
+        .character-row__gender-icon svg, .character-card__gender-icon svg { width:100%; height:100%; fill:currentColor; }
+        .character-filters select { width:100%; min-width:0; box-sizing:border-box; padding:0.35rem; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:var(--radius); font:inherit; font-size:0.7rem; }
+        .character-filters label { display:flex; align-items:center; gap:0.4rem; font-size:0.7rem; }
+        .character-group { margin:0 0 0.4rem; border:1px solid var(--border); border-radius:var(--radius); }
+        .character-group summary { cursor:pointer; padding:0.45rem; color:var(--accent); font-size:0.72rem; font-weight:600; }
+        .character-group .character-list { padding:0 0.35rem 0.35rem; }
+        @media (max-width:700px) { .character-filters { grid-template-columns:1fr 1fr; } .character-filters label { grid-column:1/-1; } }
         .sidebar-list {
             flex: 1;
             overflow-y: auto;
@@ -505,6 +524,8 @@
             align-items: flex-start;
             margin-bottom: 0.75rem;
         }
+        .character-tab-field__label.character-tab-field__label--icon { flex:0 0 1.25rem; min-width:1.25rem; display:inline-flex; align-items:center; justify-content:center; padding-top:0.375rem; }
+        .character-tab-field__label--icon svg { width:1rem; height:1rem; fill:currentColor; }
         .character-tab-field__label {
             flex: 0 0 10rem;
             font-family: var(--f-display);
@@ -1387,6 +1408,12 @@
                 justify-content: flex-end;
             }
         }
+    
+        /* Shared manager topbar baseline */
+        .topbar { background: var(--bg2); padding: 0.5rem 1rem; display: flex; align-items: center; gap: 0.625rem; border-bottom: 1px solid var(--border); min-height: 3rem; flex-wrap: wrap; position: relative; z-index: 100; flex-shrink: 0; }
+        @media (max-width: 700px) { .topbar { padding: 0.375rem 0.625rem; gap: 0.375rem; min-height: 2.625rem; } }
+    .theme-toggle__btn #themeName { display: none !important; }
+    .tb-btn[aria-label="Import"], .tb-btn[aria-label="Export"], .tb-btn[aria-label="Refresh"] { min-width: 36px; padding-inline: 8px; }
     </style>
 </head>
 <body>
@@ -1397,6 +1424,7 @@
             <path d="M3 6h18M3 12h18M3 18h18"/>
         </svg>
     </button>
+    <a id="dashboardBtn" class="tb-btn" href="index.html">← Dashboard</a>
     <div class="title" id="characterManagerTitle">Character Manager</div>
     <div class="spacer"></div>
     <span id="saveStatus" class="save-status" role="status" aria-live="polite" data-state="saved">Saved</span>
@@ -1410,14 +1438,14 @@
 
     <button id="addCharacterBtn" class="tb-btn primary" type="button">Add</button>
     <button id="generateCharacterBtn" class="tb-btn" type="button">Random</button>
-    <button id="importBtn" class="tb-btn" type="button">Import</button>
-    <button id="exportBtn" class="tb-btn" type="button">Export</button>
-    <button id="refreshBtn" class="tb-btn" type="button">Refresh</button>
+    <button id="importBtn" aria-label="Import" title="Import" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
+    <button id="exportBtn" aria-label="Export" title="Export" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
+    <button id="refreshBtn" aria-label="Refresh" title="Refresh" class="tb-btn" type="button"><span aria-hidden="true">↻</span></button>
 
     <input type="file" id="fileInput" accept=".json" style="display:none;" />
 
     <div class="theme-toggle" role="group" aria-label="Theme">
-        <button class="tb-btn theme-toggle__btn" id="themeBtn" type="button" aria-haspopup="menu" aria-expanded="false">
+        <button class="tb-btn theme-toggle__btn" id="themeBtn" aria-label="Choose theme" title="Choose theme" type="button" aria-haspopup="menu" aria-expanded="false">
             <span aria-hidden="true">◐</span>
             <span id="themeName">Dark</span>
         </button>
@@ -1430,6 +1458,17 @@
         <div class="sidebar-header"><h3 id="sidebarTitle">Characters</h3></div>
         <div class="sidebar-search">
             <input type="search" id="characterSearchInput" placeholder="Search characters…" autocomplete="off">
+        </div>
+        <button type="button" class="character-filters__toggle" id="characterFiltersToggle" aria-expanded="true" aria-controls="characterFilters"><span>Filters</span><span class="character-filters__toggle-icon" aria-hidden="true">▾</span></button>
+        <div class="character-filters" id="characterFilters">
+            <select id="characterLocation1" aria-label="Location"><option value="">All locations</option></select>
+            <select id="characterLocation2" aria-label="Sub-location" hidden><option value="">All sub-locations</option></select>
+            <select id="characterLocation3" aria-label="Further sub-location" hidden><option value="">All further sub-locations</option></select>
+            <select id="characterGenderFilter" aria-label="Gender"><option value="">All genders</option></select>
+            <select id="characterRoleFilter" aria-label="Role"><option value="">All roles</option></select>
+            <select id="characterLifeStatusFilter" aria-label="Life status"><option value="">Any life status</option><option value="living">Living</option><option value="deceased">Deceased</option></select>
+            <select id="characterRelationshipFilter" aria-label="Relationship status"><option value="">Committed or single</option><option value="committed">Committed</option><option value="single">Single</option></select>
+            <label><input type="checkbox" id="characterIncludeDeceased"> Include deceased</label>
         </div>
         <div class="sidebar-list" id="characterListContainer">
             <div class="loading">Loading characters…</div>
@@ -1637,7 +1676,7 @@
         openFamilyViewModal). ---- -->
 <script src="js/character/modals-character.js"></script>
 
-<script src="js/character/character-ui-list.js"></script>
+<script src="js/character/character-ui-list.js?v=20261127f"></script>
 <script src="js/character/character-system.js"></script>
 
 <!-- ---- 8c. Character selector (REQUIRES CharacterQueries) ---- -->
@@ -1677,6 +1716,34 @@
 <script src="js/apprenticeship/apprenticeship-commands.js"></script>
 <script src="js/apprenticeship/professional-knowledge-commands.js"></script>
 <script src="js/apprenticeship/modals-apprenticeship.js"></script>
+
+<!-- ---- Education read-side dependencies for Character Skills tab ---- -->
+<script src="js/education/education-constants.js"></script>
+<script src="js/education/education-rules.js"></script>
+<script src="js/education/education-state.js"></script>
+<script>
+    // Character Skills reads education enrollment state too. Storage has
+    // already loaded masterData above, so hydrate the canonical store before
+    // any tab renderer can query it.
+    (function () {
+        try {
+            if (window.EducationState &&
+                typeof window.EducationState.hydrateFromMasterData === 'function') {
+                var institutions = window.masterData && window.masterData.data
+                    ? window.masterData.data.educationalInstitutions || []
+                    : [];
+                window.EducationState.hydrateFromMasterData(institutions, {
+                    syncToMasterData: false
+                });
+            }
+        } catch (e) {
+            console.error('[boot] EducationState hydration failed:', e);
+        }
+    })();
+</script>
+<script src="js/education/education-learning.js"></script>
+<script src="js/education/education-history.js"></script>
+<script src="js/education/education-queries.js"></script>
 
 <!-- ---- 9b. Relationship domain (remaining) ---- -->
 <script src="js/relationships/romance-rules.js"></script>
@@ -1790,6 +1857,8 @@
 <script src="js/households/modals-helper.js"></script>
 
 <script src="js/households/modals-household.js"></script>
+<!-- Family tab write modals require the character/children/relationship domains and HouseholdModals above. -->
+<script src="js/character/modals-family-additions.js"></script>
 <script src="js/households/modals-household-economy.js"></script>
 <script src="js/households/modals-household-snapshot.js"></script>
 <script src="js/households/modals-household-staff.js"></script>
@@ -1824,11 +1893,13 @@
 <script src="js/character/character-ui-state.js"></script>
 <script src="js/character/character-view-models.js"></script>
 
-<script src="js/tabs/character-identity-tab.js"></script>
+<script src="js/tabs/character-identity-tab.js?v=20261127g"></script>
 <script src="js/tabs/character-friendship-tab.js"></script>
 <script src="js/tabs/character-romance-tab.js"></script>
 <script src="js/tabs/character-family-tab.js"></script>
 <script src="js/tabs/character-location-tab.js"></script>
+<script src="js/tabs/character-skills-tab.js"></script>
+<script src="js/tabs/character-overview-tab.js"></script>
 
 <script src="js/character/character-manager-bootstrap.js"></script>
 

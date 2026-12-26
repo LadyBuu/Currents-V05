@@ -203,12 +203,13 @@
         if (!CC || typeof CC.persist !== 'function') {
             return false;
         }
-        var ok = false;
-        try { ok = CC.persist(); }
-        catch (e) { ok = false; }
-        if (ok === false) {
+        var result = null;
+        try { result = CC.persist(); }
+        catch (e) { result = { success: false, persisted: false, reason: e.message || String(e) }; }
+        if (!result || result.success !== true || result.persisted !== true) {
             _toast(
-                'Change saved in memory, but disk save failed. It will retry.',
+                'Change was accepted in memory, but the durable save failed. ' +
+                (result && result.reason ? result.reason : 'Use the save status to retry.'),
                 'warning'
             );
             return false;
@@ -260,7 +261,7 @@
     }
 
     function _readonlyNote(message) {
-        return '<div class="character-tab-note" style="margin-top:0.75rem;">' +
+        return '<div class="character-tab-note character-skills-note-spaced">' +
             _esc(message) +
         '</div>';
     }
@@ -295,7 +296,7 @@
                     _esc(lit.literacyLevel + '% literacy') +
                     ' (' + _esc(lit.tierLabel) + ')' +
                     (lit.canTeach
-                        ? ' &middot; <span style="color:var(--accent);">can teach</span>'
+                        ? ' &middot; <span class="character-skills-teaching">can teach</span>'
                         : '') +
                 '</div>' +
             '</div>' +
@@ -325,7 +326,7 @@
         if (Array.isArray(p.specs) && p.specs.length > 0) {
             for (var i = 0; i < p.specs.length; i++) {
                 specChips += '<span class="character-tab-btn-small" ' +
-                    'style="cursor:default;">' +
+                    'class="character-skills-static">' +
                     _esc(p.specs[i]) +
                 '</span>';
             }
@@ -341,14 +342,14 @@
                         _esc(p.roleName) +
                     '</span>' +
                     primaryBadge +
-                    '<span style="font-size:0.65rem;color:var(--accent);">' +
+                    '<span class="character-skills-accent-small">' +
                         _esc(p.skillLevel + '%') +
                     '</span>' +
                     '<span class="character-tab-note">' +
                         _esc(p.tierLabel) +
                     '</span>' +
                 '</div>' +
-                '<div style="width:100%;display:flex;gap:0.25rem;flex-wrap:wrap;' +
+                '<div class="character-skills-chip-row character-skills-chip-row--full">' +
                     'margin-top:0.375rem;">' +
                     specChips +
                 '</div>' +
@@ -436,7 +437,7 @@
                           '</span>'
                         : '') +
                 '</div>' +
-                '<div style="font-size:0.65rem;color:var(--dim);">' +
+                '<div class="character-skills-muted-small">' +
                     _esc(status) +
                 '</div>' +
             '</div>';
@@ -458,7 +459,7 @@
                         _esc(e.institutionName || e.institutionId || 'Unknown institution') +
                     '</span>' +
                 '</div>' +
-                '<div style="font-size:0.65rem;color:var(--dim);">' +
+                '<div class="character-skills-muted-small">' +
                     _esc(status) +
                 '</div>' +
             '</div>';
@@ -510,7 +511,7 @@
                     '<span class="character-tab-rank-name">' +
                         _esc(p.name) +
                     '</span>' +
-                    '<span style="font-size:0.65rem;color:var(--accent);">' +
+                    '<span class="character-skills-accent-small">' +
                         _esc(p.level + '%') +
                     '</span>' +
                     '<span class="character-tab-note">' +
@@ -518,7 +519,7 @@
                     '</span>' +
                 '</div>' +
                 (lastLine
-                    ? '<div style="font-size:0.6rem;color:var(--dim);">' +
+                    ? '<div class="character-skills-muted-tiny">' +
                         _esc(lastLine) +
                       '</div>'
                     : '') +
@@ -568,7 +569,7 @@
                     '<span class="character-tab-note">' +
                         _esc(a.roleName || '') +
                     '</span>' +
-                    '<span style="font-size:0.65rem;color:var(--accent);">' +
+                    '<span class="character-skills-accent-small">' +
                         _esc(a.skillLevel + '%') +
                     '</span>' +
                     (stage
@@ -576,7 +577,7 @@
                         : '') +
                 '</div>' +
                 (since
-                    ? '<div style="font-size:0.6rem;color:var(--dim);">' +
+                    ? '<div class="character-skills-muted-tiny">' +
                         _esc(since) +
                       '</div>'
                     : '') +
@@ -644,14 +645,14 @@
         if (model.traits.length === 0) {
             html += _empty('No traits recorded.');
         } else {
-            html += '<div style="display:flex;flex-wrap:wrap;gap:0.375rem;">';
+            html += '<div class="character-skills-chip-row">';
             for (var i = 0; i < model.traits.length; i++) {
                 var t = model.traits[i];
                 html += '<span class="character-tab-btn-small" ' +
-                    'style="cursor:default;">' +
+                    'class="character-skills-static">' +
                     _esc(t) +
                     '<button type="button" class="character-tab-btn-small danger" ' +
-                        'style="margin-left:0.375rem;padding:0 0.25rem;" ' +
+                        'class="character-skills-chip-suffix" ' +
                         'data-action="remove-trait" ' +
                         'data-trait-id="' + _esc(t) + '" ' +
                         'aria-label="Remove trait">' +

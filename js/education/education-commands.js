@@ -1181,7 +1181,18 @@
         var oldRep = (inst.reputation !== undefined) ? inst.reputation : 50;
         var newRep = Math.min(100, Math.max(0, oldRep + delta));
 
-        _state()._updateInstitution(institutionId, { reputation: newRep });
+        var updated = _state()._updateInstitution(institutionId, { reputation: newRep });
+        if (!updated) {
+            return _fail(
+                'Failed to update institution reputation; no reputation history was recorded.',
+                {
+                    institutionId: institutionId,
+                    previousReputation: oldRep,
+                    requestedReputation: newRep
+                }
+            );
+        }
+
         _history().recordReputationChanged(
             institutionId, oldRep, newRep, _getCurrentYear(), 'Adjusted by ' + delta
         );
@@ -1692,18 +1703,56 @@
             var displayRole = _getRoleById(roleToGrant);
             grantedRoleName = displayRole ? (displayRole.name || '') : '';
         }
-        _history().recordStudentGraduated(institutionId, studentId, year,
-            'Graduated' + (roleToGrant
-                ? ' as ' + grantedRoleName
-                : ''));
-        updateReputation(institutionId, 2);
+        var graduationWarnings = [];
+        var graduationHistoryEvent = null;
+        try {
+            graduationHistoryEvent = _history().recordStudentGraduated(
+                institutionId, studentId, year,
+                'Graduated' + (roleToGrant ? ' as ' + grantedRoleName : '')
+            );
+        } catch (historyError) {
+            graduationWarnings.push(
+                'Graduation completed, but the Education history event threw: ' +
+                (historyError && historyError.message
+                    ? historyError.message : 'unknown error')
+            );
+        }
+        if (!graduationHistoryEvent && graduationWarnings.length === 0) {
+            graduationWarnings.push(
+                'Graduation completed, but the Education history event was not recorded.'
+            );
+        }
+
+        var reputationResult = null;
+        try {
+            reputationResult = updateReputation(institutionId, 2);
+        } catch (reputationError) {
+            graduationWarnings.push(
+                'Graduation completed, but institution reputation update threw: ' +
+                (reputationError && reputationError.message
+                    ? reputationError.message : 'unknown error')
+            );
+        }
+        if ((!reputationResult || reputationResult.success !== true) &&
+            !graduationWarnings.some(function (warning) {
+                return warning.indexOf('reputation update threw:') !== -1;
+            })) {
+            graduationWarnings.push(
+                'Graduation completed, but institution reputation was not updated: ' +
+                (reputationResult && reputationResult.reason
+                    ? reputationResult.reason : 'unknown failure')
+            );
+        }
 
         return _ok({
             institutionId: institutionId,
             studentId: studentId,
             grantedRole: roleToGrant,
             graduationYear: year,
-            roleGrantError: roleGrantError
+            roleGrantError: roleGrantError,
+            historyRecorded: !!graduationHistoryEvent,
+            reputationUpdate: reputationResult,
+            warnings: graduationWarnings
         });
     }
 
@@ -2338,15 +2387,25 @@
         });
         if (!updated) {
             // Compensate the debit if the institution record cannot be updated.
+            var rollbackResult;
             try {
-                _updateSettlementWealth(inst.locationId, funding,
+                rollbackResult = _updateSettlementWealth(inst.locationId, funding,
                     'Rollback failed education funding record for ' + inst.name);
             } catch (rollbackError) {
-                return _fail('Funding record failed and settlement rollback threw', {
-                    rollbackError: rollbackError.message || 'unknown error'
+                return _fail('Funding record failed and settlement rollback threw; settlement balance may remain debited', {
+                    compensationSucceeded: false,
+                    compensationError: rollbackError.message || 'unknown error'
                 });
             }
-            return _fail('Funding record failed; settlement debit was reversed');
+            if (!rollbackResult || rollbackResult.success !== true) {
+                return _fail('Funding record failed and settlement rollback was rejected; settlement balance may remain debited', {
+                    compensationSucceeded: false,
+                    compensationResult: rollbackResult || null
+                });
+            }
+            return _fail('Funding record failed; settlement debit was successfully reversed', {
+                compensationSucceeded: true
+            });
         }
 
         return _ok({
@@ -2465,17 +2524,27 @@
             profitHistory: history
         });
         if (!updated) {
+            var rollbackResult;
             try {
-                _updateHouseholdWealth(
+                rollbackResult = _updateHouseholdWealth(
                     householdId, -calc.profit,
                     'Rollback failed private school profit record for ' + inst.name
                 );
             } catch (rollbackError) {
-                return _fail('Profit record failed and household rollback threw', {
-                    rollbackError: rollbackError.message || 'unknown error'
+                return _fail('Profit record failed and household rollback threw; owner balance may remain changed', {
+                    compensationSucceeded: false,
+                    compensationError: rollbackError.message || 'unknown error'
                 });
             }
-            return _fail('Profit record failed; owner transfer was reversed');
+            if (!rollbackResult || rollbackResult.success !== true) {
+                return _fail('Profit record failed and household rollback was rejected; owner balance may remain changed', {
+                    compensationSucceeded: false,
+                    compensationResult: rollbackResult || null
+                });
+            }
+            return _fail('Profit record failed; owner transfer was successfully reversed', {
+                compensationSucceeded: true
+            });
         }
 
         return _ok({
@@ -2564,7 +2633,12 @@
 
         var y = year !== undefined ? year : _getCurrentYear();
         var totalBudget = amount || 0;
-        var institutions = _state().getInstitutionsByLocation(locationId);
+        if (typeof totalBudget !== 'number' || !Number.isFinite(totalBudget) || totalBudget < 0) {
+            return _fail('Settlement education budget must be a finite, non-negative number.');
+        }
+
+        var ES = _state();
+        var institutions = ES.getInstitutionsByLocation(locationId);
 
         if (institutions.length === 0) {
             return _ok({
@@ -2576,14 +2650,81 @@
             });
         }
 
-        var perInstitution = totalBudget / institutions.length;
+        var TX = window.CrossDomainTransaction;
+        if (!TX || typeof TX.execute !== 'function' ||
+            typeof ES._transactionSnapshotInstitutionState !== 'function' ||
+            typeof ES._transactionRestoreInstitutionState !== 'function' ||
+            typeof ES._transactionDiscardNotifications !== 'function' ||
+            typeof ES._transactionFlushNotifications !== 'function') {
+            return _fail('Education transaction support is unavailable; no settlement budget was allocated.');
+        }
 
-        for (var i = 0; i < institutions.length; i++) {
-            _state()._updateInstitution(institutions[i].id, {
-                governmentFunding: perInstitution,
-                governmentFundingYear: y,
-                lastFunded: y
-            });
+        var perInstitution = totalBudget / institutions.length;
+        var transaction = TX.execute({
+            id: 'education-settlement-budget-' + locationId + '-' + y,
+            context: {
+                locationId: locationId,
+                year: y,
+                institutionIds: institutions.map(function (institution) { return institution.id; })
+            },
+            participants: [{
+                name: 'education-settlement-budget',
+                prepare: function () {
+                    if (!ES.isHydrated || ES.isHydrated() !== true) {
+                        return { success: false, reason: 'Education state is not hydrated.' };
+                    }
+                    return { success: true };
+                },
+                snapshot: function () {
+                    return ES._transactionSnapshotInstitutionState();
+                },
+                apply: function (context) {
+                    for (var i = 0; i < context.institutionIds.length; i++) {
+                        var updated = ES._updateInstitution(context.institutionIds[i], {
+                            governmentFunding: perInstitution,
+                            governmentFundingYear: y,
+                            lastFunded: y
+                        });
+                        if (!updated) {
+                            return {
+                                success: false,
+                                reason: 'Could not allocate settlement education budget to institution ' +
+                                    context.institutionIds[i] + '.'
+                            };
+                        }
+                    }
+                    return { success: true };
+                },
+                rollback: function (snapshot) {
+                    var restored = ES._transactionRestoreInstitutionState(snapshot);
+                    ES._transactionDiscardNotifications();
+                    if (!restored || restored.success !== true) {
+                        return {
+                            success: false,
+                            reason: restored && restored.reason
+                                ? restored.reason
+                                : 'Education institution state could not be restored.'
+                        };
+                    }
+                    return { success: true };
+                },
+                afterCommit: function () {
+                    ES._transactionFlushNotifications();
+                }
+            }]
+        });
+
+        if (!transaction || transaction.success !== true) {
+            return _fail(
+                transaction && transaction.reason
+                    ? transaction.reason
+                    : 'Settlement education budget transaction failed.',
+                {
+                    transactionCode: transaction && transaction.code,
+                    rolledBack: transaction && transaction.rolledBack === true,
+                    rollbackErrors: transaction && transaction.rollbackErrors || []
+                }
+            );
         }
 
         return _ok({
@@ -2591,7 +2732,9 @@
             year: y,
             institutions: institutions.length,
             total: totalBudget,
-            perInstitution: perInstitution
+            perInstitution: perInstitution,
+            transactionId: transaction.transactionId,
+            notificationErrors: transaction.notificationErrors || []
         });
     }
 
