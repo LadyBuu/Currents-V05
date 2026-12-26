@@ -53,7 +53,7 @@
  *   - killCharacter, logEvent
  *   - getCharacterById, getCharacters
  *   - getPlaceById, getPlaces, getLocationPopulationCount
- *   - getAllSubLocationIds, getCurrentLocation
+ *   - getAllSubLocationIds, getCurrentLocationId
  *   - chance, randomInt, pickRandom, pickWeighted
  *   - SettlementGovernmentCommands.recordDisasterImpact
  *   - SettlementFeatureCommands.demolishFeature
@@ -121,8 +121,8 @@
     if (typeof window.getAllSubLocationIds !== 'function') {
         throw new Error('disaster-commands.js requires getAllSubLocationIds');
     }
-    if (typeof window.getCurrentLocation !== 'function') {
-        throw new Error('disaster-commands.js requires getCurrentLocation');
+    if (typeof window.getCurrentLocationId !== 'function') {
+        throw new Error('disaster-commands.js requires getCurrentLocationId');
     }
     if (typeof window.chance !== 'function') {
         throw new Error('disaster-commands.js requires chance');
@@ -325,7 +325,7 @@
             Math.floor(severity * locationModifier)
         );
 
-        var population = window.getLocationPopulationCount(locationId);
+        var population = window.getLocationPopulationCount(locationId, { aliveOnly: true });
         if (typeof population !== 'number' || !isFinite(population)) population = 0;
 
         var deathPercentage = severity / 100;
@@ -398,22 +398,13 @@
         var allSet = {};
         for (var i = 0; i < allLocationIds.length; i++) allSet[allLocationIds[i]] = true;
 
-        var places = window.getPlaces();
-        var nameToId = {};
-        for (var p = 0; p < places.length; p++) {
-            if (places[p] && places[p].displayName) {
-                nameToId[places[p].displayName] = places[p].id;
-            }
-        }
-
         var characters = window.getCharacters();
         var affected = [];
         for (var c = 0; c < characters.length; c++) {
             var char = characters[c];
             if (!char || char.isDeceased) continue;
-            var charLocation = window.getCurrentLocation(char);
-            if (!charLocation) continue;
-            var charLocationId = nameToId[charLocation];
+            // Match by ID: place names are not unique across the hierarchy.
+            var charLocationId = window.getCurrentLocationId(char);
             if (charLocationId && allSet[charLocationId]) {
                 affected.push(char);
             }
@@ -639,6 +630,17 @@
             var victims = _getCharactersAtLocation(locationId);
             var killResult = _killVictims(victims, disaster);
             results.victimsKilled = killResult.killed;
+            if (disaster.id) {
+                var countUpdate = State.updateDisaster(disaster.id, {
+                    actualDeaths: killResult.killed
+                });
+                if (!countUpdate || countUpdate.success !== true) {
+                    results.failures.push({
+                        system: 'disaster-state',
+                        reason: 'Could not record the character death count.'
+                    });
+                }
+            }
             results.victimDeathFailures = killResult.failures;
             results.deathCascadeFailures = killResult.cascadeFailures;
             results.skippedFutureBirths = killResult.skippedFutureBirths;
@@ -810,6 +812,14 @@
             }
             record.metadata = record.metadata || {};
             record.metadata.effectsMode = 'custom';
+
+            // The narrative must quote the same toll as the record.
+            record.description = generateDisasterDescription(
+                C.getDisasterTypeById(record.disasterId),
+                window.getPlaceById(locationId),
+                record.severity,
+                record.deaths
+            );
         }
 
         var addResult = State.addDisaster(record);

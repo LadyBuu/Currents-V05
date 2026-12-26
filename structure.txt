@@ -492,6 +492,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `structure.txt`
 ## tests/browser
 - `tests/browser/data-wipe-browser.test.js`
+- `tests/browser/disaster-matchmaker.test.js`
 ## tests
 - `tests/crime-settlement-law.test.js`
 - `tests/cross-domain-transaction.test.js`

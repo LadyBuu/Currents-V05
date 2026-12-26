@@ -57,6 +57,7 @@ These documents live beside their owning subsystem. Update the relevant file whe
 - [Education settlement budget transaction tests](../tests/education-settlement-budget-transaction.test.js) — loads production EducationCommands and the coordinator to test all-or-nothing budget allocation, rollback failures, and post-commit notifications.
 - [Integrity report tests](../tests/integrity-report.test.js) — covers pure report output, duplicate IDs, and cross-domain references.
 - [Maintenance scheduler tests](../tests/maintenance-audit.test.js) — proves scheduled audits do not mutate or automatically repair saved worlds.
+- [Disaster and Matchmaker browser regression](../tests/browser/disaster-matchmaker.test.js) — death toll consistency, victim matching by location ID, the location picker and Matchmaker locations.
 - Node tests: `node --test tests/*.test.js`.
 - Browser tests: `npm run test:browser` after `npm ci` and `npx playwright install chromium`.
 

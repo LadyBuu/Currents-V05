@@ -690,8 +690,8 @@
     };
   }
 
-  if (typeof console !== 'undefined' && console.log) {
-    console.log('icons.js loaded - ' + Object.keys(Icons).length + ' custom SVG icons available');
+  if (typeof console !== 'undefined' && console.debug) {
+    console.debug('icons.js loaded - ' + Object.keys(Icons).length + ' custom SVG icons available');
   }
 
 })();

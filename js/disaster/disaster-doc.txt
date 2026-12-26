@@ -1789,3 +1789,8 @@ rollback, data schema, or user-visible behaviour, update this document in the
 same change. Distinguish source inspection, automated test execution, and
 browser/runtime verification. Do not mark a finding resolved solely because
 its implementation was changed.
+
+CASUALTY CONTRACT (2026-12-26)
+  deaths        population-level toll; quoted by the description and shown in lists
+  actualDeaths  character records actually killed by the effects
+  Victims are matched to places by ID (getCurrentLocationId), never by name.

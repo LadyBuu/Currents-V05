@@ -115,16 +115,16 @@
     // CASCADING LOCATION PICKER
     // =========================================================================
 
-    function _locationTypesByPriority() {
-        var types = window.LocationQueries.getLocationTypes().slice();
-        types.sort(function(a, b) {
-            var ap = typeof a.priority === 'number' ? a.priority : 999999;
-            var bp = typeof b.priority === 'number' ? b.priority : 999999;
-            return ap - bp || String(a.displayName || a.name || '').localeCompare(
-                String(b.displayName || b.name || '')
-            );
+    // Names a picker level after the type(s) actually present in it, so
+    // skipped or same-priority types never cut the cascade short.
+    function _levelLabel(places) {
+        var names = [];
+        places.forEach(function(place) {
+            var type = window.LocationQueries.getLocationType(place.typeId);
+            var name = type && (type.displayName || type.name);
+            if (name && names.indexOf(name) === -1) names.push(name);
         });
-        return types;
+        return names.join(' / ') || 'Location';
     }
 
     function _locationLabel(place) {
@@ -149,7 +149,6 @@
         var selectedInput = root.querySelector('#disasterLocation');
         if (!holder || !selectedInput) return;
 
-        var types = _locationTypesByPriority();
         var allRoots = window.LocationQueries.getRootPlaces({ includeDeprecated: false });
         var initialChain = [];
         var current = defaultLocationId
@@ -162,31 +161,16 @@
             current = current.parentId ? window.getPlaceById(current.parentId) : null;
         }
 
-        function childrenFor(parent, expectedType) {
-            var children = window.LocationQueries.getPlacesByParent(
-                parent ? parent.id : null,
+        function childrenFor(parent) {
+            return window.LocationQueries.getPlacesByParent(
+                parent.id,
                 { includeDeprecated: false }
             );
-            if (expectedType) {
-                children = children.filter(function(place) {
-                    return place.typeId === expectedType.id;
-                });
-            }
-            return children;
         }
-
 
         holder.innerHTML = '';
         selectedInput.value = '';
-        var firstType = types.length ? types[0] : null;
-        var firstRoots = allRoots;
-        if (firstType) {
-            var typedRoots = allRoots.filter(function(place) {
-                return place.typeId === firstType.id;
-            });
-            if (typedRoots.length) firstRoots = typedRoots;
-        }
-        if (!firstRoots.length) {
+        if (!allRoots.length) {
             holder.innerHTML = '<div style="font-size:0.6rem;color:var(--dim);">No top-level locations available.</div>';
             return;
         }
@@ -194,38 +178,27 @@
         // If a saved location has an unusual hierarchy, start at its actual
         // root and use its actual child types rather than losing the default.
         var rootPlace = initialChain.length ? initialChain[0] : null;
-        var rootCandidates = firstRoots;
-        if (rootPlace && !rootCandidates.some(function(p) { return p.id === rootPlace.id; })) {
-            rootCandidates = allRoots;
-        }
-
         var rootWrap = document.createElement('div');
         rootWrap.style.marginBottom = '9px';
         var rootLabel = document.createElement('label');
-        rootLabel.textContent = firstType
-            ? (firstType.displayName || firstType.name || 'Location')
-            : 'Location';
+        rootLabel.textContent = _levelLabel(allRoots);
         rootLabel.style.cssText = 'display:block;font-size:0.6rem;color:var(--accent);margin-bottom:4px;';
         var rootSelect = document.createElement('select');
         rootSelect.className = 'disaster-location-level';
         rootSelect.dataset.level = '0';
         rootSelect.style.cssText = 'width:100%;padding:6px 8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.65rem;';
-        rootSelect.innerHTML = _locationOptions(rootCandidates, rootPlace ? rootPlace.id : null);
+        rootSelect.innerHTML = _locationOptions(allRoots, rootPlace ? rootPlace.id : null);
         rootWrap.appendChild(rootLabel);
         rootWrap.appendChild(rootSelect);
         holder.appendChild(rootWrap);
 
         function appendChildren(parent, level, selectedId) {
-            var nextType = types[level] || null;
-            var children = childrenFor(parent, nextType);
+            var children = childrenFor(parent);
             if (!children.length) return;
-            var labelText = nextType
-                ? (nextType.displayName || nextType.name || 'Location')
-                : 'Sub-location';
             var wrap = document.createElement('div');
             wrap.style.marginBottom = '9px';
             var label = document.createElement('label');
-            label.textContent = labelText;
+            label.textContent = _levelLabel(children);
             label.style.cssText = 'display:block;font-size:0.6rem;color:var(--accent);margin-bottom:4px;';
             var select = document.createElement('select');
             select.className = 'disaster-location-level';
@@ -320,7 +293,8 @@
             '<div id="disasterCustomEffects" style="display:none;margin-top:8px;padding:8px;background:var(--bg3);border-radius:6px;">' +
             '<div style="font-size:0.58rem;color:var(--dim);margin-bottom:8px;">Set the consequences to apply. Character deaths are scaled to the eligible character population at this location.</div>' +
             '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;">' +
-            '<label style="font-size:0.6rem;">Deaths<input id="disasterCustomDeaths" type="number" min="0" step="1" value="0" style="display:block;width:100%;margin-top:3px;padding:6px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:5px;"></label>' +
+            '<label style="font-size:0.6rem;">Deaths as<select id="disasterDeathsMode" style="display:block;width:100%;margin-top:3px;padding:6px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:5px;"><option value="number">Number of people</option><option value="percent">% of population</option></select></label>' +
+            '<label style="font-size:0.6rem;">Deaths<input id="disasterCustomDeaths" type="number" min="0" step="any" value="0" style="display:block;width:100%;margin-top:3px;padding:6px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:5px;"></label>' +
             '<label style="font-size:0.6rem;">Prosperity loss<input id="disasterCustomProsperity" type="number" min="0" step="1" value="0" style="display:block;width:100%;margin-top:3px;padding:6px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:5px;"></label>' +
             '<label style="font-size:0.6rem;">Crime increase (0.25 = 25%)<input id="disasterCustomCrime" type="number" min="0" step="0.01" value="0" style="display:block;width:100%;margin-top:3px;padding:6px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:5px;"></label>' +
             '</div>' +
@@ -359,6 +333,17 @@
         return value;
     }
 
+    // Converts the manual entry to a whole head count within [0, population].
+    // Percentages round to the nearest person.
+    function _customDeathCount(root, population) {
+        var value = Number(root.querySelector('#disasterCustomDeaths').value);
+        if (!isFinite(value) || value < 0) return 0;
+        if (root.querySelector('#disasterDeathsMode').value === 'percent') {
+            value = population * Math.min(100, value) / 100;
+        }
+        return Math.min(Math.round(value), population);
+    }
+
     function _setupDisasterPreview(root) {
         var previewNode = root.querySelector('#disasterPreview');
         var locationInput = root.querySelector('#disasterLocation');
@@ -374,7 +359,7 @@
             var data = cached.data;
             var disaster = data.disaster;
             var custom = modeInput.value === 'custom';
-            var deaths = custom ? Number(root.querySelector('#disasterCustomDeaths').value) : disaster.deaths;
+            var deaths = custom ? _customDeathCount(root, disaster.population) : disaster.deaths;
             var prosperity = custom ? Number(root.querySelector('#disasterCustomProsperity').value) : disaster.prosperityLoss;
             var expectedCharacterDeaths = disaster.population > 0
                 ? Math.round(data.eligibleVictims * Math.min(1, Math.max(0, deaths) / disaster.population))
@@ -387,7 +372,7 @@
                 ['Disaster', _escape(disaster.disasterType)],
                 ['Severity', disaster.severity + '/100'],
                 ['Population', String(disaster.population)],
-                ['Estimated deaths', String(deaths)],
+                ['Estimated deaths', String(deaths) + (disaster.population > 0 ? ' (' + Math.round(deaths / disaster.population * 100) + '%)' : '')],
                 ['Eligible characters', String(data.eligibleVictims)],
                 ['Expected character deaths', String(expectedCharacterDeaths)],
                 ['Prosperity loss', String(prosperity)],
@@ -451,6 +436,20 @@
                 if (input && input.type === 'checkbox') input.addEventListener('change', renderPreview);
             });
         root.querySelector('#disasterLocationCascade').addEventListener('change', generatePreview);
+        var deathsMode = root.querySelector('#disasterDeathsMode');
+        deathsMode.addEventListener('change', function() {
+            var cached = root.__disasterPreview;
+            var population = cached ? cached.data.disaster.population : 0;
+            var input = root.querySelector('#disasterCustomDeaths');
+            if (population > 0) {
+                // Carry the current toll across to the new unit.
+                var value = Number(input.value) || 0;
+                input.value = deathsMode.value === 'percent'
+                    ? +(Math.min(value, population) / population * 100).toFixed(2)
+                    : Math.round(population * Math.min(value, 100) / 100);
+            }
+            renderPreview();
+        });
         generatePreview();
     }
 
@@ -487,7 +486,9 @@
         var customEffects = null;
         if (mode === 'custom') {
             customEffects = {
-                deaths: _readNonNegativeNumber(root, '#disasterCustomDeaths', 'Deaths'),
+                deaths: _readNonNegativeNumber(root, '#disasterCustomDeaths', 'Deaths') === null
+                    ? null
+                    : _customDeathCount(root, previewRecord.population),
                 prosperityLoss: _readNonNegativeNumber(root, '#disasterCustomProsperity', 'Prosperity loss'),
                 crimeIncrease: _readNonNegativeNumber(root, '#disasterCustomCrime', 'Crime increase'),
                 applyStructuralDamage: root.querySelector('#disasterCustomStructural').checked
