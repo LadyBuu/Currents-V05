@@ -2259,3 +2259,8 @@ PR #11 accepted and merged as e704c16c40ad9a2916703782e5f28fd5b7e020b3. CI run 4
 A deeper trace confirms that graduation currently writes the Education institution roster, Character education/history, curriculum proficiency, and Role assignment through separate command calls. CharacterState.updateCharacter is a merge-write with immediate notifications and no public snapshot/restore API. Curriculum proficiency is capped item-by-item, with failures logged and skipped. EducationHistory.recordStudentGraduated and updateReputation results are currently ignored by graduateStudent. RoleCommands and CharacterState notifications are emitted immediately, so wrapping existing calls in CrossDomainTransaction would not provide notification isolation.
 
 Do not claim graduation is atomic. The next safe design requires a CharacterCommands batch operation for graduation plus all curriculum caps, deferred notifications for Character/Role, and explicit handling of EducationHistory and reputation write failures. See docs/cross-domain-transaction-audit.md.
+
+
+## Graduation side-effect outcome reporting — 2026-12-09
+
+graduateStudent now checks the EducationHistory.recordStudentGraduated result and the updateReputation result. The graduation itself remains successful if either non-core side effect fails, because the student, Character record, and any granted role may already have been committed. Instead, the command returns historyRecorded, reputationUpdate, and a warnings array so callers can distinguish completed graduation from incomplete history/reputation side effects. This is reporting, not transactionality; the larger graduation transaction boundary remains open.

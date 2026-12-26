@@ -1703,18 +1703,56 @@
             var displayRole = _getRoleById(roleToGrant);
             grantedRoleName = displayRole ? (displayRole.name || '') : '';
         }
-        _history().recordStudentGraduated(institutionId, studentId, year,
-            'Graduated' + (roleToGrant
-                ? ' as ' + grantedRoleName
-                : ''));
-        updateReputation(institutionId, 2);
+        var graduationWarnings = [];
+        var graduationHistoryEvent = null;
+        try {
+            graduationHistoryEvent = _history().recordStudentGraduated(
+                institutionId, studentId, year,
+                'Graduated' + (roleToGrant ? ' as ' + grantedRoleName : '')
+            );
+        } catch (historyError) {
+            graduationWarnings.push(
+                'Graduation completed, but the Education history event threw: ' +
+                (historyError && historyError.message
+                    ? historyError.message : 'unknown error')
+            );
+        }
+        if (!graduationHistoryEvent && graduationWarnings.length === 0) {
+            graduationWarnings.push(
+                'Graduation completed, but the Education history event was not recorded.'
+            );
+        }
+
+        var reputationResult = null;
+        try {
+            reputationResult = updateReputation(institutionId, 2);
+        } catch (reputationError) {
+            graduationWarnings.push(
+                'Graduation completed, but institution reputation update threw: ' +
+                (reputationError && reputationError.message
+                    ? reputationError.message : 'unknown error')
+            );
+        }
+        if ((!reputationResult || reputationResult.success !== true) &&
+            !graduationWarnings.some(function (warning) {
+                return warning.indexOf('reputation update threw:') !== -1;
+            })) {
+            graduationWarnings.push(
+                'Graduation completed, but institution reputation was not updated: ' +
+                (reputationResult && reputationResult.reason
+                    ? reputationResult.reason : 'unknown failure')
+            );
+        }
 
         return _ok({
             institutionId: institutionId,
             studentId: studentId,
             grantedRole: roleToGrant,
             graduationYear: year,
-            roleGrantError: roleGrantError
+            roleGrantError: roleGrantError,
+            historyRecorded: !!graduationHistoryEvent,
+            reputationUpdate: reputationResult,
+            warnings: graduationWarnings
         });
     }
 

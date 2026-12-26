@@ -174,3 +174,8 @@ The first graduation trace is now expanded beyond the initial owner list:
 - RoleCommands notifications are immediate, and CharacterState notifications are immediate. A coordinator transaction cannot currently defer these notifications merely by wrapping the existing commands.
 
 **Conclusion:** do not retrofit an outer transaction by snapshotting only Education and Character. A safe graduation transaction needs a batch CharacterCommands operation that atomically applies graduation + all curriculum caps, a defined way to defer Role/Character notifications until commit, and verified EducationHistory + reputation writes. Until those owner APIs exist, the current compensation remains best-effort and must surface incomplete rollback explicitly. The annual pipeline transaction design depends on resolving this smaller graduation boundary first.
+
+
+### Graduation now reports history/reputation side-effect failures
+
+graduateStudent previously ignored the result of EducationHistory.recordStudentGraduated and updateReputation. It now returns historyRecorded, reputationUpdate, and warnings. Graduation remains success when these non-core side effects fail, because the core student/Character/Role changes may already be committed and returning a generic failure would falsely imply they were rolled back. Regression tests cover both missing history/reputation writes and the successful path. Implemented on branch p2-education-graduation-outcome-reporting; CI pending. This does not resolve graduation atomicity.
