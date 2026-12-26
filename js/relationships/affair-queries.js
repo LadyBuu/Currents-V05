@@ -119,9 +119,10 @@
     }
 
     function _sameLocation(charA, charB) {
-        if (typeof window.getCurrentLocation !== 'function') return false;
-        var a = window.getCurrentLocation(charA);
-        var b = window.getCurrentLocation(charB);
+        if (typeof window.getCurrentLocationId !== 'function') return false;
+        // IDs, not names: two places can share a name.
+        var a = window.getCurrentLocationId(charA);
+        var b = window.getCurrentLocationId(charB);
         if (a === null || b === null || a === undefined || b === undefined) return false;
         return a === b;
     }

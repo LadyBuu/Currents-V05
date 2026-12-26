@@ -423,13 +423,13 @@
         return ((c && c.name) || '') + ((c && c.surname) ? ' ' + c.surname : '');
     }
     function _personLocation(c) {
-        var id = c && (c.locationId || c.currentLocationId || c.location);
+        var id = c && window.getCurrentLocationId(c);
         var LQ = window.LocationQueries;
         if (id && LQ && typeof LQ.getPlaceById === 'function') {
             var place = LQ.getPlaceById(id);
             if (place) return place.displayName || place.name || id;
         }
-        return id || 'Location unknown';
+        return id ? 'Missing location' : 'Location unknown';
     }
     function _parentsFor(c) {
         var FQ = window.FamilyQueries;

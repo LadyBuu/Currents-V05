@@ -325,8 +325,11 @@
             Math.floor(severity * locationModifier)
         );
 
-        var population = window.getLocationPopulationCount(locationId, { aliveOnly: true });
-        if (typeof population !== 'number' || !isFinite(population)) population = 0;
+        // Living residents, minus anyone not yet born in the disaster year.
+        var disasterYear = (typeof year === 'number') ? year : _now();
+        var population = _getCharactersAtLocation(locationId).filter(function(c) {
+            return !(c.birthYear > disasterYear);
+        }).length;
 
         var deathPercentage = severity / 100;
         if (disasterType.id === 'plague') {
