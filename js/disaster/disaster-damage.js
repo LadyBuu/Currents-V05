@@ -242,7 +242,7 @@
                             type: 'settlement_feature',
                             category: f.category || 'uncategorized',
                             demolished: true,
-                            year: (disaster && disaster.year) || null
+                            year: (disaster && disaster.year) ?? null
                         });
                     } else {
                         errors.push({
@@ -293,7 +293,7 @@
                     var result = window.EducationCommands.demolishInstitution(
                         inst.id,
                         'Destroyed by ' + (disaster && disaster.disasterType || 'disaster'),
-                        (disaster && disaster.year) || null,
+                        (disaster && disaster.year) ?? null,
                         {
                             destroyedBy: 'disaster',
                             disasterId: disaster && disaster.id || null
@@ -306,7 +306,7 @@
                             type: 'school',
                             institutionType: inst.type || 'unknown',
                             demolished: true,
-                            year: (disaster && disaster.year) || null
+                            year: (disaster && disaster.year) ?? null
                         });
                     } else {
                         errors.push({
@@ -357,7 +357,7 @@
                     var result = window.IndustryCommands.demolishEnterprise(
                         ent.id,
                         'Destroyed by ' + (disaster && disaster.disasterType || 'disaster'),
-                        (disaster && disaster.year) || null,
+                        (disaster && disaster.year) ?? null,
                         {
                             destroyedBy: 'disaster',
                             disasterId: disaster && disaster.id || null
@@ -370,7 +370,7 @@
                             type: 'enterprise',
                             category: ent.category || 'unknown',
                             demolished: true,
-                            year: (disaster && disaster.year) || null
+                            year: (disaster && disaster.year) ?? null
                         });
                     } else {
                         errors.push({
@@ -429,7 +429,7 @@
                     var result = window.ResidenceSystem.demolishResidence(
                         res.id,
                         'Destroyed by ' + (disaster && disaster.disasterType || 'disaster'),
-                        (disaster && disaster.year) || null,
+                        (disaster && disaster.year) ?? null,
                         {
                             destroyedBy: 'disaster',
                             disasterId: disaster && disaster.id || null
@@ -443,7 +443,7 @@
                             residenceType: res.typeId || 'unknown',
                             unitsDemolished: (result && result.unitsDemolished) || 0,
                             demolished: true,
-                            year: (disaster && disaster.year) || null
+                            year: (disaster && disaster.year) ?? null
                         });
                     } else {
                         errors.push({
@@ -510,7 +510,7 @@
                     var result = window.HouseholdCommands.demolishHousehold(
                         hh.id,
                         'Destroyed by ' + (disaster && disaster.disasterType || 'disaster'),
-                        (disaster && disaster.year) || null,
+                        (disaster && disaster.year) ?? null,
                         {
                             destroyedBy: 'disaster',
                             disasterId: disaster && disaster.id || null
@@ -524,7 +524,7 @@
                             membersRemoved: (result && result.membersRemoved) || 0,
                             membersPreserved: (result && result.membersPreserved) || 0,
                             demolished: true,
-                            year: (disaster && disaster.year) || null
+                            year: (disaster && disaster.year) ?? null
                         });
                     } else {
                         errors.push({
