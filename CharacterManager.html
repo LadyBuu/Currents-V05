@@ -2063,8 +2063,8 @@
         });
     }
 
-    // Merge-only Story Organiser / Hollow transfer. This deliberately does not
-    // call importMasterDataText(), whose full-world semantics replace masterData.
+    // Merge-only Story Organiser / Hollow transfer. This deliberately bypasses
+    // the full-world replacement import pipeline.
     var storyImportBtn = document.getElementById('storyImportBtn');
     var storyImportInput = document.getElementById('storyImportInput');
     if (storyImportBtn && storyImportInput) {
