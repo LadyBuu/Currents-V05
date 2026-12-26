@@ -388,7 +388,7 @@
             });
             html += '</div><div style="margin-top:7px;color:var(--dim);font-size:0.54rem;">' +
                 data.futureBornExcluded + ' future-born, ' + data.laterHistoryExcluded +
-                ' who moved in a later year, and ' + data.unknownBirthYearExcluded +
+                ' with later moves or children, and ' + data.unknownBirthYearExcluded +
                 ' characters with unknown birth years will be excluded from victim selection.</div>';
             previewNode.innerHTML = html;
         }

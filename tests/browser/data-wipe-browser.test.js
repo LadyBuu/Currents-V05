@@ -528,6 +528,9 @@ test('two real browser tabs cannot silently overwrite a newer world with a stale
 
         const resolution = await first.evaluate(() => window.resolveCrossTabConflict('keep-local'));
         assert.equal(resolution.ok, true);
+        // localStorage reaches other tabs asynchronously: wait before reading.
+        await second.waitForFunction(() =>
+            localStorage.getItem('stillwaters_master').includes('First tab local edit'));
         const afterResolution = await second.evaluate(() => {
             const result = window.forceReloadData();
             if (!result.ok) throw new Error('Could not reload the chosen local payload');
