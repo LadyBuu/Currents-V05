@@ -155,3 +155,29 @@ test('Diagnostics flags a description that contradicts the recorded toll', async
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+test('a backdated disaster uses residence in that year and spares provable survivors', async () => {
+    const { context, page, errors } = await seededPage('EventsManager.html');
+    const result = await page.evaluate(() => {
+        // In year 3 ana and bo are apart: bo only reaches harbour-a in year 5.
+        // cy moves in during year 2 and out again in year 10.
+        window.masterData.data.characters.find(c => c.id === 'cy').moves = [
+            { year: 2, locationId: 'harbour-a' }, { year: 10, locationId: 'harbour-b' }
+        ];
+        const preview = window.DisasterCommands.previewDisaster('harbour-a', 'flood', 3).data;
+        window.DisasterCommands.triggerDisaster('harbour-a', 'flood', 3, {
+            applyEffects: true,
+            customEffects: { deaths: 2, prosperityLoss: 0, crimeIncrease: 0, applyStructuralDamage: false }
+        });
+        return {
+            population: preview.disaster.population,
+            survivors: preview.laterHistoryExcluded,
+            dead: window.masterData.data.characters.filter(c => c.isDeceased).map(c => c.id)
+        };
+    });
+    assert.equal(result.population, 2);
+    assert.equal(result.survivors, 1);
+    assert.deepEqual(result.dead, ['ana']);
+    assert.deepEqual(errors, []);
+    await context.close();
+});

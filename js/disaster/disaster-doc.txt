@@ -1793,4 +1793,6 @@ its implementation was changed.
 CASUALTY CONTRACT (2026-12-26)
   deaths        population-level toll; quoted by the description and shown in lists
   actualDeaths  character records actually killed by the effects
-  Victims are matched to places by ID (getCurrentLocationId), never by name.
+  Victims are matched to places by ID, never by name.
+  Residence is taken in the DISASTER year (latest move up to it, else
+  birthplace). Anyone with a later move survived and is never killed.
