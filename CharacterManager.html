@@ -1438,11 +1438,13 @@
 
     <button id="addCharacterBtn" class="tb-btn primary" type="button">Add</button>
     <button id="generateCharacterBtn" class="tb-btn" type="button">Random</button>
-    <button id="importBtn" aria-label="Import" title="Import" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
+    <button id="importBtn" aria-label="Import" title="Import full world backup" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
+    <button id="storyImportBtn" class="tb-btn" type="button" title="Merge characters and family links from Story Organiser">Story</button>
     <button id="exportBtn" aria-label="Export" title="Export" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
     <button id="refreshBtn" aria-label="Refresh" title="Refresh" class="tb-btn" type="button"><span aria-hidden="true">↻</span></button>
 
     <input type="file" id="fileInput" accept=".json" style="display:none;" />
+    <input type="file" id="storyImportInput" accept=".json,application/json" style="display:none;" />
 
     <div class="theme-toggle" role="group" aria-label="Theme">
         <button class="tb-btn theme-toggle__btn" id="themeBtn" aria-label="Choose theme" title="Choose theme" type="button" aria-haspopup="menu" aria-expanded="false">
@@ -2058,6 +2060,183 @@
             };
             reader.readAsText(f);
             fileInput.value = '';
+        });
+    }
+
+    // Merge-only Story Organiser / Hollow transfer. This deliberately does not
+    // call importMasterDataText(), whose full-world semantics replace masterData.
+    var storyImportBtn = document.getElementById('storyImportBtn');
+    var storyImportInput = document.getElementById('storyImportInput');
+    if (storyImportBtn && storyImportInput) {
+        storyImportBtn.addEventListener('click', function () {
+            storyImportInput.click();
+        });
+        storyImportInput.addEventListener('change', function () {
+            var file = storyImportInput.files && storyImportInput.files[0];
+            storyImportInput.value = '';
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function (event) {
+                var payload;
+                try { payload = JSON.parse(String(event.target.result || '')); }
+                catch (error) {
+                    _toast('Story import failed: the file is not valid JSON. No data was changed.', 'error');
+                    return;
+                }
+                var data = payload && payload.data;
+                if (!payload || payload.format !== 'hollow-blades'
+                    || !data || !Array.isArray(data.characters)
+                    || !Array.isArray(data.parentChildEdges)) {
+                    _toast('Choose a Story Organiser Hollow export containing characters and parentChildEdges. No data was changed.', 'error');
+                    return;
+                }
+                var CC = window.CharacterCreationCommands;
+                var CS = window.CharacterState;
+                var FC = window.FamilyCommands;
+                if (!CC || typeof CC.createCharacter !== 'function'
+                    || !CS || typeof CS.getAllCharacters !== 'function'
+                    || !FC || typeof FC.setParent !== 'function') {
+                    _toast('The character or family import services are unavailable. No data was changed.', 'error');
+                    return;
+                }
+
+                var existing = CS.getAllCharacters();
+                var byName = {};
+                existing.forEach(function (character) {
+                    var key = String(character && character.name || '').trim().toLowerCase();
+                    if (key && !byName[key]) byName[key] = character;
+                });
+                var idMap = {}, created = 0, matched = 0, failed = [], sourceNames = {};
+                var currentYear = typeof window.getCurrentYear === 'function'
+                    ? window.getCurrentYear() : new Date().getFullYear();
+
+                data.characters.forEach(function (source) {
+                    if (!source || typeof source !== 'object' || !source.id) {
+                        failed.push('A character without a source ID was skipped.');
+                        return;
+                    }
+                    var displayParts = source.displayParts || {};
+                    var name = [
+                        displayParts.first === false ? '' : source.firstName,
+                        displayParts.middle ? source.middleName : '',
+                        displayParts.last === false ? '' : source.lastName
+                    ].filter(function (part) { return String(part || '').trim(); }).join(' ').trim();
+                    if (!name) name = String(source.name || source.nickname || source.alias || '').trim();
+                    if (!name) {
+                        failed.push('A character with no usable name was skipped.');
+                        return;
+                    }
+                    var key = name.toLowerCase();
+                    if (idMap[source.id]) return;
+                    if (byName[key]) {
+                        idMap[source.id] = byName[key].id;
+                        matched++;
+                        return;
+                    }
+                    var birthYear = Number(source.birthYear);
+                    if (!Number.isInteger(birthYear)) birthYear = currentYear;
+                    var deceased = source.deceased === true;
+                    var deathYear = Number(source.deathYear);
+                    if (deceased && !Number.isInteger(deathYear)) {
+                        failed.push(name + ': deceased character has no valid death year; skipped.');
+                        return;
+                    }
+                    var gender = ['male', 'female'].indexOf(String(source.gender || '').toLowerCase()) >= 0
+                        ? String(source.gender).toLowerCase() : 'unknown';
+                    var appearance = {};
+                    ['eyes', 'hair', 'skin', 'height', 'weight', 'build', 'appearanceNotes'].forEach(function (field) {
+                        if (source[field] !== undefined && source[field] !== null && source[field] !== '') {
+                            appearance[field] = source[field];
+                        }
+                    });
+                    var characterData = {
+                        name: name,
+                        gender: gender,
+                        birthYear: birthYear,
+                        isDeceased: deceased,
+                        notes: String(source.notes || ''),
+                        appearance: appearance
+                    };
+                    if (deceased) {
+                        characterData.deathYear = deathYear;
+                        if (source.deathCause) characterData.deathCauseDetail = String(source.deathCause);
+                    }
+                    var result = CC.createCharacter(characterData, { currentYear: currentYear });
+                    if (!result || result.success !== true || !result.data || !result.data.id) {
+                        failed.push(name + ': ' + (result && result.reason || 'creation failed'));
+                        return;
+                    }
+                    idMap[source.id] = result.data.id;
+                    byName[key] = result.data;
+                    created++;
+                });
+
+                var linksCreated = 0, linksMatched = 0, linksSkipped = 0;
+                data.parentChildEdges.forEach(function (edge) {
+                    if (!edge || !edge.parentId || !edge.childId) {
+                        linksSkipped++;
+                        return;
+                    }
+                    var parentId = idMap[edge.parentId], childId = idMap[edge.childId];
+                    if (!parentId || !childId || parentId === childId) {
+                        linksSkipped++;
+                        return;
+                    }
+                    var sourceType = String(edge.parentType || 'unknown').toLowerCase();
+                    var parentType = sourceType === 'biological' ? 'biological'
+                        : (sourceType === 'legal' || sourceType === 'adoptive') ? 'legal'
+                        : (sourceType === 'social' || sourceType === 'step' || sourceType === 'foster') ? 'social'
+                        : null;
+                    if (!parentType) {
+                        linksSkipped++;
+                        return;
+                    }
+                    var parentRole = ['mother', 'father', 'parent'].indexOf(edge.parentRole) >= 0
+                        ? edge.parentRole : 'parent';
+                    var parentCharacter = existing.find(function (x) { return x.id === parentId; })
+                        || Object.keys(byName).map(function (k) { return byName[k]; }).find(function (x) { return x.id === parentId; });
+                    var childCharacter = Object.keys(byName).map(function (k) { return byName[k]; }).find(function (x) { return x.id === childId; })
+                        || existing.find(function (x) { return x.id === childId; });
+                    var startYear = Number(edge.startYear);
+                    if (!Number.isInteger(startYear)) {
+                        startYear = childCharacter && Number.isInteger(childCharacter.birthYear)
+                            ? childCharacter.birthYear : currentYear;
+                    }
+                    var setResult = FC.setParent(childId, parentId, {
+                        parentType: parentType,
+                        parentRole: parentRole,
+                        startYear: startYear,
+                        notes: String(edge.notes || '')
+                    });
+                    if (!setResult || setResult.success !== true) {
+                        linksSkipped++;
+                        failed.push('Family link ' + parentId + ' → ' + childId + ': ' + (setResult && setResult.reason || 'could not be created'));
+                        return;
+                    }
+                    if (setResult.unchanged) {
+                        linksMatched++;
+                        return;
+                    }
+                    linksCreated++;
+                    if (edge.status === 'ended' && Number.isInteger(Number(edge.endYear))) {
+                        var ended = FC.removeParent(setResult.edgeId, { endYear: Number(edge.endYear) });
+                        if (!ended || ended.success !== true) {
+                            failed.push('Family link ' + parentId + ' → ' + childId + ' was created but could not be marked ended.');
+                        }
+                    }
+                });
+
+                _refreshAll();
+                _syncYearInput();
+                _toast('Story merge complete: ' + created + ' new characters, ' + matched +
+                    ' matched by name, ' + linksCreated + ' family links added, ' +
+                    linksMatched + ' already present, ' + linksSkipped + ' skipped.' +
+                    (failed.length ? ' ' + failed.slice(0, 3).join(' ') : ''), failed.length ? 'warning' : 'success');
+            };
+            reader.onerror = function () {
+                _toast('Could not read the Story transfer file. No data was changed.', 'error');
+            };
+            reader.readAsText(file);
         });
     }
 
