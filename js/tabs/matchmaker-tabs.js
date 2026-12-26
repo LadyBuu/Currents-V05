@@ -12,12 +12,12 @@
     var all = window.CharacterQueries && CharacterQueries.getAllCharacters ? CharacterQueries.getAllCharacters() : [];
     return all.filter(function(c){ return c && !c.isDeceased && !c.isDeleted; }).map(function(c){
       c._age = typeof calculateAge === 'function' ? calculateAge(c.birthYear, getCurrentYear()) : null;
-      c._loc = c.currentLocationId || 'unknown';
+      c._loc = (window.getCurrentLocationId && getCurrentLocationId(c)) || 'unknown';
       return c;
     });
   }
   function name(c){ return [c.name,c.surname].filter(Boolean).join(' '); }
-  function locName(id){ var p=window.getPlaceById&&getPlaceById(id); return p&&(p.name||p.title)||id; }
+  function locName(id){ var p=window.getPlaceById&&getPlaceById(id); return p&&p.displayName||(id==='unknown'?'Location unknown':'Missing location'); }
   function relationshipRecords(id){ return window.RelationshipQueries ? RelationshipQueries.getForCharacter(id) : []; }
   function priorEnded(c) {
     return relationshipRecords(c.id).filter(function(r){return r.status==='ended'||r.status==='widowed';});

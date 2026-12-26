@@ -4,6 +4,35 @@
 
 This file tracks known issues and follow-up work that should not be lost between maintenance passes.
 
+## Still to do — 2026-12-26 (read this first)
+
+Older sections below are history; where they disagree with this list, this list is current.
+
+### Ready to fix
+
+1. **Stale location lookups.** `events-surrogacy-tab.js`, `events-adoption-tab.js`, `religion-followers-tab.js`, `culture-characters-tab.js` and parts of `events-queries.js` read `currentLocationId` directly. The canonical resolver (`window.getCurrentLocationId`) ignores that field and uses move history, then birthplace. Found by source search; not yet reproduced.
+2. **Same-named places treated as one.** `affair-queries.js`, `matchmaking-queries.js` and `relationship-finder-queries.js` compare place names from `window.getCurrentLocation`. Compare IDs instead.
+3. **Old disaster records with manual death tolls** may still quote the generated toll in their description. Add a Diagnostics finding with an explicit repair.
+4. **Disaster residents include people not yet born** in the disaster year when counting population (they are already excluded from victims).
+5. **Graduation ignores failures** from `EducationHistory.recordStudentGraduated` and `updateReputation`. Surface them as warnings.
+
+### Needs design work first
+
+6. Graduation transaction: needs a batch CharacterCommands operation and deferred notifications.
+7. Annual Education pipeline: final save is outside the transaction boundary (depends on 6).
+8. Remaining cross-domain transaction call sites need a participant audit.
+9. Character Manager deep audit.
+10. EventLog 5,000-entry retention policy; legacy/imported-world fixtures.
+
+### Needs the author's decision or data
+
+11. Dashboard reorganisation: what should be most prominent?
+12. Missing department location (`govdept_1793726612099_zrwc3r9h`): needs the affected world export.
+
+### Presentation
+
+13. Duplicate shared-shell CSS; numbered `*-inline-N` classes.
+
 ## Open issues
 
 ### P1/P2 — Integrity diagnostics coverage is incomplete [PHASE 2 IMPLEMENTATION COMPLETE; FOLLOW-UPS OPEN]
@@ -28,7 +57,7 @@ This file tracks known issues and follow-up work that should not be lost between
 ### Matchmaker does not identify locations
 
 - **Area:** Matchmaker
-- **Status:** Open
+- **Status:** Fixed 2026-12-26. It read a partial `currentLocationId` mirror and a non-existent place name field. Browser regression added.
 - **Reported behaviour:** Matchmaker is not identifying locations.
 - **Next step:** Trace how Matchmaker loads, resolves, and displays location records. Check the location data source, identifier format, and any filtering or lookup logic. Reproduce the failure before changing the implementation.
 - **Acceptance criteria:** Valid locations are identified and displayed consistently, and missing or invalid location references produce a clear empty/error state rather than silently disappearing.
@@ -52,7 +81,7 @@ This file tracks known issues and follow-up work that should not be lost between
 ### Government tabs repeatedly become unavailable
 
 - **Area:** Government Manager / tab registration and bootstrap
-- **Status:** Open, recurring regression
+- **Status:** Not reproducible 2026-12-26: all five tabs activate; existing regression tests cover them.
 - **Reported behaviour:** Government tabs have become unavailable again despite previous fixes. This is a recurring issue and should not be treated as an isolated visual glitch.
 - **Next step:** Trace the full tab lifecycle from script loading and self-registration through bootstrap configuration, tab availability checks, and rendering. Check for load-order races, missing registrations, stale tab IDs, and errors that abort registration. Add a regression test covering the complete expected tab set.
 - **Acceptance criteria:** All intended Government tabs are registered and available on every normal page load. A missing tab produces a diagnosable error, and a regression test fails if any expected tab disappears.
@@ -68,7 +97,7 @@ This file tracks known issues and follow-up work that should not be lost between
 ### Console message: custom SVG icon registry loaded
 
 - **Area:** Shared icons / console diagnostics
-- **Status:** Verify whether action is needed
+- **Status:** Closed 2026-12-26: moved to `console.debug`.
 - **Reported message:** `icons.js loaded - 105 custom SVG icons available` at `js/core/icons.js:694`.
 - **Next step:** Confirm this is an intentional one-time informational startup message. If it is, keep it at an appropriate log level or remove routine console noise; if it accompanies missing or unregistered icons, investigate those separately.
 - **Acceptance criteria:** Normal startup does not produce misleading warnings or unnecessary console noise, and genuine icon-loading failures remain visible.
@@ -76,7 +105,7 @@ This file tracks known issues and follow-up work that should not be lost between
 ### Disaster casualty count contradicts the description
 
 - **Area:** Disasters / event generation and display
-- **Status:** Open
+- **Status:** Fixed 2026-12-26. The list showed `actualDeaths` (never updated) instead of `deaths`; manual tolls now regenerate the description; character deaths are recorded separately. Old records: see Still to do, item 3.
 - **Reported example:** Flood `Motu1560`, Minor (severity 8), shows `Deaths: 0 / 229 (0%)`, while its description says the event claimed 18 lives.
 - **Next step:** Trace how disaster casualties are generated, stored, summarized, and interpolated into descriptions. Ensure the description and casualty fields use the same authoritative value. Do not generate a narrative death toll independently from the recorded casualty count.
 - **Acceptance criteria:** A disaster cannot simultaneously report zero deaths in its structured data and claim deaths in its description. Existing records with inconsistent values should be identifiable and repairable.
@@ -84,7 +113,7 @@ This file tracks known issues and follow-up work that should not be lost between
 ### Disaster deaths need manual number-or-percentage input
 
 - **Area:** Disasters / event configuration
-- **Status:** Open feature request
+- **Status:** Implemented 2026-12-26. Capped at population; percentages round to the nearest person.
 - **Requested behaviour:** Allow the user to set deaths manually, choosing either an absolute number of deaths or a percentage of the affected population.
 - **Next step:** Add an explicit input mode (number or percentage), validate the entered value against the affected population, calculate and store a consistent absolute casualty count, and display the resulting count and percentage. Define rounding and population-change behaviour.
 - **Acceptance criteria:** The user can choose either mode, enter a value, see the resulting casualty count before saving, and the saved disaster description and statistics agree. Values cannot exceed the affected population or fall below zero.
@@ -92,7 +121,7 @@ This file tracks known issues and follow-up work that should not be lost between
 ### Disaster location filters stop at type 2
 
 - **Area:** Disasters / location selection
-- **Status:** Open
+- **Status:** Fixed 2026-12-26. The picker assumed one location type per depth.
 - **Reported behaviour:** Cascading location filters currently stop at location type 2.
 - **Next step:** Trace the location hierarchy and filter construction. Make the cascading selector follow the available descendant levels dynamically rather than hard-coding a two-level limit. Preserve parent-child constraints at every level.
 - **Acceptance criteria:** All supported location hierarchy levels can be selected in sequence, and each selection narrows the next level to valid descendants. The selector handles locations with fewer levels without presenting dead-end or invalid options.
@@ -108,7 +137,7 @@ This file tracks known issues and follow-up work that should not be lost between
 ### Crime tab click does nothing
 
 - **Area:** Tab interaction / Crime
-- **Status:** Open, blocking
+- **Status:** Closed 2026-12-26: activates and renders in Chromium with a seeded settlement; not reproducible.
 - **Reported behaviour:** Clicking the Crime tab produces no visible response.
 - **Next step:** Trace the click event from the tab control through navigation state, tab registration, renderer invocation, and any runtime errors. Check whether the tab is disabled, has a stale ID, or is missing its handler/renderer.
 - **Acceptance criteria:** Clicking Crime reliably activates and renders the Crime tab, with errors surfaced if its data cannot load. Add a regression test for tab activation.
@@ -116,7 +145,7 @@ This file tracks known issues and follow-up work that should not be lost between
 ### Education tab is not loaded
 
 - **Area:** Tab loading / Education
-- **Status:** Open, blocking
+- **Status:** Closed 2026-12-26: Education Manager and the Settlement Education tab load without errors in Chromium; not reproducible.
 - **Reported behaviour:** The Education tab is not loaded.
 - **Next step:** Trace its script inclusion, load order, registration name, bootstrap configuration, and renderer availability. Check for script errors that prevent registration.
 - **Acceptance criteria:** Education is included, registered, and rendered on normal startup. Add a regression check that verifies it is present in the expected tab set.

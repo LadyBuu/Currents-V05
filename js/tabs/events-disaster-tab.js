@@ -253,9 +253,8 @@
     }
 
     function _deathsOf(d) {
-        if (typeof d.actualDeaths === 'number' && isFinite(d.actualDeaths)) {
-            return d.actualDeaths;
-        }
+        // d.deaths is the population-level toll quoted by the description.
+        // d.actualDeaths counts only tracked character records.
         if (typeof d.deaths === 'number' && isFinite(d.deaths)) {
             return d.deaths;
         }
@@ -627,6 +626,11 @@
                   _esc(_formatNumber(population)) + ' (' +
                   _esc(String(percentOfPop)) + '%)'
                 : _esc(_formatNumber(deaths)));
+
+        if (d.actualDeaths > 0) {
+            html += _detailCell('Characters Killed',
+                _esc(_formatNumber(d.actualDeaths)));
+        }
 
         html += _detailCell('Prosperity Loss',
             _esc(String(d.prosperityLoss || 0)) + ' points');
