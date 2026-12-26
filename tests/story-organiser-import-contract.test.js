@@ -38,5 +38,6 @@ test('unknown years are not coerced to year zero', () => {
   const block = html.slice(start, end);
   assert.match(block, /source\.birthYear === null \|\| source\.birthYear === undefined/);
   assert.match(block, /edge\.startYear === null \|\| edge\.startYear === undefined/);
-  assert.match(block, /edge\.endYear !== null && edge\.endYear !== undefined/);
+  assert.match(block, /recordedEndYear = edge\.endYear === null \|\| edge\.endYear === undefined/);
+  assert.match(block, /edge\.status === 'ended' && !Number\.isInteger\(recordedEndYear\)/);
 });
