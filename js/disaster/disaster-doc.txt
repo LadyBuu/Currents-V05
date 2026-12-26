@@ -1795,4 +1795,5 @@ CASUALTY CONTRACT (2026-12-26)
   actualDeaths  character records actually killed by the effects
   Victims are matched to places by ID, never by name.
   Residence is taken in the DISASTER year (latest move up to it, else
-  birthplace). Anyone with a later move survived and is never killed.
+  birthplace). Anyone with a later move or biological child (born more than
+  a year later, unless they are the mother) survived and is never killed.

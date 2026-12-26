@@ -24,7 +24,7 @@ Fixed 2026-12-26: stale location lookups (surrogacy, adoption, events filtering)
 
 ### Backdated disasters: remaining limits
 
-- Later moves protect a character; later children, marriages or jobs do not yet.
+- Later moves and biological children protect a character; later marriages or jobs do not yet.
 - Structural damage still applies to what exists now, not in the disaster year.
 
 ### Needs the author's decision or data

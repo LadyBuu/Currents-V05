@@ -404,10 +404,21 @@
         });
     }
 
-    // A recorded move after the year proves the character survived it.
-    function _movedAfter(character, year) {
-        return (character.moves || []).some(function(move) {
+    // A later move or biological child proves the character survived the year.
+    function _survivedPast(character, year) {
+        var moved = (character.moves || []).some(function(move) {
             return move && window.isValidYear(move.year) && move.year > year;
+        });
+        if (moved) return true;
+        if (!window.FamilyQueries) return false;
+        return window.FamilyQueries.getChildren(character.id, {
+            parentType: 'biological',
+            includeEnded: true
+        }).some(function(edge) {
+            var child = window.getCharacterById(edge.childId);
+            // Anyone but the mother may have died before a posthumous birth.
+            var grace = edge.parentRole === 'mother' ? 0 : 1;
+            return !!child && child.birthYear > year + grace;
         });
     }
 
@@ -460,7 +471,7 @@
                 skippedFutureBirths.push(candidate.id || null);
                 continue;
             }
-            if (_movedAfter(candidate, disaster.year)) {
+            if (_survivedPast(candidate, disaster.year)) {
                 skippedLaterHistory.push(candidate.id || null);
                 continue;
             }
@@ -932,7 +943,7 @@
                 unknownBirthYear++;
             } else if (character.birthYear > disaster.year) {
                 futureBorn++;
-            } else if (_movedAfter(character, disaster.year)) {
+            } else if (_survivedPast(character, disaster.year)) {
                 laterHistory++;
             } else {
                 eligible++;

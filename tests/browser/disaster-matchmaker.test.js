@@ -181,3 +181,38 @@ test('a backdated disaster uses residence in that year and spares provable survi
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+test('later children prove survival, allowing for posthumous births', async () => {
+    const { context, page, errors } = await seededPage('EventsManager.html');
+    const survivors = await page.evaluate(() => {
+        const data = window.masterData.data;
+        const child = (id, birthYear) => ({ id, name: id, surname: 'Test', gender: 'female',
+            birthYear, birthplaceId: 'world', moves: [], isDeceased: false });
+        data.characters.push(child('later', 8), child('next', 4));
+        const edge = (parentId, childId, parentRole) => ({ id: parentId + childId, parentId,
+            childId, parentRole, parentType: 'biological', status: 'ongoing' });
+        const count = edges => {
+            window.FamilyState.replaceAll(edges);
+            return window.DisasterCommands.previewDisaster('harbour-a', 'flood', 3).data.laterHistoryExcluded;
+        };
+        // bo only arrives in year 5, so ana is the sole resident in year 3.
+        return [
+            count([]),
+            count([edge('ana', 'later', 'mother')]),
+            count([edge('ana', 'next', 'mother')]),
+            count([edge('ana', 'next', 'father')])
+        ];
+    });
+    assert.deepEqual(survivors, [0, 1, 1, 0]);
+    // The same link must count when it comes from a saved world.
+    await page.evaluate(() => {
+        const data = window.masterData.data;
+        data.parentChildEdges = window.FamilyState.snapshot().map(e => ({ ...e, parentRole: 'mother' }));
+        if (window.saveMasterData() !== true) throw new Error('save failed');
+    });
+    await page.reload();
+    assert.equal(await page.evaluate(() =>
+        window.DisasterCommands.previewDisaster('harbour-a', 'flood', 3).data.laterHistoryExcluded), 1);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
