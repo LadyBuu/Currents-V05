@@ -10,11 +10,11 @@ Older sections below are history; where they disagree with this list, this list 
 
 ### Ready to fix
 
-1. **Stale location lookups.** `events-surrogacy-tab.js`, `events-adoption-tab.js`, `religion-followers-tab.js`, `culture-characters-tab.js` and parts of `events-queries.js` read `currentLocationId` directly. The canonical resolver (`window.getCurrentLocationId`) ignores that field and uses move history, then birthplace. Found by source search; not yet reproduced.
-2. **Same-named places treated as one.** `affair-queries.js`, `matchmaking-queries.js` and `relationship-finder-queries.js` compare place names from `window.getCurrentLocation`. Compare IDs instead.
-3. **Old disaster records with manual death tolls** may still quote the generated toll in their description. Add a Diagnostics finding with an explicit repair.
-4. **Disaster residents include people not yet born** in the disaster year when counting population (they are already excluded from victims).
-5. **Graduation ignores failures** from `EducationHistory.recordStudentGraduated` and `updateReputation`. Surface them as warnings.
+1. **Graduation warnings:** already written in pull request #12; it only needs merging.
+2. **Backdated disasters** choose residents by where they live now, not where they lived in the disaster year.
+3. **No repair button** for old descriptions that contradict their death toll; Diagnostics only flags them.
+
+Fixed 2026-12-26: stale location lookups (surrogacy, adoption, events filtering), same-named places counting as one (affairs, matchmaking), unborn residents in disaster population, Diagnostics finding for contradictory death tolls.
 
 ### Needs design work first
 

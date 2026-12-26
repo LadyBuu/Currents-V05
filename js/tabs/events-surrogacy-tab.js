@@ -528,8 +528,8 @@
         couples.sort(function(a,b) { return Math.max(age(b[0]),age(b[1]))-Math.max(age(a[0]),age(a[1])); });
         function pairAids(pair) {
             var aids = [], a=pair[0], b=pair[1];
-            var al=a.currentLocationId||a.locationId||a.location||null;
-            var bl=b.currentLocationId||b.locationId||b.location||null;
+            var al=window.getCurrentLocationId(a);
+            var bl=window.getCurrentLocationId(b);
             if (al && bl && String(al)===String(bl)) aids.push('<small class="events-surrogacy-aid">Same location</small>');
             var FQ=window.FamilyQueries, kin=null;
             if (FQ) {
@@ -562,7 +562,7 @@
             var gm=gender(a)==='male'?0:gender(a)==='female'?1:2, gn=gender(b)==='male'?0:gender(b)==='female'?1:2;
             return gm-gn || age(b)-age(a);
         }).forEach(function(c){
-            var aids=[], loc=c.currentLocationId||c.locationId||c.location||null;
+            var aids=[], locId=window.getCurrentLocationId(c), place=locId&&window.getPlaceById(locId), loc=place&&place.displayName;
             if(loc) aids.push('<small class="events-surrogacy-aid">'+_icon('HOME')+' Location: '+_esc(String(loc))+'</small>');
             html+='<button type="button" data-action="new-surrogacy-single" data-id="'+_esc(c.id)+'">'+_esc((c.name||'')+' '+(c.surname||'')+' ('+(c.age==null?'?':c.age)+')')+(aids.length?'<span class="events-surrogacy-aids">'+aids.join('')+'</span>':'')+'</button>';
         });

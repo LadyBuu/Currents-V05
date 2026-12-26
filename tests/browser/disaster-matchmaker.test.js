@@ -117,3 +117,41 @@ test('Matchmaker resolves locations from birthplace and move history', async () 
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+test('location filters, co-residence and disaster population use resolved residence', async () => {
+    const { context, page, errors } = await seededPage('EventsManager.html');
+    await page.evaluate(() => {
+        window.masterData.data.characters.push({ id: 'baby', name: 'baby', surname: 'Test',
+            gender: 'female', birthYear: 40, birthplaceId: 'harbour-a', moves: [], isDeceased: false });
+        if (window.saveMasterData() !== true) throw new Error('save failed');
+    });
+    await page.reload();
+    const result = await page.evaluate(() => {
+        const roster = window.EventsQueries.getCharacterRoster('harbour-a');
+        return {
+            roster: roster.characters.map(c => c.id).sort(),
+            population: window.DisasterCommands.previewDisaster('harbour-a', 'flood', 30).data.disaster.population
+        };
+    });
+    // bo moved there and ana was born there; neither has currentLocationId.
+    assert.deepEqual(result.roster, ['ana', 'baby', 'bo']);
+    // ana and bo live there; baby is born ten years after the flood.
+    assert.equal(result.population, 2);
+    for (const tab of ['Surrogacy', 'Adoption']) {
+        await page.getByRole('tab', { name: tab }).or(page.locator(`[data-tab="${tab.toLowerCase()}"]`)).first().click();
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
+test('Diagnostics flags a description that contradicts the recorded toll', async () => {
+    const { context, page, errors } = await seededPage('Diagnostics.html');
+    const codes = await page.evaluate(() => {
+        window.masterData.data.disasters = [{ id: 'd1', year: 3, deaths: 0, locationId: 'world',
+            description: 'A flood. A minor event (severity: 8) claiming 18 lives.' }];
+        return JSON.stringify(window.DataIntegrity.audit());
+    });
+    assert.match(codes, /disaster-description-toll-mismatch/);
+    assert.deepEqual(errors, []);
+    await context.close();
+});

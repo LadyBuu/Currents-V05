@@ -119,6 +119,9 @@
                 : null,
             gender: typeof character.gender === 'string' ? character.gender : null,
             location: _location(character),
+            locationId: typeof window.getCurrentLocationId === 'function'
+                ? window.getCurrentLocationId(character)
+                : null,
             hasActivePartner: _hasActivePartner(character.id),
             isWidowed: _isWidowed(character.id),
             isDeceased: !!character.isDeceased
@@ -222,7 +225,7 @@
                 ageA: a.age,
                 ageB: b.age,
                 ageGap: ageGap,
-                sameLocation: a.location === b.location,
+                sameLocation: !!a.locationId && a.locationId === b.locationId,
                 locationA: a.location,
                 locationB: b.location
             });
@@ -307,7 +310,7 @@
                     ageA: a.age,
                     ageB: b.age,
                     ageGap: gap,
-                    sameLocation: a.location === b.location,
+                    sameLocation: !!a.locationId && a.locationId === b.locationId,
                     locationA: a.location,
                     locationB: b.location
                 };

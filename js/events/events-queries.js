@@ -177,6 +177,14 @@
         return (name + ' ' + surname).trim();
     }
 
+    // Move history, then birthplace. The stored currentLocationId field is
+    // only set by some workflows, so it cannot be used for filtering.
+    function _residenceIdOf(character) {
+        return typeof window.getCurrentLocationId === 'function'
+            ? window.getCurrentLocationId(character)
+            : character.currentLocationId;
+    }
+
     function _locationIdSetForFilter(locationId) {
         if (!_hasId(locationId)) return null;
 
@@ -258,8 +266,7 @@
             if (proj.isDeleted === true) continue;
 
             if (locationIdSet !== null) {
-                if (!_hasId(proj.currentLocationId)
-                    || locationIdSet[proj.currentLocationId] !== true) {
+                if (locationIdSet[_residenceIdOf(proj)] !== true) {
                     continue;
                 }
             }
@@ -372,8 +379,7 @@
             if (c.isDeceased === true) deceased++;
             else living++;
             if (locationIdSet !== null
-                && _hasId(c.currentLocationId)
-                && locationIdSet[c.currentLocationId] === true) {
+                && locationIdSet[_residenceIdOf(c)] === true) {
                 inLocation++;
             }
         }
@@ -435,8 +441,7 @@
             for (var i = 0; i < all.length; i++) {
                 var c = all[i];
                 if (!c || !_hasId(c.id)) continue;
-                if (_hasId(c.currentLocationId)
-                    && locationIdSet[c.currentLocationId] === true) {
+                if (locationIdSet[_residenceIdOf(c)] === true) {
                     inLocationIds[c.id] = true;
                 }
             }
@@ -725,8 +730,7 @@
             if (femaleProj.gender !== 'female') continue;
 
             if (locationIdSet !== null) {
-                if (!_hasId(femaleProj.currentLocationId)
-                    || locationIdSet[femaleProj.currentLocationId] !== true) {
+                if (locationIdSet[_residenceIdOf(femaleProj)] !== true) {
                     continue;
                 }
             }

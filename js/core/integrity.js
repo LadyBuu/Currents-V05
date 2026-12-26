@@ -1418,6 +1418,13 @@
         // metadata, and surface unresolved disaster locations as provenance.
         disasters.forEach(function(disaster) {
             if (!disaster || typeof disaster !== 'object' || Array.isArray(disaster)) return;
+            var quoted = /claiming (\d+) lives/.exec(disaster.description || '');
+            if (quoted && typeof disaster.deaths === 'number' &&
+                Number(quoted[1]) !== disaster.deaths) {
+                addReference('disaster-description-toll-mismatch', 'disaster', 'disaster',
+                    disaster, 'description', quoted[1],
+                    'Description quotes ' + quoted[1] + ' deaths but the record holds ' + disaster.deaths);
+            }
             if (typeof disaster.year !== 'number' || !Number.isFinite(disaster.year)) {
                 addReference('disaster-year-invalid', 'disaster', 'disaster', disaster,
                     'year', disaster.year, 'Disaster requires a finite numeric year');
