@@ -10,9 +10,9 @@ Older sections below are history; where they disagree with this list, this list 
 
 ### Ready to fix
 
-1. **No repair button** for old descriptions that contradict their death toll; Diagnostics only flags them.
+Nothing outstanding here.
 
-Fixed 2026-12-26: stale location lookups (surrogacy, adoption, events filtering), same-named places counting as one (affairs, matchmaking), unborn residents in disaster population, Diagnostics finding for contradictory death tolls.
+Fixed 2026-12-26: Events → Educational timeline added; "Fix description" button on disasters whose description quotes a stale death toll; stale location lookups (surrogacy, adoption, events filtering), same-named places counting as one (affairs, matchmaking), unborn residents in disaster population, Diagnostics finding for contradictory death tolls.
 
 ### Needs design work first
 
@@ -108,7 +108,7 @@ Fixed 2026-12-26: stale location lookups (surrogacy, adoption, events filtering)
 ### Disaster casualty count contradicts the description
 
 - **Area:** Disasters / event generation and display
-- **Status:** Fixed 2026-12-26. The list showed `actualDeaths` (never updated) instead of `deaths`; manual tolls now regenerate the description; character deaths are recorded separately. Old records: see Still to do, item 3.
+- **Status:** Fixed 2026-12-26. The list showed `actualDeaths` (never updated) instead of `deaths`; manual tolls now regenerate the description; character deaths are recorded separately. Old records can be corrected with the Fix description button on the disaster.
 - **Reported example:** Flood `Motu1560`, Minor (severity 8), shows `Deaths: 0 / 229 (0%)`, while its description says the event claimed 18 lives.
 - **Next step:** Trace how disaster casualties are generated, stored, summarized, and interpolated into descriptions. Ensure the description and casualty fields use the same authoritative value. Do not generate a narrative death toll independently from the recorded casualty count.
 - **Acceptance criteria:** A disaster cannot simultaneously report zero deaths in its structured data and claim deaths in its description. Existing records with inconsistent values should be identifiable and repairable.
@@ -258,7 +258,7 @@ See [Repository Audit Findings — 2026-12-09](repository-audit-findings-2026-12
 - **Change:** Corrected the script/renderer explanation, updated the eight-facet count, and removed the malformed nested comment block.
 - **Verification:** GitHub Actions run [48295320194](https://github.com/LadyBuu/Currents-V05/actions/runs/48295320194) passed 66/66 Node tests and 7/7 Chromium browser tests.
 
-### P2 — Events Manager educational facet has no renderer
+### P2 — Events Manager educational facet has no renderer (resolved 2026-12-26: timeline implemented)
 
 - **Area:** Events Manager / tab renderer coverage
 - **File:** `js/tabs/events-manager-bootstrap.js`.
@@ -284,7 +284,7 @@ See [Repository Audit Findings — 2026-12-09](repository-audit-findings-2026-12
 ### Historical reports retained pending runtime verification
 
 - **Crime tab click does nothing:** source module and registration are present, but browser activation/rendering has not been demonstrated in this audit. Keep pending until reproduced or tested.
-- **Education tab is not loaded:** distinguish the separate Education Manager from the Events Manager's deferred `educational` facet, which now has an explicit unavailable message. Do not close the Education Manager report solely because its files exist.
+- **Education tab is not loaded:** distinguish the separate Education Manager from the Events Manager's deferred `educational` facet, which now renders a read-only timeline (2026-12-26). Do not close the Education Manager report solely because its files exist.
 - **Missing location-tab references and duplicate script includes:** withdrawn as false positives after inspection showed the matches were in comments/explanatory text, not active script tags. Do not treat these as defects.
 
 

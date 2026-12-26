@@ -85,8 +85,7 @@
  *   KNOWN_TAB_IDS mirrors the canonical EVENT_FACETS catalog.
  *   Each implemented facet tab registers its renderer independently
  *   when its script loads. A catalog entry without a registered renderer
- *   remains selectable; the educational facet receives a specific
- *   unavailable explanation rather than a generic missing-script message.
+ *   remains selectable and shows the no-renderer empty state.
  *
  * OWNERSHIP:
  *   This file owns TabManager configuration, tab-strip synchronisation,
@@ -110,9 +109,7 @@
     // from its own script; an id without a renderer uses the
     // no-renderer empty state.
     //
-    // Implemented renderers: deaths, stork, adoption, surrogacy,
-    // disasters, crime, and social. Educational remains catalogued
-    // without a renderer and receives a facet-specific unavailable state.
+    // Every catalogued facet has a renderer, including educational.
     var KNOWN_TAB_IDS = [
         'deaths',
         'stork',
@@ -333,19 +330,6 @@
         var facet = C ? C.getFacet(tabId) : null;
         var label = (facet && facet.label) ? facet.label : tabId;
 
-        if (reason === 'no-renderer' && tabId === 'educational') {
-            return '<div class="events-empty">' +
-                '<div class="events-empty__icon" style="color:var(--dim);">' +
-                _icon('BOOK') +
-                '</div>' +
-                '<div class="events-empty__message">' +
-                'Educational events are not available in this build.' +
-                '</div>' +
-                '<div class="events-empty__sub">' +
-                'Enrollment, graduation, and apprenticeship history are not yet combined into an Events timeline. Existing Education and Apprenticeship records remain unchanged.' +
-                '</div>' +
-                '</div>';
-        }
         if (reason === 'no-renderer') {
             return '<div class="events-empty">' +
                 '<div class="events-empty__icon" style="color:var(--dim);">' +

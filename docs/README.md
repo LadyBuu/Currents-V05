@@ -50,18 +50,18 @@ These documents live beside their owning subsystem. Update the relevant file whe
 ## Regression testing
 
 - [GitHub Actions regression workflow](../.github/workflows/regression-tests.yml) — runs the Node suite and a Chromium/localStorage failure-injection suite on pushes and pull requests.
-- [Data wipe, integrity, cross-tab, manager-page, Government Manager, and Events Manager browser regression](../tests/browser/data-wipe-browser.test.js) — exercises Diagnostics persistence/integrity, stale-write prevention across two tabs, eight priority manager page/tab sets, Government Manager startup, the Events Manager's explicit Educational unavailable state, and real save/reload round trips across the eight priority managers (PR #8, CI run 48321948575: 9/9 Chromium tests).
+- [Data wipe, integrity, cross-tab, manager-page, Government Manager, and Events Manager browser regression](../tests/browser/data-wipe-browser.test.js) — exercises Diagnostics persistence/integrity, stale-write prevention across two tabs, eight priority manager page/tab sets, Government Manager startup, the Events Manager's Educational facet, and real save/reload round trips across the eight priority managers (PR #8, CI run 48321948575: 9/9 Chromium tests).
 - [Cross-tab storage conflict tests](../tests/storage-cross-tab-conflict.test.js) — covers debounced-save blocking and explicit Reload/Keep Local resolution.
 - [Production JavaScript syntax test](../tests/production-syntax.test.js) — parses all JavaScript files under `js/` so module parse failures fail CI.
 - [Government Manager bootstrap contract](../tests/government-tabs.test.js) — checks storage initialisation order, result reuse, and the complete expected tab registration contract.
-- [Events Manager facet contract](../tests/events-manager-contract.test.js) — checks the real Disasters renderer reference and the explicit unavailable state for the deferred Educational facet.
+- [Events Manager facet contract](../tests/events-manager-contract.test.js) — checks the real Disasters renderer reference and the Educational renderer.
 - [Manager page smoke contract](../tests/manager-page-smoke-contract.test.js) — checks that local script references in the priority standalone managers resolve to existing files.
 - [Regression toolchain contract](../tests/toolchain-contract.test.js) — checks exact Node/Playwright versions, lockfile alignment, and CI's use of `npm ci`.
 - [Industry owner succession transaction tests](../tests/industry-owner-succession-transaction.test.js) — loads the production IndustryCommands module and transaction coordinator to test partial apply, rollback failure, and post-commit Household notifications (PR #9, CI run 48325332253: 74/74 Node and 9/9 Chromium tests).
 - [Education settlement budget transaction tests](../tests/education-settlement-budget-transaction.test.js) — loads production EducationCommands and the coordinator to test all-or-nothing budget allocation, rollback failures, and post-commit notifications.
 - [Integrity report tests](../tests/integrity-report.test.js) — covers pure report output, duplicate IDs, and cross-domain references.
 - [Maintenance scheduler tests](../tests/maintenance-audit.test.js) — proves scheduled audits do not mutate or automatically repair saved worlds.
-- [Disaster and Matchmaker browser regression](../tests/browser/disaster-matchmaker.test.js) — death toll consistency, victim matching by location ID, the location picker and Matchmaker locations.
+- [Disaster and Matchmaker browser regression](../tests/browser/disaster-matchmaker.test.js) — death toll consistency, victim matching by location ID, the location picker, Matchmaker locations, the Educational timeline and the description fix button.
 - Node tests: `node --test tests/*.test.js`.
 - Browser tests: `npm run test:browser` after `npm ci` and `npx playwright install chromium`.
 

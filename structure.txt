@@ -401,6 +401,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/tabs/education-students-tab.js`
 - `js/tabs/events-adoption-tab.js`
 - `js/tabs/events-crime-tab.js`
+- `js/tabs/events-educational-tab.js`
 - `js/tabs/events-deaths-tab.js`
 - `js/tabs/events-disaster-tab.js`
 - `js/tabs/events-manager-bootstrap.js`

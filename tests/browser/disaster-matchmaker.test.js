@@ -216,3 +216,50 @@ test('later children prove survival, allowing for posthumous births', async () =
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+test('the Educational tab lists school and apprenticeship events by location', async () => {
+    const { context, page, errors } = await seededPage('EventsManager.html');
+    await page.evaluate(() => {
+        const data = window.masterData.data;
+        data.characters[0].education = { school: {
+            institutionName: 'Old School', enrolledYear: 8, graduated: true, graduationYear: 12
+        } };
+        data.characters[0].educationHistory = [
+            { institutionId: 'school', institutionName: 'Old School', enrolledYear: 8, graduationYear: 12 }
+        ];
+        if (window.saveMasterData() !== true) throw new Error('save failed');
+    });
+    await page.reload();
+    const all = await page.evaluate(() => window.EventsQueries.getEducationalEvents(null));
+    assert.deepEqual(all.events.map(e => [e.type, e.year]), [['graduation', 12], ['enrolment', 8]]);
+    await page.locator('#eventsTabStrip [data-tab="educational"]').click();
+    const pane = page.locator('#events-pane-educational');
+    assert.match(await pane.innerText(), /2 of 2 event\(s\)[\s\S]*ana Test · Old School/);
+    await pane.locator('[data-edu-type]').selectOption('graduation');
+    assert.match(await pane.innerText(), /1 of 2 event\(s\)/);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
+test('a stale death toll in a description can be fixed from the disaster tab', async () => {
+    const { context, page, errors } = await seededPage('EventsManager.html');
+    await page.evaluate(() => {
+        window.DisasterCommands.triggerDisaster('harbour-a', 'flood', 30, {
+            applyEffects: false,
+            customEffects: { deaths: 0, prosperityLoss: 0, crimeIncrease: 0, applyStructuralDamage: false }
+        });
+        const d = window.DisasterState.getAllDisasters()[0];
+        window.DisasterState.updateDisaster(d.id, {
+            deaths: 3, description: 'Hand-written. It ended up claiming 18 lives. Still remembered.'
+        });
+    });
+    await page.locator('#eventsTabStrip [data-tab="disasters"]').click();
+    await page.locator('[data-action="toggle-expand"]').first().click();
+    await page.locator('[data-action="fix-description"]').click();
+    assert.equal(await page.locator('[data-action="fix-description"]').count(), 0);
+    await page.reload();
+    const description = await page.evaluate(() => window.DisasterState.getAllDisasters()[0].description);
+    assert.equal(description, 'Hand-written. It ended up claiming 3 lives. Still remembered.');
+    assert.deepEqual(errors, []);
+    await context.close();
+});
