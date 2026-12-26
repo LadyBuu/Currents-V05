@@ -2103,10 +2103,25 @@
                 }
 
                 var existing = CS.getAllCharacters();
-                var byName = {};
+                var byName = {}, existingNameCounts = {}, sourceNameCounts = {};
+                function storyImportName(source) {
+                    var parts = source && source.displayParts || {};
+                    var value = [
+                        parts.first === false ? '' : source.firstName,
+                        parts.middle ? source.middleName : '',
+                        parts.last === false ? '' : source.lastName
+                    ].filter(function (part) { return String(part || '').trim(); }).join(' ').trim();
+                    return value || String(source && (source.name || source.nickname || source.alias) || '').trim();
+                }
                 existing.forEach(function (character) {
                     var key = String(character && character.name || '').trim().toLowerCase();
-                    if (key && !byName[key]) byName[key] = character;
+                    if (!key) return;
+                    existingNameCounts[key] = (existingNameCounts[key] || 0) + 1;
+                    if (!byName[key]) byName[key] = character;
+                });
+                data.characters.forEach(function (source) {
+                    var key = storyImportName(source).toLowerCase();
+                    if (key) sourceNameCounts[key] = (sourceNameCounts[key] || 0) + 1;
                 });
                 var idMap = {}, created = 0, matched = 0, failed = [], sourceNames = {};
                 var currentYear = typeof window.getCurrentYear === 'function'
@@ -2117,19 +2132,17 @@
                         failed.push('A character without a source ID was skipped.');
                         return;
                     }
-                    var displayParts = source.displayParts || {};
-                    var name = [
-                        displayParts.first === false ? '' : source.firstName,
-                        displayParts.middle ? source.middleName : '',
-                        displayParts.last === false ? '' : source.lastName
-                    ].filter(function (part) { return String(part || '').trim(); }).join(' ').trim();
-                    if (!name) name = String(source.name || source.nickname || source.alias || '').trim();
+                    var name = storyImportName(source);
                     if (!name) {
                         failed.push('A character with no usable name was skipped.');
                         return;
                     }
                     var key = name.toLowerCase();
                     if (idMap[source.id]) return;
+                    if (sourceNameCounts[key] > 1 || existingNameCounts[key] > 1) {
+                        failed.push(name + ': duplicate name is ambiguous, so it was skipped.');
+                        return;
+                    }
                     if (byName[key]) {
                         idMap[source.id] = byName[key].id;
                         matched++;
