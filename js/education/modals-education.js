@@ -1200,6 +1200,10 @@
             '<label style="display:flex;align-items:center;gap:7px;font-size:0.65rem;cursor:pointer;">' +
             '<input type="checkbox" id="enrollShowAllAges"> Show all ages (default: 5–25)</label>' +
             '</div>' +
+            '<div class="form-group modal-mb-8">' +
+            '<label style="display:flex;align-items:center;gap:7px;font-size:0.65rem;cursor:pointer;">' +
+            '<input type="checkbox" id="enrollShowDeceased"> Include deceased characters (historical enrolment only)</label>' +
+            '</div>' +
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Student</label>' +
             '<button type="button" id="enrollChooseStudent" class="btn btn-secondary btn-sm">Choose student</button>' +
@@ -1228,10 +1232,12 @@
         function refreshEligible(modalEl, preferredId) {
             var allLocations = modalEl.querySelector('#enrollShowAllLocations').checked;
             var allAges = modalEl.querySelector('#enrollShowAllAges').checked;
+            var includeDeceased = modalEl.querySelector('#enrollShowDeceased').checked;
             var eligible = _queries().getEligibleStudents(
                 s.locationId, 5, 25, institutionId, {
                     includeAllLocations: allLocations,
-                    allAges: allAges
+                    allAges: allAges,
+                    includeDeceased: includeDeceased
                 }
             );
             var count = modalEl.querySelector('#enrollStudentCount');
@@ -1283,6 +1289,9 @@
                 modalEl.querySelector('#enrollShowAllAges').addEventListener('change', function () {
                     refreshEligible(modalEl, null);
                 });
+                modalEl.querySelector('#enrollShowDeceased').addEventListener('change', function () {
+                    refreshEligible(modalEl, null);
+                });
                 modalEl.querySelector('#enrollChooseStudent').addEventListener('click', function () {
                     if (!eligibleStudentIds.length) {
                         _showToast('No students match the current filters', 'error');
@@ -1295,7 +1304,11 @@
                     window.openCharacterSelector({
                         title: 'Select Student',
                         allowedIds: eligibleStudentIds,
-                        filters: { status: 'all', gender: 'all', showDeceased: false },
+                        filters: {
+                            status: 'all',
+                            gender: 'all',
+                            showDeceased: modalEl.querySelector('#enrollShowDeceased').checked
+                        },
                         onSelect: function(character) {
                             if (!character || !character.id) return;
                             selectedStudentId = character.id;
