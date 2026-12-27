@@ -2119,6 +2119,9 @@
     // 6. EXPORTS
     // =========================================================================
 
+    // Shared hierarchical location options for residence and household modals.
+    window.buildHouseholdLocationOptions = _buildLocationOptions;
+
     window.openCreateHouseholdModal = openCreateHouseholdModal;
     window.openEditHouseholdModal = openEditHouseholdModal;
     window.openDeleteHouseholdModal = openDeleteHouseholdModal;
