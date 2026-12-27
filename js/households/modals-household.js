@@ -745,15 +745,20 @@
 
             if (selectBtn) {
                 selectBtn.onclick = function () {
-                    // Inline character picker path — render a small
-                    // selector modal on top of this one.
-                    _openInlineCharacterPickModal(function (character) {
-                        if (!character) return;
-                        if (display) {
-                            display.value = (character.name || '') +
-                                (character.surname ? ' ' + character.surname : '');
+                    if (typeof window.openCharacterSelector !== 'function') {
+                        _showError('Character selector is unavailable');
+                        return;
+                    }
+
+                    window.openCharacterSelector({
+                        onSelect: function (character) {
+                            if (!character || !character.id) return;
+                            if (display) {
+                                display.value = (character.name || '') +
+                                    (character.surname ? ' ' + character.surname : '');
+                            }
+                            if (hidden) hidden.value = character.id;
                         }
-                        if (hidden) hidden.value = character.id;
                     });
                 };
             }
@@ -763,50 +768,6 @@
                     if (hidden) hidden.value = '';
                 };
             }
-        });
-
-        return modal;
-    }
-
-    /**
-     * Inline character picker modal. Used by the create-household modal
-     * when window.openCharacterSelector is not available. The caller
-     * supplies onSelect(characterSummary).
-     */
-    function _openInlineCharacterPickModal(onSelect) {
-        var content = _buildCharacterPickerHtml({
-            listId: 'icp-list',
-            searchId: 'icp-search'
-        });
-
-        var selectedId = null;
-
-        var modal = _openModal({
-            title: 'Select Character',
-            content: content,
-            confirmText: 'Select',
-            cancelText: 'Cancel',
-            onConfirm: function () {
-                if (!selectedId) {
-                    _showError('Please select a character');
-                    return false;
-                }
-                var summary = null;
-                try {
-                    summary = window.CharacterQueries.getCharacterSummary(selectedId);
-                } catch (e) { summary = null; }
-                if (!summary) {
-                    _showError('Character not found');
-                    return false;
-                }
-                if (typeof onSelect === 'function') onSelect(summary);
-                return true;
-            }
-        });
-
-        _Modals.onOpen(modal, function (root) {
-            _wireCharacterPicker(root, 'icp-list', 'icp-search', [],
-                function (id) { selectedId = id; });
         });
 
         return modal;
