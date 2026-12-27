@@ -680,11 +680,12 @@
         return window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
     }
     function setOpen(open) {
-        var shouldOpen = !!open && isMobile();
+        var mobile = isMobile();
+        var shouldOpen = !!open && mobile;
         sidebar.classList.toggle('visible', shouldOpen);
         overlay.classList.toggle('active', shouldOpen);
         toggle.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
-        sidebar.setAttribute('aria-hidden', shouldOpen ? 'false' : 'true');
+        sidebar.setAttribute('aria-hidden', mobile && !shouldOpen ? 'true' : 'false');
     }
     toggle.addEventListener('click', function () {
         setOpen(!sidebar.classList.contains('visible'));
