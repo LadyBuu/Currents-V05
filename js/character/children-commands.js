@@ -1093,55 +1093,12 @@
     // 9. SURROGACY
     // =========================================================================
 
-    function recordSurrogacyArrangement(intendedParentId, surrogateId, options) {
-        if (!_hasId(intendedParentId)) return _fail('intendedParentId is required.');
-        if (!_hasId(surrogateId)) return _fail('surrogateId is required.');
-        if (_isMissing(options)) options = {};
-        if (!_isPlainObject(options)) {
-            return _fail('options must be a plain object.');
-        }
-
-        var intendedParent = _getCharacter(intendedParentId);
-        if (!intendedParent) return _fail('Intended parent not found.');
-
-        var surrogate = _getCharacter(surrogateId);
-        if (!surrogate) return _fail('Surrogate not found.');
-
+    // Shared by recording (birth this year or earlier) and completion
+    // (birth year had not arrived when the arrangement was made).
+    function _createSurrogacyChildren(intendedParent, surrogate, birthYear,
+                                      childCount, options) {
         var currentYear = window.getCurrentYear();
-        var arrangementYear = _resolveYear(options.arrangementYear);
-        var birthYear = typeof options.birthYear === 'number'
-            ? options.birthYear
-            : arrangementYear + 1;
-        var surrogateAge = _ageAtYear(surrogate.birthYear, arrangementYear);
-
-        var type = options.type === 'gestational'
-            ? 'gestational'
-            : 'traditional';
-
-        var validation = ChR.validateSurrogacyArrangement({
-            intendedParentId: intendedParentId,
-            surrogateId: surrogateId,
-            surrogateGender: surrogate.gender,
-            surrogateAge: surrogateAge,
-            surrogateIsDeceased: surrogate.isDeceased === true,
-            arrangementYear: arrangementYear,
-            currentYear: currentYear,
-            type: type
-        });
-        if (!validation.valid) {
-            return _fail(validation.errors.join('; '));
-        }
-
-        var childCount = typeof options.childCount === 'number'
-            && options.childCount > 0
-            ? Math.min(3, Math.floor(options.childCount))
-            : 1;
-
-        var arrangementId = window.generateId('surr');
-        if (!_hasId(arrangementId)) {
-            return _fail('Arrangement id generation failed.');
-        }
-
+        var intendedParentId = intendedParent.id;
         var childIds = [];
         var surname = intendedParent.surname || surrogate.surname || '';
 
@@ -1220,6 +1177,64 @@
             childIds.push(childId);
         }
 
+        return childIds;
+    }
+
+    function recordSurrogacyArrangement(intendedParentId, surrogateId, options) {
+        if (!_hasId(intendedParentId)) return _fail('intendedParentId is required.');
+        if (!_hasId(surrogateId)) return _fail('surrogateId is required.');
+        if (_isMissing(options)) options = {};
+        if (!_isPlainObject(options)) {
+            return _fail('options must be a plain object.');
+        }
+
+        var intendedParent = _getCharacter(intendedParentId);
+        if (!intendedParent) return _fail('Intended parent not found.');
+
+        var surrogate = _getCharacter(surrogateId);
+        if (!surrogate) return _fail('Surrogate not found.');
+
+        var currentYear = window.getCurrentYear();
+        var arrangementYear = _resolveYear(options.arrangementYear);
+        var birthYear = typeof options.birthYear === 'number'
+            ? options.birthYear
+            : arrangementYear + 1;
+        var surrogateAge = _ageAtYear(surrogate.birthYear, arrangementYear);
+
+        var type = options.type === 'gestational'
+            ? 'gestational'
+            : 'traditional';
+
+        var validation = ChR.validateSurrogacyArrangement({
+            intendedParentId: intendedParentId,
+            surrogateId: surrogateId,
+            surrogateGender: surrogate.gender,
+            surrogateAge: surrogateAge,
+            surrogateIsDeceased: surrogate.isDeceased === true,
+            arrangementYear: arrangementYear,
+            currentYear: currentYear,
+            type: type
+        });
+        if (!validation.valid) {
+            return _fail(validation.errors.join('; '));
+        }
+
+        var childCount = typeof options.childCount === 'number'
+            && options.childCount > 0
+            ? Math.min(3, Math.floor(options.childCount))
+            : 1;
+
+        var arrangementId = window.generateId('surr');
+        if (!_hasId(arrangementId)) {
+            return _fail('Arrangement id generation failed.');
+        }
+
+        // A birth that has not happened yet stays active until Complete.
+        var childIds = birthYear > currentYear
+            ? []
+            : _createSurrogacyChildren(
+                intendedParent, surrogate, birthYear, childCount, options);
+
         var arrangement = {
             id: arrangementId,
             intendedParentId: intendedParentId,
@@ -1238,6 +1253,7 @@
             arrangementYear: arrangementYear,
             expectedBirthYear: birthYear,
             actualBirthYear: childIds.length > 0 ? birthYear : null,
+            childCount: childCount,
             childIds: childIds,
             notes: typeof options.notes === 'string' ? options.notes : '',
             createdAt: Date.now(),
@@ -1252,7 +1268,9 @@
         ].filter(Boolean));
 
         _logEvent('surrogacy', 'Surrogacy Arrangement',
-            childIds.length + ' child(ren) born via surrogacy to ' + intendedParentId,
+            childIds.length > 0
+                ? childIds.length + ' child(ren) born via surrogacy to ' + intendedParentId
+                : 'Surrogacy arranged for ' + intendedParentId + ', due ' + birthYear,
             [intendedParentId, surrogateId]);
 
         return _ok({
@@ -1358,17 +1376,53 @@
             return _ok({ unchanged: true });
         }
 
+        if (record.status === 'cancelled') {
+            return _fail('Cancelled arrangements cannot be completed.');
+        }
+
+        var currentYear = window.getCurrentYear();
         var birthYear = typeof options.birthYear === 'number'
             ? options.birthYear
-            : record.actualBirthYear;
+            : Math.min(record.expectedBirthYear, currentYear);
+        if (birthYear > currentYear) {
+            return _fail('The birth year cannot be later than the current year (' +
+                currentYear + ').');
+        }
+        if (birthYear < record.arrangementYear) {
+            return _fail('The birth year cannot be before the arrangement.');
+        }
+
+        var childIds = record.childIds;
+        if (childIds.length === 0) {
+            var intendedParent = _getCharacter(record.intendedParentId);
+            var surrogate = _getCharacter(record.surrogateId);
+            if (!intendedParent || !surrogate) {
+                return _fail('The intended parent or surrogate no longer exists.');
+            }
+            if (typeof surrogate.deathYear === 'number' &&
+                surrogate.deathYear < birthYear) {
+                return _fail('The surrogate died before that year.');
+            }
+            childIds = _createSurrogacyChildren(intendedParent, surrogate,
+                birthYear, record.childCount, {
+                    intendedPartnerId: record.intendedPartnerId,
+                    spermDonorId: record.spermDonorId,
+                    eggDonorId: record.eggDonorId
+                });
+            if (childIds.length === 0) {
+                return _fail('No child could be created.');
+            }
+        }
 
         ChS._updateSurrogacy(arrangementId, {
             status: 'completed',
-            actualBirthYear: birthYear
+            actualBirthYear: birthYear,
+            childIds: childIds
         });
         _commitAndNotify('completeSurrogacyArrangement', [
             record.intendedParentId,
-            record.surrogateId
+            record.surrogateId,
+            record.intendedPartnerId
         ].filter(Boolean));
 
         return _ok();

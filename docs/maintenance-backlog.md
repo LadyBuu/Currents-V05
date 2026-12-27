@@ -13,7 +13,6 @@ Older sections below are history; where they disagree with this list, this list 
 Found in the 2026-12-27 Character Manager pass:
 
 - Decided 2026-12-27: the 13 minimum stays a pop-up limit for hand-picked family links; automatic births (stork, surprise babies) enforce both lower and upper parent ages.
-- Completing a surrogacy whose birth year was in the future records no child (row warns "Completed with no children recorded"); decide whether Complete should create the baby or babies.
 - The pregnancy-attempt pop-up is only reachable from the childbirth death flow; only a no-conception submit has been tried.
 - Government department posts are not ended when the holder dies or is deleted (Government modules are not loaded on Character Manager).
 - Offices are only released by deaths on pages that load the owning command module; check Events (mortality run) and Culture.

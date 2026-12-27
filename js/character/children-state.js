@@ -278,6 +278,7 @@
             actualBirthYear: typeof raw.actualBirthYear === 'number'
                 ? raw.actualBirthYear
                 : null,
+            childCount: raw.childCount > 0 ? raw.childCount : 1,
             childIds: Array.isArray(raw.childIds) ? raw.childIds.slice() : [],
             notes: typeof raw.notes === 'string' ? raw.notes : '',
             createdAt: typeof raw.createdAt === 'number'
@@ -516,6 +517,7 @@
             arrangementYear: record.arrangementYear,
             expectedBirthYear: record.expectedBirthYear,
             actualBirthYear: record.actualBirthYear,
+            childCount: record.childCount,
             childIds: record.childIds.slice(),
             notes: record.notes,
             createdAt: record.createdAt,
