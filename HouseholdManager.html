@@ -687,6 +687,20 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 <script src="js/industry/industry-view-models.js"></script>
 <script src="js/industry/industry-bootstrap.js"></script>
 
+<!-- Education domain: Household Manager exposes Add School, so it must load
+     the institution commands and modal just like Education Manager. -->
+<script src="js/core/cross-domain-transaction.js"></script>
+<script src="js/education/education-constants.js"></script>
+<script src="js/education/education-rules.js"></script>
+<script src="js/education/education-state.js"></script>
+<script src="js/education/education-learning.js"></script>
+<script src="js/education/education-history.js"></script>
+<script src="js/education/education-queries.js"></script>
+<script src="js/education/education-commands.js"></script>
+<script src="js/education/education-annual.js"></script>
+<script src="js/education/education-ui-list.js"></script>
+<script src="js/education/modals-education.js"></script>
+
 <!-- ================================================================
      SELECTORS — must load AFTER household-queries.js
      ================================================================ -->
