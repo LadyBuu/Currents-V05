@@ -263,10 +263,6 @@
         if (!hidden || !levels) return;
 
         var places = window.getPlaces() || [];
-        var byId = {};
-        for (var i = 0; i < places.length; i++) {
-            if (places[i] && _hasId(places[i].id)) byId[places[i].id] = places[i];
-        }
 
         function _name(place) {
             return String(place.displayName || place.name || place.id);
@@ -309,21 +305,45 @@
             field.appendChild(selectLabel);
             field.appendChild(select);
             levels.appendChild(field);
-            select.addEventListener('change', function () {
-                while (field.nextSibling) levels.removeChild(field.nextSibling);
-                hidden.value = '';
-                if (!select.value) return;
-                var chosen = byId[select.value];
-                if (!chosen) return;
-                var descendants = _children(chosen.id);
-                if (descendants.length === 0) {
-                    hidden.value = chosen.id;
-                    return;
-                }
-                _appendLevel(descendants, _typeLabel(descendants[0], level + 1), level + 1, null);
-            });
             return select;
         }
+
+        // Delegate change handling from the stable container. This continues
+        // to work when deeper select fields are appended/rebuilt dynamically.
+        levels.addEventListener('change', function (event) {
+            var select = event.target;
+            if (!select || !select.matches ||
+                !select.matches('select[data-birthplace-level]')) return;
+
+            var field = select.parentNode;
+            while (field && field.parentNode !== levels) field = field.parentNode;
+            if (!field) return;
+
+            while (field.nextSibling) levels.removeChild(field.nextSibling);
+            hidden.value = '';
+            if (!select.value) return;
+
+            // Resolve the selected place from the location query/state API,
+            // not a one-time snapshot of the raw places array.
+            var chosen = typeof LQ.getPlaceById === 'function'
+                ? LQ.getPlaceById(select.value)
+                : (typeof window.getPlaceById === 'function'
+                    ? window.getPlaceById(select.value)
+                    : null);
+            if (!chosen) return;
+
+            var descendants = _children(chosen.id);
+            if (descendants.length === 0) {
+                hidden.value = chosen.id;
+                return;
+            }
+            _appendLevel(
+                descendants,
+                _typeLabel(descendants[0], parseInt(select.getAttribute('data-birthplace-level'), 10) + 1),
+                parseInt(select.getAttribute('data-birthplace-level'), 10) + 1,
+                null
+            );
+        });
 
         var countries = _sort(places.filter(function (place) {
             return place && LQ.getLocationTypePriority(place.typeId) === 1;
