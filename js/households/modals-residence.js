@@ -276,6 +276,9 @@
     // =========================================================================
 
     function _buildLocationDropdown(selectedId, placeholder) {
+        if (typeof window.buildHouseholdLocationOptions === 'function') {
+            return window.buildHouseholdLocationOptions(selectedId, placeholder);
+        }
         if (typeof window.buildLocationDropdown === 'function') {
             return window.buildLocationDropdown(selectedId, placeholder, false);
         }
@@ -295,7 +298,6 @@
         }
         return html;
     }
-
     // =========================================================================
     // 1b. INLINE RESIDENCE PICKER
     // =========================================================================
