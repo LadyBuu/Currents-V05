@@ -2292,6 +2292,17 @@
                     }
                 });
 
+                // Rebuild character indexes before exposing imported records to the editor.
+                if (CS && typeof CS.refresh === 'function') CS.refresh();
+                // Character and family writes can be staged across several commands.
+                // Force one final durable write before reporting a successful import.
+                if (typeof window.markDataDirty === 'function') window.markDataDirty();
+                if (typeof window.flushPendingSave !== 'function' || window.flushPendingSave() !== true) {
+                    var saveError = window.getLastSaveError && window.getLastSaveError();
+                    _refreshAll();
+                    _toast('Story merge is visible but could not be saved: ' + (saveError && saveError.message ? saveError.message : 'storage write failed') + '. Keep this page open and retry the save.', 'error');
+                    return;
+                }
                 _refreshAll();
                 _syncYearInput();
                 _toast('Story merge complete: ' + created + ' new characters, ' + matched +
