@@ -50,8 +50,5 @@ test('school eligibility defaults to exact location', () => {
         'town', 5, 25, 'school'
     );
 
-    assert.deepEqual(
-        eligible.map(student => student.characterId).sort(),
-        ['child-in-town']
-    );
+    assert.equal(eligible.map(student => student.characterId).sort().join(','), 'child-in-town');
 });
