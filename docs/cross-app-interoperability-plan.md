@@ -16,13 +16,11 @@ Currents Character Manager has a dedicated **Story** import action in `Character
 
 The import is separate from the full-world backup importer. It creates missing characters through `CharacterCreationCommands`, maps family links through `FamilyCommands.setParent()`, and does not replace the `masterData` envelope.
 
-Current behaviour and known limitations are documented in [story-organiser-import.md](story-organiser-import.md). In particular, Currents currently matches existing records by unique, case-insensitive full name. It does not persist Story's source IDs as durable cross-app identifiers. Ambiguous duplicate names are skipped. This is additive import, not synchronisation.
+Current behaviour and known limitations are documented in [story-organiser-import.md](story-organiser-import.md). Currents now matches by incoming Currents ID or persisted Story source ID before using unique, case-insensitive full-name fallback. Ambiguous duplicate names are skipped. Supported supplied fields can be updated without replacing Currents-only fields. This remains an additive import/merge workflow, not automatic synchronisation.
 
-### Story ← Currents: not implemented
+### Story ← Currents: implemented
 
-Story's current character import path recognises the `hollow-blades` transfer shape and maps Hollow character fields. It does not identify a Currents-specific export or map Currents' native character schema. There is no dedicated Currents import action or Currents-specific preview/mapping workflow in Story.
-
-Do not describe the reverse direction as supported until it has been implemented and tested.
+Currents has a dedicated Story export action that emits the native master-shaped envelope with only data.characters and data.parentChildEdges. Story's Currents adapter recognises this shape and stores Currents character IDs in externalIds.currents. The full-world Currents export remains separate. Live browser round-trip verification is still outstanding.
 
 ## Desired user workflow
 
