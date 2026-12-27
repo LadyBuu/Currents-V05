@@ -398,7 +398,7 @@
 
         if (window.CultureQueries
             && typeof window.CultureQueries.getCultureForCharacter === 'function') {
-            var culture = window.CultureQueries.getCultureForCharacter(character);
+            var culture = window.CultureQueries.getCultureForCharacter(character.id);
             if (culture && typeof culture.id === 'string' && culture.id.length > 0) {
                 return culture.id;
             }
