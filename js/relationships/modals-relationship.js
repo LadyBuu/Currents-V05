@@ -626,6 +626,10 @@
                 '<input type="number" id="relStartYear" value="' + currentYear + '" ' +
                     'min="1" max="' + (currentYear + 10) + '" ' +
                     'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
+                '<div id="relStartAgePreview" style="margin-top:7px;padding:8px 10px;background:var(--bg2);border-radius:6px;font-size:0.7rem;color:var(--text);">' +
+                    '<span style="color:var(--dim);">Age at start:</span> ' +
+                    '<span id="relStartAge1"></span> · <span id="relStartAge2"></span>' +
+                '</div>' +
             '</div>' +
 
             '<div style="margin-bottom:12px;">' +
@@ -674,6 +678,49 @@
                 select.value = initialType;
                 select.addEventListener('change', sync);
                 sync();
+
+                // Keep both participants' ages visible while the start year
+                // is being edited, rather than making the user calculate them.
+                var startYearInput = modalEl.querySelector('#relStartYear');
+                var agePreview1 = modalEl.querySelector('#relStartAge1');
+                var agePreview2 = modalEl.querySelector('#relStartAge2');
+
+                function ageAtStartYear(character, year) {
+                    if (!character || typeof character.birthYear !== 'number' ||
+                        !isFinite(character.birthYear) || !isFinite(year)) {
+                        return null;
+                    }
+                    var effectiveYear = year;
+                    if (character.isDeceased === true &&
+                        typeof character.deathYear === 'number' &&
+                        isFinite(character.deathYear) &&
+                        character.deathYear < effectiveYear) {
+                        effectiveYear = character.deathYear;
+                    }
+                    return Math.max(0, effectiveYear - character.birthYear);
+                }
+
+                function syncStartAges() {
+                    if (!startYearInput || !agePreview1 || !agePreview2) return;
+                    var year = Number(startYearInput.value);
+                    if (startYearInput.value.trim() === '' || !isFinite(year)) {
+                        agePreview1.textContent = _esc(char1.name) + ': unknown';
+                        agePreview2.textContent = _esc(char2.name) + ': unknown';
+                        return;
+                    }
+                    var firstAge = ageAtStartYear(char1, year);
+                    var secondAge = ageAtStartYear(char2, year);
+                    agePreview1.textContent = _esc(char1.name) + ': ' +
+                        (firstAge === null ? 'unknown' : firstAge + ' years');
+                    agePreview2.textContent = _esc(char2.name) + ': ' +
+                        (secondAge === null ? 'unknown' : secondAge + ' years');
+                }
+
+                if (startYearInput) {
+                    startYearInput.addEventListener('input', syncStartAges);
+                    syncStartAges();
+                }
+
                 if (householdChoice && householdName) {
                     householdChoice.addEventListener('change', function() {
                         householdName.style.display = householdChoice.value === 'new' ? 'block' : 'none';
