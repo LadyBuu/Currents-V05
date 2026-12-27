@@ -440,6 +440,10 @@
         };
         var result = transaction.execute({
             context: { character: character, data: data, options: options },
+            persist: function () {
+                return typeof window.saveMasterData === 'function'
+                    && window.saveMasterData() === true;
+            },
             participants: [
                 {
                     name: 'characters',
@@ -634,6 +638,10 @@
         }
         var result = transaction.execute({
             context: { entries: built, characters: characters, options: options },
+            persist: function () {
+                return typeof window.saveMasterData === 'function'
+                    && window.saveMasterData() === true;
+            },
             participants: [
                 {
                     name: 'characters',
