@@ -141,3 +141,28 @@ test('the Delete Character button deletes and releases the offices held', async 
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+test('family rules: parent age, readable errors and ending an adoption', async () => {
+    const { context, page, errors } = await seededPage('CharacterManager.html');
+    const result = await page.evaluate(() => {
+        const made = window.CharacterCreationCommands.createCharacter(
+            { name: 'kid', surname: 'Test', gender: 'female', birthYear: 20 });
+        const kid = made.data.id, F = window.FamilyCommands;
+        // setParent(child, parent). The start year is ana's birth year, before
+        // the much younger "parent" exists.
+        const young = F.setParent('ana', kid,
+            { parentType: 'biological', parentRole: 'mother', startYear: 1 });
+        F.createAdoption(kid, 'ana', { parentRole: 'mother', bypassConsent: true });
+        window.ChildrenCommands.recordAdoptionMetadata(kid, 'ana', { year: 25, type: 'legal' });
+        const ended = F.removeAdoption(kid, 'ana', { endYear: 26 });
+        return {
+            young: young.reason, ended: ended.success,
+            records: window.ChildrenQueries.getAdoptionsForChild(kid).map(r => r.status)
+        };
+    });
+    assert.equal(result.young, 'The parent cannot be younger than the child.');
+    assert.equal(result.ended, true);
+    assert.deepEqual(result.records, ['ended']);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
