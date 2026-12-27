@@ -657,11 +657,14 @@
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
                     '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Child</label>' +
-                    _buildCharacterPickerHtml({
-                        listId: 'aec-list',
-                        searchId: 'aec-search',
-                        targetId: parentId
-                    }) +
+                    (typeof window.openCharacterSelector === 'function'
+                        ? '<button type="button" id="aec-select-child" class="character-tab-btn">Select Character</button>' +
+                          '<div id="aec-selected-child" class="character-tab-note">No character selected</div>'
+                        : _buildCharacterPickerHtml({
+                            listId: 'aec-list',
+                            searchId: 'aec-search',
+                            targetId: parentId
+                        })) +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
                     roleControl +
@@ -791,9 +794,28 @@
         });
 
         _Modals.onOpen(modal, function (root) {
-            var exclude = [parentId];
-            _wireCharacterPicker(root, 'aec-list', 'aec-search', exclude,
-                function (id) { selectedId = id; });
+            if (typeof window.openCharacterSelector === 'function') {
+                var selectButton = root.querySelector('#aec-select-child');
+                var selectedDisplay = root.querySelector('#aec-selected-child');
+                if (selectButton) {
+                    selectButton.addEventListener('click', function () {
+                        window.openCharacterSelector({
+                            title: 'Select Child',
+                            targetId: parentId,
+                            excludeIds: [parentId],
+                            onSelect: function (character) {
+                                if (!character || !character.id) return;
+                                selectedId = character.id;
+                                selectedDisplay.textContent = _fullName(character);
+                            }
+                        });
+                    });
+                }
+            } else {
+                var exclude = [parentId];
+                _wireCharacterPicker(root, 'aec-list', 'aec-search', exclude,
+                    function (id) { selectedId = id; });
+            }
         });
 
         return modal;
