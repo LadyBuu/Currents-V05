@@ -354,6 +354,11 @@
      * header for why: consistency with the rest of the character
      * subsystem, even though these picks are cosmetic UI defaults.
      */
+    function _placeName(id) {
+        var place = id && window.getPlaceById ? window.getPlaceById(id) : null;
+        return place ? (place.displayName || place.name || '') : '';
+    }
+
     function _pickRandom(arr) {
         if (!Array.isArray(arr) || arr.length === 0) return null;
         return arr[Math.floor(window.random() * arr.length)];
@@ -610,7 +615,7 @@
                  + '<strong>' + _esc(summary.fullName || summary.name || 'Unnamed') + '</strong>'
                  + '<br>' + _esc(age) + ' years &middot; '
                  + _esc(summary.gender || 'Unknown')
-                 + (summary.locationId ? ' &middot; ' + _esc(summary.locationId) : '')
+                 + (_placeName(summary.locationId) ? ' &middot; ' + _esc(_placeName(summary.locationId)) : '')
                  + '</div>';
 
         content += '<div class="character-modal__form-field">'

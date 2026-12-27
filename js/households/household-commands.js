@@ -3410,6 +3410,45 @@
     //   - Idempotent: re-running against an already-cleaned character
     //     returns success with removedCount: 0 and does not commit.
 
+    // A dead character keeps their membership as history, but cannot stay
+    // head of a household or hold an open staff position.
+    function handleCharacterDeath(characterId, year) {
+        if (!_hasId(characterId)) {
+            return _fail('INVALID_INPUT', 'characterId is required');
+        }
+        var y = _resolveYear(year);
+        var changed = false;
+        _internal.getAllHouseholdRecords({ includeDeprecated: true }).forEach(function (household) {
+            var idx = Array.isArray(household.members) ? _findMember(household, characterId) : -1;
+            if (idx === -1 || household.members[idx].isHead !== true) return;
+            var successorId = _rules.pickSuccessor(household, function (id) {
+                return id === characterId ? null : _getCharacterById(id);
+            });
+            if (successorId) {
+                _rules.applyHeadChange(household, successorId, y, 'Succession after death');
+            } else {
+                household.members[idx].isHead = false;
+                household.members[idx].headSince = null;
+                household.members[idx].role = 'Family Member';
+            }
+            household.updatedAt = Date.now();
+            changed = true;
+        });
+        var assignments = _internal.getAllAssignmentRecords();
+        assignments.forEach(function (a) {
+            if (!a || a.characterId !== characterId || a.endYear != null) return;
+            a.endYear = Math.max(y, a.startYear != null ? a.startYear : y);
+            a.endReason = 'Holder died or was removed';
+            a.updatedAt = Date.now();
+            changed = true;
+        });
+        if (changed) {
+            _internal.replaceHouseholdAssignments(assignments);
+            _commit('householdDutiesReleased', { characterId: characterId, year: y });
+        }
+        return _ok({ changed: changed });
+    }
+
     function removeCharacterReferences(characterId) {
         if (!_hasId(characterId)) {
             return _fail('INVALID_INPUT', 'characterId is required');
@@ -3417,7 +3456,7 @@
 
         var year = _getCurrentYear();
         var all = _internal.getAllHouseholdRecords({ includeDeprecated: true });
-        var snapshot = _state._transactionSnapshotEnterpriseIndexes();
+        var snapshot = _internal.transactionSnapshotEnterpriseIndexes();
         var affectedHouseholds = [];
         var removedCount = 0;
 
@@ -3459,7 +3498,7 @@
         } catch (error) {
             var rollbackSucceeded = false;
             try {
-                _state._transactionRestoreEnterpriseIndexes(snapshot);
+                _internal.transactionRestoreEnterpriseIndexes(snapshot);
                 rollbackSucceeded = true;
             } catch (rollbackError) {
                 return _fail('HOUSEHOLD_CLEANUP_ROLLBACK_FAILED',
@@ -3490,7 +3529,7 @@
             });
         } catch (commitError) {
             try {
-                _state._transactionRestoreEnterpriseIndexes(snapshot);
+                _internal.transactionRestoreEnterpriseIndexes(snapshot);
             } catch (rollbackError) {
                 return _fail('HOUSEHOLD_CLEANUP_ROLLBACK_FAILED',
                     'Household commit failed and rollback failed: ' +
@@ -3684,6 +3723,12 @@
     // 24. EXPORTS
     // =========================================================================
 
+    if (typeof window.registerDeathHandler === 'function') {
+        window.registerDeathHandler(function (characterId, info) {
+            return handleCharacterDeath(characterId, info && info.deathYear);
+        });
+    }
+
     window.HouseholdCommands = {
         // Persistence boundary — the ONLY save call site
         persist: persist,
@@ -3765,6 +3810,7 @@
             _transactionSideEffects.length = 0;
             return { success: true, discarded: count };
         },
+        handleCharacterDeath: handleCharacterDeath,
         removeCharacterReferences: removeCharacterReferences,
         clearLocationReferences: clearLocationReferences,
         clearLocationReferencesMany: clearLocationReferencesMany,

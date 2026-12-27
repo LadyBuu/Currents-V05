@@ -1,0 +1,143 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '../..');
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+
+let server, browser, base;
+
+test.before(async () => {
+    server = http.createServer((req, res) => {
+        const file = path.join(root, decodeURIComponent(req.url.split('?')[0]));
+        fs.readFile(file, (error, body) => {
+            if (error) { res.statusCode = 404; return res.end(); }
+            res.setHeader('content-type', types[path.extname(file)] || 'text/plain');
+            res.end(body);
+        });
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    base = `http://127.0.0.1:${server.address().port}/`;
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+});
+
+test.after(async () => {
+    await browser?.close();
+    server?.close();
+});
+
+// Same world as the disaster tests: two same-named towns, a skipped hierarchy level, and residents located only
+// by birthplace or move history.
+async function seededPage(name) {
+    const context = await browser.newContext();
+    await context.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort());
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(base + name);
+    await page.evaluate(() => {
+        const data = window.masterData.data;
+        data.locationTypes = ['World', 'Country', 'Region', 'Town'].map((label, i) =>
+            ({ id: 'type-' + i, name: label, displayName: label, priority: i }));
+        const place = (id, displayName, type, parentId) =>
+            ({ id, name: displayName, displayName, typeId: 'type-' + type, parentId, status: 'active' });
+        data.places = [
+            place('world', 'World', 0, null),
+            place('land', 'Land', 1, 'world'),
+            place('region', 'Region', 2, 'land'),
+            place('harbour-a', 'Harbour', 3, 'region'),
+            // Town directly under a Country: the Region level is skipped.
+            place('harbour-b', 'Harbour', 3, 'land')
+        ];
+        const person = (id, gender, birthplaceId, moves) => ({
+            id, name: id, surname: 'Test', gender, birthYear: 1,
+            birthplaceId, moves: moves || [], isDeceased: false
+        });
+        data.characters = [
+            person('ana', 'female', 'harbour-a'),
+            person('bo', 'male', 'harbour-b', [{ year: 5, locationId: 'harbour-a' }]),
+            person('cy', 'male', 'harbour-b')
+        ];
+        window.masterData.currentYear = 30;
+        if (window.saveMasterData() !== true) throw new Error('seed save failed');
+    });
+    await page.reload();
+    return { context, page, errors };
+}
+
+test('characters created in one session are all visible without a reload', async () => {
+    const { context, page, errors } = await seededPage('CharacterManager.html');
+    const seen = await page.evaluate(() => ['dee', 'eli'].map(name => {
+        const made = window.CharacterCreationCommands.createCharacter(
+            { name, surname: 'Test', gender: 'female', birthYear: 1 });
+        return !!window.CharacterState.getCharacter(made.data.id);
+    }));
+    assert.deepEqual(seen, [true, true]);
+    assert.equal(await page.evaluate(() => window.getCharacters().length), 5);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
+async function officeHolder(page) {
+    await page.evaluate(() => {
+        const ok = (label, r) => { if (!r || r.success === false) throw new Error(label + ': ' + r?.reason); };
+        ok('religion', window.ReligionCommands.createReligion({ name: 'Faith' }));
+        const religionId = window.masterData.data.religions[0].id;
+        ok('leader', window.ReligionCommands.setReligionLeader(religionId, 'ana', { startYear: 2 }));
+        ok('house', window.HouseholdCommands.createHousehold({ name: 'House', locationId: 'harbour-a' }));
+        const houseId = window.masterData.data.households[0].id;
+        ok('ana joins', window.HouseholdCommands.addMember(houseId, 'ana', 'family'));
+        ok('bo joins', window.HouseholdCommands.addMember(houseId, 'bo', 'family'));
+        ok('head', window.HouseholdCommands.setHead(houseId, 'ana'));
+        window.saveMasterData();
+    });
+}
+
+const offices = page => page.evaluate(() => ({
+    leader: window.masterData.data.religions[0].leader,
+    heads: window.masterData.data.households[0].members.filter(m => m.isHead).map(m => m.characterId),
+    ids: window.masterData.data.characters.map(c => c.id)
+}));
+
+async function openIdentity(page, name) {
+    await page.locator('[data-action="select-character"]', { hasText: name }).first().click();
+    await page.click('[data-tab="identity"]');
+}
+
+test('killing from the Character Manager releases the offices held', async () => {
+    const { context, page, errors } = await seededPage('CharacterManager.html');
+    await officeHolder(page);
+    await openIdentity(page, 'ana');
+    await page.locator('[data-action="kill-character"]').click();
+    await page.getByRole('button', { name: 'Confirm Death' }).click();
+    // The modal saves just after closing; storage is encoded, so wait briefly.
+    await page.waitForTimeout(1000);
+    await page.reload();
+    const after = await offices(page);
+    assert.equal(after.leader, null);
+    assert.deepEqual(after.heads, ['bo']);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
+test('the Delete Character button deletes and releases the offices held', async () => {
+    const { context, page, errors } = await seededPage('CharacterManager.html');
+    await officeHolder(page);
+    await openIdentity(page, 'ana');
+    await page.getByRole('button', { name: 'Delete Character' }).click();
+    await page.getByRole('button', { name: 'Yes' }).click();
+    // The modal saves just after closing; storage is encoded, so wait briefly.
+    await page.waitForTimeout(1000);
+    await page.reload();
+    const after = await offices(page);
+    assert.deepEqual(after.ids, ['bo', 'cy']);
+    assert.equal(after.leader, null);
+    assert.deepEqual(after.heads, ['bo']);
+    assert.deepEqual(errors, []);
+    await context.close();
+});

@@ -790,6 +790,19 @@
         };
     }
 
+    function handleCharacterDeath(characterId, year) {
+        var failures = [];
+        (window.masterData.data.religions || []).forEach(function (religion) {
+            if (!religion || !religion.leader || religion.leader.characterId !== characterId) return;
+            var end = year != null ? year : _getCurrentYear();
+            if (religion.leader.startYear != null) end = Math.max(end, religion.leader.startYear);
+            var result = endReligionLeaderTerm(religion.id, characterId, end,
+                'Leader died or was removed');
+            if (!result.success) failures.push(result.reason);
+        });
+        return { success: failures.length === 0, reason: failures.join('; ') };
+    }
+
     function endReligionLeaderTerm(religionId, characterId, endYear, reason) {
         var canonical = _state()._getReligionCanonical(religionId);
         if (!canonical) {
@@ -2004,6 +2017,12 @@
     // 16. PUBLIC API
     // =========================================================================
 
+    if (typeof window.registerDeathHandler === 'function') {
+        window.registerDeathHandler(function (characterId, info) {
+            return handleCharacterDeath(characterId, info && info.deathYear);
+        });
+    }
+
     window.ReligionCommands = {
         // Religion CRUD
         createReligion: createReligion,
@@ -2014,6 +2033,7 @@
 
         // Leadership
         setReligionLeader: setReligionLeader,
+        handleCharacterDeath: handleCharacterDeath,
         endReligionLeaderTerm: endReligionLeaderTerm,
 
         // Gods
