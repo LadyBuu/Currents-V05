@@ -386,9 +386,24 @@
 
     function _resolveCultureId(character) {
         if (!character) return null;
+
+        // Prefer the character's explicit cultural assignment. If none is
+        // present, use the canonical CultureQueries resolver, which derives
+        // culture from current location and then birthplace. This keeps
+        // relationship validation consistent with the Culture domain's
+        // established character-culture semantics.
         if (typeof character.cultureId === 'string' && character.cultureId.length > 0) {
             return character.cultureId;
         }
+
+        if (window.CultureQueries
+            && typeof window.CultureQueries.getCultureForCharacter === 'function') {
+            var culture = window.CultureQueries.getCultureForCharacter(character);
+            if (culture && typeof culture.id === 'string' && culture.id.length > 0) {
+                return culture.id;
+            }
+        }
+
         return null;
     }
 
