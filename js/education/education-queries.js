@@ -999,20 +999,20 @@
     // id against the caller's locationId. See LOCATION RESOLUTION in the
     // header.
 
-    function _getSchoolAgeResidents(locationId, minAge, maxAge) {
+    function _getSchoolAgeResidents(locationId, minAge, maxAge, options) {
+        options = options || {};
         var place = _getPlaceById(locationId);
         if (!place) return [];
 
         var allChars = _getCharacters();
         var out = [];
-
-        // A school serves its own place and every place nested beneath it.
-        // Comparing only exact IDs incorrectly excludes residents recorded
-        // at a village/district when the institution is attached to a town,
-        // city, or region.
         var servedLocationIds = {};
         servedLocationIds[locationId] = true;
-        if (window.LocationQueries &&
+
+        // Demographic summaries retain their historic settlement-descendant
+        // scope. Enrolment can request exact-place matching instead.
+        if (options.exactLocation !== true &&
+            window.LocationQueries &&
             typeof window.LocationQueries.getPlaceChildren === 'function') {
             var descendants = window.LocationQueries.getPlaceChildren(locationId, true) || [];
             for (var d = 0; d < descendants.length; d++) {
@@ -1027,12 +1027,18 @@
             if (char.isDeceased) continue;
 
             var age = _calculateAge(char.birthYear, false, null);
-            if (age === null || age < minAge || age > maxAge) continue;
+            if (age === null) continue;
+            if (minAge !== null && minAge !== undefined && age < minAge) continue;
+            if (maxAge !== null && maxAge !== undefined && age > maxAge) continue;
 
             var charLocationId = _getCurrentLocation(char);
-            if (!servedLocationIds[charLocationId]) continue;
+            if (options.includeAllLocations !== true &&
+                !servedLocationIds[charLocationId]) continue;
+            if (options.exactLocation === true &&
+                options.includeAllLocations !== true &&
+                charLocationId !== locationId) continue;
 
-            out.push({ character: char, age: age });
+            out.push({ character: char, age: age, locationId: charLocationId });
         }
         return out;
     }
@@ -1060,11 +1066,20 @@
         return _getSchoolAgeResidents(locationId, minAge, maxAge).length;
     }
 
-    function getEligibleStudents(locationId, minAge, maxAge, institutionId) {
+    function getEligibleStudents(locationId, minAge, maxAge, institutionId, options) {
         if (minAge === undefined) minAge = 7;
         if (maxAge === undefined) maxAge = 16;
+        options = options || {};
 
-        var residents = _getSchoolAgeResidents(locationId, minAge, maxAge);
+        var residents = _getSchoolAgeResidents(
+            locationId,
+            options.allAges === true ? null : minAge,
+            options.allAges === true ? null : maxAge,
+            {
+                exactLocation: true,
+                includeAllLocations: options.includeAllLocations === true
+            }
+        );
 
         var enrolledIds = {};
         var allInstitutions = _getEducationState().getAllInstitutions();
@@ -1092,6 +1107,12 @@
                 characterName: _formatName(c),
                 gender: c.gender || null,
                 age: residents[i].age,
+                locationId: residents[i].locationId,
+                locationName: (function () {
+                    var p = residents[i].locationId
+                        ? _getPlaceById(residents[i].locationId) : null;
+                    return p ? (p.displayName || p.name || 'Unknown') : 'Unknown';
+                })(),
                 isLiterate: RULES.isLiterateAtLevel(literacy),
                 educationLevel: RULES.getEducationLevelForLiteracy(literacy)
             }));
