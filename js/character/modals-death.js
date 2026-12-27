@@ -231,27 +231,36 @@
             label: 'Natural Causes',
             suggestions: [
                 'Old age', 'Natural causes', 'Peaceful death',
-                'Wasting illness', 'Organ failure', 'Heart failure',
-                'Stroke', 'Senility'
+                'Frailty', 'Wasting illness', 'Organ failure',
+                'Heart failure', 'Sudden cardiac arrest',
+                'Age-related decline', 'Unknown natural cause'
             ]
         },
         {
             key: MR.DEATH_CAUSE.DISEASE,
             label: 'Disease',
             suggestions: [
-                'Fever', 'Consumption', 'Pneumonia', 'Infection', 'Plague',
+                'Fever', 'Infection', 'Respiratory illness', 'Consumption',
+                'Tuberculosis', 'Pneumonia', 'Bronchitis', 'Gastrointestinal illness',
                 'Dysentery', 'Malaria', 'Smallpox', 'Measles', 'Cholera',
-                'Typhoid', 'Typhus', 'Influenza', 'Gout', 'Cancer'
+                'Typhoid', 'Typhus', 'Influenza', 'COVID-19', 'Cancer',
+                'Heart disease', 'Heart attack', 'Stroke', 'Diabetes complications',
+                'Kidney failure', 'Liver disease', 'Neurological disease',
+                'Sepsis', 'Meningitis', 'Whooping cough', 'Scurvy',
+                'Gout', 'Rheumatic fever', 'Tetanus', 'Rabies'
             ]
         },
         {
             key: MR.DEATH_CAUSE.ACCIDENT,
             label: 'Accident or Misadventure',
             suggestions: [
-                'Drowning', 'Fell from height', 'Hunting accident', 'Fire',
-                'Crushed', 'Cart accident', 'Building collapse',
-                'Tools accident', 'Fell down stairs', 'Slipped on ice',
-                'Lightning strike', 'Boating accident', 'Animal attack',
+                'Drowning', 'Fall', 'Fall from height', 'Hunting accident',
+                'Fire', 'Burns', 'Crushing injury', 'Building collapse',
+                'Workplace accident', 'Tools or machinery accident',
+                'Transport accident', 'Road traffic collision', 'Cart or carriage accident',
+                'Boating accident', 'Animal attack', 'Poisoning',
+                'Lightning strike', 'Extreme weather exposure',
+                'Starvation', 'Dehydration', 'Natural disaster',
                 'Killed in battle', 'War wound', 'Siege'
             ]
         },
