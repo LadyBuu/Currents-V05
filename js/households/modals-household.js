@@ -466,142 +466,6 @@
         }
     }
 
-    // =========================================================================
-    // 1c. INLINE HOUSEHOLD PICKER
-    // =========================================================================
-    //
-    // The Transfer modal needs to pick a target household without
-    // assuming window.openHouseholdSelector is loaded.
-
-    function _buildHouseholdPickerHtml(options) {
-        options = options || {};
-        var listId = options.listId || 'hh-hpick-list';
-        var searchId = options.searchId || 'hh-hpick-search';
-        var placeholder = options.placeholder || 'Search households…';
-
-        var html = '';
-        html += '<input type="search" id="' + _esc(searchId) + '" ' +
-            'class="character-tab-input" ' +
-            'placeholder="' + _esc(placeholder) + '" autocomplete="off">';
-        html += '<div id="' + _esc(listId) + '" ' +
-            'class="character-tab-history" ' +
-            'style="max-height:200px;overflow-y:auto;margin-top:0.5rem;">';
-        html += '</div>';
-        html += '<div class="character-tab-note" data-picker-selection="' +
-            _esc(listId) + '">No household selected</div>';
-        return html;
-    }
-
-    function _renderHouseholdPickerRows(listEl, candidates) {
-        if (!listEl) return;
-        if (!Array.isArray(candidates) || candidates.length === 0) {
-            listEl.innerHTML = '<div class="character-tab-empty">' +
-                'No matches</div>';
-            return;
-        }
-        var html = '';
-        for (var i = 0; i < candidates.length; i++) {
-            var h = candidates[i];
-            if (!h || !h.id) continue;
-            var name = h.name || h.id;
-            var meta = [];
-            if (typeof h.memberCount === 'number') {
-                meta.push(h.memberCount + ' member' +
-                    (h.memberCount === 1 ? '' : 's'));
-            }
-            if (h.locationName) meta.push(h.locationName);
-            var metaStr = meta.length > 0 ? ' · ' + meta.join(' · ') : '';
-            html += '<div class="character-tab-history__row" ' +
-                'data-household-id="' + _esc(h.id) + '" ' +
-                'style="cursor:pointer;">' +
-                '<div class="character-tab-history__main">' +
-                    '<span class="character-tab-history__value">' +
-                        _esc(name) +
-                    '</span>' +
-                    '<span class="character-tab-history__reason">' +
-                        _esc(metaStr) +
-                    '</span>' +
-                '</div>' +
-            '</div>';
-        }
-        listEl.innerHTML = html;
-    }
-
-    function _getHouseholdCandidates(query, excludeIds) {
-        var excludeSet = {};
-        if (Array.isArray(excludeIds)) {
-            for (var i = 0; i < excludeIds.length; i++) {
-                if (typeof excludeIds[i] === 'string' && excludeIds[i].length > 0) {
-                    excludeSet[excludeIds[i]] = true;
-                }
-            }
-        }
-
-        var all = [];
-        try { all = _queries.getAllHouseholds() || []; }
-        catch (e) { all = []; }
-
-        var lower = (query || '').toLowerCase().trim();
-        var out = [];
-        for (var j = 0; j < all.length; j++) {
-            var h = all[j];
-            if (!h || !h.id) continue;
-            if (excludeSet[h.id] === true) continue;
-            if (h.status === 'deprecated' || h.status === 'destroyed') continue;
-            if (lower.length > 0) {
-                var name = (h.name || '').toLowerCase();
-                if (name.indexOf(lower) === -1) continue;
-            }
-            out.push(h);
-        }
-        out.sort(function (a, b) {
-            return (a.name || '').localeCompare(b.name || '');
-        });
-        return out;
-    }
-
-    function _wireHouseholdPicker(root, listId, searchId, excludeIds, onSelect) {
-        var listEl = root.querySelector('#' + listId);
-        var searchEl = root.querySelector('#' + searchId);
-        var noteEl = root.querySelector('[data-picker-selection="' + listId + '"]');
-
-        function refresh(query) {
-            var candidates = _getHouseholdCandidates(query, excludeIds);
-            _renderHouseholdPickerRows(listEl, candidates);
-        }
-
-        if (searchEl) {
-            searchEl.addEventListener('input', function () {
-                refresh(searchEl.value);
-            });
-        }
-        refresh('');
-
-        if (listEl) {
-            listEl.addEventListener('click', function (e) {
-                var row = e.target.closest('[data-household-id]');
-                if (!row || !listEl.contains(row)) return;
-                var id = row.getAttribute('data-household-id');
-                if (!id) return;
-
-                var rows = listEl.querySelectorAll('.character-tab-history__row');
-                for (var i = 0; i < rows.length; i++) {
-                    rows[i].classList.remove('is-current');
-                }
-                row.classList.add('is-current');
-
-                var summary = null;
-                try { summary = _queries.getHousehold(id); }
-                catch (err) { summary = null; }
-                var name = summary ? (summary.name || id) : id;
-                if (noteEl) {
-                    noteEl.textContent = 'Selected: ' + name;
-                }
-                if (typeof onSelect === 'function') onSelect(id);
-            });
-        }
-    }
-
     function _currentHouseholdMemberIds(householdId) {
         var members = [];
         try { members = _queries.getHouseholdMembers(householdId) || []; }
@@ -1598,10 +1462,8 @@
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
                     '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Target Household</label>' +
-                    _buildHouseholdPickerHtml({
-                        listId: 'tch-list',
-                        searchId: 'tch-search'
-                    }) +
+                    '<div data-field="targetHousehold" style="padding:8px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;font-size:0.7rem;color:var(--dim);">Choose a household using the selector.</div>' +
+                    '<button type="button" data-action="select-target-household" class="btn" style="margin-top:6px;">Select household</button>' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
                     '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Role</label>' +
@@ -1692,8 +1554,28 @@
         });
 
         _Modals.onOpen(modal, function (root) {
-            _wireHouseholdPicker(root, 'tch-list', 'tch-search', excludeIds,
-                function (id) { selectedHouseholdId = id; });
+            var selectButton = root.querySelector('[data-action="select-target-household"]');
+            var targetLabel = root.querySelector('[data-field="targetHousehold"]');
+            if (selectButton) {
+                selectButton.addEventListener('click', function () {
+                    if (typeof window.openHouseholdSelector !== 'function') {
+                        _showError('Household selector is not available');
+                        return;
+                    }
+                    window.openHouseholdSelector({
+                        title: 'Select Target Household',
+                        excludeHouseholdIds: excludeIds,
+                        onSelect: function (household) {
+                            if (!household || !household.id) return;
+                            selectedHouseholdId = household.id;
+                            if (targetLabel) {
+                                targetLabel.textContent = household.name || 'Selected household';
+                                targetLabel.style.color = 'var(--text)';
+                            }
+                        }
+                    });
+                });
+            }
         });
 
         return modal;
