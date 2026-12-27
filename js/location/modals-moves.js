@@ -372,7 +372,6 @@
                 ? 'Select country' : 'Select ' + label.toLowerCase();
             select.appendChild(placeholder);
             options.forEach(function (place) {
-                if (place.id === excludedId) return;
                 var option = document.createElement('option');
                 option.value = place.id;
                 option.textContent = name(place);
@@ -403,7 +402,7 @@
             if (descendants.length) {
                 var depth = parseInt(select.getAttribute('data-move-location-level'), 10) + 1;
                 appendLevel(descendants, typeLabel(descendants[0], depth), depth);
-            } else {
+            } else if (chosen.id !== excludedId) {
                 hidden.value = chosen.id;
             }
         });
