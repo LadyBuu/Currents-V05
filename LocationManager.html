@@ -668,38 +668,7 @@
 <!-- ================================================================
      THEME SWITCHER
      ================================================================ -->
-<script>
-(function () {
-    'use strict';
-    var toggle = document.getElementById('menuToggle');
-    var sidebar = document.getElementById('locationsSidebar');
-    var overlay = document.getElementById('sidebarOverlay');
-    if (!toggle || !sidebar || !overlay) return;
 
-    function isMobile() {
-        return window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
-    }
-    function setOpen(open) {
-        var mobile = isMobile();
-        var shouldOpen = !!open && mobile;
-        sidebar.classList.toggle('visible', shouldOpen);
-        overlay.classList.toggle('active', shouldOpen);
-        toggle.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
-        sidebar.setAttribute('aria-hidden', mobile && !shouldOpen ? 'true' : 'false');
-    }
-    toggle.addEventListener('click', function () {
-        setOpen(!sidebar.classList.contains('visible'));
-    });
-    overlay.addEventListener('click', function () { setOpen(false); });
-    document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') setOpen(false);
-    });
-    window.addEventListener('resize', function () {
-        if (!isMobile()) setOpen(false);
-    });
-    setOpen(false);
-})();
-</script>
 
 <script>
 (function () {
