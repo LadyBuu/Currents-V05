@@ -246,3 +246,46 @@ test('the Retry save button is hidden until a save fails', async () => {
     assert.equal(await page.locator('#saveRetryBtn').isVisible(), false);
     await context.close();
 });
+
+test('death ends a government post and deletion removes it', async () => {
+    const { context, page, errors } = await seededPage('CharacterManager.html');
+    const result = await page.evaluate(() => {
+        const data = window.masterData.data;
+        data.currentYear = 30;
+        const post = (id, characterId) => ({ id, characterId, positionId: 'p', startYear: 20, endYear: null });
+        data.governmentDepartments = [{ id: 'd', name: 'Treasury', positions: [{ id: 'p', name: 'Clerk' }],
+            assignments: [post('a1', 'ana'), post('a2', 'bo')] }];
+        const killed = window.killCharacter
+            ? window.killCharacter('ana', { deathCause: 'natural', deathYear: 30 })
+            : window.CharacterLifecycle.killCharacter('ana', { deathCause: 'natural', deathYear: 30 });
+        const ended = data.governmentDepartments[0].assignments[0].endYear;
+        const gone = window.CharacterDeletionCommands.deleteCharacter('bo');
+        return { killed: killed.success, ended, gone: gone.success,
+            left: data.governmentDepartments[0].assignments.map(a => a.id) };
+    });
+    assert.deepEqual(result, { killed: true, ended: 30, gone: true, left: ['a1'] });
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
+test('religion history buttons act on the row they sit in', async () => {
+    const { context, page, errors } = await seededPage('CharacterManager.html');
+    page.on('dialog', d => d.accept());
+    await page.evaluate(() => {
+        window.CharacterState.updateCharacter('ana', { religionHistory: [
+            { year: 25, reason: 'later', fromReligionId: null, toReligionId: 'x' },
+            { year: 10, reason: 'earlier', fromReligionId: null, toReligionId: 'y' }] });
+    });
+    await page.locator('[data-action="select-character"][data-character-id="ana"], [data-action="select-character"]', { hasText: 'ana' }).first().click();
+    await page.click('[data-tab="identity"]');
+    const rows = page.locator('[data-history-kind="religion"]');
+    if (!await rows.first().isVisible()) {
+        await page.locator('[data-action="toggle-section"]', { hasText: 'Religion History' }).click();
+    }
+    await rows.first().locator('[data-action="delete-religion-entry"]').click();
+    const left = await page.evaluate(() =>
+        window.getCharacterById('ana').religionHistory.map(e => e.reason));
+    assert.deepEqual(left, ['later']);
+    assert.deepEqual(errors, []);
+    await context.close();
+});

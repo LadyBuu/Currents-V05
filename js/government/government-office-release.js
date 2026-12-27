@@ -1,0 +1,66 @@
+/**
+ * government-office-release.js
+ *
+ * Ends or removes a character's government department posts when they die or
+ * are hard-deleted. Works on the canonical records so that pages which do not
+ * load the Government runtime (Character Manager, Events...) stay correct.
+ *
+ * Load after character-lifecycle.js.
+ */
+(function () {
+    'use strict';
+
+    function _departments() {
+        var d = window.masterData && window.masterData.data;
+        return d && Array.isArray(d.governmentDepartments) ? d.governmentDepartments : [];
+    }
+
+    function _rehydrate() {
+        var state = window.GovernmentState;
+        if (state && typeof state.hydrateFromMasterData === 'function') {
+            state.hydrateFromMasterData();
+        }
+    }
+
+    function handleCharacterDeath(characterId, year) {
+        var changed = 0;
+        _departments().forEach(function (dept) {
+            (dept.assignments || []).forEach(function (a) {
+                if (a.characterId !== characterId) return;
+                if (a.endYear !== null && a.endYear !== undefined) return;
+                a.endYear = typeof a.startYear === 'number' ? Math.max(year, a.startYear) : year;
+                a.endReason = 'death';
+                changed++;
+            });
+        });
+        if (changed) _rehydrate();
+        return { success: true, ended: changed };
+    }
+
+    function handleCharacterDelete(characterId) {
+        var removed = 0;
+        _departments().forEach(function (dept) {
+            if (!Array.isArray(dept.assignments)) return;
+            var before = dept.assignments.length;
+            dept.assignments = dept.assignments.filter(function (a) {
+                return a.characterId !== characterId;
+            });
+            removed += before - dept.assignments.length;
+        });
+        if (removed) _rehydrate();
+        return { success: true, removed: removed };
+    }
+
+    window.GovernmentOfficeRelease = {
+        handleCharacterDeath: handleCharacterDeath,
+        handleCharacterDelete: handleCharacterDelete
+    };
+
+    if (typeof window.registerDeathHandler === 'function') {
+        window.registerDeathHandler(function (characterId, info) {
+            var year = info && typeof info.deathYear === 'number'
+                ? info.deathYear : window.getCurrentYear();
+            return handleCharacterDeath(characterId, year);
+        });
+    }
+})();
