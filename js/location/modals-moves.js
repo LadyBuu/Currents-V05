@@ -326,6 +326,95 @@
         return null;
     }
 
+    /**
+     * Country-first cascading destination picker. Only the deepest selected
+     * location is written to the hidden field; parent selections are never
+     * accepted as a completed destination while descendants remain.
+     */
+    function _setupMoveDestinationCascade(root) {
+        var levels = root.querySelector('.move-destination-levels');
+        var hidden = root.querySelector('input[name="destinationId"]');
+        var LQ = window.LocationQueries;
+        if (!levels || !hidden || !LQ ||
+            typeof LQ.getPlaceChildren !== 'function' ||
+            typeof LQ.getLocationTypePriority !== 'function') return;
+
+        var excludedId = levels.getAttribute('data-exclude-place-id');
+        function name(place) {
+            return String(place.displayName || place.name || place.id);
+        }
+        function sort(items) {
+            return items.slice().sort(function (a, b) {
+                return name(a).localeCompare(name(b));
+            });
+        }
+        function children(parentId) {
+            return sort(LQ.getPlaceChildren(parentId, false) || []);
+        }
+        function typeLabel(place, depth) {
+            if (typeof LQ.getLocationTypeName === 'function') {
+                var label = LQ.getLocationTypeName(place.typeId);
+                if (label) return label;
+            }
+            return depth === 0 ? 'Country' : 'Area';
+        }
+        function appendLevel(options, label, depth) {
+            var field = document.createElement('div');
+            field.className = 'move-destination-level';
+            var caption = document.createElement('label');
+            caption.textContent = label;
+            var select = document.createElement('select');
+            select.required = true;
+            select.setAttribute('data-move-location-level', String(depth));
+            var placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = depth === 0
+                ? 'Select country' : 'Select ' + label.toLowerCase();
+            select.appendChild(placeholder);
+            options.forEach(function (place) {
+                if (place.id === excludedId) return;
+                var option = document.createElement('option');
+                option.value = place.id;
+                option.textContent = name(place);
+                select.appendChild(option);
+            });
+            field.appendChild(caption);
+            field.appendChild(select);
+            levels.appendChild(field);
+            return select;
+        }
+
+        levels.addEventListener('change', function (event) {
+            var select = event.target;
+            if (!select || !select.matches ||
+                !select.matches('select[data-move-location-level]')) return;
+            var field = select.parentNode;
+            while (field && field.parentNode !== levels) field = field.parentNode;
+            if (!field) return;
+            while (field.nextSibling) levels.removeChild(field.nextSibling);
+            hidden.value = '';
+            if (!select.value) return;
+            var chosen = typeof LQ.getPlaceById === 'function'
+                ? LQ.getPlaceById(select.value)
+                : (typeof window.getPlaceById === 'function'
+                    ? window.getPlaceById(select.value) : null);
+            if (!chosen) return;
+            var descendants = children(chosen.id);
+            if (descendants.length) {
+                var depth = parseInt(select.getAttribute('data-move-location-level'), 10) + 1;
+                appendLevel(descendants, typeLabel(descendants[0], depth), depth);
+            } else {
+                hidden.value = chosen.id;
+            }
+        });
+
+        var places = typeof window.getPlaces === 'function' ? window.getPlaces() || [] : [];
+        var countries = sort(places.filter(function (place) {
+            return place && LQ.getLocationTypePriority(place.typeId) === 1;
+        }));
+        appendLevel(countries, 'Country', 0);
+    }
+
     // =========================================================================
     // 3. SINGLE MOVE
     // =========================================================================
@@ -346,10 +435,10 @@
             '<p class="modal-note">Moving <strong>' +
                 _escapeHtml(model.displayName) +
                 '</strong>' + currentLine + '</p>' +
-            '<label>Destination<select name="destinationId" required>' +
-            '<option value="">Select destination</option>' +
-            _renderDestinationOptions(model.destinationOptions) +
-            '</select></label>' +
+            '<label>Destination</label>' +
+            '<div class="move-destination-levels" data-exclude-place-id="' +
+                _escapeHtml(model.currentLocationId || '') + '"></div>' +
+            '<input type="hidden" name="destinationId" value="">' +
             '<label>Year<input type="number" name="year" value="' +
                 (model.currentYear === null ? '' : model.currentYear) +
                 '" required></label>' +
@@ -361,11 +450,14 @@
             contentHtml: html,
             confirmText: 'Move',
             cancelText: 'Cancel',
+            onMount: function (root) {
+                _setupMoveDestinationCascade(root);
+            },
             onConfirm: function (root) {
                 var form = root.querySelector('.move-form');
                 if (!form) return false;
                 if (!form.destinationId.value) {
-                    _toast('Select a destination', 'error');
+                    _toast('Select a complete destination location', 'error');
                     return false;
                 }
 
