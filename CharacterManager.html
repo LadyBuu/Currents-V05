@@ -2133,10 +2133,23 @@
                     var value = [parts.first === false ? '' : source.firstName, parts.middle ? source.middleName : '', parts.last === false ? '' : source.lastName].filter(function (part) { return String(part || '').trim(); }).join(' ').trim();
                     return value || String(source && (source.name || source.nickname || source.alias) || '').trim();
                 }
+                function storyGivenName(source) {
+                    if (source && (source.firstName || source.middleName)) {
+                        var parts = source.displayParts || {};
+                        return [parts.first === false ? '' : source.firstName, parts.middle ? source.middleName : ''].filter(function (part) { return String(part || '').trim(); }).join(' ').trim();
+                    }
+                    return String(source && source.name || '').trim();
+                }
+                function currentsFullName(character) {
+                    var name = String(character && character.name || '').trim();
+                    var surname = String(character && character.surname || '').trim();
+                    return surname && name.toLowerCase().slice(-surname.length) !== surname.toLowerCase()
+                        ? (name + ' ' + surname).trim() : name;
+                }
                 existing.forEach(function (character) {
                     if (!character || !character.id) return;
                     byId[character.id] = character;
-                    var key = String(character.name || '').trim().toLowerCase();
+                    var key = currentsFullName(character).toLowerCase();
                     if (!key) return;
                     existingNameCounts[key] = (existingNameCounts[key] || 0) + 1;
                     if (!byName[key]) byName[key] = character;
@@ -2168,7 +2181,8 @@
                     if (match) {
                         idMap[source.id] = match.id; matched++;
                         var patch = { externalIds: mergeExternalIds(match.externalIds, source.id) };
-                        if (name && name !== match.name) patch.name = name;
+                        var incomingGivenName = storyGivenName(source);
+                        if (incomingGivenName && incomingGivenName !== match.name) patch.name = incomingGivenName;
                         var incomingSurname = String(source.surname || source.lastName || '').trim();
                         if (incomingSurname && incomingSurname !== match.surname) patch.surname = incomingSurname;
                         var gender = String(source.gender || '').toLowerCase();
@@ -2178,7 +2192,8 @@
                         if (source.birthYear !== '' && source.birthYear !== null && source.birthYear !== undefined && Number.isInteger(Number(source.birthYear)) && Number(source.birthYear) !== match.birthYear) patch.birthYear = Number(source.birthYear);
                         if (typeof source.notes === 'string' && source.notes.trim() && source.notes !== match.notes) patch.notes = source.notes;
                         var appearance = Object.assign({}, match.appearance || {}), appearanceChanged = false;
-                        ['eyes','hair','skin','height','weight','build','appearanceNotes'].forEach(function (field) { if (source[field] !== undefined && source[field] !== null && source[field] !== '' && source[field] !== appearance[field]) { appearance[field] = source[field]; appearanceChanged = true; } });
+                        var incomingAppearance = source.appearance && typeof source.appearance === 'object' ? source.appearance : source;
+                        ['eyes','hair','skin','height','weight','build','appearanceNotes'].forEach(function (field) { if (incomingAppearance[field] !== undefined && incomingAppearance[field] !== null && incomingAppearance[field] !== '' && incomingAppearance[field] !== appearance[field]) { appearance[field] = incomingAppearance[field]; appearanceChanged = true; } });
                         if (appearanceChanged) patch.appearance = appearance;
                         var updateResult = window.CharacterCommands && window.CharacterCommands.updateCharacterFields(match.id, patch);
                         if (!updateResult || updateResult.success !== true) failed.push(name + ': matched, but update failed: ' + (updateResult && updateResult.reason || 'unknown error'));
@@ -2193,7 +2208,7 @@
                     var genderNew = ['male','female'].indexOf(String(source.gender || '').toLowerCase()) >= 0 ? String(source.gender).toLowerCase() : 'unknown';
                     var appearanceNew = source.appearance && typeof source.appearance === 'object' ? Object.assign({}, source.appearance) : {};
                     ['eyes','hair','skin','height','weight','build','appearanceNotes'].forEach(function (field) { if (source[field] !== undefined && source[field] !== null && source[field] !== '') appearanceNew[field] = source[field]; });
-                    var characterData = { name: name, surname: String(source.surname || source.lastName || ''), gender: genderNew, birthYear: birthYear, isDeceased: deceased, notes: String(source.notes || ''), appearance: appearanceNew, externalIds: { storyOrganiser: source.id } };
+                    var characterData = { name: storyGivenName(source) || name, surname: String(source.surname || source.lastName || ''), gender: genderNew, birthYear: birthYear, isDeceased: deceased, notes: String(source.notes || ''), appearance: appearanceNew, externalIds: { storyOrganiser: source.id } };
                     var attractionNew = String(source.attraction || '').toLowerCase();
                     if (['both','men','women','neither','unknown'].indexOf(attractionNew) >= 0) characterData.attraction = attractionNew;
                     if (deceased) { characterData.deathYear = deathYear; if (source.deathCauseDetail || source.deathCause) characterData.deathCauseDetail = String(source.deathCauseDetail || source.deathCause); }
