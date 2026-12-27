@@ -418,7 +418,8 @@
                 statusIconName: VM && typeof VM.surrogacyStatusIconName === 'function'
                     ? VM.surrogacyStatusIconName(statusId)
                     : 'CIRCLE',
-                rows: rows
+                // The renderer takes view models, not raw records.
+                rows: VM.toSurrogacyRows(rows)
             });
         }
 
@@ -557,7 +558,7 @@
         html+='</div><button type="button" data-action="create-surrogacy-swap">Create reciprocal surrogacy with selected couples</button><div class="events-surrogacy-new__couples" data-list="different-sex" hidden>';
         couples.filter(function(p){return gender(p[0])!==gender(p[1]);}).forEach(function(p){html+=renderPair(p);});
         html+='</div></section><section><h4>Singles</h4>';
-        var singles=characters.filter(function(c){return !couples.some(function(p){return p[0].id===c.id||p[1].id===c.id;});});
+        var singles=characters.filter(function(c){return (c.age==null||c.age>=13) && !couples.some(function(p){return p[0].id===c.id||p[1].id===c.id;});});
         singles.sort(function(a,b){
             var gm=gender(a)==='male'?0:gender(a)==='female'?1:2, gn=gender(b)==='male'?0:gender(b)==='female'?1:2;
             return gm-gn || age(b)-age(a);

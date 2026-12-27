@@ -61,7 +61,7 @@
     var FERTILITY_CONSTANTS = {
         MIN_FERTILE_AGE: 14,
         MAX_FERTILE_AGE: 47,
-        MIN_FATHER_AGE: 12,
+        MIN_FATHER_AGE: 13,
         MAX_FATHER_AGE: 90,
 
         MULTIPLE_BIRTH_CHANCE: 0.02,
