@@ -2757,7 +2757,7 @@
         var stored = Object.assign({}, entry);
         history.push(stored);
 
-        var update = CS.updateCharacter(characterId, {
+        var update = CS.applyDomainFieldPatch(characterId, {
             educationHistory: history,
             updatedAt: Date.now()
         });
