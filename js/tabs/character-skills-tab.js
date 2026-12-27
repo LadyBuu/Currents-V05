@@ -867,7 +867,7 @@
 
         var optionsHtml = _roleOptionsHtml(null);
         if (!optionsHtml) {
-            _toast('No roles available. The role catalogue may not be loaded.',
+            _toast('No roles yet. Create one in Role Manager first.',
                    'error');
             return;
         }

@@ -240,3 +240,9 @@ test('every page that can create characters loads what creation needs', () => {
         });
     assert.deepEqual(missing, []);
 });
+
+test('the Retry save button is hidden until a save fails', async () => {
+    const { context, page } = await seededPage('CharacterManager.html');
+    assert.equal(await page.locator('#saveRetryBtn').isVisible(), false);
+    await context.close();
+});
