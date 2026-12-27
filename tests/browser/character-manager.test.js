@@ -207,3 +207,36 @@ test('the Events surrogacy list renders an arrangement', async () => {
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+test('completing a future surrogacy delivers the arranged babies', async () => {
+    const { context, page, errors } = await seededPage('EventsManager.html');
+    const result = await page.evaluate(() => {
+        const arrangements = () => window.masterData.data.surrogacyArrangements[0];
+        window.masterData.data.currentYear = 30;
+        const made = window.ChildrenCommands.recordSurrogacyArrangement('bo', 'ana',
+            { type: 'traditional', childCount: 2, arrangementYear: 30, birthYear: 31 });
+        const id = made.arrangementId;
+        const early = window.ChildrenCommands.completeSurrogacyArrangement(id, { birthYear: 31 });
+        window.masterData.data.currentYear = 31;
+        const done = window.ChildrenCommands.completeSurrogacyArrangement(id, { birthYear: 31 });
+        const born = window.masterData.data.characters.filter(c => c.birthYear === 31);
+        return { early: early.success, done: done.success, born: born.length,
+            listed: arrangements().childIds.length };
+    });
+    assert.deepEqual(result, { early: false, done: true, born: 2, listed: 2 });
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
+test('every page that can create characters loads what creation needs', () => {
+    const root = require('node:path').join(__dirname, '..', '..');
+    const fs = require('node:fs');
+    const missing = fs.readdirSync(root)
+        .filter(name => name.endsWith('.html') && !name.startsWith('GENERIC'))
+        .filter(name => {
+            const html = fs.readFileSync(require('node:path').join(root, name), 'utf8');
+            return html.includes('character-creation-commands.js') &&
+                !html.includes('cross-domain-transaction.js');
+        });
+    assert.deepEqual(missing, []);
+});

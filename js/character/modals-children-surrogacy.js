@@ -496,9 +496,10 @@
                  + '<label class="character-modal__form-label" for="complete-birth-year">'
                  + 'Year of Birth</label>'
                  + '<input type="number" id="complete-birth-year" class="character-modal__form-input" '
-                 + 'value="' + _esc(arrangement.actualBirthYear || currentYear) + '" '
+                 + 'value="' + _esc(arrangement.actualBirthYear ||
+                     Math.min(arrangement.expectedBirthYear, currentYear)) + '" '
                  + 'min="' + arrangement.arrangementYear + '" '
-                 + 'max="' + (currentYear + 10) + '">'
+                 + 'max="' + currentYear + '">'
                  + '</div>';
 
         content += '</div>';
