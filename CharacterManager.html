@@ -1493,10 +1493,10 @@
     <button id="addCharacterBtn" class="tb-btn primary" type="button">Add</button>
     <button id="generateCharacterBtn" class="tb-btn" type="button">Random</button>
     <button id="importBtn" aria-label="Import" title="Import full world backup" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
-    <button id="githubImportBtn" aria-label="Import from GitHub" title="Import the Still Waters export from GitHub (replaces the current world save)" class="tb-btn" type="button">GitHub</button>
+    <button id="githubImportBtn" aria-label="Import from GitHub" title="Import a Still Waters master JSON export from a GitHub link (replaces the current world save)" class="tb-btn" type="button">GitHub</button>
     <button id="storyImportBtn" aria-label="Import from Story Organiser" class="tb-btn" type="button" title="Merge characters and family links from Story Organiser"><span aria-hidden="true">⤒</span> Story</button>
     <button id="exportBtn" aria-label="Export" title="Export full world backup" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
-    <button id="storyExportBtn" aria-label="Export to Story Organiser" class="tb-btn" type="button" title="Export characters and family links for Story Organiser"><span aria-hidden="true">⤓</span> Story export</button>
+    <button id="storyExportBtn" aria-label="Export to Story Organiser" class="tb-btn" type="button" title="Export characters and family links for Story Organiser"><span aria-hidden="true">⤓</span> Story</button>
     <button id="refreshBtn" aria-label="Refresh" title="Refresh" class="tb-btn" type="button"><span aria-hidden="true">↻</span></button>
 
     <input type="file" id="fileInput" accept=".json" style="display:none;" />
@@ -2110,12 +2110,33 @@
         });
     }
 
-    // Import the published Still Waters master export directly from GitHub.
-    // This uses the same validated, transactional replacement pipeline as file import.
+    // Import a Still Waters master export from a user-provided GitHub link.
+    // Accept GitHub blob URLs and direct raw.githubusercontent.com URLs.
     var githubImportBtn = document.getElementById('githubImportBtn');
     if (githubImportBtn) {
         githubImportBtn.addEventListener('click', function () {
-            var sourceUrl = 'https://raw.githubusercontent.com/LadyBuu/unholy/main/stillwaters_export_2026-12-27T23-34-28.json';
+            var suppliedUrl = window.prompt('Paste the GitHub link to a Still Waters master JSON export:');
+            if (!suppliedUrl || !suppliedUrl.trim()) return;
+            var sourceUrl;
+            try {
+                var parsedUrl = new URL(suppliedUrl.trim());
+                if (parsedUrl.hostname === 'github.com') {
+                    var match = parsedUrl.pathname.match(/^\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/);
+                    if (!match) throw new Error('Use a GitHub file link (/blob/branch/path) or a raw GitHub link.');
+                    sourceUrl = 'https://raw.githubusercontent.com/' + match[1] + '/' + match[2] + '/' +
+                        match[3] + '/' + match[4];
+                } else if (parsedUrl.hostname === 'raw.githubusercontent.com') {
+                    sourceUrl = parsedUrl.href;
+                } else {
+                    throw new Error('Only github.com file links and raw.githubusercontent.com links are supported.');
+                }
+                if (!/\.json$/i.test(new URL(sourceUrl).pathname)) {
+                    throw new Error('The link must point to a .json file.');
+                }
+            } catch (error) {
+                _toast('Invalid GitHub link: ' + (error && error.message ? error.message : String(error)), 'error');
+                return;
+            }
             if (typeof window.importMasterDataText !== 'function') {
                 _toast('Validated import is unavailable. No data was changed.', 'error');
                 return;
