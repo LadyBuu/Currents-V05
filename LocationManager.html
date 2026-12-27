@@ -267,24 +267,31 @@
 
         /* ---- Responsive ---- */
         @media (max-width: 768px) {
-            .topbar .burger-menu { display: inline-flex; .world-app { flex-direction:column; }
-.locations-sidebar { position:fixed; top:0; bottom:0; left:0; height:100vh; width:85%; max-width:280px; z-index:1000; transform:translateX(-100%); transition:transform 0.3s ease; }
-.locations-sidebar.visible { transform:translateX(0); }
-.manager-subtabs { margin:-16px -16px 16px; padding-left:16px; padding-right:16px; }
-.manager-subtab { flex:1 1 auto; min-width:0; padding:10px 14px; font-size:0.72rem; }
-}
+            .topbar .burger-menu { display: inline-flex; }
             .topbar { padding: 6px 10px; gap: 6px; min-height: 42px; }
             .topbar .title { font-size: 0.75rem; }
             .topbar .tb-btn { padding: 3px 10px; font-size: 0.65rem; }
             .year-input { padding: 2px 6px; }
             .year-input label { display: none; }
             .year-input input { width: 52px; font-size: 0.65rem; }
-    
-    
-            .locations-sidebar.visible { transform: translateX(0); }
-    
-    
-    
+
+            /* The list is an overlay on mobile; the detail panel keeps the full viewport. */
+            .world-app { flex-direction: row; }
+            .world-app > .locations-sidebar {
+                position: fixed; top: 0; bottom: 0; left: 0;
+                width: min(85vw, 320px); height: 100dvh; max-width: 320px;
+                z-index: 1000; transform: translateX(-105%);
+                transition: transform 0.25s ease; box-shadow: 8px 0 24px rgba(0,0,0,0.22);
+            }
+            .world-app > .locations-sidebar.visible { transform: translateX(0); }
+            .world-app > .main-panel { width: 100%; flex: 1 1 100%; }
+            .world-app > .sidebar-overlay.active {
+                display: block; position: fixed; inset: 0;
+                background: rgba(0,0,0,0.48); z-index: 999;
+            }
+            .manager-subtabs { margin: -16px -16px 16px; padding-left: 16px; padding-right: 16px; }
+            .manager-subtab { flex: 1 1 auto; min-width: 0; padding: 10px 14px; font-size: 0.72rem; }
+
             .loc-tab-stats-grid { grid-template-columns: repeat(2, 1fr); }
             .loc-tab-grid-2 { grid-template-columns: 1fr; }
             .loc-tab-header { padding: 10px 12px; }
@@ -661,6 +668,38 @@
 <!-- ================================================================
      THEME SWITCHER
      ================================================================ -->
+<script>
+(function () {
+    'use strict';
+    var toggle = document.getElementById('menuToggle');
+    var sidebar = document.getElementById('locationsSidebar');
+    var overlay = document.getElementById('sidebarOverlay');
+    if (!toggle || !sidebar || !overlay) return;
+
+    function isMobile() {
+        return window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
+    }
+    function setOpen(open) {
+        var shouldOpen = !!open && isMobile();
+        sidebar.classList.toggle('visible', shouldOpen);
+        overlay.classList.toggle('active', shouldOpen);
+        toggle.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+        sidebar.setAttribute('aria-hidden', shouldOpen ? 'false' : 'true');
+    }
+    toggle.addEventListener('click', function () {
+        setOpen(!sidebar.classList.contains('visible'));
+    });
+    overlay.addEventListener('click', function () { setOpen(false); });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') setOpen(false);
+    });
+    window.addEventListener('resize', function () {
+        if (!isMobile()) setOpen(false);
+    });
+    setOpen(false);
+})();
+</script>
+
 <script>
 (function () {
     'use strict';
