@@ -2380,10 +2380,7 @@
             patch.isLiterate = false;
             changed = true;
         }
-        if (!_isPlainObject(character.education)) {
-            patch.education = {};
-            changed = true;
-        }
+        var educationNeedsInit = !_isPlainObject(character.education);
         if (!Array.isArray(character.educationHistory)) {
             patch.educationHistory = [];
             changed = true;
@@ -2395,14 +2392,27 @@
 
         patch.updatedAt = Date.now();
 
-        var update = CS.updateCharacter(characterId, patch);
-        if (!update || update.success !== true) {
-            return _fail(update && update.reason
-                ? update.reason
-                : 'CharacterState refused the education container write.');
+        if (changed) {
+            var update = CS.updateCharacter(characterId, patch);
+            if (!update || update.success !== true) {
+                return _fail(update && update.reason
+                    ? update.reason
+                    : 'CharacterState refused the character-owned education setup.');
+            }
         }
 
-        return _ok({ initialized: true });
+        if (educationNeedsInit) {
+            var educationUpdate = CS.applyDomainFieldPatch(characterId, {
+                education: {}
+            });
+            if (!educationUpdate || educationUpdate.success !== true) {
+                return _fail(educationUpdate && educationUpdate.reason
+                    ? educationUpdate.reason
+                    : 'CharacterState refused the education-domain container write.');
+            }
+        }
+
+        return _ok({ initialized: changed || educationNeedsInit });
     }
 
     // =========================================================================
@@ -2451,7 +2461,7 @@
             : {};
         education[institutionId] = entry;
 
-        var update = CS.updateCharacter(characterId, {
+        var update = CS.applyDomainFieldPatch(characterId, {
             education: education,
             updatedAt: Date.now()
         });
@@ -2511,7 +2521,7 @@
         }
 
         delete education[institutionId];
-        var update = CS.updateCharacter(characterId, {
+        var update = CS.applyDomainFieldPatch(characterId, {
             education: education,
             updatedAt: Date.now()
         });
@@ -2616,7 +2626,7 @@
             return _fail('previousEntry must be a plain object or null.');
         }
 
-        var update = CS.updateCharacter(characterId, {
+        var update = CS.applyDomainFieldPatch(characterId, {
             education: education,
             updatedAt: Date.now()
         });
@@ -2715,7 +2725,7 @@
             : [];
         history.push(Object.assign({}, historyEntry));
 
-        var update = CS.updateCharacter(characterId, {
+        var update = CS.applyDomainFieldPatch(characterId, {
             education: education,
             educationHistory: history,
             updatedAt: Date.now()
