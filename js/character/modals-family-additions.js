@@ -530,8 +530,7 @@
                 '</div>' +
             '</div>';
 
-        var selectedId = options.selectedCharacter && options.selectedCharacter.id
-            ? options.selectedCharacter.id : null;
+        var selectedId = null;
         var mutationSucceeded = false;
         var mutationData = null;
 
