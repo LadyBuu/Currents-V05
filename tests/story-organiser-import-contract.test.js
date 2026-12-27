@@ -74,3 +74,22 @@ test('external character IDs survive CharacterState projections and are writable
   assert.match(state, /externalIds: c\.externalIds/);
   assert.match(factory, /'externalIds': function \(v\)/);
 });
+
+
+test('character creation transactions persist before reporting success', () => {
+  const commands = fs.readFileSync('js/character/character-creation-commands.js', 'utf8');
+  const transactions = commands.match(/var result = transaction\.execute\(\{/g) || [];
+  assert.equal(transactions.length, 2, 'single and bulk creation transactions must both be covered');
+  assert.equal((commands.match(/persist: function \(\) \{/g) || []).length, 2);
+  assert.match(commands, /window\.saveMasterData\(\) === true/);
+});
+
+test('Story import refreshes character indexes and flushes durable storage', () => {
+  const start = html.indexOf('// Merge-only Story Organiser');
+  const end = html.indexOf('var exportBtn =', start);
+  const block = html.slice(start, end);
+  assert.match(block, /CS\.refresh\(\)/);
+  assert.match(block, /window\.markDataDirty\(\)/);
+  assert.match(block, /window\.flushPendingSave\(\) !== true/);
+  assert.match(block, /Story merge is visible but could not be saved/);
+});
