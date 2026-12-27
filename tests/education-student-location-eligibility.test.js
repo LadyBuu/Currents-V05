@@ -23,7 +23,7 @@ test('school eligibility includes residents in descendant locations', () => {
         EducationState: {
             getAllInstitutions: () => [{
                 id: 'school',
-                students: []
+                students: [{ studentId: 'already-enrolled' }]
             }]
         },
         LocationQueries: {
