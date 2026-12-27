@@ -41,3 +41,29 @@ test('unknown years are not coerced to year zero', () => {
   assert.match(block, /recordedEndYear = edge\.endYear === null \|\| edge\.endYear === undefined/);
   assert.match(block, /edge\.status === 'ended' && !Number\.isInteger\(recordedEndYear\)/);
 });
+
+test('Story import matches by durable source IDs before considering names', () => {
+  const start = html.indexOf('// Merge-only Story Organiser');
+  const end = html.indexOf('var exportBtn =', start);
+  const block = html.slice(start, end);
+  assert.match(block, /sourceRefs|var refs = source\.externalIds/);
+  assert.match(block, /externalIds\.storyOrganiser === source\.id/);
+  assert.match(block, /CharacterCommands\.updateCharacterFields/);
+});
+
+test('Story export is separate and contains only characters and family edges', () => {
+  assert.match(html, /id="storyExportBtn"/);
+  const start = html.indexOf('// Character-only export for Story Organiser');
+  const end = html.indexOf('var exportBtn =', start);
+  assert.ok(start >= 0 && end > start);
+  const block = html.slice(start, end);
+  assert.match(block, /type: 'master'/);
+  assert.match(block, /parentChildEdges: edges/);
+  assert.doesNotMatch(block, /places:|households:|settlements:|industries:/);
+});
+
+test('character factory persists external source identifiers', () => {
+  const factory = fs.readFileSync('js/character/character-factory.js', 'utf8');
+  assert.match(factory, /externalIds.*_validateDeepObject/);
+  assert.match(factory, /externalIds: _isMissing\(validated\.externalIds\)/);
+});
