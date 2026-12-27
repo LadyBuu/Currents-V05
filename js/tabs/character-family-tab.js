@@ -314,7 +314,11 @@
         if (p.biological && p.biological.length > 0) {
             html += '<div class="character-tab-subhead">Biological</div>';
             for (var i = 0; i < p.biological.length; i++) {
-                html += _memberRowHtml(p.biological[i], {});
+                var parentAge = p.biological[i].ageAtChildBirth;
+                html += _memberRowHtml(p.biological[i], {
+                    extra: (typeof parentAge === 'number' && Number.isFinite(parentAge))
+                        ? 'aged ' + parentAge + ' at your birth' : ''
+                });
             }
         }
 
@@ -389,10 +393,13 @@
         if (c.biological && c.biological.length > 0) {
             html += '<div class="character-tab-subhead">Biological</div>';
             for (var i = 0; i < c.biological.length; i++) {
+                var ageAtBirth = c.biological[i].ageAtChildBirth;
                 html += _memberRowHtml(c.biological[i], {
                     showActions: true,
                     actionsKind: 'child',
-                    showCoverage: true
+                    showCoverage: true,
+                    extra: (typeof ageAtBirth === 'number' && Number.isFinite(ageAtBirth))
+                        ? 'you were ' + ageAtBirth + ' at birth' : ''
                 });
             }
         }

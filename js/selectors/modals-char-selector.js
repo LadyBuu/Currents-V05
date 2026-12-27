@@ -266,13 +266,17 @@
     }
 
     function _getCharacterIsPartnered(char) {
-        if (!char || !char.id) return false;
-        if (typeof window.RelationshipQueries === 'undefined'
-            || typeof window.RelationshipQueries.getActiveCommittedPartners !== 'function') {
-            return false;
+        if (!char || !char.id) return null;
+        // Committed romantic relationships are owned by RomanceQueries.
+        // RelationshipQueries is the generic record reader and does not
+        // expose getActiveCommittedPartners; using it here made every
+        // character appear single.
+        if (!window.RomanceQueries
+            || typeof window.RomanceQueries.getActiveCommittedPartners !== 'function') {
+            return null;
         }
-        var partners = window.RelationshipQueries.getActiveCommittedPartners(char.id);
-        return Array.isArray(partners) && partners.length > 0;
+        var partners = window.RomanceQueries.getActiveCommittedPartners(char.id);
+        return Array.isArray(partners) ? partners.length > 0 : null;
     }
 
     // =========================================================================
@@ -481,8 +485,14 @@
 
             if (filters.gender !== 'all' && char.gender !== filters.gender) continue;
 
-            if (filters.status === 'partnered' && !_getCharacterIsPartnered(char)) continue;
-            if (filters.status === 'single' && _getCharacterIsPartnered(char)) continue;
+            if (filters.status === 'partnered' || filters.status === 'single') {
+                var isPartnered = _getCharacterIsPartnered(char);
+                // If the romance domain is unavailable or cannot answer,
+                // do not misclassify unknown characters as single.
+                if (isPartnered === null) continue;
+                if (filters.status === 'partnered' && !isPartnered) continue;
+                if (filters.status === 'single' && isPartnered) continue;
+            }
 
             if (ageRange) {
                 if (typeof age !== 'number' || !Number.isFinite(age)) continue;
