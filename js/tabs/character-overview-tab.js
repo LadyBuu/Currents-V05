@@ -12,7 +12,7 @@ function render(container,context){
   html+='<section class="character-tab-section is-expanded"><header class="character-tab-section__header"><span>'+labels[key]+'</span><span>'+rows.length+'</span></header><div class="character-tab-section__body">';
   if(!rows.length)html+='<div class="character-tab-empty">No '+labels[key].toLowerCase()+' relationships recorded.</div>';
   rows.forEach(function(r){
-   var age=r.age==null?'Age unknown':esc(r.age),rank=r.rank&&(r.rank.display||r.rank.title||r.rank.name||r.rank);
+   var age=r.age==null?'?':esc(r.age)+'y';
    var gender=typeof window.getGenderIcon==='function'?window.getGenderIcon(r.gender):'';
    var rankSymbol=r.rank&&r.rank.symbol?esc(r.rank.symbol):'';
    html+='<div class="character-tab-rank-row character-tab-overview-quick-row" title="'+esc(r.name+' · '+r.relationship)+'">'+
