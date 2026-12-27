@@ -1223,6 +1223,7 @@
 
         var selectedStudentId = null;
         var eligibleStudentIds = [];
+        var eligibleStudents = [];
 
         function refreshEligible(modalEl, preferredId) {
             var allLocations = modalEl.querySelector('#enrollShowAllLocations').checked;
@@ -1234,6 +1235,7 @@
                 }
             );
             var count = modalEl.querySelector('#enrollStudentCount');
+            eligibleStudents = eligible;
             eligibleStudentIds = eligible.map(function(e) { return e.characterId; });
             if (selectedStudentId && eligibleStudentIds.indexOf(selectedStudentId) === -1) {
                 selectedStudentId = null;
@@ -1299,9 +1301,9 @@
                             selectedStudentId = character.id;
                             var label = character.name || 'Selected character';
                             var eligibleStudent = null;
-                            for (var i = 0; i < eligible.length; i++) {
-                                if (eligible[i].characterId === character.id) {
-                                    eligibleStudent = eligible[i];
+                            for (var i = 0; i < eligibleStudents.length; i++) {
+                                if (eligibleStudents[i].characterId === character.id) {
+                                    eligibleStudent = eligibleStudents[i];
                                     break;
                                 }
                             }
