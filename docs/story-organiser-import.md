@@ -1,24 +1,21 @@
-# Story Organiser merge import
+# Story Organiser merge import and export
 
-The Character Manager top bar now has a separate **Story** import action. It accepts the Hollow-compatible transfer file exported by Story Organiser (`format: "hollow-blades"`) when it contains both `data.characters` and `data.parentChildEdges`.
+Currents Character Manager has dedicated **Story** import and **Story export** actions. Both transfer only characters and parent-child family edges. They are separate from the full-world backup controls.
 
-This is deliberately not the ordinary full-world Import action. The existing `importMasterDataText()` pipeline validates and replaces the complete `masterData` envelope. A character-only transfer must never be passed through that path because it could replace unrelated places, households, cultures, religions, relationships and other world data.
+## Import
 
-The Story action merges characters through `CharacterCreationCommands.createCharacter()` and family links through `FamilyCommands.setParent()`. Existing characters are matched by exact case-insensitive full name and are not overwritten. Re-importing the same file therefore does not duplicate exact-name matches or already-active parent links. It reports created, matched and skipped records.
+The Story import accepts Story's `hollow-blades` envelope and never calls `importMasterDataText()` or replaces the Currents `masterData` envelope. Matching order is: incoming `externalIds.currents` when it identifies a local Currents character, a stored `externalIds.storyOrganiser` reference, then cautious unique case-insensitive name matching for legacy transfers. Ambiguous names are skipped.
 
-Parent type mapping is explicit:
-- `biological` → `biological`
-- `legal` or legacy `adoptive` → `legal`
-- `social`, `step` or `foster` → `social`
-- `unknown` or any unrecognised value → skipped, not guessed
+Currents stores the Story character ID in the canonical character `externalIds.storyOrganiser` object. Matched characters receive only supported, explicitly supplied, non-empty field updates. Unrelated Currents-only fields are retained. Family links resolve through the imported character ID map and merge additively. Unknown parent types are skipped rather than guessed.
 
-A missing birth year uses the current Currents year for character creation. A missing parent-edge start year uses the child's birth year where available, otherwise the current year. Unknown years are not converted to year zero. Ended edges are created and then ended at their recorded end year when one is present.
+## Export
 
-## Limits
+Story export creates a native master-shaped envelope containing only `data.characters` and `data.parentChildEdges`, which Story's Currents adapter recognises. The ordinary Export button remains the full-world backup. Exported character IDs are Currents' stable local IDs. No places, households, cultures, religions, industries, settlements, events or other simulation domains are included.
 
-- Existing characters are matched by unique exact names because Story's external IDs are not persisted into Currents' canonical character schema. If either the transfer or current world contains duplicate names, those ambiguous records are skipped and reported rather than silently collapsed.
-- This is additive import, not bidirectional synchronisation. It does not update or delete existing characters.
-- Fields without a safe one-to-one mapping are not imported.
-- Unknown parent types are skipped and counted.
-- The existing full-world Import remains unchanged and destructive by design; use it only for complete Currents backups.
-- Browser verification against a disposable world is still required. Automated contract tests do not prove a live browser workflow.
+## Safety and limits
+
+- Character-only import never calls the destructive full-world importer.
+- Missing fields and absent edges are not deletions.
+- External character references are stored in the canonical character schema and survive persistence.
+- App-specific fields without a safe equivalent are not mapped.
+- Browser verification against a disposable world and a real round trip remain required before claiming lossless interchange.
