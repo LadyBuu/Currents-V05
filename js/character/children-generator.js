@@ -241,7 +241,7 @@
      *
      * Returns { minYear, maxYear } or null when the window is empty.
      */
-    function _computeBirthYearWindow(motherId, options) {
+    function _computeBirthYearWindow(motherId, fatherId, options) {
         var mother = window.getCharacterById(motherId);
         if (!mother) return null;
         if (typeof mother.birthYear !== 'number') return null;
@@ -257,6 +257,14 @@
         if (typeof options.relationshipStartYear === 'number'
             && options.relationshipStartYear > earliest) {
             earliest = options.relationshipStartYear;
+        }
+
+        // Automatic births also respect the father's age limits.
+        var father = _hasId(fatherId) ? window.getCharacterById(fatherId) : null;
+        if (father && typeof father.birthYear === 'number') {
+            var limits = window.ChildrenRules.FERTILITY_CONSTANTS;
+            earliest = Math.max(earliest, father.birthYear + limits.MIN_FATHER_AGE);
+            latest = Math.min(latest, father.birthYear + limits.MAX_FATHER_AGE);
         }
 
         if (earliest > latest) return null;
@@ -302,8 +310,8 @@
             }
             birthYear = options.birthYear;
         } else {
-            var window_ = _computeBirthYearWindow(motherId, options);
-            if (!window_) return _fail('No fertile window for this mother.');
+            var window_ = _computeBirthYearWindow(motherId, fatherId, options);
+            if (!window_) return _fail('Neither parent can be the right age for a birth.');
             birthYear = _randomInt(window_.minYear, window_.maxYear);
         }
 
@@ -375,8 +383,8 @@
         var mother = window.getCharacterById(motherId);
         if (!mother) return _fail('Mother not found.');
 
-        var window_ = _computeBirthYearWindow(motherId, options);
-        if (!window_) return _fail('No fertile window for this mother.');
+        var window_ = _computeBirthYearWindow(motherId, fatherId, options);
+        if (!window_) return _fail('Neither parent can be the right age for a birth in that range.');
 
         var startYear = _isMissing(options.startYear)
             ? window_.minYear

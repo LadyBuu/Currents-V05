@@ -166,3 +166,44 @@ test('family rules: parent age, readable errors and ending an adoption', async (
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+test('automatic births respect both parents\' age limits', async () => {
+    const { context, page, errors } = await seededPage('CharacterManager.html');
+    const result = await page.evaluate(() => {
+        const make = (name, gender, birthYear) => window.CharacterCreationCommands
+            .createCharacter({ name, surname: 'Test', gender, birthYear }).data.id;
+        window.masterData.currentYear = window.getCurrentYear();
+        const now = window.getCurrentYear();
+        const mum = make('mum', 'female', now - 30);
+        const batch = father => window.ChildrenGenerator.generateBatchBirthData(mum, father, 6);
+        const ages = (id, born) => {
+            const r = batch(id);
+            return r.success ? r.proposals.map(p => p.birthYear - born) : null;
+        };
+        return {
+            child: batch(make('boy', 'male', now - 5)).success,
+            ancient: batch(make('elder', 'male', now - 120)).success,
+            teen: ages(make('teen', 'male', now - 15), now - 15),
+            old: ages(make('old', 'male', now - 100), now - 100)
+        };
+    });
+    assert.equal(result.child, false);
+    assert.equal(result.ancient, false);
+    assert.ok(result.teen.every(age => age >= 13), String(result.teen));
+    assert.ok(result.old.every(age => age <= 90), String(result.old));
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
+test('the Events surrogacy list renders an arrangement', async () => {
+    const { context, page, errors } = await seededPage('EventsManager.html');
+    const made = await page.evaluate(() =>
+        window.ChildrenCommands.recordSurrogacyArrangement('bo', 'ana',
+            { type: 'traditional', childCount: 1, arrangementYear: 30, birthYear: 31 }));
+    assert.equal(made.success, true, made.reason);
+    await page.click('#eventsTabStrip [data-tab="surrogacy"]');
+    await page.locator('.events-surrogacy-row').waitFor({ timeout: 5000 });
+    assert.match(await page.locator('.events-surrogacy-row').innerText(), /ana/);
+    assert.deepEqual(errors, []);
+    await context.close();
+});

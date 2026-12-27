@@ -105,6 +105,8 @@
     var ChQ = window.ChildrenQueries;
     var ChR = window.ChildrenRules;
 
+    var MIN_PARENT_AGE = 13;
+
     // =========================================================================
     // 1. HELPERS
     // =========================================================================
@@ -376,6 +378,20 @@
                 var birthYear = parseInt(yearEl.value, 10);
                 if (!Number.isInteger(birthYear) || !window.isValidYear(birthYear)) {
                     throw new Error('Please enter a valid birth year.');
+                }
+
+                // Same minimum parent age as the other family pop-ups.
+                var tooYoung = [intendedParentId, selectedPartnerId,
+                    selectedSpermDonorId, selectedEggDonorId]
+                    .filter(_hasId)
+                    .map(_readSummary)
+                    .filter(function (p) {
+                        return p && typeof p.birthYear === 'number' &&
+                            birthYear - p.birthYear < MIN_PARENT_AGE;
+                    });
+                if (tooYoung.length) {
+                    throw new Error(_fullName(tooYoung[0]) + ' would be under ' +
+                        MIN_PARENT_AGE + ' at the birth.');
                 }
 
                 var options = {
