@@ -303,6 +303,39 @@
         var listEl = document.getElementById('householdListContainer');
         if (!listEl) return;
 
+        // Mobile household drawer. The HTML shell supplies the button,
+        // sidebar and overlay; this bootstrap owns their interaction.
+        var sidebar = document.getElementById('householdSidebar');
+        var menuToggle = document.getElementById('menuToggle');
+        var overlay = document.getElementById('sidebarOverlay');
+
+        function setSidebarOpen(isOpen) {
+            if (sidebar) sidebar.classList.toggle('visible', isOpen);
+            if (overlay) overlay.classList.toggle('active', isOpen);
+            if (menuToggle) {
+                menuToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            }
+        }
+
+        if (menuToggle && sidebar && !menuToggle.getAttribute('data-drawer-wired')) {
+            menuToggle.addEventListener('click', function () {
+                setSidebarOpen(!sidebar.classList.contains('visible'));
+            });
+            menuToggle.setAttribute('data-drawer-wired', 'true');
+        }
+        if (overlay && !overlay.getAttribute('data-drawer-wired')) {
+            overlay.addEventListener('click', function () {
+                setSidebarOpen(false);
+            });
+            overlay.setAttribute('data-drawer-wired', 'true');
+        }
+        if (!document.documentElement.getAttribute('data-household-drawer-escape')) {
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') setSidebarOpen(false);
+            });
+            document.documentElement.setAttribute('data-household-drawer-escape', 'true');
+        }
+
         _renderSidebarList();
 
         var HS = window.HouseholdState;
@@ -329,6 +362,7 @@
             var id = item.getAttribute('data-household-id');
             if (!id) return;
             _setSelectedHouseholdId(id);
+            setSidebarOpen(false);
             _renderSidebarList();
             _requestRenderActive();
         });
