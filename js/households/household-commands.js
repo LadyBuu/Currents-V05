@@ -752,9 +752,13 @@
             }
         }
 
+        // Optional character identifiers are represented by null when a
+        // character leaves a household. Empty strings are invalid under
+        // CharacterFactory's optional-ID contract and cause transfers/removals
+        // to fail before the membership history can be saved.
         var update = _cc.updateCharacterFields(characterId, {
-            household: '',
-            householdId: '',
+            household: null,
+            householdId: null,
             householdHistory: history
         });
         if (!update || update.success !== true) {
