@@ -49,18 +49,12 @@ test('school enrolment defaults to exact location and age range, with all-locati
     const eligible = window.EducationQueries.getEligibleStudents(
         'town', 5, 25, 'school'
     );
-    assert.deepEqual(
-        eligible.map(student => student.characterId).sort(),
-        ['child-in-town']
-    );
+    assert.equal(eligible.map(student => student.characterId).sort().join(','), 'child-in-town');
 
     const allLocations = window.EducationQueries.getEligibleStudents(
         'town', 5, 25, 'school', { includeAllLocations: true }
     );
-    assert.deepEqual(
-        allLocations.map(student => student.characterId).sort(),
-        ['child-in-town', 'child-in-village']
-    );
+    assert.equal(allLocations.map(student => student.characterId).sort().join(','), 'child-in-town,child-in-village');
 
     const allLocationsAndAges = window.EducationQueries.getEligibleStudents(
         'town', 5, 25, 'school', {
@@ -68,10 +62,7 @@ test('school enrolment defaults to exact location and age range, with all-locati
             allAges: true
         }
     );
-    assert.deepEqual(
-        allLocationsAndAges.map(student => student.characterId).sort(),
-        ['adult-in-village', 'child-in-town', 'child-in-village']
-    );
+    assert.equal(allLocationsAndAges.map(student => student.characterId).sort().join(','), 'adult-in-village,child-in-town,child-in-village');
     assert.equal(
         allLocations.find(student => student.characterId === 'child-in-village').locationName,
         'village'
