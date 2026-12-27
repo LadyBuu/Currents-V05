@@ -496,7 +496,7 @@
 
         var removeWithDisabled = _disabledForMissingModal(
             'openRemoveHouseholdMemberModal', 'Remove');
-        html += _actionBtn('remove-household-member-history', 'Remove (history)', {
+        html += _actionBtn('remove-household-member-history', 'Remove', {
             danger: true,
             disabled: removeWithDisabled !== null,
             disabledTitle: removeWithDisabled,
@@ -506,7 +506,7 @@
                 'with-history': 'true'
             }
         });
-        html += _actionBtn('remove-household-member-silent', 'Remove (fix mistake)', {
+        html += _actionBtn('remove-household-member-silent', 'Delete', {
             danger: true,
             disabled: removeWithDisabled !== null,
             disabledTitle: removeWithDisabled,
@@ -515,14 +515,6 @@
                 'character-id': characterId,
                 'with-history': 'false'
             }
-        });
-
-        var detailsDisabled = _disabledForMissingModal(
-            'openHouseholdDetailsModal', 'Details');
-        html += _actionBtn('household-details', 'Details', {
-            disabled: detailsDisabled !== null,
-            disabledTitle: detailsDisabled,
-            data: { 'household-id': h.householdId }
         });
 
         html += '</div>';
@@ -1070,8 +1062,6 @@
                 _onRemoveHouseholdMember(btn, true); return;
             case 'remove-household-member-silent':
                 _onRemoveHouseholdMember(btn, false); return;
-            case 'household-details':
-                _onHouseholdDetails(btn); return;
             case 'view-residence':
                 _onViewResidence(btn); return;
             case 'edit-residence':
@@ -1171,16 +1161,6 @@
             function () { _refresh(); },
             { withHistory: withHistory }
         );
-    }
-
-    function _onHouseholdDetails(btn) {
-        if (typeof window.openHouseholdDetailsModal !== 'function') {
-            _toast('Household details modal is not available.', 'error');
-            return;
-        }
-        var householdId = btn.getAttribute('data-household-id');
-        if (!_hasId(householdId)) return;
-        window.openHouseholdDetailsModal(householdId);
     }
 
     // =========================================================================

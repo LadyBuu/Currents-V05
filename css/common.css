@@ -2162,3 +2162,21 @@ svg {
 .edu-history-reason, .edu-history-institution { color:var(--dim); }
 .edu-history-year { color:var(--dim); font-family:var(--f-mono); font-size:0.65rem; margin-right:8px; }
 .edu-history-truncation-note { text-align:center; padding:8px; }
+
+/* Create / edit character form */
+.character-modal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; text-align: left; }
+.character-modal > :not(.character-modal__form-field),
+.character-modal__form-field--parents,
+.character-modal__form-field:last-child { grid-column: 1 / -1; }
+.character-modal__form-field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.character-modal__form-label { font-size: 0.62rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.character-modal__form-input { width: 100%; box-sizing: border-box; padding: 0.5rem 0.65rem; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; font: inherit; font-size: 0.8rem; }
+.character-modal__form-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+textarea.character-modal__form-input { resize: vertical; min-height: 4rem; }
+.character-modal__parent-row { display: grid; grid-template-columns: 9rem minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; padding: 0.4rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; }
+.character-modal__parent-name { font-size: 0.8rem; overflow-wrap: anywhere; }
+.character-skills-level { width: 5rem; }
+@media (max-width: 520px) {
+    .character-modal { grid-template-columns: minmax(0, 1fr); }
+    .character-modal__parent-row { grid-template-columns: minmax(0, 1fr); }
+}

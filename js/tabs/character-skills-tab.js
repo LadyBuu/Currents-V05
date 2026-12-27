@@ -301,16 +301,18 @@
                 '</div>' +
             '</div>' +
             '<div class="character-tab-actions">' +
+                '<input type="number" class="character-tab-input character-skills-level" ' +
+                    'data-field="literacy-level" min="0" max="100" step="1" ' +
+                    'aria-label="Literacy level (0 to 100)" ' +
+                    'value="' + _esc(lit.literacyLevel) + '">' +
+                '<button type="button" class="character-tab-btn" ' +
+                    'data-action="set-literacy-level">Set level</button>' +
                 '<button type="button" class="character-tab-btn" ' +
                     'data-action="toggle-literacy">' +
                     _esc(toggleLabel) +
                 '</button>' +
             '</div>' +
-            _note(
-                'The literacy flag is a materialized cache of the ' +
-                'literacy subject level. Toggling it here does not change ' +
-                'the level; the education pipeline keeps them in sync.'
-            );
+            _note('30% or higher counts as literate; 76% or higher can teach.');
     }
 
     // =========================================================================
@@ -349,8 +351,8 @@
                         _esc(p.tierLabel) +
                     '</span>' +
                 '</div>' +
-                '<div class="character-skills-chip-row character-skills-chip-row--full">' +
-                    'margin-top:0.375rem;">' +
+                '<div class="character-skills-chip-row character-skills-chip-row--full" ' +
+                        'style="margin-top:0.375rem;">' +
                     specChips +
                 '</div>' +
                 '<div class="character-tab-rank-actions">' +
@@ -791,6 +793,8 @@
         switch (action) {
             case 'toggle-literacy':
                 _onToggleLiteracy(characterId, model); return;
+            case 'set-literacy-level':
+                _onSetLiteracyLevel(container, characterId); return;
             case 'add-profession':
                 _onAddProfession(characterId); return;
             case 'remove-profession':
@@ -819,14 +823,38 @@
         if (!CC || typeof CC.setLiterate !== 'function') {
             _toast('setLiterate is not available.', 'error'); return;
         }
-        var current = !!(model.literacy && model.literacy.isLiterate);
-        var next = !current;
-        var r = CC.setLiterate(characterId, next);
+        var literate = !!(model.literacy && model.literacy.isLiterate);
+        var level = (model.literacy && model.literacy.literacyLevel) || 0;
+        // The level and the flag move together: 30 is the literacy threshold.
+        _applyLiteracyLevel(characterId,
+            literate ? 0 : Math.max(level, 30));
+    }
+
+    function _onSetLiteracyLevel(container, characterId) {
+        var input = container.querySelector('[data-field="literacy-level"]');
+        var level = input ? Number(input.value) : NaN;
+        if (!input || input.value === '' || !Number.isInteger(level) ||
+            level < 0 || level > 100) {
+            _toast('Enter a whole number from 0 to 100.', 'error'); return;
+        }
+        _applyLiteracyLevel(characterId, level);
+    }
+
+    function _applyLiteracyLevel(characterId, level) {
+        var CC = _commands();
+        var r = CC.ensureSubjectProgress(characterId, 'literacy',
+            { level: level, type: 'subject', source: 'manual' });
+        if (r && r.success === true) {
+            r = CC.updateSubjectProgress(characterId, 'literacy', { level: level });
+        }
+        if (r && r.success === true) {
+            r = CC.setLiterate(characterId, level >= 30);
+        }
         if (!r || r.success !== true) {
             _toast('Failed: ' + (r && r.reason ? r.reason : 'unknown'), 'error');
             return;
         }
-        _persistAndWarn('Literacy ' + (next ? 'marked' : 'cleared') + '.');
+        _persistAndWarn('Literacy set to ' + level + '%.');
         _refresh();
     }
 

@@ -673,7 +673,6 @@
         var minYear = window.TIME_CONSTANTS ? window.TIME_CONSTANTS.MIN_YEAR : -10000;
         var maxYear = currentYear;
 
-        var traitCheckboxesHtml = _renderTraitCheckboxes([]);
 
         var content = '<div class="character-modal">';
 
@@ -724,13 +723,6 @@
                  + '<button type="button" class="btn" data-action="clear-mother">Clear</button>'
                  + '</div>'
                  + '</div>';
-
-        if (traitCheckboxesHtml) {
-            content += '<div class="character-modal__form-field character-modal__form-field--traits">'
-                     + '<div class="character-modal__form-label">Traits</div>'
-                     + traitCheckboxesHtml
-                     + '</div>';
-        }
 
         content += '<div class="character-modal__form-field">'
                  + '<label class="character-modal__form-label" for="char-notes">Notes</label>'
@@ -821,14 +813,12 @@
                     throw new Error('Please enter a valid birth year');
                 }
 
-                var traits = _collectSelectedTraits(modal.element);
-
                 var data = {
                     name: name,
                     surname: surnameInput ? surnameInput.value.trim() : '',
                     gender: genderInput ? genderInput.value : 'unknown',
                     birthYear: birthYear,
-                    traits: traits,
+                    traits: [],
                     birthplaceId: birthplaceInput && birthplaceInput.value
                         ? birthplaceInput.value
                         : null,
@@ -904,8 +894,6 @@
         var currentYear = window.getCurrentYear();
         var minYear = window.TIME_CONSTANTS ? window.TIME_CONSTANTS.MIN_YEAR : -10000;
 
-        var originalTraits = Array.isArray(summary.traits) ? summary.traits.slice() : [];
-        var traitCheckboxesHtml = _renderTraitCheckboxes(originalTraits);
 
         var content = '<div class="character-modal">';
 
@@ -970,13 +958,6 @@
                  + '<button type="button" class="btn" data-action="clear-mother">Clear</button>'
                  + '</div>'
                  + '</div>';
-
-        if (traitCheckboxesHtml) {
-            content += '<div class="character-modal__form-field character-modal__form-field--traits">'
-                     + '<div class="character-modal__form-label">Traits</div>'
-                     + traitCheckboxesHtml
-                     + '</div>';
-        }
 
         content += '<div class="character-modal__form-field">'
                  + '<label class="character-modal__form-label" for="edit-char-notes">Notes</label>'
@@ -1075,26 +1056,9 @@
                 var notes = notesInput ? notesInput.value : '';
                 if (notes !== (summary.notes || '')) updates.notes = notes;
 
-                // Compute trait delta against the projection we captured
-                // before the modal opened. Idempotent commands mean we
-                // only need the sets, not the order.
-                var selectedTraits = _collectSelectedTraits(modal.element);
-                var originalSet = {};
-                for (var ot = 0; ot < originalTraits.length; ot++) {
-                    originalSet[originalTraits[ot]] = true;
-                }
-                var selectedSet = {};
-                for (var st = 0; st < selectedTraits.length; st++) {
-                    selectedSet[selectedTraits[st]] = true;
-                }
+                // Traits are edited on the Skills tab only.
                 var traitsToAdd = [];
                 var traitsToRemove = [];
-                for (var a = 0; a < selectedTraits.length; a++) {
-                    if (!originalSet[selectedTraits[a]]) traitsToAdd.push(selectedTraits[a]);
-                }
-                for (var r = 0; r < originalTraits.length; r++) {
-                    if (!selectedSet[originalTraits[r]]) traitsToRemove.push(originalTraits[r]);
-                }
 
                 // -----------------------------------------------------------------
                 // STEP 2: validate parent changes BEFORE any mutation.
