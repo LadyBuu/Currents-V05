@@ -653,6 +653,8 @@
                         '<option value="female"' + (filters.gender === 'female' ? ' selected' : '') + '>Female</option>' +
                     '</select>' +
                 '</div>' +
+            '</div>' +
+            '<div class="filter-row">' +
                 '<div class="filter-select">' +
                     '<select class="filter-select-input" id="charStatus" data-filter="status">' +
                         '<option value="all"' + (filters.status === 'all' ? ' selected' : '') + '>All Statuses</option>' +
@@ -660,13 +662,13 @@
                         '<option value="partnered"' + (filters.status === 'partnered' ? ' selected' : '') + '>Partnered</option>' +
                     '</select>' +
                 '</div>' +
-            '</div>' +
-            '<div class="filter-row">' +
-                '<div class="filter-select" style="flex:2;">' +
+                '<div class="filter-select">' +
                     '<select class="filter-select-input" id="charLocation" data-filter="location">' +
                         locationOptions +
                     '</select>' +
                 '</div>' +
+            '</div>' +
+            '<div class="filter-row">' +
                 '<div class="filter-select">' +
                     '<select class="filter-select-input" id="charRole" data-filter="role">' +
                         roleOptions +
