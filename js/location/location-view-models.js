@@ -422,6 +422,7 @@
         return {
             characterId: characterId,
             displayName: displayLabel,
+            currentLocationId: currentLocationId || null,
             currentLocationName: currentLocation
                 ? displayName(currentLocation.displayName, '(unnamed)')
                 : null,
