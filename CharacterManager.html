@@ -810,6 +810,56 @@
             background: var(--accent-dim);
         }
         .character-tab-rank-row--former { opacity: 0.75; }
+        .character-tab-overview-quick-row {
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.25rem 0.45rem;
+            font-size: 0.62rem;
+            line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+        .character-tab-quick-gender,
+        .character-tab-quick-rank {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            color: var(--dim);
+        }
+        .character-tab-quick-gender svg {
+            display: block;
+            width: 0.75rem;
+            height: 0.75rem;
+        }
+        .character-tab-quick-rank {
+            color: var(--accent);
+            font-weight: 600;
+        }
+        .character-tab-quick-age {
+            flex: 0 0 auto;
+            color: var(--dim);
+            font-variant-numeric: tabular-nums;
+        }
+        .character-tab-quick-name {
+            flex: 0 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: inherit;
+        }
+        .character-tab-quick-relationship {
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--dim);
+            font-size: inherit;
+        }
         .character-tab-rank-main {
             display: flex;
             align-items: center;
