@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-test('school eligibility includes residents in descendant locations', () => {
+test('school eligibility defaults to exact location', () => {
     const characters = [
         { id: 'child-in-town', name: 'Town Child', birthYear: 90, currentPlaceId: 'town' },
         { id: 'child-in-village', name: 'Village Child', birthYear: 90, currentPlaceId: 'village' },
@@ -25,13 +25,6 @@ test('school eligibility includes residents in descendant locations', () => {
                 id: 'school',
                 students: [{ studentId: 'already-enrolled' }]
             }]
-        },
-        LocationQueries: {
-            getPlaceChildren: (id, recursive) => {
-                assert.equal(id, 'town');
-                assert.equal(recursive, true);
-                return [{ id: 'village' }, { id: 'hamlet' }];
-            }
         },
         getCharacters: () => characters,
         getCharacterById: id => characters.find(character => character.id === id) || null,
@@ -59,6 +52,6 @@ test('school eligibility includes residents in descendant locations', () => {
 
     assert.deepEqual(
         eligible.map(student => student.characterId).sort(),
-        ['child-in-town', 'child-in-village']
+        ['child-in-town']
     );
 });
