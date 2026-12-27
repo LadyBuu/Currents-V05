@@ -1011,6 +1011,19 @@
         );
     }
 
+    // A sibling becomes a child of these parents, so the age gap applies.
+    function _youngEnoughForAll(parentIds) {
+        var years = parentIds.map(function (id) {
+            var p = CQ.getCharacterSummary(id);
+            return p && typeof p.birthYear === 'number' ? p.birthYear : null;
+        }).filter(function (y) { return y !== null; });
+        return function (c) {
+            return years.every(function (y) {
+                return typeof c.birthYear === 'number' && c.birthYear >= y + MIN_PARENT_CHILD_AGE_GAP;
+            });
+        };
+    }
+
     function openAddExistingBiologicalSiblingModal(childId, onSuccess) {
         if (!_hasId(childId)) return { success: false, reason: 'childId is required.' };
 
@@ -1033,7 +1046,7 @@
 
         return _openInlineCharacterPicker(
             'Add Biological Sibling',
-            { excludeIds: excludeIds },
+            { excludeIds: excludeIds, filterFn: _youngEnoughForAll(bioParents) },
             function (selected) {
                 if (!selected || !_hasId(selected.id)) return;
                 if (!window.FamilyCommands || typeof window.FamilyCommands.setParent !== 'function') {

@@ -963,7 +963,17 @@
 
         return _openInlineCharacterPicker(
             'Add Adopted Sibling',
-            { excludeIds: excludeIds },
+            {
+                excludeIds: excludeIds,
+                filterFn: function (c) {
+                    return legalParents.every(function (pid) {
+                        var p = CQ.getCharacterSummary(pid);
+                        return !p || typeof p.birthYear !== 'number' ||
+                            (typeof c.birthYear === 'number' &&
+                                c.birthYear >= p.birthYear + MIN_PARENT_CHILD_AGE_GAP);
+                    });
+                }
+            },
             function (selected) {
                 if (!selected || !_hasId(selected.id)) return;
                 var currentYear = window.getCurrentYear();

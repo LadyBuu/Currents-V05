@@ -12,6 +12,8 @@ Older sections below are history; where they disagree with this list, this list 
 
 Found in the 2026-12-27 Character Manager pass:
 
+- Minimum parent age (13) is enforced by the pickers, not by FamilyCommands; decide whether commands should enforce it too.
+- Surrogacy and pregnancy pop-ups (Events Manager) have not been exercised.
 - Government department posts are not ended when the holder dies or is deleted (Government modules are not loaded on Character Manager).
 - Offices are only released by deaths on pages that load the owning command module; check Events (mortality run) and Culture.
 - Other pages that load `character-system.js` or delete/kill characters need the same missing-script check done here.

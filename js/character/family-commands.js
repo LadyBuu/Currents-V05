@@ -152,11 +152,26 @@
         return typeof c.birthYear === 'number' ? c.birthYear : null;
     }
 
+    var ERROR_TEXT = {
+        same_person: 'A character cannot be their own parent.',
+        parent_younger_than_child: 'The parent cannot be younger than the child.',
+        legal_role_already_filled: 'This child already has a legal parent in that role. End that one first.',
+        biological_role_already_filled: 'This child already has a biological parent in that role.'
+    };
+
+    function _describeErrors(errors) {
+        return errors.map(function (code) {
+            return ERROR_TEXT[String(code).split(':')[0]] || code;
+        }).join(' ');
+    }
+
     function _ageAtYear(birthYear, year) {
         if (typeof birthYear !== 'number') return null;
         if (typeof year !== 'number') return null;
         var age = year - birthYear;
-        return age >= 0 ? age : 0;
+        // Negative is meaningful: clamping it would let a person born after
+        // the child pass the parent-younger-than-child rule.
+        return age;
     }
 
     // =========================================================================
@@ -334,7 +349,7 @@
             allowReplace: options.allowReplace === true
         });
         if (!validation.valid) {
-            return _fail(validation.errors.join('; '));
+            return _fail(_describeErrors(validation.errors));
         }
 
         // Biological cycle prevention (unbounded traversal).
@@ -508,7 +523,7 @@
             allowReplace: options.allowReplace === true
         });
         if (!validation.valid) {
-            return _fail(validation.errors.join('; '));
+            return _fail(_describeErrors(validation.errors));
         }
 
         // Idempotency: existing active legal edge at same role for same adopter.
@@ -559,6 +574,23 @@
     /**
      * Ends the active legal parent edge between adopter and child, if any.
      */
+    // Returns a failure envelope, or null when nothing went wrong.
+    function _endAdoptionRecords(childId, adopterId, options) {
+        var queries = window.ChildrenQueries, commands = window.ChildrenCommands;
+        if (!queries || !commands) return null;
+        var records = queries.getAdoptionsForChild(childId) || [];
+        for (var i = 0; i < records.length; i++) {
+            var r = records[i];
+            if (r.adopterId !== adopterId || r.status !== 'active') continue;
+            var ended = commands.endAdoptionMetadata(r.id, { endYear: options.endYear });
+            if (!ended || ended.success !== true) {
+                return _fail('The adoption ended, but its record could not be closed: ' +
+                    (ended && ended.reason ? ended.reason : 'unknown'));
+            }
+        }
+        return null;
+    }
+
     function removeAdoption(childId, adopterId, options) {
         if (!_hasId(childId)) return _fail('childId is required.');
         if (!_hasId(adopterId)) return _fail('adopterId is required.');
@@ -570,7 +602,9 @@
         });
         for (var i = 0; i < edges.length; i++) {
             if (edges[i].parentId === adopterId) {
-                return removeParent(edges[i].id, options);
+                var removed = removeParent(edges[i].id, options);
+                if (!removed || removed.success !== true) return removed;
+                return _endAdoptionRecords(childId, adopterId, options) || removed;
             }
         }
         return _fail('No active adoption found.');
