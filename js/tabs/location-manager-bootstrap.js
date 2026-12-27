@@ -540,14 +540,24 @@
     function _closeSidebar() {
         var s = document.getElementById('locationsSidebar');
         var o = document.getElementById('sidebarOverlay');
-        if (s) s.classList.remove('visible');
+        if (s) {
+            s.classList.remove('visible');
+            s.setAttribute('aria-hidden', window.innerWidth <= 768 ? 'true' : 'false');
+        }
         if (o) o.classList.remove('active');
+        var toggle = document.getElementById('menuToggle');
+        if (toggle) toggle.setAttribute('aria-expanded', 'false');
     }
     function _openSidebar() {
         var s = document.getElementById('locationsSidebar');
         var o = document.getElementById('sidebarOverlay');
-        if (s) s.classList.add('visible');
+        if (s) {
+            s.classList.add('visible');
+            s.setAttribute('aria-hidden', 'false');
+        }
         if (o) o.classList.add('active');
+        var toggle = document.getElementById('menuToggle');
+        if (toggle) toggle.setAttribute('aria-expanded', 'true');
     }
     function _toggleSidebar() {
         var s = document.getElementById('locationsSidebar');
