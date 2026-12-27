@@ -239,24 +239,81 @@
     // =========================================================================
 
     function _buildLocationOptions(selectedId, placeholder) {
-        if (typeof window.buildLocationDropdown === 'function') {
-            return window.buildLocationDropdown(selectedId, placeholder, false);
-        }
-        if (typeof window.getPlaces !== 'function') {
-            return '<option value="">' + _esc(placeholder || '') + '</option>';
-        }
-        var places = window.getPlaces() || [];
         var html = '<option value="">' + _esc(placeholder || '') + '</option>';
-        var sorted = places.slice().sort(function(a, b) {
-            return (a.displayName || '').localeCompare(b.displayName || '');
-        });
-        for (var i = 0; i < sorted.length; i++) {
-            var p = sorted[i];
-            var label = p.displayName || p.name || 'Unknown';
-            var selected = (selectedId === p.id) ? ' selected' : '';
-            html += '<option value="' + _esc(p.id) + '"' + selected + '>' +
-                _esc(label) + '</option>';
+        var LQ = window.LocationQueries;
+
+        if (!LQ || typeof LQ.getPlaceChildren !== 'function' ||
+            typeof LQ.getLocationTypePriority !== 'function') {
+            if (typeof window.getPlaces !== 'function') return html;
+            var fallback = (window.getPlaces() || []).slice().sort(function(a, b) {
+                return (a.displayName || '').localeCompare(b.displayName || '');
+            });
+            for (var f = 0; f < fallback.length; f++) {
+                var fp = fallback[f];
+                html += '<option value="' + _esc(fp.id) + '"' +
+                    (selectedId === fp.id ? ' selected' : '') + '>' +
+                    _esc(fp.displayName || fp.name || 'Unknown') + '</option>';
+            }
+            return html;
         }
+
+        var places = typeof window.getPlaces === 'function'
+            ? (window.getPlaces() || [])
+            : (typeof LQ.getAllPlaces === 'function' ? LQ.getAllPlaces({}) : []);
+        var byId = Object.create(null);
+        var childrenByParent = Object.create(null);
+
+        for (var i = 0; i < places.length; i++) {
+            var place = places[i];
+            if (!place || !place.id) continue;
+            byId[place.id] = place;
+            var parentKey = place.parentId || '__root__';
+            if (!childrenByParent[parentKey]) childrenByParent[parentKey] = [];
+            childrenByParent[parentKey].push(place);
+        }
+
+        function sortPlaces(items) {
+            items.sort(function(a, b) {
+                return (a.displayName || a.name || '').localeCompare(
+                    b.displayName || b.name || ''
+                );
+            });
+        }
+
+        Object.keys(childrenByParent).forEach(function(key) {
+            sortPlaces(childrenByParent[key]);
+        });
+
+        function appendBranch(place, depth) {
+            if (!place || !place.id) return;
+            var indent = '';
+            for (var n = 0; n < depth; n++) indent += '\u00A0\u00A0';
+            var typeName = typeof LQ.getLocationTypeName === 'function'
+                ? LQ.getLocationTypeName(place.typeId)
+                : '';
+            var label = indent + (place.displayName || place.name || 'Unknown');
+            if (typeName) label += ' (' + typeName + ')';
+
+            html += '<option value="' + _esc(place.id) + '"' +
+                (selectedId === place.id ? ' selected' : '') + '>' +
+                _esc(label) + '</option>';
+
+            var children = childrenByParent[place.id] || [];
+            for (var j = 0; j < children.length; j++) {
+                appendBranch(children[j], depth + 1);
+            }
+        }
+
+        // Start at Type 1 locations only, then walk their actual descendants.
+        // Orphaned lower-level locations are intentionally not promoted to roots.
+        var roots = (childrenByParent['__root__'] || []).filter(function(place) {
+            return LQ.getLocationTypePriority(place.typeId) === 1;
+        });
+        sortPlaces(roots);
+        for (var r = 0; r < roots.length; r++) {
+            appendBranch(roots[r], 0);
+        }
+
         return html;
     }
 
