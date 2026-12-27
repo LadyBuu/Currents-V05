@@ -1024,9 +1024,13 @@
 
         for (var i = 0; i < allChars.length; i++) {
             var char = allChars[i];
-            if (char.isDeceased) continue;
+            if (char.isDeceased && options.includeDeceased !== true) continue;
 
-            var age = _calculateAge(char.birthYear, false, null);
+            var age = _calculateAge(
+                char.birthYear,
+                char.isDeceased === true,
+                char.isDeceased === true ? char.deathYear : null
+            );
             if (age === null) continue;
             if (minAge !== null && minAge !== undefined && age < minAge) continue;
             if (maxAge !== null && maxAge !== undefined && age > maxAge) continue;
@@ -1077,7 +1081,8 @@
             options.allAges === true ? null : maxAge,
             {
                 exactLocation: true,
-                includeAllLocations: options.includeAllLocations === true
+                includeAllLocations: options.includeAllLocations === true,
+                includeDeceased: options.includeDeceased === true
             }
         );
 
