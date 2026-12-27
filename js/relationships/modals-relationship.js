@@ -704,15 +704,15 @@
                     if (!startYearInput || !agePreview1 || !agePreview2) return;
                     var year = Number(startYearInput.value);
                     if (startYearInput.value.trim() === '' || !isFinite(year)) {
-                        agePreview1.textContent = _esc(char1.name) + ': unknown';
-                        agePreview2.textContent = _esc(char2.name) + ': unknown';
+                        agePreview1.textContent = char1.name + ': unknown';
+                        agePreview2.textContent = char2.name + ': unknown';
                         return;
                     }
                     var firstAge = ageAtStartYear(char1, year);
                     var secondAge = ageAtStartYear(char2, year);
-                    agePreview1.textContent = _esc(char1.name) + ': ' +
+                    agePreview1.textContent = char1.name + ': ' +
                         (firstAge === null ? 'unknown' : firstAge + ' years');
-                    agePreview2.textContent = _esc(char2.name) + ': ' +
+                    agePreview2.textContent = char2.name + ': ' +
                         (secondAge === null ? 'unknown' : secondAge + ' years');
                 }
 
