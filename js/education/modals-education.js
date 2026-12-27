@@ -1202,7 +1202,8 @@
             '</div>' +
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Student</label>' +
-            '<select id="enrollStudentSelect" class="modal-field"></select>' +
+            '<button type="button" id="enrollChooseStudent" class="btn btn-secondary btn-sm">Choose student</button>' +
+            '<div id="enrollSelectedStudent" class="text-sm mt-4">No student selected</div>' +
             '<small id="enrollStudentCount" class="text-muted"></small>' +
             '</div>' +
             '<div id="enrollLocationChoice" class="form-group modal-mb-12" style="display:none;padding:9px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;">' +
@@ -1220,6 +1221,10 @@
             '" min="1" max="' + (year + 5) + '" class="modal-field">' +
             '</div>';
 
+        var selectedStudentId = null;
+        var eligibleStudentIds = [];
+        var eligibleStudents = [];
+
         function refreshEligible(modalEl, preferredId) {
             var allLocations = modalEl.querySelector('#enrollShowAllLocations').checked;
             var allAges = modalEl.querySelector('#enrollShowAllAges').checked;
@@ -1229,30 +1234,25 @@
                     allAges: allAges
                 }
             );
-            var select = modalEl.querySelector('#enrollStudentSelect');
             var count = modalEl.querySelector('#enrollStudentCount');
-            var previous = preferredId || select.value;
-            var html = '';
-            for (var i = 0; i < eligible.length; i++) {
-                var e = eligible[i];
-                var remote = e.locationId !== s.locationId;
-                html += '<option value="' + _escapeHtml(e.characterId) + '"' +
-                    (e.characterId === previous ? ' selected' : '') + '>' +
-                    _escapeHtml(e.characterName) + ' (' + e.age + 'y)' +
-                    (remote ? ' · ' + _escapeHtml(e.locationName) : '') +
-                    '</option>';
+            eligibleStudents = eligible;
+            eligibleStudentIds = eligible.map(function(e) { return e.characterId; });
+            if (selectedStudentId && eligibleStudentIds.indexOf(selectedStudentId) === -1) {
+                selectedStudentId = null;
+                modalEl.querySelector('#enrollSelectedStudent').textContent = 'No student selected';
             }
-            select.innerHTML = html;
+            if (preferredId && eligibleStudentIds.indexOf(preferredId) !== -1) {
+                selectedStudentId = preferredId;
+            }
             count.textContent = eligible.length
-                ? eligible.length + ' eligible student(s)'
+                ? eligible.length + ' eligible student(s). Use Choose student to open the character selector.'
                 : 'No students match these filters.';
             updateLocationChoice(modalEl);
         }
 
         function updateLocationChoice(modalEl) {
-            var select = modalEl.querySelector('#enrollStudentSelect');
             var choice = modalEl.querySelector('#enrollLocationChoice');
-            var selected = select && select.value;
+            var selected = selectedStudentId;
             var remote = false;
             if (selected) {
                 var chars = _getCharacters();
@@ -1283,13 +1283,45 @@
                 modalEl.querySelector('#enrollShowAllAges').addEventListener('change', function () {
                     refreshEligible(modalEl, null);
                 });
-                modalEl.querySelector('#enrollStudentSelect').addEventListener('change', function () {
-                    updateLocationChoice(modalEl);
+                modalEl.querySelector('#enrollChooseStudent').addEventListener('click', function () {
+                    if (!eligibleStudentIds.length) {
+                        _showToast('No students match the current filters', 'error');
+                        return;
+                    }
+                    if (typeof window.openCharacterSelector !== 'function') {
+                        _showToast('Character selector is unavailable', 'error');
+                        return;
+                    }
+                    window.openCharacterSelector({
+                        title: 'Select Student',
+                        allowedIds: eligibleStudentIds,
+                        filters: { status: 'all', gender: 'all', showDeceased: false },
+                        onSelect: function(character) {
+                            if (!character || !character.id) return;
+                            selectedStudentId = character.id;
+                            var label = character.name || 'Selected character';
+                            var eligibleStudent = null;
+                            for (var i = 0; i < eligibleStudents.length; i++) {
+                                if (eligibleStudents[i].characterId === character.id) {
+                                    eligibleStudent = eligibleStudents[i];
+                                    break;
+                                }
+                            }
+                            if (eligibleStudent) {
+                                label += ' (' + eligibleStudent.age + 'y)';
+                                if (eligibleStudent.locationName) {
+                                    label += ' · ' + eligibleStudent.locationName;
+                                }
+                            }
+                            modalEl.querySelector('#enrollSelectedStudent').textContent = label;
+                            updateLocationChoice(modalEl);
+                        }
+                    });
                 });
                 refreshEligible(modalEl, null);
             },
             onConfirm: function(modalEl) {
-                var studentId = modalEl.querySelector('#enrollStudentSelect').value;
+                var studentId = selectedStudentId;
                 var enrollYear = parseInt(modalEl.querySelector('#enrollYear').value, 10);
                 if (!studentId) {
                     _showToast('Select a student', 'error');
