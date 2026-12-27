@@ -67,3 +67,10 @@ test('character factory persists external source identifiers', () => {
   assert.match(factory, /externalIds.*_validateDeepObject/);
   assert.match(factory, /externalIds: _isMissing\(validated\.externalIds\)/);
 });
+test('external character IDs survive CharacterState projections and are writable as character metadata', () => {
+  const state = fs.readFileSync('js/character/character-state.js', 'utf8');
+  const factory = fs.readFileSync('js/character/character-factory.js', 'utf8');
+  assert.match(state, /externalIds: true/);
+  assert.match(state, /externalIds: c\.externalIds/);
+  assert.match(factory, /'externalIds': function \(v\)/);
+});
