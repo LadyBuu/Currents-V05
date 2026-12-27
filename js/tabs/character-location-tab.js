@@ -1057,7 +1057,7 @@
     function _dispatchAction(action, btn, characterId, model) {
         switch (action) {
             case 'create-household':
-                _onCreateHousehold(); return;
+                _onCreateHousehold(characterId); return;
             case 'add-household-member':
                 _onAddHouseholdMember(btn, characterId); return;
             case 'rename-household':
@@ -1099,13 +1099,15 @@
     // 8. ACTION IMPLEMENTATIONS — HOUSEHOLD
     // =========================================================================
 
-    function _onCreateHousehold() {
+    function _onCreateHousehold(characterId) {
         if (typeof window.openCreateHouseholdModal !== 'function') {
             _toast('Create Household modal is not available.', 'error');
             return;
         }
         window.openCreateHouseholdModal(function () {
             _refresh();
+        }, {
+            headId: characterId
         });
     }
 
