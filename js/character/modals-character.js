@@ -244,6 +244,122 @@
         return String(year);
     }
 
+    /**
+     * Render a country-first birthplace cascade from the canonical
+     * Location hierarchy. The hidden input stores only the deepest
+     * selected place, so an incomplete parent selection is never saved
+     * as though it were a final birthplace.
+     */
+    function _setupBirthplaceCascade(root, initialPlaceId) {
+        if (!root || !window.LocationQueries
+            || typeof window.LocationQueries.getPlaceChildren !== 'function'
+            || typeof window.LocationQueries.getLocationTypePriority !== 'function') {
+            return;
+        }
+
+        var LQ = window.LocationQueries;
+        var hidden = root.querySelector('input[type="hidden"]');
+        var levels = root.querySelector('.character-modal__birthplace-levels');
+        if (!hidden || !levels) return;
+
+        var places = window.getPlaces() || [];
+        var byId = {};
+        for (var i = 0; i < places.length; i++) {
+            if (places[i] && _hasId(places[i].id)) byId[places[i].id] = places[i];
+        }
+
+        function _name(place) {
+            return String(place.displayName || place.name || place.id);
+        }
+        function _sort(items) {
+            return items.slice().sort(function (a, b) {
+                return _name(a).localeCompare(_name(b));
+            });
+        }
+        function _typeLabel(place, level) {
+            if (typeof LQ.getLocationTypeName === 'function') {
+                var label = LQ.getLocationTypeName(place.typeId);
+                if (label) return label;
+            }
+            return level === 0 ? 'Country' : 'Area';
+        }
+        function _children(parentId) {
+            return _sort(LQ.getPlaceChildren(parentId, false) || []);
+        }
+        function _appendLevel(options, label, level, selectedId) {
+            var field = document.createElement('div');
+            field.className = 'character-modal__form-field';
+            var selectLabel = document.createElement('label');
+            selectLabel.className = 'character-modal__form-label';
+            selectLabel.textContent = label;
+            var select = document.createElement('select');
+            select.className = 'character-modal__form-input';
+            select.setAttribute('data-birthplace-level', String(level));
+            var placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = level === 0 ? '-- Select country --' : '-- Select ' + label.toLowerCase() + ' --';
+            select.appendChild(placeholder);
+            for (var j = 0; j < options.length; j++) {
+                var option = document.createElement('option');
+                option.value = options[j].id;
+                option.textContent = _name(options[j]);
+                if (options[j].id === selectedId) option.selected = true;
+                select.appendChild(option);
+            }
+            field.appendChild(selectLabel);
+            field.appendChild(select);
+            levels.appendChild(field);
+            select.addEventListener('change', function () {
+                while (field.nextSibling) levels.removeChild(field.nextSibling);
+                hidden.value = '';
+                if (!select.value) return;
+                var chosen = byId[select.value];
+                if (!chosen) return;
+                var descendants = _children(chosen.id);
+                if (descendants.length === 0) {
+                    hidden.value = chosen.id;
+                    return;
+                }
+                _appendLevel(descendants, _typeLabel(descendants[0], level + 1), level + 1, null);
+            });
+            return select;
+        }
+
+        var countries = _sort(places.filter(function (place) {
+            return place && LQ.getLocationTypePriority(place.typeId) === 1;
+        }));
+        var initialChain = [];
+        if (_hasId(initialPlaceId) && typeof LQ.getPlaceHierarchy === 'function') {
+            initialChain = LQ.getPlaceHierarchy(initialPlaceId) || [];
+            // A birthplace must begin at a country. Ignore malformed or
+            // orphaned chains rather than silently selecting a non-country.
+            if (!initialChain.length || LQ.getLocationTypePriority(initialChain[0].typeId) !== 1) {
+                initialChain = [];
+            }
+        }
+
+        hidden.value = '';
+        levels.innerHTML = '';
+        _appendLevel(countries, 'Country', 0,
+            initialChain.length ? initialChain[0].id : null);
+
+        if (initialChain.length) {
+            for (var depth = 0; depth < initialChain.length; depth++) {
+                var current = initialChain[depth];
+                var select = levels.querySelector('[data-birthplace-level="' + depth + '"]');
+                if (!select) break;
+                select.value = current.id;
+                var next = initialChain[depth + 1];
+                if (next) {
+                    var childOptions = _children(current.id);
+                    _appendLevel(childOptions, _typeLabel(next, depth + 1), depth + 1, next.id);
+                } else if (_children(current.id).length === 0) {
+                    hidden.value = current.id;
+                }
+            }
+        }
+    }
+
     function _formatDeathYear(summary) {
         if (summary.isDeceased !== true) return null;
         if (_isMissing(summary.deathYear)) return 'Unknown';
@@ -705,10 +821,11 @@
                  + '</div>';
 
         content += '<div class="character-modal__form-field">'
-                 + '<label class="character-modal__form-label" for="char-birthplace">Birthplace</label>'
-                 + '<select id="char-birthplace" class="character-modal__form-input">'
-                 + '<option value="">-- Select birthplace --</option>'
-                 + '</select>'
+                 + '<label class="character-modal__form-label">Birthplace</label>'
+                 + '<div id="char-birthplace-cascade" class="character-modal__birthplace-cascade">'
+                 + '<input type="hidden" id="char-birthplace" value="">'
+                 + '<div class="character-modal__birthplace-levels"></div>'
+                 + '</div>'
                  + '</div>';
 
         content += '<div class="character-modal__form-field character-modal__form-field--parents">'
@@ -748,19 +865,10 @@
             confirmText: 'Create',
             cancelText: 'Cancel',
             onOpen: function (modalElement) {
-                var birthplaceSelect = modalElement.querySelector('#char-birthplace');
-                if (birthplaceSelect) {
-                    var places = window.getPlaces();
-                    for (var i = 0; i < places.length; i++) {
-                        var place = places[i];
-                        if (!_hasId(place.id)) continue;
-                        if (!place.variableKey) continue;
-                        var option = document.createElement('option');
-                        option.value = place.id;
-                        option.textContent = place.displayName || place.id;
-                        birthplaceSelect.appendChild(option);
-                    }
-                }
+                _setupBirthplaceCascade(
+                    modalElement.querySelector('#char-birthplace-cascade'),
+                    null
+                );
 
                 modalElement.addEventListener('click', function (e) {
                     var target = e.target.closest('[data-action]');
@@ -949,6 +1057,14 @@
                  + ' max="' + currentYear + '">'
                  + '</div>';
 
+        content += '<div class="character-modal__form-field">'
+                 + '<label class="character-modal__form-label">Birthplace</label>'
+                 + '<div id="edit-char-birthplace-cascade" class="character-modal__birthplace-cascade">'
+                 + '<input type="hidden" id="edit-char-birthplace" value="">'
+                 + '<div class="character-modal__birthplace-levels"></div>'
+                 + '</div>'
+                 + '</div>';
+
         var bio = _getBiologicalParents(characterId);
         var fatherName = bio.father
             ? window.CharacterQueries.getCharacterDisplayName(bio.father)
@@ -1000,6 +1116,10 @@
             confirmText: 'Save',
             cancelText: 'Cancel',
             onOpen: function (modalElement) {
+                _setupBirthplaceCascade(
+                    modalElement.querySelector('#edit-char-birthplace-cascade'),
+                    summary.birthplaceId || null
+                );
                 modalElement.addEventListener('click', function (e) {
                     var target = e.target.closest('[data-action]');
                     if (!target) return;
@@ -1050,6 +1170,7 @@
                 var surnameInput = modal.element.querySelector('#edit-char-surname');
                 var genderInput = modal.element.querySelector('#edit-char-gender');
                 var birthYearInput = modal.element.querySelector('#edit-char-birth-year');
+                var birthplaceInput = modal.element.querySelector('#edit-char-birthplace');
                 var notesInput = modal.element.querySelector('#edit-char-notes');
 
                 var updates = {};
@@ -1071,6 +1192,13 @@
                     throw new Error('Please enter a valid birth year');
                 }
                 if (birthYear !== summary.birthYear) updates.birthYear = birthYear;
+
+                var birthplaceId = birthplaceInput && birthplaceInput.value
+                    ? birthplaceInput.value
+                    : null;
+                if (birthplaceId !== (summary.birthplaceId || null)) {
+                    updates.birthplaceId = birthplaceId;
+                }
 
                 var notes = notesInput ? notesInput.value : '';
                 if (notes !== (summary.notes || '')) updates.notes = notes;
