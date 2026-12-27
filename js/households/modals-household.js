@@ -624,6 +624,19 @@
 
         var locationOptions = _buildLocationOptions(null, '-- Select location --');
         var currentYear = _currentYear();
+        var initialHeadId = options.headId || null;
+        var initialHead = null;
+        if (initialHeadId && window.CharacterQueries
+            && typeof window.CharacterQueries.getCharacterSummary === 'function') {
+            try {
+                initialHead = window.CharacterQueries.getCharacterSummary(initialHeadId);
+            } catch (e) { initialHead = null; }
+            if (!initialHead) initialHeadId = null;
+        }
+        var initialHeadName = initialHead
+            ? ((initialHead.name || '') +
+                (initialHead.surname ? ' ' + initialHead.surname : '')).trim()
+            : '';
 
         var content =
             '<div style="max-height:500px;overflow-y:auto;padding:4px;">' +
@@ -655,9 +668,11 @@
                 '<div style="margin-bottom:12px;">' +
                     '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Head of Household</label>' +
                     '<div style="display:flex;gap:6px;">' +
-                        '<input type="text" data-field="headDisplay" placeholder="Select head..." readonly ' +
+                        '<input type="text" data-field="headDisplay" value="' +
+                            _esc(initialHeadName) + '" placeholder="Select head..." readonly ' +
                             'style="flex:1;padding:6px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;font-size:0.7rem;cursor:pointer;">' +
-                        '<input type="hidden" data-field="headId">' +
+                        '<input type="hidden" data-field="headId" value="' +
+                            _esc(initialHeadId || '') + '">' +
                         '<button data-action="select-head" class="btn" style="font-size:0.6rem;padding:4px 10px;">Select</button>' +
                         '<button data-action="clear-head" class="btn" style="font-size:0.6rem;padding:4px 8px;">Clear</button>' +
                     '</div>' +

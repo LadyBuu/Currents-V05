@@ -1942,10 +1942,8 @@
         if (!character) {
             return _fail('CHARACTER_NOT_FOUND', 'Character not found');
         }
-        if (character.isDeceased) {
-            return _fail('CHARACTER_DECEASED',
-                'Cannot transfer deceased character');
-        }
+        // Deceased characters may be transferred for historical record keeping.
+        // The supplied transfer year records when the household membership changed.
 
         var all = _internal.getAllHouseholdRecords({ includeDeprecated: true });
         var current = null;
