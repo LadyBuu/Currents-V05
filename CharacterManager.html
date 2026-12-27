@@ -1493,6 +1493,7 @@
     <button id="addCharacterBtn" class="tb-btn primary" type="button">Add</button>
     <button id="generateCharacterBtn" class="tb-btn" type="button">Random</button>
     <button id="importBtn" aria-label="Import" title="Import full world backup" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
+    <button id="githubImportBtn" aria-label="Import from GitHub" title="Import the Still Waters export from GitHub (replaces the current world save)" class="tb-btn" type="button">GitHub</button>
     <button id="storyImportBtn" aria-label="Import from Story Organiser" class="tb-btn" type="button" title="Merge characters and family links from Story Organiser"><span aria-hidden="true">⤒</span> Story</button>
     <button id="exportBtn" aria-label="Export" title="Export full world backup" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
     <button id="storyExportBtn" aria-label="Export to Story Organiser" class="tb-btn" type="button" title="Export characters and family links for Story Organiser"><span aria-hidden="true">⤓</span> Story export</button>
@@ -2106,6 +2107,60 @@
             }
             _refreshAll();
             _toast('Random character created.', 'success');
+        });
+    }
+
+    // Import the published Still Waters master export directly from GitHub.
+    // This uses the same validated, transactional replacement pipeline as file import.
+    var githubImportBtn = document.getElementById('githubImportBtn');
+    if (githubImportBtn) {
+        githubImportBtn.addEventListener('click', function () {
+            var sourceUrl = 'https://raw.githubusercontent.com/LadyBuu/unholy/main/stillwaters_export_2026-12-27T23-34-28.json';
+            if (typeof window.importMasterDataText !== 'function') {
+                _toast('Validated import is unavailable. No data was changed.', 'error');
+                return;
+            }
+            githubImportBtn.disabled = true;
+            githubImportBtn.textContent = 'Loading…';
+            fetch(sourceUrl, { method: 'GET', cache: 'no-store' })
+                .then(function (response) {
+                    if (!response.ok) throw new Error('GitHub returned HTTP ' + response.status);
+                    return response.text();
+                })
+                .then(function (rawText) {
+                    var payload;
+                    try { payload = JSON.parse(rawText); }
+                    catch (e) { throw new Error('The GitHub file is not valid JSON.'); }
+                    if (!payload || payload.type !== 'master' || !payload.data || typeof payload.data !== 'object') {
+                        throw new Error('The GitHub file is not a Still Waters master export.');
+                    }
+                    var data = payload.data;
+                    var counts = [
+                        (Array.isArray(data.characters) ? data.characters.length : 0) + ' characters',
+                        (Array.isArray(data.places) ? data.places.length : 0) + ' places',
+                        (Array.isArray(data.households) ? data.households.length : 0) + ' households',
+                        (Array.isArray(data.parentChildEdges) ? data.parentChildEdges.length : 0) + ' family links',
+                        (Array.isArray(data.relationships) ? data.relationships.length : 0) + ' relationships'
+                    ];
+                    var message = 'Import this GitHub save?\n\n' + counts.join('\n') +
+                        '\n\nWARNING: this replaces your entire current world save. Export your current data first if you need to keep it. Unsaved changes must be saved before import.';
+                    if (!window.confirm(message)) return null;
+                    var result = window.importMasterDataText(rawText);
+                    if (!result || result.ok !== true) {
+                        throw new Error(result && result.message ? result.message : 'Import validation or save failed.');
+                    }
+                    _refreshAll();
+                    _syncYearInput();
+                    _toast('GitHub import complete. ' + (result.charCount || 0) + ' characters loaded.', 'success');
+                    return true;
+                })
+                .catch(function (error) {
+                    _toast('GitHub import failed: ' + (error && error.message ? error.message : String(error)), 'error');
+                })
+                .then(function () {
+                    githubImportBtn.disabled = false;
+                    githubImportBtn.textContent = 'GitHub';
+                });
         });
     }
 
