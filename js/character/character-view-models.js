@@ -1126,6 +1126,10 @@
             }
 
             var allIds = biological.concat(adopted).concat(foster).concat(guardianship);
+            biological.sort(_sortByBirthYearAsc);
+            adopted.sort(_sortByBirthYearAsc);
+            foster.sort(_sortByBirthYearAsc);
+            guardianship.sort(_sortByBirthYearAsc);
             allIds.sort(_sortByBirthYearAsc);
 
             return {
