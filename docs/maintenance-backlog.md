@@ -10,7 +10,11 @@ Older sections below are history; where they disagree with this list, this list 
 
 ### Ready to fix
 
-Nothing outstanding here.
+Found in the 2026-12-27 Character Manager pass:
+
+- Government department posts are not ended when the holder dies or is deleted (Government modules are not loaded on Character Manager).
+- Offices are only released by deaths on pages that load the owning command module; check Events (mortality run) and Culture.
+- Other pages that load `character-system.js` or delete/kill characters need the same missing-script check done here.
 
 Fixed 2026-12-26: Events → Educational timeline added; "Fix description" button on disasters whose description quotes a stale death toll; stale location lookups (surrogacy, adoption, events filtering), same-named places counting as one (affairs, matchmaking), unborn residents in disaster population, Diagnostics finding for contradictory death tolls.
 
@@ -19,7 +23,7 @@ Fixed 2026-12-26: Events → Educational timeline added; "Fix description" butto
 6. Graduation transaction: needs a batch CharacterCommands operation and deferred notifications.
 7. Annual Education pipeline: final save is outside the transaction boundary (depends on 6).
 8. Remaining cross-domain transaction call sites need a participant audit.
-9. Character Manager deep audit.
+9. Character Manager deep audit: first pass done 2026-12-27 (stale character cache, broken Delete and Kill, unhydrated role/rank stores, offices not released). Not yet covered: every modal submit, family/children flows, Culture and Matchmaker pages.
 10. EventLog 5,000-entry retention policy; legacy/imported-world fixtures.
 
 ### Backdated disasters: remaining limits

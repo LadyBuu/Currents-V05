@@ -486,6 +486,29 @@
     // =========================================================================
     // 4. COORDINATED HARD-DELETE TRANSACTION
     // =========================================================================
+    function _optionalSnapshot(state) {
+        return state && typeof state._transactionSnapshotDeletedLocations === 'function'
+            ? state._transactionSnapshotDeletedLocations() : null;
+    }
+
+    // Ends offices the character still holds, in whichever domains are loaded.
+    function _releaseOffices(id) {
+        var year = window.getCurrentYear();
+        var domains = [
+            ['places', window.LocationCommands], ['religion', window.ReligionCommands],
+            ['households', window.HouseholdCommands], ['education', window.EducationCommands]
+        ];
+        var failed = [];
+        domains.forEach(function (d) {
+            if (!d[1] || typeof d[1].handleCharacterDeath !== 'function') return;
+            var result = d[1].handleCharacterDeath(id, year);
+            if (!result || result.success !== true) {
+                failed.push(d[0] + ': ' + (result && (result.reason || result.message)));
+            }
+        });
+        return failed;
+    }
+
     function _captureHardDeleteSnapshot() {
         var checks = [
             [CS, '_transactionSnapshotDeletedLocations'], [CS, '_transactionRestoreDeletedLocations'],
@@ -508,6 +531,10 @@
             adoptions: window.ChildrenState.snapshotAdoptions(),
             households: window.HouseholdState._transactionSnapshotDeletedLocations(),
             relationships: window.RelationshipState.snapshot(),
+            places: _optionalSnapshot(window.LocationState),
+            religions: _optionalSnapshot(window.ReligionState),
+            institutions: JSON.parse(JSON.stringify(
+                (window.masterData.data.educationalInstitutions) || [])),
             enterprises: window.masterData && window.masterData.data
                 && Array.isArray(window.masterData.data.enterprises)
                 ? JSON.parse(JSON.stringify(window.masterData.data.enterprises))
@@ -542,6 +569,20 @@
             window.masterData.data.adoptionRecords = st.snapshotAdoptions(); return true;
         });
         restore('households', function () { return window.HouseholdState._transactionRestoreDeletedLocations(s.households); });
+        restore('places', function () {
+            return s.places === null ? true : window.LocationState._transactionRestoreDeletedLocations(s.places);
+        });
+        restore('religions', function () {
+            return s.religions === null ? true : window.ReligionState._transactionRestoreDeletedLocations(s.religions);
+        });
+        restore('education', function () {
+            var copy = JSON.parse(JSON.stringify(s.institutions));
+            window.masterData.data.educationalInstitutions = copy;
+            if (window.EducationState) {
+                window.EducationState.hydrateFromMasterData(copy, { syncToMasterData: false });
+            }
+            return true;
+        });
         restore('relationships', function () {
             window.RelationshipState.replaceAll(s.relationships);
             window.masterData.data.relationships = window.RelationshipState.snapshot();
@@ -592,7 +633,12 @@
                 snapshot: _captureHardDeleteSnapshot,
                 apply: function (ctx) {
                     for (var i = 0; i < ctx.ids.length; i++) {
-                        var id = ctx.ids[i], report = _dispatchCleanup(id);
+                        var id = ctx.ids[i];
+                        var officeFailures = _releaseOffices(id);
+                        if (officeFailures.length) {
+                            return { success: false, reason: officeFailures.join('; ') };
+                        }
+                        var report = _dispatchCleanup(id);
                         report.handlers = report.failed.length === 0 && report.skipped.length === 0
                             ? _invokeDeleteHandlers(id)
                             : { applied: 0, failed: [{ handler: 'registry', reason: 'Named cleanup failed.' }], success: false, skipped: true };

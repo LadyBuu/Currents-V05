@@ -1677,6 +1677,7 @@
         openDeleteCharacterModal, openCharacterDetailsModal,
         openFamilyViewModal). ---- -->
 <script src="js/character/modals-character.js"></script>
+<script src="js/character/modals-death.js"></script>
 
 <script src="js/character/character-ui-list.js?v=20261127f"></script>
 <script src="js/character/character-system.js"></script>
@@ -1746,6 +1747,7 @@
 <script src="js/education/education-learning.js"></script>
 <script src="js/education/education-history.js"></script>
 <script src="js/education/education-queries.js"></script>
+<script src="js/education/education-commands.js"></script>
 
 <!-- ---- 9b. Relationship domain (remaining) ---- -->
 <script src="js/relationships/romance-rules.js"></script>
@@ -1890,6 +1892,7 @@
 
 <!-- ---- 15a. Household selector (REQUIRES HouseholdQueries) ---- -->
 <script src="js/selectors/modals-household-selector.js"></script>
+<script src="js/industry/modals-industry.js"></script>
 
 <!-- ---- 16. Character manager shell ---- -->
 <script src="js/character/character-ui-state.js"></script>
@@ -1904,6 +1907,24 @@
 <script src="js/tabs/character-skills-tab.js"></script>
 <script src="js/tabs/character-overview-tab.js"></script>
 
+<!-- Hard delete needs RankIssues to clean up inherited rank links. -->
+<script src="js/ranks/rank-constants.js"></script>
+<script src="js/ranks/rank-rules.js"></script>
+<script src="js/ranks/rank-state.js"></script>
+<script src="js/ranks/rank-queries.js"></script>
+<script src="js/ranks/rank-assignment.js"></script>
+<script src="js/ranks/rank-commands.js"></script>
+<script src="js/ranks/rank-issues.js"></script>
+<script>
+    // Role and rank stores refuse reads until initialised.
+    (function () {
+        try { window.RoleState.init(); } catch (e) { console.error('[boot] RoleState.init failed:', e); }
+        try {
+            var data = window.masterData.data;
+            window.RankState.hydrateFromMasterData(data.ranks || [], data.rankInheritanceRules || {});
+        } catch (e) { console.error('[boot] RankState hydration failed:', e); }
+    })();
+</script>
 <script src="js/character/character-manager-bootstrap.js"></script>
 
 <!-- ================================================================

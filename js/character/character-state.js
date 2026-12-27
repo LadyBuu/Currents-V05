@@ -644,7 +644,11 @@
 
     function _doRebuild() {
         _clearCaches();
-        _characters = window.getCharacters();
+        // Read the canonical collection directly. window.getCharacters is
+        // redirected to this module by character-system.js, so calling it
+        // here would rebuild the cache from its own previous contents.
+        var collection = _getCanonicalCollection();
+        _characters = collection.ok ? collection.collection : [];
         var characters = _characters;
         _integrityErrors = [];
         var seenIds = new Set();

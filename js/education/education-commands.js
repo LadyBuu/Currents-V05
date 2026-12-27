@@ -2037,6 +2037,22 @@
     // 9. HEADMASTER MANAGEMENT
     // =========================================================================
 
+    function handleCharacterDeath(characterId, year) {
+        var failures = [];
+        (window.masterData.data.educationalInstitutions || []).forEach(function (inst) {
+            if (!inst) return;
+            if (inst.headmaster && inst.headmaster.characterId === characterId) {
+                var ended = endHeadmasterTerm(inst.id, year, 'Died or was removed');
+                if (!ended.success) failures.push(ended.reason);
+            }
+            if ((inst.teachers || []).some(function (t) { return t.teacherId === characterId; })) {
+                var fired = fireTeacher(inst.id, characterId, 'Died or was removed');
+                if (!fired.success) failures.push(fired.reason);
+            }
+        });
+        return { success: failures.length === 0, reason: failures.join('; ') };
+    }
+
     function setHeadmaster(institutionId, characterId, title, startYear) {
         if (!institutionId || !characterId) {
             return _fail('institutionId and characterId are required');
@@ -3173,6 +3189,12 @@
         });
     }
 
+    if (typeof window.registerDeathHandler === 'function') {
+        window.registerDeathHandler(function (characterId, info) {
+            return handleCharacterDeath(characterId, info && info.deathYear);
+        });
+    }
+
     window.EducationCommands = {
         // Institution CRUD
         createInstitution: createInstitution,
@@ -3195,6 +3217,7 @@
 
         // Headmaster
         setHeadmaster: setHeadmaster,
+        handleCharacterDeath: handleCharacterDeath,
         endHeadmasterTerm: endHeadmasterTerm,
 
         // Tuition
