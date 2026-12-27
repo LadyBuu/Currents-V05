@@ -241,6 +241,24 @@
     /**
      * Resolves the character's current place id, or null.
      */
+    function _getLocationDisplayName(locationId) {
+        if (!locationId) return 'Unknown location';
+        var queries = window.LocationQueries;
+        if (queries && typeof queries.getPlace === 'function') {
+            var place = queries.getPlace(locationId);
+            if (place) {
+                var displayName = typeof place.displayName === 'string'
+                    ? place.displayName.trim()
+                    : '';
+                if (displayName) return displayName;
+                var name = typeof place.name === 'string' ? place.name.trim() : '';
+                if (name) return name;
+            }
+        }
+        // Never expose internal location IDs in the relationship prompt.
+        return 'Unknown location';
+    }
+
     function _getCurrentLocationOrNull(character) {
         if (!character) return null;
         if (typeof window.getCurrentPlace === 'function') {
@@ -567,8 +585,8 @@
                 '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Different locations</label>' +
                 '<select id="relLocationChoice" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
                     '<option value="long_distance">Keep them in separate locations (long-distance)</option>' +
-                    '<option value="move1">Move ' + _esc(char1.name + ' ' + (char1.surname || '')) + ' to ' + _esc(String(loc2 || 'the other location')) + '</option>' +
-                    '<option value="move2">Move ' + _esc(char2.name + ' ' + (char2.surname || '')) + ' to ' + _esc(String(loc1 || 'the other location')) + '</option>' +
+                    '<option value="move1">Move ' + _esc(char1.name + ' ' + (char1.surname || '')) + ' to ' + _esc(_getLocationDisplayName(loc2)) + '</option>' +
+                    '<option value="move2">Move ' + _esc(char2.name + ' ' + (char2.surname || '')) + ' to ' + _esc(_getLocationDisplayName(loc1)) + '</option>' +
                 '</select>' +
                 '<small style="font-size:0.6rem;color:var(--dim);">Moving records a location-history entry using the Location system.</small>' +
             '</div>' +
