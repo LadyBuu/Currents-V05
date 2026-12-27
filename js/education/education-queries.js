@@ -1006,6 +1006,22 @@
         var allChars = _getCharacters();
         var out = [];
 
+        // A school serves its own place and every place nested beneath it.
+        // Comparing only exact IDs incorrectly excludes residents recorded
+        // at a village/district when the institution is attached to a town,
+        // city, or region.
+        var servedLocationIds = {};
+        servedLocationIds[locationId] = true;
+        if (window.LocationQueries &&
+            typeof window.LocationQueries.getPlaceChildren === 'function') {
+            var descendants = window.LocationQueries.getPlaceChildren(locationId, true) || [];
+            for (var d = 0; d < descendants.length; d++) {
+                if (descendants[d] && descendants[d].id) {
+                    servedLocationIds[descendants[d].id] = true;
+                }
+            }
+        }
+
         for (var i = 0; i < allChars.length; i++) {
             var char = allChars[i];
             if (char.isDeceased) continue;
@@ -1014,7 +1030,7 @@
             if (age === null || age < minAge || age > maxAge) continue;
 
             var charLocationId = _getCurrentLocation(char);
-            if (charLocationId !== locationId) continue;
+            if (!servedLocationIds[charLocationId]) continue;
 
             out.push({ character: char, age: age });
         }
