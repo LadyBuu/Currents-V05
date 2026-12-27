@@ -2171,8 +2171,13 @@
                     if (!name) { failed.push('A character with no usable name was skipped.'); return; }
                     if (idMap[source.id]) return;
                     var refs = source.externalIds && typeof source.externalIds === 'object' ? source.externalIds : {};
-                    var match = refs.currents && byId[refs.currents] ? byId[refs.currents] : null;
-                    if (!match) match = existing.find(function (c) { return c && c.externalIds && c.externalIds.storyOrganiser === source.id; }) || null;
+                    var byCurrentsId = refs.currents && byId[refs.currents] ? byId[refs.currents] : null;
+                    var byStoryId = existing.find(function (c) { return c && c.externalIds && c.externalIds.storyOrganiser === source.id; }) || null;
+                    if (byCurrentsId && byStoryId && byCurrentsId.id !== byStoryId.id) {
+                        failed.push(name + ': conflicting external IDs point to different Currents characters; skipped.');
+                        return;
+                    }
+                    var match = byCurrentsId || byStoryId;
                     var key = name.toLowerCase();
                     if (!match) {
                         if (sourceNameCounts[key] > 1 || existingNameCounts[key] > 1) { failed.push(name + ': duplicate name is ambiguous, so it was skipped.'); return; }
