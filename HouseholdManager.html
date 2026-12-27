@@ -671,6 +671,21 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 
 <!-- Domain bootstrap: run only after all household modules, including modals, exist. -->
 <script src="js/households/household-bootstrap.js"></script>
+<!-- Industry domain — requires the household domain and its commands. -->
+<script src="js/industry/industry-constants.js"></script>
+<script src="js/industry/industry-economics.js"></script>
+<script src="js/industry/industry-type-defaults.js"></script>
+<script src="js/industry/industry-rules.js"></script>
+<script src="js/industry/industry-state.js"></script>
+<script src="js/industry/industry-type-init.js"></script>
+<script src="js/industry/industry-types.js"></script>
+<script src="js/industry/industry-migration.js"></script>
+<script src="js/industry/industry-type-commands.js"></script>
+<script src="js/industry/industry-commands.js"></script>
+<script src="js/industry/industry-queries.js"></script>
+<script src="js/industry/industry-processor.js"></script>
+<script src="js/industry/industry-view-models.js"></script>
+<script src="js/industry/industry-bootstrap.js"></script>
 
 <!-- ================================================================
      SELECTORS — must load AFTER household-queries.js
@@ -678,6 +693,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 <script src="js/selectors/selector-base.js"></script>
 <script src="js/selectors/modals-char-selector.js"></script>
 <script src="js/selectors/modals-household-selector.js"></script>
+<script src="js/industry/modals-industry.js"></script>
 
 <!-- Household tabs (self-register with TabManager) -->
 <script src="js/tabs/household-overview-tab.js"></script>
