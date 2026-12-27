@@ -1070,7 +1070,6 @@
         var allInstitutions = _getEducationState().getAllInstitutions();
         for (var i = 0; i < allInstitutions.length; i++) {
             var inst = allInstitutions[i];
-            if (institutionId && inst.id === institutionId) continue;
             if (!inst.students) continue;
             for (var j = 0; j < inst.students.length; j++) {
                 if (!inst.students[j].graduated) {
