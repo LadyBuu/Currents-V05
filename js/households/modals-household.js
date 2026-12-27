@@ -303,13 +303,12 @@
             if (!name) name = c.id;
             var meta = [];
             if (typeof c.age === 'number') meta.push(c.age + 'y');
-            if (c.gender) meta.push(c.gender);
-            if (c.isDeceased === true) meta.push('deceased');
             var metaStr = meta.length > 0 ? ' · ' + meta.join(' · ') : '';
             html += '<div class="character-tab-history__row" ' +
                 'data-character-id="' + _esc(c.id) + '" ' +
                 'style="cursor:pointer;">' +
                 '<div class="character-tab-history__main">' +
+                    window.CharacterPickerKit.badges(c.id, window.CharacterPickerKit.anchor()) +
                     '<span class="character-tab-history__value">' +
                         _esc(name) +
                     '</span>' +
@@ -369,8 +368,18 @@
         var searchEl = root.querySelector('#' + searchId);
         var noteEl = root.querySelector('[data-picker-selection="' + listId + '"]');
 
+        var host = document.createElement('div');
+        listEl.parentNode.insertBefore(host, listEl);
+        var anchorId = window.CharacterPickerKit.anchor();
+        var kit = window.CharacterPickerKit.mountFilters(host, {
+            anchorId: anchorId,
+            show: { gender: true, status: true },
+            onChange: function () { refresh(searchEl ? searchEl.value : ''); }
+        });
         function refresh(query) {
-            var candidates = _getCharacterCandidates(query, excludeIds);
+            var candidates = _getCharacterCandidates(query, excludeIds).filter(function (c) {
+                return kit.matches(c.id);
+            });
             _renderCharacterPickerRows(listEl, candidates);
         }
 

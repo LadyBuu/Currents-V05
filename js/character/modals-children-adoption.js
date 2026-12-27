@@ -208,6 +208,14 @@
             onOpen: function (modalElement) {
                 var listEl = modalElement.querySelector('#' + listId);
                 var searchEl = modalElement.querySelector('#' + searchId);
+                var host = document.createElement('div');
+                listEl.parentNode.insertBefore(host, listEl);
+                var anchorId = window.CharacterPickerKit.anchor(pickerOpts.anchorId);
+                var kit = window.CharacterPickerKit.mountFilters(host, {
+                    anchorId: anchorId,
+                    show: { gender: !genderFilter, status: true },
+                    onChange: function () { render(searchEl ? searchEl.value : ''); }
+                });
 
                 function render(query) {
                     var all = CQ.getAllCharacters() || [];
@@ -220,6 +228,7 @@
                         if (c.isDeceased === true) continue;
                         if (excludeIds.indexOf(c.id) !== -1) continue;
                         if (genderFilter && c.gender !== genderFilter) continue;
+                        if (!kit.matches(c.id)) continue;
 
                         var summary = null;
                         try { summary = CQ.getCharacterSummary(c.id); } catch (e) { summary = null; }
@@ -263,7 +272,7 @@
                             + 'data-character-id="' + _esc(s.id) + '" '
                             + 'style="cursor:pointer;">'
                             + '<div class="character-tab-history__main" style="display:flex;align-items:center;gap:8px;">'
-                            + '<span class="character-row__gender">' + _genderSvg(s.gender) + '</span>'
+                            + window.CharacterPickerKit.badges(s.id, window.CharacterPickerKit.anchor())
                             + '<span class="character-tab-history__value">' + _esc(name || s.id) + '</span>'
                             + '<span class="character-tab-history__reason">' + _esc(ageText + ageHint) + '</span>'
                             + '</div>'
@@ -589,7 +598,7 @@
                 html += '<div class="character-tab-history__row" '
                     + 'data-character-id="' + _esc(m.id) + '" style="cursor:pointer;">'
                     + '<div class="character-tab-history__main" style="display:flex;align-items:center;gap:8px;">'
-                    + '<span class="character-row__gender">' + _genderSvg(m.gender) + '</span>'
+                    + window.CharacterPickerKit.badges(m.id, window.CharacterPickerKit.anchor())
                     + '<span class="character-tab-history__value">' + _esc(name || m.id) + '</span>'
                     + '<span class="character-tab-history__reason">' + _esc(ageText) + '</span>'
                     + '</div></div>';

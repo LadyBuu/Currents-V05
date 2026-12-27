@@ -2180,3 +2180,16 @@ textarea.character-modal__form-input { resize: vertical; min-height: 4rem; }
     .character-modal { grid-template-columns: minmax(0, 1fr); }
     .character-modal__parent-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Character pickers */
+.pick-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; margin: 0.5rem 0; grid-column: 1 / -1; }
+.pick-places { display: contents; }
+.pick-filter { padding: 0.3rem 0.45rem; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; font: inherit; font-size: 0.72rem; }
+.pick-check { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.72rem; }
+.pick-mark { display: inline-block; margin-right: 0.35rem; font-size: 0.85rem; }
+.pick-kin { font-size: 0.65rem; padding: 0.05rem 0.35rem; border: 1px solid var(--border); border-radius: 999px; color: var(--accent); }
+.pick-dead { color: var(--dim); }
+.pick-check, .selector-container .filter-checkbox { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 0.3rem; margin: 0; }
+.pick-check input, .selector-container .filter-checkbox input { width: auto !important; margin: 0; }
+.modal-footer .confirm-btn:empty { display: none; }
+.character-modal__parent-row .btn { border: 1px solid var(--border); background: var(--bg2); border-radius: 6px; padding: 0.35rem 0.7rem; font-size: 0.72rem; cursor: pointer; }

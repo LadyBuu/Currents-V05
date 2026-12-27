@@ -463,6 +463,7 @@
         for (var i = 0; i < characters.length; i++) {
             var char = characters[i];
             if (this.targetId && char.id === this.targetId) continue;
+            if (this._kit && !this._kit.matches(char.id)) continue;
             var isDeceased = char.isDeceased === true;
 
             if (!filters.showDeceased && isDeceased) continue;
@@ -588,9 +589,25 @@
                 onMount: function (root) {
                     self._cacheElements(root);
                     self._attachEvents(root);
+                    self._mountKit();
                 }
             }
         );
+    };
+
+    CharacterSelector.prototype._mountKit = function() {
+        var self = this;
+        var host = this._root.querySelector('[data-role="pick-filters"]');
+        if (!host || !window.CharacterPickerKit) return;
+        // Romantic pickers start without blood relatives; it can be unticked.
+        var romantic = /partner|affair|spouse/i.test(this.options.title || '');
+        this._kit = window.CharacterPickerKit.mountFilters(host, {
+            anchorId: this.targetId,
+            show: { home: false },
+            hideKin: romantic,
+            onChange: function () { self._refresh(); }
+        });
+        if (romantic) this._refresh();
     };
 
     CharacterSelector.prototype._buildContent = function() {
@@ -662,11 +679,6 @@
                 '</div>' +
             '</div>' +
             '<div class="filter-row">' +
-                '<div class="filter-select" style="flex:2;">' +
-                    '<select class="filter-select-input" id="charLocation" data-filter="location">' +
-                        locationOptions +
-                    '</select>' +
-                '</div>' +
                 '<div class="filter-select">' +
                     '<select class="filter-select-input" id="charRole" data-filter="role">' +
                         roleOptions +
@@ -678,6 +690,7 @@
                     '</select>' +
                 '</div>' +
             '</div>' +
+            '<div data-role="pick-filters"></div>' +
             '<div class="filter-checkboxes">' +
                 '<label class="filter-checkbox"><input type="checkbox" id="charDeceased" data-filter="showDeceased" ' +
                     (filters.showDeceased ? 'checked' : '') + '> Show Deceased</label>' +
@@ -735,9 +748,7 @@
                 : false;
 
             var badges = '';
-            if (isRelative) badges += '<span class="badge badge-relative">Relative</span> ';
             if (isSpouse)   badges += '<span class="badge badge-spouse">Spouse</span> ';
-            if (isDeceased) badges += '<span class="badge badge-deceased">†</span> ';
 
             var statusText = '';
             if (_getCharacterIsPartnered(char)) statusText = 'Partnered';
@@ -766,7 +777,11 @@
 
             html += '<div class="' + rowClass + '" data-id="' + char.id + '">' +
                 '<div class="selector-item-left">' +
-                    '<span class="selector-item-gender">' + genderSymbol + '</span>' +
+                    '<span class="selector-item-gender">' +
+                        (window.CharacterPickerKit
+                            ? window.CharacterPickerKit.badges(char.id, targetId)
+                            : genderSymbol) +
+                    '</span>' +
                     '<span class="selector-item-name">' +
                         this.escapeHtml(char.name) + ' ' +
                         this.escapeHtml(char.surname || '') +
@@ -940,6 +955,7 @@
         if (el.role) el.role.value = 'all';
         if (el.ageGroup) el.ageGroup.value = 'all';
         if (el.sort) el.sort.value = 'age_desc';
+        if (this._kit) this._mountKit();
 
         var checkboxes = [
             'deceased', 'peers', 'sameLocation', 'hasChildren', 'noChildren',
