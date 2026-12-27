@@ -269,6 +269,10 @@
         var canEndAdoption = kind === 'adoption'
             && window.FamilyCommands
             && typeof window.FamilyCommands.removeAdoption === 'function';
+        var canEditAdoption = kind === 'adoption'
+            && typeof window.openEditAdoptionModal === 'function'
+            && window.ChildrenQueries
+            && typeof window.ChildrenQueries.getAdoptionRecordForPair === 'function';
 
         var buttons = '';
 
@@ -281,6 +285,11 @@
         }
 
         if (kind === 'adoption') {
+            buttons += '<button type="button" class="character-tab-btn-small" ' +
+                'data-action="edit-adoption" ' +
+                'data-child-id="' + _esc(member.id) + '" ' +
+                (canEditAdoption ? '' : 'disabled title="Adoption editor is not loaded"') +
+                '>Edit details</button>';
             buttons += '<button type="button" class="character-tab-btn-small danger" ' +
                 'data-action="end-adoption" ' +
                 'data-child-id="' + _esc(member.id) + '" ' +
@@ -614,6 +623,8 @@
             for (var i = 0; i < a.all.length; i++) {
                 var year = a.all[i].adoptionYear;
                 html += _memberRowHtml(a.all[i], {
+                    showActions: true,
+                    actionsKind: 'adoption',
                     extra: (typeof year === 'number') ? 'since ' + _year(year) : ''
                 });
             }
@@ -793,6 +804,7 @@
             case 'add-ward': _onAddFosterOrWard(characterId, 'guardianship'); return;
             case 'generate-baby': _onGenerateBaby(characterId, model); return;
             case 'remove-child': _onRemoveChild(characterId, btn); return;
+            case 'edit-adoption': _onEditAdoption(characterId, btn); return;
             case 'end-adoption': _onEndAdoption(characterId, btn); return;
             case 'add-biological-sibling': _onAddBiologicalSibling(characterId); return;
             case 'add-adopted-sibling': _onAddAdoptedSibling(characterId); return;
@@ -923,6 +935,32 @@
         } else if (window.confirm && window.confirm(message)) {
             doRemove();
         }
+    }
+
+    function _onEditAdoption(characterId, btn) {
+        if (typeof window.openEditAdoptionModal !== 'function'
+            || !window.ChildrenQueries
+            || typeof window.ChildrenQueries.getAdoptionRecordForPair !== 'function') {
+            _toast('Adoption editor is not available.', 'error'); return;
+        }
+
+        var memberId = btn.getAttribute('data-child-id');
+        if (!_hasId(memberId)) return;
+
+        var section = btn.closest('[data-section]');
+        var isAdoptiveParentList = section
+            && section.getAttribute('data-section') === 'adoptiveParents';
+        var childId = isAdoptiveParentList ? characterId : memberId;
+        var adopterId = isAdoptiveParentList ? memberId : characterId;
+        var record = window.ChildrenQueries.getAdoptionRecordForPair(adopterId, childId);
+
+        if (!record || !_hasId(record.id)) {
+            _toast('Could not find the adoption record to edit.', 'error'); return;
+        }
+
+        window.openEditAdoptionModal(record.id, function () {
+            _refresh();
+        });
     }
 
     function _onEndAdoption(characterId, btn) {
