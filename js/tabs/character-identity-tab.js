@@ -918,10 +918,14 @@
                 '<div class="character-tab-history__actions">' +
                     '<button type="button" class="character-tab-btn-small" ' +
                         'data-action="edit-religion-entry" ' +
-                        'data-history-index="' + i + '">Edit</button>' +
+                        // The handlers and commands use the stored position,
+                        // which differs from the chronological display order.
+                        'data-history-index="' + e.sourceIndex + '">Edit</button>' +
                     '<button type="button" class="character-tab-btn-small danger" ' +
                         'data-action="delete-religion-entry" ' +
-                        'data-history-index="' + i + '">Delete</button>' +
+                        // The handlers and commands use the stored position,
+                        // which differs from the chronological display order.
+                        'data-history-index="' + e.sourceIndex + '">Delete</button>' +
                 '</div>' +
             '</div>';
         }

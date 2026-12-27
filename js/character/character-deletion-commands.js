@@ -533,6 +533,8 @@
             relationships: window.RelationshipState.snapshot(),
             places: _optionalSnapshot(window.LocationState),
             religions: _optionalSnapshot(window.ReligionState),
+            departments: JSON.parse(JSON.stringify(
+                window.masterData.data.governmentDepartments || [])),
             institutions: JSON.parse(JSON.stringify(
                 (window.masterData.data.educationalInstitutions) || [])),
             enterprises: window.masterData && window.masterData.data
@@ -588,6 +590,11 @@
             window.masterData.data.relationships = window.RelationshipState.snapshot();
             return true;
         });
+        restore('government departments', function () {
+            window.masterData.data.governmentDepartments = JSON.parse(JSON.stringify(s.departments));
+            if (window.GovernmentState) window.GovernmentState.hydrateFromMasterData();
+            return true;
+        });
         restore('industry enterprises', function () {
             if (s.enterprises !== null) {
                 window.masterData.data.enterprises = JSON.parse(JSON.stringify(s.enterprises));
@@ -637,6 +644,9 @@
                         var officeFailures = _releaseOffices(id);
                         if (officeFailures.length) {
                             return { success: false, reason: officeFailures.join('; ') };
+                        }
+                        if (window.GovernmentOfficeRelease) {
+                            window.GovernmentOfficeRelease.handleCharacterDelete(id);
                         }
                         var report = _dispatchCleanup(id);
                         report.handlers = report.failed.length === 0 && report.skipped.length === 0
