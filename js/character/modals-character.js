@@ -250,7 +250,7 @@
      * selected place, so an incomplete parent selection is never saved
      * as though it were a final birthplace.
      */
-    function _setupBirthplaceCascade(root, prefix, initialPlaceId) {
+    function _setupBirthplaceCascade(root, initialPlaceId) {
         if (!root || !window.LocationQueries
             || typeof window.LocationQueries.getPlaceChildren !== 'function'
             || typeof window.LocationQueries.getLocationTypePriority !== 'function') {
@@ -340,7 +340,7 @@
 
         hidden.value = '';
         levels.innerHTML = '';
-        var countrySelect = _appendLevel(countries, 'Country', 0,
+        _appendLevel(countries, 'Country', 0,
             initialChain.length ? initialChain[0].id : null);
 
         if (initialChain.length) {
@@ -867,7 +867,6 @@
             onOpen: function (modalElement) {
                 _setupBirthplaceCascade(
                     modalElement.querySelector('#char-birthplace-cascade'),
-                    'char-birthplace',
                     null
                 );
 
@@ -1119,7 +1118,6 @@
             onOpen: function (modalElement) {
                 _setupBirthplaceCascade(
                     modalElement.querySelector('#edit-char-birthplace-cascade'),
-                    'edit-char-birthplace',
                     summary.birthplaceId || null
                 );
                 modalElement.addEventListener('click', function (e) {
