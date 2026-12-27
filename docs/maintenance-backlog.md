@@ -14,6 +14,7 @@ Found in the 2026-12-27 Character Manager pass:
 
 - Decided 2026-12-27: the 13 minimum stays a pop-up limit for hand-picked family links; automatic births (stork, surprise babies) enforce both lower and upper parent ages.
 - The pregnancy-attempt pop-up is only reachable from the childbirth death flow; only a no-conception submit has been tried.
+- Character Manager button sweep (2026-12-27): tab actions submitted with no page errors. Not covered: religion history edit/delete, friendship removal, traits/appearance randomisers' output, surrogacy from the Family tab.
 - Government department posts are not ended when the holder dies or is deleted (Government modules are not loaded on Character Manager).
 - Offices are only released by deaths on pages that load the owning command module; check Events (mortality run) and Culture.
 - Other pages that load `character-system.js` or delete/kill characters need the same missing-script check done here.

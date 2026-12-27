@@ -114,7 +114,7 @@
         .save-status { font-size: 0.62rem; color: var(--dim); white-space: nowrap; }
         .save-status[data-state="error"] { color: var(--danger-lt); font-weight: 600; }
         .save-status[data-state="pending"] { color: var(--warning, var(--accent)); }
-        .save-retry { display: none; }
+        .save-retry:not(.is-visible) { display: none !important; }
         .save-retry.is-visible { display: inline-flex; }
 
         .year-input {
