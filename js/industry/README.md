@@ -111,7 +111,7 @@ The enterprise creation form and public-owner place picker use the cascading sel
 2. Selecting a place reveals only its direct children.
 3. Changing an earlier level discards all selections below that level.
 4. The saved value is the deepest selected place ID.
-5. Existing `locationId` values are expanded back into their parent path when editing/initialising the form.
+5. A prefilled `locationId` is expanded back into its parent path when the creation form is initialised.
 
 The generic `buildLocationDropdown()` helper in `js/selectors/locationDropdown.js` is intentionally a flat list of all places. It is useful for contexts that explicitly need a flat catalogue, but it is **not** the correct control for a hierarchy-sensitive Industry form. Do not replace the Industry cascade with that helper.
 
