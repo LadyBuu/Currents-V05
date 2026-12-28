@@ -1,0 +1,34 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'HouseholdManager.html'), 'utf8');
+const css = (html.match(/<style[^>]*>([\\s\\S]*?)<\\/style>/i) || [])[1] || '';
+
+test('Household Manager responsive CSS is structurally balanced', () => {
+  let depth = 0;
+  let minDepth = 0;
+  for (const char of css) {
+    if (char === '{') depth++;
+    if (char === '}') { depth--; minDepth = Math.min(minDepth, depth); }
+  }
+  assert.equal(depth, 0, 'CSS blocks must all be closed');
+  assert.equal(minDepth, 0, 'CSS must not close a block before it opens');
+});
+
+test('Household Manager mobile navigation stays horizontally scrollable', () => {
+  assert.match(css, /\.manager-subtabs[\\s\\S]*?overflow-x:\\s*auto/);
+  assert.match(css, /\.manager-subtab[\\s\\S]*?flex:\\s*0 0 auto/);
+  assert.match(css, /\.sidebar\\.visible\\s*\\{\\s*transform:\\s*translateX\\(0\\)/);
+});
+
+test('Household Manager mobile layout covers every main tab family', () => {
+  for (const selector of [
+    '.hh-overview-grid', '.hh-member-row', '.hh-dept-card',
+    '.hh-econ-grid', '.hh-holding-card', '.hh-activity-event',
+    '.hh-filter-bar', '.modal-container'
+  ]) assert.ok(css.includes(selector), 'missing mobile rule for ' + selector);
+  assert.match(css, /@media \\(max-width:\\s*600px\\)/);
+  assert.match(css, /@media \\(max-width:\\s*380px\\)/);
+});
