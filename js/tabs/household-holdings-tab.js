@@ -670,7 +670,7 @@
                 var result = W.disposeAsset(btn.getAttribute('data-asset-id'), { reason: 'Disposed from Household Holdings' });
                 if (!result || result.success !== true) { T.toastError(result && result.reason || 'Asset disposal failed.'); return; }
                 var saved = window.HouseholdCommands && window.HouseholdCommands.persist ? window.HouseholdCommands.persist() : null;
-                if (saved && saved.success === false) T.toastWarning('Asset disposed in memory, but saving failed: ' + (saved.reason || 'unknown'));
+                if (!saved || saved.success !== true) T.toastWarning('Asset disposed in memory, but saving failed: ' + (saved && saved.reason || 'unknown'));
                 else T.toastSuccess('Asset disposed.');
                 _rerender(householdId);
             }
