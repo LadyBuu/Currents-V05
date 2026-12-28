@@ -70,6 +70,46 @@ async function seededPage(name) {
     return { context, page, errors };
 }
 
+
+test('overview relationship names open the selected character identity profile', async () => {
+    const { context, page, errors } = await seededPage('CharacterManager.html');
+    await page.evaluate(() => {
+        const made = window.CharacterCreationCommands.createCharacter(
+            { name: 'kid', surname: 'Test', gender: 'male', birthYear: 20 });
+        const result = window.FamilyCommands.setParent(made.data.id, 'ana', {
+            parentType: 'biological', parentRole: 'mother', startYear: 20, allowReplace: false
+        });
+        if (!result || result.success !== true) throw new Error('family link failed: ' + result?.reason);
+        window.CharacterUIState.setSelectedCharacterId('ana');
+    });
+    await page.click('[data-tab="overview"]');
+    await page.getByRole('button', { name: 'kid Test' }).click();
+    assert.equal(await page.evaluate(() => window.CharacterUIState.getSelectedCharacterId()), 'kid');
+    assert.equal(await page.locator('[data-tab="identity"]').getAttribute('aria-selected'), 'true');
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
+test('Add Biological Child opens the shared filtered Character Selector', async () => {
+    const { context, page, errors } = await seededPage('CharacterManager.html');
+    await page.evaluate(() => {
+        window.CharacterCreationCommands.createCharacter(
+            { name: 'eligible', surname: 'Child', gender: 'female', birthYear: 20 });
+        window.CharacterUIState.setSelectedCharacterId('ana');
+    });
+    await page.click('[data-tab="family"]');
+    await page.locator('[data-action="add-biological-child"]').click();
+    const selector = page.locator('.selector-container[data-selector="character"]');
+    await selector.waitFor({ timeout: 5000 });
+    assert.equal(await selector.locator('#charGender').count(), 1);
+    assert.equal(await selector.locator('#charStatus').count(), 1);
+    assert.equal(await selector.locator('#charAgeGroup').count(), 1);
+    assert.match(await selector.innerText(), /eligible Child/);
+    assert.doesNotMatch(await selector.innerText(), /ana Test/);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
 test('characters created in one session are all visible without a reload', async () => {
     const { context, page, errors } = await seededPage('CharacterManager.html');
     const seen = await page.evaluate(() => ['dee', 'eli'].map(name => {

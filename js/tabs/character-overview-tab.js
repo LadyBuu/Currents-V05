@@ -26,7 +26,7 @@ function render(container,context){
   html+='</div></section>';
  });
  container.innerHTML=html;
- container.addEventListener('click',function(e){var b=e.target.closest('[data-select-character]');if(!b)return;var id=b.getAttribute('data-select-character');if(window.CharacterUIState)window.CharacterUIState.setSelectedCharacterId(id);if(window.CharacterUI&&typeof window.CharacterUI.selectCharacter==='function')window.CharacterUI.selectCharacter(id);else window.dispatchEvent(new CustomEvent('characterSelected',{detail:{characterId:id}}));});
+ container.addEventListener('click',function(e){var b=e.target.closest('[data-select-character]');if(!b)return;var id=b.getAttribute('data-select-character');if(window.CharacterManagerBootstrap&&typeof window.CharacterManagerBootstrap.openCharacterProfile==='function'){window.CharacterManagerBootstrap.openCharacterProfile(id);return;}if(window.CharacterUIState)window.CharacterUIState.setSelectedCharacterId(id);window.dispatchEvent(new CustomEvent('characterSelected',{detail:{characterId:id}}));});
 }
 if(window.TabManager&&typeof window.TabManager.register==='function')window.TabManager.register(SCOPE,TAB_ID,render);
 window.CharacterOverviewTab={id:TAB_ID,render:render};
