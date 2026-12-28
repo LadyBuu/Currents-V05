@@ -803,9 +803,11 @@
         var successorName = successor ? (successor.name || '') + (successor.surname ? ' ' + successor.surname : '') : 'Not designated';
         var leaderStatus = leader && leader.isDeceased === true ? 'Deceased' : (leader ? 'Current' : 'Vacant');
         var leadershipRows = (enterprise.leadershipHistory || []).slice().reverse().map(function (entry) {
+            var formerLeader = entry.characterId ? window.getCharacterById(entry.characterId) : null;
+            var endLabel = entry.endYear == null ? (formerLeader && formerLeader.isDeceased === true ? 'Deceased' : 'Present') : String(entry.endYear);
             return '<div class="enterprise-history-row"><span>' + _escapeHtml(entry.characterName || entry.characterId) +
                 '</span><span>' + _escapeHtml(String(entry.startYear || '?')) + ' – ' +
-                _escapeHtml(entry.endYear == null ? 'Present' : String(entry.endYear)) +
+                _escapeHtml(endLabel) +
                 (entry.endReason ? ' · ' + _escapeHtml(entry.endReason) : '') + '</span></div>';
         }).join('') || '<div class="modal-empty">No previous leaders recorded.</div>';
 
@@ -847,7 +849,7 @@
                 </div>
                 <section class="enterprise-detail-section">
                     <div class="enterprise-section-head"><div class="enterprise-section-title">Leadership & succession</div>
-                        <div class="enterprise-detail-actions"><button id="setEnterpriseLeaderBtn" class="btn primary enterprise-action" type="button">${leader ? 'Change leader' : 'Appoint leader'}</button><button id="setEnterpriseSuccessorBtn" class="btn enterprise-action" type="button">Set successor</button></div>
+                        <div class="enterprise-detail-actions"><button id="setEnterpriseLeaderBtn" class="btn primary enterprise-action" type="button">${leader && leader.isDeceased === true && successor ? 'Appoint successor' : (leader ? 'Change leader' : 'Appoint leader')}</button><button id="setEnterpriseSuccessorBtn" class="btn enterprise-action" type="button">Set successor</button></div>
                     </div>
                     <div class="enterprise-detail-grid">
                         <div><div class="enterprise-detail-label">Current leader</div><div class="enterprise-detail-value">${_escapeHtml(leaderName)}</div><div class="enterprise-detail-sub">${leaderStatus}</div></div>
@@ -932,13 +934,23 @@
 
             var setLeaderBtn = _byId(handle, 'setEnterpriseLeaderBtn');
             if (setLeaderBtn) setLeaderBtn.addEventListener('click', function () {
-                _openCharSelector('Select Enterprise Leader', function (character) {
-                    if (!character) return;
-                    var result = IC.setEnterpriseLeader(enterpriseId, character.id, { year: window.getCurrentYear() });
+                function appoint(characterId) {
+                    var previousLeader = enterprise.leaderId ? window.getCharacterById(enterprise.leaderId) : null;
+                    var result = IC.setEnterpriseLeader(enterpriseId, characterId, {
+                        year: window.getCurrentYear(),
+                        reason: previousLeader && previousLeader.isDeceased === true ? 'Died' : 'Replaced'
+                    });
                     if (!result.success) { _showToast('Failed to appoint leader: ' + result.reason, 'error'); return; }
                     if (!_persistOrToastError()) return;
                     _showToast('Enterprise leader updated', 'success');
                     _closeThen(function () { openEnterpriseDetailsModal(enterpriseId, onSuccess); });
+                }
+                if (leader && leader.isDeceased === true && enterprise.successorId) {
+                    appoint(enterprise.successorId);
+                    return;
+                }
+                _openCharSelector('Select Enterprise Leader', function (character) {
+                    if (character) appoint(character.id);
                 });
             });
             var setSuccessorBtn = _byId(handle, 'setEnterpriseSuccessorBtn');
