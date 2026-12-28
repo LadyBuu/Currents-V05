@@ -951,7 +951,7 @@
             notes: data.notes || '',
             enterprises: [],
             enterpriseHistory: [],
-            economy: {},
+            economy: { processedThrough: _getCurrentYear() },
             resources: { food: 0, livestock: 0, goods: 0 },
             residenceHistory: [],
             vacancyHistory: [],

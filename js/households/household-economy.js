@@ -502,7 +502,7 @@
     // subscriber listeners) call HouseholdState.publish themselves
     // AFTER the mutation succeeds.
 
-    function _applyMutation(householdId, mutator, extraData) {
+    function _applyMutation(householdId, mutator, extraData, options) {
         var state = window.HouseholdState;
         if (!state || !state._internal
             || typeof state._internal.getHouseholdRecord !== 'function') {
@@ -547,7 +547,9 @@
         }
 
         // Persist once.
-        var persistResult = _commands.persist();
+        var persistResult = (options && options.skipPersist)
+            ? { success: true }
+            : _commands.persist();
         if (!persistResult || persistResult.success === false) {
             return _fail(
                 (persistResult && persistResult.code) || 'PERSIST_FAILED',
@@ -1555,6 +1557,11 @@
             var computedWealth = currentWealth + netChange;
 
             var economy = _copyEconomy(record);
+            // Marks the year as paid so the catch-up never charges it twice.
+            if (!_isFiniteNumber(economy.processedThrough) ||
+                    economy.processedThrough < year) {
+                economy.processedThrough = year;
+            }
             _pushTransaction(economy, {
                 year: year,
                 type: 'annual_economy',
@@ -1636,7 +1643,68 @@
             rentIncome: rentIncome,
             rentExpenses: rentExpense,
             bankrupt: nowBankrupt
-        });
+        }, options);
+    }
+
+    // A single catch-up never runs more years than this per household.
+    var MAX_CATCH_UP_YEARS = 100;
+
+    /**
+     * Runs the yearly economy for every year that has passed since each
+     * household was last processed, then saves once.
+     *
+     * A household with no marker yet is only marked, never charged for the
+     * past. Moving the year backwards changes nothing.
+     */
+    function catchUpHouseholdEconomies() {
+        var year = _effectiveYear();
+        if (year === null) return _fail('INVALID_YEAR', 'Invalid year');
+
+        var list = _queries.getAllHouseholds({ includeDeprecated: false }) || [];
+        var updated = 0;
+        var years = 0;
+        var errors = [];
+        var dirty = false;
+
+        for (var i = 0; i < list.length; i++) {
+            var record = window.HouseholdState._internal.getHouseholdRecord(list[i].id);
+            if (!record) continue;
+            var mark = record.economy ? record.economy.processedThrough : null;
+
+            if (!_isFiniteNumber(mark)) {
+                var economy = _copyEconomy(record);
+                economy.processedThrough = year;
+                _commands.applyEconomyPatch(record.id, { economy: economy });
+                dirty = true;
+                continue;
+            }
+
+            var first = Math.max(mark + 1, year - MAX_CATCH_UP_YEARS + 1);
+            var ran = 0;
+            for (var y = first; y <= year; y++) {
+                var result = processAnnualEconomy(record.id,
+                    { year: y, skipPersist: true });
+                if (!result.success) {
+                    errors.push({ householdId: record.id, reason: result.reason });
+                    break;
+                }
+                ran++;
+            }
+            if (ran > 0) {
+                updated++;
+                years = Math.max(years, ran);
+                dirty = true;
+            }
+        }
+
+        if (dirty) {
+            var saved = _commands.persist();
+            if (!saved || saved.success === false) {
+                return _fail('PERSIST_FAILED',
+                    (saved && saved.reason) || 'Failed to persist');
+            }
+        }
+        return _ok({ updated: updated, years: years, errors: errors });
     }
 
     /**
@@ -1828,6 +1896,7 @@
 
         // ===== Annual processing =====
         processAnnualEconomy: processAnnualEconomy,
+        catchUpHouseholdEconomies: catchUpHouseholdEconomies,
         consumeAnnualFood: consumeAnnualFood,
 
         // ===== Bankruptcy =====

@@ -169,3 +169,30 @@ test('the department head picker only offers household members', async (t) => {
     assert.equal(await dialog.getByText('max Test').count(), 0);
     assert.deepEqual(errors, []);
 });
+
+test('household money catches up once for each year that passes', async (t) => {
+    const { page, errors } = await householdPage(t);
+    await page.evaluate(() => {
+        window.HouseholdCommands.createHousehold({ name: 'Alpha', locationId: 'town' });
+        window.saveMasterData();
+    });
+    await page.reload();
+    const years = () => page.evaluate(() =>
+        (window.masterData.data.households[0].economy.transactions || [])
+            .filter(tx => tx.type === 'annual_economy').map(tx => tx.year));
+    const setYear = async year => {
+        await page.fill('#yearInput', String(year));
+        await page.click('#setYearBtn');
+    };
+    assert.deepEqual(await years(), []);
+    await setYear(53);
+    assert.deepEqual(await years(), [51, 52, 53]);
+    await setYear(50);
+    await setYear(53);
+    assert.deepEqual(await years(), [51, 52, 53], 'no year is charged twice');
+    // Year changed on another page: caught up when this page opens.
+    await page.evaluate(() => { window.masterData.data.currentYear = 54; window.saveMasterData(); });
+    await page.reload();
+    assert.deepEqual(await years(), [51, 52, 53, 54]);
+    assert.deepEqual(errors, []);
+});
