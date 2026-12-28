@@ -409,7 +409,7 @@ Enterprise cash and market valuation are separate concepts:
 - `estimatedValue` is the estimated **equity value** attributable to shareholders, after enterprise debt.
 - `valuationCurrency`, `valuationMethod`, `valuationYear`, and `valuationHistory` describe the valuation record.
 
-Use `IndustryCommands.setEnterpriseValuation(enterpriseId, estimatedValue, options)` to record a valuation. Options accept `year`, `method`, `currency`, and `notes`. The command validates the non-negative finite value, records the previous value and new equity value in `valuationHistory`, updates the current valuation fields, and publishes the normal enterprise update event.
+Use `IndustryCommands.setEnterpriseValuation(enterpriseId, estimatedValue, options)` to record a valuation. The Enterprise Details modal exposes this through **Set valuation**, including the current value and valuation history. Options accept `year`, `method`, `currency`, and `notes`. The command validates the non-negative finite value, records the previous value and new equity value in `valuationHistory`, updates the current valuation fields, and publishes the normal enterprise update event.
 
 Do not put market value into `wealth`, and do not subtract enterprise debt from `estimatedValue` when calculating shareholder wealth. The stored valuation is already equity value. Subtracting debt again would count it twice.
 
