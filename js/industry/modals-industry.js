@@ -962,20 +962,33 @@
 
         var content = `
             <style>
-                .enterprise-detail-shell{max-height:560px;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:10px}
-                .enterprise-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+                .enterprise-detail-shell{max-height:min(72vh,720px);overflow-y:auto;padding:8px 10px 12px;display:flex;flex-direction:column;gap:14px;line-height:1.5}
+                .enterprise-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
                 .enterprise-detail-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-                .enterprise-detail-section{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:11px;min-width:0}
-                .enterprise-section-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
-                .enterprise-section-title{font-size:.72rem;font-weight:700;color:var(--accent)}
-                .enterprise-detail-label{font-size:.58rem;color:var(--dim);margin-bottom:3px}
-                .enterprise-detail-value{font-size:.88rem;font-weight:650;overflow-wrap:anywhere}
-                .enterprise-detail-sub{font-size:.58rem;color:var(--dim);margin-top:3px}
-                .enterprise-action{font-size:.62rem;padding:5px 10px;border-radius:6px;white-space:nowrap}
-                .enterprise-detail-actions{display:flex;gap:6px;flex-wrap:wrap}
-                .enterprise-history-row{display:flex;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid var(--border);font-size:.6rem}
+                .enterprise-detail-section{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:15px 16px;min-width:0;display:flex;flex-direction:column;gap:7px}
+                .enterprise-section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+                .enterprise-section-title{font-size:.78rem;font-weight:700;color:var(--accent);letter-spacing:.025em}
+                .enterprise-detail-label{font-size:.66rem;color:var(--dim);margin-bottom:2px;letter-spacing:.035em;text-transform:uppercase}
+                .enterprise-detail-value{font-size:.96rem;line-height:1.4;font-weight:650;overflow-wrap:anywhere}
+                .enterprise-detail-sub{font-size:.68rem;line-height:1.55;color:var(--dim);margin-top:1px;overflow-wrap:anywhere}
+                .enterprise-action{font-size:.68rem;padding:7px 11px;border-radius:7px;white-space:nowrap}
+                .enterprise-detail-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+                .enterprise-history-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:start;gap:5px 14px;padding:9px 3px;border-bottom:1px solid var(--border);font-size:.7rem;line-height:1.5}
+                .enterprise-history-row > span:last-child{text-align:right;color:var(--dim);overflow-wrap:anywhere}
                 .enterprise-history-row:last-child{border-bottom:0}
-                @media(max-width:520px){.enterprise-detail-grid.three{grid-template-columns:1fr 1fr}.enterprise-detail-grid{grid-template-columns:1fr 1fr}}
+                .enterprise-detail-section > div[style*="margin-top"]{margin-top:10px!important}
+                .enterprise-detail-section .worker-list{display:flex;flex-direction:column;gap:5px}
+                .enterprise-detail-section .worker-row{padding:8px 10px;line-height:1.45;gap:12px}
+                .enterprise-detail-section .enterprise-detail-grid{gap:14px}
+                @media(max-width:600px){
+                    .enterprise-detail-shell{max-height:74vh;padding:5px 3px 10px;gap:10px}
+                    .enterprise-detail-grid,.enterprise-detail-grid.three{grid-template-columns:1fr}
+                    .enterprise-detail-section{padding:13px;gap:6px}
+                    .enterprise-detail-value{font-size:.9rem}
+                    .enterprise-history-row{grid-template-columns:1fr;gap:2px;padding:8px 2px}
+                    .enterprise-history-row > span:last-child{text-align:left}
+                    .enterprise-section-head{align-items:flex-start}
+                }
             </style>
             <div class="enterprise-detail-shell">
                 <div class="enterprise-detail-grid">

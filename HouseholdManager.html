@@ -460,7 +460,95 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
     .theme-toggle__btn #themeName { display: none !important; }
     .tb-btn[aria-label="Import"], .tb-btn[aria-label="Export"], .tb-btn[aria-label="Refresh"] { min-width: 36px; padding-inline: 8px; }
 
-    </style>
+    
+        /* Household economy tab: clearer financial panels and mobile controls */
+        .hh-economy-tab { gap: 0.875rem; }
+        .hh-economy-tab .hh-tab-header { padding: 0.25rem 0 0.5rem; }
+        .hh-econ-panel, .hh-econ-action-panel {
+            padding: 0.9rem 1rem; background: var(--surface, var(--bg2));
+            border: 1px solid var(--border); border-radius: 12px;
+            min-width: 0;
+        }
+        .hh-econ-panel-heading {
+            margin: 0 0 0.75rem; color: var(--accent-light);
+            font-family: var(--f-display); font-size: 0.7rem;
+            font-weight: 650; letter-spacing: 0.07em;
+            text-transform: uppercase;
+        }
+        .hh-economy-tab .hh-econ-grid { gap: 0.65rem; margin-bottom: 0; }
+        .hh-economy-tab .hh-cell-stat {
+            min-width: 0; min-height: 4.25rem; justify-content: center;
+            gap: 0.35rem; padding: 0.75rem 0.8rem;
+            background: var(--bg3); border-color: var(--line, var(--border));
+            border-radius: 9px;
+        }
+        .hh-economy-tab .hh-cell-label { font-size: 0.62rem; }
+        .hh-economy-tab .hh-cell-value {
+            font-size: clamp(0.9rem, 2vw, 1.12rem);
+            line-height: 1.3; overflow-wrap: anywhere;
+        }
+        .hh-economy-tab .hh-econ-net {
+            margin: 0.75rem 0 0; padding: 0.75rem 0.9rem;
+            border-radius: 9px; font-size: 0.88rem;
+            line-height: 1.4; background: var(--bg3);
+        }
+        .hh-economy-tab .hh-econ-enterprise,
+        .hh-economy-tab .hh-econ-enterprise-empty {
+            margin: 0; padding: 0.9rem 1rem;
+            border-radius: 12px; line-height: 1.5;
+        }
+        .hh-economy-tab .hh-econ-enterprise-header {
+            align-items: flex-start; gap: 0.65rem;
+            margin-bottom: 0.7rem; padding-bottom: 0.6rem;
+        }
+        .hh-economy-tab .hh-econ-enterprise-title { font-size: 0.72rem; }
+        .hh-economy-tab .hh-econ-enterprise-meta {
+            font-size: 0.68rem; line-height: 1.5;
+        }
+        .hh-economy-tab .hh-econ-enterprise-total {
+            font-size: 0.75rem; margin-bottom: 0.5rem;
+        }
+        .hh-economy-tab .hh-econ-enterprise-list {
+            max-height: 13rem; gap: 0.3rem;
+        }
+        .hh-economy-tab .hh-econ-enterprise-row {
+            align-items: center; gap: 0.75rem;
+            padding: 0.55rem 0.7rem; font-size: 0.72rem;
+            line-height: 1.4; min-width: 0;
+        }
+        .hh-economy-tab .hh-econ-enterprise-name {
+            min-width: 0; overflow-wrap: anywhere;
+        }
+        .hh-economy-tab .hh-econ-actions {
+            display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
+            gap: 0.55rem;
+        }
+        .hh-economy-tab .hh-econ-actions .hh-btn {
+            justify-content: center; min-height: 2.45rem;
+            padding: 0.55rem 0.7rem; white-space: normal;
+            text-align: center; line-height: 1.3;
+        }
+        .hh-economy-tab .hh-tab-footer { margin-top: 0.15rem; }
+        @media(max-width: 600px) {
+            .hh-econ-panel, .hh-econ-action-panel,
+            .hh-economy-tab .hh-econ-enterprise,
+            .hh-economy-tab .hh-econ-enterprise-empty {
+                padding: 0.75rem;
+            }
+            .hh-economy-tab .hh-econ-grid-3 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+            .hh-economy-tab .hh-econ-grid-3 .hh-cell-stat:last-child:nth-child(odd) { grid-column: 1/-1; }
+            .hh-economy-tab .hh-econ-grid-2 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+            .hh-economy-tab .hh-econ-actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+            .hh-economy-tab .hh-econ-actions .hh-btn:last-child { grid-column: 1/-1; }
+            .hh-economy-tab .hh-econ-enterprise-header { flex-direction: column; }
+        }
+        @media(max-width: 380px) {
+            .hh-economy-tab .hh-econ-grid-2,
+            .hh-economy-tab .hh-econ-grid-3 { grid-template-columns: 1fr; }
+            .hh-economy-tab .hh-econ-grid-3 .hh-cell-stat:last-child:nth-child(odd) { grid-column: auto; }
+            .hh-economy-tab .hh-econ-actions { grid-template-columns: 1fr 1fr; }
+        }
+</style>
 </head>
 <body>
 

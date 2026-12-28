@@ -274,14 +274,26 @@
 
     function _renderBody(d) {
         return '' +
-            '<div class="hh-tab">' +
+            '<div class="hh-tab hh-economy-tab">' +
                 _renderHeader(d) +
-                _renderWealthRow(d) +
-                _renderResourcesRow(d) +
-                _renderIncomeExpenseRow(d) +
+                '<section class="hh-econ-panel hh-econ-position">' +
+                    '<div class="hh-econ-panel-heading">Financial position</div>' +
+                    _renderWealthRow(d) +
+                '</section>' +
+                '<section class="hh-econ-panel hh-econ-resources">' +
+                    '<div class="hh-econ-panel-heading">Household resources</div>' +
+                    _renderResourcesRow(d) +
+                '</section>' +
+                '<section class="hh-econ-panel hh-econ-cashflow">' +
+                    '<div class="hh-econ-panel-heading">Annual cash flow</div>' +
+                    _renderIncomeExpenseRow(d) +
+                '</section>' +
                 _renderEnterpriseSection(d) +
-                _renderActions() +
-                '<div class="hh-tab-footer">Data for year ' +
+                '<section class="hh-econ-action-panel">' +
+                    '<div class="hh-econ-panel-heading">Economy actions</div>' +
+                    _renderActions() +
+                '</section>' +
+                '<div class="hh-tab-footer">Figures for year ' +
                     T.esc(String(d.year)) +
                 '</div>' +
             '</div>';
@@ -339,7 +351,7 @@
     function _renderEnterpriseSection(d) {
         if (d.enterpriseSummaries.length === 0) {
             return '' +
-                '<div class="hh-econ-enterprise-empty">' +
+                '<div class="hh-econ-enterprise-empty"><div class="hh-econ-panel-heading">Enterprises</div>' +
                     'No enterprises owned.' +
                 '</div>';
         }
@@ -367,7 +379,7 @@
             : '';
 
         return '' +
-            '<div class="hh-econ-enterprise">' +
+            '<section class="hh-econ-enterprise">' +
                 '<div class="hh-econ-enterprise-header">' +
                     '<div class="hh-econ-enterprise-title">' +
                         T.iconSpan('INDUSTRY', 'Enterprises') + ' Enterprises (' +
@@ -387,7 +399,7 @@
                 '</div>' +
                 '<div class="hh-econ-enterprise-list">' + rows + '</div>' +
                 more +
-            '</div>';
+            '</section>';
     }
 
     function _renderActions() {
