@@ -32,7 +32,7 @@ test.after(async () => {
 
 async function openCharacterEconomy() {
     const context = await browser.newContext();
-    await context.route(/fonts\\.(googleapis|gstatic)\\.com/, route => route.abort());
+    await context.route(/fonts\.(googleapis|gstatic)\\.com/, route => route.abort());
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -88,14 +88,14 @@ test('employment manager creates and persists an explicitly entered dated job', 
     assert.deepEqual(errors, []);
 
     await page.reload();
-    const persisted = await page.evaluate(() => window.EmploymentHistory.getHistory('economy-payer')[0]);
+    const persisted = await page.evaluate(id => window.EmploymentHistory.getHistory(id)[0], ids.payerId);
     assert.equal(persisted.id, record.id);
     assert.equal(persisted.salary, null);
     await context.close();
 });
 
 test('recurring payment manager creates a character-to-character schedule without moving balances', async () => {
-    const { context, page, errors } = await openCharacterEconomy();
+    const { context, page, errors, ids } = await openCharacterEconomy();
     const before = await page.evaluate(() => (window.masterData.data.financialTransfers || []).length);
     await page.locator('[data-action="manage-recurring"]').click();
     await page.getByRole('button', { name: 'Create recurring payment' }).click();
@@ -109,10 +109,10 @@ test('recurring payment manager creates a character-to-character schedule withou
     await form.locator('[name="nextDueDate"]').fill('2026-01-01');
     await form.getByRole('button', { name: 'Create schedule' }).click();
 
-    const schedule = await page.evaluate(() => window.RecurringPayments.getRecurringPayments({
-        payerType: 'character', payerId: ids.payerId,
-        recipientType: 'character', recipientId: ids.recipientId
-    })[0]);
+    const schedule = await page.evaluate(({ payerId, recipientId }) => window.RecurringPayments.getRecurringPayments({
+        payerType: 'character', payerId,
+        recipientType: 'character', recipientId
+    })[0], ids);
     assert.ok(schedule);
     assert.equal(schedule.amount, 125);
     assert.equal(schedule.currency, 'EUR');
