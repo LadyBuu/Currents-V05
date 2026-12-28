@@ -337,6 +337,7 @@
         var original = list(TRANSFERS).filter(function(t) { return t && t.id === transferId; })[0];
         if (!original) return fail('NOT_FOUND', 'Financial transfer not found.');
         if (original.status !== 'paid') return fail('INVALID_REVERSAL', 'Only paid transfers can be reversed.');
+        if (original.reversalOf) return fail('INVALID_REVERSAL', 'A reversal entry cannot itself be reversed; create a separate correcting transfer.');
         if (original.reversedBy) return fail('ALREADY_REVERSED', 'This transfer has already been reversed.');
         var resolved = resolveTransfer({
             payerType: original.recipientType,
