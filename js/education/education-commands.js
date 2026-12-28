@@ -1729,7 +1729,10 @@
                 degreeName: degree ? degree.name : null,
                 qualificationLevel: degree ? degree.qualificationLevel : null,
                 qualificationTitle: degree ? degree.qualificationTitle : null,
-                qualificationAwarded: degree ? degree.qualificationTitle : null },
+                qualificationAwarded: degree ? degree.qualificationTitle : null,
+                degreeYear: degree ? record.degreeYear : null,
+                degreeEntryYear: degree ? record.degreeEntryYear : null,
+                earnedCredits: degree ? (record.earnedCredits || 0) : null },
             historyEntry
         );
 
