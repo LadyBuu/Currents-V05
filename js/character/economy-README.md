@@ -90,7 +90,7 @@ Includes the character's cash, open bank balances, individually owned assets, pe
 
 ### Household scope
 
-Includes household cash/debt plus the personal cash, open bank balances and individually owned assets of its current recorded members. It also includes residences owned by the household or those members, and enterprise equity held directly by the household or its members.
+Includes household cash/debt plus the personal cash, open bank balances and individually owned assets of its current living family members (staff and deceased members are excluded). It also includes residences owned by the household or those members, and enterprise equity held directly by the household or its members.
 
 This is a consolidated view only. It does not change legal ownership or transfer a member's money/assets into the household. The household's own balance remains a separate line inside liquid wealth.
 
