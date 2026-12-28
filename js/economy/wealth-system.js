@@ -64,7 +64,7 @@
         if (type === 'character') return !!character(ownerId);
         if (type === 'household') return !!household(ownerId);
         if (type === 'enterprise') return !!enterprise(ownerId);
-        if (type === 'legal_entity') return !!String(ownerName || '').trim();
+        if (type === 'legal_entity') return !!String(ownerId || '').trim() && !!String(ownerName || '').trim();
         return false;
     }
     function assetSnapshot(a) { return clone(a); }
@@ -304,12 +304,20 @@
                     holdings.push({ holderType: s.holderType, holderId: s.holderId, shares: shares });
                 }
             });
+            var directlyOwned = (e.ownerType === 'household' && householdSet[e.ownerId]) || (e.ownerType === 'character' && characterSet[e.ownerId]);
+            var relevantInterest = totalShares > 0 ? heldShares > 0 : directlyOwned;
+            if (!relevantInterest) return;
+            var enterpriseCurrency = currency(e.valuationCurrency || 'EUR');
+            if (enterpriseCurrency !== cur) {
+                result.excludedOtherCurrencies.push({ id: e.id, name: e.name, currency: enterpriseCurrency || 'UNKNOWN', value: equity, kind: 'enterprise_equity' });
+                return;
+            }
             if (totalShares > 0 && heldShares > 0) {
                 var shareValue = round(equity * heldShares / totalShares);
                 result.businessHoldings += shareValue;
                 result.businessInterests.push({ enterpriseId: e.id, name: e.name, shares: heldShares, totalShares: totalShares, ownershipPercent: heldShares / totalShares * 100, equityValue: equity, value: shareValue, holders: holdings });
                 seenEnterprises[e.id] = true;
-            } else if (totalShares === 0 && ((e.ownerType === 'household' && householdSet[e.ownerId]) || (e.ownerType === 'character' && characterSet[e.ownerId]))) {
+            } else if (totalShares === 0 && directlyOwned) {
                 result.businessHoldings += equity;
                 result.businessInterests.push({ enterpriseId: e.id, name: e.name, shares: null, totalShares: null, ownershipPercent: 100, equityValue: equity, value: equity, holders: [{ holderType: e.ownerType, holderId: e.ownerId }] });
                 seenEnterprises[e.id] = true;
