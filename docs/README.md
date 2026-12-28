@@ -25,7 +25,8 @@ These documents live beside their owning subsystem. Update the relevant file whe
 | Subsystem | Documentation |
 |---|---|
 | Apprenticeship | [apprenticeship-doc.txt](../js/apprenticeship/apprenticeship-doc.txt) |
-| Character, family, children, mortality | [character-doc.txt](../js/character/character-doc.txt), [Character Economy and Consolidated Wealth](../js/character/economy-README.md) |\n| Economy management | [Economy Module](../js/economy/README.md), [recurring payment and employment UI](../js/economy/README.md#management-ui) |
+| Character, family, children, mortality | [character-doc.txt](../js/character/character-doc.txt), [Character Economy and Consolidated Wealth](../js/character/economy-README.md) |
+| Economy management | [Economy Module](../js/economy/README.md), [recurring payment and employment UI](../js/economy/README.md#management-ui) |
 | Core, storage, integrity, transactions | [core-docs.txt](../js/core/core-docs.txt) |
 | Crime and vendettas | [crime-docs.txt](../js/crime/crime-docs.txt) |
 | Culture | [culture-docs.txt](../js/culture/culture-docs.txt) |
@@ -56,7 +57,9 @@ These documents live beside their owning subsystem. Update the relevant file whe
 - [Government Manager bootstrap contract](../tests/government-tabs.test.js) — checks storage initialisation order, result reuse, and the complete expected tab registration contract.
 - [Events Manager facet contract](../tests/events-manager-contract.test.js) — checks the real Disasters renderer reference and the Educational renderer.
 - [Manager page smoke contract](../tests/manager-page-smoke-contract.test.js) — checks that local script references in the priority standalone managers resolve to existing files.
-- [Regression toolchain contract](../tests/toolchain-contract.test.js) — checks exact Node/Playwright versions, lockfile alignment, and CI's use of `npm ci`.\n- [Economy management UI contract](../tests/economy-management-ui-contract.test.js) — checks the recurring-payment/employment management entry points, mobile styling, page load order, and culture-keyed name conventions.\n- [Storage schema migration tests](../tests/storage-schema-migrations.test.js) — loads the production schema normalizer and storage layer to verify sequential migrations preserve existing records.
+- [Regression toolchain contract](../tests/toolchain-contract.test.js) — checks exact Node/Playwright versions, lockfile alignment, and CI's use of `npm ci`.
+- [Economy management UI contract](../tests/economy-management-ui-contract.test.js) — checks the recurring-payment/employment management entry points, mobile styling, page load order, and culture-keyed name conventions.
+- [Storage schema migration tests](../tests/storage-schema-migrations.test.js) — loads the production schema normalizer and storage layer to verify sequential migrations preserve existing records.
 - [Industry owner succession transaction tests](../tests/industry-owner-succession-transaction.test.js) — loads the production IndustryCommands module and transaction coordinator to test partial apply, rollback failure, and post-commit Household notifications (PR #9, CI run 48325332253: 74/74 Node and 9/9 Chromium tests).
 - [Education settlement budget transaction tests](../tests/education-settlement-budget-transaction.test.js) — loads production EducationCommands and the coordinator to test all-or-nothing budget allocation, rollback failures, and post-commit notifications.
 - [Integrity report tests](../tests/integrity-report.test.js) — covers pure report output, duplicate IDs, and cross-domain references.
