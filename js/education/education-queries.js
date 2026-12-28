@@ -314,7 +314,9 @@
             grantedRole: record.grantedRole || null,
             degreeId: record.degreeId || null,
             degreeName: record.degreeName || null,
-            degreeYear: record.degreeYear || null,
+            degreeYear: record.degreeId && typeof record.degreeStartYear === 'number'
+                ? Math.max(1, Math.min(20, _getCurrentYear() - record.degreeStartYear))
+                : (record.degreeYear || null),
             degreeStartYear: record.degreeStartYear || null,
             qualificationLevel: record.qualificationLevel || null,
             qualificationTitle: record.qualificationTitle || null,
@@ -343,7 +345,12 @@
             graduationYear: (record.graduationYear !== undefined)
                 ? record.graduationYear
                 : null,
-            grantedRole: record.grantedRole || null
+            grantedRole: record.grantedRole || null,
+            degreeId: record.degreeId || null,
+            degreeName: record.degreeName || null,
+            qualificationLevel: record.qualificationLevel || null,
+            qualificationTitle: record.qualificationTitle || null,
+            qualificationAwarded: record.qualificationAwarded || record.qualificationTitle || null
         });
     }
 
