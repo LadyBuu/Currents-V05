@@ -135,7 +135,7 @@
                 if (record && ['hourly', 'weekly', 'monthly', 'annual'].indexOf(record.paymentFrequency) === -1) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid paymentFrequency.');
                 if (record && record.salary !== null && record.salary !== undefined && (!Number.isFinite(Number(record.salary)) || Number(record.salary) < 0)) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid salary.');
                 if (record && !/^[A-Z]{3}$/.test(String(record.currency || ''))) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid currency.');
-                if (record && record.salary !== null && record.salary !== undefined && record.paymentFrequency === 'hourly' && !(Number(record.hoursPerWeek) > 0)) errors.push('Character ' + projected.id + ' employment ' + record.id + ' needs hoursPerWeek for hourly pay.
+                if (record && record.salary !== null && record.salary !== undefined && record.paymentFrequency === 'hourly' && !(Number(record.hoursPerWeek) > 0)) errors.push('Character ' + projected.id + ' employment ' + record.id + ' needs hoursPerWeek for hourly pay.');
             });
         });
         return { valid: errors.length === 0, errors: errors };
