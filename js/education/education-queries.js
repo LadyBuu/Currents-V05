@@ -908,8 +908,14 @@
                     }
                 });
             }
+            var rawDegreeEntryYear = degree ? Number(rec.degreeEntryYear) : null;
+            // Older degree-edit records could contain a calendar enrolment
+            // year here. Treat invalid legacy entry years conservatively as
+            // Year 1 so they cannot reduce the required credits to zero.
             var degreeEntryYear = degree
-                ? Number(rec.degreeEntryYear || rec.degreeYear || 1) : null;
+                ? (Number.isInteger(rawDegreeEntryYear) && rawDegreeEntryYear >= 1 &&
+                    rawDegreeEntryYear <= degree.durationYears ? rawDegreeEntryYear : 1)
+                : null;
             var currentDegreeYear = degree
                 ? Number(rec.degreeYear || degreeEntryYear) : null;
             var requiredCredits = degree ? degree.years.reduce(function (sum, yearPlan) {
