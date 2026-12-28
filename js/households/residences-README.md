@@ -288,3 +288,19 @@ For exact behaviour, inspect:
 - `modals-residence-staff.js`
 
 ResidenceSystem is a subsystem within the Household directory, but its records and commands remain a separate domain boundary.
+
+
+## Net-worth integration
+
+Residence records remain the canonical source for property ownership and estimated value. Do not create a matching `householdAssets` entry for a residence. The WealthSystem reads `residences` through ResidenceSystem and includes each eligible residence once by residence ID.
+
+For consolidated reporting:
+- A residence owned by a household contributes to that household's property wealth.
+- A residence owned personally by a current household member contributes to the household's consolidated property wealth without changing the legal owner.
+- A character calculation includes residences owned personally by that character.
+- A family calculation can include residences owned by any of the explicitly selected households or their recorded members.
+- Demolished residences are excluded from current net worth; their historical residence records remain intact.
+
+The calculator reads `estimatedValue`, `ownerType`, and `ownerId` from ResidenceSystem. It does not duplicate or mutate residence ownership history. The reporting currency is supplied by the calculation (default EUR); because residence records do not currently carry a currency field, the estimated value is interpreted in that reporting currency.
+
+See [Character Economy and Consolidated Wealth](../character/economy-README.md) for the full aggregation and double-counting contract.
