@@ -1445,29 +1445,16 @@
         var eligible = [];
         for (var i = 0; i < characters.length; i++) {
             var c = characters[i];
-            if (c.isDeceased) continue;
-            if (alreadyTeaching[c.id]) continue;
+            if (c.isDeceased || alreadyTeaching[c.id]) continue;
             if (!c.professions || c.professions.length === 0) continue;
             eligible.push(c);
         }
-
         if (eligible.length === 0) {
             _showToast('No eligible teachers available', 'error');
             return;
         }
-
-        var teacherOptions = '';
-        for (var i = 0; i < eligible.length; i++) {
-            var c = eligible[i];
-            var age = _calculateAge(c.birthYear);
-            var profNames = (c.professions || [])
-                .map(function(p) { return p.name; })
-                .join(', ');
-            teacherOptions += '<option value="' + _escapeHtml(c.id) + '">' +
-                _escapeHtml(c.name + ' ' + (c.surname || '')) +
-                ' (' + (age !== null ? age : '?') + 'y) — ' +
-                _escapeHtml(profNames) + '</option>';
-        }
+        var eligibleIds = eligible.map(function(c) { return c.id; });
+        var selectedTeacherId = null;
 
         var curriculum = details.curriculum;
         var subjectOptions = '';
@@ -1491,8 +1478,10 @@
 
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Teacher</label>' +
-            '<select id="hireTeacherSelect" class="modal-field">' +
-            teacherOptions + '</select></div>' +
+            '<div class="education-selector-row">' +
+            '<input type="text" id="hireTeacherName" class="modal-field" readonly placeholder="No teacher selected">' +
+            '<button type="button" id="hireChooseTeacher" class="btn">Choose</button>' +
+            '</div></div>' +
 
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Subject</label>' +
@@ -1504,8 +1493,26 @@
             contentHtml: content,
             confirmText: 'Hire',
             cancelText: 'Cancel',
+            onMount: function(modalEl) {
+                modalEl.querySelector('#hireChooseTeacher').addEventListener('click', function() {
+                    if (typeof window.openCharacterSelector !== 'function') {
+                        _showToast('Character selector is unavailable', 'error');
+                        return;
+                    }
+                    window.openCharacterSelector({
+                        title: 'Select Teacher',
+                        allowedIds: eligibleIds,
+                        filters: { status: 'living', gender: 'all', showDeceased: false },
+                        onSelect: function(character) {
+                            if (!character || !character.id) return;
+                            selectedTeacherId = character.id;
+                            modalEl.querySelector('#hireTeacherName').value = character.name || 'Selected character';
+                        }
+                    });
+                });
+            },
             onConfirm: function(modalEl) {
-                var teacherId = modalEl.querySelector('#hireTeacherSelect').value;
+                var teacherId = selectedTeacherId;
                 var subjectId = modalEl.querySelector('#hireSubjectSelect').value;
                 if (!teacherId) {
                     _showToast('Select a teacher', 'error');
@@ -1550,19 +1557,11 @@
         var eligible = [];
         for (var i = 0; i < characters.length; i++) {
             var c = characters[i];
-            if (c.isDeceased) continue;
-            if (current && c.id === current.characterId) continue;
+            if (c.isDeceased || (current && c.id === current.characterId)) continue;
             eligible.push(c);
         }
-
-        var options = '<option value="">— Select —</option>';
-        for (var i = 0; i < eligible.length; i++) {
-            var c = eligible[i];
-            var age = _calculateAge(c.birthYear);
-            options += '<option value="' + _escapeHtml(c.id) + '">' +
-                _escapeHtml(c.name + ' ' + (c.surname || '')) +
-                ' (' + (age !== null ? age : '?') + 'y)</option>';
-        }
+        var eligibleIds = eligible.map(function(c) { return c.id; });
+        var selectedHeadmasterId = null;
 
         var currentLine = current
             ? '<div class="text-muted text-sm mt-4">Current: ' +
@@ -1579,8 +1578,10 @@
 
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Headmaster</label>' +
-            '<select id="headmasterSelect" class="modal-field">' +
-            options + '</select></div>' +
+            '<div class="education-selector-row">' +
+            '<input type="text" id="headmasterName" class="modal-field" readonly placeholder="No headmaster selected">' +
+            '<button type="button" id="headmasterChooseBtn" class="btn">Choose</button>' +
+            '</div></div>' +
 
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Title</label>' +
@@ -1605,6 +1606,22 @@
             confirmText: 'Appoint',
             cancelText: 'Cancel',
             onMount: function(modalEl) {
+                modalEl.querySelector('#headmasterChooseBtn').addEventListener('click', function() {
+                    if (typeof window.openCharacterSelector !== 'function') {
+                        _showToast('Character selector is unavailable', 'error');
+                        return;
+                    }
+                    window.openCharacterSelector({
+                        title: 'Select Headmaster',
+                        allowedIds: eligibleIds,
+                        filters: { status: 'living', gender: 'all', showDeceased: false },
+                        onSelect: function(character) {
+                            if (!character || !character.id) return;
+                            selectedHeadmasterId = character.id;
+                            modalEl.querySelector('#headmasterName').value = character.name || 'Selected character';
+                        }
+                    });
+                });
                 var endBtn = modalEl.querySelector('#endHeadmasterTermBtn');
                 if (!endBtn) return;
                 endBtn.addEventListener('click', function() {
@@ -1629,7 +1646,7 @@
                 });
             },
             onConfirm: function(modalEl) {
-                var characterId = modalEl.querySelector('#headmasterSelect').value;
+                var characterId = selectedHeadmasterId;
                 var title = modalEl.querySelector('#headmasterTitle').value.trim() ||
                     'Headmaster';
                 var startYear = parseInt(
@@ -1840,6 +1857,55 @@
                     return false;
                 }
                 _persistAndWarn('Institution deleted');
+                _closeTopModal();
+                if (typeof onSuccess === 'function') onSuccess();
+                return true;
+            }
+        });
+    }
+
+    // =========================================================================
+    // WITHDRAW STUDENT MODAL
+    // =========================================================================
+
+    function openWithdrawStudentModal(institutionId, studentId, onSuccess) {
+        var details = _queries().getInstitutionDetails(institutionId);
+        if (!details) {
+            _showToast('Institution not found', 'error');
+            return;
+        }
+        var student = null;
+        for (var i = 0; i < details.students.length; i++) {
+            if (details.students[i].studentId === studentId) {
+                student = details.students[i];
+                break;
+            }
+        }
+        if (!student) {
+            _showToast('Enrolled student not found', 'error');
+            return;
+        }
+        var content =
+            '<div class="education-panel education-panel-spaced">Withdraw <strong>' +
+            _escapeHtml(student.studentName || 'this student') + '</strong> from ' +
+            '<strong>' + _escapeHtml(details.summary.name) + '</strong>. ' +
+            'This records a withdrawal in the character education history.</div>' +
+            '<div class="form-group modal-mb-12">' +
+            '<label class="modal-field-label" for="educationWithdrawalReason">Reason</label>' +
+            '<input id="educationWithdrawalReason" type="text" class="modal-field" value="Withdrew" maxlength="240"></div>';
+        _openModal({
+            titleHtml: 'Withdraw Student',
+            contentHtml: content,
+            confirmText: 'Withdraw',
+            cancelText: 'Cancel',
+            onConfirm: function(modalEl) {
+                var reason = modalEl.querySelector('#educationWithdrawalReason').value.trim() || 'Withdrew';
+                var result = _commands().withdrawStudent(institutionId, studentId, reason);
+                if (!result.success) {
+                    _showToast(result.reason || 'Failed to withdraw student', 'error');
+                    return false;
+                }
+                _persistAndWarn('Student withdrawn');
                 _closeTopModal();
                 if (typeof onSuccess === 'function') onSuccess();
                 return true;
@@ -2173,6 +2239,7 @@
     window.openTuitionManagementModal = openTuitionManagementModal;
     window.openOwnershipManagementModal = openOwnershipManagementModal;
     window.openGraduateStudentModal = openGraduateStudentModal;
+    window.openWithdrawStudentModal = openWithdrawStudentModal;
 
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = {
@@ -2186,7 +2253,8 @@
             openDeleteInstitutionModal: openDeleteInstitutionModal,
             openTuitionManagementModal: openTuitionManagementModal,
             openOwnershipManagementModal: openOwnershipManagementModal,
-            openGraduateStudentModal: openGraduateStudentModal
+            openGraduateStudentModal: openGraduateStudentModal,
+            openWithdrawStudentModal: openWithdrawStudentModal
         };
     }
 })();
