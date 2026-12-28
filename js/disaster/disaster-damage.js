@@ -47,7 +47,6 @@
  *     ids to definitions)
  *   - EducationState.getInstitutionsByLocation + EducationCommands.demolishInstitution
  *   - IndustryState.getEnterprisesByLocation + IndustryCommands.demolishEnterprise
- *   - HouseholdState.getHouseholdsByLocation + HouseholdCommands.demolishHousehold
  *   - ResidenceSystem.getResidencesByLocation + ResidenceSystem.demolishResidence
  *
  * ICON POLICY: No emojis. No icons.
@@ -158,15 +157,6 @@
             typeof window.IndustryState.getEnterprisesByLocation === 'function' &&
             typeof window.IndustryCommands !== 'undefined' &&
             typeof window.IndustryCommands.demolishEnterprise === 'function'
-        );
-    }
-
-    function _isLoadedHousehold() {
-        return (
-            typeof window.HouseholdState !== 'undefined' &&
-            typeof window.HouseholdState.getHouseholdsByLocation === 'function' &&
-            typeof window.HouseholdCommands !== 'undefined' &&
-            typeof window.HouseholdCommands.demolishHousehold === 'function'
         );
     }
 
@@ -432,7 +422,10 @@
                         (disaster && disaster.year) || null,
                         {
                             destroyedBy: 'disaster',
-                            disasterId: disaster && disaster.id || null
+                            disasterId: disaster && disaster.id || null,
+                            // Disasters do not wait for people to move out.
+                            // The household survives, without a home.
+                            force: true
                         }
                     );
                     if (result && result.success === true) {
@@ -465,87 +458,6 @@
         }
 
         return { demolished: demolished, errors: errors, skipped: false };
-    }
-
-    function _destroyHouseholds(locationId, chance, disaster) {
-        var destroyed = [];
-        var errors = [];
-
-        if (!_isLoadedHousehold()) {
-            return { destroyed: destroyed, errors: errors, skipped: true };
-        }
-
-        try {
-            var households = window.HouseholdState.getHouseholdsByLocation(locationId);
-            if (!households || households.length === 0) {
-                return { destroyed: destroyed, errors: errors, skipped: false };
-            }
-
-            // Only destroy vulnerable households.
-            var vulnerable = [];
-            for (var i = 0; i < households.length; i++) {
-                var h = households[i];
-                if (h.status === 'destroyed') continue;
-                var hasMembers = Array.isArray(h.members) && h.members.length > 0;
-                var hasWealth = _isFiniteNumber(h.wealth) && h.wealth >= 20;
-                var hasResidence = !!h.residenceId;
-                var isProtected = hasMembers && hasWealth && hasResidence;
-                if (!isProtected) vulnerable.push(h);
-            }
-
-            if (vulnerable.length === 0) {
-                return { destroyed: destroyed, errors: errors, skipped: false };
-            }
-
-            var toDestroy = _selectItemsToDestroy(
-                vulnerable,
-                chance,
-                disaster,
-                C.DAMAGE_SYSTEM_MULTIPLIERS.households
-            );
-
-            for (var j = 0; j < toDestroy.length; j++) {
-                var hh = toDestroy[j];
-                try {
-                    var result = window.HouseholdCommands.demolishHousehold(
-                        hh.id,
-                        'Destroyed by ' + (disaster && disaster.disasterType || 'disaster'),
-                        (disaster && disaster.year) || null,
-                        {
-                            destroyedBy: 'disaster',
-                            disasterId: disaster && disaster.id || null
-                        }
-                    );
-                    if (result && result.success === true) {
-                        destroyed.push({
-                            id: hh.id,
-                            name: hh.name,
-                            type: 'household',
-                            membersRemoved: (result && result.membersRemoved) || 0,
-                            membersPreserved: (result && result.membersPreserved) || 0,
-                            demolished: true,
-                            year: (disaster && disaster.year) || null
-                        });
-                    } else {
-                        errors.push({
-                            system: 'household',
-                            household: hh.name,
-                            reason: (result && result.reason) || 'unknown'
-                        });
-                    }
-                } catch (e) {
-                    errors.push({
-                        system: 'household',
-                        household: hh.name,
-                        reason: e.message || 'exception'
-                    });
-                }
-            }
-        } catch (e) {
-            errors.push({ system: 'household', reason: e.message || 'exception' });
-        }
-
-        return { destroyed: destroyed, errors: errors, skipped: false };
     }
 
     // =========================================================================
@@ -731,14 +643,6 @@
             appendUnique(report.residencesDemolished, r.demolished);
             report.errors = report.errors.concat(r.errors);
             if (r.skipped) report.skippedSystems.push('residences');
-        }
-        if (options.demolishHouseholds !== false && shouldRun('households')) {
-            r = _destroyHouseholds(locationId, baseChance, disaster);
-            appendUnique(report.householdsDestroyed, r.destroyed);
-            report.errors = report.errors.concat(r.errors);
-            if (r.skipped) report.skippedSystems.push('households');
-        } else if (retrySystems && retrySystems.indexOf('households') !== -1) {
-            report.skippedSystems.push('households');
         }
 
         report.totalLoss = _calculateTotalLoss(report);

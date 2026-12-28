@@ -642,7 +642,6 @@
                 _damageCell('Schools', sd.schoolsDestroyed) +
                 _damageCell('Enterprises', sd.enterprisesDestroyed) +
                 _damageCell('Residences', sd.residencesDemolished) +
-                _damageCell('Households', sd.householdsDestroyed) +
                 '</div>' +
                 '</div>';
         }

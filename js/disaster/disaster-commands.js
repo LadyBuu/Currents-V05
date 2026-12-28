@@ -62,7 +62,6 @@
  * DEPENDENCIES (optional, shape-checked at load):
  *   - EducationCommands.demolishInstitution
  *   - IndustryCommands.demolishEnterprise
- *   - HouseholdCommands.demolishHousehold
  *   - ResidenceSystem.demolishResidence
  *
  * ICON POLICY: No emojis. No icons.
@@ -734,7 +733,7 @@
                 var damageResult = window.DisasterDamage.applyStructuralDamage(
                     locationId,
                     disaster,
-                    { demolishHouseholds: true }
+                    {}
                 );
                 if (damageResult && damageResult.success === true &&
                     damageResult.data && typeof damageResult.data === 'object') {
