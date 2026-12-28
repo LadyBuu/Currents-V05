@@ -420,7 +420,7 @@
                         T.icon('EDIT') +
                       '</button>'
                     : '')],
-            ['HOME', 'Residence', residenceDisplay],
+            ['HOME', 'Principal residence', residenceDisplay],
             ['PERSON', 'Members', d.totalMembers + ' (' +
                 d.livingCount + ' living, ' +
                 d.deceasedCount + ' deceased)'],
@@ -444,10 +444,10 @@
         var residenceActions =
             '<div class="hh-inline-actions">' +
                 '<button type="button" class="hh-btn hh-btn-primary" ' +
-                    'data-action="assign-residence">Assign</button>' +
+                    'data-action="assign-residence">Set principal</button>' +
                 (d.residenceInfo
                     ? '<button type="button" class="hh-btn hh-btn-danger" ' +
-                        'data-action="unassign-residence">Unassign</button>'
+                        'data-action="unassign-residence">Clear principal</button>'
                     : '') +
             '</div>';
 
