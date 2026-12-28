@@ -1406,6 +1406,27 @@
                 timestamp: Date.now()
             });
         });
+        var hasOpenEmploymentPeriod = employmentHistory.some(function (entry) {
+            return entry.characterId === workerId && entry.status !== 'active' &&
+                entry.endYear === (_isMissing(options.year) ? window.getCurrentYear() : options.year);
+        });
+        if (!hasOpenEmploymentPeriod) {
+            var formerCharacter = window.getCharacterById(workerId);
+            employmentHistory.push({
+                characterId: workerId,
+                characterName: formerCharacter
+                    ? (formerCharacter.name || '') + (formerCharacter.surname ? ' ' + formerCharacter.surname : '')
+                    : workerId,
+                startYear: null,
+                endYear: _isMissing(options.year) ? window.getCurrentYear() : options.year,
+                status: options.status || 'left',
+                reason: _isMissing(options.reason) ? (options.status === 'deceased' ? 'Died while employed' : 'Left employment') : options.reason,
+                wage: Object.prototype.hasOwnProperty.call(enterprise.workerWages || {}, workerId)
+                    ? enterprise.workerWages[workerId] : enterprise.wages,
+                timestamp: Date.now(),
+                startYearUnknown: true
+            });
+        }
         var patch = {
             workerList: newWorkerList,
             workerWages: newWorkerWages,
