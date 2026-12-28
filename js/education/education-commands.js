@@ -1662,6 +1662,36 @@
                 }
             });
         }
+        if (degree) {
+            var proficiencyByKey = {};
+            var characterForDegree = _getCharacterById(studentId);
+            if (characterForDegree && characterForDegree.subjectProgress) {
+                for (var progressKey in characterForDegree.subjectProgress) {
+                    if (Object.prototype.hasOwnProperty.call(characterForDegree.subjectProgress, progressKey)) {
+                        proficiencyByKey[progressKey] = characterForDegree.subjectProgress[progressKey].level || 0;
+                    }
+                }
+            }
+            var requiredDegreeCurriculum = degreeCurriculum.filter(function (item) {
+                return item && item.classType !== 'optional';
+            });
+            var degreeEligibility = _rules().isGraduationEligible({
+                yearsEnrolled: year - record.enrollmentYear,
+                requiredYears: degree.durationYears,
+                curriculum: requiredDegreeCurriculum,
+                proficiencyByKey: proficiencyByKey
+            });
+            if (!degreeEligibility.eligible) {
+                return _fail('Degree requirements are not yet complete: ' +
+                    (degreeEligibility.reason === 'insufficient_years'
+                        ? 'the programme duration has not been completed.'
+                        : 'some required classes have not reached the graduation proficiency threshold.'), {
+                    missing: degreeEligibility.missing,
+                    degreeId: degree.id
+                });
+            }
+        }
+
         var historyEntry = {
             institutionId: institutionId,
             institutionName: inst.name,
