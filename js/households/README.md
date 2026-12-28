@@ -410,3 +410,8 @@ Records support concurrent jobs, repeat employment with the same employer, ended
 
 
 Do not create a generic household asset for a residence or enterprise share that is already represented by its canonical ResidenceSystem or Industry record. Duplicate asset IDs are ignored, but separate IDs cannot be reliably identified as the same real-world holding.
+
+
+## Household Manager navigation icons
+
+The six manager tabs are declared in `HouseholdManager.html` with `data-icon` keys on their `.manager-subtab-icon` spans. The page bootstrap must render those keys through the shared `window.getIcon()` helper from `js/core/icons.js` before syncing the active tab. If a new tab is added, use an existing key from `Icons` and add its ID to the tab roster in `js/tabs/household-manager-bootstrap.js`; do not insert emoji or hand-authored SVG into the page.
