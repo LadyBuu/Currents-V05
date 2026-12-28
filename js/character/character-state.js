@@ -510,6 +510,9 @@
         religionHistory: true,
         cultureId: true,
 
+        // Personal finances
+        wealth: true,
+
         // Presentation
         epithet: true,
         notes: true,
@@ -1187,6 +1190,7 @@
             householdId: _isMissing(c.householdId) ? null : c.householdId,
             religionId: _isMissing(c.religionId) ? null : c.religionId,
             cultureId: _isMissing(c.cultureId) ? null : c.cultureId,
+            wealth: typeof c.wealth === 'number' && Number.isFinite(c.wealth) ? c.wealth : 0,
 
             traits: _cloneTraits(c.traits),
             rankAssignments: _cloneRankAssignments(c.rankAssignments),
