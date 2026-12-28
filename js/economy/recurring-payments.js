@@ -583,9 +583,16 @@
                 if (existing) {
                     skipped.push({ recurringPaymentId: schedule.id, date: due, reason: 'Occurrence already recorded.' });
                     if (existing.status === 'failed') {
+                        var failedRecovery = clone(schedule);
                         schedule.status = 'failed';
                         schedule.failedDate = due;
                         schedule.lastFailure = existing.failureReason || 'Previously failed.';
+                        schedule.updatedAt = Date.now();
+                        if (typeof w.saveMasterData !== 'function' || w.saveMasterData() !== true) {
+                            Object.keys(schedule).forEach(function(key) { delete schedule[key]; });
+                            Object.keys(failedRecovery).forEach(function(key) { schedule[key] = failedRecovery[key]; });
+                            return fail('SAVE_FAILED', 'Could not recover the failed recurring payment schedule.');
+                        }
                         break;
                     }
                     var scheduleBeforeRecovery = clone(schedule);
