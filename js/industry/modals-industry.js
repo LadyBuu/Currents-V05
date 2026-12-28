@@ -1701,7 +1701,6 @@
     function openCreateEnterpriseTypeModal(onSuccess) {
         var content = `
             <div style="max-height: 500px; overflow-y: auto; padding: 4px;">
-                <div class="form-hint" style="margin-bottom:8px;">This is a shared enterprise type. Changing its category or defaults affects every enterprise that uses this type.</div>
                 <div class="form-group">
                     <label class="form-label">Type Name *</label>
                     <input type="text" id="newTypeName" class="form-input" placeholder="e.g., Factory, Farm, Smithy">
@@ -1845,6 +1844,7 @@
 
         var content = `
             <div style="max-height: 500px; overflow-y: auto; padding: 4px;">
+                <div class="form-hint" style="margin-bottom:8px;">This is a shared enterprise type. Changing its category or defaults affects every enterprise that uses this type.</div>
                 <div class="form-group">
                     <label class="form-label">Type Name *</label>
                     <input type="text" id="editTypeName" class="form-input" value="${_escapeHtml(type.name)}">
