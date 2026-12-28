@@ -310,3 +310,22 @@ Start with:
 For UI behaviour, inspect `household-ui-list.js` and the relevant `modals-*.js`. For residence behaviour, use [residences-README.md](./residences-README.md) and `residence-system.js`.
 
 This document explains current architecture and safe operating practices. It does not override command validation.
+
+
+## Consolidated assets and net worth
+
+The canonical non-residence asset registry is `masterData.data.householdAssets`, managed by `window.WealthSystem` in `js/economy/wealth-system.js`. Despite the collection name, records may be legally owned by a character, household, enterprise, or named external legal entity.
+
+Household-owned assets are distinct from household cash:
+- `households[].wealth` remains liquid household money.
+- `households[].debt` remains household liabilities.
+- `householdAssets` stores separately identified investments, financial instruments, land, non-residence property and valuable possessions.
+- A record carries acquisition, valuation, ownership and disposal histories.
+
+Use `WealthSystem.createAsset()`, `updateAsset()`, `transferAsset()`, and `disposeAsset()`. Disposals retain the record and history. Transfers preserve previous ownership. Do not edit the current owner without appending the matching history.
+
+The Holdings tab now supports creating and valuing household-owned assets and displays a consolidated net-worth breakdown. The net-worth figure is derived, not stored. It includes household cash/debt, the personal liquid wealth and assets of recorded household members, property owned by the household or its members, and enterprise equity interests. Legal ownership is unchanged by consolidation.
+
+A household's personal/member assets remain owned by the person or entity named on each record. Consolidation is a reporting view, not an automatic transfer into the household. Family-wide aggregation is available through `WealthSystem.getFamilyNetWorth(householdIds)`; it requires an explicit list of household IDs and does not infer a family from surnames or relationship edges.
+
+See [Character Economy and Consolidated Wealth](../character/economy-README.md) for the complete asset schema, valuation semantics, currency limitations, double-counting rules, APIs and manual JSON validation.
