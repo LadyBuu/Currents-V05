@@ -537,15 +537,15 @@
         // visible on desktop and are hidden by the manager's mobile CSS.
         var tabIcons = {
             overview: 'LOCATION',
-            economy: 'WEALTH',
-            features: 'FEATURES',
+            economy: 'CENSUS',
+            features: 'STAR_4',
             roles: 'ROLES',
-            industry: 'INDUSTRY',
-            residence: 'RESIDENCE',
-            education: 'EDUCATION',
-            religion: 'RELIGION',
-            crime: 'CRIME',
-            history: 'HISTORY'
+            industry: 'GEAR',
+            residence: 'HOME',
+            education: 'BOOK',
+            religion: 'STAR',
+            crime: 'SHIELD',
+            history: 'TIMELINE'
         };
         if (strip) {
             var tabButtons = strip.querySelectorAll('.manager-subtab[data-tab]');
