@@ -164,7 +164,8 @@
     }
     function publishTransfer(transfer) {
         var characterState = w.CharacterState;
-        if (characterState && typeof characterState._transactionFlushChanges === 'function') {
+        var hasCharacterParty = transfer.payerType === 'character' || transfer.recipientType === 'character';
+        if (hasCharacterParty && characterState && typeof characterState._transactionFlushChanges === 'function') {
             characterState._transactionFlushChanges();
         }
         var householdIds = [];
