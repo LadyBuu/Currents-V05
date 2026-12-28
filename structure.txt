@@ -1,19 +1,20 @@
-# Repository structure (generated from the current default-branch tree)
+# Repository structure (generated from the current branch tree)
 
-Generated: 2026-12-05
+Generated: 2026-12-28
 This is a complete tracked-path inventory, not a dependency/load-order specification. See `docs/README.md` for the documentation map, `load order.txt` for script ordering, and `docs/repository-audit-action-plan.md` for the audit/remediation sequence.
 
 ## [root]
 - `.gitattributes`
-## .github
-- `.github/workflows/regression-tests.yml`
-## [root]
+- `.gitignore`
+- `.npmrc`
+- `.nvmrc`
 - `CharacterManager.html`
 - `CultureManager.html`
 - `DataManager.html`
 - `Diagnostics.html`
 - `EducationManager.html`
 - `EventsManager.html`
+- `FamilyTree.html`
 - `GENERIC.html`
 - `GENERIC_sidebar.html`
 - `GovernmentManager.html`
@@ -23,12 +24,25 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `ReligionManager.html`
 - `RoleManager.html`
 - `SettlementManager.html`
+- `index.html`
+- `load order.txt`
+- `package-lock.json`
+- `package.json`
+- `structure.txt`
+
+## .github
+- `.github/workflows/regression-tests.yml`
+
 ## css
 - `css/common.css`
+- `css/economy-management.css`
 - `css/nexus.css`
 - `css/themes.css`
+
 ## docs
+- `docs/FULL_NAME_HISTORY.md`
 - `docs/README.md`
+- `docs/cross-app-interoperability-plan.md`
 - `docs/cross-domain-transaction-audit.md`
 - `docs/css-styling-audit.md`
 - `docs/data-wipe-reference-policy.md`
@@ -36,11 +50,13 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `docs/maintenance-backlog.md`
 - `docs/overall-systems-audit.md`
 - `docs/repository-audit-action-plan.md`
+- `docs/repository-audit-findings-2026-12-09.md`
 - `docs/semantics.md`
 - `docs/settlement-crime-audit.md`
-## [root]
-- `index.html`
+- `docs/story-organiser-import.md`
+
 ## js
+- `js/apprenticeship/README.md`
 - `js/apprenticeship/apprenticeship-commands.js`
 - `js/apprenticeship/apprenticeship-constants.js`
 - `js/apprenticeship/apprenticeship-doc.txt`
@@ -52,6 +68,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/character/character-creation-commands.js`
 - `js/character/character-deletion-commands.js`
 - `js/character/character-doc.txt`
+- `js/character/character-economy.js`
 - `js/character/character-factory.js`
 - `js/character/character-generator.js`
 - `js/character/character-lifecycle.js`
@@ -69,6 +86,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/character/children-rules.js`
 - `js/character/children-state.js`
 - `js/character/children-statistics.js`
+- `js/character/economy-README.md`
 - `js/character/family-commands.js`
 - `js/character/family-queries.js`
 - `js/character/family-rules.js`
@@ -83,6 +101,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/character/mortality-queries.js`
 - `js/character/mortality-rules.js`
 - `js/character/mortality-statistics.js`
+- `js/character/name-history.js`
 - `js/core/accessors.js`
 - `js/core/census-state.js`
 - `js/core/collapsible.js`
@@ -155,9 +174,16 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/disaster/disaster-ui-stats.js`
 - `js/disaster/disaster-view-models.js`
 - `js/disaster/modals-disaster.js`
+- `js/economy/README.md`
+- `js/economy/economy-management-ui.js`
+- `js/economy/employment-history.js`
+- `js/economy/recurring-payments.js`
+- `js/economy/wealth-system.js`
+- `js/education/README.md`
 - `js/education/education-annual.js`
 - `js/education/education-commands.js`
 - `js/education/education-constants.js`
+- `js/education/education-degrees.js`
 - `js/education/education-doc.txt`
 - `js/education/education-history.js`
 - `js/education/education-learning.js`
@@ -176,6 +202,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/events/events-ui-list.js`
 - `js/events/events-view-models.js`
 - `js/events/timeline-core.js`
+- `js/government/README.md`
 - `js/government/government-assignment.js`
 - `js/government/government-bootstrap.js`
 - `js/government/government-commands.js`
@@ -183,6 +210,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/government/government-docs.txt`
 - `js/government/government-economy.js`
 - `js/government/government-laws.js`
+- `js/government/government-office-release.js`
 - `js/government/government-queries.js`
 - `js/government/government-rules.js`
 - `js/government/government-state.js`
@@ -196,6 +224,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/government/modals-government-positions.js`
 - `js/government/modals-government.js`
 - `js/government/settlement-law-formatters.js`
+- `js/households/README.md`
 - `js/households/household-assignment.js`
 - `js/households/household-bootstrap.js`
 - `js/households/household-commands.js`
@@ -216,6 +245,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/households/modals-household-staff.js`
 - `js/households/modals-household.js`
 - `js/households/modals-residence-history.js`
+- `js/households/modals-residence-occupancy.js`
 - `js/households/modals-residence-owner.js`
 - `js/households/modals-residence-rental.js`
 - `js/households/modals-residence-snapshot.js`
@@ -223,7 +253,9 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/households/modals-residence-vacancy.js`
 - `js/households/modals-residence.js`
 - `js/households/residence-system.js`
+- `js/households/residences-README.md`
 - `js/households/tab-runtime.js`
+- `js/industry/README.md`
 - `js/industry/industry-bootstrap.js`
 - `js/industry/industry-commands.js`
 - `js/industry/industry-constants.js`
@@ -241,6 +273,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/industry/industry-ui-list.js`
 - `js/industry/industry-view-models.js`
 - `js/industry/modals-industry.js`
+- `js/location/README.md`
 - `js/location/location-bootstrap.js`
 - `js/location/location-commands.js`
 - `js/location/location-docs.txt`
@@ -255,6 +288,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/location/modals-location-helper.js`
 - `js/location/modals-location.js`
 - `js/location/modals-moves.js`
+- `js/names/README.md`
 - `js/names/modals-name.js`
 - `js/names/name-commands.js`
 - `js/names/name-docs.txt`
@@ -262,6 +296,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/names/name-rules.js`
 - `js/names/name-system.js`
 - `js/names/names-state.js`
+- `js/ranks/README.md`
 - `js/ranks/modals-rank.js`
 - `js/ranks/rank-assignment.js`
 - `js/ranks/rank-bootstrap.js`
@@ -273,6 +308,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/ranks/rank-rules.js`
 - `js/ranks/rank-state.js`
 - `js/ranks/rank-ui-list.js`
+- `js/relationships/README.md`
 - `js/relationships/affair-commands.js`
 - `js/relationships/affair-queries.js`
 - `js/relationships/affair-rules.js`
@@ -320,6 +356,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/religion/religion-ui-state.js`
 - `js/religion/religion-validation.js`
 - `js/religion/religion-view-models.js`
+- `js/roles/README.md`
 - `js/roles/modals-role-select.js`
 - `js/roles/modals-roles.js`
 - `js/roles/role-commands.js`
@@ -330,11 +367,13 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/roles/role-ui-list.js`
 - `js/roles/roles-docs.txt`
 - `js/roles/skill-utils.js`
+- `js/selectors/character-picker-kit.js`
 - `js/selectors/locationDropdown.js`
 - `js/selectors/modals-char-selector.js`
 - `js/selectors/modals-household-selector.js`
 - `js/selectors/selector-base.js`
 - `js/selectors/selectors-docs.txt`
+- `js/settlement/README.md`
 - `js/settlement/modals-settlement-core.js`
 - `js/settlement/modals-settlement-economy.js`
 - `js/settlement/modals-settlement-roles.js`
@@ -379,6 +418,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/settlement/settlement-view-models.js`
 - `js/settlement/settlement-wealth-commands.js`
 - `js/tabs/category-manager-tab.js`
+- `js/tabs/character-economy-tab.js`
 - `js/tabs/character-family-tab.js`
 - `js/tabs/character-friendship-tab.js`
 - `js/tabs/character-identity-tab.js`
@@ -401,9 +441,9 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/tabs/education-students-tab.js`
 - `js/tabs/events-adoption-tab.js`
 - `js/tabs/events-crime-tab.js`
-- `js/tabs/events-educational-tab.js`
 - `js/tabs/events-deaths-tab.js`
 - `js/tabs/events-disaster-tab.js`
+- `js/tabs/events-educational-tab.js`
 - `js/tabs/events-manager-bootstrap.js`
 - `js/tabs/events-social-tab.js`
 - `js/tabs/events-stork-tab.js`
@@ -454,8 +494,10 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `js/tabs/settlement-residence-tab.js`
 - `js/tabs/settlement-roles-tab.js`
 - `js/tabs/settlement-tab-helpers.js`
-## [root]
-- `load order.txt`
+- `js/tree/kin-graph.js`
+- `js/tree/tree-layout.js`
+- `js/tree/tree-page.js`
+
 ## no touch
 - `no touch/RankManager.html`
 - `no touch/accessor-audit.txt`
@@ -489,15 +531,58 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `no touch/wm-name-tab-ui.js`
 - `no touch/wm-settlement-tab-ui.js`
 - `no touch/worldManager.css`
-## [root]
-- `structure.txt`
-## tests/browser
-- `tests/browser/data-wipe-browser.test.js`
-- `tests/browser/disaster-matchmaker.test.js`
+
 ## tests
+- `tests/apprenticeship-selector-contract.test.js`
+- `tests/browser/character-manager.test.js`
+- `tests/browser/data-wipe-browser.test.js`
+- `tests/browser/disaster-damage.test.js`
+- `tests/browser/disaster-matchmaker.test.js`
+- `tests/browser/economy-management-ui.test.js`
+- `tests/browser/family-tree.test.js`
+- `tests/browser/household-manager.test.js`
+- `tests/browser/settlement-manager.test.js`
+- `tests/character-economy-transfer-integration.test.js`
+- `tests/character-economy.test.js`
+- `tests/character-manager-compact-layout.test.js`
 - `tests/crime-settlement-law.test.js`
 - `tests/cross-domain-transaction.test.js`
+- `tests/culture-manager-mobile-layout.test.js`
 - `tests/data-wipe-rollback.test.js`
+- `tests/economy-management-ui-contract.test.js`
+- `tests/education-degree-graduation-year.test.js`
+- `tests/education-degrees.test.js`
+- `tests/education-enrollment-filters.test.js`
+- `tests/education-manager-mobile-layout.test.js`
+- `tests/education-optional-private-owner.test.js`
+- `tests/education-settlement-budget-transaction.test.js`
+- `tests/education-student-location-eligibility.test.js`
+- `tests/education-students-alumni.test.js`
+- `tests/employment-history.test.js`
+- `tests/events-manager-contract.test.js`
+- `tests/family-death-preservation.test.js`
 - `tests/government-tabs.test.js`
+- `tests/household-economy-layout.test.js`
+- `tests/household-history-economy.test.js`
+- `tests/household-holdings-character-mobile.test.js`
+- `tests/household-manager-mobile-layout.test.js`
+- `tests/industry-employment-shareholders.test.js`
+- `tests/industry-owner-succession-transaction.test.js`
 - `tests/integrity-report.test.js`
+- `tests/kin-graph.test.js`
 - `tests/maintenance-audit.test.js`
+- `tests/manager-page-smoke-contract.test.js`
+- `tests/office-release-page-load-contract.test.js`
+- `tests/production-syntax.test.js`
+- `tests/ranks-selector-contract.test.js`
+- `tests/recurring-payments.test.js`
+- `tests/relationships-selector-contract.test.js`
+- `tests/religion-manager-mobile-layout.test.js`
+- `tests/residence-occupancy-annual-tuition.test.js`
+- `tests/storage-cross-tab-conflict.test.js`
+- `tests/storage-schema-migrations.test.js`
+- `tests/story-organiser-import-contract.test.js`
+- `tests/toolchain-contract.test.js`
+- `tests/transfer-networth-neutrality.test.js`
+- `tests/tree-layout.test.js`
+- `tests/wealth-system.test.js`

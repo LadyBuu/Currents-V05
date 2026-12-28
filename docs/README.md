@@ -26,6 +26,7 @@ These documents live beside their owning subsystem. Update the relevant file whe
 |---|---|
 | Apprenticeship | [apprenticeship-doc.txt](../js/apprenticeship/apprenticeship-doc.txt) |
 | Character, family, children, mortality | [character-doc.txt](../js/character/character-doc.txt), [Character Economy and Consolidated Wealth](../js/character/economy-README.md) |
+| Economy management | [Economy Module](../js/economy/README.md), [recurring payment and employment UI](../js/economy/README.md#management-ui) |
 | Core, storage, integrity, transactions | [core-docs.txt](../js/core/core-docs.txt) |
 | Crime and vendettas | [crime-docs.txt](../js/crime/crime-docs.txt) |
 | Culture | [culture-docs.txt](../js/culture/culture-docs.txt) |
@@ -35,7 +36,7 @@ These documents live beside their owning subsystem. Update the relevant file whe
 | Households and residences | [Household Module](../js/households/README.md), [Residence Subsystem](../js/households/residences-README.md), [deep reference](../js/households/household-doc.txt) |
 | Industry | [industry-doc.txt](../js/industry/industry-doc.txt) |
 | Locations and movement | [location-docs.txt](../js/location/location-docs.txt) |
-| Names | [name-docs.txt](../js/names/name-docs.txt) |
+| Names | [Name Module](../js/names/README.md), [legacy note](../js/names/name-docs.txt) |
 | Ranks | [rank-docs.txt](../js/ranks/rank-docs.txt) |
 | Relationships | [Relationship Module](../js/relationships/README.md), [deep reference and history](../js/relationships/relationship-docs.txt) |
 | Religion | [religion-docs.txt](../js/religion/religion-docs.txt) |
@@ -57,6 +58,10 @@ These documents live beside their owning subsystem. Update the relevant file whe
 - [Events Manager facet contract](../tests/events-manager-contract.test.js) — checks the real Disasters renderer reference and the Educational renderer.
 - [Manager page smoke contract](../tests/manager-page-smoke-contract.test.js) — checks that local script references in the priority standalone managers resolve to existing files.
 - [Regression toolchain contract](../tests/toolchain-contract.test.js) — checks exact Node/Playwright versions, lockfile alignment, and CI's use of `npm ci`.
+- [Economy management UI contract](../tests/economy-management-ui-contract.test.js) — checks the recurring-payment/employment management entry points, mobile styling, page load order, and culture-keyed name conventions.
+- [Economy management browser regression](../tests/browser/economy-management-ui.test.js) — exercises employment creation with unknown salary, recurring schedule creation, and persistence/reload without executing the transfer.
+- [Storage schema migration tests](../tests/storage-schema-migrations.test.js) — loads the production schema normalizer and storage layer to verify sequential migrations preserve existing records.
+- [Government office-release page contract](../tests/office-release-page-load-contract.test.js) — checks that every standalone page loading character mortality/deletion also loads the office-release dependency before deletion commands.
 - [Industry owner succession transaction tests](../tests/industry-owner-succession-transaction.test.js) — loads the production IndustryCommands module and transaction coordinator to test partial apply, rollback failure, and post-commit Household notifications (PR #9, CI run 48325332253: 74/74 Node and 9/9 Chromium tests).
 - [Education settlement budget transaction tests](../tests/education-settlement-budget-transaction.test.js) — loads production EducationCommands and the coordinator to test all-or-nothing budget allocation, rollback failures, and post-commit notifications.
 - [Integrity report tests](../tests/integrity-report.test.js) — covers pure report output, duplicate IDs, and cross-domain references.
