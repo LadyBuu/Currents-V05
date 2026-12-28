@@ -572,6 +572,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `tests/kin-graph.test.js`
 - `tests/maintenance-audit.test.js`
 - `tests/manager-page-smoke-contract.test.js`
+- `tests/office-release-page-load-contract.test.js`
 - `tests/production-syntax.test.js`
 - `tests/ranks-selector-contract.test.js`
 - `tests/recurring-payments.test.js`
