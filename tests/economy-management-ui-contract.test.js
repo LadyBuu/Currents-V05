@@ -57,7 +57,7 @@ test('employment manager supports dated concurrent job records without inventing
   for (const token of [
     'employerName', 'employerId', 'roleName', 'startDate', 'endDate',
     'employmentType', 'salary', 'currency', 'paymentFrequency',
-    'hoursPerWeek', 'EmploymentHistory.add', 'service.update',
+    'hoursPerWeek', 'service.add', 'service.update',
     'service.remove', 'service.getHistory'
   ]) assert.ok(ui.includes(token), 'missing employment manager capability: ' + token);
   assert.match(ui, /leave blank if unknown/);
