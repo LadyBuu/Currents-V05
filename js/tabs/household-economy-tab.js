@@ -420,6 +420,8 @@
             return '<div class="hh-econ-transfer-row">' +
                 '<span><strong>' + T.esc(direction + otherName) + '</strong>' +
                 '<small>' + T.esc(String(t.datePaid || '')) + ' · ' + T.esc(status) +
+                (t.category ? ' · ' + T.esc(t.category) : '') +
+                (t.description ? ' · ' + T.esc(t.description) : '') +
                 (t.failureReason ? ' · ' + T.esc(t.failureReason) : '') + '</small></span>' +
                 '<b>' + (t.status === 'paid' ? (outgoing ? '−' : '+') : '') + T.esc(String(t.amount)) + ' ' + T.esc(t.currency) + '</b>' +
             '</div>';
