@@ -149,3 +149,23 @@ test('the buttons inside Manage Wealth and Manage Resources do something', async
     assert.deepEqual(saved, { wealth: 75, food: 1 });
     assert.deepEqual(errors, []);
 });
+
+test('the department head picker only offers household members', async (t) => {
+    const { page, errors } = await householdPage(t);
+    await page.evaluate(() => {
+        const H = window.HouseholdCommands;
+        const id = H.createHousehold({ name: 'Alpha', locationId: 'town' }).data.householdId;
+        const vic = window.masterData.data.characters.find(c => c.name === 'vic').id;
+        H.addMember(id, vic, 'family');
+        window.saveMasterData();
+    });
+    await page.reload();
+    await page.getByText('Alpha').first().click();
+    await page.click('.manager-subtab[data-tab="positions"]');
+    await page.getByRole('button', { name: 'Create Department' }).click();
+    const dialog = page.locator('[role="dialog"]').last();
+    await dialog.getByRole('button', { name: 'Select', exact: true }).click();
+    await dialog.getByText('vic Test').waitFor({ timeout: 5000 });
+    assert.equal(await dialog.getByText('max Test').count(), 0);
+    assert.deepEqual(errors, []);
+});

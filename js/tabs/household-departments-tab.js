@@ -578,6 +578,12 @@
     // 6. MODALS — DEPARTMENT
     // =========================================================================
 
+    // Only members can head a department, so only offer members.
+    function _memberIds(householdId) {
+        return (window.HouseholdQueries.getHouseholdMembers(householdId) || [])
+            .map(function (m) { return m.characterId; });
+    }
+
     function _rerender(householdId) {
         T.requestRender(TAB_ID);
     }
@@ -622,6 +628,7 @@
                     }
                     window.openCharacterSelector({
                         title: 'Select Department Head',
+                        allowedIds: _memberIds(householdId),
                         filters: { showDeceased: false },
                         onSelect: function (ch) {
                             if (!ch) return;
@@ -721,6 +728,7 @@
                     }
                     window.openCharacterSelector({
                         title: 'Select Department Head',
+                        allowedIds: _memberIds(householdId),
                         filters: { showDeceased: false },
                         onSelect: function (ch) {
                             if (!ch) return;
