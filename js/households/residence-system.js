@@ -3520,8 +3520,8 @@
         if(type==='household') return id;
         var h=null;
         if(typeof window.getCharacterHousehold==='function') h=window.getCharacterHousehold(id);
-        if(!h&&_householdQueriesAvailable()&&window.HouseholdQueries.getHouseholdsForCharacter)
-            h=window.HouseholdQueries.getHouseholdsForCharacter(id);
+        if(!h&&_householdQueriesAvailable()&&window.HouseholdQueries.getCharacterHousehold)
+            h=window.HouseholdQueries.getCharacterHousehold(id);
         if(Array.isArray(h)) h=h[0];
         return h&&h.id?h.id:null;
     }
