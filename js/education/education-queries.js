@@ -312,6 +312,12 @@
                 : null,
             tuitionWaived: record.tuitionWaived === true,
             grantedRole: record.grantedRole || null,
+            degreeId: record.degreeId || null,
+            degreeName: record.degreeName || null,
+            degreeYear: record.degreeYear || null,
+            degreeStartYear: record.degreeStartYear || null,
+            qualificationLevel: record.qualificationLevel || null,
+            qualificationTitle: record.qualificationTitle || null,
             age: age,
             gender: character ? (character.gender || null) : null
         });
@@ -507,6 +513,7 @@
             graduates: Object.freeze(graduates),
             headmaster: headmaster,
             curriculum: Object.freeze(curriculum),
+            degrees: Object.freeze((inst.degrees || []).map(function (degree) { return _freeze(degree); })),
             taughtRoles: Object.freeze((inst.taughtRoles || []).slice()),
             educationBudget: _getEducationBudget(inst.locationId),
             status: inst.status || 'active',
@@ -860,10 +867,22 @@
 
             var yearsEnrolled = currentYear - rec.enrollmentYear;
 
+            var degree = null;
+            if (rec.degreeId && Array.isArray(inst.degrees)) {
+                degree = inst.degrees.filter(function (item) { return item.id === rec.degreeId; })[0] || null;
+            }
+            var degreeCurriculum = [];
+            if (degree && Array.isArray(degree.years)) {
+                degree.years.forEach(function (yearRecord) {
+                    if (yearRecord && Array.isArray(yearRecord.disciplines)) {
+                        degreeCurriculum = degreeCurriculum.concat(yearRecord.disciplines);
+                    }
+                });
+            }
             var ready = RULES.isGraduationEligible({
                 yearsEnrolled: yearsEnrolled,
-                requiredYears: inst.requiredYears,
-                curriculum: inst.curriculum || [],
+                requiredYears: degree ? degree.durationYears : inst.requiredYears,
+                curriculum: degree ? degreeCurriculum : (inst.curriculum || []),
                 proficiencyByKey: proficiencyByKey
             });
 
@@ -874,7 +893,10 @@
                     institutionId: inst.id,
                     institutionName: inst.name,
                     yearsEnrolled: yearsEnrolled,
-                    taughtRoles: Object.freeze((inst.taughtRoles || []).slice())
+                    taughtRoles: Object.freeze(degree ? [] : (inst.taughtRoles || []).slice()),
+                    degreeId: degree ? degree.id : null,
+                    degreeName: degree ? degree.name : null,
+                    qualificationTitle: degree ? degree.qualificationTitle : null
                 }));
             }
         }
