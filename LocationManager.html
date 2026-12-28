@@ -365,7 +365,7 @@
     .topbar .year-input input { width: 3.25rem; min-width: 2.8rem; font-size: .68rem; }
     .topbar .theme-toggle__btn #themeName { display: none; }
     .topbar .theme-toggle__btn { min-width: 2rem; padding-inline: .4rem; }
-    .topbar [aria-label="Import"], .topbar [aria-label="Export"] {
+    .topbar #importBtn, .topbar #exportBtn {
         min-width: 2rem; width: 2rem; padding-inline: .35rem;
     }
     .manager-subtabs { gap: .125rem; padding: .35rem .375rem 0 !important; }
@@ -395,8 +395,8 @@
         <input type="number" id="yearInput" min="1" step="1">
         <button id="setYearBtn" class="tb-btn" type="button">Set</button>
     </div>
-    <button id="importBtn" aria-label="Import" title="Import" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
-    <button id="exportBtn" aria-label="Export" title="Export" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
+    <button id="importBtn" aria-label="Import full data" title="Import full world data" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
+    <button id="exportBtn" aria-label="Export full data" title="Export full world data" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
     <input type="file" id="fileInput" accept=".json" style="display:none;" />
     <div class="theme-toggle" role="group" aria-label="Theme">
         <button class="tb-btn theme-toggle__btn" id="themeBtn" aria-label="Choose theme" title="Choose theme" type="button" aria-haspopup="menu" aria-expanded="false">
