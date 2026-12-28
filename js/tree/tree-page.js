@@ -209,7 +209,10 @@
         var sidebar = $('characterSidebar');
         var overlay = $('sidebarOverlay');
         var toggle = $('menuToggle');
-        if (sidebar) sidebar.classList.remove('visible');
+        if (sidebar) {
+            sidebar.classList.remove('visible');
+            sidebar.setAttribute('aria-hidden', window.innerWidth <= 768 ? 'true' : 'false');
+        }
         if (overlay) overlay.classList.remove('active');
         if (toggle) toggle.setAttribute('aria-expanded', 'false');
     }
@@ -368,6 +371,7 @@
         $('menuToggle').addEventListener('click', function () {
             var sidebar = $('characterSidebar');
             var open = sidebar.classList.toggle('visible');
+            sidebar.setAttribute('aria-hidden', open ? 'false' : 'true');
             $('sidebarOverlay').classList.toggle('active', open);
             $('menuToggle').setAttribute('aria-expanded', open ? 'true' : 'false');
         });
@@ -381,6 +385,7 @@
             if (event.key === 'Escape') { closeFinder(); closeCharacterSidebar(); }
         });
         wireTopbar();
+        closeCharacterSidebar();
     }
 
     function setActiveTab(tab) {
