@@ -631,7 +631,7 @@
         if (entry.degreeName) {
             metaParts.push(_esc(entry.qualificationTitle || entry.degreeName) +
                 (entry.degreeYear ? ' · Year ' + entry.degreeYear : '') +
-                (entry.earnedCredits ? ' · ' + entry.earnedCredits + ' ECTS earned' : ''));
+                (entry.degreeRequiredCredits !== undefined ? ' · ' + entry.earnedCredits + '/' + entry.degreeRequiredCredits + ' ECTS' : (entry.earnedCredits ? ' · ' + entry.earnedCredits + ' ECTS earned' : '')));
         }
         if (entry.isAlumni) {
             if (entry.qualificationAwarded || entry.qualificationTitle) metaParts.push('Awarded ' + _esc(entry.qualificationAwarded || entry.qualificationTitle));
