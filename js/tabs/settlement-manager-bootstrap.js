@@ -243,7 +243,7 @@
         catch (e) { all = []; }
 
         if (all.length === 0) {
-            list.innerHTML = '<div class="st-empty">No settlement records exist yet.<br><br>Places only appear here after a settlement record has been created. Eligible places must have Location type priority <strong>4 or 5</strong> (town/village or locality/compound). Higher-level containers such as countries, regions and districts are not eligible. Existing location, population or household data does not automatically create a settlement.</div>';
+            list.innerHTML = '<div class="st-empty">No settlement records exist yet.<br><br>Use <strong>Create</strong> above to choose an eligible place. Settlement records are created explicitly; existing population, household or residence data does not create one automatically.</div>';
             return;
         }
 
@@ -277,6 +277,148 @@
                 _requireTabManager().renderActive(SCOPE);
             });
         }
+    }
+
+    // =========================================================================
+    // CREATE SETTLEMENT
+    // =========================================================================
+
+    function _getEligibleSettlementPlaces() {
+        var locations = window.LocationQueries;
+        if (!locations
+            || typeof locations.getAllPlaces !== 'function'
+            || typeof locations.getLocationTypePriority !== 'function'
+            || typeof locations.getPlaceChildren !== 'function') {
+            throw new Error('LocationQueries is missing the place hierarchy methods required to create a settlement.');
+        }
+
+        var existing = _requireQueries().getAllSettlements() || [];
+        var settled = Object.create(null);
+        for (var i = 0; i < existing.length; i++) {
+            if (existing[i] && existing[i].locationId) settled[existing[i].locationId] = true;
+        }
+
+        var places = locations.getAllPlaces({ includeDeprecated: false }) || [];
+        var eligible = [];
+        for (var j = 0; j < places.length; j++) {
+            var place = places[j];
+            if (!place || !place.id || settled[place.id]) continue;
+            var priority = locations.getLocationTypePriority(place.typeId);
+            if (typeof priority !== 'number' || priority < 2 || priority > 5) continue;
+
+            var descendants = locations.getPlaceChildren(place.id, true) || [];
+            var hasMoreSpecific = descendants.some(function (descendant) {
+                if (!descendant || descendant.status === 'deprecated') return false;
+                var childPriority = locations.getLocationTypePriority(descendant.typeId);
+                return typeof childPriority === 'number'
+                    && childPriority > priority && childPriority <= 5;
+            });
+            if (hasMoreSpecific) continue;
+
+            eligible.push({
+                id: place.id,
+                priority: priority,
+                label: (_placeHierarchy(place.id) || _placeName(place.id) || place.id)
+                    + ' · Priority ' + priority
+            });
+        }
+
+        eligible.sort(function (a, b) {
+            if (a.priority !== b.priority) return b.priority - a.priority;
+            return a.label.localeCompare(b.label);
+        });
+        return eligible;
+    }
+
+    function _renderCreateSettlementOptions() {
+        var select = document.getElementById('createSettlementLocation');
+        var empty = document.getElementById('createSettlementEmpty');
+        var confirm = document.getElementById('confirmCreateSettlementBtn');
+        if (!select || !empty || !confirm) return;
+
+        select.textContent = '';
+        var eligible;
+        try {
+            eligible = _getEligibleSettlementPlaces();
+        } catch (error) {
+            eligible = [];
+            empty.textContent = error.message || 'Eligible locations could not be loaded.';
+        }
+
+        for (var i = 0; i < eligible.length; i++) {
+            var option = document.createElement('option');
+            option.value = eligible[i].id;
+            option.textContent = eligible[i].label;
+            select.appendChild(option);
+        }
+        empty.hidden = eligible.length > 0;
+        if (eligible.length > 0) {
+            empty.textContent = 'No unregistered, most-specific locations are available.';
+            select.selectedIndex = 0;
+        }
+        confirm.disabled = eligible.length === 0;
+    }
+
+    function _openCreateSettlement() {
+        var modal = document.getElementById('createSettlementModal');
+        if (!modal) return;
+        _renderCreateSettlementOptions();
+        modal.hidden = false;
+        var select = document.getElementById('createSettlementLocation');
+        if (select && !select.disabled) select.focus();
+    }
+
+    function _closeCreateSettlement() {
+        var modal = document.getElementById('createSettlementModal');
+        if (modal) modal.hidden = true;
+        var trigger = document.getElementById('addSettlementBtn');
+        if (trigger) trigger.focus();
+    }
+
+    function _wireCreateSettlement() {
+        var add = document.getElementById('addSettlementBtn');
+        var modal = document.getElementById('createSettlementModal');
+        var close = document.getElementById('closeCreateSettlementBtn');
+        var cancel = document.getElementById('cancelCreateSettlementBtn');
+        var confirm = document.getElementById('confirmCreateSettlementBtn');
+        var select = document.getElementById('createSettlementLocation');
+        if (!add || !modal || !close || !cancel || !confirm || !select) return;
+
+        add.addEventListener('click', _openCreateSettlement);
+        close.addEventListener('click', _closeCreateSettlement);
+        cancel.addEventListener('click', _closeCreateSettlement);
+        modal.addEventListener('click', function (event) {
+            if (event.target === modal) _closeCreateSettlement();
+        });
+        confirm.addEventListener('click', function () {
+            var locationId = select.value;
+            if (!locationId) return;
+            if (!window.SettlementFactory
+                || typeof window.SettlementFactory.createSettlement !== 'function') {
+                _toast('Settlement creation is unavailable. Check SettlementFactory load order.', 'error');
+                return;
+            }
+
+            var result = window.SettlementFactory.createSettlement(locationId);
+            if (!result || result.success !== true) {
+                var reason = result && result.code ? result.code : 'UNKNOWN_ERROR';
+                if (reason === 'LOCATION_HAS_MORE_SPECIFIC_DESCENDANT') {
+                    reason = 'A more specific location exists below this place. Choose that instead.';
+                }
+                _toast('Could not create settlement: ' + reason, 'error');
+                _renderCreateSettlementOptions();
+                return;
+            }
+
+            _requireUIState().setSelectedLocationId(locationId);
+            _closeCreateSettlement();
+            _renderSidebar();
+            _requireTabManager().renderActive(SCOPE);
+            _toast('Settlement created.', 'success');
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !modal.hidden) _closeCreateSettlement();
+        });
     }
 
     // =========================================================================
@@ -577,6 +719,7 @@
         TabManager.init();
 
         _wireMobileSidebar();
+        _wireCreateSettlement();
         _wireTopbar();
         _wireCrossDomainRefresh();
 
