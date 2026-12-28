@@ -444,3 +444,8 @@ PR #8 is merged into `main` as `2dad000977cc03bb5f54f3dcc1ab2434f47f6865`; CI ru
 - **Tests:** Covers successful side effects and injected history/reputation failures.
 - **Status:** Implemented on branch p2-education-graduation-outcome-reporting; CI pending.
 - **Remaining:** Multi-domain graduation atomicity, Character batch writes, and deferred Character/Role notifications remain unresolved.
+
+## Household follow-ups (decide before fixing)
+
+- `annualProcessing.js` asks `HouseholdState` for household lists that live on `HouseholdQueries`, so the yearly household economy never runs.
+- `disaster-damage.js` has the same mistake, so disasters never damage households. Fixing it would make disasters destructive to household data.

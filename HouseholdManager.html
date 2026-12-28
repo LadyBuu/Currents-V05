@@ -662,6 +662,14 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
     })();
 </script>
 
+<!-- Location read/write layer: households, residences and member moves validate places. -->
+<script src="js/location/location-state.js"></script>
+<script src="js/location/location-hierarchy.js"></script>
+<script src="js/location/location-commands.js"></script>
+<script src="js/location/location-queries.js"></script>
+<script src="js/location/location-movement.js"></script>
+<script src="js/location/location-bootstrap.js"></script>
+
 <!-- ================================================================
      HOUSEHOLD DOMAIN — must load BEFORE selectors
      ================================================================ -->
@@ -715,6 +723,18 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 <script src="js/education/education-constants.js"></script>
 <script src="js/education/education-rules.js"></script>
 <script src="js/education/education-state.js"></script>
+<script>
+    // Schools owned by a household live in EducationState; it must be
+    // hydrated before the Holdings tab can read or create them.
+    (function () {
+        try {
+            window.EducationState.hydrateFromMasterData(
+                (window.masterData && window.masterData.data &&
+                    window.masterData.data.educationalInstitutions) || [],
+                { syncToMasterData: false });
+        } catch (e) { console.error('[household-manager] EducationState hydrate failed:', e); }
+    })();
+</script>
 <script src="js/education/education-learning.js"></script>
 <script src="js/education/education-history.js"></script>
 <script src="js/education/education-queries.js"></script>

@@ -141,7 +141,7 @@
 
     // Commands + queries — required
     var _commands = _requireObject('HouseholdCommands', window.HouseholdCommands);
-    _requireFunction('HouseholdCommands.updateHousehold', _commands.updateHousehold);
+    _requireFunction('HouseholdCommands.applyEconomyPatch', _commands.applyEconomyPatch);
     _requireFunction('HouseholdCommands.recordEvent', _commands.recordEvent);
     _requireFunction('HouseholdCommands.setStatus', _commands.setStatus);
     _requireFunction('HouseholdCommands.persist', _commands.persist);
@@ -538,7 +538,7 @@
         // Apply via the command. The command's allowlist rejects
         // forbidden fields. The command's _commit does markDirty +
         // publish('householdUpdated') + dispatch.
-        var commitResult = _commands.updateHousehold(householdId, patch);
+        var commitResult = _commands.applyEconomyPatch(householdId, patch);
         if (!commitResult || commitResult.success === false) {
             return _fail(
                 (commitResult && commitResult.code) || 'COMMIT_FAILED',

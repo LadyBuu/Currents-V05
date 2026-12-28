@@ -439,9 +439,9 @@
     }
 
     function _getHousehold(id) {
-        if (typeof window.HouseholdState !== 'undefined' &&
-            typeof window.HouseholdState.getHousehold === 'function') {
-            return window.HouseholdState.getHousehold(id);
+        if (typeof window.HouseholdQueries !== 'undefined' &&
+            typeof window.HouseholdQueries.getHousehold === 'function') {
+            return window.HouseholdQueries.getHousehold(id);
         }
         return null;
     }
@@ -450,9 +450,9 @@
         if (typeof window.getCharacterHousehold === 'function') {
             return window.getCharacterHousehold(characterId);
         }
-        if (typeof window.HouseholdState !== 'undefined' &&
-            typeof window.HouseholdState.getCharacterHousehold === 'function') {
-            return window.HouseholdState.getCharacterHousehold(characterId);
+        if (typeof window.HouseholdQueries !== 'undefined' &&
+            typeof window.HouseholdQueries.getCharacterHousehold === 'function') {
+            return window.HouseholdQueries.getCharacterHousehold(characterId);
         }
         return null;
     }

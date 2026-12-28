@@ -578,6 +578,12 @@
     // 6. MODALS — DEPARTMENT
     // =========================================================================
 
+    // Only members can head a department, so only offer members.
+    function _memberIds(householdId) {
+        return (window.HouseholdQueries.getHouseholdMembers(householdId) || [])
+            .map(function (m) { return m.characterId; });
+    }
+
     function _rerender(householdId) {
         T.requestRender(TAB_ID);
     }
@@ -607,8 +613,7 @@
             content: content,
             confirmText: 'Create Department',
             cancelText: 'Cancel',
-            onOpen: function () {
-                var root = modal && modal.element;
+            onOpen: function (root) {
                 if (!root) return;
                 var display = root.querySelector('[data-field="headDisplay"]');
                 var hidden = root.querySelector('[data-field="headId"]');
@@ -623,6 +628,7 @@
                     }
                     window.openCharacterSelector({
                         title: 'Select Department Head',
+                        allowedIds: _memberIds(householdId),
                         filters: { showDeceased: false },
                         onSelect: function (ch) {
                             if (!ch) return;
@@ -707,8 +713,7 @@
             content: content,
             confirmText: 'Save Changes',
             cancelText: 'Cancel',
-            onOpen: function () {
-                var root = modal && modal.element;
+            onOpen: function (root) {
                 if (!root) return;
                 var display = root.querySelector('[data-field="headDisplay"]');
                 var hidden = root.querySelector('[data-field="headId"]');
@@ -723,6 +728,7 @@
                     }
                     window.openCharacterSelector({
                         title: 'Select Department Head',
+                        allowedIds: _memberIds(householdId),
                         filters: { showDeceased: false },
                         onSelect: function (ch) {
                             if (!ch) return;

@@ -339,7 +339,12 @@
             memberCount: Array.isArray(household.members)
                 ? household.members.length : 0,
             departmentCount: Array.isArray(household.departments)
-                ? household.departments.length : 0
+                ? household.departments.length : 0,
+            residenceId: household.residenceId || null,
+            residenceName: household.residenceName || null,
+            residenceUnitNumber: household.residenceUnitNumber || null,
+            associatedYear: household.associatedYear !== undefined
+                ? household.associatedYear : null
         };
     }
 

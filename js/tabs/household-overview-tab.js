@@ -676,8 +676,7 @@
             content: content,
             confirmText: 'Set Head',
             cancelText: 'Cancel',
-            onOpen: function () {
-                var root = modal && modal.element;
+            onOpen: function (root) {
                 if (!root) return;
                 var display = root.querySelector('[data-field="display"]');
                 var hidden = root.querySelector('[data-field="id"]');

@@ -1359,6 +1359,38 @@
     }
 
     /**
+     * Write path for HouseholdEconomy, which owns these fields. The general
+     * updateHousehold allowlist refuses most of them on purpose.
+     */
+    function applyEconomyPatch(householdId, patch) {
+        var household = _internal.getHouseholdRecord(householdId);
+        if (!household) return _fail('NOT_FOUND', 'Household not found');
+        if (!patch || typeof patch !== 'object') {
+            return _fail('INVALID_INPUT', 'Economy patch is required');
+        }
+
+        var owned = ['wealth', 'debt', 'resources', 'economy', 'eventLog', 'status'];
+        var changed = Object.keys(patch);
+        for (var i = 0; i < changed.length; i++) {
+            if (owned.indexOf(changed[i]) === -1) {
+                return _fail('UNKNOWN_FIELD',
+                    'Field "' + changed[i] + '" is not an economy field');
+            }
+        }
+        for (var j = 0; j < changed.length; j++) {
+            if (patch[changed[j]] !== undefined) household[changed[j]] = patch[changed[j]];
+        }
+        household.updatedAt = Date.now();
+
+        _commit('householdUpdated', {
+            householdId: householdId,
+            changed: changed,
+            year: _getCurrentYear()
+        });
+        return _ok({ householdId: householdId, changed: changed });
+    }
+
+    /**
      * Silent variant of updateHousehold's rename branch.
      *
      * Changes household.name (and currentNameSince) WITHOUT appending a
@@ -3750,6 +3782,7 @@
         // Household fields
         updateHousehold: updateHousehold,
         commitTransactionUpdate: commitTransactionUpdate,
+        applyEconomyPatch: applyEconomyPatch,
         updateHouseholdNameSilent: updateHouseholdNameSilent,
         setStatus: setStatus,
         recordEvent: recordEvent,
