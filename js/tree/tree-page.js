@@ -469,7 +469,12 @@
     }
 
     function init() {
-        if (window.injectIcons) window.injectIcons(document);
+        var icons = window.Icons || {};
+        var iconSlots = document.querySelectorAll('[data-icon]');
+        for (var iconIndex = 0; iconIndex < iconSlots.length; iconIndex++) {
+            var iconName = iconSlots[iconIndex].getAttribute('data-icon');
+            if (iconName && icons[iconName]) iconSlots[iconIndex].innerHTML = icons[iconName];
+        }
         load();
         wireCanvas();
         wireSidebar();
