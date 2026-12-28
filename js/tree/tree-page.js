@@ -213,7 +213,7 @@
             sidebar.classList.remove('visible');
             sidebar.setAttribute('aria-hidden', window.innerWidth <= 768 ? 'true' : 'false');
         }
-        if (overlay) overlay.classList.remove('active');
+        if (overlay) { overlay.classList.remove('active'); overlay.setAttribute('aria-hidden', 'true'); }
         if (toggle) toggle.setAttribute('aria-expanded', 'false');
     }
 
@@ -373,6 +373,7 @@
             var open = sidebar.classList.toggle('visible');
             sidebar.setAttribute('aria-hidden', open ? 'false' : 'true');
             $('sidebarOverlay').classList.toggle('active', open);
+            $('sidebarOverlay').setAttribute('aria-hidden', open ? 'false' : 'true');
             $('menuToggle').setAttribute('aria-expanded', open ? 'true' : 'false');
         });
         $('sidebarOverlay').addEventListener('click', closeCharacterSidebar);
