@@ -1854,10 +1854,14 @@
                         return restored;
                     },
                     afterCommit: function () {
-                        var flushed = characterState._transactionFlushChanges();
-                        if (!flushed || flushed.success !== true) {
-                            throw new Error(flushed && flushed.reason ? flushed.reason : 'Could not publish shareholder character balance updates.');
-                        }
+                        var notify = function () {
+                            var flushed = characterState._transactionFlushChanges();
+                            if (!flushed || flushed.success !== true) {
+                                throw new Error(flushed && flushed.reason ? flushed.reason : 'Could not publish shareholder character balance updates.');
+                            }
+                        };
+                        if (Array.isArray(options.notificationQueue)) options.notificationQueue.push(notify);
+                        else notify();
                     }
                 });
             } else {
