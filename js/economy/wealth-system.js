@@ -289,7 +289,10 @@
         var owners = Object.create(null);
         householdIds.forEach(function (hid) { owners['household|' + hid] = true; });
         seenChars.forEach(function (cid) { owners['character|' + cid] = true; });
+        var seenAssets = Object.create(null);
         getAssets({ includeDisposed: false }).forEach(function (a) {
+            if (!a || !a.id || seenAssets[a.id]) return;
+            seenAssets[a.id] = true;
             if (!owners[a.ownerType + '|' + a.ownerId]) return;
             if (a.currency !== cur) { result.excludedOtherCurrencies.push({ id: a.id, name: a.name, currency: a.currency, value: a.estimatedValue }); return; }
             var value = Number(a.estimatedValue) || 0;
