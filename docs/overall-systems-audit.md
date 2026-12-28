@@ -276,7 +276,7 @@ The latest CI run (52382285855) passed the deployment job and Chromium storage r
 - The Rank Manager persistence test matched a deprecated API name in a comment, not executable code. Rank Manager calls `RankCommands.persist()`.
 - The schema migration harness stubbed `normalizeMasterData()` as an identity function and therefore failed to supply a default array that the production schema normalizer correctly creates.
 
-A follow-up branch corrects both tests and uses the real production schema normalizer in the migration harness. Until its CI completes, the main Node workflow remains red; do not describe the repository as fully green.
+PR #124 corrects both tests and uses the real production schema normalizer in the migration harness. GitHub Actions run [52384076657](https://github.com/LadyBuu/Currents-V05/actions/runs/52384076657) passed **240/240 Node tests and 49/49 Chromium tests**. The browser suite includes the new Character Manager employment and recurring-payment workflows, verifies reload persistence, and confirms that creating a recurring schedule does not execute a transfer. The main branch's earlier red run is resolved by this follow-up once merged; PR #124 remains open at the time of this report.
 
 The generated `structure.txt` is refreshed from the current branch tree. `load order.txt` now records the economy UI dependency chains for Character Manager and Household Manager. This source-order inventory does not substitute for manual browser interaction with every new form.
 
