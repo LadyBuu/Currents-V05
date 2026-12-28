@@ -497,14 +497,41 @@
             var y = parseInt(yi.value, 10);
             if (!isFinite(y)) return;
             if (window.masterData && window.masterData.data) {
+                // Mark anything unmarked against the year we are leaving.
+                _catchUpEconomy();
                 window.masterData.data.currentYear = y;
                 if (typeof window.saveMasterData === 'function') {
                     window.saveMasterData();
                 }
+                _catchUpEconomy();
                 _requestRenderActive();
                 _renderSidebarList();
             }
         });
+    }
+
+    /**
+     * Brings household money up to the current year. The year can be changed
+     * from any manager page, so this also runs when this page opens.
+     */
+    function _catchUpEconomy() {
+        var economy = window.HouseholdEconomy;
+        if (!economy || typeof economy.catchUpHouseholdEconomies !== 'function') return;
+        var result;
+        try {
+            result = economy.catchUpHouseholdEconomies();
+        } catch (e) {
+            result = { success: false, reason: e && e.message };
+        }
+        var toast = window.showToast || window._showToast;
+        if (typeof toast !== 'function') return;
+        if (!result || !result.success) {
+            toast('Household money was not updated: ' +
+                ((result && result.reason) || 'unknown error'), 'error');
+        } else if (result.data.updated > 0) {
+            toast('Household money updated for ' + result.data.updated +
+                ' household(s), up to ' + result.data.years + ' year(s).', 'success');
+        }
     }
 
     function _wireTopBarButton(id, fn) {
@@ -763,6 +790,7 @@
         _setupSidebar();
         _setupTopBar();
         _wireTabStrip();
+        _catchUpEconomy();
 
         var initialId = _getSelectedHouseholdId() || _pickInitialHouseholdId();
         if (initialId) _setSelectedHouseholdId(initialId);
