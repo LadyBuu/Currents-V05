@@ -279,6 +279,14 @@
         }
     }
 
+    function _toast(message, type) {
+        if (typeof window.showToast === 'function') {
+            window.showToast(message, type || 'info');
+        } else if (typeof console !== 'undefined') {
+            (type === 'error' ? console.error : console.info)('[Settlement Manager] ' + message);
+        }
+    }
+
     // =========================================================================
     // CREATE SETTLEMENT
     // =========================================================================
