@@ -234,7 +234,8 @@
                     status: options.status || 'all',
                     showDeceased: options.showDeceased === true,
                     location: options.locationFilter || 'all'
-                }
+                },
+                allowedIds: Array.isArray(options.allowedIds) ? options.allowedIds : undefined
             });
         }
         _showToast('Character selector not available', 'error');
@@ -310,18 +311,6 @@
         }
         return html;
     }
-
-    function _buildPlaceOptions(selectedId) {
-        var places = _getPlaces();
-        var html = '<option value="">No location</option>';
-        for (var i = 0; i < places.length; i++) {
-            var sel = (places[i].id === selectedId) ? ' selected' : '';
-            html += '<option value="' + _escapeHtml(places[i].id) + '"' + sel + '>' +
-                _escapeHtml(places[i].displayName) + '</option>';
-        }
-        return html;
-    }
-
 
     function _placePath(selectedId) {
         if (!selectedId) return [];
@@ -1983,13 +1972,10 @@
 
         var year = _getCurrentYear();
 
-        var studentOptions = '';
-        for (var i = 0; i < enrolled.length; i++) {
-            var st = enrolled[i];
-            studentOptions += '<option value="' + _escapeHtml(st.studentId) + '">' +
-                _escapeHtml(st.studentName || 'Unknown') +
-                ' (' + (st.age !== null ? st.age + 'y' : '?') + ')</option>';
-        }
+        var enrolledStudentIds = enrolled.map(function (student) {
+            return student.studentId;
+        });
+        var selectedStudentId = null;
 
         var taughtRoles = s.taughtRoleCount > 0 ? details.taughtRoles : [];
         var roleSelectHtml = '';
@@ -2018,8 +2004,10 @@
 
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Student</label>' +
-            '<select id="graduateStudentSelect" class="modal-field">' +
-            studentOptions + '</select></div>' +
+            '<div class="education-selector-row">' +
+            '<input type="text" id="graduateStudentName" class="modal-field" readonly placeholder="No student selected">' +
+            '<button type="button" id="graduateChooseStudent" class="btn">Choose</button>' +
+            '</div></div>' +
 
             roleSelectHtml +
 
@@ -2034,8 +2022,28 @@
             contentHtml: content,
             confirmText: 'Graduate',
             cancelText: 'Cancel',
+            onMount: function(modalEl) {
+                modalEl.querySelector('#graduateChooseStudent').addEventListener('click', function () {
+                    _openCharacterSelector('Select Student', function (character) {
+                        if (!character || !character.id) return;
+                        selectedStudentId = character.id;
+                        var enrolledStudent = enrolled.find(function (student) {
+                            return student.studentId === character.id;
+                        });
+                        var label = character.name || 'Selected character';
+                        if (character.surname) label += ' ' + character.surname;
+                        if (enrolledStudent && enrolledStudent.age !== null) {
+                            label += ' (' + enrolledStudent.age + 'y)';
+                        }
+                        modalEl.querySelector('#graduateStudentName').value = label;
+                    }, {
+                        allowedIds: enrolledStudentIds,
+                        showDeceased: true
+                    });
+                });
+            },
             onConfirm: function(modalEl) {
-                var studentId = modalEl.querySelector('#graduateStudentSelect').value;
+                var studentId = selectedStudentId;
                 var gradYear = parseInt(
                     modalEl.querySelector('#graduateYear').value, 10
                 );
