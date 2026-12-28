@@ -1,0 +1,27 @@
+/* Shared, theme-aware styling for the recurring-transfer and employment modals. */
+.economy-manager-section { display:flex; flex-direction:column; gap:0.75rem; min-width:0; }
+.economy-manager-header { padding:0.625rem 0.75rem; border-bottom:1px solid var(--border); color:var(--accent); font-family:var(--f-display); font-size:0.75rem; font-weight:600; }
+.economy-manager-body { display:flex; flex-direction:column; gap:0.75rem; padding:0.75rem; min-width:0; }
+.economy-manager-hint { margin:0; color:var(--dim); font-size:0.75rem; line-height:1.45; }
+.economy-manager-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0.625rem; min-width:0; }
+.economy-manager-field { display:flex; flex-direction:column; gap:0.3rem; min-width:0; }
+.economy-manager-label { color:var(--dim); font-family:var(--f-display); font-size:0.65rem; letter-spacing:0.035em; text-transform:uppercase; }
+.economy-manager-input { width:100%; min-width:0; box-sizing:border-box; padding:0.5rem 0.55rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg); color:var(--text); font:inherit; font-size:0.8rem; }
+.economy-manager-input:focus { outline:none; border-color:var(--accent); background:var(--bg2); }
+.economy-manager-list { display:flex; flex-direction:column; gap:0.5rem; min-width:0; margin-top:0.5rem; }
+.economy-manager-row { display:flex; align-items:flex-start; justify-content:space-between; gap:0.75rem; min-width:0; padding:0.65rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg2); }
+.economy-manager-row > div:first-child { display:flex; flex-direction:column; gap:0.25rem; min-width:0; flex:1; }
+.economy-manager-row small { color:var(--dim); overflow-wrap:anywhere; }
+.economy-manager-value { color:var(--text); font-size:0.78rem; overflow-wrap:anywhere; }
+.economy-manager-actions { display:flex; flex-wrap:wrap; gap:0.35rem; flex-shrink:0; }
+.economy-manager-btn { display:inline-flex; align-items:center; justify-content:center; min-height:2rem; padding:0.4rem 0.65rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg2); color:var(--text); font:inherit; font-size:0.72rem; cursor:pointer; }
+.economy-manager-btn:hover { border-color:var(--accent); background:var(--accent-dim); }
+.economy-manager-btn--primary { border-color:var(--accent); background:var(--accent); color:var(--accent-fg); }
+.economy-manager-btn--primary:hover { background:var(--accent-dark); }
+.economy-manager-btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+@media (max-width:640px) {
+  .economy-manager-grid { grid-template-columns:minmax(0,1fr); }
+  .economy-manager-row { flex-direction:column; }
+  .economy-manager-actions { width:100%; }
+  .economy-manager-actions .economy-manager-btn { flex:1 1 auto; }
+}
