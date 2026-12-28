@@ -1825,6 +1825,8 @@
                 var characterCommands = window.CharacterCommands;
                 if (!characterState || typeof characterState._transactionSnapshotCharacter !== 'function' ||
                     typeof characterState._transactionRestoreCharacter !== 'function' ||
+                    typeof characterState._transactionFlushChanges !== 'function' ||
+                    typeof characterState._transactionDiscardChanges !== 'function' ||
                     !characterCommands || typeof characterCommands.updateCharacterFields !== 'function') {
                     recipientSetupError = 'Character transaction support is required for shareholder dividends.';
                     return;
@@ -1846,7 +1848,17 @@
                         var update = characterCommands.updateCharacterFields(recipient.holderId, { wealth: currentWealth + recipient.amount });
                         return update && update.success === true ? { success: true } : { success: false, reason: update && update.reason ? update.reason : 'Could not credit shareholder character.' };
                     },
-                    rollback: function (snapshot) { return characterState._transactionRestoreCharacter(snapshot); }
+                    rollback: function (snapshot) {
+                        var restored = characterState._transactionRestoreCharacter(snapshot);
+                        characterState._transactionDiscardChanges();
+                        return restored;
+                    },
+                    afterCommit: function () {
+                        var flushed = characterState._transactionFlushChanges();
+                        if (!flushed || flushed.success !== true) {
+                            throw new Error(flushed && flushed.reason ? flushed.reason : 'Could not publish shareholder character balance updates.');
+                        }
+                    }
                 });
             } else {
                 var dividendHouseholdCommands = window.HouseholdCommands;
