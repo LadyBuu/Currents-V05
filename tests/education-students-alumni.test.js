@@ -15,8 +15,8 @@ test('education student roster filters enrolled students and alumni separately',
         EducationQueries: {},
         EducationUIState: {}
     };
-    const exported = {};
-    const context = { window, module: { exports: exported }, console };
+    const moduleRef = { exports: {} };
+    const context = { window, module: moduleRef, console };
     const source = fs.readFileSync(
         path.join(__dirname, '..', 'js/tabs/education-students-tab.js'),
         'utf8'
@@ -25,7 +25,7 @@ test('education student roster filters enrolled students and alumni separately',
         filename: 'education-students-tab.js'
     });
 
-    const tab = exported;
+    const tab = moduleRef.exports;
     const roster = [
         { studentId: 'active-1', studentName: 'Ada', institutionId: 'school', isAlumni: false, readyForGraduation: true },
         { studentId: 'alumni-1', studentName: 'Grace', institutionId: 'school', isAlumni: true, readyForGraduation: false },
