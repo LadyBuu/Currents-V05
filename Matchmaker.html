@@ -4,14 +4,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/themes.css"><link rel="stylesheet" href="css/common.css"><style>
 /* Matchmaker-specific presentation. All colours and shapes come from themes.css. */
-html, body { height: 100%; overflow: auto; }
-#matchmakerApp { max-height: calc(100vh - 7rem); overflow-y: auto; overscroll-behavior: contain; }
-.mm-location, .mm-columns section { max-height: min(62vh, 34rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
-.mm-genders, .mm-columns { min-height: 0; }
-.mm-suggestions { max-height: 35vh; overflow-y: auto; overscroll-behavior: contain; }
+html, body { min-height: 100%; }
+#matchmakerApp { min-width: 0; max-height: none; overflow: visible; }
+.mm-location, .mm-columns section { max-height: none; overflow: visible; }
+.mm-genders, .mm-columns { min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mm-suggestions { max-height: none; overflow: visible; }
 .mm-person, .mm-columns label { min-width: 0; }
 .mm-suggestion small { display: block; color: var(--dim); font-size: .85em; margin-top: .15rem; }
-html, body { min-height: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--f-body); }
 .matchmaker-topbar { display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; padding:.45rem .75rem; min-height:42px; background:var(--bg2); border-bottom:1px solid var(--border); }
 .matchmaker-topbar .tb-btn { appearance:none; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); padding:.3rem .6rem; font:inherit; font-size:.72rem; cursor:pointer; }
