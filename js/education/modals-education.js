@@ -234,7 +234,8 @@
                     status: options.status || 'all',
                     showDeceased: options.showDeceased === true,
                     location: options.locationFilter || 'all'
-                }
+                },
+                allowedIds: Array.isArray(options.allowedIds) ? options.allowedIds : undefined
             });
         }
         _showToast('Character selector not available', 'error');
