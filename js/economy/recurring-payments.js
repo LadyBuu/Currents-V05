@@ -347,7 +347,16 @@
         if (resolved.occurrenceKey && list(TRANSFERS).some(function (t) { return t && t.occurrenceKey === resolved.occurrenceKey; })) {
             return fail('DUPLICATE_OCCURRENCE', 'This scheduled occurrence has already been recorded.');
         }
-        return commitTransfer(resolved);
+        var result = commitTransfer(resolved, { recordFailure: true });
+        if (result && result.success === true && result.transfer && result.transfer.status === 'failed') {
+            return {
+                success: false,
+                code: 'INSUFFICIENT_FUNDS',
+                reason: 'Payer has insufficient funds; the failed attempt was recorded in financialTransfers.',
+                transfer: result.transfer
+            };
+        }
+        return result;
     }
     function validateSchedule(input) {
         input = input || {};
