@@ -343,6 +343,10 @@
         if (!summary) {
             return rows + '<div class="hh-econ-ownership-note">Consolidated member assets are unavailable. Household cash remains shown separately.</div>';
         }
+        var excludedCurrencies = summary.excludedOtherCurrencies || [];
+        var currencyNote = excludedCurrencies.length
+            ? '<div class="hh-econ-ownership-note">' + excludedCurrencies.length + ' asset/account value(s) in other currencies are excluded from this total. No exchange rate was assumed.</div>'
+            : '';
         return rows +
             '<div class="hh-econ-ownership-breakdown">' +
                 '<div class="hh-econ-panel-heading">Ownership breakdown</div>' +
@@ -362,6 +366,7 @@
                     T.statCell('Member Enterprise Equity', summary.memberEnterpriseEquity + 'g') +
                 '</div>' +
                 '<div class="hh-econ-ownership-note">Personal funds and assets remain owned by their named members. They are included in net worth, not treated as household spending money.</div>' +
+                currencyNote +
             '</div>';
     }
 
