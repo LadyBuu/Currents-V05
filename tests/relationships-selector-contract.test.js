@@ -10,6 +10,8 @@ const page = fs.readFileSync(path.join(root, 'CharacterManager.html'), 'utf8');
 const romanceTab = fs.readFileSync(path.join(root, 'js/tabs/character-romance-tab.js'), 'utf8');
 const friendshipTab = fs.readFileSync(path.join(root, 'js/tabs/character-friendship-tab.js'), 'utf8');
 const relationshipModal = fs.readFileSync(path.join(root, 'js/relationships/modals-relationship.js'), 'utf8');
+const jealousyCommands = fs.readFileSync(path.join(root, 'js/relationships/jealousy-commands.js'), 'utf8');
+const affairCommands = fs.readFileSync(path.join(root, 'js/relationships/affair-commands.js'), 'utf8');
 const readme = fs.readFileSync(path.join(root, 'js/relationships/README.md'), 'utf8');
 const legacyDocs = fs.readFileSync(path.join(root, 'js/relationships/relationship-docs.txt'), 'utf8');
 
@@ -57,4 +59,12 @@ test('Relationship documentation records the current selector and location contr
     assert.match(readme, /LocationCommands\.recordMove/);
     assert.match(legacyDocs, /CURRENT CONTRACT NOTICE/);
     assert.match(legacyDocs, /js\/relationships\//);
+});
+
+
+test('Annual relationship commands use the canonical current-year accessor required by bootstrap', () => {
+    assert.match(jealousyCommands, /window\.getCurrentYear\(\)/);
+    assert.match(affairCommands, /window\.getCurrentYear\(\)/);
+    assert.doesNotMatch(jealousyCommands, /getCurrentYearSafe/);
+    assert.doesNotMatch(affairCommands, /getCurrentYearSafe/);
 });
