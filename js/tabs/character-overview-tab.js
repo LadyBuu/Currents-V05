@@ -6,10 +6,36 @@ function render(container,context){
  var vm=window.CharacterViewModels;
  var model=context&&context.characterId&&vm&&vm.buildOverviewModel(context.characterId);
  if(!model){container.innerHTML='<div class="character-tab-empty">Select a character to view relationships.</div>';return;}
- var labels={family:'Family',romantic:'Romantic',social:'Social',professional:'Professional'},html='';
- var personalWealth = context && context.character && typeof context.character.wealth === 'number'
-  ? context.character.wealth : 0;
+ var labels={romantic:'Romantic',social:'Social',professional:'Professional'},html='';
+ var personalWealth=context&&context.character&&typeof context.character.wealth==='number'?context.character.wealth:0;
  html+='<section class="character-tab-section is-expanded"><header class="character-tab-section__header"><span>Personal finances</span><span>Balance</span></header><div class="character-tab-section__body"><div class="character-tab-empty">Personal wealth: <strong>'+esc(personalWealth)+'</strong></div></div></section>';
+ var familySections=Array.isArray(model.familySections)?model.familySections:[];
+ var familyCount=familySections.reduce(function(total,section){return total+(section.rows||[]).length;},0);
+ html+='<style>'+
+  '.character-overview-family-group{padding:7px 0;border-top:1px solid var(--border-light);}' +
+  '.character-overview-family-group:first-child{border-top:0;padding-top:0;}' +
+  '.character-overview-family-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:.65rem;font-weight:700;color:var(--accent);}' +
+  '.character-overview-family-empty{font-size:.62rem;color:var(--dim);padding:2px 0;}' +
+  '</style>';
+ html+='<section class="character-tab-section is-expanded"><header class="character-tab-section__header"><span>Family</span><span>'+familyCount+'</span></header><div class="character-tab-section__body">';
+ familySections.forEach(function(section){
+  var rows=Array.isArray(section.rows)?section.rows:[];
+  html+='<div class="character-overview-family-group"><div class="character-overview-family-heading"><span>'+esc(section.label)+'</span><span>'+rows.length+'</span></div>';
+  if(!rows.length)html+='<div class="character-overview-family-empty">None recorded</div>';
+  rows.forEach(function(r){
+   var age=r.age==null?'?':esc(r.age)+'y';
+   var gender=typeof window.getGenderIcon==='function'?window.getGenderIcon(r.gender):'';
+   var rankSymbol=r.rank&&r.rank.symbol?esc(r.rank.symbol):'';
+   html+='<div class="character-tab-rank-row character-tab-overview-quick-row" title="'+esc(r.name+' · '+r.relationship)+'">'+
+    '<span class="character-tab-quick-gender" aria-label="'+esc(r.gender||'Unknown')+'">'+gender+'</span>'+
+    (rankSymbol?'<span class="character-tab-quick-rank" aria-label="Rank">'+rankSymbol+'</span>':'')+
+    '<span class="character-tab-quick-age">'+age+'</span>'+
+    '<button type="button" class="character-tab-link character-tab-quick-name" data-select-character="'+esc(r.id)+'">'+esc(r.name)+'</button>'+
+    '<span class="character-tab-quick-relationship">'+esc(r.relationship)+'</span></div>';
+  });
+  html+='</div>';
+ });
+ html+='</div></section>';
  Object.keys(labels).forEach(function(key){
   var rows=model.groups[key]||[];
   html+='<section class="character-tab-section is-expanded"><header class="character-tab-section__header"><span>'+labels[key]+'</span><span>'+rows.length+'</span></header><div class="character-tab-section__body">';
@@ -23,8 +49,7 @@ function render(container,context){
     (rankSymbol?'<span class="character-tab-quick-rank" aria-label="Rank">'+rankSymbol+'</span>':'')+
     '<span class="character-tab-quick-age">'+age+'</span>'+
     '<button type="button" class="character-tab-link character-tab-quick-name" data-select-character="'+esc(r.id)+'">'+esc(r.name)+'</button>'+
-    '<span class="character-tab-quick-relationship">'+esc(r.relationship)+'</span>'+
-   '</div>';
+    '<span class="character-tab-quick-relationship">'+esc(r.relationship)+'</span></div>';
   });
   html+='</div></section>';
  });
