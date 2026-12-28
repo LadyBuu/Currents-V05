@@ -1,10 +1,10 @@
 # Maintenance Backlog
 
-**Status note — 2026-12-09:** P1 FamilyCommands and cross-tab persistence fixes are merged into `main` via PR #3; Government Manager bootstrap correction via PR #4; Events Manager facet clarity via PR #5; priority manager tab smoke coverage via PR #6; and pinned regression tooling via PR #7. This is a collection of reported issues and follow-up requests, not a list of defects all reproduced on the current branch. Older reports below remain open until verified or explicitly closed. Static presence of a script, tab ID, or renderer is not proof of working browser behaviour. The governing sequence is [Repository Audit and Remediation Plan](repository-audit-action-plan.md); see [Overall Systems Audit](overall-systems-audit.md) for current evidence and severity.
+**Status note — 2026-12-28:** The reliability, manager-page, toolchain, and transaction work in PRs #3–#9 remains merged. PR #120/#121 added consolidated household wealth, recurring transfers, and employment-history services; PR #123 added recurring-payment and employment management screens and reconciled the culture-keyed Name subsystem documentation. PR #123 is merged into `main`. The latest `main` workflow passed browser storage tests and deployment, but the Node suite exposed two test-harness defects (a comment matched as executable code, and a migration harness that stubbed out the production schema normalizer); fixes and stronger tests are in the current audit branch pending CI. This backlog contains reported issues and follow-up requests, not a list of defects all reproduced on the current branch. Static presence of a script, tab ID, or renderer is not proof of working browser behaviour. The governing sequence is [Repository Audit and Remediation Plan](repository-audit-action-plan.md); see [Overall Systems Audit](overall-systems-audit.md) for current evidence and severity.
 
 This file tracks known issues and follow-up work that should not be lost between maintenance passes.
 
-## Still to do — 2026-12-26 (read this first)
+## Still to do — 2026-12-28 (read this first)
 
 Older sections below are history; where they disagree with this list, this list is current.
 
@@ -43,6 +43,13 @@ Fixed 2026-12-26: Events → Educational timeline added; "Fix description" butto
 ### Presentation
 
 13. Duplicate shared-shell CSS; numbered `*-inline-N` classes.
+
+## Audit refresh — 2026-12-28
+
+- **Merged:** PR #123 adds Character Manager employment-history and recurring-payment managers, Household Manager recurring-payment controls, and responsive shared modal styling. The UI calls the canonical economy services; it does not migrate professions or invent missing salaries.
+- **Merged:** The Name subsystem now has a culture-keyed README. The obsolete country-keyed `name-docs.txt` is explicitly marked as legacy. The culture editor, generator, and surname-history modal were checked against selector conventions; their existing culture/character context is intentional, so no unrelated picker was inserted.
+- **Current CI evidence:** On main commit `52aedca66c93ca881a9cdb81cf37f7bb8032fc8c`, deployment passed and the Chromium storage regression passed. Node reported 238/240 tests passing. The two failures were in test contracts, not production code: the Rank Manager assertion matched `saveMasterData()` inside a comment, and the migration test replaced the production schema normalizer with an identity stub while expecting its defaults. The audit branch corrects both and makes the migration test load the actual `storage-schema.js`.
+- **Still open:** Shared manager-shell CSS duplication, full cross-domain transaction participant verification, legacy/imported-world integrity fixtures, EventLog retention policy, and remaining Character Manager modal/family/children/Culture/Matchmaker workflows. These are not closed by the new economy screens or the current focused browser tests.
 
 ## Open issues
 
