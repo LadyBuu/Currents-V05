@@ -110,6 +110,21 @@ main, #matchmakerApp, .mm-location, .mm-columns, .mm-columns section, .mm-sugges
 .matchmaker-topbar .brand{color:var(--accent);font-family:var(--f-display);font-size:.9rem;font-weight:600;white-space:nowrap}.matchmaker-topbar .spacer{flex:1 1 1rem;min-width:.5rem}
 @media(max-width:768px){.matchmaker-topbar{padding:.375rem .625rem;gap:.375rem}.matchmaker-topbar .spacer{display:none}.matchmaker-topbar .brand{flex:1 1 6rem;font-size:.75rem}.matchmaker-topbar #dashboardBtn{flex:0 0 2.125rem;width:2.125rem;overflow:hidden;padding-inline:.35rem;font-size:0}.matchmaker-topbar #dashboardBtn:before{content:"←";font-size:.9rem}.matchmaker-topbar .year-input label{display:none}.matchmaker-topbar .year-input input{width:3.25rem}.matchmaker-topbar .theme-toggle #themeName{display:none}}
 </style>
+<style id="matchmaker-manager-navigation">
+.mm-tabs.manager-subtabs { display:flex; flex-wrap:nowrap; align-items:stretch; gap:.25rem; margin:0 0 1.25rem; padding:.5rem 1.5rem 0; overflow-x:auto; overflow-y:hidden; white-space:nowrap; background:var(--bg2); border-bottom:1px solid var(--border); scrollbar-width:thin; -webkit-overflow-scrolling:touch; }
+.mm-tabs.manager-subtabs .manager-subtab { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; padding:.75rem 1.125rem .6875rem; border:1px solid transparent; border-bottom:0; border-radius:var(--radius) var(--radius) 0 0; background:transparent; color:var(--dim); font-family:var(--f-display); font-size:.78rem; font-weight:500; cursor:pointer; }
+.mm-tabs.manager-subtabs .manager-subtab:hover { color:var(--accent-light); background:var(--accent-dim); }
+.mm-tabs.manager-subtabs .manager-subtab.active { color:var(--accent); background:var(--bg2); border-color:var(--border); font-weight:600; }
+.mm-pane { min-width:0; }
+@media(max-width:768px) {
+ .mm-tabs.manager-subtabs { padding:.35rem .65rem; margin-bottom:.85rem; }
+ .mm-tabs.manager-subtabs .manager-subtab { flex:0 0 2.85rem; width:2.85rem; min-width:2.85rem; min-height:2.85rem; padding:.55rem; font-size:0; }
+ .mm-tabs.manager-subtabs .manager-subtab::first-letter { font-size:0; }
+ .mm-tabs.manager-subtabs .manager-subtab[data-tab="romance"]::before { content:"♥"; font-size:1rem; }
+ .mm-tabs.manager-subtabs .manager-subtab[data-tab="friendship"]::before { content:"♧"; font-size:1rem; }
+ .mm-tabs.manager-subtabs .manager-subtab[data-tab="polygamy"]::before { content:"♛"; font-size:1rem; }
+}
+</style>
 </head><body><nav class="matchmaker-topbar" aria-label="Matchmaker controls">
 <a id="dashboardBtn" class="tb-btn" href="index.html">← Dashboard</a><span class="brand">Matchmaker</span><span class="spacer"></span>
 <div class="year-input"><label for="yearInput">Year</label><input type="number" id="yearInput" min="1" step="1"><button class="tb-btn" id="setYearBtn" type="button">Set</button></div>
