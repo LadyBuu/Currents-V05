@@ -1,0 +1,578 @@
+/**
+ * STILL WATERS - EDUCATION DEGREE PROGRAMMES
+ *
+ * Institution-owned degree programmes and Hollow Manager timetable import.
+ * A degree owns its year-by-year curriculum and timetable; the institution's
+ * ordinary curriculum remains independent.
+ */
+(function () {
+    'use strict';
+
+    function _state() {
+        if (!window.EducationState || !window.EducationState.getInstitution ||
+            !window.EducationState._updateInstitution) {
+            throw new Error('EducationDegrees requires EducationState.');
+        }
+        return window.EducationState;
+    }
+
+    function _id(prefix) {
+        if (typeof window.generateId !== 'function') {
+            throw new Error('EducationDegrees requires generateId.');
+        }
+        return window.generateId(prefix);
+    }
+
+    function _clone(value) {
+        return JSON.parse(JSON.stringify(value));
+    }
+
+    function _esc(value) {
+        if (typeof window.escapeHtml === 'function') return window.escapeHtml(value);
+        return String(value === null || value === undefined ? '' : value)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function _toast(message, type) {
+        if (typeof window._showToast === 'function') window._showToast(message, type);
+        else if (typeof window.showToast === 'function') window.showToast(message, type);
+    }
+
+    function _persist() {
+        if (window.EducationCommands &&
+            typeof window.EducationCommands.persist === 'function') {
+            return window.EducationCommands.persist();
+        }
+        if (typeof window.saveMasterData === 'function') {
+            window.saveMasterData();
+            return true;
+        }
+        return false;
+    }
+
+    function _institution(institutionId) {
+        return _state().getInstitution(institutionId);
+    }
+
+    function _normaliseDiscipline(raw, index) {
+        if (!raw || typeof raw.name !== 'string' || !raw.name.trim()) {
+            throw new Error('Every discipline needs a name.');
+        }
+        var semester = raw.semester || 'full-year';
+        if (['full-year', 'semester-1', 'semester-2'].indexOf(semester) === -1) {
+            throw new Error('Invalid semester for ' + raw.name + '.');
+        }
+        var year = raw.year === null || raw.year === undefined || raw.year === ''
+            ? null : Number(raw.year);
+        if (year !== null && (!Number.isInteger(year) || year < 1)) {
+            throw new Error('Invalid academic year for ' + raw.name + '.');
+        }
+        var credits = Number(raw.credits || 0);
+        var weeklyHours = Number(raw.weeklyHours || 0);
+        var yearlyHours = raw.yearlyHours === null || raw.yearlyHours === undefined ||
+            raw.yearlyHours === '' ? null : Number(raw.yearlyHours);
+        if (!Number.isFinite(credits) || credits < 0 ||
+            !Number.isFinite(weeklyHours) || weeklyHours < 0 ||
+            (yearlyHours !== null && (!Number.isFinite(yearlyHours) || yearlyHours < 0))) {
+            throw new Error('Hours and credits must be non-negative numbers for ' + raw.name + '.');
+        }
+        return {
+            id: String(raw.id || ('course_' + index + '_' + Date.now())),
+            name: raw.name.trim(),
+            year: year,
+            semester: semester,
+            classType: raw.classType === 'optional' ? 'optional' : 'common',
+            credits: credits,
+            weeklyHours: weeklyHours,
+            yearlyHours: yearlyHours,
+            color: raw.color || 'lilac'
+        };
+    }
+
+    function _normaliseSlot(raw, disciplineIds, index) {
+        if (!raw || !disciplineIds[String(raw.disciplineId)]) {
+            throw new Error('A timetable session refers to a missing discipline.');
+        }
+        var day = Number(raw.day);
+        var duration = Number(raw.duration);
+        if (!Number.isInteger(day) || day < 1 || day > 7 ||
+            typeof raw.start !== 'string' ||
+            !/^([01]\d|2[0-3]):[0-5]\d$/.test(raw.start) ||
+            !Number.isFinite(duration) || duration <= 0) {
+            throw new Error('A timetable session has an invalid day, start time or duration.');
+        }
+        return {
+            id: String(raw.id || ('session_' + index + '_' + Date.now())),
+            disciplineId: String(raw.disciplineId),
+            day: day,
+            start: raw.start,
+            duration: duration
+        };
+    }
+
+    function _normaliseDegree(raw) {
+        raw = raw || {};
+        var duration = Number(raw.durationYears || 1);
+        if (!Number.isInteger(duration) || duration < 1 || duration > 20) {
+            throw new Error('Degree duration must be between 1 and 20 years.');
+        }
+        var years = [];
+        var sourceYears = Array.isArray(raw.years) ? raw.years : [];
+        for (var y = 1; y <= duration; y++) {
+            var source = null;
+            for (var i = 0; i < sourceYears.length; i++) {
+                if (Number(sourceYears[i].year) === y) { source = sourceYears[i]; break; }
+            }
+            source = source || {};
+            var disciplines = Array.isArray(source.disciplines) ? source.disciplines : [];
+            var normalised = [];
+            var ids = {};
+            for (var d = 0; d < disciplines.length; d++) {
+                var item = _normaliseDiscipline(disciplines[d], d);
+                if (item.year !== null && item.year !== y) {
+                    throw new Error('Discipline "' + item.name + '" is assigned to the wrong degree year.');
+                }
+                item.year = y;
+                if (ids[item.id]) item.id = item.id + '_' + d;
+                ids[item.id] = true;
+                normalised.push(item);
+            }
+            var idIndex = {};
+            normalised.forEach(function (item) { idIndex[item.id] = true; });
+            var slots = Array.isArray(source.slots) ? source.slots : [];
+            var normalisedSlots = [];
+            for (var s = 0; s < slots.length; s++) {
+                normalisedSlots.push(_normaliseSlot(slots[s], idIndex, s));
+            }
+            years.push({ year: y, disciplines: normalised, slots: normalisedSlots });
+        }
+        return {
+            id: raw.id || _id('edudeg'),
+            name: String(raw.name || 'Untitled degree').trim(),
+            qualificationLevel: String(raw.qualificationLevel || 'bachelors'),
+            qualificationTitle: String(raw.qualificationTitle || raw.name || 'Bachelor').trim(),
+            durationYears: duration,
+            academicWeeksPerYear: raw.academicWeeksPerYear === null ||
+                raw.academicWeeksPerYear === undefined || raw.academicWeeksPerYear === ''
+                ? null : Number(raw.academicWeeksPerYear),
+            years: years,
+            createdAt: raw.createdAt || Date.now(),
+            updatedAt: Date.now()
+        };
+    }
+
+    function _write(institutionId, degrees) {
+        var result = _state()._updateInstitution(institutionId, { degrees: degrees });
+        if (!result) return { success: false, reason: 'Institution could not be updated.' };
+        var persisted = _persist();
+        return {
+            success: true,
+            persisted: persisted !== false,
+            institutionId: institutionId,
+            degrees: _clone(degrees)
+        };
+    }
+
+    function getDegrees(institutionId) {
+        var inst = _institution(institutionId);
+        return inst && Array.isArray(inst.degrees) ? _clone(inst.degrees) : [];
+    }
+
+    function createDegree(institutionId, options) {
+        options = options || {};
+        var inst = _institution(institutionId);
+        if (!inst) return { success: false, reason: 'Institution not found.' };
+        if (!options.name || !String(options.name).trim()) {
+            return { success: false, reason: 'Degree name is required.' };
+        }
+        var degrees = Array.isArray(inst.degrees) ? _clone(inst.degrees) : [];
+        var degree;
+        try {
+            degree = _normaliseDegree(Object.assign({}, options, {
+                id: _id('edudeg'),
+                name: String(options.name).trim()
+            }));
+        } catch (error) {
+            return { success: false, reason: error.message };
+        }
+        if (degrees.some(function (item) {
+            return item.name.toLowerCase() === degree.name.toLowerCase();
+        })) return { success: false, reason: 'A degree with that name already exists.' };
+        degrees.push(degree);
+        var result = _write(institutionId, degrees);
+        result.degree = _clone(degree);
+        return result;
+    }
+
+    function updateDegree(institutionId, degreeId, updates) {
+        var inst = _institution(institutionId);
+        if (!inst) return { success: false, reason: 'Institution not found.' };
+        var degrees = Array.isArray(inst.degrees) ? _clone(inst.degrees) : [];
+        var index = degrees.findIndex(function (item) { return item.id === degreeId; });
+        if (index === -1) return { success: false, reason: 'Degree not found.' };
+        var candidate = Object.assign({}, degrees[index], updates || {}, { id: degreeId });
+        try { degrees[index] = _normaliseDegree(candidate); }
+        catch (error) { return { success: false, reason: error.message }; }
+        var result = _write(institutionId, degrees);
+        result.degree = _clone(degrees[index]);
+        return result;
+    }
+
+    function deleteDegree(institutionId, degreeId) {
+        var inst = _institution(institutionId);
+        if (!inst) return { success: false, reason: 'Institution not found.' };
+        var degrees = Array.isArray(inst.degrees) ? _clone(inst.degrees) : [];
+        var before = degrees.length;
+        degrees = degrees.filter(function (item) { return item.id !== degreeId; });
+        if (degrees.length === before) return { success: false, reason: 'Degree not found.' };
+        var enrolled = (inst.students || []).filter(function (student) {
+            return student && student.degreeId === degreeId && !student.graduated;
+        });
+        if (enrolled.length) {
+            return { success: false, reason: 'This degree still has enrolled students. Transfer or withdraw them before deleting it.' };
+        }
+        return _write(institutionId, degrees);
+    }
+
+    function _findPlan(payload, planId) {
+        if (!payload || payload.app !== 'discipline-timetable' || Number(payload.version) !== 1) {
+            throw new Error('This is not a supported Hollow Manager Discipline Timetable export.');
+        }
+        if (payload.exportScope === 'all-data') {
+            if (!Array.isArray(payload.degrees) || !payload.degrees.length) {
+                throw new Error('The export contains no degree plans.');
+            }
+            var selected = null;
+            for (var i = 0; i < payload.degrees.length; i++) {
+                if (payload.degrees[i] && payload.degrees[i].id === planId) {
+                    selected = payload.degrees[i];
+                    break;
+                }
+            }
+            if (!selected) throw new Error('Choose a degree plan from the imported file.');
+            var plan = selected.plan || {};
+            return {
+                degreeName: selected.name || plan.degreeName || '',
+                disciplines: plan.disciplines || [],
+                slots: plan.slots || [],
+                exportScope: 'degree'
+            };
+        }
+        if (!Array.isArray(payload.disciplines) || !Array.isArray(payload.slots)) {
+            throw new Error('The timetable export is missing disciplines or sessions.');
+        }
+        return payload;
+    }
+
+    function importTimetable(institutionId, degreeId, payload, planId) {
+        var inst = _institution(institutionId);
+        if (!inst) return { success: false, reason: 'Institution not found.' };
+        var degrees = Array.isArray(inst.degrees) ? _clone(inst.degrees) : [];
+        var degreeIndex = degrees.findIndex(function (item) { return item.id === degreeId; });
+        if (degreeIndex === -1) return { success: false, reason: 'Degree not found.' };
+        try {
+            var incoming = _findPlan(payload, planId);
+            var incomingDisciplines = incoming.disciplines || [];
+            var incomingSlots = incoming.slots || [];
+            var isTimetable = incoming.exportScope === 'timetable';
+            var importedYears = {};
+            var existing = degrees[degreeIndex];
+            var duration = existing.durationYears;
+            incomingDisciplines.forEach(function (item) {
+                if (item.year !== null && item.year !== undefined) {
+                    if (!Number.isInteger(Number(item.year)) || Number(item.year) < 1) {
+                        throw new Error('Invalid year on discipline "' + item.name + '".');
+                    }
+                    duration = Math.max(duration, Number(item.year));
+                }
+            });
+            if (duration > 20) throw new Error('Imported plan exceeds the 20-year degree limit.');
+            var byYear = {};
+            existing.years.forEach(function (year) { byYear[year.year] = year; });
+            var sourceById = {};
+            incomingDisciplines.forEach(function (item, index) {
+                var normalised = _normaliseDiscipline(item, index);
+                var year = normalised.year || 1;
+                normalised.year = year;
+                importedYears[year] = true;
+                if (!byYear[year]) byYear[year] = { year: year, disciplines: [], slots: [] };
+                sourceById[String(item.id)] = normalised.id;
+                var list = byYear[year].disciplines;
+                var prior = list.findIndex(function (current) { return current.id === normalised.id; });
+                if (prior === -1) list.push(normalised);
+                else list[prior] = normalised;
+            });
+            var incomingSlotYears = {};
+            incomingSlots.forEach(function (slot, index) {
+                var discipline = null;
+                for (var y = 0; y < duration; y++) {
+                    var yearData = byYear[y + 1];
+                    if (!yearData) continue;
+                    discipline = yearData.disciplines.find(function (item) {
+                        return item.id === (sourceById[String(slot.disciplineId)] || String(slot.disciplineId));
+                    });
+                    if (discipline) break;
+                }
+                if (!discipline) throw new Error('A session refers to an unknown imported discipline.');
+                var year = discipline.year || 1;
+                var target = byYear[year];
+                var slotCopy = Object.assign({}, slot, {
+                    disciplineId: discipline.id,
+                    id: String(slot.id || ('session_' + index + '_' + Date.now()))
+                });
+                var normalisedSlot = _normaliseSlot(slotCopy, (function () {
+                    var ids = {};
+                    target.disciplines.forEach(function (item) { ids[item.id] = true; });
+                    return ids;
+                })(), index);
+                var conflict = target.slots.some(function (other) {
+                    if (other.day !== normalisedSlot.day) return false;
+                    var a = Number(normalisedSlot.start.slice(0, 2)) * 60 + Number(normalisedSlot.start.slice(3, 5));
+                    var b = Number(other.start.slice(0, 2)) * 60 + Number(other.start.slice(3, 5));
+                    return a < b + Number(other.duration) * 60 &&
+                        b < a + Number(normalisedSlot.duration) * 60;
+                });
+                if (!conflict) target.slots.push(normalisedSlot);
+                else throw new Error('The imported timetable contains overlapping sessions in year ' + year + '.');
+                incomingSlotYears[year] = true;
+            });
+            for (var y = 1; y <= duration; y++) {
+                if (!byYear[y]) byYear[y] = { year: y, disciplines: [], slots: [] };
+            }
+            existing.years = [];
+            for (var yearNumber = 1; yearNumber <= duration; yearNumber++) {
+                var row = byYear[yearNumber];
+                row.disciplines.sort(function (a, b) { return a.name.localeCompare(b.name); });
+                existing.years.push(row);
+            }
+            existing.durationYears = duration;
+            if (incoming.degreeName && (!existing.name || existing.name === 'Untitled degree')) {
+                existing.name = incoming.degreeName;
+            }
+            degrees[degreeIndex] = _normaliseDegree(existing);
+            var result = _write(institutionId, degrees);
+            result.importedDisciplines = incomingDisciplines.length;
+            result.importedSessions = incomingSlots.length;
+            result.durationYears = duration;
+            return result;
+        } catch (error) {
+            return { success: false, reason: error.message };
+        }
+    }
+
+    function _openModal(options) {
+        if (typeof window.openModal !== 'function') {
+            throw new Error('Education degree manager requires openModal.');
+        }
+        return window.openModal(options);
+    }
+
+    function openManager(institutionId, onSuccess) {
+        var inst = _institution(institutionId);
+        if (!inst) { _toast('Institution not found.', 'error'); return; }
+        var degrees = getDegrees(institutionId);
+        var content =
+            '<div class="edu-degree-manager">' +
+            '<p class="text-muted text-sm">Degree programmes are independent of the institution-wide curriculum. Each programme has its own duration, qualification and year-specific curriculum.</p>' +
+            '<div id="eduDegreeList">' + _renderDegreeCards(degrees) + '</div>' +
+            '<div class="education-panel education-panel-spaced">' +
+            '<div class="education-section-label">Create degree</div>' +
+            '<label class="modal-field-label">Programme name<input id="eduDegreeName" class="modal-field" maxlength="100" placeholder="e.g. Bachelor of Medicine"></label>' +
+            '<div class="education-two-column">' +
+            '<label class="modal-field-label">Qualification<select id="eduDegreeLevel" class="modal-field"><option value="certificate">Certificate</option><option value="diploma">Diploma</option><option value="associate">Associate degree</option><option value="bachelors" selected>Bachelor\'s</option><option value="masters">Master\'s</option><option value="doctorate">Doctorate</option><option value="other">Other</option></select></label>' +
+            '<label class="modal-field-label">Duration (years)<input id="eduDegreeDuration" class="modal-field" type="number" min="1" max="20" step="1" value="3"></label>' +
+            '</div>' +
+            '<label class="modal-field-label">Award title<input id="eduDegreeAward" class="modal-field" maxlength="120" placeholder="e.g. Bachelor of Medicine"></label>' +
+            '<label class="modal-field-label">Academic weeks per year (optional)<input id="eduDegreeWeeks" class="modal-field" type="number" min="1" max="52" step="1" placeholder="Only needed to calculate yearly hours"></label>' +
+            '<button type="button" class="btn btn-primary" id="eduDegreeCreate">Create programme</button>' +
+            '</div>' +
+            '<input type="file" id="eduDegreeImportFile" accept=".json,application/json" hidden>' +
+            '<div id="eduDegreeImportChoice" hidden></div>' +
+            '</div>';
+
+        function refresh() {
+            var list = document.getElementById('eduDegreeList');
+            if (list) list.innerHTML = _renderDegreeCards(getDegrees(institutionId));
+        }
+
+        _openModal({
+            titleHtml: 'Degree programmes · ' + _esc(inst.name),
+            contentHtml: content,
+            confirmText: 'Close',
+            cancelText: '',
+            onMount: function (modalEl) {
+                var pending = null;
+                modalEl.addEventListener('click', function (event) {
+                    var button = event.target.closest('button');
+                    if (!button) return;
+                    if (button.id === 'eduDegreeCreate') {
+                        var name = modalEl.querySelector('#eduDegreeName').value.trim();
+                        var level = modalEl.querySelector('#eduDegreeLevel').value;
+                        var duration = Number(modalEl.querySelector('#eduDegreeDuration').value);
+                        var award = modalEl.querySelector('#eduDegreeAward').value.trim();
+                        var weeks = modalEl.querySelector('#eduDegreeWeeks').value;
+                        var result = createDegree(institutionId, {
+                            name: name,
+                            qualificationLevel: level,
+                            qualificationTitle: award || name,
+                            durationYears: duration,
+                            academicWeeksPerYear: weeks ? Number(weeks) : null
+                        });
+                        if (!result.success) { _toast(result.reason, 'error'); return; }
+                        _toast('Degree programme created.', 'success');
+                        refresh();
+                        if (typeof onSuccess === 'function') onSuccess();
+                    } else if (button.hasAttribute('data-degree-delete')) {
+                        var degreeId = button.getAttribute('data-degree-delete');
+                        var target = getDegrees(institutionId).filter(function (d) { return d.id === degreeId; })[0];
+                        if (!target || !window.confirm('Delete "' + target.name + '"?')) return;
+                        var deleted = deleteDegree(institutionId, degreeId);
+                        if (!deleted.success) { _toast(deleted.reason, 'error'); return; }
+                        _toast('Degree deleted.', 'success');
+                        refresh();
+                    } else if (button.hasAttribute('data-degree-import')) {
+                        modalEl.querySelector('#eduDegreeImportFile').dataset.degreeId =
+                            button.getAttribute('data-degree-import');
+                        modalEl.querySelector('#eduDegreeImportFile').click();
+                    } else if (button.id === 'eduDegreeApplyImport') {
+                        if (!pending) return;
+                        var planSelect = modalEl.querySelector('#eduDegreePlanSelect');
+                        var planId = planSelect ? planSelect.value : null;
+                        var applied = importTimetable(institutionId, pending.degreeId, pending.payload, planId);
+                        if (!applied.success) { _toast(applied.reason, 'error'); return; }
+                        _toast('Imported ' + applied.importedDisciplines + ' classes and ' +
+                            applied.importedSessions + ' timetable sessions.', 'success');
+                        pending = null;
+                        modalEl.querySelector('#eduDegreeImportChoice').hidden = true;
+                        refresh();
+                        if (typeof onSuccess === 'function') onSuccess();
+                    } else if (button.hasAttribute('data-degree-edit')) {
+                        var editId = button.getAttribute('data-degree-edit');
+                        var selected = getDegrees(institutionId).filter(function (d) { return d.id === editId; })[0];
+                        if (selected) _openDegreeEditor(institutionId, selected, function () {
+                            refresh();
+                            if (typeof onSuccess === 'function') onSuccess();
+                        });
+                    }
+                });
+                modalEl.querySelector('#eduDegreeImportFile').addEventListener('change', function (event) {
+                    var file = event.target.files && event.target.files[0];
+                    event.target.value = '';
+                    if (!file) return;
+                    file.text().then(function (text) {
+                        var payload = JSON.parse(text);
+                        if (!payload || payload.app !== 'discipline-timetable') {
+                            throw new Error('Choose a Hollow Manager Discipline Timetable JSON export.');
+                        }
+                        pending = { degreeId: modalEl.querySelector('#eduDegreeImportFile').dataset.degreeId, payload: payload };
+                        var choice = modalEl.querySelector('#eduDegreeImportChoice');
+                        var options = '';
+                        if (payload.exportScope === 'all-data') {
+                            if (!Array.isArray(payload.degrees) || !payload.degrees.length) {
+                                throw new Error('The all-data export contains no degree plans.');
+                            }
+                            options = '<label class="modal-field-label">Choose exported degree<select id="eduDegreePlanSelect" class="modal-field">' +
+                                payload.degrees.map(function (degree) {
+                                    return '<option value="' + _esc(degree.id) + '">' +
+                                        _esc(degree.name || (degree.plan && degree.plan.degreeName) || 'Untitled degree') +
+                                        '</option>';
+                                }).join('') + '</select></label>';
+                        }
+                        choice.innerHTML = options +
+                            '<p class="text-muted text-sm">The import will add or update matching class IDs and append the exported weekly sessions to their academic years.</p>' +
+                            '<button type="button" class="btn btn-primary" id="eduDegreeApplyImport">Import into this degree</button>';
+                        choice.hidden = false;
+                    }).catch(function (error) {
+                        _toast('Could not read timetable export: ' + error.message, 'error');
+                    });
+                });
+            },
+            onConfirm: function () { return true; }
+        });
+    }
+
+    function _renderDegreeCards(degrees) {
+        if (!degrees.length) return '<div class="education-empty-state">No degree programmes yet.</div>';
+        return degrees.map(function (degree) {
+            var count = degree.years.reduce(function (n, year) { return n + year.disciplines.length; }, 0);
+            var credits = degree.years.reduce(function (n, year) {
+                return n + year.disciplines.reduce(function (sum, item) { return sum + item.credits; }, 0);
+            }, 0);
+            return '<div class="education-panel education-panel-spaced">' +
+                '<div class="edu-degree-card-head"><strong>' + _esc(degree.name) + '</strong>' +
+                '<span class="text-muted text-sm">' + _esc(degree.qualificationTitle) + '</span></div>' +
+                '<div class="text-muted text-sm">' + degree.durationYears + ' years · ' +
+                count + ' classes · ' + credits + ' ECTS</div>' +
+                '<div class="education-details-actions">' +
+                '<button type="button" class="btn" data-degree-edit="' + _esc(degree.id) + '">Edit programme</button>' +
+                '<button type="button" class="btn" data-degree-import="' + _esc(degree.id) + '">Import timetable</button>' +
+                '<button type="button" class="btn danger" data-degree-delete="' + _esc(degree.id) + '">Delete</button>' +
+                '</div></div>';
+        }).join('');
+    }
+
+    function _openDegreeEditor(institutionId, degree, onSuccess) {
+        var content =
+            '<div class="edu-degree-editor">' +
+            '<label class="modal-field-label">Programme name<input id="eduDegreeEditName" class="modal-field" value="' + _esc(degree.name) + '"></label>' +
+            '<div class="education-two-column">' +
+            '<label class="modal-field-label">Qualification<select id="eduDegreeEditLevel" class="modal-field">' +
+            ['certificate','diploma','associate','bachelors','masters','doctorate','other'].map(function (level) {
+                return '<option value="' + level + '"' + (degree.qualificationLevel === level ? ' selected' : '') + '>' +
+                    level.charAt(0).toUpperCase() + level.slice(1) + '</option>';
+            }).join('') + '</select></label>' +
+            '<label class="modal-field-label">Duration (years)<input id="eduDegreeEditDuration" class="modal-field" type="number" min="1" max="20" value="' + degree.durationYears + '"></label>' +
+            '</div>' +
+            '<label class="modal-field-label">Award title<input id="eduDegreeEditAward" class="modal-field" value="' + _esc(degree.qualificationTitle) + '"></label>' +
+            '<label class="modal-field-label">Academic weeks per year<input id="eduDegreeEditWeeks" class="modal-field" type="number" min="1" max="52" value="' + (degree.academicWeeksPerYear || '') + '" placeholder="Optional"></label>' +
+            '<div class="education-section-label">Year-by-year curriculum</div>' +
+            degree.years.map(function (year) {
+                return '<section class="education-panel education-panel-spaced"><strong>Year ' + year.year + '</strong>' +
+                    (year.disciplines.length ? '<div class="education-chip-list">' +
+                        year.disciplines.map(function (item) {
+                            return '<span class="education-curriculum-chip">' + _esc(item.name) +
+                                ' · ' + item.credits + ' ECTS · ' + item.weeklyHours + 'h/week' +
+                                (item.yearlyHours === null ? '' : ' · ' + item.yearlyHours + 'h/year') +
+                                ' · ' + _esc(item.semester) + ' · ' + _esc(item.classType) + '</span>';
+                        }).join('') + '</div>' : '<span class="text-muted text-sm">No classes assigned.</span>') +
+                    (year.slots.length ? '<div class="text-muted text-sm">' + year.slots.length + ' scheduled weekly sessions</div>' : '') +
+                    '</section>';
+            }).join('') +
+            '</div>';
+        _openModal({
+            titleHtml: 'Edit degree · ' + _esc(degree.name),
+            contentHtml: content,
+            confirmText: 'Save programme',
+            cancelText: 'Cancel',
+            onConfirm: function (modalEl) {
+                var result = updateDegree(institutionId, degree.id, {
+                    name: modalEl.querySelector('#eduDegreeEditName').value,
+                    qualificationLevel: modalEl.querySelector('#eduDegreeEditLevel').value,
+                    qualificationTitle: modalEl.querySelector('#eduDegreeEditAward').value,
+                    durationYears: Number(modalEl.querySelector('#eduDegreeEditDuration').value),
+                    academicWeeksPerYear: modalEl.querySelector('#eduDegreeEditWeeks').value || null
+                });
+                if (!result.success) { _toast(result.reason, 'error'); return false; }
+                _toast('Degree programme updated.', 'success');
+                if (typeof onSuccess === 'function') onSuccess();
+                return true;
+            }
+        });
+    }
+
+    window.EducationDegrees = {
+        getDegrees: getDegrees,
+        createDegree: createDegree,
+        updateDegree: updateDegree,
+        deleteDegree: deleteDegree,
+        importTimetable: importTimetable,
+        openManager: openManager
+    };
+    window.openEducationDegreeManager = openManager;
+
+    if (typeof module !== 'undefined' && module.exports) {
+        module.exports = window.EducationDegrees;
+    }
+})();
