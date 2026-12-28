@@ -148,3 +148,19 @@ test('household annual processing invokes recurring transfers at a year-end chec
   assert.ok(annual.indexOf('var transferProcessing = _processRecurringPaymentsThroughYear(year)') < annual.indexOf('var oldWealth ='));
   assert.doesNotMatch(source, /financialTransfers[^\n]*income/);
 });
+
+
+test('a failed schedule can resume on the next occurrence after funds are restored', () => {
+  const { R, households, characters, data } = setup();
+  R.createRecurringPayment({ id: 'recoverable', payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 2500, currency: 'EUR', frequency: 'monthly', startDate: '2019-01-01', nextDueDate: '2019-02-01' });
+  R.processDuePayments('2019-02-01');
+  assert.equal(data.recurringPayments[0].status, 'failed');
+  households[0].wealth = 3000;
+  const resumed = R.resumeRecurringPayment('recoverable');
+  assert.equal(resumed.success, true);
+  assert.equal(data.recurringPayments[0].nextDueDate, '2019-03-01');
+  const next = R.processDuePayments('2019-03-01');
+  assert.equal(next.processed.length, 1);
+  assert.equal(households[0].wealth, 500);
+  assert.equal(characters[0].wealth, 3000);
+});
