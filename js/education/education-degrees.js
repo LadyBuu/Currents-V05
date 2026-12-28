@@ -136,6 +136,10 @@
                     throw new Error('Discipline "' + item.name + '" is assigned to the wrong degree year.');
                 }
                 item.year = y;
+                var academicWeeks = Number(raw.academicWeeksPerYear);
+                if (item.yearlyHours === null && Number.isInteger(academicWeeks) && academicWeeks >= 1 && academicWeeks <= 52) {
+                    item.yearlyHours = item.weeklyHours * academicWeeks;
+                }
                 if (ids[item.id]) item.id = item.id + '_' + d;
                 ids[item.id] = true;
                 normalised.push(item);
@@ -149,15 +153,18 @@
             }
             years.push({ year: y, disciplines: normalised, slots: normalisedSlots });
         }
+        var academicWeeksValue = raw.academicWeeksPerYear === null || raw.academicWeeksPerYear === undefined || raw.academicWeeksPerYear === ''
+            ? null : Number(raw.academicWeeksPerYear);
+        if (academicWeeksValue !== null && (!Number.isInteger(academicWeeksValue) || academicWeeksValue < 1 || academicWeeksValue > 52)) {
+            throw new Error('Academic weeks per year must be between 1 and 52.');
+        }
         return {
             id: raw.id || _id('edudeg'),
             name: String(raw.name || 'Untitled degree').trim(),
             qualificationLevel: String(raw.qualificationLevel || 'bachelors'),
             qualificationTitle: String(raw.qualificationTitle || raw.name || 'Bachelor').trim(),
             durationYears: duration,
-            academicWeeksPerYear: raw.academicWeeksPerYear === null ||
-                raw.academicWeeksPerYear === undefined || raw.academicWeeksPerYear === ''
-                ? null : Number(raw.academicWeeksPerYear),
+            academicWeeksPerYear: academicWeeksValue,
             years: years,
             createdAt: raw.createdAt || Date.now(),
             updatedAt: Date.now()
