@@ -1105,9 +1105,9 @@
                 '<button type="button" id="assignRankChoose" class="btn small">' + (mode === 'bulk' ? 'Add character' : 'Choose character') + '</button>' +
             '</div>' +
             '<div id="assignRankSelected" style="max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;padding:6px;"></div>' +
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">' +
-                '<div><label class="form-label">Skill level</label><input type="number" id="assignRankSkill" value="10" min="0" max="100" class="form-input" style="width:100%;"></div>' +
-                '<div><label class="form-label">Assigned year</label><input type="number" id="assignRankYear" value="' + _esc(_currentYear()) + '" class="form-input" style="width:100%;"></div>' +
+            '<div class="form-group" style="margin-top:12px;">' +
+                '<label class="form-label">Assigned year</label>' +
+                '<input type="number" id="assignRankYear" value="' + _esc(_currentYear()) + '" class="form-input" style="width:100%;">' +
             '</div>' +
             '<div class="form-group" style="margin-top:10px;">' +
                 '<label class="form-label">Notes</label><input type="text" id="assignRankNotes" class="form-input" placeholder="Optional notes..." style="width:100%;">' +
@@ -1156,8 +1156,7 @@
                 }
                 var assignOptions = {
                     notes: _readValue(root, 'assignRankNotes'),
-                    assignedYear: _readNumber(root, 'assignRankYear', _currentYear()),
-                    skillLevel: _readNumber(root, 'assignRankSkill', 10)
+                    assignedYear: _readNumber(root, 'assignRankYear', _currentYear())
                 };
                 var result;
                 if (mode === 'bulk') {
