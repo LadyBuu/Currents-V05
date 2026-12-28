@@ -1403,7 +1403,10 @@
             degreeId: degree ? degree.id : null,
             degreeName: degree ? degree.name : null,
             degreeYear: degreeYear,
+            degreeEntryYear: degreeYear,
             degreeStartYear: degree ? year : null,
+            earnedCredits: 0,
+            completedDisciplineIds: [],
             qualificationLevel: degree ? degree.qualificationLevel : null,
             qualificationTitle: degree ? degree.qualificationTitle : null
         });
@@ -1417,7 +1420,10 @@
             degreeId: degree ? degree.id : null,
             degreeName: degree ? degree.name : null,
             degreeYear: degreeYear,
+            degreeEntryYear: degreeYear,
             degreeStartYear: degree ? year : null,
+            earnedCredits: 0,
+            completedDisciplineIds: [],
             qualificationLevel: degree ? degree.qualificationLevel : null,
             qualificationTitle: degree ? degree.qualificationTitle : null
         });
@@ -1618,7 +1624,9 @@
             qualificationLevel: degree ? degree.qualificationLevel : null,
             qualificationTitle: degree ? degree.qualificationTitle : null,
             qualificationAwarded: degree ? degree.qualificationTitle : null,
-            degreeYear: degree ? record.degreeYear : null
+            degreeYear: degree ? record.degreeYear : null,
+            degreeEntryYear: degree ? record.degreeEntryYear : null,
+            earnedCredits: degree ? (record.earnedCredits || 0) : null
         });
 
         var institutionUpdate = null;
@@ -1673,21 +1681,21 @@
                     }
                 }
             }
-            var requiredDegreeCurriculum = degreeCurriculum.filter(function (item) {
-                return item && item.classType !== 'optional';
-            });
-            var degreeEligibility = _rules().isGraduationEligible({
-                yearsEnrolled: year - record.enrollmentYear,
-                requiredYears: degree.durationYears,
-                curriculum: requiredDegreeCurriculum,
-                proficiencyByKey: proficiencyByKey
-            });
-            if (!degreeEligibility.eligible) {
+            var entryYear = Number(record.degreeEntryYear || 1);
+            var requiredYears = degree.durationYears - entryYear + 1;
+            var requiredCredits = degree.years.reduce(function (sum, yearPlan) {
+                if (yearPlan.year < entryYear) return sum;
+                return sum + (yearPlan.disciplines || []).reduce(function (credits, item) {
+                    return credits + (item.classType === 'optional' ? 0 : Number(item.credits || 0));
+                }, 0);
+            }, 0);
+            var earnedCredits = Number(record.earnedCredits || 0);
+            if (year - record.enrollmentYear < requiredYears || earnedCredits < requiredCredits) {
                 return _fail('Degree requirements are not yet complete: ' +
-                    (degreeEligibility.reason === 'insufficient_years'
-                        ? 'the programme duration has not been completed.'
-                        : 'some required classes have not reached the graduation proficiency threshold.'), {
-                    missing: degreeEligibility.missing,
+                    'the student has earned ' + earnedCredits + ' of ' + requiredCredits + ' required ECTS credits ' +
+                    'and must complete ' + requiredYears + ' academic years.', {
+                    earnedCredits: earnedCredits,
+                    requiredCredits: requiredCredits,
                     degreeId: degree.id
                 });
             }
@@ -1706,7 +1714,9 @@
             degreeName: degree ? degree.name : null,
             qualificationLevel: degree ? degree.qualificationLevel : null,
             qualificationTitle: degree ? degree.qualificationTitle : null,
-            degreeDurationYears: degree ? degree.durationYears : null
+            degreeDurationYears: degree ? degree.durationYears : null,
+            degreeEntryYear: degree ? record.degreeEntryYear : null,
+            earnedCredits: degree ? (record.earnedCredits || 0) : null
         };
 
         var completionResult = _cc('completeEducationGraduation')(
