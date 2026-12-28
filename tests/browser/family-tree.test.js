@@ -32,8 +32,11 @@ test('the family tree draws the cast and names relationships without changing da
     await page.evaluate(() => {
         const person = (id, gender) => ({ id, name: id, surname: '', gender, birthYear: 1 });
         const data = window.masterData.data;
-        data.characters = [person('Ann', 'female'), person('Ben', 'male'), person('Cy', 'male')];
-        data.parentChildEdges = [{ parentId: 'Ann', childId: 'Ben', parentType: 'biological', status: 'ongoing' }];
+        data.characters = [person('Ann', 'female'), person('Ben', 'male'), person('Cy', 'male'), person('Dan', 'male')];
+        data.parentChildEdges = [
+            { parentId: 'Ann', childId: 'Ben', parentType: 'biological', status: 'ongoing' },
+            { parentId: 'Ann', childId: 'Dan', parentType: 'social', status: 'ongoing' }
+        ];
         window.saveMasterData();
     });
     await page.waitForTimeout(500);
@@ -44,7 +47,9 @@ test('the family tree draws the cast and names relationships without changing da
     assert.equal(await page.locator('.node').count(), 2);
 
     await page.click('#socialTab');
-    assert.equal(await page.locator('.node').count(), 1);
+    assert.equal(await page.locator('.node').count(), 2);
+    assert.equal(await page.locator('.node[data-id="Dan"]').count(), 1);
+    assert.equal(await page.locator('.node[data-id="Ben"]').count(), 0);
     await page.click('#familyTab');
     assert.equal(await page.locator('.node').count(), 2);
 
