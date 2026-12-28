@@ -205,7 +205,7 @@ A minimal illustrative edge (IDs and dates are examples only):
     "roleId": "role-example",
     "roleName": "Smith",
     "startSkill": 10,
-    "stage": "UNTRAINED",
+    "stage": "untrained",
     "teachingHistory": [],
     "notes": ""
   }
