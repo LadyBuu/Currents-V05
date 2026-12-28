@@ -1,0 +1,57 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const ROOT = path.join(__dirname, '..', '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+
+test('the family tree draws the cast and names relationships without changing data', async (t) => {
+    const server = http.createServer((req, res) => {
+        const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
+        fs.readFile(file, (err, body) => {
+            if (err) { res.statusCode = 404; return res.end(); }
+            res.setHeader('content-type', TYPES[path.extname(file)] || 'text/plain');
+            res.end(body);
+        });
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const browser = await chromium.launch(process.env.CHROMIUM_PATH
+        ? { executablePath: process.env.CHROMIUM_PATH } : {});
+    t.after(async () => { await browser.close(); server.close(); });
+    const page = await browser.newPage();
+    await page.route(/fonts\.(googleapis|gstatic)/, (route) => route.abort());
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    const base = `http://127.0.0.1:${server.address().port}/`;
+
+    await page.goto(base + 'CharacterManager.html');
+    await page.evaluate(() => {
+        const person = (id, gender) => ({ id, name: id, surname: '', gender, birthYear: 1 });
+        const data = window.masterData.data;
+        data.characters = [person('Ann', 'female'), person('Ben', 'male'), person('Cy', 'male')];
+        data.parentChildEdges = [{ parentId: 'Ann', childId: 'Ben', parentType: 'biological', status: 'ongoing' }];
+        window.saveMasterData();
+    });
+    await page.waitForTimeout(500);
+    await page.goto(base + 'index.html');
+    await page.click('a[data-label="Family & Social Circles"]');
+    await page.waitForSelector('.node');
+    const before = await page.evaluate(() => localStorage.getItem('stillwaters_master'));
+    assert.equal(await page.locator('.node').count(), 2);
+
+    await page.check('#peopleList input[value="Ben"]');
+    await page.locator('.node[data-id="Ann"]').click();
+    assert.match(await page.locator('#results').innerText(), /Ben is Ann's son\./);
+
+    await page.click('#clearBtn');
+    await page.check('#peopleList input[value="Ann"]');
+    await page.check('#peopleList input[value="Cy"]');
+    assert.match(await page.locator('#results').innerText(), /Not related or connected/);
+
+    assert.equal(await page.evaluate(() => localStorage.getItem('stillwaters_master')), before);
+    assert.deepEqual(errors, []);
+});

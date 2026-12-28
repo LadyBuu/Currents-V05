@@ -447,4 +447,4 @@ PR #8 is merged into `main` as `2dad000977cc03bb5f54f3dcc1ab2434f47f6865`; CI ru
 
 ## Household follow-ups
 
-- `annualProcessing.js` asks `HouseholdState` for household lists that live on `HouseholdQueries`, so the yearly household economy never runs. Awaiting a yes before switching it on.
+- Household money now catches up year by year on the Household page. `processFullAnnualUpdate` in `annualProcessing.js` is still never called by anything.
