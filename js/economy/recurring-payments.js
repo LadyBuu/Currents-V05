@@ -447,7 +447,7 @@
         if (['paused', 'active', 'completed'].indexOf(status) === -1) return fail('INVALID_STATUS', 'Unsupported recurring payment status.');
         if (payment.status === 'completed' && status !== 'completed') return fail('INVALID_STATUS', 'A completed recurring payment cannot be reactivated.');
         var before = clone(payment);
-        if (payment.status === 'failed' && status === 'active' && payment.failedDate) {
+        if (status === 'active' && payment.failedDate) {
             var next = addPeriod(payment.failedDate, payment.frequency, payment.anchorDay);
             if (!next) return fail('INVALID_FREQUENCY', 'Could not calculate the next due date.');
             if (payment.endDate && next > payment.endDate) {
