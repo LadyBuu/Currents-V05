@@ -280,9 +280,7 @@
                 _esc(vm.childCount + ' children') + '" aria-label="' +
                 _esc(vm.childCount + ' children') + '">' +
                 _icon('CHILD') + '<span>' + _esc(String(vm.childCount)) + '</span>' +
-                (vm.youngestChildBirthYear !== null
-                    ? '<span class="events-row__youngest-child-year">' +
-                        _esc(String(vm.youngestChildBirthYear)) + '</span>' : '') +
+                '<span class="events-row__family-label">children</span>' +
                 '</span>';
         }
 
