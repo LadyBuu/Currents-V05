@@ -1571,6 +1571,11 @@
                 <span class="manager-subtab-icon" data-icon="CENSUS" aria-hidden="true"></span>
                 <span>Overview</span>
             </button>
+            <button class="manager-subtab" role="tab" type="button"
+                    data-tab="economy" aria-selected="false" tabindex="-1">
+                <span class="manager-subtab-icon" data-icon="COIN" aria-hidden="true"></span>
+                <span>Economy</span>
+            </button>
         </div>
 
         <div class="tab-content-wrapper" id="panelContent" role="tabpanel">
@@ -1581,6 +1586,7 @@
             <div class="tab-pane"        id="character-pane-friendship" data-tab-content="friendship"></div>
             <div class="tab-pane"        id="character-pane-skills"     data-tab-content="skills"></div>
             <div class="tab-pane"        id="character-pane-overview"   data-tab-content="overview"></div>
+            <div class="tab-pane"        id="character-pane-economy"    data-tab-content="economy"></div>
         </div>
     </div>
 </div>
@@ -1963,6 +1969,8 @@
 <script src="js/tabs/character-family-tab.js"></script>
 <script src="js/tabs/character-location-tab.js"></script>
 <script src="js/tabs/character-skills-tab.js"></script>
+<script src="js/character/character-economy.js"></script>
+<script src="js/tabs/character-economy-tab.js"></script>
 <script src="js/tabs/character-overview-tab.js"></script>
 
 <!-- Hard delete needs RankIssues to clean up inherited rank links. -->
