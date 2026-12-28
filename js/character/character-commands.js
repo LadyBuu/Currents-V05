@@ -62,6 +62,11 @@
  *   execution identity, or the character's killer. It validates the
  *   resulting record with MortalityRules.validateDeathRecord and validates
  *   death-year consistency when birth-year data is available.
+
+ *   restoreLiving(characterId) is the explicit correction path for
+ *   returning a deceased character to living status. It clears the current
+ *   death fields but does not reverse relationship, rank, leadership,
+ *   household, or enterprise consequences already recorded by other domains.
  *
  *   deathData is a plain object:
  *   {
