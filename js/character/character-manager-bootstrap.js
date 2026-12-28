@@ -121,7 +121,8 @@
         romance:    'Romance',
         friendship: 'Friendship',
         skills:     'Skills',
-        overview:   'Overview'
+        overview:   'Overview',
+        economy:    'Economy'
     };
 
     var KNOWN_TAB_IDS = [
@@ -131,7 +132,8 @@
         'romance',
         'friendship',
         'skills',
-        'overview'
+        'overview',
+        'economy'
     ];
 
     var DEFAULT_ACTIVE_TAB_ID = 'identity';
