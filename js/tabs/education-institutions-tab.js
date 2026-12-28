@@ -470,32 +470,15 @@
             capacity = String(inst.currentStudentCount) + ' students';
         }
 
-        var actionButtons = '' +
-            '<button type="button" class="edu-manager-btn edu-inst-action" ' +
-                'data-action="view" ' +
-                'data-institution-id="' + _esc(inst.id) + '">View</button>' +
-            '<button type="button" class="edu-manager-btn edu-inst-action" ' +
-                'data-action="edit" ' +
-                'data-institution-id="' + _esc(inst.id) + '"' +
-                (isDemolished ? ' disabled' : '') + '>Edit</button>' +
-            '<button type="button" class="edu-manager-btn edu-inst-action" ' +
-                'data-action="tuition" ' +
-                'data-institution-id="' + _esc(inst.id) + '"' +
-                (isDemolished ? ' disabled' : '') + '>Tuition</button>' +
-            '<button type="button" class="edu-manager-btn edu-inst-action" ' +
-                'data-action="ownership" ' +
-                'data-institution-id="' + _esc(inst.id) + '"' +
-                (isDemolished ? ' disabled' : '') + '>Ownership</button>' +
-            '<button type="button" class="edu-manager-btn edu-manager-btn--danger edu-inst-action" ' +
-                'data-action="delete" ' +
-                'data-institution-id="' + _esc(inst.id) + '"' +
-                (isDemolished ? ' disabled' : '') + '>Delete</button>';
+        var actionButtons = '<button type="button" class="edu-manager-btn edu-manager-btn--danger edu-inst-action" ' +
+            'data-action="delete" data-institution-id="' + _esc(inst.id) + '"' +
+            (isDemolished ? ' disabled' : '') + '>Delete</button>';
 
         return '<div class="edu-manager-row' +
                 (isDemolished ? ' edu-manager-row--selected' : '') + '" ' +
                 'data-institution-id="' + _esc(inst.id) + '"' +
                 (isDemolished ? ' style="opacity:0.6;"' : '') + '>' +
-            '<div class="edu-manager-row-main">' +
+            '<div class="edu-manager-row-main edu-inst-open" role="button" tabindex="0" aria-label="Open ' + _esc(inst.name || 'institution') + '">' +
                 '<div class="edu-manager-row-title">' +
                     _esc(inst.name || '(unnamed institution)') +
                 '</div>' +
@@ -603,53 +586,27 @@
         if (!list) return;
 
         list.addEventListener('click', function (e) {
+            var row = e.target.closest('.edu-manager-row');
+            if (!row) return;
             var btn = e.target.closest('[data-action]');
-            if (!btn) return;
-            var action = btn.getAttribute('data-action');
-            var institutionId = btn.getAttribute('data-institution-id');
+            var institutionId = (btn || row).getAttribute('data-institution-id');
             if (!institutionId) return;
 
+            if (!btn) {
+                e.preventDefault();
+                _invokeModal('openInstitutionDetailsModal', [institutionId], {
+                    label: 'Institution details'
+                });
+                return;
+            }
+
+            var action = btn.getAttribute('data-action');
             e.preventDefault();
             e.stopPropagation();
-
-            switch (action) {
-                case 'view':
-                    _invokeModal(
-                        'openInstitutionDetailsModal',
-                        [institutionId],
-                        { label: 'Institution details' }
-                    );
-                    break;
-                case 'edit':
-                    _invokeModal(
-                        'openEditInstitutionModal',
-                        [institutionId],
-                        { label: 'Edit institution' }
-                    );
-                    break;
-                case 'tuition':
-                    _invokeModal(
-                        'openTuitionManagementModal',
-                        [institutionId],
-                        { label: 'Tuition management' }
-                    );
-                    break;
-                case 'ownership':
-                    _invokeModal(
-                        'openOwnershipManagementModal',
-                        [institutionId],
-                        { label: 'Ownership management' }
-                    );
-                    break;
-                case 'delete':
-                    _invokeModal(
-                        'openDeleteInstitutionModal',
-                        [institutionId],
-                        { label: 'Delete institution' }
-                    );
-                    break;
-                default:
-                    break;
+            if (action === 'delete') {
+                _invokeModal('openDeleteInstitutionModal', [institutionId], {
+                    label: 'Delete institution'
+                });
             }
         });
     }

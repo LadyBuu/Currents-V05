@@ -586,6 +586,11 @@
         }
 
         var s = details.summary;
+        var ownerState = { id: s.ownerId || null, type: s.ownerType || 'character' };
+        var currentTuition = Number(s.tuitionPerYear || s.baseTuition || 0);
+        var customTuition = s.customTuition === null || s.customTuition === undefined
+            ? '' : String(s.customTuition);
+        var hasReligions = _getAllReligions().length > 0;
 
         var content =
             '<div class="education-scroll-list">' +
@@ -627,6 +632,34 @@
             '" min="1" max="5000" class="modal-field">' +
             '</div>' +
 
+            '<section class="education-edit-section">' +
+            '<div class="education-edit-section-title">Ownership and funding</div>' +
+            '<label class="modal-field-label">Ownership type' +
+            '<select id="editInstOwnership" class="modal-field">' +
+            '<option value="public"' + (s.ownershipType === 'public' ? ' selected' : '') + '>Public · free tuition</option>' +
+            '<option value="private"' + (s.ownershipType === 'private' ? ' selected' : '') + '>Private · tuition</option>' +
+            (hasReligions ? '<option value="religious"' + (s.ownershipType === 'religious' ? ' selected' : '') + '>Religious</option>' : '') +
+            '</select></label>' +
+            '<div id="editInstOwnerSection" style="' + (s.ownershipType === 'private' ? '' : 'display:none;') + '">' +
+            '<div class="education-action-row">' +
+            '<label class="education-inline-control"><input type="radio" name="editInstOwnerType" value="character"' + (ownerState.type === 'character' ? ' checked' : '') + '> Character</label>' +
+            '<label class="education-inline-control"><input type="radio" name="editInstOwnerType" value="household"' + (ownerState.type === 'household' ? ' checked' : '') + '> Household</label>' +
+            '</div>' +
+            '<div class="education-action-row">' +
+            '<input id="editInstOwnerName" class="modal-field" value="' + _escapeHtml(s.ownerName || '') + '" readonly placeholder="No owner selected">' +
+            '<button type="button" class="btn education-button-compact" id="editInstSelectOwner">Select owner</button>' +
+            '</div></div>' +
+            '<div id="editInstReligionSection" style="' + (s.ownershipType === 'religious' ? '' : 'display:none;') + '">' +
+            '<label class="modal-field-label">Religion<select id="editInstReligion" class="modal-field">' + _buildReligionOptions(s.religionId) + '</select></label>' +
+            '</div>' +
+            '<div class="education-edit-grid">' +
+            '<label class="modal-field-label">Base tuition (gold/year)<input type="number" id="editInstTuitionBase" class="modal-field" min="0" max="200" value="' + currentTuition + '"></label>' +
+            '<label class="modal-field-label">Manual tuition override<input type="number" id="editInstTuitionOverride" class="modal-field" min="0" max="200" value="' + customTuition + '" placeholder="Calculated rate"></label>' +
+            '</div>' +
+            '<label class="education-inline-control"><input type="checkbox" id="editInstTuitionWaive"' + (s.waiveTuition ? ' checked' : '') + '> Waive tuition for all students</label>' +
+            '<label class="modal-field-label">Tuition change reason<input type="text" id="editInstTuitionReason" class="modal-field" placeholder="e.g. Annual review"></label>' +
+            '</section>' +
+
             '</div>';
 
         _openModal({
@@ -634,6 +667,42 @@
             contentHtml: content,
             confirmText: 'Save',
             cancelText: 'Cancel',
+            onMount: function(modalEl) {
+                var ownership = modalEl.querySelector('#editInstOwnership');
+                var ownerSection = modalEl.querySelector('#editInstOwnerSection');
+                var religionSection = modalEl.querySelector('#editInstReligionSection');
+                function refreshOwnershipFields() {
+                    ownerSection.style.display = ownership.value === 'private' ? 'block' : 'none';
+                    religionSection.style.display = ownership.value === 'religious' ? 'block' : 'none';
+                }
+                ownership.addEventListener('change', refreshOwnershipFields);
+                var ownerTypeRadios = modalEl.querySelectorAll('input[name="editInstOwnerType"]');
+                for (var ownerRadioIndex = 0; ownerRadioIndex < ownerTypeRadios.length; ownerRadioIndex++) {
+                    ownerTypeRadios[ownerRadioIndex].addEventListener('change', function() {
+                        ownerState.id = null;
+                        modalEl.querySelector('#editInstOwnerName').value = '';
+                    });
+                }
+                var selectOwner = modalEl.querySelector('#editInstSelectOwner');
+                selectOwner.addEventListener('click', function() {
+                    var selectedType = modalEl.querySelector('input[name="editInstOwnerType"]:checked');
+                    ownerState.type = selectedType ? selectedType.value : 'character';
+                    if (ownerState.type === 'character') {
+                        _openCharacterSelector('Select Institution Owner', function(character) {
+                            if (!character) return;
+                            ownerState.id = character.id;
+                            modalEl.querySelector('#editInstOwnerName').value =
+                                character.name + (character.surname ? ' ' + character.surname : '');
+                        });
+                    } else {
+                        _openHouseholdSelector('Select Institution Owner', function(household) {
+                            if (!household) return;
+                            ownerState.id = household.id;
+                            modalEl.querySelector('#editInstOwnerName').value = household.name;
+                        });
+                    }
+                });
+            },
             onConfirm: function(modalEl) {
                 var name = modalEl.querySelector('#editInstName').value.trim();
                 var type = modalEl.querySelector('#editInstType').value;
@@ -652,16 +721,67 @@
                     return false;
                 }
 
+                var ownership = modalEl.querySelector('#editInstOwnership').value;
+                var ownerId = null;
+                var ownerType = null;
+                var religionId = null;
+                if (ownership === 'private') {
+                    var selectedOwnerType = modalEl.querySelector('input[name="editInstOwnerType"]:checked');
+                    ownerType = selectedOwnerType ? selectedOwnerType.value : ownerState.type;
+                    ownerId = ownerState.id;
+                    if (!ownerId) {
+                        _showToast('Select an owner for this private institution', 'error');
+                        return false;
+                    }
+                } else if (ownership === 'religious') {
+                    religionId = modalEl.querySelector('#editInstReligion').value || null;
+                    if (!religionId) {
+                        _showToast('Select a religion for this institution', 'error');
+                        return false;
+                    }
+                }
+                var tuitionBase = Number(modalEl.querySelector('#editInstTuitionBase').value);
+                var tuitionOverrideText = modalEl.querySelector('#editInstTuitionOverride').value;
+                var tuitionOverride = tuitionOverrideText === '' ? null : Number(tuitionOverrideText);
+                if (!Number.isFinite(tuitionBase) || tuitionBase < 0 || tuitionBase > 200 ||
+                    (tuitionOverride !== null && (!Number.isFinite(tuitionOverride) || tuitionOverride < 0 || tuitionOverride > 200))) {
+                    _showToast('Tuition must be between 0 and 200 gold per year', 'error');
+                    return false;
+                }
+                var tuitionReason = modalEl.querySelector('#editInstTuitionReason').value.trim() || 'Institution settings updated';
                 var result = _commands().updateInstitution(institutionId, {
                     name: name,
                     type: type,
                     locationId: locationId,
                     description: description,
-                    maxStudents: maxStudents
+                    maxStudents: maxStudents,
+                    tuitionPerYear: tuitionBase,
+                    tuitionReason: tuitionReason
                 });
                 if (!result.success) {
                     _showToast(result.reason || 'Failed to update', 'error');
                     return false;
+                }
+                var ownershipResult = _commands().setSchoolOwnership(
+                    institutionId, ownership, ownerId || religionId, ownerType || (ownership === 'religious' ? 'religion' : null)
+                );
+                if (!ownershipResult.success) {
+                    _showToast(ownershipResult.reason || 'Failed to update ownership', 'error');
+                    return false;
+                }
+                if (ownership !== 'public') {
+                    var overrideResult = _commands().updateTuition(institutionId, tuitionOverride, tuitionReason);
+                    if (!overrideResult.success) {
+                        _showToast(overrideResult.reason || 'Failed to update tuition', 'error');
+                        return false;
+                    }
+                    var waiverResult = _commands().updateTuitionWaiver(
+                        institutionId, modalEl.querySelector('#editInstTuitionWaive').checked, tuitionReason
+                    );
+                    if (!waiverResult.success) {
+                        _showToast(waiverResult.reason || 'Failed to update tuition waiver', 'error');
+                        return false;
+                    }
                 }
 
                 _persistAndWarn('Institution updated');
@@ -818,14 +938,12 @@
 
             '<div class="education-details-actions">' +
             '<button type="button" id="instEditBtn" class="btn primary education-button-label">Edit</button>' +
-            '<button type="button" id="instCurriculumBtn" class="btn education-button-label">Curriculum</button>' +
-            '<button type="button" id="instDegreesBtn" class="btn education-button-label">Degrees</button>' +
-            '<button type="button" id="instEnrollBtn" class="btn education-button-label">Enroll</button>' +
+            '<button type="button" id="instCurriculumBtn" class="btn education-button-label">Edit Curriculum</button>' +
+            '<button type="button" id="instDegreesBtn" class="btn education-button-label">Degree Programmes</button>' +
+            '<button type="button" id="instEnrollBtn" class="btn education-button-label">Enrol Student</button>' +
             '<button type="button" id="instHireBtn" class="btn education-button-label">Hire Teacher</button>' +
-            '<button type="button" id="instHeadmasterBtn" class="btn education-button-label">Headmaster</button>' +
-            '<button type="button" id="instTuitionBtn" class="btn education-button-label">Tuition</button>' +
-            '<button type="button" id="instOwnershipBtn" class="btn education-button-label">Ownership</button>' +
-            '<button type="button" id="instGraduateBtn" class="btn education-button-label">Graduate</button>' +
+            '<button type="button" id="instHeadmasterBtn" class="btn education-button-label">Hire Headmaster</button>' +
+            '<button type="button" id="instGraduateBtn" class="btn education-button-label">Graduate Student</button>' +
             '<button type="button" id="instDeleteBtn" class="btn danger education-button-label">Delete</button>' +
             '</div>' +
 
@@ -871,12 +989,6 @@
                 });
                 bind('instHeadmasterBtn', function() {
                     openSetHeadmasterModal(institutionId, reopenDetails);
-                });
-                bind('instTuitionBtn', function() {
-                    openTuitionManagementModal(institutionId, reopenDetails);
-                });
-                bind('instOwnershipBtn', function() {
-                    openOwnershipManagementModal(institutionId, reopenDetails);
                 });
                 bind('instGraduateBtn', function() {
                     openGraduateStudentModal(institutionId, reopenDetails);

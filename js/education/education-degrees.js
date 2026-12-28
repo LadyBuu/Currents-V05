@@ -512,7 +512,10 @@
             '</div>' +
             '<label class="modal-field-label">Award title<input id="eduDegreeAward" class="modal-field" maxlength="120" placeholder="e.g. Bachelor of Medicine"></label>' +
             '<label class="modal-field-label">Academic weeks per year (optional)<input id="eduDegreeWeeks" class="modal-field" type="number" min="1" max="52" step="1" placeholder="Only needed to calculate yearly hours"></label>' +
+            '<div class="edu-degree-manager-actions">' +
             '<button type="button" class="btn btn-primary" id="eduDegreeCreate">Create programme</button>' +
+            '<button type="button" class="btn" id="eduDegreeClose">Close</button>' +
+            '</div>' +
             '</div>' +
             '<input type="file" id="eduDegreeImportFile" accept=".json,application/json" hidden>' +
             '<div id="eduDegreeImportChoice" hidden></div>' +
@@ -526,14 +529,16 @@
         _openModal({
             titleHtml: 'Degree programmes · ' + _esc(inst.name),
             contentHtml: content,
-            confirmText: 'Close',
+            confirmText: '',
             cancelText: '',
             onMount: function (modalEl) {
                 var pending = null;
                 modalEl.addEventListener('click', function (event) {
                     var button = event.target.closest('button');
                     if (!button) return;
-                    if (button.id === 'eduDegreeCreate') {
+                    if (button.id === 'eduDegreeClose') {
+                        if (typeof window.closeTopModal === 'function') window.closeTopModal();
+                    } else if (button.id === 'eduDegreeCreate') {
                         var name = modalEl.querySelector('#eduDegreeName').value.trim();
                         var level = modalEl.querySelector('#eduDegreeLevel').value;
                         var duration = Number(modalEl.querySelector('#eduDegreeDuration').value);
