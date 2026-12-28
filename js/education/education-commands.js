@@ -1322,7 +1322,8 @@
      * Enrolls a student. See ENROLLMENT TRANSACTION ORDER in the header
      * for the write ordering and rollback behaviour.
      */
-    function enrollStudent(institutionId, studentId, startYear) {
+    function enrollStudent(institutionId, studentId, startYear, degreeOptions) {
+        degreeOptions = degreeOptions || {};
         if (!institutionId || !studentId) {
             return _fail('institutionId and studentId are required');
         }
@@ -1332,6 +1333,23 @@
 
         var student = _getCharacterById(studentId);
         if (!student) return _fail('Student not found');
+
+        var degree = null;
+        var degreeYear = null;
+        if (degreeOptions.degreeId) {
+            var availableDegrees = Array.isArray(inst.degrees) ? inst.degrees : [];
+            for (var degreeIndex = 0; degreeIndex < availableDegrees.length; degreeIndex++) {
+                if (availableDegrees[degreeIndex].id === degreeOptions.degreeId) {
+                    degree = availableDegrees[degreeIndex];
+                    break;
+                }
+            }
+            if (!degree) return _fail('Selected degree programme was not found at this institution.');
+            degreeYear = degreeOptions.degreeYear === undefined ? 1 : Number(degreeOptions.degreeYear);
+            if (!Number.isInteger(degreeYear) || degreeYear < 1 || degreeYear > degree.durationYears) {
+                return _fail('Degree year must be between 1 and the programme duration.');
+            }
+        }
 
         var year = startYear !== undefined ? startYear : _getCurrentYear();
         // Deceased characters may be enrolled for historical record-keeping,
@@ -1381,7 +1399,13 @@
             tuitionPaid: 0,
             tuitionYear: year,
             tuitionWaived: inst.waiveTuition === true ||
-                inst.ownershipType === 'public'
+                inst.ownershipType === 'public',
+            degreeId: degree ? degree.id : null,
+            degreeName: degree ? degree.name : null,
+            degreeYear: degreeYear,
+            degreeStartYear: degree ? year : null,
+            qualificationLevel: degree ? degree.qualificationLevel : null,
+            qualificationTitle: degree ? degree.qualificationTitle : null
         });
         _state()._updateInstitution(institutionId, { students: students });
 
@@ -1389,7 +1413,13 @@
         var recordResult = _cc('recordEducationEnrollment')(studentId, institutionId, {
             institutionName: inst.name,
             institutionType: inst.type,
-            enrolledYear: year
+            enrolledYear: year,
+            degreeId: degree ? degree.id : null,
+            degreeName: degree ? degree.name : null,
+            degreeYear: degreeYear,
+            degreeStartYear: degree ? year : null,
+            qualificationLevel: degree ? degree.qualificationLevel : null,
+            qualificationTitle: degree ? degree.qualificationTitle : null
         });
         if (!recordResult || recordResult.success !== true) {
             // Roll back step 2.
@@ -1486,7 +1516,13 @@
 
         var year = graduationYear !== undefined ? graduationYear : _getCurrentYear();
 
-        var taughtRoles = inst.taughtRoles || [];
+        var studentRecord = inst.students[idx];
+        var degree = null;
+        if (studentRecord.degreeId && Array.isArray(inst.degrees)) {
+            degree = inst.degrees.filter(function (item) { return item.id === studentRecord.degreeId; })[0] || null;
+            if (!degree) return _fail('The student is attached to a degree programme that no longer exists.');
+        }
+        var taughtRoles = degree ? [] : (inst.taughtRoles || []);
         var roleToGrant = null;
 
         if (taughtRoles.length === 1) {
@@ -1609,6 +1645,14 @@
                 });
         }
 
+        var degreeCurriculum = [];
+        if (degree && Array.isArray(degree.years)) {
+            degree.years.forEach(function (yearRecord) {
+                if (yearRecord && Array.isArray(yearRecord.disciplines)) {
+                    degreeCurriculum = degreeCurriculum.concat(yearRecord.disciplines);
+                }
+            });
+        }
         var historyEntry = {
             institutionId: institutionId,
             institutionName: inst.name,
@@ -1617,7 +1661,12 @@
             graduationYear: year,
             grantedRole: roleToGrant,
             taughtRoles: (inst.taughtRoles || []).slice(),
-            curriculum: (inst.curriculum || []).map(function(c) { return c.name; })
+            curriculum: (degree ? degreeCurriculum : (inst.curriculum || [])).map(function(c) { return c.name; }),
+            degreeId: degree ? degree.id : null,
+            degreeName: degree ? degree.name : null,
+            qualificationLevel: degree ? degree.qualificationLevel : null,
+            qualificationTitle: degree ? degree.qualificationTitle : null,
+            degreeDurationYears: degree ? degree.durationYears : null
         };
 
         var completionResult = _cc('completeEducationGraduation')(
@@ -1686,17 +1735,18 @@
         // Curriculum proficiency cap. See GRADUATION PROGRESS CAP in the
         // header: individual failures log and continue; the loop does not
         // abort mid-way.
-        if (inst.curriculum) {
-            for (var k = 0; k < inst.curriculum.length; k++) {
+        var graduationCurriculum = degree ? degreeCurriculum : (inst.curriculum || []);
+        if (graduationCurriculum.length) {
+            for (var k = 0; k < graduationCurriculum.length; k++) {
                 try {
-                    var key = _rules().progressKeyFor(inst.curriculum[k]);
+                    var key = _rules().progressKeyFor(graduationCurriculum[k]);
                     _cc('updateSubjectProgress')(studentId, key, { level: 100 });
                 } catch (capErr) {
                     if (typeof console !== 'undefined' && console.error) {
                         console.error(
                             'education-commands.js: proficiency cap failed for ' +
                             'student ' + studentId + ', curriculum item ' +
-                            (inst.curriculum[k] && inst.curriculum[k].id) +
+                            (graduationCurriculum[k] && graduationCurriculum[k].id) +
                             ': ', capErr
                         );
                     }
