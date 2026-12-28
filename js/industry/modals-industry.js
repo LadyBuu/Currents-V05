@@ -1525,14 +1525,18 @@
             });
             var addCharacter = _byId(handle, 'addCharacterShareholderBtn');
             if (addCharacter) addCharacter.addEventListener('click', function () {
-                _openCharSelector('Select Shareholder', function (character) {
-                    if (character) askShares('character', character.id, 0);
-                }, { showDeceased: true });
+                _closeThen(function () {
+                    _openCharSelector('Select Shareholder', function (character) {
+                        if (character) askShares('character', character.id, 0);
+                    }, { showDeceased: true });
+                });
             });
             var addHousehold = _byId(handle, 'addHouseholdShareholderBtn');
             if (addHousehold) addHousehold.addEventListener('click', function () {
-                _openHHSelector('Select Shareholder Household', function (household) {
-                    if (household) askShares('household', household.id, 0);
+                _closeThen(function () {
+                    _openHHSelector('Select Shareholder Household', function (household) {
+                        if (household) askShares('household', household.id, 0);
+                    });
                 });
             });
         });
