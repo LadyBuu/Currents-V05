@@ -105,7 +105,12 @@ main, #matchmakerApp, .mm-location, .mm-columns, .mm-columns section, .mm-sugges
   max-height: none;
   overflow: visible;
 }
-</style></head><body><nav class="matchmaker-topbar" aria-label="Matchmaker controls">
+</style><style id="manager-shell-overrides">
+.matchmaker-topbar{box-sizing:border-box;width:100%;display:flex;align-items:center;gap:.625rem;flex-wrap:wrap;min-height:3rem;padding:.5rem 1rem;background:var(--bg2);border-bottom:1px solid var(--border);position:relative;z-index:100}
+.matchmaker-topbar .brand{color:var(--accent);font-family:var(--f-display);font-size:.9rem;font-weight:600;white-space:nowrap}.matchmaker-topbar .spacer{flex:1 1 1rem;min-width:.5rem}
+@media(max-width:768px){.matchmaker-topbar{padding:.375rem .625rem;gap:.375rem}.matchmaker-topbar .spacer{display:none}.matchmaker-topbar .brand{flex:1 1 6rem;font-size:.75rem}.matchmaker-topbar #dashboardBtn{flex:0 0 2.125rem;width:2.125rem;overflow:hidden;padding-inline:.35rem;font-size:0}.matchmaker-topbar #dashboardBtn:before{content:"←";font-size:.9rem}.matchmaker-topbar .year-input label{display:none}.matchmaker-topbar .year-input input{width:3.25rem}.matchmaker-topbar .theme-toggle #themeName{display:none}}
+</style>
+</head><body><nav class="matchmaker-topbar" aria-label="Matchmaker controls">
 <a id="dashboardBtn" class="tb-btn" href="index.html">← Dashboard</a><span class="brand">Matchmaker</span><span class="spacer"></span>
 <div class="year-input"><label for="yearInput">Year</label><input type="number" id="yearInput" min="1" step="1"><button class="tb-btn" id="setYearBtn" type="button">Set</button></div>
 <input type="file" id="fileInput" accept=".json,application/json" hidden>
