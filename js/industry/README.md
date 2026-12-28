@@ -76,7 +76,7 @@ Common record concepts include:
 - Leadership fields and leadership history.
 - Founded/lifecycle dates, notes, and other domain-maintained history fields.
 
-The exact required fields and defaults are enforced by `IndustryConstants`, `IndustryRules`, migration, and the command layer. When manually creating or repairing a record, inspect those files before assuming an optional field is safe to omit.
+The exact required fields and defaults are enforced by `IndustryConstants`, `IndustryRules`, migration, and the command layer. The enterprise edit form exposes name, type, inherited category, ownership, operating location, status, founded year, financial values, worker capacity, and notes. Stable identity, creation timestamps, historical arrays, worker membership/wages, and leadership are edited through their dedicated workflows rather than overwritten as arbitrary JSON. When manually creating or repairing a record, inspect those files before assuming an optional field is safe to omit.
 
 ### Ownership is two separate concepts
 
@@ -100,7 +100,7 @@ The type registry is managed through:
 - `IndustryTypeCommands` for create/update/delete and persistence.
 - `IndustryTypeInit` for default seeding.
 
-An enterprise references its type by `typeId`. Renaming or editing a type should be done through the type commands. Before deleting a type, check whether enterprises still reference it; the rule layer is responsible for preventing invalid references.
+An enterprise references its type by `typeId`. The enterprise edit form can change the referenced type; the category displayed on an enterprise is derived from that selected type. Editing a type's category or defaults changes the shared type definition and therefore affects every enterprise using it. The enterprise details view provides a direct 'Edit type / category' action, with that shared effect made explicit. Renaming or editing a type should be done through the type commands. Before deleting a type, check whether enterprises still reference it; the rule layer is responsible for preventing invalid references.
 
 ## Location hierarchy and dropdown behaviour
 
@@ -142,7 +142,7 @@ When adding a new character-selection flow:
 
 Leadership is separate from the worker roster. The enterprise stores the current leader/successor references and a leadership history so previous appointments remain visible after replacement or death.
 
-- Appointing a leader goes through `IndustryCommands.setEnterpriseLeader()`.
+- Appointing a leader goes through `IndustryCommands.setEnterpriseLeader()`. The Industry leader selector can explicitly include deceased characters for historical appointments; the command requires the explicit `allowDeceased: true` option for that case. Successor selection remains living-only.
 - Setting a successor goes through `IndustryCommands.setEnterpriseSuccessor()`.
 - Worker addition/removal and wage changes go through the corresponding worker commands.
 - The UI checks for duplicate workers before attempting to add one.
