@@ -1,0 +1,59 @@
+# Family Tree and Social Nodes
+
+The Family Tree page is a read-only relationship explorer. It reads canonical character, parent-child and relationship records from `masterData.data`; it does not create, edit or delete relationship records.
+
+## Page layout
+
+- The character sidebar lists every character, supports live name search and uses a selected-character state. On mobile it opens as an off-canvas drawer from the burger button; the backdrop and Escape close it.
+- The two top tabs switch between **Family tree** and **Social nodes**.
+- The **People finder** button opens a separate comparison modal. Select two or more people to get relationship facts and the shortest connecting path.
+- The topbar follows the other managers: Dashboard, Import, Export, Refresh and Theme.
+- The graph supports pointer/touch panning, pinch zoom, wheel zoom, keyboard node selection and Fit.
+
+## Graph scope
+
+The selected character is the root of each view. The graph walks the full connected component for the active relationship category, not merely one generation or one hop.
+
+### Family tree
+
+Includes:
+- Biological parent-child edges.
+- Adoptive parent-child edges and other parentage types represented in `parentChildEdges`.
+- Romantic relationships, including committed relationships and marriage/engagement attributes.
+
+Parentage edges are drawn as generational links. Adoptive/non-biological edges use a dashed line. Romance is drawn separately from parentage.
+
+### Social nodes
+
+Includes all non-family, non-romantic relationship categories currently understood by `KinGraph`, including:
+- Friendship.
+- Rivalry and enmity.
+- Employment.
+- Apprenticeship and mastership.
+- Guild membership.
+
+Romance remains in Family tree by design. Family and social graphs are kept separate so a large friendship/work network does not turn the family view into an unreadable hairball.
+
+## People finder
+
+The People finder is independent of the selected-character root. It compares any two or more characters and reports direct family/social facts, relationship chains for indirect connections, and whether no relationship path exists.
+
+The modal filters can include/exclude family, romance, friendship, rivalry/enmity, work/apprenticeship and ended relationships. These filters affect the displayed graph as well as comparison paths.
+
+## Data sources
+
+- `masterData.data.characters`: character identity and display metadata.
+- `masterData.data.parentChildEdges`: biological, adoptive and other parentage.
+- `masterData.data.relationships`: romance and other social relationships.
+
+`js/tree/kin-graph.js` builds a read-only graph and relationship descriptions. `js/tree/tree-layout.js` calculates node positions. `js/tree/tree-page.js` handles the page UI, graph filtering, selection, rendering and topbar actions.
+
+## Tests
+
+Run:
+
+```bash
+npm run test:browser
+```
+
+The family-tree browser regression verifies family/social tab separation, people-finder comparison, mobile character-sidebar behaviour, modal open/close, relationship descriptions and that browsing does not modify saved world data.
