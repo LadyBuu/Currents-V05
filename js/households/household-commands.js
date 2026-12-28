@@ -3452,21 +3452,64 @@
         }
         var y = _resolveYear(year);
         var changed = false;
+        var closedHouseholds = [];
         _internal.getAllHouseholdRecords({ includeDeprecated: true }).forEach(function (household) {
             var idx = Array.isArray(household.members) ? _findMember(household, characterId) : -1;
-            if (idx === -1 || household.members[idx].isHead !== true) return;
-            var successorId = _rules.pickSuccessor(household, function (id) {
-                return id === characterId ? null : _getCharacterById(id);
-            });
-            if (successorId) {
-                _rules.applyHeadChange(household, successorId, y, 'Succession after death');
-            } else {
-                household.members[idx].isHead = false;
-                household.members[idx].headSince = null;
-                household.members[idx].role = 'Family Member';
+            if (idx === -1) return;
+
+            // Succession is independent of household closure. A death must
+            // still be processed when the deceased was not the household head.
+            if (household.members[idx].isHead === true) {
+                var successorId = _rules.pickSuccessor(household, function (id) {
+                    return id === characterId ? null : _getCharacterById(id);
+                });
+                if (successorId) {
+                    _rules.applyHeadChange(household, successorId, y, 'Succession after death');
+                } else {
+                    household.members[idx].isHead = false;
+                    household.members[idx].headSince = null;
+                    household.members[idx].role = 'Family Member';
+                }
+                changed = true;
             }
-            household.updatedAt = Date.now();
-            changed = true;
+
+            // When the final living member dies, preserve the last real
+            // financial position before setting the inactive household's
+            // current wealth to zero. Historical views can then distinguish
+            // the family's wealth at closure from its present-day value.
+            var livingCount = 0;
+            for (var mi = 0; mi < household.members.length; mi++) {
+                var candidate = household.members[mi];
+                if (!candidate || candidate.characterId === characterId) continue;
+                var person = _getCharacterById(candidate.characterId);
+                if (person && person.isDeceased !== true) livingCount++;
+            }
+            if (livingCount === 0) {
+                var economy = household.economy && typeof household.economy === 'object'
+                    ? Object.assign({}, household.economy) : {};
+                if (!economy.terminalWealthSnapshot) {
+                    var resources = household.resources && typeof household.resources === 'object'
+                        ? Object.assign({}, household.resources) : {};
+                    economy.terminalWealthSnapshot = {
+                        year: y,
+                        wealth: typeof household.wealth === 'number' && isFinite(household.wealth)
+                            ? household.wealth : 0,
+                        debt: typeof household.debt === 'number' && isFinite(household.debt)
+                            ? household.debt : 0,
+                        resources: resources,
+                        reason: 'Last household member died',
+                        recordedAt: Date.now()
+                    };
+                    household.economy = economy;
+                    closedHouseholds.push(household.id);
+                    changed = true;
+                }
+                if (household.wealth !== 0) {
+                    household.wealth = 0;
+                    changed = true;
+                }
+            }
+            if (changed) household.updatedAt = Date.now();
         });
         var assignments = _internal.getAllAssignmentRecords();
         assignments.forEach(function (a) {
@@ -3478,9 +3521,13 @@
         });
         if (changed) {
             _internal.replaceHouseholdAssignments(assignments);
-            _commit('householdDutiesReleased', { characterId: characterId, year: y });
+            _commit('householdDutiesReleased', {
+                characterId: characterId,
+                year: y,
+                closedHouseholds: closedHouseholds
+            });
         }
-        return _ok({ changed: changed });
+        return _ok({ changed: changed, closedHouseholds: closedHouseholds });
     }
 
     function removeCharacterReferences(characterId) {
