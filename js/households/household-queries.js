@@ -997,13 +997,35 @@
     }
 
     function getHouseholdEnterpriseValue(householdId) {
-        var summaries = getHouseholdEnterpriseSummaries(householdId);
+        if (!_internal.getHouseholdRecord(householdId)) return 0;
+        var industry = _industryQueries();
+        if (!industry || typeof industry.getAllEnterprises !== 'function') return 0;
+        var enterprises = industry.getAllEnterprises() || [];
         var total = 0;
-        for (var i = 0; i < summaries.length; i++) {
-            var s = summaries[i];
-            total += (s.wealth || 0) - (s.debt || 0);
+        for (var i = 0; i < enterprises.length; i++) {
+            var enterprise = enterprises[i];
+            if (!enterprise) continue;
+            var equityValue = Number(enterprise.estimatedValue);
+            if (!Number.isFinite(equityValue) || equityValue < 0) continue;
+            var shareholders = Array.isArray(enterprise.shareholders) ? enterprise.shareholders : [];
+            var issuedShares = 0;
+            var householdShares = 0;
+            for (var j = 0; j < shareholders.length; j++) {
+                var holding = shareholders[j];
+                var shares = Number(holding && holding.shares);
+                if (!Number.isFinite(shares) || shares <= 0) continue;
+                issuedShares += shares;
+                if (holding.holderType === 'household' && holding.holderId === householdId) {
+                    householdShares += shares;
+                }
+            }
+            if (issuedShares > 0) {
+                if (householdShares > 0) total += equityValue * householdShares / issuedShares;
+            } else if (enterprise.ownerType === 'household' && enterprise.ownerId === householdId) {
+                total += equityValue;
+            }
         }
-        return total;
+        return Math.round((total + Number.EPSILON) * 100) / 100;
     }
 
     // =========================================================================
