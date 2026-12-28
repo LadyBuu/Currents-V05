@@ -122,7 +122,7 @@ The relationship core loads in dependency order:
 7. Relationship finder, UI metadata, integrations and modals.
 8. Relationship bootstrap last.
 
-Do not copy a load order from this guide into another manager without checking that page's script tags. The bootstrap's required-module/global/method manifest is the executable dependency contract.
+Do not copy a load order from this guide into another manager without checking that page's script tags. The bootstrap's required-module/global/method manifest is the executable dependency contract. Annual jealousy and affair processing use the canonical `getCurrentYear()` accessor required by that manifest; do not reintroduce the obsolete `getCurrentYearSafe()` alias.
 
 ## Public APIs
 
