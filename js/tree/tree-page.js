@@ -12,6 +12,8 @@
 
     var state = {
         graph: null,
+        focusCharacter: null,
+        activeTab: 'family',
         selected: [],          // character ids, in the order picked
         shown: { family: true, romance: true, friend: true, rival: true, work: true },
         ended: true,
@@ -36,21 +38,25 @@
     function visibleLinks() {
         return state.graph.links.filter(function (l) {
             var group = l.kind === 'committed' ? 'romance' : l.group;
-            return state.shown[group] && (state.ended || !l.ended);
+            var inView = state.activeTab === 'family'
+                ? (group === 'family' || group === 'romance')
+                : (group !== 'family' && group !== 'romance');
+            return inView && state.shown[group] && (state.ended || !l.ended);
         });
     }
 
     function visibleIds(links) {
         var keep = new Set();
-        links.forEach(function (l) { keep.add(l.a); keep.add(l.b); });
-        if (state.focus && state.selected.length) {
-            keep = new Set(state.selected);
-            state.results.forEach(function (r) { r.ids.forEach(function (id) { keep.add(id); }); });
-            var near = Array.from(keep);
-            links.forEach(function (l) {
-                if (near.indexOf(l.a) !== -1) keep.add(l.b);
-                if (near.indexOf(l.b) !== -1) keep.add(l.a);
-            });
+        if (state.focusCharacter && state.graph.people.has(state.focusCharacter)) {
+            keep.add(state.focusCharacter);
+            var queue = [state.focusCharacter];
+            while (queue.length) {
+                var current = queue.shift();
+                links.forEach(function (link) {
+                    var next = link.a === current ? link.b : (link.b === current ? link.a : null);
+                    if (next && !keep.has(next)) { keep.add(next); queue.push(next); }
+                });
+            }
         } else if (state.unlinked) {
             state.graph.people.forEach(function (p) { keep.add(p.id); });
         }
@@ -166,6 +172,50 @@
                 row.appendChild(el('span', {}, p.name + (p.deceased ? ' †' : '')));
                 list.appendChild(row);
             });
+    }
+
+    function renderCharacterList() {
+        var term = $('characterSearch').value.trim().toLowerCase();
+        var list = $('characterList');
+        list.textContent = '';
+        Array.from(state.graph.people.values())
+            .filter(function (p) { return !term || p.name.toLowerCase().indexOf(term) !== -1; })
+            .sort(function (a, b) { return a.name.localeCompare(b.name); })
+            .forEach(function (p) {
+                var row = document.createElement('button');
+                row.type = 'button';
+                row.className = 'character-row' + (p.id === state.focusCharacter ? ' selected' : '');
+                row.setAttribute('data-character-id', p.id);
+                row.setAttribute('aria-pressed', p.id === state.focusCharacter ? 'true' : 'false');
+                var name = document.createElement('span');
+                name.textContent = p.name + (p.deceased ? ' †' : '');
+                row.appendChild(name);
+                var hint = document.createElement('small');
+                hint.textContent = p.birthYear === null ? '' : 'b. ' + p.birthYear;
+                row.appendChild(hint);
+                list.appendChild(row);
+            });
+    }
+
+    function selectCharacter(id) {
+        if (!state.graph.people.has(id)) return;
+        state.focusCharacter = id;
+        state.selected = [];
+        state.results = [];
+        renderCharacterList();
+        renderPeople();
+        renderResults();
+        render(true);
+        closeCharacterSidebar();
+    }
+
+    function closeCharacterSidebar() {
+        var sidebar = $('characterSidebar');
+        var overlay = $('sidebarOverlay');
+        var toggle = $('menuToggle');
+        if (sidebar) sidebar.classList.remove('visible');
+        if (overlay) overlay.classList.remove('active');
+        if (toggle) toggle.setAttribute('aria-expanded', 'false');
     }
 
     function renderResults() {
@@ -301,6 +351,13 @@
 
     function wireSidebar() {
         $('peopleSearch').addEventListener('input', renderPeople);
+        $('characterSearch').addEventListener('input', renderCharacterList);
+        $('characterList').addEventListener('click', function (event) {
+            var row = event.target.closest('[data-character-id]');
+            if (row) selectCharacter(row.getAttribute('data-character-id'));
+        });
+        $('familyTab').addEventListener('click', function () { setActiveTab('family'); });
+        $('socialTab').addEventListener('click', function () { setActiveTab('social'); });
         GROUPS.forEach(function (g) {
             $('show-' + g).addEventListener('change', function (e) { state.shown[g] = e.target.checked; render(true); });
         });
@@ -314,13 +371,106 @@
             renderResults();
             render(state.focus);
         });
+        $('menuToggle').addEventListener('click', function () {
+            var sidebar = $('characterSidebar');
+            var open = sidebar.classList.toggle('visible');
+            $('sidebarOverlay').classList.toggle('active', open);
+            $('menuToggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        $('sidebarOverlay').addEventListener('click', closeCharacterSidebar);
+        $('peopleFinderBtn').addEventListener('click', openFinder);
+        $('closeFinderBtn').addEventListener('click', closeFinder);
+        $('peopleFinderModal').addEventListener('click', function (event) {
+            if (event.target === $('peopleFinderModal')) closeFinder();
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') { closeFinder(); closeCharacterSidebar(); }
+        });
+        wireTopbar();
+    }
+
+    function setActiveTab(tab) {
+        state.activeTab = tab === 'social' ? 'social' : 'family';
+        $('familyTab').classList.toggle('active', state.activeTab === 'family');
+        $('socialTab').classList.toggle('active', state.activeTab === 'social');
+        $('familyTab').setAttribute('aria-selected', state.activeTab === 'family' ? 'true' : 'false');
+        $('socialTab').setAttribute('aria-selected', state.activeTab === 'social' ? 'true' : 'false');
+        render(true);
+    }
+
+    function openFinder() {
+        $('peopleFinderModal').hidden = false;
+        $('peopleSearch').focus();
+    }
+
+    function closeFinder() {
+        $('peopleFinderModal').hidden = true;
+    }
+
+    function wireTopbar() {
+        $('refreshBtn').addEventListener('click', function () { window.location.reload(); });
+        $('exportBtn').addEventListener('click', function () {
+            try {
+                if (typeof window.exportData !== 'function') throw new Error('Export is unavailable.');
+                window.exportData();
+            } catch (error) { window.alert(error.message || 'Export failed.'); }
+        });
+        $('importBtn').addEventListener('click', function () {
+            if (typeof window.importData !== 'function') { window.alert('Import is unavailable.'); return; }
+            window.importData().then(function () {
+                load();
+                renderCharacterList();
+                renderPeople();
+                renderResults();
+                render(true);
+            }).catch(function (error) {
+                if (error && error.message !== 'No file selected') window.alert(error.message || 'Import failed.');
+            });
+        });
+        var themeBtn = $('themeBtn');
+        var themeMenu = $('themeMenu');
+        var switcher = window.ThemeSwitcher;
+        if (switcher) {
+            switcher.themes.forEach(function (id) {
+                var item = document.createElement('li');
+                var button = document.createElement('button');
+                button.type = 'button';
+                button.setAttribute('role', 'menuitem');
+                button.setAttribute('data-theme-id', id);
+                button.textContent = id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, ' ');
+                item.appendChild(button);
+                themeMenu.appendChild(item);
+            });
+            themeBtn.addEventListener('click', function (event) {
+                event.stopPropagation();
+                themeMenu.hidden = !themeMenu.hidden;
+                themeBtn.setAttribute('aria-expanded', themeMenu.hidden ? 'false' : 'true');
+            });
+            themeMenu.addEventListener('click', function (event) {
+                var button = event.target.closest('[data-theme-id]');
+                if (!button) return;
+                switcher.apply(button.getAttribute('data-theme-id'));
+                themeMenu.hidden = true;
+                themeBtn.setAttribute('aria-expanded', 'false');
+            });
+            document.addEventListener('click', function (event) {
+                if (!themeMenu.hidden && !themeMenu.contains(event.target) && event.target !== themeBtn) {
+                    themeMenu.hidden = true;
+                    themeBtn.setAttribute('aria-expanded', 'false');
+                }
+            });
+        }
     }
 
     function load() {
         state.graph = KinGraph.build(window.masterData && window.masterData.data);
         state.selected = state.selected.filter(function (id) { return state.graph.people.has(id); });
+        if (!state.graph.people.has(state.focusCharacter)) {
+            var first = Array.from(state.graph.people.values()).sort(function (a, b) { return a.name.localeCompare(b.name); })[0];
+            state.focusCharacter = first ? first.id : null;
+        }
         $('treeEmpty').textContent = state.graph.people.size
-            ? 'Nobody is linked yet. Add family or relationships in the Character Manager, or tick "Show unlinked people".'
+            ? 'No connected relationships of this type for the selected character.'
             : 'No characters yet. Create some in the Character Manager.';
     }
 
@@ -329,17 +479,18 @@
         load();
         wireCanvas();
         wireSidebar();
+        renderCharacterList();
         renderPeople();
         renderResults();
         render(true);
-        // Edits made in another tab show up without a reload.
         window.addEventListener('masterDataUpdated', function () {
             load();
+            renderCharacterList();
             var picked = state.selected.slice();
             state.selected = [];
             state.results = [];
             picked.forEach(toggle);
-            if (!picked.length) { renderPeople(); renderResults(); render(false); }
+            if (!picked.length) { renderPeople(); renderResults(); render(true); }
         });
     }
 
