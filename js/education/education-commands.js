@@ -2453,6 +2453,46 @@
         return _calculateTuition(inst, year);
     }
 
+    /**
+     * Charge one continuing student's tuition for one academic year.
+     * The enrolment year is charged by enrollStudent; this operation only
+     * charges later years and is idempotent through the student payment ledger.
+     */
+    function chargeAnnualTuition(institutionId, studentId, year) {
+        var inst = _state()._getInstitutionCanonical(institutionId);
+        if (!inst) return _fail('Institution not found');
+        var y = year === undefined ? _getCurrentYear() : Number(year);
+        if (!isFinite(y)) return _fail('Invalid academic year');
+        var roster = Array.isArray(inst.students) ? inst.students.slice() : [];
+        var index = -1, student = null;
+        for (var i=0;i<roster.length;i++) if (roster[i] && roster[i].studentId===studentId) {index=i;student=roster[i];break;}
+        if (!student) return _fail('Active student not found');
+        if (student.graduated || student.withdrawn) return {success:true,skipped:true,reason:'Student is not active'};
+        if (y <= Number(student.enrollmentYear)) return {success:true,skipped:true,reason:'Enrolment year tuition is charged at enrolment'};
+        if (student.tuitionWaived === true || inst.waiveTuition === true || inst.ownershipType === 'public')
+            return {success:true,skipped:true,reason:'Tuition is waived'};
+        if (!Array.isArray(student.tuitionPayments)) student.tuitionPayments=[];
+        var prior=student.tuitionPayments.find(function(p){return p&&Number(p.year)===y&&p.status==='paid';});
+        if(prior) return {success:true,skipped:true,alreadyPaid:true,amount:prior.amount};
+        var tuition=_calculateTuition(inst,y);
+        if(!tuition||tuition.success!==true) return _fail(tuition&&tuition.reason||'Tuition calculation failed');
+        if(!(tuition.tuition>0)) return {success:true,skipped:true,reason:'No tuition due'};
+        var character=_getCharacterById(studentId);
+        if(!character) return _fail('Student character not found');
+        var household=_getCharacterHousehold(studentId);
+        if(!household) return {success:true,skipped:true,unpaid:true,reason:'Student has no financial household',amount:tuition.tuition};
+        var paymentResult=_trackTuitionExpense(household.id,tuition.tuition,institutionId,studentId,y);
+        if(!paymentResult||paymentResult.success!==true)
+            return _fail(paymentResult&&paymentResult.reason||'Tuition payment failed',{unpaid:true,amount:tuition.tuition});
+        student.tuitionPayments.push({year:y,amount:tuition.tuition,householdId:household.id,status:'paid',paidAt:Date.now()});
+        student.tuitionPaid=Number(student.tuitionPaid||0)+tuition.tuition;
+        student.tuitionYear=y;
+        roster[index]=student;
+        if(!_state()._updateInstitution(institutionId,{students:roster}))
+            return _fail('Tuition was debited but the student payment record could not be saved',{partial:true,amount:tuition.tuition});
+        return {success:true,amount:tuition.tuition,householdId:household.id,year:y};
+    }
+
     function updateTuition(institutionId, newTuition, reason) {
         if (!institutionId) return _fail('institutionId is required');
 
@@ -3553,6 +3593,7 @@
 
         // Tuition
         calculateTuition: calculateTuition,
+        chargeAnnualTuition: chargeAnnualTuition,
         updateTuition: updateTuition,
         updateTuitionWaiver: updateTuitionWaiver,
         getTuitionHistory: getTuitionHistory,
