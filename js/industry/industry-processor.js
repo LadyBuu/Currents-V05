@@ -274,13 +274,26 @@
             householdReason = 'Enterprise profit/loss: ' + enterprise.name;
         }
 
+        var distributedWealth = transition.newWealth - dividendTotal;
+        var adjustedStatus = transition.nextStatus;
+        if (distributedWealth < -100 && adjustedStatus === 'active') adjustedStatus = 'bankrupt';
+        var adjustedHistoryEntries = (transition.historyEntries || []).map(function (entry) {
+            if (entry && entry.type === 'annual_processing') {
+                return Object.assign({}, entry, {
+                    newWealth: distributedWealth,
+                    dividendsPaid: dividendTotal
+                });
+            }
+            return entry;
+        });
+
         var applyResult = IC.applyAnnualProcessing(enterpriseId, {
             currentYear: currentYear,
             yearsProcessed: transition.yearsProcessed,
-            newWealth: transition.newWealth - dividendTotal,
+            newWealth: distributedWealth,
             newDebt: transition.newDebt,
-            nextStatus: transition.nextStatus,
-            historyEntries: transition.historyEntries,
+            nextStatus: adjustedStatus,
+            historyEntries: adjustedHistoryEntries,
             householdTransfer: householdTransfer,
             householdId: householdId,
             householdReason: householdReason,
@@ -324,9 +337,9 @@
             deceasedWorkersUpdated: deceasedWorkersUpdated,
             dividendPayments: dividendPayments,
             interest: transition.interest,
-            newWealth: transition.newWealth,
+            newWealth: distributedWealth,
             newDebt: transition.newDebt,
-            status: transition.nextStatus,
+            status: adjustedStatus,
             transactionId: applyResult.transactionId || null,
             notificationErrors: applyResult.notificationErrors || []
         };
