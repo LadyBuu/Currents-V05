@@ -1665,47 +1665,33 @@
     }
 
     function _buildActionButtons(residence, isVacant, isDemolished) {
-        var html = '<div class="residence-section-divider">';
-
+        var html = '<style>' +
+            '.residence-details-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}' +
+            '.residence-details-actions button{flex:0 0 auto;white-space:nowrap;}' +
+            '@media(max-width:600px){.residence-details-actions{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:4px 0 8px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;}}' +
+            '</style>';
+        html += '<div class="residence-section-divider"><div class="residence-details-actions">';
         if (!isDemolished) {
-            html += '<div class="residence-inline-actions">';
-            html += '<button data-action="manage-occupancy" style="padding:3px 10px;font-size:0.55rem;background:var(--accent);border:none;color:white;border-radius:3px;cursor:pointer;">Occupancy & Rentals</button>';
-            html += '<button data-action="edit" style="padding:3px 10px;font-size:0.55rem;background:var(--accent-dim);border:1px solid var(--accent);border-radius:3px;cursor:pointer;">Edit</button>';
-            html += '<button data-action="rename" style="padding:3px 10px;font-size:0.55rem;background:var(--bg3);border:1px solid var(--border);border-radius:3px;cursor:pointer;">Rename</button>';
-            html += '<button data-action="history" style="padding:3px 10px;font-size:0.55rem;background:var(--bg3);border:1px solid var(--border);border-radius:3px;cursor:pointer;">History</button>';
-            html += '</div>';
+            html += '<button data-action="manage-occupancy" style="padding:5px 9px;font-size:0.62rem;background:var(--accent);border:none;color:white;border-radius:4px;cursor:pointer;">Occupancy & Rentals</button>';
+            html += '<button data-action="edit" style="padding:5px 9px;font-size:0.62rem;background:var(--accent-dim);border:1px solid var(--accent);border-radius:4px;cursor:pointer;">Edit</button>';
+            html += '<button data-action="rename" style="padding:5px 9px;font-size:0.62rem;background:var(--bg3);border:1px solid var(--border);border-radius:4px;cursor:pointer;">Rename</button>';
+            html += '<button data-action="history" style="padding:5px 9px;font-size:0.62rem;background:var(--bg3);border:1px solid var(--border);border-radius:4px;cursor:pointer;">History</button>';
         }
-
         if (!isVacant && !isDemolished) {
-            html += '<div class="residence-inline-actions">';
-            html += '<button data-action="vacate" style="padding:3px 10px;font-size:0.55rem;background:#8a5a20;border:none;color:white;border-radius:3px;cursor:pointer;">Mark Vacant</button>';
-            html += '</div>';
+            html += '<button data-action="vacate" style="padding:5px 9px;font-size:0.62rem;background:#8a5a20;border:none;color:white;border-radius:4px;cursor:pointer;">Mark Vacant</button>';
         }
-
         if (isVacant && !isDemolished) {
-            html += '<div class="residence-inline-actions">';
-            html += '<button data-action="assign" style="padding:3px 10px;font-size:0.55rem;background:var(--accent);border:none;color:white;border-radius:3px;cursor:pointer;">Assign Household</button>';
-            html += '<button data-action="find-heirs" style="padding:3px 10px;font-size:0.55rem;background:var(--accent-dim);border:1px solid var(--accent);border-radius:3px;cursor:pointer;">Find Heirs</button>';
-            html += '</div>';
+            html += '<button data-action="assign" style="padding:5px 9px;font-size:0.62rem;background:var(--accent);border:none;color:white;border-radius:4px;cursor:pointer;">Assign Household</button>';
+            html += '<button data-action="find-heirs" style="padding:5px 9px;font-size:0.62rem;background:var(--accent-dim);border:1px solid var(--accent);border-radius:4px;cursor:pointer;">Find Heirs</button>';
         }
-
         if (!isDemolished && residence.condition !== 'pristine') {
-            html += '<div class="residence-inline-actions">';
-            html += '<button data-action="rehabilitate" style="padding:3px 10px;font-size:0.55rem;background:var(--bg3);border:1px solid var(--border);border-radius:3px;cursor:pointer;">Rehabilitate</button>';
-            html += '</div>';
+            html += '<button data-action="rehabilitate" style="padding:5px 9px;font-size:0.62rem;background:var(--bg3);border:1px solid var(--border);border-radius:4px;cursor:pointer;">Rehabilitate</button>';
         }
-
         if (!isDemolished) {
-            html += '<div class="residence-inline-actions">';
-            html += '<button data-action="demolish" style="padding:3px 10px;font-size:0.55rem;background:#8a3020;border:none;color:white;border-radius:3px;cursor:pointer;">Demolish</button>';
-            html += '</div>';
+            html += '<button data-action="demolish" style="padding:5px 9px;font-size:0.62rem;background:#8a3020;border:none;color:white;border-radius:4px;cursor:pointer;">Demolish</button>';
         }
-
-        html += '<div style="display:flex;gap:4px;flex-wrap:wrap;">';
-        html += '<button data-action="delete" style="padding:3px 10px;font-size:0.55rem;background:#8a3020;border:none;color:white;border-radius:3px;cursor:pointer;">Delete</button>';
-        html += '</div>';
-
-        html += '</div>';
+        html += '<button data-action="delete" style="padding:5px 9px;font-size:0.62rem;background:#8a3020;border:none;color:white;border-radius:4px;cursor:pointer;">Delete</button>';
+        html += '</div></div>';
         return html;
     }
 
