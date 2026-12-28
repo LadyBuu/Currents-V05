@@ -310,7 +310,7 @@
             var sourceById = {};
             incomingDisciplines.forEach(function (item, index) {
                 var normalised = _normaliseDiscipline(item, index);
-                var year = normalised.year || 1;
+                var year = normalised.year || (incoming.exportScope === 'timetable' && incoming.scopeYear ? Number(incoming.scopeYear) : 1);
                 normalised.year = year;
                 importedYears[year] = true;
                 if (!byYear[year]) byYear[year] = { year: year, disciplines: [], slots: [] };
@@ -345,6 +345,10 @@
                 })(), index);
                 var conflict = target.slots.some(function (other) {
                     if (other.day !== normalisedSlot.day) return false;
+                    var otherDiscipline = target.disciplines.filter(function (item) { return item.id === other.disciplineId; })[0];
+                    if (otherDiscipline && discipline.semester !== 'full-year' &&
+                        otherDiscipline.semester !== 'full-year' &&
+                        discipline.semester !== otherDiscipline.semester) return false;
                     var a = Number(normalisedSlot.start.slice(0, 2)) * 60 + Number(normalisedSlot.start.slice(3, 5));
                     var b = Number(other.start.slice(0, 2)) * 60 + Number(other.start.slice(3, 5));
                     return a < b + Number(other.duration) * 60 &&
