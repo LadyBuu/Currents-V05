@@ -2395,7 +2395,7 @@
 
         patch.updatedAt = Date.now();
 
-        var update = CS.updateCharacter(characterId, patch);
+        var update = CS.applyDomainFieldPatch(characterId, patch);
         if (!update || update.success !== true) {
             return _fail(update && update.reason
                 ? update.reason
@@ -2451,7 +2451,7 @@
             : {};
         education[institutionId] = entry;
 
-        var update = CS.updateCharacter(characterId, {
+        var update = CS.applyDomainFieldPatch(characterId, {
             education: education,
             updatedAt: Date.now()
         });
@@ -2511,7 +2511,7 @@
         }
 
         delete education[institutionId];
-        var update = CS.updateCharacter(characterId, {
+        var update = CS.applyDomainFieldPatch(characterId, {
             education: education,
             updatedAt: Date.now()
         });
@@ -2616,7 +2616,7 @@
             return _fail('previousEntry must be a plain object or null.');
         }
 
-        var update = CS.updateCharacter(characterId, {
+        var update = CS.applyDomainFieldPatch(characterId, {
             education: education,
             updatedAt: Date.now()
         });
@@ -2715,7 +2715,7 @@
             : [];
         history.push(Object.assign({}, historyEntry));
 
-        var update = CS.updateCharacter(characterId, {
+        var update = CS.applyDomainFieldPatch(characterId, {
             education: education,
             educationHistory: history,
             updatedAt: Date.now()
@@ -2747,7 +2747,7 @@
         var stored = Object.assign({}, entry);
         history.push(stored);
 
-        var update = CS.updateCharacter(characterId, {
+        var update = CS.applyDomainFieldPatch(characterId, {
             educationHistory: history,
             updatedAt: Date.now()
         });
@@ -2848,7 +2848,7 @@
         var next = Object.assign({}, progress);
         next[key] = entry;
 
-        var update = CS.updateCharacter(characterId, {
+        var update = CS.applyDomainFieldPatch(characterId, {
             subjectProgress: next,
             updatedAt: Date.now()
         });
@@ -2899,7 +2899,7 @@
         var next = Object.assign({}, progress);
         next[key] = nextEntry;
 
-        var update = CS.updateCharacter(characterId, {
+        var update = CS.applyDomainFieldPatch(characterId, {
             subjectProgress: next,
             updatedAt: Date.now()
         });

@@ -289,3 +289,53 @@ test('religion history buttons act on the row they sit in', async () => {
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+test('literacy level can be set and drives the literate flag', async () => {
+    const { context, page, errors } = await seededPage('CharacterManager.html');
+    await page.locator('[data-action="select-character"]', { hasText: 'ana' }).first().click();
+    await page.click('[data-tab="skills"]');
+    const set = async level => {
+        await page.fill('[data-field="literacy-level"]', String(level));
+        await page.click('[data-action="set-literacy-level"]');
+        return page.evaluate(() => {
+            const c = window.getCharacterById('ana');
+            return [c.subjectProgress.literacy.level, c.isLiterate];
+        });
+    };
+    assert.deepEqual(await set(55), [55, true]);
+    assert.deepEqual(await set(10), [10, false]);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
+test('picker badges mark gender, death, shared home and kinship', async () => {
+    const { context, page, errors } = await seededPage('CharacterManager.html');
+    const text = await page.evaluate(() => {
+        window.FamilyCommands.setParent('cy', 'ana',
+            { parentType: 'biological', parentRole: 'mother', startYear: 20 });
+        window.CharacterState.updateCharacter('ana', { gender: 'female', isDeceased: true, deathYear: 25 });
+        const box = document.createElement('div');
+        box.innerHTML = window.CharacterPickerKit.badges('ana', 'cy');
+        return Array.from(box.children).map(el => el.getAttribute('aria-label'));
+    });
+    assert.ok(text.includes('Female'), String(text));
+    assert.ok(text.includes('Deceased'), String(text));
+    assert.ok(text.includes('Blood relative: mother'), String(text));
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
+test('education and subject progress writes are accepted', async (t) => {
+    const s = await seededPage('CharacterManager.html');
+    t.after(() => s.context.close());
+    const results = await s.page.evaluate(() => {
+        const C = window.CharacterCommands;
+        return [
+            C.initializeEducationContainers('ana'),
+            C.recordEducationEnrollment('ana', 'school', { enrolledYear: 20 }),
+            C.appendEducationHistory('ana', { institutionId: 'school', year: 20 }),
+            C.ensureSubjectProgress('ana', 'maths', { level: 10 })
+        ].map(r => r.success || r.reason);
+    });
+    assert.deepStrictEqual(results, [true, true, true, true]);
+});
