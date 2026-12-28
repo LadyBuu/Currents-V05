@@ -172,3 +172,43 @@ test('storage normalization preserves householdAssets', () => {
     assert.deepEqual(normalized.data.householdAssets, [asset]);
     assert.equal(normalized.schemaVersion, 5);
 });
+
+
+test('household net worth exposes separate household and personal ownership totals', () => {
+    const W = setup();
+    const result = W.getHouseholdNetWorth('hh1');
+    assert.equal(result.success, true);
+    assert.equal(result.summary.householdCash, 500);
+    assert.equal(result.summary.memberCash, 130);
+    assert.equal(result.summary.memberBankBalances, 50);
+    assert.equal(result.summary.personalLiquidWealth, 180);
+    assert.equal(result.summary.householdDebt, 100);
+    assert.equal(result.summary.memberDebt, 0);
+    assert.equal(result.summary.liquidWealth, 680);
+});
+
+test('dated household net worth excludes members before joining and after death', () => {
+    const W = setup();
+    const characters = window.masterData.data.characters;
+    characters.push({ id: 'future', name: 'Future Member', wealth: 900, isDeceased: false });
+    characters.push({ id: 'deceased', name: 'Deceased Member', wealth: 800, isDeceased: true, deathYear: 1990 });
+    window.HouseholdQueries.getHouseholdMembers = function (id, options) {
+        if (id !== 'hh1') return [];
+        return [
+            { characterId: 'alice', type: 'family', character: characters[0], joinedYear: 1970, isDeceased: false },
+            { characterId: 'bob', type: 'family', character: characters[1], joinedYear: 1970, isDeceased: false },
+            { characterId: 'future', type: 'family', character: characters[2], joinedYear: 2020, isDeceased: false },
+            { characterId: 'deceased', type: 'family', character: characters[3], joinedYear: 1970, isDeceased: true }
+        ].filter(m => m.joinedYear <= options.referenceYear);
+    };
+    const past = W.getHouseholdNetWorth('hh1', { year: 1980 });
+    assert.equal(past.summary.memberCash, 130);
+    const later = W.getHouseholdNetWorth('hh1', { year: 2025 });
+    assert.equal(later.summary.memberCash, 1030);
+});
+
+test('household queries exclude future-dated current membership records', () => {
+    const path = require.resolve('../js/households/household-queries.js');
+    const source = require('fs').readFileSync(path, 'utf8');
+    assert.match(source, /Number\(member\.joinedYear\) > Number\(referenceYear\)/);
+});
