@@ -215,6 +215,7 @@
         if (!Array.isArray(out.shareHistory)) out.shareHistory = [];
         if (!Array.isArray(out.dividendHistory)) out.dividendHistory = [];
         if (_isMissing(out.dividendPayoutRate)) out.dividendPayoutRate = 1;
+        if (_isMissing(out.otherPayroll)) out.otherPayroll = 0;
         if (_isMissing(out.estimatedValue)) out.estimatedValue = null;
         if (_isMissing(out.valuationCurrency)) out.valuationCurrency = 'EUR';
         if (_isMissing(out.valuationMethod)) out.valuationMethod = '';
