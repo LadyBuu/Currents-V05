@@ -1352,6 +1352,16 @@
             }
         }
 
+        var degreeRequiredCredits = 0;
+        if (degree && Array.isArray(degree.years)) {
+            degree.years.forEach(function (yearPlan) {
+                if (yearPlan.year < degreeYear) return;
+                (yearPlan.disciplines || []).forEach(function (item) {
+                    if (item.classType !== 'optional') degreeRequiredCredits += Number(item.credits || 0);
+                });
+            });
+        }
+
         var year = startYear !== undefined ? startYear : _getCurrentYear();
         // Deceased characters may be enrolled for historical record-keeping,
         // but never for a year after their death.
@@ -1407,6 +1417,7 @@
             degreeEntryYear: degreeYear,
             degreeStartYear: degree ? year : null,
             earnedCredits: 0,
+            requiredCredits: degree ? degreeRequiredCredits : null,
             completedDisciplineIds: [],
             qualificationLevel: degree ? degree.qualificationLevel : null,
             qualificationTitle: degree ? degree.qualificationTitle : null
@@ -1424,6 +1435,7 @@
             degreeEntryYear: degreeYear,
             degreeStartYear: degree ? year : null,
             earnedCredits: 0,
+            requiredCredits: degree ? degreeRequiredCredits : null,
             completedDisciplineIds: [],
             qualificationLevel: degree ? degree.qualificationLevel : null,
             qualificationTitle: degree ? degree.qualificationTitle : null
