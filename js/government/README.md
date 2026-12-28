@@ -371,3 +371,8 @@ Government Manager uses the shared Location sidebar inside an off-canvas mobile 
 The Government Manager follows the shared manager header: Dashboard, manager title, year control, full-world Import/Export, and Theme. The refresh button is intentionally omitted; use the browser refresh command. Tabs remain in one horizontal rail, with compact icon-only controls on narrow screens.
 
 The selected Location is view state. Switching between Government tabs must preserve it. The bootstrap validates that all five tab renderers have registered, the tab strip has a local delegated handler, and the context builder recovers a valid initial place if stale view state is empty. If a new tab is added, update KNOWN_TAB_IDS, TAB_META, the pane builder, its renderer registration, and the Government browser regression test together.
+
+
+## Manager shell consistency update
+
+Government Manager uses the shared manager header sizing, dashboard control, year control, import/export buttons, theme control, and horizontally scrollable tab rail. On narrow screens the tab rail switches to icon-only controls while retaining accessible labels. Tab renderer registration and selected-location recovery are validated by the Government Manager bootstrap.
