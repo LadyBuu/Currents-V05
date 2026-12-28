@@ -220,7 +220,8 @@
         options = options || {};
         var type = scope && scope.type || scope && scope.ownerType;
         var idValue = scope && scope.id || scope && scope.ownerId;
-        var householdIds = type === 'household' ? [idValue] : (type === 'family' ? (scope.householdIds || []) : []);\n        var uniqueHouseholds = Object.create(null);\n        householdIds = householdIds.filter(function (hid) { if (!hid || uniqueHouseholds[hid]) return false; uniqueHouseholds[hid] = true; return true; });
+        var householdIds = type === 'household' ? [idValue] : (type === 'family' ? (scope.householdIds || []) : []);
+        var uniqueHouseholds = Object.create(null);\n        householdIds = householdIds.filter(function (hid) { if (!hid || uniqueHouseholds[hid]) return false; uniqueHouseholds[hid] = true; return true; });
         if (type === 'family' && !householdIds.length) return fail('A family calculation requires one or more household IDs.');
         if (type !== 'character' && type !== 'household' && type !== 'family') return fail('Scope must be character, household or family.');
         if (type === 'character' && !character(idValue)) return fail('Character not found.', 'NOT_FOUND');
