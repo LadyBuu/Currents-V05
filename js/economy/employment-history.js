@@ -63,6 +63,7 @@
         var total = 0, included = [], excluded = [];
         history.forEach(function(record) {
             if (!record || record.salary === null || record.salary === undefined) return;
+            if (options.requireEndDate === true && (!record.endDate || Number(record.endDate.slice(0, 4)) > Number(year))) return;
             if (record.currency !== targetCurrency) {
                 excluded.push({ employmentId: record.id, currency: record.currency, salary: record.salary });
                 return;
@@ -92,8 +93,13 @@
         members.forEach(function(member) {
             if (!member || !member.characterId || member.type === 'staff' || member.isMissing) return;
             var deathYear = member.character && Number(member.character.deathYear);
-            if (member.isDeceased === true && (!Number.isFinite(deathYear) || deathYear <= Number(year))) return;
-            var result = calculateAnnualIncome(member.characterId, Number(year), { currency: currency });
+            if (member.isDeceased === true && !Number.isFinite(deathYear)) return;
+            if (member.isDeceased === true && deathYear < Number(year)) return;
+            var diedDuringYear = member.isDeceased === true && deathYear === Number(year);
+            var result = calculateAnnualIncome(member.characterId, Number(year), {
+                currency: currency,
+                requireEndDate: diedDuringYear
+            });
             if (!result.success) return;
             total += result.amount;
             if (result.amount !== 0) byCharacter.push({ characterId: member.characterId, amount: result.amount, employment: result.included });
