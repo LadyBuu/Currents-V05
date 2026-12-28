@@ -842,7 +842,110 @@
             .education-selector-row { align-items: stretch; }
             .education-selector-row .btn { flex: 0 0 auto; }
         }
-</style>
+
+        /* Institution details: shared, legible styling for every section. */
+        .education-details-scroll {
+            max-height: 36rem;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 0.375rem;
+            color: var(--text);
+            font-size: 0.78rem;
+            line-height: 1.55;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border2) transparent;
+        }
+        .education-details-scroll > * + * { margin-top: 0.75rem; }
+        .education-details-heading {
+            margin: 0 0 0.375rem;
+            color: var(--dim);
+            font-family: var(--f-display);
+            font-size: 0.65rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+        .education-details-name {
+            color: var(--text);
+            font-family: var(--f-display);
+            font-size: 1rem;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+        .education-details-muted {
+            color: var(--dim);
+            font-size: 0.72rem;
+        }
+        .education-details-stat-list {
+            display: grid;
+            gap: 0.25rem;
+            color: var(--text);
+            font-family: var(--f-mono);
+            font-size: 0.7rem;
+        }
+        .education-details-curriculum {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.375rem;
+            min-height: 2.25rem;
+            padding: 0.625rem;
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+        }
+        .education-curriculum-chip {
+            display: inline-flex;
+            align-items: center;
+            max-width: 100%;
+            padding: 0.25rem 0.625rem;
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            color: var(--text);
+            font-size: 0.68rem;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+        }
+        .education-details-description {
+            padding: 0.75rem;
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--dim);
+            font-size: 0.72rem;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+        .education-details-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--border);
+        }
+        .education-details-actions .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.375rem;
+            min-height: 2.25rem;
+            padding: 0.4rem 0.75rem;
+            font-size: 0.72rem;
+        }
+        .education-details-scroll .education-panel {
+            font-size: 0.76rem;
+        }
+        .education-details-scroll .education-detail-row {
+            font-size: 0.7rem;
+        }
+        @media (max-width: 560px) {
+            .education-details-scroll { max-height: min(72vh, 38rem); padding: 0.125rem; }
+            .education-details-scroll .education-two-column { grid-template-columns: minmax(0, 1fr); }
+            .education-details-actions .btn { flex: 1 1 calc(50% - 0.5rem); }
+        }
+
+    </style>
 </head>
 <body>
 
@@ -1301,6 +1404,27 @@
 <script src="js/tabs/education-history-tab.js"></script>
 
 <script src="js/tabs/education-manager-bootstrap.js"></script>
+
+
+<script>
+(function () {
+    'use strict';
+    function renderEducationTabIcons() {
+        if (!window.Icons) return;
+        var nodes = document.querySelectorAll('#educationTabStrip [data-icon]');
+        for (var i = 0; i < nodes.length; i++) {
+            var name = nodes[i].getAttribute('data-icon');
+            var svg = window.getIcon ? window.getIcon(name) : window.Icons[name];
+            if (typeof svg === 'string' && svg) nodes[i].innerHTML = svg;
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', renderEducationTabIcons);
+    } else {
+        renderEducationTabIcons();
+    }
+})();
+</script>
 
 <!-- ============================================================ -->
 <!-- THEME SWITCHER                                                 -->
