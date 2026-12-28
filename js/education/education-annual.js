@@ -826,6 +826,7 @@
             withdrawals: [],
             readyForGraduation: [],
             graduations: [],
+            tuitionPayments: [],
             finances: null,
             budgetProcessing: null,
             errors: [],
@@ -834,6 +835,47 @@
 
         // Step 1+2: learning and readiness.
         _stepLearningAndReadiness(currentYear, results);
+
+        // Continuing tuition is charged after withdrawals but before graduation,
+        // so the final academic year is paid and no post-graduation year is billed.
+        var annualInstitutions = _state()._getAllInstitutionsCanonical();
+        for (var ti = 0; ti < annualInstitutions.length; ti++) {
+            var tuitionInstitution = _state()._getInstitutionCanonical(annualInstitutions[ti].id);
+            if (!tuitionInstitution || tuitionInstitution.status === 'demolished') continue;
+            var activeTuitionStudents = (tuitionInstitution.students || []).slice();
+            for (var tj = 0; tj < activeTuitionStudents.length; tj++) {
+                var tuitionStudent = activeTuitionStudents[tj];
+                if (!tuitionStudent || tuitionStudent.graduated) continue;
+                if (Number(currentYear) <= Number(tuitionStudent.enrollmentYear)) continue;
+                var tuitionResult = _commands().chargeAnnualTuition(
+                    tuitionInstitution.id, tuitionStudent.studentId, currentYear
+                );
+                if (tuitionResult && tuitionResult.success && tuitionResult.amount > 0) {
+                    results.tuitionPayments.push({
+                        institutionId: tuitionInstitution.id,
+                        studentId: tuitionStudent.studentId,
+                        amount: tuitionResult.amount,
+                        householdId: tuitionResult.householdId || null,
+                        year: currentYear
+                    });
+                } else if (tuitionResult && tuitionResult.unpaid) {
+                    results.errors.push({
+                        scope: 'tuition',
+                        institutionId: tuitionInstitution.id,
+                        studentId: tuitionStudent.studentId,
+                        amount: tuitionResult.amount || 0,
+                        error: tuitionResult.reason || 'Tuition remains unpaid'
+                    });
+                } else if (tuitionResult && tuitionResult.success !== true) {
+                    results.errors.push({
+                        scope: 'tuition',
+                        institutionId: tuitionInstitution.id,
+                        studentId: tuitionStudent.studentId,
+                        error: tuitionResult.reason || 'Tuition charge failed'
+                    });
+                }
+            }
+        }
 
         // Auto-graduation (optional).
         if (autoGraduate) {
