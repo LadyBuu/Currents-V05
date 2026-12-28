@@ -679,12 +679,12 @@
 
         var curriculumHtml = '';
         if (details.curriculum.length === 0) {
-            curriculumHtml = '<span style="color:var(--dim);font-size:0.55rem;">No curriculum</span>';
+            curriculumHtml = '<span class="education-details-muted">No curriculum</span>';
         } else {
             curriculumHtml = '<div class="education-chip-list">';
             for (var i = 0; i < details.curriculum.length; i++) {
                 var item = details.curriculum[i];
-                curriculumHtml += '<span style="background:var(--bg3);padding:2px 8px;border-radius:12px;font-size:0.5rem;border:1px solid var(--border);">' +
+                curriculumHtml += '<span class="education-curriculum-chip">' +
                     _escapeHtml(item.name) + '</span>';
             }
             curriculumHtml += '</div>';
@@ -743,12 +743,12 @@
             : '<span class="text-muted">None</span>';
 
         var content =
-            '<div style="max-height:580px;overflow-y:auto;padding:4px;">' +
+            '<div class="education-details-scroll">' +
 
             '<div class="education-two-column">' +
             '<div class="education-panel">' +
-            '<div class="text-muted text-sm">Institution</div>' +
-            '<div style="font-size:0.9rem;font-weight:bold;">' +
+            '<div class="education-details-heading">Institution</div>' +
+            '<div class="education-details-name">' +
             _escapeHtml(s.name) + '</div>' +
             '<div class="text-muted text-sm">' +
             _escapeHtml(s.typeName || 'Unknown') + '</div>' +
@@ -756,8 +756,8 @@
             _escapeHtml(s.locationName) + '</div>' +
             '</div>' +
             '<div class="education-panel">' +
-            '<div class="text-muted text-sm">Statistics</div>' +
-            '<div style="font-size:0.75rem;">' +
+            '<div class="education-details-heading">Statistics</div>' +
+            '<div class="education-details-stat-list">' +
             '<div>' + s.currentStudentCount + ' / ' + s.maxStudents + ' students</div>' +
             '<div>' + s.teacherCount + ' teachers</div>' +
             '<div>' + s.graduateCount + ' graduates</div>' +
@@ -767,27 +767,27 @@
 
             '<div class="education-two-column">' +
             '<div class="education-panel">' +
-            '<div class="text-muted text-sm">Ownership</div>' +
-            '<div style="font-size:0.75rem;font-weight:bold;">' +
+            '<div class="education-details-heading">Ownership</div>' +
+            '<div class="education-details-name" style="font-size:0.8rem;">' +
             _escapeHtml(s.ownershipType || 'public') + '</div>' +
             (s.ownerName
-                ? '<div class="text-muted text-sm">Owner: ' +
+                ? '<div class="education-details-muted">Owner: ' +
                   _escapeHtml(s.ownerName) + '</div>'
                 : '') +
             (s.religionName
-                ? '<div style="font-size:0.6rem;color:#4a9e6a;">' +
+                ? '<div class="education-details-muted">' +
                   _escapeHtml(s.religionName) + '</div>'
                 : '') +
             '</div>' +
             '<div class="education-panel">' +
-            '<div class="text-muted text-sm">Headmaster</div>' +
+            '<div class="education-details-heading">Headmaster</div>' +
             '<div class="text-md">' + headmasterLine + '</div>' +
             '</div>' +
             '</div>' +
 
             '<div class="modal-mb-12">' +
             '<div class="education-section-label">Curriculum</div>' +
-            '<div style="background:var(--bg3);padding:8px;border-radius:6px;min-height:30px;">' +
+            '<div class="education-details-curriculum">' +
             curriculumHtml + '</div>' +
             '</div>' +
 
@@ -803,20 +803,20 @@
             '</div>' +
 
             (details.description
-                ? '<div style="font-size:0.55rem;color:var(--dim);padding:8px;background:var(--bg3);border-radius:6px;margin-bottom:12px;">' +
+                ? '<div class="education-details-description">' +
                   _escapeHtml(details.description) + '</div>'
                 : '') +
 
-            '<div style="display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:12px;">' +
-            '<button type="button" id="instEditBtn" class="btn primary" class="education-button-label">Edit</button>' +
-            '<button type="button" id="instCurriculumBtn" class="btn" class="education-button-label">Curriculum</button>' +
-            '<button type="button" id="instEnrollBtn" class="btn" class="education-button-label">Enroll</button>' +
-            '<button type="button" id="instHireBtn" class="btn" class="education-button-label">Hire Teacher</button>' +
-            '<button type="button" id="instHeadmasterBtn" class="btn" class="education-button-label">Headmaster</button>' +
-            '<button type="button" id="instTuitionBtn" class="btn" class="education-button-label">Tuition</button>' +
-            '<button type="button" id="instOwnershipBtn" class="btn" class="education-button-label">Ownership</button>' +
-            '<button type="button" id="instGraduateBtn" class="btn" class="education-button-label">Graduate</button>' +
-            '<button type="button" id="instDeleteBtn" class="btn danger" class="education-button-label">Delete</button>' +
+            '<div class="education-details-actions">' +
+            '<button type="button" id="instEditBtn" class="btn primary education-button-label">Edit</button>' +
+            '<button type="button" id="instCurriculumBtn" class="btn education-button-label">Curriculum</button>' +
+            '<button type="button" id="instEnrollBtn" class="btn education-button-label">Enroll</button>' +
+            '<button type="button" id="instHireBtn" class="btn education-button-label">Hire Teacher</button>' +
+            '<button type="button" id="instHeadmasterBtn" class="btn education-button-label">Headmaster</button>' +
+            '<button type="button" id="instTuitionBtn" class="btn education-button-label">Tuition</button>' +
+            '<button type="button" id="instOwnershipBtn" class="btn education-button-label">Ownership</button>' +
+            '<button type="button" id="instGraduateBtn" class="btn education-button-label">Graduate</button>' +
+            '<button type="button" id="instDeleteBtn" class="btn danger education-button-label">Delete</button>' +
             '</div>' +
 
             '</div>';
