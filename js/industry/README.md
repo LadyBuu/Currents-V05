@@ -189,6 +189,34 @@ Character personal balances use the character-owned `wealth` field. Existing cha
 
 Shareholders can be managed from Enterprise Details. Use the shared character selector (including deceased characters for historical holdings) or shared household selector. Existing holdings can be changed, removed, or transferred to another character/household. A transfer records both sides under one transfer ID, allowing the historical ownership reconstruction to reverse it correctly. This supports deliberate inheritance: select the deceased shareholder, transfer the desired shares to the heir or estate household, and the next annual dividend follows the new holding. Past dividend payments remain recorded if a shareholder is removed or dies.
 
+
+### Share transfers and inheritance
+
+Use `IndustryCommands.transferShares(enterpriseId, fromType, fromId, toType, toId, shares, options)` to move an existing holding. Supported holder types are `character` and `household`. The source must own enough shares, the destination must be a valid holder, and the requested amount must be a positive valid share quantity. This is a transfer, not a second share issue: the transferred quantity leaves the source and enters the destination, so the enterprise's total issued shares do not increase.
+
+A successful transfer writes two linked history events:
+- A transfer-out event for the previous holder.
+- A transfer-in event for the new holder.
+
+Both events carry the same `transferId`. Keep that identifier intact. The annual processor uses the paired events to reconstruct who owned the shares during each historical year. Editing only one side of a transfer, or inventing a transfer ID, can make past dividend allocation incorrect.
+
+The shareholder manager's Transfer action is the normal UI path. It supports character-to-character, character-to-household, household-to-character, and household-to-household transfers. This can be used to record an inheritance manually; the application does not infer a legal heir or automatically transfer a deceased person's shares.
+
+For manual inspection, a transfer history entry includes the holder identity, share quantity, year/action metadata, and the shared transfer ID. Do not edit `shareHistory` directly to perform a transfer. Use `transferShares` so both holdings and both history entries are changed together.
+
+### Annual dividend transaction contract
+
+The annual processor calculates the period and builds the complete annual transition result. `IndustryCommands.applyAnnualProcessing(enterpriseId, result, options)` is the command boundary that validates and commits it. Do not call it with a hand-built partial object containing only wealth or dividend fields: the validator requires the complete annual transition payload produced by the processor.
+
+Dividend credits span Industry and the recipient's owning domain:
+- Enterprise wealth and dividend history are written by Industry.
+- Character wealth is written through the character domain.
+- Household wealth is written through HouseholdCommands.
+
+These writes are coordinated as one cross-domain transaction. Recipient balance notifications are deferred until commit; a failed write must roll back the enterprise and recipient changes rather than leaving a partial dividend. Annual batch processing queues those side effects until the batch transaction has committed.
+
+The 100% payout policy applies to positive distributable annual profit when there are historical/current shareholders for that year. The processor reconstructs each year's ownership before allocating the payment. If a year has no shareholders, that year's profit remains in the enterprise. Losses do not create negative dividends or shareholder debt.
+
 ## Annual processing and financial data
 
 `IndustryEconomics` contains pure calculations. `IndustryProcessor` coordinates annual processing and delegates record changes to `IndustryCommands`.
@@ -231,7 +259,7 @@ Use the narrowest public API that matches the task:
 | Filter by owner/location/type/status | `IndustryQueries` query functions |
 | Read enterprise summary/statistics | `IndustryQueries.getEnterpriseSummary()`, `getEnterpriseStatistics()` |
 | Create/update/delete enterprise | `IndustryCommands` |
-| Manage leader/successor/workers | `IndustryCommands` |
+| Manage leader/successor/workers | `IndustryCommands` |\n| Add/change/remove a holding | `IndustryCommands.setShareholder()`, `removeShareholder()` |\n| Transfer shares between holders | `IndustryCommands.transferShares()` |\n| Commit annual financial/dividend result | `IndustryProcessor` → `IndustryCommands.applyAnnualProcessing()` |
 | Persist enterprise changes | `IndustryCommands.persist()` |
 | Read enterprise types | `IndustryTypes` |
 | Manage enterprise types | `IndustryTypeCommands` |
@@ -353,7 +381,7 @@ When changing Industry:
 - [ ] Use the shared character and household selectors.
 - [ ] Use the cascading location hierarchy for hierarchy-sensitive place selection.
 - [ ] Persist once after a successful batch of mutations.
-- [ ] Preserve historical records unless the user explicitly requests permanent deletion.
+- [ ] Preserve employment, ownership, share-transfer, dividend, and leadership history unless the user explicitly requests permanent deletion.\n- [ ] Use `transferShares()` for transfers; never edit only one side of a transfer history.\n- [ ] Let `IndustryProcessor` produce the complete annual transition payload; do not hand-build a partial annual result.
 - [ ] Update tests and this README when public behaviour or data shape changes.
 
 ## Source of truth
