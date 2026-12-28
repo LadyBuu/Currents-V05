@@ -942,19 +942,23 @@
             locationId: 'all'
         };
 
-        var locationIds = RQ.getOccupiedLocationIds(function (character) {
-            return _getCurrentLocationOrNull(character);
-        });
-
         function currentEligible() {
-            return RQ.getEligibleCharactersForRole(roleId, {
+            var eligible = RQ.getEligibleCharactersForRole(roleId, {
                 search: filters.search,
-                gender: filters.gender,
-                locationId: filters.locationId,
-                getLocation: function (character) {
-                    return _getCurrentLocationOrNull(character);
-                }
+                gender: filters.gender
             });
+            if (filters.locationId !== 'all') {
+                var hierarchy = window.LocationHierarchy;
+                eligible = eligible.filter(function (character) {
+                    var currentId = _getCurrentLocationOrNull(character);
+                    if (!currentId) return false;
+                    if (currentId === filters.locationId) return true;
+                    return !!(hierarchy &&
+                        typeof hierarchy.isAncestorOf === 'function' &&
+                        hierarchy.isAncestorOf(filters.locationId, currentId));
+                });
+            }
+            return eligible;
         }
 
         function isSelected(id) {
@@ -964,7 +968,16 @@
         function renderCard(character) {
             var selected = isSelected(character.id);
             var age = _calculateAgeOrNull(character.birthYear);
-            var location = _getCurrentLocationOrNull(character);
+            var locationId = _getCurrentLocationOrNull(character);
+            var location = locationId;
+            if (locationId && window.LocationHierarchy &&
+                typeof window.LocationHierarchy.getHierarchyPath === 'function') {
+                location = window.LocationHierarchy.getHierarchyPath(locationId) || locationId;
+            } else if (locationId && window.LocationState &&
+                typeof window.LocationState.getPlaceById === 'function') {
+                var place = window.LocationState.getPlaceById(locationId);
+                location = place ? (place.displayName || place.name || locationId) : locationId;
+            }
 
             // Do NOT read character.professions from the projection.
             // See CHARACTER PROJECTION CONTRACT in the header.
