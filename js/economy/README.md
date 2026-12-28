@@ -62,7 +62,7 @@ Character-to-character one-off payments from the Character Economy tab route thr
 
 ### Processing date contract
 
-The current simulation clock exposes a year, not a complete month/day. HouseholdEconomy therefore invokes the processor through the explicit year-end checkpoint (`YYYY-12-31`) before annual household budgets are calculated. A simulation controller with a more precise date should call `processDuePayments(asOfDate)` with that exact ISO date whenever the date advances. Do not infer a month/day from a year-only value.
+The current simulation clock exposes a year, not a complete month/day. HouseholdEconomy therefore invokes the processor through the explicit year-end checkpoint (`YYYY-12-31`) before annual household budgets are calculated. A simulation controller with a more precise date should call `processDuePayments(asOfDate)` with that exact ISO date whenever the date advances. Do not infer a month/day from a year-only value. `nextDueDate` is the first unpaid occurrence. The current data model does not retain historical daily/monthly cash balances, so overdue occurrences are processed sequentially against the payer's balance at processing time. When historical balances are unknown, set `nextDueDate` to the first occurrence that can be verified rather than backfilling an assumed payment history.
 
 ## EmploymentHistory
 
