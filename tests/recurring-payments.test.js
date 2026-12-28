@@ -63,14 +63,16 @@ test('one-off transfers support personal bank accounts', () => {
   assert.equal(data.characterBankAccounts[1].balance, 250);
 });
 
-test('insufficient funds do not mutate balances or create a transfer', () => {
+test('insufficient one-off funds create a failed ledger entry without moving balances', () => {
   const { R, households, characters, data } = setup();
   const result = R.transfer({ payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 2500, currency: 'EUR', datePaid: '2019-02-01' });
   assert.equal(result.success, false);
   assert.equal(result.code, 'INSUFFICIENT_FUNDS');
   assert.equal(households[0].wealth, 2000);
   assert.equal(characters[0].wealth, 500);
-  assert.equal(data.financialTransfers.length, 0);
+  assert.equal(data.financialTransfers.length, 1);
+  assert.equal(data.financialTransfers[0].status, 'failed');
+  assert.equal(result.transfer.id, data.financialTransfers[0].id);
 });
 
 test('monthly recurring allowances process once per due date', () => {
