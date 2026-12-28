@@ -207,7 +207,7 @@
         if (!window.masterData) {
             throw new Error('No data to export');
         }
-        exportToJSON(window.masterData, 'stillwaters_export');
+        exportToJSON(window.masterData, 'currents_world');
     }
 
     // =========================================================================
@@ -255,7 +255,7 @@
 
                         if (!dataToInstall || typeof dataToInstall !== 'object'
                             || Array.isArray(dataToInstall) || !Array.isArray(dataToInstall.places)) {
-                            reject(new Error('Invalid JSON: not a Still Waters export'));
+                            reject(new Error('Invalid JSON: not a Currents export'));
                             return;
                         }
 

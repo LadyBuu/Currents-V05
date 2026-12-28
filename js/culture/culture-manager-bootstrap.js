@@ -600,7 +600,7 @@
     function _onExportClick() {
         if (typeof window.exportData === 'function') { window.exportData(); return; }
         if (typeof window.exportToJSON === 'function' && window.masterData) {
-            window.exportToJSON(window.masterData, 'stillwaters');
+            window.exportToJSON(window.masterData, 'currents_world');
             return;
         }
         window.alert('Export module not available.');

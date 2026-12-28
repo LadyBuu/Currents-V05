@@ -445,7 +445,7 @@
             var a = document.createElement('a');
             a.href = url;
             var stamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
-            a.download = 'settlement_history_' +
+            a.download = 'currents_settlement_history_' +
                 placeName.replace(/[^a-z0-9_-]/gi, '_') +
                 '_' + stamp + '.json';
             a.click();
