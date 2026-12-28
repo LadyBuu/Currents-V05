@@ -11,7 +11,7 @@
   function chars() {
     var all = window.CharacterQueries && CharacterQueries.getAllCharacters ? CharacterQueries.getAllCharacters() : [];
     return all.filter(function(c){ return c && !c.isDeceased && !c.isDeleted; }).map(function(c){
-      c._age = typeof calculateAge === 'function' ? calculateAge(c.birthYear, getCurrentYear()) : null;
+      c._age = typeof calculateAge === 'function' ? calculateAge(c.birthYear, !!c.isDeceased, c.deathYear, getCurrentYear()) : null;
       c._loc = (window.getCurrentLocationId && getCurrentLocationId(c)) || 'unknown';
       return c;
     });
