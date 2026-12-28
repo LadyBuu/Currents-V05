@@ -247,6 +247,7 @@
             residences: residences,
             assets: assets,
             netWorth: netWorth,
+            familyHouseholds: familyHouseholds,
             rentIncome: rentIncome,
             rentedCount: rentedCount,
             totalHoldings: enterpriseRows.length + schools.length + residences.length
@@ -266,7 +267,7 @@
                 _renderSchoolSection(d) +
                 _renderResidenceSection(d) +
                 _renderAssetSection(d) +
-                (d.netWorth ? _renderNetWorthSection(d.netWorth) : '') +
+                (d.netWorth ? _renderNetWorthSection(d.netWorth, d.familyHouseholds, d.household.id) : '') +
                 '<div class="hh-tab-footer">' +
                     d.totalHoldings + ' total holdings · ' +
                     d.enterpriseRows.length + ' enterprises · ' +
@@ -581,7 +582,7 @@
             '<textarea name="notes" placeholder="Notes"></textarea><button type="submit" class="hh-btn hh-btn-primary">Add asset</button></form></div>';
     }
 
-    function _renderNetWorthSection(n) {
+    function _renderNetWorthSection(n, households, currentHouseholdId) {
         function m(v) { return Number(v || 0).toLocaleString() + ' ' + n.currency; }
         return '<div class="hh-holding-section"><h4>Consolidated household net worth</h4><div class="hh-holding-meta">' +
             '<span>Liquid wealth: ' + m(n.liquidWealth) + '</span><span>Property: ' + m(n.propertyWealth) + '</span>' +
@@ -589,7 +590,11 @@
             '<span>Other assets: ' + m(n.otherAssets) + '</span><span>Liabilities: ' + m(n.totalLiabilities) + '</span>' +
             '<strong>Net worth: ' + m(n.netWorth) + '</strong></div>' +
             (n.excludedOtherCurrencies.length ? '<p class="hh-tab-footer">Assets in other currencies are excluded until exchange-rate conversion exists.</p>' : '') +
-            '<p class="hh-tab-footer">Includes household cash and debt, current members’ personal liquid wealth and assets, directly owned property, and enterprise equity interests. It does not change legal ownership.</p></div>';
+            '<p class="hh-tab-footer">Includes household cash and debt, current living family members’ personal liquid wealth and assets, directly owned property, and enterprise equity interests. Staff and deceased members are excluded. It does not change legal ownership.</p>' +
+            '<details class="hh-family-wealth-picker"><summary>Calculate a wider family group</summary><form data-wealth-form="family-networth">' +
+                (households || []).map(function (h) { return '<label><input type="checkbox" name="householdIds" value="' + T.esc(h.id) + '"' + (h.id === currentHouseholdId ? ' checked' : '') + '> ' + T.esc(h.name || h.id) + '</label>'; }).join('') +
+                '<button type="submit" class="hh-btn">Calculate selected family</button><div class="hh-tab-footer" data-family-result>Choose the households that belong to this family group. The system does not infer kinship.</div>' +
+            '</form></details></div>';
     }
 
     // =========================================================================
@@ -683,7 +688,18 @@
                 var values = {};
                 new FormData(form).forEach(function (value, key) { values[key] = value; });
                 var result;
-                if (form.dataset.wealthForm === 'asset-create') {
+                if (form.dataset.wealthForm === 'family-networth') {
+                    var selectedHouseholds = Array.prototype.slice.call(form.querySelectorAll('input[name="householdIds"]:checked')).map(function (input) { return input.value; });
+                    var familyResult = W.getFamilyNetWorth(selectedHouseholds);
+                    var output = form.querySelector('[data-family-result]');
+                    if (!familyResult || familyResult.success !== true) {
+                        if (output) output.textContent = familyResult && familyResult.reason || 'Could not calculate family net worth.';
+                        return;
+                    }
+                    var n = familyResult.summary;
+                    if (output) output.innerHTML = '<strong>Family net worth: ' + T.esc(n.netWorth) + ' ' + T.esc(n.currency) + '</strong><br>Liquid: ' + T.esc(n.liquidWealth) + ' · Property: ' + T.esc(n.propertyWealth) + ' · Investments: ' + T.esc(n.investmentWealth) + ' · Business equity: ' + T.esc(n.businessHoldings) + ' · Other assets: ' + T.esc(n.otherAssets) + ' · Liabilities: ' + T.esc(n.totalLiabilities);
+                    return;
+                } else if (form.dataset.wealthForm === 'asset-create') {
                     result = W.createAsset({
                         name: values.name, type: values.type, ownerType: 'household', ownerId: activeHouseholdId,
                         estimatedValue: Number(values.estimatedValue), incomeAnnual: Number(values.incomeAnnual || 0),
