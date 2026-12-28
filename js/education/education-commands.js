@@ -1627,8 +1627,7 @@
             requiredCredits: degree ? requiredCredits : null,
             degreeYear: degree ? record.degreeYear : null,
             degreeEntryYear: degree ? record.degreeEntryYear : null,
-            earnedCredits: degree ? (record.earnedCredits || 0) : null,
-            requiredCredits: degree ? requiredCredits : null
+            earnedCredits: degree ? (record.earnedCredits || 0) : null
         });
 
         var institutionUpdate = null;
@@ -1718,7 +1717,8 @@
             qualificationTitle: degree ? degree.qualificationTitle : null,
             degreeDurationYears: degree ? degree.durationYears : null,
             degreeEntryYear: degree ? record.degreeEntryYear : null,
-            earnedCredits: degree ? (record.earnedCredits || 0) : null
+            earnedCredits: degree ? (record.earnedCredits || 0) : null,
+            requiredCredits: degree ? requiredCredits : null
         };
 
         var completionResult = _cc('completeEducationGraduation')(
@@ -1732,7 +1732,8 @@
                 qualificationAwarded: degree ? degree.qualificationTitle : null,
                 degreeYear: degree ? record.degreeYear : null,
                 degreeEntryYear: degree ? record.degreeEntryYear : null,
-                earnedCredits: degree ? (record.earnedCredits || 0) : null },
+                earnedCredits: degree ? (record.earnedCredits || 0) : null,
+                requiredCredits: degree ? requiredCredits : null },
             historyEntry
         );
 
