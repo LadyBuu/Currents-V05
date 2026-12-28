@@ -365,6 +365,10 @@
             ? r.maxWorkers : 0;
 
         out.workerList = Array.isArray(r.workerList) ? r.workerList.slice() : [];
+        out.employmentHistory = Array.isArray(r.employmentHistory) ? r.employmentHistory.map(function (entry) { return Object.assign({}, entry); }) : [];
+        out.shareholders = Array.isArray(r.shareholders) ? r.shareholders.map(function (entry) { return Object.assign({}, entry); }) : [];
+        out.shareHistory = Array.isArray(r.shareHistory) ? r.shareHistory.map(function (entry) { return Object.assign({}, entry); }) : [];
+        out.dividendHistory = Array.isArray(r.dividendHistory) ? r.dividendHistory.map(function (entry) { return Object.assign({}, entry); }) : [];
 
         out.workerWages = _isPlainObject(r.workerWages)
             ? Object.assign({}, r.workerWages)
