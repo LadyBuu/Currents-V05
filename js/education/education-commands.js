@@ -1522,7 +1522,7 @@
         if (inst.students[idx].graduated) return _fail('Student already graduated');
 
         var year = graduationYear !== undefined ? graduationYear : _getCurrentYear();
-        if (typeof year !== 'number' || !isFinite(year) || year < 1) {
+        if (typeof year !== 'number' || !isFinite(year) || !Number.isInteger(year) || year < 1) {
             return _fail('Graduation year must be a positive number.');
         }
 
