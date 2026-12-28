@@ -157,6 +157,25 @@
             for (var s = 0; s < slots.length; s++) {
                 normalisedSlots.push(_normaliseSlot(slots[s], idIndex, s));
             }
+            for (var a = 0; a < normalisedSlots.length; a++) {
+                for (var b = a + 1; b < normalisedSlots.length; b++) {
+                    var first = normalisedSlots[a];
+                    var second = normalisedSlots[b];
+                    if (first.day !== second.day) continue;
+                    var firstDiscipline = normalised.filter(function (item) { return item.id === first.disciplineId; })[0];
+                    var secondDiscipline = normalised.filter(function (item) { return item.id === second.disciplineId; })[0];
+                    if (firstDiscipline && secondDiscipline &&
+                        firstDiscipline.semester !== 'full-year' &&
+                        secondDiscipline.semester !== 'full-year' &&
+                        firstDiscipline.semester !== secondDiscipline.semester) continue;
+                    var firstStart = Number(first.start.slice(0, 2)) * 60 + Number(first.start.slice(3, 5));
+                    var secondStart = Number(second.start.slice(0, 2)) * 60 + Number(second.start.slice(3, 5));
+                    if (firstStart < secondStart + second.duration * 60 &&
+                        secondStart < firstStart + first.duration * 60) {
+                        throw new Error('Timetable sessions overlap in degree year ' + y + '.');
+                    }
+                }
+            }
             years.push({ year: y, disciplines: normalised, slots: normalisedSlots });
         }
         var academicWeeksValue = raw.academicWeeksPerYear === null || raw.academicWeeksPerYear === undefined || raw.academicWeeksPerYear === ''
@@ -668,16 +687,20 @@
                     '<div class="text-muted text-sm">' + _esc(semesterSummary('semester-2')) + '</div>' +
                     (year.disciplines.length ? '<div class="education-chip-list">' +
                         year.disciplines.map(function (item) {
-                            return '<span class="education-curriculum-chip edu-degree-course--' + _esc(item.color) + '">' + _esc(item.name) +
-                                ' · ' + item.credits + ' ECTS · ' + item.weeklyHours + 'h/week' +
+                            return '<span class="education-curriculum-chip edu-degree-course--' + _esc(item.color) + '">' +
+                                '<strong>' + _esc(item.name) + '</strong> · ' + item.credits + ' ECTS · ' + item.weeklyHours + 'h/week' +
                                 (item.yearlyHours === null ? '' : ' · ' + item.yearlyHours + 'h/year') +
-                                ' · ' + _esc(item.semester) + ' · ' + _esc(item.classType) + '</span>';
+                                ' · ' + _esc(item.semester) + ' · ' + _esc(item.classType) +
+                                ' <button type="button" class="btn" data-edit-discipline="' + _esc(item.id) + '" data-year="' + year.year + '">Edit</button>' +
+                                ' <label><input type="checkbox" class="edu-degree-remove-discipline" value="' + _esc(item.id) + '" data-year="' + year.year + '"> Remove</label></span>';
                         }).join('') + '</div>' : '<span class="text-muted text-sm">No classes assigned.</span>') +
                     (sessions ? '<div class="edu-degree-session-list">' + sessions + '</div>' : '<div class="text-muted text-sm">No timetable sessions.</div>') +
                     '</section>';
             }).join('') +
             '<section class="education-panel education-panel-spaced">' +
-            '<div class="education-section-label">Add class to curriculum</div>' +
+            '<div class="education-section-label">Add or edit class</div>' +
+            '<input type="hidden" id="eduDegreeEditDisciplineId" value="">' +
+            '<input type="hidden" id="eduDegreeEditDisciplineYear" value="">' +
             '<div class="education-two-column">' +
             '<label class="modal-field-label">Colour<select id="eduDegreeClassColor" class="modal-field"><option value="lilac">Lilac</option><option value="blue">Blue</option><option value="mint">Mint</option><option value="peach">Peach</option><option value="rose">Rose</option><option value="yellow">Yellow</option></select></label>' +
             '<label class="modal-field-label">Year<select id="eduDegreeClassYear" class="modal-field">' +
@@ -722,6 +745,26 @@
             cancelText: 'Cancel',
             onMount: function (modalEl) {
                 modalEl.addEventListener('click', function (event) {
+                    var classButton = event.target.closest('[data-edit-discipline]');
+                    if (classButton) {
+                        var classId = classButton.getAttribute('data-edit-discipline');
+                        var classYear = Number(classButton.getAttribute('data-year'));
+                        var classPlan = degree.years.filter(function (item) { return item.year === classYear; })[0];
+                        var classRecord = classPlan && classPlan.disciplines.filter(function (item) { return item.id === classId; })[0];
+                        if (classRecord) {
+                            modalEl.querySelector('#eduDegreeEditDisciplineId').value = classRecord.id;
+                            modalEl.querySelector('#eduDegreeEditDisciplineYear').value = String(classYear);
+                            modalEl.querySelector('#eduDegreeClassYear').value = String(classYear);
+                            modalEl.querySelector('#eduDegreeClassName').value = classRecord.name;
+                            modalEl.querySelector('#eduDegreeClassSemester').value = classRecord.semester;
+                            modalEl.querySelector('#eduDegreeClassType').value = classRecord.classType;
+                            modalEl.querySelector('#eduDegreeClassCredits').value = String(classRecord.credits);
+                            modalEl.querySelector('#eduDegreeClassWeekly').value = String(classRecord.weeklyHours);
+                            modalEl.querySelector('#eduDegreeClassYearly').value = classRecord.yearlyHours === null ? '' : String(classRecord.yearlyHours);
+                            modalEl.querySelector('#eduDegreeClassColor').value = classRecord.color;
+                        }
+                        return;
+                    }
                     var editButton = event.target.closest('[data-edit-session]');
                     if (!editButton) return;
                     var slotId = editButton.getAttribute('data-edit-session');
@@ -739,12 +782,21 @@
             },
             onConfirm: function (modalEl) {
                 var nextYears = _clone(degree.years);
+                modalEl.querySelectorAll('.edu-degree-remove-discipline:checked').forEach(function (checkbox) {
+                    var yearNumber = Number(checkbox.getAttribute('data-year'));
+                    var row = nextYears.filter(function (item) { return item.year === yearNumber; })[0];
+                    if (row) {
+                        row.disciplines = row.disciplines.filter(function (item) { return item.id !== checkbox.value; });
+                        row.slots = row.slots.filter(function (slot) { return slot.disciplineId !== checkbox.value; });
+                    }
+                });
                 modalEl.querySelectorAll('.edu-degree-remove-session:checked').forEach(function (checkbox) {
                     var yearNumber = Number(checkbox.getAttribute('data-year'));
                     var row = nextYears.filter(function (item) { return item.year === yearNumber; })[0];
                     if (row) row.slots = row.slots.filter(function (slot) { return slot.id !== checkbox.value; });
                 });
                 var className = modalEl.querySelector('#eduDegreeClassName').value.trim();
+                var editDisciplineId = modalEl.querySelector('#eduDegreeEditDisciplineId').value;
                 if (className) {
                     var classYear = Number(modalEl.querySelector('#eduDegreeClassYear').value);
                     var classRow = nextYears.filter(function (item) { return item.year === classYear; })[0];
@@ -758,13 +810,42 @@
                         _toast('Check the class year, credits and workload values.', 'error');
                         return false;
                     }
-                    classRow.disciplines.push({
-                        id: _id('course'), type: 'subject', name: className, year: classYear,
+                    var classRecord = {
+                        id: editDisciplineId || _id('course'),
+                        type: 'subject',
+                        name: className,
+                        year: classYear,
                         semester: modalEl.querySelector('#eduDegreeClassSemester').value,
                         classType: modalEl.querySelector('#eduDegreeClassType').value,
-                        credits: credits, weeklyHours: weeklyHours, yearlyHours: yearlyHours,
+                        credits: credits,
+                        weeklyHours: weeklyHours,
+                        yearlyHours: yearlyHours,
                         color: modalEl.querySelector('#eduDegreeClassColor').value
-                    });
+                    };
+                    if (editDisciplineId) {
+                        var oldClassYear = Number(modalEl.querySelector('#eduDegreeEditDisciplineYear').value);
+                        var oldClassRow = nextYears.filter(function (item) { return item.year === oldClassYear; })[0];
+                        var oldClass = oldClassRow && oldClassRow.disciplines.filter(function (item) { return item.id === editDisciplineId; })[0];
+                        if (!oldClass) { _toast('The class being edited no longer exists.', 'error'); return false; }
+                        oldClassRow.disciplines = oldClassRow.disciplines.filter(function (item) { return item.id !== editDisciplineId; });
+                        var movedSlots = oldClassRow.slots.filter(function (slot) { return slot.disciplineId === editDisciplineId; });
+                        oldClassRow.slots = oldClassRow.slots.filter(function (slot) { return slot.disciplineId !== editDisciplineId; });
+                        classRow.disciplines.push(classRecord);
+                        movedSlots.forEach(function (slot) {
+                            var start = Number(slot.start.slice(0, 2)) * 60 + Number(slot.start.slice(3, 5));
+                            var conflict = classRow.slots.some(function (other) {
+                                if (other.day !== slot.day) return false;
+                                var otherClass = classRow.disciplines.filter(function (item) { return item.id === other.disciplineId; })[0];
+                                if (!otherClass || (classRecord.semester !== 'full-year' && otherClass.semester !== 'full-year' && classRecord.semester !== otherClass.semester)) return false;
+                                var otherStart = Number(other.start.slice(0, 2)) * 60 + Number(other.start.slice(3, 5));
+                                return start < otherStart + other.duration * 60 && otherStart < start + slot.duration * 60;
+                            });
+                            if (conflict) throw new Error('Moving this class would create an overlapping timetable session.');
+                            classRow.slots.push(slot);
+                        });
+                    } else {
+                        classRow.disciplines.push(classRecord);
+                    }
                 }
                 var sessionClass = modalEl.querySelector('#eduDegreeSessionClass').value;
                 var sessionStart = modalEl.querySelector('#eduDegreeSessionStart').value;
@@ -815,14 +896,20 @@
                     }
                     sessionRow.slots.push(sessionRecord);
                 }
-                var result = updateDegree(institutionId, degree.id, {
+                var result;
+                try {
+                    result = updateDegree(institutionId, degree.id, {
                     name: modalEl.querySelector('#eduDegreeEditName').value,
                     qualificationLevel: modalEl.querySelector('#eduDegreeEditLevel').value,
                     qualificationTitle: modalEl.querySelector('#eduDegreeEditAward').value,
                     durationYears: Number(modalEl.querySelector('#eduDegreeEditDuration').value),
                     academicWeeksPerYear: modalEl.querySelector('#eduDegreeEditWeeks').value || null,
                     years: nextYears
-                });
+                    });
+                } catch (validationError) {
+                    _toast(validationError.message, 'error');
+                    return false;
+                }
                 if (!result.success) { _toast(result.reason, 'error'); return false; }
                 _toast('Degree programme updated.', 'success');
                 if (typeof onSuccess === 'function') onSuccess();
