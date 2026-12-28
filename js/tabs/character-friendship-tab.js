@@ -263,7 +263,8 @@
         var viewEnabled = hasFriendId
             && window.openViewFriendshipModal
             && typeof window.openViewFriendshipModal === 'function';
-        var editEnabled = hasFriendId
+        var editEnabled = active
+            && hasFriendId
             && window.openEditFriendshipModal
             && typeof window.openEditFriendshipModal === 'function';
 
