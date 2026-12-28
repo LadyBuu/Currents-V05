@@ -232,3 +232,25 @@ test('duplicate asset IDs are counted once in consolidated net worth', () => {
     assert.equal(result.summary.investmentWealth, 750);
     assert.equal(result.summary.assets.filter(a => a.id === 'asset-duplicate-check').length, 1);
 });
+
+
+test('a one-person household includes personal bank accounts in consolidated net worth without changing household cash', () => {
+    const W = setup();
+    const data = window.masterData.data;
+    data.households[0].wealth = 0;
+    data.households[0].debt = 0;
+    data.characters[0].wealth = 7500;
+    data.characters[1].wealth = 0;
+    data.characterBankAccounts[0].balance = 350000;
+    data.enterprises = [];
+    data.residences = [];
+    data.householdAssets = [];
+    window.HouseholdQueries.getHouseholdMembers = function(id) {
+        return id === 'hh1' ? [{ characterId: 'alice', type: 'family', isDeceased: false }] : [];
+    };
+    const result = W.getHouseholdNetWorth('hh1');
+    assert.equal(result.summary.householdCash, 0);
+    assert.equal(result.summary.memberCash, 7500);
+    assert.equal(result.summary.memberBankBalances, 350000);
+    assert.equal(result.summary.netWorth, 357500);
+});
