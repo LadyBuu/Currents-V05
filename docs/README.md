@@ -37,7 +37,7 @@ These documents live beside their owning subsystem. Update the relevant file whe
 | Locations and movement | [location-docs.txt](../js/location/location-docs.txt) |
 | Names | [name-docs.txt](../js/names/name-docs.txt) |
 | Ranks | [rank-docs.txt](../js/ranks/rank-docs.txt) |
-| Relationships | [relationship-docs.txt](../js/relationships/relationship-docs.txt) |
+| Relationships | [Relationship Module](../js/relationships/README.md), [deep reference and history](../js/relationships/relationship-docs.txt) |
 | Religion | [religion-docs.txt](../js/religion/religion-docs.txt) |
 | Roles | [roles-docs.txt](../js/roles/roles-docs.txt) |
 | Selectors | [selectors-docs.txt](../js/selectors/selectors-docs.txt) |
