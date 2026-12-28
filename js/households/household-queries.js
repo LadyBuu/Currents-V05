@@ -496,6 +496,10 @@
         var result = [];
         for (var i = 0; i < household.members.length; i++) {
             var member = household.members[i];
+            // A present-day membership record must not leak into a
+            // calculation for a year before the person joined.
+            if (referenceYear !== null && member.joinedYear !== null &&
+                member.joinedYear !== undefined && Number(member.joinedYear) > Number(referenceYear)) continue;
             var character = _lookupCharacter(member.characterId);
 
             result.push({
