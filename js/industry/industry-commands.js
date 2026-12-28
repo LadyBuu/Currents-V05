@@ -894,6 +894,7 @@
     var _ALLOWED_UPDATE_FIELDS = {
         name: true,
         typeId: true,
+        foundedYear: true,
         ownershipType: true,
         ownerType: true,
         ownerId: true,
@@ -1243,7 +1244,9 @@
         if (!enterprise) return _fail('Enterprise not found.');
         var next = leaderId ? window.getCharacterById(leaderId) : null;
         if (leaderId && !next) return _fail('Leader character not found.');
-        if (next && next.isDeceased === true) return _fail('A deceased character cannot be appointed as current leader.');
+        if (next && next.isDeceased === true && options.allowDeceased !== true) {
+            return _fail('A deceased character can only be appointed for historical record keeping.');
+        }
         if (leaderId && leaderId === enterprise.leaderId) return _ok({ enterpriseId: enterpriseId, leaderId: leaderId, unchanged: true });
         var year = _resolveYear(options.year);
         if (year === null) return _fail('Invalid leadership year.');
