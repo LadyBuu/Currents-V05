@@ -73,6 +73,6 @@ test('employment history commands own the embedded field and profession salary i
   assert.match(commands, /employmentHistory: true/);
   assert.match(commands, /function addEmploymentRecord/);
   assert.match(commands, /function endEmploymentRecord/);
-  assert.match(economy, /EmploymentHistory\.calculateHouseholdAnnualIncome/);
+  assert.match(economy, /employmentHistory\.calculateHouseholdAnnualIncome/);
   assert.doesNotMatch(economy, /if \(_isFiniteNumber\(p\.baseSalary\)\) income \+= p\.baseSalary/);
 });
