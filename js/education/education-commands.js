@@ -1762,7 +1762,7 @@
         });
     }
 
-    function withdrawStudent(institutionId, studentId, reason) {
+    function withdrawStudent(institutionId, studentId, reason, requestedWithdrawalYear) {
         if (!institutionId || !studentId) {
             return _fail('institutionId and studentId are required');
         }
@@ -1797,7 +1797,17 @@
 
         var previousStudents = inst.students.slice();
         var previousHistory = Array.isArray(inst.history) ? inst.history.slice() : [];
-        var withdrawalYear = _getCurrentYear();
+        var withdrawalYear = requestedWithdrawalYear === undefined ||
+            requestedWithdrawalYear === null || requestedWithdrawalYear === ''
+            ? _getCurrentYear()
+            : Number(requestedWithdrawalYear);
+        if (!Number.isInteger(withdrawalYear) || withdrawalYear < 1) {
+            return _fail('A valid withdrawal year is required');
+        }
+        var enrolledYear = Number(previousEducation.enrolledYear);
+        if (Number.isInteger(enrolledYear) && withdrawalYear < enrolledYear) {
+            return _fail('Withdrawal year cannot be earlier than the enrollment year (' + enrolledYear + ')');
+        }
         var withdrawalReason = reason || 'Withdrew';
         var characterWrite = null;
 

@@ -1885,11 +1885,15 @@
             _showToast('Enrolled student not found', 'error');
             return;
         }
+        var currentYear = _getCurrentYear();
         var content =
             '<div class="education-panel education-panel-spaced">Withdraw <strong>' +
             _escapeHtml(student.studentName || 'this student') + '</strong> from ' +
             '<strong>' + _escapeHtml(details.summary.name) + '</strong>. ' +
-            'This records a withdrawal in the character education history.</div>' +
+            'This records the year the student left the institution in their education history.</div>' +
+            '<div class="form-group modal-mb-12">' +
+            '<label class="modal-field-label" for="educationWithdrawalYear">Withdrawal year</label>' +
+            '<input id="educationWithdrawalYear" type="number" class="modal-field" min="1" step="1" value="' + _escapeHtml(currentYear) + '" required></div>' +
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label" for="educationWithdrawalReason">Reason</label>' +
             '<input id="educationWithdrawalReason" type="text" class="modal-field" value="Withdrew" maxlength="240"></div>';
@@ -1900,7 +1904,12 @@
             cancelText: 'Cancel',
             onConfirm: function(modalEl) {
                 var reason = modalEl.querySelector('#educationWithdrawalReason').value.trim() || 'Withdrew';
-                var result = _commands().withdrawStudent(institutionId, studentId, reason);
+                var withdrawalYear = Number(modalEl.querySelector('#educationWithdrawalYear').value);
+                if (!Number.isInteger(withdrawalYear) || withdrawalYear < 1) {
+                    _showToast('Enter a valid withdrawal year', 'error');
+                    return false;
+                }
+                var result = _commands().withdrawStudent(institutionId, studentId, reason, withdrawalYear);
                 if (!result.success) {
                     _showToast(result.reason || 'Failed to withdraw student', 'error');
                     return false;
