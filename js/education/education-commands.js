@@ -1515,6 +1515,9 @@
         if (inst.students[idx].graduated) return _fail('Student already graduated');
 
         var year = graduationYear !== undefined ? graduationYear : _getCurrentYear();
+        if (typeof year !== 'number' || !isFinite(year) || year < 1) {
+            return _fail('Graduation year must be a positive number.');
+        }
 
         var studentRecord = inst.students[idx];
         var degree = null;
@@ -1678,7 +1681,12 @@
         var completionResult = _cc('completeEducationGraduation')(
             studentId,
             institutionId,
-            { graduationYear: year, grantedRole: roleToGrant },
+            { graduationYear: year, grantedRole: roleToGrant,
+                degreeId: degree ? degree.id : null,
+                degreeName: degree ? degree.name : null,
+                qualificationLevel: degree ? degree.qualificationLevel : null,
+                qualificationTitle: degree ? degree.qualificationTitle : null,
+                qualificationAwarded: degree ? degree.qualificationTitle : null },
             historyEntry
         );
 
