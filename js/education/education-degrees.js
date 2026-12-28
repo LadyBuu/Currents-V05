@@ -98,10 +98,16 @@
         }
         var day = Number(raw.day);
         var duration = Number(raw.duration);
+        var startMinutes = typeof raw.start === 'string' &&
+            /^([01]\d|2[0-3]):[0-5]\d$/.test(raw.start)
+            ? Number(raw.start.slice(0, 2)) * 60 + Number(raw.start.slice(3, 5))
+            : NaN;
         if (!Number.isInteger(day) || day < 1 || day > 7 ||
-            typeof raw.start !== 'string' ||
-            !/^([01]\d|2[0-3]):[0-5]\d$/.test(raw.start) ||
-            !Number.isFinite(duration) || duration <= 0) {
+            !Number.isFinite(startMinutes) || startMinutes < 420 ||
+            startMinutes >= 1380 || startMinutes % 30 !== 0 ||
+            !Number.isFinite(duration) || duration < 0.5 || duration > 12 ||
+            duration * 2 !== Math.round(duration * 2) ||
+            startMinutes + duration * 60 > 1380) {
             throw new Error('A timetable session has an invalid day, start time or duration.');
         }
         return {
