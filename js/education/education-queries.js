@@ -889,7 +889,9 @@
             var ready = RULES.isGraduationEligible({
                 yearsEnrolled: yearsEnrolled,
                 requiredYears: degree ? degree.durationYears : inst.requiredYears,
-                curriculum: degree ? degreeCurriculum : (inst.curriculum || []),
+                curriculum: degree
+                    ? degreeCurriculum.filter(function (item) { return item && item.classType !== 'optional'; })
+                    : (inst.curriculum || []),
                 proficiencyByKey: proficiencyByKey
             });
 
