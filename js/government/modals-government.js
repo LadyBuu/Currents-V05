@@ -158,25 +158,6 @@
         return html;
     }
 
-    // ---- Location options ----------------------------------------------------
-
-    function _buildLocationOptions(selectedId, placeholder, includeAll) {
-        if (typeof window.buildLocationDropdown === 'function') {
-            return window.buildLocationDropdown(selectedId, placeholder, includeAll);
-        }
-        var places = _LocationQueries.getPlaceSummaries ? _LocationQueries.getPlaceSummaries() : [];
-        var html = '';
-        if (placeholder) html += '<option value="">' + _escapeHtml(placeholder) + '</option>';
-        if (includeAll) html += '<option value="all">All Locations</option>';
-        for (var i = 0; i < places.length; i++) {
-            var p = places[i];
-            var sel = selectedId === p.id ? 'selected' : '';
-            html += '<option value="' + _attr(p.id) + '" ' + sel + '>' + _escapeHtml(p.displayName) + '</option>';
-        }
-        html += '<option value="unknown"' + (selectedId === 'unknown' ? ' selected' : '') + '>Unknown Location</option>';
-        return html;
-    }
-
     // ---- Government type: add ------------------------------------------------
 
     function openAddGovernmentTypeModal(onSuccess) {
