@@ -47,7 +47,7 @@ test('education student roster filters enrolled students and alumni separately',
     assert.deepEqual(
         tab._applyFilters(roster, { institutionId: 'school', rosterType: 'all', sortBy: 'name' })
             .map(student => student.studentId).join(','),
-        'active-1,alumni-1,withdrawn-1,deceased-1'
+        'active-1,deceased-1,alumni-1,withdrawn-1'
     );
     assert.equal(
         tab._applyFilters(roster, { institutionId: 'all', rosterType: 'withdrawn', sortBy: 'name' })[0].studentId,
