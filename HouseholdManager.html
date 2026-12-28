@@ -551,6 +551,15 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
         }
         .hh-economy-tab .hh-econ-enterprise-name { font-family: var(--f-body); font-weight: 600; }
         .hh-economy-tab .hh-tab-footer { font-family: var(--f-body); }
+        .hh-econ-closure-note {
+            display: flex; flex-direction: column; gap: .2rem;
+            margin-top: .75rem; padding: .7rem .85rem;
+            border-left: 3px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0;
+            background: var(--bg3); color: var(--text); font-size: .78rem; line-height: 1.45;
+        }
+        .hh-econ-closure-note strong { font-weight: 700; }
+        .hh-econ-closure-note span { font-variant-numeric: tabular-nums; font-weight: 650; }
+        .hh-econ-closure-note small { color: var(--dim); font-size: .7rem; }
         @media(max-width: 600px) {
             .hh-econ-panel, .hh-econ-action-panel,
             .hh-economy-tab .hh-econ-enterprise,
