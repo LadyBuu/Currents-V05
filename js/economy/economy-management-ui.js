@@ -301,10 +301,14 @@
                     d.hoursPerWeek = d.hoursPerWeek === '' ? null : Number(d.hoursPerWeek);
                     d.endDate = d.endDate || null;
                     d.paymentFrequency = d.paymentFrequency || null;
-                    d.id = form.dataset.id || (typeof w.generateId === 'function' ? w.generateId('employment') : 'employment_' + Date.now());
                     if (d.salary == null) { d.currency = null; d.paymentFrequency = null; d.hoursPerWeek = null; }
                     var service = w.EmploymentHistory, result;
-                    result = form.dataset.id ? service.update(characterId, form.dataset.id, d) : service.add(characterId, d);
+                    if (form.dataset.id) {
+                        result = service.update(characterId, form.dataset.id, d);
+                    } else {
+                        d.id = typeof w.generateId === 'function' ? w.generateId('employment') : 'employment_' + Date.now();
+                        result = service.add(characterId, d);
+                    }
                     if (!result || !result.success) { toast('Could not save employment: ' + (result && result.reason || 'unknown error'), 'error'); return; }
                     var save = w.CharacterCommands && w.CharacterCommands.persist ? w.CharacterCommands.persist() : null;
                     if (save && save.success === false) toast('Employment changed in memory, but saving failed: ' + (save.reason || 'unknown'), 'warning');
