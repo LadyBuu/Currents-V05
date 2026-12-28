@@ -401,12 +401,6 @@
             return null;
         }
 
-        if (!residence.ownerId) {
-            _showError(
-                'Residence must have an owner before it can be rented');
-            return null;
-        }
-
         var currentRenter = _residence.getResidenceRenter(residenceId);
         var currentRent = currentRenter ? currentRenter.rentAmount : 0;
         var currentRenterType = currentRenter && currentRenter.renterType

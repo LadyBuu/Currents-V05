@@ -60,3 +60,29 @@ test('tuition history is treated as an audit ledger rather than a second expense
     assert.match(economy, /Tuition is debited immediately by trackTuitionExpense/);
     assert.doesNotMatch(economy, /expenses \+= economy\.tuitionExpensesHistory\[k\]\.amount/);
 });
+
+
+test('Household and Settlement Managers expose occupancy and multi-tenant rental controls', () => {
+    const householdHtml = read('HouseholdManager.html');
+    const settlementHtml = read('SettlementManager.html');
+    const residenceModal = read('js/households/modals-residence.js');
+    const occupancyModal = read('js/households/modals-residence-occupancy.js');
+    const overview = read('js/tabs/household-overview-tab.js');
+    assert.match(householdHtml, /modals-residence-occupancy\.js/);
+    assert.match(settlementHtml, /modals-residence-occupancy\.js/);
+    assert.match(residenceModal, /data-action="manage-occupancy"/);
+    assert.match(residenceModal, /openManageResidenceOccupancyModal/);
+    assert.match(occupancyModal, /openCharacterSelector/);
+    assert.match(occupancyModal, /openHouseholdSelector/);
+    assert.match(occupancyModal, /Create Rental Agreement/);
+    assert.match(occupancyModal, /tenantParties|tenants/);
+    assert.match(occupancyModal, /Landlord \(optional\)/);
+    assert.match(overview, /Current physical residences/);
+    assert.match(overview, /getOccupancyHistory/);
+    assert.match(overview, /manage-occupancy/);
+});
+
+test('legacy renter modal no longer requires a residence owner', () => {
+    const rentalModal = read('js/households/modals-residence-rental.js');
+    assert.doesNotMatch(rentalModal, /Residence must have an owner before it can be rented/);
+});

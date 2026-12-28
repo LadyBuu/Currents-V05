@@ -1669,6 +1669,7 @@
 
         if (!isDemolished) {
             html += '<div class="residence-inline-actions">';
+            html += '<button data-action="manage-occupancy" style="padding:3px 10px;font-size:0.55rem;background:var(--accent);border:none;color:white;border-radius:3px;cursor:pointer;">Occupancy & Rentals</button>';
             html += '<button data-action="edit" style="padding:3px 10px;font-size:0.55rem;background:var(--accent-dim);border:1px solid var(--accent);border-radius:3px;cursor:pointer;">Edit</button>';
             html += '<button data-action="rename" style="padding:3px 10px;font-size:0.55rem;background:var(--bg3);border:1px solid var(--border);border-radius:3px;cursor:pointer;">Rename</button>';
             html += '<button data-action="history" style="padding:3px 10px;font-size:0.55rem;background:var(--bg3);border:1px solid var(--border);border-radius:3px;cursor:pointer;">History</button>';
@@ -1717,6 +1718,13 @@
         }
 
         var handlers = {
+            'manage-occupancy': function() { _closeThen(function() {
+                if (typeof window.openManageResidenceOccupancyModal !== 'function') {
+                    _showError('Occupancy manager is not loaded');
+                    return;
+                }
+                window.openManageResidenceOccupancyModal(residenceId);
+            }); },
             'edit': function() { _closeThen(function() {
                 openEditResidenceModal(residenceId, _reopen);
             }); },
