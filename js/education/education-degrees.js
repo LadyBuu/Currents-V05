@@ -659,7 +659,7 @@
                 }).join('');
                 return '<section class="education-panel education-panel-spaced"><strong>Year ' + year.year + '</strong>' +
                     '<div class="text-muted text-sm">' + credits + ' ECTS total · ' + weekly + 'h/week total' +
-                    (yearly ? ' · ' + yearly + 'h/year' : '') + '</div>' +
+                    (yearly ? ' · ' + yearly + 'h/year specified' : '') + '</div>' +
                     '<div class="text-muted text-sm">' + _esc(semesterSummary('semester-1')) + '</div>' +
                     '<div class="text-muted text-sm">' + _esc(semesterSummary('semester-2')) + '</div>' +
                     (year.disciplines.length ? '<div class="education-chip-list">' +
