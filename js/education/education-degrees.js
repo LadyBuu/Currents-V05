@@ -398,6 +398,9 @@
         try {
             var discipline = _normaliseDiscipline(rawDiscipline, Date.now());
             var year = discipline.year || 1;
+            if (discipline.yearlyHours === null && Number.isInteger(degree.academicWeeksPerYear)) {
+                discipline.yearlyHours = discipline.weeklyHours * degree.academicWeeksPerYear;
+            }
             if (year > degree.durationYears) return { success: false, reason: 'Class year exceeds the degree duration.' };
             var yearPlan = degree.years.filter(function (item) { return item.year === year; })[0];
             if (yearPlan.disciplines.some(function (item) { return item.id === discipline.id; })) {
