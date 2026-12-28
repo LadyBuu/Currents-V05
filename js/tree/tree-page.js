@@ -17,8 +17,6 @@
         selected: [],          // character ids, in the order picked
         shown: { family: true, romance: true, friend: true, rival: true, work: true },
         ended: true,
-        unlinked: false,
-        focus: false,
         view: { x: 0, y: 0, k: 1 },
         results: [],
         positions: new Map()
@@ -57,8 +55,6 @@
                     if (next && !keep.has(next)) { keep.add(next); queue.push(next); }
                 });
             }
-        } else if (state.unlinked) {
-            state.graph.people.forEach(function (p) { keep.add(p.id); });
         }
         state.selected.forEach(function (id) { keep.add(id); });
         return Array.from(keep);
@@ -263,7 +259,7 @@
         syncFilters();
         renderPeople();
         renderResults();
-        render(state.focus);
+        render(true);
     }
 
     function syncFilters() {
@@ -362,14 +358,12 @@
             $('show-' + g).addEventListener('change', function (e) { state.shown[g] = e.target.checked; render(true); });
         });
         $('show-ended').addEventListener('change', function (e) { state.ended = e.target.checked; render(true); });
-        $('show-unlinked').addEventListener('change', function (e) { state.unlinked = e.target.checked; render(true); });
-        $('focusSelected').addEventListener('change', function (e) { state.focus = e.target.checked; render(true); });
         $('clearBtn').addEventListener('click', function () {
             state.selected = [];
             state.results = [];
             renderPeople();
             renderResults();
-            render(state.focus);
+            render(true);
         });
         $('menuToggle').addEventListener('click', function () {
             var sidebar = $('characterSidebar');
