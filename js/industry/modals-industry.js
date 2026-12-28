@@ -1510,7 +1510,8 @@
                 shares_transferred_in: 'Received transferred shares',
                 shares_transferred_out: 'Transferred shares out'
             };
-            return '<div class="enterprise-history-row"><span>' + _escapeHtml(holderName(entry)) + '</span><span>' + _escapeHtml(String(entry.year == null ? '?' : entry.year)) + ' · ' + _escapeHtml(actionLabels[entry.action] || entry.action) + ' · ' + _escapeHtml(String(entry.shares == null ? 0 : entry.shares)) + '</span></div>';
+            var changedShares = entry.action === 'shares_removed' ? entry.previousShares : (entry.transferredShares == null ? entry.shares : entry.transferredShares);
+            return '<div class="enterprise-history-row"><span>' + _escapeHtml(holderName(entry)) + '</span><span>' + _escapeHtml(String(entry.year == null ? '?' : entry.year)) + ' · ' + _escapeHtml(actionLabels[entry.action] || entry.action) + ' · ' + _escapeHtml(String(changedShares == null ? 0 : changedShares)) + '</span></div>';
         }).join('') || '<div class="modal-empty">No share changes recorded.</div>';
         var dividendRows = (enterprise.dividendHistory || []).slice().reverse().map(function (entry) {
             return '<div class="enterprise-history-row"><span>' + _escapeHtml(holderName(entry)) + '</span><span>' + _escapeHtml(String(entry.year == null ? '?' : entry.year)) + ' · ' + _escapeHtml(String(entry.amount)) + '</span></div>';
