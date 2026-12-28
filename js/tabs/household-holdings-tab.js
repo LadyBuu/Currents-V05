@@ -395,7 +395,15 @@
                         ? '<span>' + T.iconSpan('PERSON', 'Workers') + ' ' +
                             workers + ' workers</span>'
                         : '') +
+                    (typeof e.estimatedValue === 'number'
+                        ? '<span>Equity value: ' + T.esc(e.valuationCurrency || 'EUR') + ' ' + T.esc(e.estimatedValue) + '</span>'
+                        : '<span>Equity value: not yet valued</span>') +
                 '</div>' +
+                '<form data-wealth-form="enterprise-valuation" data-enterprise-id="' + T.esc(e.id) + '" class="hh-holding-meta">' +
+                    '<input type="number" name="estimatedValue" min="0" step="0.01" value="' + (typeof e.estimatedValue === 'number' ? T.esc(e.estimatedValue) : '') + '" required aria-label="Equity value">' +
+                    '<input name="currency" maxlength="3" value="' + T.esc(e.valuationCurrency || 'EUR') + '" required aria-label="Valuation currency">' +
+                    '<button type="submit" class="hh-btn">Set equity valuation</button>' +
+                '</form>' +
             '</div>';
     }
 
