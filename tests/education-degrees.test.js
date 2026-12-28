@@ -49,7 +49,7 @@ test('creates an institution-owned degree with a qualification, duration and emp
     assert.equal(result.degree.durationYears, 5);
     assert.equal(result.degree.qualificationTitle, 'Bachelor of Medicine');
     assert.equal(result.degree.years.length, 5);
-    assert.deepEqual(result.degree.years.map(year => year.year), [1, 2, 3, 4, 5]);
+    assert.equal(result.degree.years.map(year => year.year).join(','), '1,2,3,4,5');
 });
 
 test('imports a Hollow Manager degree export with year, semester, class type, ECTS, weekly hours and timetable sessions', () => {
