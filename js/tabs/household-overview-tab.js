@@ -10,7 +10,7 @@
  * WHAT THIS TAB SHOWS
  * -------------------
  * The household identity card: name, location, founded year, current
- * status, head, residence assignment, member counts, wealth, reputation,
+ * status, head, residence assignment, member counts, consolidated net worth, household cash, reputation,
  * notes. Plus the action row: Edit Info, Rename (with history), View
  * History, Change Head, Assign / Unassign Residence.
  *
