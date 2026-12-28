@@ -67,7 +67,7 @@ test('the family tree draws the cast and names relationships without changing da
     await page.setViewportSize({ width: 390, height: 844 });
     await page.click('#menuToggle');
     assert.equal(await page.locator('#characterSidebar').evaluate(el => el.classList.contains('visible')), true);
-    await page.click('#sidebarOverlay');
+    await page.click('#sidebarOverlay', { position: { x: 350, y: 400 } });
     assert.equal(await page.locator('#characterSidebar').evaluate(el => el.classList.contains('visible')), false);
     await page.click('#menuToggle');
     await page.click('#characterList [data-character-id="Cy"]');
