@@ -359,3 +359,8 @@ For exact behaviour and accepted fields, use the current executable files in thi
 - `modals-government-assign.js`
 
 This README is an operating guide. It does not override the code's validation, ownership boundaries, or persistence contracts.
+
+
+## Mobile navigation
+
+Government Manager uses the shared Location sidebar inside an off-canvas mobile drawer. The burger opens it, the backdrop and Escape close it, and selecting a place closes it. The sidebar and burger expose their expanded/hidden state through ARIA attributes. Keep the drawer CSS in `GovernmentManager.html` and the interaction wiring in `js/tabs/government-manager-bootstrap.js` in sync.
