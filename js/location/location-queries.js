@@ -600,6 +600,19 @@
         return count;
     }
 
+    /** Characters currently living at a location or anywhere inside it. */
+    function getResidentsAtLocation(locationId, options) {
+        var includeDeceased = !!(options && options.includeDeceased);
+        var idSet = {};
+        getAllSubLocationIds(locationId).forEach(function (id) { idSet[id] = true; });
+
+        return CQ.getAllCharacters().filter(function (c) {
+            if (!c || !c.id || (!includeDeceased && c.isDeceased)) return false;
+            var locId = _resolveCurrentLocationId(c);
+            return !!(locId && idSet[locId]);
+        });
+    }
+
     // =========================================================================
     // 9. MOVEMENT
     // =========================================================================
@@ -953,6 +966,7 @@
         findLowestCommonAncestor: findLowestCommonAncestor,
 
         getPopulationCount: getPopulationCount,
+        getResidentsAtLocation: getResidentsAtLocation,
         getOwnPopulation: getOwnPopulation,
 
         getMoveHistory: getMoveHistory,
