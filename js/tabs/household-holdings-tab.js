@@ -215,27 +215,13 @@
         // Schools ------------------------------------------------------
         var schools = [];
         var ES = T.educationState();
-        if (ES) {
+        if (ES && typeof ES.getAllInstitutions === 'function') {
             try {
-                if (typeof ES.getInstitutionsByOwner === 'function') {
-                    schools = ES.getInstitutionsByOwner(householdId, 'household') || [];
-                }
+                schools = (ES.getAllInstitutions() || []).filter(function (school) {
+                    return school.ownerId === householdId &&
+                        school.ownerType === 'household';
+                });
             } catch (e) { schools = []; }
-            try {
-                if (typeof ES.getPrivateSchools === 'function') {
-                    var allPrivate = ES.getPrivateSchools() || [];
-                    for (var si2 = 0; si2 < allPrivate.length; si2++) {
-                        var sch = allPrivate[si2];
-                        if (sch.ownerId === householdId && sch.ownerType === 'household') {
-                            var seen = false;
-                            for (var sj = 0; sj < schools.length; sj++) {
-                                if (schools[sj].id === sch.id) { seen = true; break; }
-                            }
-                            if (!seen) schools.push(sch);
-                        }
-                    }
-                }
-            } catch (e) { /* keep what we have */ }
         }
 
         // Residences ---------------------------------------------------

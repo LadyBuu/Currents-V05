@@ -102,3 +102,27 @@ test('Add School from Holdings creates a school owned by the household', async (
     assert.deepEqual(school, { ownerType: 'household', owned: true });
     assert.deepEqual(errors, []);
 });
+
+test('a household shows the home it lives in and the school it owns', async (t) => {
+    const { page, errors } = await householdPage(t);
+    await page.evaluate(() => {
+        const H = window.HouseholdCommands;
+        const id = H.createHousehold({ name: 'Alpha', locationId: 'town' }).data.householdId;
+        const home = window.ResidenceSystem.createResidence('Manor', 'town', 'house', { builtYear: 40 });
+        const residenceId = window.masterData.data.residences[0].id;
+        H.associateWithResidence(id, residenceId);
+        window.EducationCommands.createInstitution({
+            name: 'Little School', typeId: 'hut_school', locationId: 'town',
+            ownershipType: 'private', ownerType: 'household', ownerId: id, foundedYear: 50
+        });
+        window.saveMasterData();
+        return home;
+    });
+    await page.reload();
+    await page.getByText('Alpha').first().click();
+    const pane = tab => page.locator(`[data-tab-content="${tab}"]`);
+    await pane('details').getByText('Manor').waitFor({ timeout: 5000 });
+    await page.click('.manager-subtab[data-tab="holdings"]');
+    await pane('holdings').getByText('Little School').waitFor({ timeout: 5000 });
+    assert.deepEqual(errors, []);
+});
