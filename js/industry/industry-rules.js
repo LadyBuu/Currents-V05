@@ -421,6 +421,7 @@
         if (!Array.isArray(enterprise.shareholders)) errors.push('shareholders must be an array');
         if (!Array.isArray(enterprise.shareHistory)) errors.push('shareHistory must be an array');
         if (!Array.isArray(enterprise.dividendHistory)) errors.push('dividendHistory must be an array');
+        if (!_isNonNegativeFinite(enterprise.dividendPayoutRate) || enterprise.dividendPayoutRate > 1) errors.push('dividendPayoutRate must be a number between 0 and 1');
         if (Array.isArray(enterprise.shareholders)) {
             var shareholderKeys = {};
             var totalShares = 0;
