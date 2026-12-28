@@ -1508,8 +1508,13 @@
         var newWorkerWages = Object.assign({}, enterprise.workerWages);
         newWorkerWages[workerId] = wage;
 
+        var employmentHistory = (enterprise.employmentHistory || []).map(function (entry) {
+            if (entry.characterId !== workerId || entry.status !== 'active') return entry;
+            return Object.assign({}, entry, { wage: wage, wageUpdatedYear: window.getCurrentYear() });
+        });
         var patch = {
             workerWages: newWorkerWages,
+            employmentHistory: employmentHistory,
             updatedAt: Date.now()
         };
 
