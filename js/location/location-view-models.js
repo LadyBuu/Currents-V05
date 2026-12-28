@@ -435,29 +435,6 @@
      * Walks the full location tree and returns a flat list of options.
      * Excludes excludePlaceId when provided.
      */
-    function _buildDestinationOptions(excludePlaceId) {
-        var tree = buildLocationTree({});
-        var options = [];
-
-        function walk(nodes, depth) {
-            for (var i = 0; i < nodes.length; i++) {
-                var n = nodes[i];
-                if (n.id !== excludePlaceId) {
-                    options.push({
-                        id: n.id,
-                        label: n.name,
-                        typeName: n.typeName,
-                        isCapital: n.isCapital,
-                        depth: depth
-                    });
-                }
-                walk(n.children, depth + 1);
-            }
-        }
-        walk(tree, 0);
-        return options;
-    }
-
     // =========================================================================
     // 8. BULK MOVE MODEL
     // =========================================================================
@@ -506,7 +483,6 @@
             fromPlaceId: fromPlaceId,
             fromPlaceName: displayName(fromPlace.displayName, '(unnamed)'),
             characterRows: characterRows,
-            destinationOptions: _buildDestinationOptions(fromPlaceId),
             currentYear: window.getCurrentYear()
         };
     }
