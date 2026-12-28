@@ -805,7 +805,7 @@
                         duration: sessionDuration
                     };
                     if (editSessionId) {
-                        var oldSessionYear = degree.years.filter(function (item) {
+                        var oldSessionYear = nextYears.filter(function (item) {
                             return item.slots.some(function (slot) { return slot.id === editSessionId; });
                         })[0];
                         if (oldSessionYear && oldSessionYear.year !== sessionYear) {
