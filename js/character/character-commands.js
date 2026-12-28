@@ -2846,7 +2846,15 @@
             graduationYear: _isMissing(data.graduationYear)
                 ? window.getCurrentYear()
                 : data.graduationYear,
-            grantedRole: _isMissing(data.grantedRole) ? null : data.grantedRole
+            grantedRole: _isMissing(data.grantedRole) ? null : data.grantedRole,
+            degreeId: data.degreeId,
+            degreeName: data.degreeName,
+            degreeYear: data.degreeYear,
+            degreeEntryYear: data.degreeEntryYear,
+            earnedCredits: data.earnedCredits,
+            qualificationLevel: data.qualificationLevel,
+            qualificationTitle: data.qualificationTitle,
+            qualificationAwarded: data.qualificationAwarded
         });
         var education = Object.assign({}, character.education);
         education[institutionId] = entry;
