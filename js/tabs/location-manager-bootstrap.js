@@ -391,9 +391,9 @@
         var deleteBtn = document.getElementById('deletePlaceBtn');
         if (deleteBtn) deleteBtn.innerHTML = _iconWithText('TRASH', ' Delete');
         var importBtn = document.getElementById('importBtn');
-        if (importBtn) importBtn.innerHTML = _iconWithText('ARROW_RIGHT', ' Import');
+        if (importBtn) importBtn.innerHTML = '⤒ Import';
         var exportBtn = document.getElementById('exportBtn');
-        if (exportBtn) exportBtn.innerHTML = _iconWithText('ARROW_RIGHT', ' Export');
+        if (exportBtn) exportBtn.innerHTML = '⤓ Export';
         var refreshBtn = document.getElementById('refreshBtn');
         if (refreshBtn) refreshBtn.innerHTML = _iconWithText('REFRESH', ' Refresh');
     }

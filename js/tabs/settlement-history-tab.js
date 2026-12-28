@@ -257,7 +257,7 @@
 
         var exportBtn = '<button type="button" class="st-btn" ' +
             'data-action="export">' +
-            icon('COIN') + ' Export</button>';
+            '⤓ Export</button>';
         var refreshBtn = '<button type="button" class="st-btn" ' +
             'data-action="refresh">' +
             icon('REFRESH') + ' Refresh</button>';

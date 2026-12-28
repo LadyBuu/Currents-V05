@@ -495,7 +495,7 @@
             '<div class="edu-manager-actions">' +
                 '<button type="button" id="eduHistoryExportBtn" ' +
                     'class="edu-manager-btn">' +
-                    _icon('DOWNLOAD') + ' Export' +
+                    '⤓ Export' +
                 '</button>' +
                 '<button type="button" id="eduHistoryRefreshBtn" ' +
                     'class="edu-manager-btn">Refresh</button>' +
