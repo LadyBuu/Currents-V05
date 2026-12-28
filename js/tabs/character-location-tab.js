@@ -1115,8 +1115,8 @@
             _toast('Create Household modal is not available.', 'error');
             return;
         }
-        if (typeof window.openAddHouseholdMemberModal !== 'function') {
-            _toast('Add Member modal is not available.', 'error');
+        if (typeof window.openTransferCharacterToHouseholdModal !== 'function') {
+            _toast('Transfer modal is not available.', 'error');
             return;
         }
 
@@ -1128,10 +1128,10 @@
                 return;
             }
             window.setTimeout(function () {
-                window.openAddHouseholdMemberModal(
-                    householdId,
+                window.openTransferCharacterToHouseholdModal(
+                    characterId,
                     function () { _refresh(); },
-                    { preselectedCharacterId: characterId }
+                    { targetHouseholdId: householdId }
                 );
             }, 200);
         });
