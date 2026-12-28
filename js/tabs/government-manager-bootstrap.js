@@ -508,9 +508,9 @@
                 _icon('LOCATION') + ' <span>GOVERNMENTS</span>';
         }
         var importBtn = document.getElementById('importBtn');
-        if (importBtn) importBtn.innerHTML = _icon('ARROW_RIGHT') + ' Import';
+        if (importBtn) importBtn.innerHTML = '⤒ Import';
         var exportBtn = document.getElementById('exportBtn');
-        if (exportBtn) exportBtn.innerHTML = _icon('ARROW_RIGHT') + ' Export';
+        if (exportBtn) exportBtn.innerHTML = '⤓ Export';
         var refreshBtn = document.getElementById('refreshBtn');
         if (refreshBtn) refreshBtn.innerHTML = _icon('REFRESH') + ' Refresh';
         var loadingText = document.getElementById('loadingText');

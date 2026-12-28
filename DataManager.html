@@ -294,8 +294,8 @@
         <label for="yearInput">Year</label>
         <input type="number" class="year-input" id="yearInput" value="1250" />
         <button class="tb-btn" id="setYearBtn">Set</button>
-        <button class="tb-btn" id="exportBtn" aria-label="Export" title="Export"><span aria-hidden="true">⤒</span></button>
-        <button class="tb-btn" id="importBtn" aria-label="Import" title="Import"><span aria-hidden="true">⤓</span></button>
+        <button class="tb-btn" id="exportBtn" aria-label="Export" title="Export"><span aria-hidden="true">⤓</span></button>
+        <button class="tb-btn" id="importBtn" aria-label="Import" title="Import"><span aria-hidden="true">⤒</span></button>
         <input type="file" id="fileInput" accept=".json" style="display:none;" />
 
         <!-- Theme Toggle -->
@@ -731,7 +731,7 @@
             var url = URL.createObjectURL(blob);
             var a = document.createElement('a');
             a.href = url;
-            a.download = 'stillwaters_export_' + Date.now() + '.json';
+            a.download = 'currents_world_' + new Date().toISOString().slice(0, 19).replace(/:/g, '-') + '.json';
             a.click();
             URL.revokeObjectURL(url);
         });

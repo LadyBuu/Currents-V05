@@ -1493,7 +1493,7 @@
     <button id="addCharacterBtn" class="tb-btn primary" type="button">Add</button>
     <button id="generateCharacterBtn" class="tb-btn" type="button">Random</button>
     <button id="importBtn" aria-label="Import" title="Import full world backup" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
-    <button id="githubImportBtn" aria-label="Import from GitHub" title="Import a Still Waters master JSON export from a GitHub link (replaces the current world save)" class="tb-btn" type="button">GitHub</button>
+    <button id="githubImportBtn" aria-label="Import from GitHub" title="Import a Currents world export from a GitHub link (replaces the current world save)" class="tb-btn" type="button">⤒ GitHub</button>
     <button id="storyImportBtn" aria-label="Import from Story Organiser" class="tb-btn" type="button" title="Merge characters and family links from Story Organiser"><span aria-hidden="true">⤒</span> Story</button>
     <button id="exportBtn" aria-label="Export" title="Export full world backup" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
     <button id="storyExportBtn" aria-label="Export to Story Organiser" class="tb-btn" type="button" title="Export characters and family links for Story Organiser"><span aria-hidden="true">⤓</span> Story</button>
@@ -2116,7 +2116,7 @@
     var githubImportBtn = document.getElementById('githubImportBtn');
     if (githubImportBtn) {
         githubImportBtn.addEventListener('click', function () {
-            var suppliedUrl = window.prompt('Paste the GitHub link to a Still Waters master JSON export:');
+            var suppliedUrl = window.prompt('Paste the GitHub link to a Currents world export:');
             if (!suppliedUrl || !suppliedUrl.trim()) return;
 
             var sourceUrl;
@@ -2203,7 +2203,7 @@
                     try { payload = JSON.parse(rawText); }
                     catch (e) { throw new Error('The GitHub file is not valid JSON.'); }
                     if (!payload || payload.type !== 'master' || !payload.data || typeof payload.data !== 'object') {
-                        throw new Error('The GitHub file is not a Still Waters master export.');
+                        throw new Error('The GitHub file is not a Currents world export.');
                     }
                     var data = payload.data;
                     var counts = [
@@ -2230,7 +2230,7 @@
                 })
                 .then(function () {
                     githubImportBtn.disabled = false;
-                    githubImportBtn.textContent = 'GitHub';
+                    githubImportBtn.textContent = '⤒ GitHub';
                 });
         });
     }
@@ -2536,7 +2536,7 @@
             var url = URL.createObjectURL(blob);
             var a = document.createElement('a');
             a.href = url;
-            a.download = 'stillwaters_export_' +
+            a.download = 'currents_world_' +
                 new Date().toISOString().slice(0, 19).replace(/:/g, '-') + '.json';
             document.body.appendChild(a);
             a.click();

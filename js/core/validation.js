@@ -1009,7 +1009,7 @@ function validateImportData(imported) {
 
     var dataToValidate = _detectImportPayload(imported);
     if (!dataToValidate) {
-        errors.push('Unknown file format - expected Still Waters export');
+        errors.push('Unknown file format - expected Currents export');
         return { isValid: false, errors: errors, warnings: warnings };
     }
 

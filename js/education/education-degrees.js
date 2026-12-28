@@ -612,7 +612,7 @@
                         }
                         choice.innerHTML = options +
                             '<p class="text-muted text-sm">The import will add or update matching class IDs and append the exported weekly sessions to their academic years.</p>' +
-                            '<button type="button" class="btn btn-primary" id="eduDegreeApplyImport">Import into this degree</button>';
+                            '<button type="button" class="btn btn-primary" id="eduDegreeApplyImport">⤒ Import into this degree</button>';
                         choice.hidden = false;
                     }).catch(function (error) {
                         _toast('Could not read timetable export: ' + error.message, 'error');
@@ -640,7 +640,7 @@
                 count + ' classes · ' + credits + ' ECTS</div>' +
                 '<div class="education-details-actions">' +
                 '<button type="button" class="btn" data-degree-edit="' + _esc(degree.id) + '">Edit programme</button>' +
-                '<button type="button" class="btn" data-degree-import="' + _esc(degree.id) + '">Import timetable</button>' +
+                '<button type="button" class="btn" data-degree-import="' + _esc(degree.id) + '">⤒ Import timetable</button>' +
                 '<button type="button" class="btn danger" data-degree-delete="' + _esc(degree.id) + '">Delete</button>' +
                 '</div></div>';
         }).join('');

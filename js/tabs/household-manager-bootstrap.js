@@ -613,7 +613,7 @@
             var url = URL.createObjectURL(blob);
             var a = document.createElement('a');
             a.href = url;
-            a.download = 'stillwaters-households-' + Date.now() + '.json';
+            a.download = 'currents_world_' + new Date().toISOString().slice(0, 19).replace(/:/g, '-') + '.json';
             a.click();
             URL.revokeObjectURL(url);
         } catch (e) {

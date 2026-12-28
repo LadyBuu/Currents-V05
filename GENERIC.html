@@ -290,8 +290,8 @@
         <button id="setYearBtn" class="set-btn" type="button">Set</button>
     </div>
 
-    <button id="importBtn" aria-label="Import" title="Import" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
-    <button id="exportBtn" aria-label="Export" title="Export" class="tb-btn primary" type="button"><span aria-hidden="true">⤒</span></button>
+    <button id="importBtn" aria-label="Import" title="Import" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
+    <button id="exportBtn" aria-label="Export" title="Export" class="tb-btn primary" type="button"><span aria-hidden="true">⤓</span></button>
     <button id="refreshBtn" aria-label="Refresh" title="Refresh" class="tb-btn" type="button"><span aria-hidden="true">↻</span></button>
 
     <div class="theme-toggle" role="group" aria-label="Theme">
@@ -730,9 +730,9 @@
         var title = document.getElementById('managerTitle');
         if (title) title.innerHTML = iconWithText(getIcon(PAGE_ICON), ' ' + PAGE_TITLE);
         var importBtn = document.getElementById('importBtn');
-        if (importBtn) importBtn.innerHTML = iconWithText(getIcon('ARROW_RIGHT'), '');
+        if (importBtn) importBtn.innerHTML = '⤒';
         var exportBtn = document.getElementById('exportBtn');
-        if (exportBtn) exportBtn.innerHTML = iconWithText(getIcon('ARROW_RIGHT'), '');
+        if (exportBtn) exportBtn.innerHTML = '⤓';
         var refreshBtn = document.getElementById('refreshBtn');
         if (refreshBtn) refreshBtn.innerHTML = iconWithText(getIcon('REFRESH'), '');
         var emptyState = document.getElementById('emptyStateText');
