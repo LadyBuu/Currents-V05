@@ -271,6 +271,7 @@
         'graduates',
         'teachers',
         'curriculum',
+        'degrees',
         'taughtRoles',
         'history',
         'headmasterHistory',
