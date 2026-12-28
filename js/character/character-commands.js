@@ -1555,7 +1555,8 @@
         var index = history.findIndex(function(record) { return record && record.id === employmentId; });
         if (index === -1) return _fail('Employment record not found.');
         var allowed = ['employerId', 'employerName', 'roleId', 'roleName', 'startDate', 'endDate', 'employmentType', 'salary', 'currency', 'paymentFrequency', 'hoursPerWeek', 'notes'];
-        Object.keys(updates).forEach(function(key) { if (allowed.indexOf(key) === -1) throw new Error('Unsupported employment field: ' + key); });
+        var unsupported = Object.keys(updates).filter(function(key) { return allowed.indexOf(key) === -1; });
+        if (unsupported.length) return _fail('Unsupported employment field(s): ' + unsupported.join(', '));
         var candidate = Object.assign({}, history[index], updates, { id: employmentId, characterId: characterId, createdAt: history[index].createdAt });
         var normalized = _normaliseEmploymentRecord(candidate);
         if (normalized.error) return _fail(normalized.error);
@@ -1567,10 +1568,9 @@
 
     function endEmploymentRecord(characterId, employmentId, endDate, notes) {
         if (!_isISOEmploymentDate(endDate)) return _fail('Employment end date must use YYYY-MM-DD.');
-        return updateEmploymentRecord(characterId, employmentId, {
-            endDate: endDate,
-            notes: notes === undefined ? undefined : String(notes)
-        });
+        var updates = { endDate: endDate };
+        if (notes !== undefined) updates.notes = String(notes);
+        return updateEmploymentRecord(characterId, employmentId, updates);
     }
 
     function removeEmploymentRecord(characterId, employmentId) {
