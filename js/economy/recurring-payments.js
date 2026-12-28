@@ -655,11 +655,11 @@
             if (['character', 'household'].indexOf(p.payerType) === -1 || !party(p.payerType, p.payerId)) errors.push('Invalid payer on recurring payment ' + p.id + '.');
             if (['character', 'household'].indexOf(p.recipientType) === -1 || !party(p.recipientType, p.recipientId)) errors.push('Invalid recipient on recurring payment ' + p.id + '.');
             if (p.payerType === p.recipientType && p.payerId === p.recipientId) errors.push('Recurring payment ' + p.id + ' pays the same party.');
-            if (!Number.isFinite(Number(p.amount)) || Number(p.amount) <= 0) errors.push('Invalid amount on recurring payment ' + p.id + '.');
+            if (!Number.isFinite(Number(p.amount)) || round(Number(p.amount)) <= 0) errors.push('Invalid amount on recurring payment ' + p.id + '.');
             if (!p.currency || !/^[A-Z]{3}$/.test(String(p.currency).trim().toUpperCase())) errors.push('Invalid currency on recurring payment ' + p.id + '.');
             if (['weekly', 'monthly', 'annual'].indexOf(p.frequency) === -1) errors.push('Invalid frequency on recurring payment ' + p.id + '.');
             var nextDueIsValid = p.status === 'completed' ? p.nextDueDate == null : validDate(p.nextDueDate);
-            if (!validDate(p.startDate) || !nextDueIsValid) errors.push('Invalid start/next due date on recurring payment ' + p.id + '.');
+            if (!validDate(p.startDate) || !nextDueIsValid || (p.nextDueDate && p.nextDueDate < p.startDate)) errors.push('Invalid start/next due date on recurring payment ' + p.id + '.');
             if (p.endDate && (!validDate(p.endDate) || p.endDate < p.startDate || (p.nextDueDate && p.nextDueDate > p.endDate))) errors.push('Invalid end date on recurring payment ' + p.id + '.');
             if (p.sourceAccountId && !accountFor(p.sourceAccountId, party(p.payerType, p.payerId))) errors.push('Invalid source account on recurring payment ' + p.id + '.');
             if (p.destinationAccountId && !accountFor(p.destinationAccountId, party(p.recipientType, p.recipientId))) errors.push('Invalid destination account on recurring payment ' + p.id + '.');
@@ -669,7 +669,7 @@
             if (transferIds[t.id]) errors.push('Duplicate financial transfer ID: ' + t.id);
             transferIds[t.id] = true;
             if (['paid', 'failed'].indexOf(t.status) === -1) errors.push('Invalid status on financial transfer ' + t.id + '.');
-            if (!Number.isFinite(Number(t.amount)) || Number(t.amount) <= 0) errors.push('Invalid amount on financial transfer ' + t.id + '.');
+            if (!Number.isFinite(Number(t.amount)) || round(Number(t.amount)) <= 0) errors.push('Invalid amount on financial transfer ' + t.id + '.');
             if (!t.currency || !/^[A-Z]{3}$/.test(String(t.currency).trim().toUpperCase()) || !validDate(t.datePaid)) errors.push('Invalid currency/date on financial transfer ' + t.id + '.');
             if (t.occurrenceKey) {
                 if (occurrences[t.occurrenceKey]) errors.push('Duplicate occurrence key: ' + t.occurrenceKey);
