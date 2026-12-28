@@ -256,8 +256,6 @@
     }
 
     function _actionsHtml(friend, active) {
-        if (!active) return '';
-
         var friendId = friend.friendId;
         var hasFriendId = _hasId(friendId);
         var relId = _getRelId(friend);
@@ -282,6 +280,11 @@
                     'data-action="edit-friend" ' +
                     'data-friend-id="' + _esc(friendId || '') + '" ' +
                     editAttrs + '>Edit</button>' +
+                '<button type="button" class="character-tab-btn-small danger" ' +
+                    'data-action="delete-relationship" ' +
+                    'data-relationship-id="' + _esc(relId || '') + '" ' +
+                    (_hasId(relId) ? '' : 'disabled title="Relationship record is unavailable"') +
+                    '>Delete</button>' +
             '</div>';
     }
 
@@ -597,6 +600,8 @@
                 _onViewFriend(characterId, btn); return;
             case 'edit-friend':
                 _onEditFriend(characterId, btn); return;
+            case 'delete-relationship':
+                _onDeleteRelationship(btn); return;
             default:
                 if (typeof console !== 'undefined' && console.warn) {
                     console.warn('[friendship-tab] unknown action: ' + action);
@@ -686,6 +691,31 @@
                 _refresh();
             }
         );
+    }
+
+    function _onDeleteRelationship(btn) {
+        var id = btn.getAttribute('data-relationship-id');
+        if (!_hasId(id) || !window.RelationshipCommands
+            || typeof window.RelationshipCommands.remove !== 'function') {
+            _toast('Relationship deletion is not available.', 'error');
+            return;
+        }
+        var doDelete = function () {
+            var result = window.RelationshipCommands.remove(id);
+            if (!result || result.success !== true) {
+                _toast('Failed to delete relationship: ' +
+                    (result && result.message ? result.message : 'unknown error'), 'error');
+                return;
+            }
+            _toast('Relationship permanently deleted.', 'success');
+            _refresh();
+        };
+        var message = 'Permanently delete this relationship record? This cannot be undone and removes it from both current and former history.';
+        if (typeof window.confirmDialog === 'function') {
+            window.confirmDialog(message, 'Delete Relationship', doDelete);
+        } else if (window.confirm && window.confirm(message)) {
+            doDelete();
+        }
     }
 
     // =========================================================================
