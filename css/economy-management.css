@@ -25,3 +25,5 @@
   .economy-manager-actions { width:100%; }
   .economy-manager-actions .economy-manager-btn { flex:1 1 auto; }
 }
+
+.economy-manager-empty { padding:0.75rem; color:var(--dim); font-size:0.78rem; }
