@@ -360,7 +360,7 @@
         if (input.payerType === input.recipientType && input.payerId === input.recipientId) return fail('SAME_PARTY', 'A recurring payment must have two different parties.');
         var amount = Number(input.amount);
         if (!Number.isFinite(amount) || amount <= 0 || round(amount) <= 0) return fail('INVALID_AMOUNT', 'Payment amount must be at least one cent.');
-        if (!currency(input.currency)) return fail('INVALID_CURRENCY', 'Currency must be a three-letter code.');
+        if (!input.currency || !/^[A-Z]{3}$/.test(String(input.currency).trim().toUpperCase())) return fail('INVALID_CURRENCY', 'Currency must be a three-letter code.');
         if (['weekly', 'monthly', 'annual'].indexOf(input.frequency) === -1) return fail('INVALID_FREQUENCY', 'Frequency must be weekly, monthly or annual.');
         if (!validDate(input.startDate)) return fail('INVALID_START_DATE', 'Start date must use YYYY-MM-DD.');
         if (input.endDate != null && !validDate(input.endDate)) return fail('INVALID_END_DATE', 'End date must use YYYY-MM-DD or null.');
@@ -649,7 +649,7 @@
             if (['character', 'household'].indexOf(p.recipientType) === -1 || !party(p.recipientType, p.recipientId)) errors.push('Invalid recipient on recurring payment ' + p.id + '.');
             if (p.payerType === p.recipientType && p.payerId === p.recipientId) errors.push('Recurring payment ' + p.id + ' pays the same party.');
             if (!Number.isFinite(Number(p.amount)) || Number(p.amount) <= 0) errors.push('Invalid amount on recurring payment ' + p.id + '.');
-            if (!currency(p.currency)) errors.push('Invalid currency on recurring payment ' + p.id + '.');
+            if (!p.currency || !/^[A-Z]{3}$/.test(String(p.currency).trim().toUpperCase())) errors.push('Invalid currency on recurring payment ' + p.id + '.');
             if (['weekly', 'monthly', 'annual'].indexOf(p.frequency) === -1) errors.push('Invalid frequency on recurring payment ' + p.id + '.');
             var nextDueIsValid = p.status === 'completed' ? p.nextDueDate == null : validDate(p.nextDueDate);
             if (!validDate(p.startDate) || !nextDueIsValid) errors.push('Invalid start/next due date on recurring payment ' + p.id + '.');
@@ -663,7 +663,7 @@
             transferIds[t.id] = true;
             if (['paid', 'failed'].indexOf(t.status) === -1) errors.push('Invalid status on financial transfer ' + t.id + '.');
             if (!Number.isFinite(Number(t.amount)) || Number(t.amount) <= 0) errors.push('Invalid amount on financial transfer ' + t.id + '.');
-            if (!currency(t.currency) || !validDate(t.datePaid)) errors.push('Invalid currency/date on financial transfer ' + t.id + '.');
+            if (!t.currency || !/^[A-Z]{3}$/.test(String(t.currency).trim().toUpperCase()) || !validDate(t.datePaid)) errors.push('Invalid currency/date on financial transfer ' + t.id + '.');
             if (t.occurrenceKey) {
                 if (occurrences[t.occurrenceKey]) errors.push('Duplicate occurrence key: ' + t.occurrenceKey);
                 occurrences[t.occurrenceKey] = true;
