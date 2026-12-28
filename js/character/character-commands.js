@@ -1473,23 +1473,25 @@
     }
 
     function _normaliseEmploymentRecord(input) {
-        var employmentType = String(input.employmentType || 'full_time');
-        var frequency = String(input.paymentFrequency || 'monthly');
+        var employmentType = String(input.employmentType || 'unspecified');
         var salary = input.salary === null || input.salary === undefined || input.salary === ''
             ? null : Number(input.salary);
+        var frequency = input.paymentFrequency ? String(input.paymentFrequency) : null;
         var hours = input.hoursPerWeek === null || input.hoursPerWeek === undefined || input.hoursPerWeek === ''
             ? null : Number(input.hoursPerWeek);
         var endDate = input.endDate || null;
-        var cur = String(input.currency || 'EUR').trim().toUpperCase();
+        var cur = String(input.currency || (salary === null ? 'EUR' : '')).trim().toUpperCase();
         if (!input.id || typeof input.id !== 'string') return { error: 'Employment record ID is required.' };
         if (!_isISOEmploymentDate(input.startDate)) return { error: 'Employment startDate must use YYYY-MM-DD.' };
         if (endDate !== null && (!_isISOEmploymentDate(endDate) || endDate < input.startDate)) {
             return { error: 'Employment endDate must be a valid date on or after startDate, or null.' };
         }
-        if (['full_time', 'part_time', 'casual', 'seasonal', 'contract', 'self_employed', 'internship', 'apprenticeship'].indexOf(employmentType) === -1) {
+        if (['unspecified', 'full_time', 'part_time', 'casual', 'seasonal', 'contract', 'self_employed', 'internship', 'apprenticeship'].indexOf(employmentType) === -1) {
             return { error: 'Unsupported employmentType.' };
         }
-        if (['hourly', 'weekly', 'monthly', 'annual'].indexOf(frequency) === -1) return { error: 'paymentFrequency must be hourly, weekly, monthly or annual.' };
+        if (frequency !== null && ['hourly', 'weekly', 'monthly', 'annual'].indexOf(frequency) === -1) return { error: 'paymentFrequency must be hourly, weekly, monthly or annual.' };
+        if (salary !== null && frequency === null) return { error: 'paymentFrequency is required when a salary is recorded.' };
+        if (salary !== null && !input.currency) return { error: 'currency is required when a salary is recorded.' };
         if (salary !== null && (!Number.isFinite(salary) || salary < 0)) return { error: 'Employment salary must be a non-negative number or null.' };
         if (hours !== null && (!Number.isFinite(hours) || hours <= 0 || hours > 168)) return { error: 'hoursPerWeek must be greater than zero and no more than 168.' };
         if (salary !== null && frequency === 'hourly' && hours === null) return { error: 'Hourly employment requires hoursPerWeek to calculate annual income.' };
