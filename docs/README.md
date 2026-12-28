@@ -1,6 +1,6 @@
 # Currents-V05 Documentation Index
 
-**Last reconciled:** 2026-12-09  
+**Last reconciled:** 2026-12-28  
 **Repository audit plan:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)
 
 This index distinguishes current project conventions, subsystem contracts, focused audit reports, and generated inventories. A subsystem document describes its documented implementation scope; it is not proof that the current application has passed browser/runtime verification.
@@ -25,14 +25,14 @@ These documents live beside their owning subsystem. Update the relevant file whe
 | Subsystem | Documentation |
 |---|---|
 | Apprenticeship | [apprenticeship-doc.txt](../js/apprenticeship/apprenticeship-doc.txt) |
-| Character, family, children, mortality | [character-doc.txt](../js/character/character-doc.txt) |
+| Character, family, children, mortality | [character-doc.txt](../js/character/character-doc.txt), [Character Economy and Consolidated Wealth](../js/character/economy-README.md) |
 | Core, storage, integrity, transactions | [core-docs.txt](../js/core/core-docs.txt) |
 | Crime and vendettas | [crime-docs.txt](../js/crime/crime-docs.txt) |
 | Culture | [culture-docs.txt](../js/culture/culture-docs.txt) |
 | Disasters | [disaster-doc.txt](../js/disaster/disaster-doc.txt) |
-| Education | [education-doc.txt](../js/education/education-doc.txt) |
+| Education | [Education Module](../js/education/README.md), [deep reference](../js/education/education-doc.txt) |
 | Government | [government-docs.txt](../js/government/government-docs.txt) |
-| Households and residences | [household-doc.txt](../js/households/household-doc.txt) |
+| Households and residences | [Household Module](../js/households/README.md), [Residence Subsystem](../js/households/residences-README.md), [deep reference](../js/households/household-doc.txt) |
 | Industry | [industry-doc.txt](../js/industry/industry-doc.txt) |
 | Locations and movement | [location-docs.txt](../js/location/location-docs.txt) |
 | Names | [name-docs.txt](../js/names/name-docs.txt) |

@@ -16,7 +16,7 @@ Household Manager owns:
 - Household event, name, vacancy, activity, and crime-related history.
 - Household resources and household economic processing.
 - Household succession, inheritance workflows, merges, splits, and cadet branches.
-- Household-side indexes linking households to enterprises and residences.
+- Household-side indexes linking households to enterprises and optional principal residences. Physical occupancy is separately owned by ResidenceSystem.
 
 It does **not** own:
 - Character identity, birth/death facts, age, or canonical character fields. Those belong to Character.
@@ -49,6 +49,7 @@ It does **not** own:
 | `modals-helper.js` | Shared modal helpers used by household workflows. |
 | `residence-system.js` | Canonical residence records, units, occupancy, ownership, rental, payments, staff, histories, queries, and diagnostics. |
 | `modals-residence*.js` | Residence creation/editing, details, owner/renter management, vacancy, history, and staff UI. |
+| `modals-residence-occupancy.js` | Dated character/household occupancy and multi-party rental agreement UI. |
 | `modals-residence-history.js`, `modals-residence-vacancy.js` | Compatibility shims for residence history/vacancy modal entry points. |
 | `household-doc.txt` | Legacy reference material; verify every statement against current source. |
 
@@ -242,7 +243,7 @@ This example omits system-managed histories and economy/resource containers. Use
 
 Do not manually edit these mirrored or system-managed fields in isolation:
 - `members` and character `householdHistory`.
-- Household `residenceId` / `residenceUnitNumber` and the residence unit's `householdId`.
+- Legacy household `residenceId` / `residenceUnitNumber` and unit `householdId` compatibility references. They are not a complete record of physical whereabouts; use dated ResidenceSystem occupancy records.
 - Household `enterprises` and Industry enterprise ownership.
 - `economy.processedThrough` and annual transaction history.
 - `nameHistory`, succession/head history, or event history.
@@ -251,7 +252,7 @@ For a genuine data repair, update both sides through the owning domain's command
 
 ## Diagnostics and troubleshooting
 
-Use `HouseholdState` integrity reporting and `ResidenceSystem._diagnostics` for residence/occupancy checks. The bootstrap also checks required dependencies and cross-domain integration.
+Use `HouseholdState` integrity reporting and `ResidenceSystem._diagnostics` for residence/occupancy checks. For current occupancy and rental semantics, see [Residence Subsystem](./residences-README.md). The bootstrap also checks required dependencies and cross-domain integration.
 
 **A character appears in multiple households**
 - Inspect all household member lists and the character's household history.

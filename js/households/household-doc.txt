@@ -1,3 +1,26 @@
+CURRENT CONTRACT NOTICE — 2026-12-28
+=====================================
+
+This file is a deep architectural reference and historical implementation log. Some earlier sections describe the former model in which a household was the sole unit occupant and the household's residence fields acted as the primary whereabouts record. That description is superseded by the current ResidenceSystem contract.
+
+For current operational behaviour, read:
+  - README.md
+  - residences-README.md
+
+Current rules:
+  - Household membership and physical occupancy are independent.
+  - Dated occupancy records represent where a character or household physically lives. A person may remain a member of one household while occupying another residence.
+  - Household residenceId, where present, is only a principal-residence reference. It is not a complete whereabouts ledger.
+  - Rental agreements support multiple tenant parties, rent shares, optional unit/space, dated terms, and an optional landlord.
+  - A landlord is not required. Ownerless rentals still create tenant rent expenses; they do not create landlord income.
+  - ResidenceSystem migrates/reconciles legacy unit occupancy into dated occupancy records. Legacy household/unit fields remain for compatibility and must not be treated as the complete historical model.
+  - Annual rent is calculated for the requested year and integrated into HouseholdEconomy. Do not add a second manual rent expense for the same agreement/year.
+  - Tuition is charged immediately on enrolment and annually for each continuing year, including the graduation year. Tuition history is an audit ledger, not a second annual expense source.
+
+The sections below that refer to householdId on units, household residence reverse indexes, or the single-renter model describe legacy compatibility and earlier audit states. They remain useful for understanding migrations and diagnostics, but they are not the current complete occupancy or rental contract. Where this notice and the focused current README conflict with an older historical section, follow the current README and executable ResidenceSystem/HouseholdEconomy code.
+
+=====================================
+
 ================================================================================
 STILL WATERS — HOUSEHOLD SUBSYSTEM DOCUMENTATION AND LOAD ORDER
 ================================================================================
