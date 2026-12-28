@@ -1,0 +1,117 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '../..');
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+
+let server, browser, base;
+
+test.before(async () => {
+    server = http.createServer((req, res) => {
+        const requested = decodeURIComponent((req.url || '/').split('?')[0]);
+        const file = path.resolve(root, '.' + requested);
+        if (!file.startsWith(root + path.sep)) {
+            res.statusCode = 403;
+            return res.end();
+        }
+        fs.readFile(file, (error, body) => {
+            if (error) { res.statusCode = 404; return res.end(); }
+            res.setHeader('content-type', types[path.extname(file)] || 'text/plain');
+            res.end(body);
+        });
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    base = `http://127.0.0.1:${server.address().port}/`;
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+});
+
+test.after(async () => {
+    await browser?.close();
+    server?.close();
+});
+
+test('Settlement Manager burger opens and closes its mobile sidebar', async (t) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    t.after(() => context.close());
+    await context.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort());
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+
+    await page.goto(base + 'SettlementManager.html');
+    const toggle = page.locator('#menuToggle');
+    const sidebar = page.locator('#locationsSidebar');
+    const overlay = page.locator('#sidebarOverlay');
+
+    assert.equal(await toggle.isVisible(), true);
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+
+    await toggle.click();
+    assert.equal(await sidebar.evaluate(el => el.classList.contains('visible')), true);
+    assert.equal(await overlay.evaluate(el => el.classList.contains('active')), true);
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    assert.equal(await sidebar.getAttribute('aria-hidden'), 'false');
+
+    // Click the exposed backdrop area, beyond the sidebar's 280px width.
+    await overlay.click({ position: { x: 350, y: 400 } });
+    assert.equal(await sidebar.evaluate(el => el.classList.contains('visible')), false);
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+
+    await toggle.click();
+    await page.keyboard.press('Escape');
+    assert.equal(await sidebar.evaluate(el => el.classList.contains('visible')), false);
+    assert.equal(await overlay.getAttribute('aria-hidden'), 'true');
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+
+    const seeded = await page.evaluate(() => {
+        const data = window.masterData.data;
+        data.locationTypes = [
+            { id: 'type-country', displayName: 'Country', priority: 1 },
+            { id: 'type-region', displayName: 'Region', priority: 2 },
+            { id: 'type-district', displayName: 'District', priority: 3 },
+            { id: 'type-town', displayName: 'Town', priority: 4 }
+        ];
+        data.places = [
+            { id: 'country-a', displayName: 'Aster', typeId: 'type-country', parentId: null },
+            { id: 'region-a', displayName: 'North Reach', typeId: 'type-region', parentId: 'country-a' },
+            { id: 'district-a', displayName: 'Grey County', typeId: 'type-district', parentId: 'region-a' },
+            { id: 'town-a', displayName: 'Springfield', typeId: 'type-town', parentId: 'district-a' }
+        ];
+        window.LocationState.hydrateFromMasterData();
+        const result = window.SettlementFactory.createSettlement('town-a');
+        if (!result.success) throw new Error(result.code || 'Could not create test settlement');
+        return result.success;
+    });
+    assert.equal(seeded, true);
+    await page.click('#refreshBtn');
+    const settlementButton = page.locator('#settlementList [data-location-id="town-a"]');
+    await settlementButton.waitFor({ timeout: 5000 });
+    const hierarchyLabel = await settlementButton.textContent();
+    let previousIndex = -1;
+    for (const part of ['Aster', 'North Reach', 'Grey County', 'Springfield']) {
+        const index = hierarchyLabel.indexOf(part);
+        assert.ok(index > previousIndex, 'location hierarchy should render root-to-leaf: ' + hierarchyLabel);
+        previousIndex = index;
+    }
+
+    await toggle.click();
+    await settlementButton.click();
+    assert.equal(await sidebar.evaluate(el => el.classList.contains('visible')), false);
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+
+    const selectors = await page.evaluate(() => ({
+        characterSelector: typeof window.openCharacterSelector,
+        locationDropdown: typeof window.buildLocationDropdown
+    }));
+    assert.deepEqual(selectors, {
+        characterSelector: 'function',
+        locationDropdown: 'function'
+    });
+    assert.deepEqual(errors, []);
+});
