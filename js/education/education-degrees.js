@@ -831,6 +831,7 @@
                         var movedSlots = oldClassRow.slots.filter(function (slot) { return slot.disciplineId === editDisciplineId; });
                         oldClassRow.slots = oldClassRow.slots.filter(function (slot) { return slot.disciplineId !== editDisciplineId; });
                         classRow.disciplines.push(classRecord);
+                        var moveConflict = false;
                         movedSlots.forEach(function (slot) {
                             var start = Number(slot.start.slice(0, 2)) * 60 + Number(slot.start.slice(3, 5));
                             var conflict = classRow.slots.some(function (other) {
@@ -840,9 +841,13 @@
                                 var otherStart = Number(other.start.slice(0, 2)) * 60 + Number(other.start.slice(3, 5));
                                 return start < otherStart + other.duration * 60 && otherStart < start + slot.duration * 60;
                             });
-                            if (conflict) throw new Error('Moving this class would create an overlapping timetable session.');
+                            if (conflict) { moveConflict = true; return; }
                             classRow.slots.push(slot);
                         });
+                        if (moveConflict) {
+                            _toast('Moving this class would create an overlapping timetable session.', 'error');
+                            return false;
+                        }
                     } else {
                         classRow.disciplines.push(classRecord);
                     }
