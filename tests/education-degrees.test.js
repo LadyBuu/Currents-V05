@@ -205,3 +205,53 @@ test('does not delete a degree that still has active enrolled students', () => {
     assert.equal(result.success, false);
     assert.match(result.reason, /enrolled students/);
 });
+
+
+test('uses the timetable export scope year for classes without an assigned year', () => {
+    const { api, institution } = loadEducationDegrees();
+    const created = api.createDegree(institution.id, { name: 'Design', durationYears: 2 });
+    const result = api.importTimetable(institution.id, created.degree.id, {
+        app: 'discipline-timetable',
+        version: 1,
+        exportScope: 'timetable',
+        scopeYear: 2,
+        scopeSemester: 'semester-2',
+        disciplines: [{
+            id: 'studio',
+            name: 'Studio Practice',
+            year: null,
+            semester: 'semester-2',
+            classType: 'common',
+            credits: 8,
+            weeklyHours: 5
+        }],
+        slots: []
+    });
+    assert.equal(result.success, true);
+    assert.equal(api.getDegrees(institution.id)[0].years[1].disciplines[0].name, 'Studio Practice');
+});
+
+test('allows overlapping sessions in different non-overlapping semesters but rejects invalid grid times', () => {
+    const { api, institution } = loadEducationDegrees();
+    const created = api.createDegree(institution.id, { name: 'History', durationYears: 1 });
+    api.addDiscipline(institution.id, created.degree.id, {
+        id: 'ancient', name: 'Ancient History', year: 1, semester: 'semester-1',
+        credits: 6, weeklyHours: 2
+    });
+    api.addDiscipline(institution.id, created.degree.id, {
+        id: 'modern', name: 'Modern History', year: 1, semester: 'semester-2',
+        credits: 6, weeklyHours: 2
+    });
+    const first = api.addSession(institution.id, created.degree.id, 1, {
+        disciplineId: 'ancient', day: 1, start: '09:00', duration: 1
+    });
+    const second = api.addSession(institution.id, created.degree.id, 1, {
+        disciplineId: 'modern', day: 1, start: '09:00', duration: 1
+    });
+    assert.equal(first.success, true);
+    assert.equal(second.success, true);
+    const invalid = api.addSession(institution.id, created.degree.id, 1, {
+        disciplineId: 'modern', day: 1, start: '09:15', duration: 1
+    });
+    assert.equal(invalid.success, false);
+});
