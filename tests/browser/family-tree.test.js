@@ -32,11 +32,15 @@ test('the family tree draws the cast and names relationships without changing da
     await page.evaluate(() => {
         const person = (id, gender) => ({ id, name: id, surname: '', gender, birthYear: 1 });
         const data = window.masterData.data;
-        data.characters = [person('Ann', 'female'), person('Ben', 'male'), person('Cy', 'male'), person('Dan', 'male')];
+        data.characters = [person('Ann', 'female'), person('Ben', 'male'), person('Cy', 'male'), person('Dan', 'male'), person('Eve', 'female')];
         data.parentChildEdges = [
             { parentId: 'Ann', childId: 'Ben', parentType: 'biological', status: 'ongoing' },
             { parentId: 'Ann', childId: 'Dan', parentType: 'social', status: 'ongoing' }
         ];
+        data.relationships = [{
+            id: 'relationship-ben-cy', type: 'committed', participantA: 'Ben', participantB: 'Cy',
+            status: 'ongoing', attributes: []
+        }];
         window.saveMasterData();
     });
     await page.waitForTimeout(500);
@@ -44,17 +48,20 @@ test('the family tree draws the cast and names relationships without changing da
     await page.click('a[data-label="Family & Social Circles"]');
     await page.waitForSelector('.node');
     assert.equal(await page.locator('#familyTab').getAttribute('aria-selected'), 'true');
-    assert.equal(await page.locator('.node').count(), 2);
+    assert.equal(await page.locator('.node').count(), 3);
 
     await page.click('#socialTab');
     assert.equal(await page.locator('.node').count(), 2);
     assert.equal(await page.locator('.node[data-id="Dan"]').count(), 1);
     assert.equal(await page.locator('.node[data-id="Ben"]').count(), 0);
+    assert.equal(await page.locator('.node[data-id="Cy"]').count(), 0);
     await page.click('#familyTab');
-    assert.equal(await page.locator('.node').count(), 2);
+    assert.equal(await page.locator('.node').count(), 3);
+    assert.equal(await page.locator('.node[data-id="Dan"]').count(), 0);
+    assert.equal(await page.locator('.node[data-id="Cy"]').count(), 1);
 
     const before = await page.evaluate(() => localStorage.getItem('stillwaters_master'));
-    assert.equal(await page.locator('.node').count(), 2);
+    assert.equal(await page.locator('.node').count(), 3);
 
     await page.click('#peopleFinderBtn');
     await page.check('#peopleList input[value="Ben"]');
@@ -65,7 +72,7 @@ test('the family tree draws the cast and names relationships without changing da
 
     await page.click('#clearBtn');
     await page.check('#peopleList input[value="Ann"]');
-    await page.check('#peopleList input[value="Cy"]');
+    await page.check('#peopleList input[value="Eve"]');
     assert.match(await page.locator('#results').innerText(), /Not related or connected/);
     await page.click('#closeFinderBtn');
 
@@ -75,8 +82,9 @@ test('the family tree draws the cast and names relationships without changing da
     await page.click('#sidebarOverlay', { position: { x: 350, y: 400 } });
     assert.equal(await page.locator('#characterSidebar').evaluate(el => el.classList.contains('visible')), false);
     await page.click('#menuToggle');
-    await page.click('#characterList [data-character-id="Cy"]');
-    assert.equal(await page.locator('#characterList [data-character-id="Cy"]').getAttribute('aria-pressed'), 'true');
+    await page.click('#characterList [data-character-id="Eve"]');
+    assert.equal(await page.locator('#characterList [data-character-id="Eve"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('.node[data-id="Eve"]').count(), 1);
     assert.equal(await page.locator('.node').count(), 1);
     assert.equal(await page.locator('#characterSidebar').evaluate(el => el.classList.contains('visible')), false);
 
