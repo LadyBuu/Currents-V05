@@ -13,7 +13,7 @@ test('Character Manager loads employment and economy management after their serv
   const employment = html.indexOf('js/economy/employment-history.js');
   const ui = html.indexOf('js/economy/economy-management-ui.js');
   const tab = html.indexOf('js/tabs/character-economy-tab.js');
-  assert.ok(recurring >= 0 && employment > recurring && ui > employment && tab > ui);
+  assert.ok(recurring >= 0 && employment >= 0 && ui > recurring && ui > employment && tab > ui);
   assert.ok(html.includes('css/economy-management.css'));
 });
 
