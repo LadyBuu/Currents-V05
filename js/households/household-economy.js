@@ -406,23 +406,16 @@
             }
         }
 
-        // Member professions (year-agnostic — profession salary is a
-        // standing rate, not a per-year figure).
-        if (Array.isArray(record.members)) {
-            for (var j = 0; j < record.members.length; j++) {
-                var member = record.members[j];
-                var character = null;
-                try {
-                    character = _getCharacterById(member.characterId);
-                } catch (e) {
-                    character = null;
-                }
-                if (!character || !Array.isArray(character.professions)) continue;
-                for (var k = 0; k < character.professions.length; k++) {
-                    var p = character.professions[k];
-                    if (_isFiniteNumber(p.baseSalary)) income += p.baseSalary;
-                    if (_isFiniteNumber(p.customSalary)) income += p.customSalary;
-                }
+        // Employment is dated independently from profession definitions.
+        // Legacy profession salary fields remain stored for compatibility,
+        // but are not treated as an indefinite income stream.
+        var employmentHistory = window.EmploymentHistory;
+        if (employmentHistory && typeof employmentHistory.calculateHouseholdAnnualIncome === 'function') {
+            var employmentIncome = employmentHistory.calculateHouseholdAnnualIncome(
+                householdId, year, { currency: 'EUR' }
+            );
+            if (employmentIncome && employmentIncome.success === true) {
+                income += employmentIncome.amount;
             }
         }
 
