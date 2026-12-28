@@ -363,7 +363,32 @@
         // student who gains no skill and is not ready still counts.
         result.evaluated = true;
 
+        var degree = null;
+        if (studentRecord.degreeId && Array.isArray(institution.degrees)) {
+            degree = institution.degrees.filter(function (item) {
+                return item.id === studentRecord.degreeId;
+            })[0] || null;
+        }
+        var degreeYear = null;
         var curriculum = institution.curriculum || [];
+        var graduationCurriculum = curriculum;
+        var requiredYears = institution.requiredYears;
+        if (degree) {
+            degreeYear = Math.min(degree.durationYears,
+                Math.max(1, currentYear - studentRecord.enrollmentYear));
+            var yearPlan = (degree.years || []).filter(function (item) {
+                return item.year === degreeYear;
+            })[0];
+            curriculum = yearPlan && Array.isArray(yearPlan.disciplines)
+                ? yearPlan.disciplines : [];
+            graduationCurriculum = [];
+            (degree.years || []).forEach(function (item) {
+                if (item && Array.isArray(item.disciplines)) {
+                    graduationCurriculum = graduationCurriculum.concat(item.disciplines);
+                }
+            });
+            requiredYears = degree.durationYears;
+        }
         for (var k = 0; k < curriculum.length; k++) {
             var item = curriculum[k];
             var advance = _commands().advanceLearning(student.id, item, skillGainPerYear);
@@ -404,8 +429,8 @@
 
         var ready = _rules().isGraduationEligible({
             yearsEnrolled: yearsEnrolled,
-            requiredYears: institution.requiredYears,
-            curriculum: curriculum,
+            requiredYears: requiredYears,
+            curriculum: graduationCurriculum,
             proficiencyByKey: proficiencyByKey
         });
 
@@ -429,7 +454,11 @@
                 institutionId: institution.id,
                 institutionName: institution.name,
                 yearsEnrolled: yearsEnrolled,
-                taughtRoles: (institution.taughtRoles || []).slice(),
+                taughtRoles: degree ? [] : (institution.taughtRoles || []).slice(),
+                degreeId: degree ? degree.id : null,
+                degreeName: degree ? degree.name : null,
+                qualificationTitle: degree ? degree.qualificationTitle : null,
+                degreeYear: degreeYear,
                 stage: { id: tier.id, name: tier.name }
             };
         }
@@ -439,7 +468,8 @@
         var updatedStudents = (institution.students || []).map(function(record) {
             if (record && record.studentId === student.id && !record.graduated) {
                 return Object.assign({}, record, {
-                    lastAnnualProcessedYear: currentYear
+                    lastAnnualProcessedYear: currentYear,
+                    degreeYear: degree ? degreeYear : record.degreeYear
                 });
             }
             return record;
