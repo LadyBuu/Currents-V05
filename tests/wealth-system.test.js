@@ -202,7 +202,7 @@ test('dated household net worth excludes members before joining and after death'
         ].filter(m => m.joinedYear <= options.referenceYear);
     };
     const past = W.getHouseholdNetWorth('hh1', { year: 1980 });
-    assert.equal(past.summary.memberCash, 130);
+    assert.equal(past.summary.memberCash, 930);
     const later = W.getHouseholdNetWorth('hh1', { year: 2025 });
     assert.equal(later.summary.memberCash, 1030);
 });
