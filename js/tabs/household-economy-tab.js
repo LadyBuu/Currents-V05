@@ -205,7 +205,7 @@
 
         // Core numbers. Every one is a canonical read; none are computed
         // inline.
-        var wealth, debt, resources, tier;
+        var wealth, debt, resources, tier, financialSummary;
         var income, expenses;
         var salaryIncome = 0;
         var tuition = 0;
@@ -213,7 +213,17 @@
             wealth = HE.getHouseholdWealth(householdId);
             debt = HE.getHouseholdDebt(householdId);
             resources = HE.getHouseholdResources(householdId);
-            tier = HE.getEconomicTier(wealth);
+            financialSummary = typeof HE.getHouseholdFinancialSummary === 'function'
+                ? HE.getHouseholdFinancialSummary(householdId, { year: year }) : null;
+            if (financialSummary && financialSummary.success === true) {
+                financialSummary = financialSummary.data;
+            } else {
+                financialSummary = null;
+            }
+            var tierResult = typeof HE.getHouseholdEconomicTier === 'function'
+                ? HE.getHouseholdEconomicTier(householdId, { year: year }) : null;
+            tier = tierResult && tierResult.success === true
+                ? tierResult.data.tier : HE.getEconomicTier(wealth);
             income = HE.calculateAnnualIncome(householdId, { year: year });
             expenses = HE.calculateAnnualExpenses(householdId, { year: year });
             if (typeof HE.getSalaryIncome === 'function') {
@@ -254,6 +264,8 @@
             household: summary,
             wealth: wealth,
             debt: debt,
+            financialSummary: financialSummary,
+            netWorth: financialSummary ? financialSummary.netWorth : wealth - debt,
             resources: resources,
             tier: tier,
             income: income,
@@ -315,15 +327,35 @@
     }
 
     function _renderWealthRow(d) {
-        var wealthColor = d.wealth >= 0 ? 'var(--success)' : 'var(--danger)';
+        var summary = d.financialSummary;
+        var wealthColor = d.netWorth >= 0 ? 'var(--success)' : 'var(--danger)';
         var debtColor = d.debt > 0 ? 'var(--warn)' : null;
         var tierLabel = d.tier ? d.tier.label : '—';
-
-        return '' +
+        var rows = '' +
             '<div class="hh-econ-grid hh-econ-grid-3">' +
-                T.statCell('Wealth', d.wealth + 'g', wealthColor) +
-                T.statCell('Debt', d.debt + 'g', debtColor) +
-                T.statCell('Tier', tierLabel) +
+                T.statCell('Consolidated Net Worth', d.netWorth + 'g', wealthColor) +
+                T.statCell('Household Cash', d.wealth + 'g') +
+                T.statCell('Economic Tier', tierLabel) +
+            '</div>';
+        if (!summary) {
+            return rows + '<div class="hh-econ-ownership-note">Consolidated member assets are unavailable. Household cash remains shown separately.</div>';
+        }
+        return rows +
+            '<div class="hh-econ-ownership-breakdown">' +
+                '<div class="hh-econ-panel-heading">Ownership breakdown</div>' +
+                '<div class="hh-econ-ownership-grid">' +
+                    T.statCell('Personal Cash', summary.personalCash + 'g') +
+                    T.statCell('Personal Bank Accounts', summary.personalBankBalances + 'g') +
+                    T.statCell('Household Debt', summary.householdDebt + 'g', debtColor) +
+                    T.statCell('Total Liabilities', summary.totalLiabilities + 'g', summary.totalLiabilities > 0 ? 'var(--warn)' : null) +
+                    T.statCell('Household-Owned Assets', summary.householdOwnedAssets + 'g') +
+                    T.statCell('Member-Owned Assets', summary.memberOwnedAssets + 'g') +
+                    T.statCell('Household Property', summary.householdOwnedProperty + 'g') +
+                    T.statCell('Member Property', summary.memberOwnedProperty + 'g') +
+                    T.statCell('Household Enterprise Equity', summary.householdEnterpriseEquity + 'g') +
+                    T.statCell('Member Enterprise Equity', summary.memberEnterpriseEquity + 'g') +
+                '</div>' +
+                '<div class="hh-econ-ownership-note">Personal funds and assets remain owned by their named members. They are included in net worth, not treated as household spending money.</div>' +
             '</div>';
     }
 
