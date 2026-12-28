@@ -35,7 +35,8 @@
 
     function visibleLinks() {
         return state.graph.links.filter(function (l) {
-            var group = l.kind === 'committed' ? 'romance' : l.group;
+            var group = l.kind === 'committed' ? 'romance'
+                : (l.kind === 'parent' && l.type === 'social' ? 'friend' : l.group);
             var fosterOrSocialParent = l.kind === 'parent' && l.type === 'social';
             var inView = state.activeTab === 'family'
                 ? ((group === 'family' && !fosterOrSocialParent) || group === 'romance')
@@ -257,7 +258,8 @@
         // A link hidden by a filter would leave a hole in the highlighted route.
         state.results.forEach(function (r) {
             r.links.forEach(function (l) {
-                state.shown[l.kind === 'committed' ? 'romance' : l.group] = true;
+                state.shown[l.kind === 'committed' ? 'romance'
+                    : (l.kind === 'parent' && l.type === 'social' ? 'friend' : l.group)] = true;
                 if (l.ended) state.ended = true;
             });
         });
