@@ -388,11 +388,11 @@
     /**
      * Religions explicitly associated with a location and each descendant.
      *
-     * `religion.locations` records direct presence associations only. They
-     * are not inherited by child locations and confer no recognition or
-     * jurisdiction. This hierarchy query aggregates explicit associations
-     * recorded at the requested location or anywhere below it, preserving
-     * the exact location that owns each association.
+     * `religion.locations` contains explicit associations at every affected
+     * location. ReligionCommands expands a parent association to all current
+     * descendants, so this query reports the religion at each child location
+     * without relying on an implicit inheritance rule. Associations are
+     * presence records, not political recognition or jurisdiction.
      *
      * Returns null when the root location or hierarchy query is unavailable;
      * an empty array means the valid subtree has no explicit associations.

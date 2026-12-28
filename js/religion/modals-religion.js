@@ -286,6 +286,36 @@
         return window.getFilteredLocationOptions(selectedId);
     }
 
+    // Religion presence associations must support every configured location
+    // type. Do not use the legacy filtered dropdown here: it can omit levels.
+    function _getReligionLocationOptions(selectedId) {
+        var queries = window.LocationQueries;
+        if (!queries || typeof queries.getAllPlaces !== 'function') return '<option value="">Location data unavailable</option>';
+        var places = queries.getAllPlaces() || [];
+        var options = '<option value="">Select a location...</option>';
+        var rows = [];
+        for (var i = 0; i < places.length; i++) {
+            var place = places[i];
+            if (!place || !place.id) continue;
+            var chain = typeof queries.getPlaceHierarchy === 'function' ? queries.getPlaceHierarchy(place.id) : [place];
+            var path = [];
+            for (var j = 0; j < chain.length; j++) {
+                var part = chain[j];
+                if (part) path.push(part.displayName || part.name || part.id);
+            }
+            var type = typeof queries.getLocationType === 'function' ? queries.getLocationType(place.typeId) : null;
+            var typeName = type ? (type.displayName || type.name || '') : (place.typeId || 'Location');
+            rows.push({ id: place.id, label: path.join(' › ') + ' (' + typeName + ')' });
+        }
+        rows.sort(function(a, b) { return a.label.localeCompare(b.label); });
+        for (var k = 0; k < rows.length; k++) {
+            options += '<option value="' + _escapeHtml(rows[k].id) + '"' +
+                (rows[k].id === selectedId ? ' selected' : '') + '>' +
+                _escapeHtml(rows[k].label) + '</option>';
+        }
+        return options;
+    }
+
     // =========================================================================
     // 2. VOCABULARY RESOLUTION
     // =========================================================================
@@ -832,7 +862,11 @@
         var locationNames = [];
         if (religion.locations) {
             for (var i = 0; i < religion.locations.length; i++) {
-                locationNames.push(_getPlaceName(religion.locations[i]));
+                var associatedPlace = _getPlaceById(religion.locations[i]);
+                var associatedName = associatedPlace
+                    ? (associatedPlace.displayName || associatedPlace.name || religion.locations[i])
+                    : religion.locations[i];
+                locationNames.push(_escapeHtml(associatedName));
             }
         }
 
@@ -874,7 +908,10 @@
             '<div><span class="religion-inline-26">Leader:</span> ' + _escapeHtml(leaderName) + (leaderTitle ? ' (' + _escapeHtml(leaderTitle) + ')' : '') + '</div>' +
             '</div>' +
 
-            (locationNames.length > 0 ? '<div class="religion-inline-13">Explicit presence associations: ' + locationNames.join(', ') + '</div>' : '') +
+            '<div class="religion-inline-13"><strong>Associated locations (' + locationNames.length + ')</strong>: ' +
+            (locationNames.length > 0 ? locationNames.join(', ') : 'None') +
+            (!isDeprecated ? ' <button class="btn manage-religion-locations-btn" data-religion-id="' + _escapeHtml(religionId) + '">Manage locations</button>' : '') +
+            '</div>' +
 
             '<div class="religion-inline-27">';
 
@@ -922,6 +959,17 @@
                         _closeTopModal();
                         setTimeout(function() {
                             openEditReligionModal(id);
+                        }, 100);
+                    });
+                }
+
+                var locationsBtn = root.querySelector('.manage-religion-locations-btn');
+                if (locationsBtn) {
+                    locationsBtn.addEventListener('click', function() {
+                        var id = this.dataset.religionId;
+                        _closeTopModal();
+                        setTimeout(function() {
+                            openManageReligionLocationsModal(id, { onRefresh: onRefresh });
                         }, 100);
                     });
                 }
@@ -1023,7 +1071,103 @@
     }
 
     // =========================================================================
-    // 10. SET LEADER MODAL
+    // 10. MANAGE RELIGION LOCATION ASSOCIATIONS
+    // =========================================================================
+
+    function openManageReligionLocationsModal(religionId, options) {
+        options = options || {};
+        var onRefresh = options.onRefresh || null;
+        var religion = _getReligion(religionId);
+        if (!religion) {
+            _showToast('Religion not found', 'error');
+            return null;
+        }
+
+        function renderRows(currentReligion) {
+            var ids = Array.isArray(currentReligion.locations) ? currentReligion.locations : [];
+            if (!ids.length) return '<div class="religion-inline-13">No locations associated yet.</div>';
+            return '<div class="religion-location-association-list">' + ids.map(function(id) {
+                var place = _getPlaceById(id);
+                var name = place ? (place.displayName || place.name || id) : id;
+                var type = place && window.LocationQueries && window.LocationQueries.getLocationType
+                    ? window.LocationQueries.getLocationType(place.typeId) : null;
+                var typeName = type ? (type.displayName || type.name || '') : '';
+                var hierarchy = window.LocationQueries && window.LocationQueries.getPlaceHierarchy
+                    ? window.LocationQueries.getPlaceHierarchy(id) : [];
+                var path = hierarchy.map(function(part) {
+                    return part.displayName || part.name || part.id;
+                }).join(' › ');
+                return '<div class="religion-location-association-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)">' +
+                    '<div><strong>' + _escapeHtml(name) + '</strong>' +
+                    '<div style="font-size:.75em;color:var(--text-muted)">' + _escapeHtml(typeName) +
+                    (path ? ' · ' + _escapeHtml(path) : '') + '</div></div>' +
+                    '<button type="button" class="btn danger remove-religion-location-btn" data-location-id="' +
+                    _escapeHtml(id) + '">Remove</button></div>';
+            }).join('') + '</div>';
+        }
+
+        function refreshManager() {
+            if (!_getReligion(religionId)) return;
+            _closeTopModal();
+            setTimeout(function() {
+                openManageReligionLocationsModal(religionId, { onRefresh: onRefresh });
+            }, 100);
+        }
+
+        var content =
+            '<div class="religion-inline-1">' +
+            '<p>Choose any location type. Associating a parent automatically associates every existing child location beneath it.</p>' +
+            '<div class="form-group"><label class="religion-inline-3">Location</label>' +
+            '<select id="religionAssociateLocation" class="religion-inline-7">' +
+            _getReligionLocationOptions(null) + '</select></div>' +
+            '<button type="button" class="btn primary" id="addReligionLocationBtn">Associate location and descendants</button>' +
+            '<div style="margin-top:14px"><strong>Current associations</strong>' +
+            '<div style="max-height:300px;overflow:auto;margin-top:6px">' + renderRows(religion) + '</div></div>' +
+            '</div>';
+
+        return _openModal({
+            titleHtml: 'Manage Locations: ' + _escapeHtml(religion.displayName || religion.name),
+            contentHtml: content,
+            confirmText: 'Close',
+            cancelText: '',
+            onMount: function(root) {
+                var addBtn = root.querySelector('#addReligionLocationBtn');
+                if (addBtn) addBtn.addEventListener('click', function() {
+                    var locationId = root.querySelector('#religionAssociateLocation').value;
+                    if (!locationId) {
+                        _showToast('Select a location first', 'error');
+                        return;
+                    }
+                    var result = window.ReligionCommands.addReligionLocation(religionId, locationId);
+                    _handleCommandResult(result,
+                        result && result.reason ? result.reason : 'Location associated',
+                        'Failed to associate location',
+                        function() {
+                            refreshManager();
+                            if (typeof onRefresh === 'function') onRefresh();
+                        });
+                });
+
+                var removeButtons = root.querySelectorAll('.remove-religion-location-btn');
+                for (var i = 0; i < removeButtons.length; i++) {
+                    removeButtons[i].addEventListener('click', function() {
+                        var locationId = this.dataset.locationId;
+                        var result = window.ReligionCommands.removeReligionLocation(religionId, locationId);
+                        _handleCommandResult(result,
+                            result && result.reason ? result.reason : 'Location association removed',
+                            'Failed to remove location association',
+                            function() {
+                                refreshManager();
+                                if (typeof onRefresh === 'function') onRefresh();
+                            });
+                    });
+                }
+            }
+        });
+    }
+
+    // =========================================================================
+    // 11. SET LEADER MODAL
     // =========================================================================
 
     function openSetLeaderModal(religionId, options) {
@@ -2501,6 +2645,7 @@
     window.openDeleteReligionModal = openDeleteReligionModal;
     window.openDeprecateReligionModal = openDeprecateReligionModal;
     window.openReligionDetailsModal = openReligionDetailsModal;
+    window.openManageReligionLocationsModal = openManageReligionLocationsModal;
     window.openSetLeaderModal = openSetLeaderModal;
     window.openEndLeaderTermModal = openEndLeaderTermModal;
     window.openAddGodModal = openAddGodModal;
@@ -2520,6 +2665,7 @@
         openDeleteReligionModal: openDeleteReligionModal,
         openDeprecateReligionModal: openDeprecateReligionModal,
         openReligionDetailsModal: openReligionDetailsModal,
+        openManageReligionLocationsModal: openManageReligionLocationsModal,
         openSetLeaderModal: openSetLeaderModal,
         openEndLeaderTermModal: openEndLeaderTermModal,
         openAddGodModal: openAddGodModal,
