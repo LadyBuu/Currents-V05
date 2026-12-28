@@ -413,7 +413,7 @@
                 '<span><strong>' + T.esc(direction + otherType + ' ' + otherId) + '</strong>' +
                 '<small>' + T.esc(String(t.datePaid || '')) + ' · ' + T.esc(status) +
                 (t.failureReason ? ' · ' + T.esc(t.failureReason) : '') + '</small></span>' +
-                '<b>' + (outgoing ? '−' : '+') + T.esc(String(t.amount)) + ' ' + T.esc(t.currency) + '</b>' +
+                '<b>' + (t.status === 'paid' ? (outgoing ? '−' : '+') : '') + T.esc(String(t.amount)) + ' ' + T.esc(t.currency) + '</b>' +
             '</div>';
         }).join('');
         return '<section class="hh-econ-panel hh-econ-transfers">' +
