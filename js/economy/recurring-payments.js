@@ -39,31 +39,27 @@
             if (validDate(current)) return current;
         }
         var year = typeof w.getCurrentYear === 'function' ? w.getCurrentYear() : new Date().getUTCFullYear();
-        var month = typeof w.getCurrentMonth === 'function' ? w.getCurrentMonth() : 1;
-        var day = typeof w.getCurrentDay === 'function' ? w.getCurrentDay() : 1;
-        var date = new Date(Date.UTC(year, Math.max(0, Number(month) - 1), Math.max(1, Number(day))));
-        return date.toISOString().slice(0, 10);
+        return String(year).padStart(4, '0') + '-01-01';
     }
     function currentYear() {
         return typeof w.getCurrentYear === 'function' ? w.getCurrentYear() : new Date().getUTCFullYear();
     }
-    function addPeriod(dateString, frequency) {
+    function addPeriod(dateString, frequency, anchorDay) {
         var date = new Date(dateString + 'T00:00:00.000Z');
         if (frequency === 'weekly') date.setUTCDate(date.getUTCDate() + 7);
         else if (frequency === 'monthly') {
-            var day = date.getUTCDate();
+            var day = anchorDay || date.getUTCDate();
             date.setUTCDate(1);
             date.setUTCMonth(date.getUTCMonth() + 1);
             var last = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
             date.setUTCDate(Math.min(day, last));
         } else if (frequency === 'annual') {
-            var month = date.getUTCMonth(), year = date.getUTCFullYear(), dayOfMonth = date.getUTCDate();
+            var month = date.getUTCMonth(), year = date.getUTCFullYear(), dayOfMonth = anchorDay || date.getUTCDate();
+            date.setUTCDate(1);
             date.setUTCFullYear(year + 1);
-            if (date.getUTCMonth() !== month) {
-                date.setUTCDate(0);
-            } else {
-                date.setUTCDate(dayOfMonth);
-            }
+            date.setUTCMonth(month);
+            var lastDay = new Date(Date.UTC(year + 1, month + 1, 0)).getUTCDate();
+            date.setUTCDate(Math.min(dayOfMonth, lastDay));
         } else return null;
         return date.toISOString().slice(0, 10);
     }
@@ -351,6 +347,7 @@
             destinationAccountId: input.destinationAccountId || null,
             status: 'active',
             nextDueDate: valid.nextDueDate,
+            anchorDay: Number(valid.nextDueDate.slice(8, 10)),
             lastPaidDate: null,
             lastProcessedDate: null,
             lastFailure: null,
@@ -400,8 +397,9 @@
         var payment = list(PAYMENTS).filter(function (p) { return p && p.id === paymentId; })[0];
         if (!payment) return fail('NOT_FOUND', 'Recurring payment not found.');
         if (['paused', 'active', 'completed'].indexOf(status) === -1) return fail('INVALID_STATUS', 'Unsupported recurring payment status.');
+        var before = clone(payment);
         if (payment.status === 'failed' && status === 'active' && payment.failedDate) {
-            var next = addPeriod(payment.failedDate, payment.frequency);
+            var next = addPeriod(payment.failedDate, payment.frequency, payment.anchorDay);
             if (!next) return fail('INVALID_FREQUENCY', 'Could not calculate the next due date.');
             payment.nextDueDate = next;
             payment.failedDate = null;
@@ -410,7 +408,11 @@
         if (status === 'completed') payment.nextDueDate = null;
         payment.status = status;
         payment.updatedAt = Date.now();
-        if (typeof w.saveMasterData !== 'function' || w.saveMasterData() !== true) return fail('SAVE_FAILED', 'Could not save recurring payment status.');
+        if (typeof w.saveMasterData !== 'function' || w.saveMasterData() !== true) {
+            Object.keys(payment).forEach(function(key) { delete payment[key]; });
+            Object.keys(before).forEach(function(key) { payment[key] = before[key]; });
+            return fail('SAVE_FAILED', 'Could not save recurring payment status.');
+        }
         return ok({ payment: clone(payment) });
     }
     function pauseRecurringPayment(idValue) { return updateScheduleStatus(idValue, 'paused'); }
@@ -494,14 +496,14 @@
                         schedule.lastFailure = existing.failureReason || 'Previously failed.';
                         break;
                     }
-                    var recoveredNext = addPeriod(due, schedule.frequency);
+                    var recoveredNext = addPeriod(due, schedule.frequency, schedule.anchorDay);
                     if (!recoveredNext || (schedule.endDate && recoveredNext > schedule.endDate)) {
                         schedule.status = 'completed';
                         schedule.nextDueDate = null;
                     } else schedule.nextDueDate = recoveredNext;
                     continue;
                 }
-                var nextDate = addPeriod(due, schedule.frequency);
+                var nextDate = addPeriod(due, schedule.frequency, schedule.anchorDay);
                 var completes = !nextDate || (schedule.endDate && nextDate > schedule.endDate);
                 var resolved = resolveTransfer({
                     payerType: schedule.payerType, payerId: schedule.payerId,
