@@ -2722,7 +2722,10 @@
             degreeName: data.degreeName,
             qualificationLevel: data.qualificationLevel,
             qualificationTitle: data.qualificationTitle,
-            qualificationAwarded: data.qualificationAwarded
+            qualificationAwarded: data.qualificationAwarded,
+            degreeYear: data.degreeYear,
+            degreeEntryYear: data.degreeEntryYear,
+            earnedCredits: data.earnedCredits
         });
 
         var write = _writeEducationEntry(characterId, institutionId, entry);
