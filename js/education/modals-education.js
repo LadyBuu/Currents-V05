@@ -1197,6 +1197,22 @@
             ? (tuitionInfo.tuition === 0 ? 'Free' : tuitionInfo.tuition + ' gold/year')
             : 'Not available';
 
+        var degreeSelectHtml = '';
+        if (Array.isArray(details.degrees) && details.degrees.length) {
+            degreeSelectHtml =
+                '<div class="form-group modal-mb-12">' +
+                '<label class="modal-field-label">Degree programme</label>' +
+                '<select id="enrollDegreeId" class="modal-field"><option value="">General enrolment (no degree)</option>' +
+                details.degrees.map(function (degree) {
+                    return '<option value="' + _escapeHtml(degree.id) + '">' +
+                        _escapeHtml(degree.name) + ' · ' + _escapeHtml(degree.qualificationTitle) +
+                        ' (' + degree.durationYears + ' years)</option>';
+                }).join('') + '</select>' +
+                '<label class="modal-field-label" style="margin-top:8px;">Starting degree year</label>' +
+                '<input type="number" id="enrollDegreeYear" class="modal-field" min="1" max="20" value="1">' +
+                '</div>';
+        }
+
         var content =
             '<div class="education-panel education-panel-spaced">' +
             'Enroll student in <strong>' + _escapeHtml(s.name) + '</strong>' +
@@ -1208,6 +1224,7 @@
             _escapeHtml(tuitionLine) + '</div>' +
             '</div>' +
 
+            degreeSelectHtml +
             '<div class="form-group modal-mb-8">' +
             '<label style="display:flex;align-items:center;gap:7px;font-size:0.65rem;cursor:pointer;">' +
             '<input type="checkbox" id="enrollShowAllLocations"> Show students from all locations</label>' +
@@ -1412,8 +1429,17 @@
                     }
                 }
 
+                var degreeIdField = modalEl.querySelector('#enrollDegreeId');
+                var degreeId = degreeIdField ? degreeIdField.value : '';
+                var degreeYearField = modalEl.querySelector('#enrollDegreeYear');
+                var degreeYear = degreeYearField ? parseInt(degreeYearField.value, 10) : 1;
+                if (degreeId && (!Number.isInteger(degreeYear) || degreeYear < 1)) {
+                    _showToast('Choose a valid starting degree year.', 'error');
+                    return false;
+                }
                 var result = _commands().enrollStudent(
-                    institutionId, studentId, enrollYear
+                    institutionId, studentId, enrollYear,
+                    degreeId ? { degreeId: degreeId, degreeYear: degreeYear } : {}
                 );
                 if (!result.success) {
                     if (moveIndex !== null) {
