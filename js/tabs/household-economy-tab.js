@@ -265,6 +265,8 @@
             wealth: wealth,
             debt: debt,
             financialSummary: financialSummary,
+            transfers: typeof HE.getFinancialTransfers === 'function'
+                ? HE.getFinancialTransfers(householdId, { year: year }) : [],
             netWorth: financialSummary ? financialSummary.netWorth : wealth - debt,
             resources: resources,
             tier: tier,
@@ -301,6 +303,7 @@
                     '<div class="hh-econ-panel-heading">Annual cash flow</div>' +
                     _renderIncomeExpenseRow(d) +
                 '</section>' +
+                _renderTransferHistory(d) +
                 _renderEnterpriseSection(d) +
                 '<section class="hh-econ-action-panel">' +
                     '<div class="hh-econ-panel-heading">Economy actions</div>' +
@@ -392,6 +395,26 @@
             '<div class="hh-econ-net" style="color:' + netColor + ';">' +
                 'Net Change: ' + (d.net >= 0 ? '+' : '') + d.net + 'g' +
             '</div>';
+    }
+
+    function _renderTransferHistory(d) {
+        var transfers = Array.isArray(d.transfers) ? d.transfers : [];
+        if (!transfers.length) return '';
+        var rows = transfers.slice(0, 12).map(function(t) {
+            var outgoing = t.payerType === 'household' && t.payerId === d.household.id;
+            var otherType = outgoing ? t.recipientType : t.payerType;
+            var otherId = outgoing ? t.recipientId : t.payerId;
+            var direction = outgoing ? 'Paid to ' : 'Received from ';
+            var status = t.status === 'paid' ? 'Paid' : 'Failed';
+            return '<div class="hh-econ-transfer-row">' +
+                '<span><strong>' + T.esc(direction + otherType + ' ' + otherId) + '</strong>' +
+                '<small>' + T.esc(String(t.datePaid || '')) + ' · ' + T.esc(status) +
+                (t.failureReason ? ' · ' + T.esc(t.failureReason) : '') + '</small></span>' +
+                '<b>' + (outgoing ? '−' : '+') + T.esc(String(t.amount)) + ' ' + T.esc(t.currency) + '</b>' +
+            '</div>';
+        }).join('');
+        return '<section class="hh-econ-panel hh-econ-transfers">' +
+            '<div class="hh-econ-panel-heading">Financial transfers</div>' + rows + '</section>';
     }
 
     function _renderEnterpriseSection(d) {
