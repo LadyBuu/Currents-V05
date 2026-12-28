@@ -160,6 +160,12 @@ The Location module has different selector jobs. Do not replace them all with on
 - Single Move excludes the character's current location. Bulk Move excludes the source location.
 - Changing an ancestor clears all lower selections before the hidden destination is updated.
 
+### Location Manager navigation and leadership
+
+- The sidebar is a nested tree rendered by `LocationViewModels.buildLocationTree` and `LocationUIList`; it is not a flat location dropdown.
+- The detail, hierarchy, leadership, population, and movement tabs receive the currently selected place through the manager's tab context. They do not each maintain a separate place selector.
+- Assigning a place leader uses the shared `openCharacterSelector` / unified character selector, filtered to the selected location and living characters. Do not replace it with a browser prompt or a private character dropdown.
+
 ### Location type editor
 
 The type priority selector is a numeric 1–5 selector. It is not a place selector and does not use the location tree. Changes are checked against existing hierarchy edges and Settlement constraints by `LocationHierarchy` and `LocationCommands`.
