@@ -62,3 +62,22 @@ test('a household can be created in a place from the Household page', async (t) 
     assert.equal(result.success, true, result.reason);
     assert.deepEqual(errors, []);
 });
+
+test('wealth, debt, resources and the yearly economy can all be changed', async (t) => {
+    const { page, errors } = await householdPage(t);
+    const result = await page.evaluate(() => {
+        const id = window.HouseholdCommands.createHousehold({ name: 'Alpha', locationId: 'town' }).data.householdId;
+        const E = window.HouseholdEconomy;
+        const outcomes = [
+            E.updateHouseholdWealth(id, 100, 'gift'),
+            E.modifyHouseholdDebt(id, 25),
+            E.updateHouseholdResources(id, 'food', 5),
+            E.processAnnualEconomy(id)
+        ].map(r => r.success || r.reason);
+        const saved = window.masterData.data.households.find(h => h.id === id);
+        return { outcomes, debt: saved.debt, food: saved.resources.food };
+    });
+    assert.deepEqual(result.outcomes, [true, true, true, true]);
+    assert.equal(result.debt, 25);
+    assert.deepEqual(errors, []);
+});
