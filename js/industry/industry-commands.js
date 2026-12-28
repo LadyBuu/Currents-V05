@@ -1336,9 +1336,21 @@
         var newWorkerWages = Object.assign({}, enterprise.workerWages);
         newWorkerWages[workerId] = resolvedWage;
 
+        var employmentHistory = (enterprise.employmentHistory || []).slice();
+        employmentHistory.push({
+            characterId: workerId,
+            characterName: (window.getCharacterById(workerId).name || '') + (window.getCharacterById(workerId).surname ? ' ' + window.getCharacterById(workerId).surname : ''),
+            startYear: window.getCurrentYear(),
+            endYear: null,
+            status: 'active',
+            reason: null,
+            wage: resolvedWage,
+            timestamp: Date.now()
+        });
         var patch = {
             workerList: newWorkerList,
             workerWages: newWorkerWages,
+            employmentHistory: employmentHistory,
             updatedAt: Date.now()
         };
 
@@ -1369,7 +1381,8 @@
         });
     }
 
-    function removeWorkerFromEnterprise(enterpriseId, workerId) {
+    function removeWorkerFromEnterprise(enterpriseId, workerId, options) {
+        options = options || {};
         if (!_hasId(enterpriseId)) return _fail('Enterprise id is required.');
         if (!_hasId(workerId)) return _fail('Worker id is required.');
 
@@ -1384,9 +1397,19 @@
         var newWorkerWages = Object.assign({}, enterprise.workerWages);
         delete newWorkerWages[workerId];
 
+        var employmentHistory = (enterprise.employmentHistory || []).map(function (entry) {
+            if (entry.characterId !== workerId || entry.status !== 'active') return entry;
+            return Object.assign({}, entry, {
+                endYear: _isMissing(options.year) ? window.getCurrentYear() : options.year,
+                status: options.status || 'left',
+                reason: _isMissing(options.reason) ? (options.status === 'deceased' ? 'Died while employed' : 'Left employment') : options.reason,
+                timestamp: Date.now()
+            });
+        });
         var patch = {
             workerList: newWorkerList,
             workerWages: newWorkerWages,
+            employmentHistory: employmentHistory,
             updatedAt: Date.now()
         };
 
@@ -1405,6 +1428,67 @@
         });
 
         return _ok({ enterpriseId: enterpriseId, workerId: workerId });
+    }
+
+    function syncDeceasedWorkers(enterpriseId) {
+        var enterprise = IS.getEnterprise(enterpriseId);
+        if (!enterprise) return _fail('Enterprise not found.');
+        var deceasedIds = (enterprise.workerList || []).filter(function (id) {
+            var character = window.getCharacterById(id);
+            return character && character.isDeceased === true;
+        });
+        var results = [];
+        for (var i = 0; i < deceasedIds.length; i++) {
+            var character = window.getCharacterById(deceasedIds[i]);
+            var result = removeWorkerFromEnterprise(enterpriseId, deceasedIds[i], {
+                status: 'deceased', reason: 'Died while employed',
+                year: character && character.deathYear != null ? character.deathYear : window.getCurrentYear()
+            });
+            if (!result.success) return result;
+            results.push(deceasedIds[i]);
+        }
+        return _ok({ enterpriseId: enterpriseId, deceasedWorkerIds: results });
+    }
+
+    function setShareholder(enterpriseId, holderType, holderId, shares, options) {
+        options = options || {};
+        if (!_hasId(enterpriseId) || !_hasId(holderId)) return _fail('Enterprise and shareholder ids are required.');
+        if (['character', 'household'].indexOf(holderType) === -1) return _fail('Shareholder type must be character or household.');
+        if (!_isNonNegativeFinite(shares) || shares <= 0) return _fail('Shares must be a positive finite number.');
+        var enterprise = IS.getEnterprise(enterpriseId);
+        if (!enterprise) return _fail('Enterprise not found.');
+        if (holderType === 'character' && !window.getCharacterById(holderId)) return _fail('Shareholder character not found.');
+        if (holderType === 'household' && (typeof window.getHouseholdById !== 'function' || !window.getHouseholdById(holderId))) return _fail('Shareholder household not found.');
+        var shareholders = (enterprise.shareholders || []).map(function (item) { return Object.assign({}, item); });
+        var existing = null;
+        for (var i = 0; i < shareholders.length; i++) if (shareholders[i].holderType === holderType && shareholders[i].holderId === holderId) existing = shareholders[i];
+        var previousShares = existing ? existing.shares : 0;
+        if (existing) { existing.shares = shares; existing.updatedYear = window.getCurrentYear(); }
+        else shareholders.push({ holderType: holderType, holderId: holderId, shares: shares, acquiredYear: _isMissing(options.year) ? window.getCurrentYear() : options.year });
+        var history = (enterprise.shareHistory || []).slice();
+        history.push({ year: _isMissing(options.year) ? window.getCurrentYear() : options.year, action: existing ? 'shares_changed' : 'shares_acquired', holderType: holderType, holderId: holderId, previousShares: previousShares, shares: shares, reason: options.reason || null, timestamp: Date.now() });
+        var candidate = Object.assign({}, enterprise, { shareholders: shareholders, shareHistory: history });
+        var validation = RULES.validateEnterprise(candidate);
+        if (!validation.valid) return _failWith(validation.errors);
+        try { IS._updateEnterprise(enterpriseId, { shareholders: shareholders, shareHistory: history, updatedAt: Date.now() }); }
+        catch (e) { return _fail(e && e.message ? e.message : 'Could not update shareholders.'); }
+        _commit(C.EVENT.ENTERPRISE_UPDATED, { enterpriseId: enterpriseId, action: 'shareholder_updated', holderType: holderType, holderId: holderId });
+        return _ok({ enterpriseId: enterpriseId, holderType: holderType, holderId: holderId, shares: shares, previousShares: previousShares });
+    }
+
+    function removeShareholder(enterpriseId, holderType, holderId, options) {
+        options = options || {};
+        var enterprise = IS.getEnterprise(enterpriseId);
+        if (!enterprise) return _fail('Enterprise not found.');
+        var shareholders = (enterprise.shareholders || []).filter(function (item) { return !(item.holderType === holderType && item.holderId === holderId); });
+        if (shareholders.length === (enterprise.shareholders || []).length) return _fail('Shareholder not found.');
+        var removed = (enterprise.shareholders || []).filter(function (item) { return item.holderType === holderType && item.holderId === holderId; })[0];
+        var history = (enterprise.shareHistory || []).slice();
+        history.push({ year: _isMissing(options.year) ? window.getCurrentYear() : options.year, action: 'shares_removed', holderType: holderType, holderId: holderId, previousShares: removed.shares, shares: 0, reason: options.reason || null, timestamp: Date.now() });
+        try { IS._updateEnterprise(enterpriseId, { shareholders: shareholders, shareHistory: history, updatedAt: Date.now() }); }
+        catch (e) { return _fail(e && e.message ? e.message : 'Could not remove shareholder.'); }
+        _commit(C.EVENT.ENTERPRISE_UPDATED, { enterpriseId: enterpriseId, action: 'shareholder_removed', holderType: holderType, holderId: holderId });
+        return _ok({ enterpriseId: enterpriseId, holderType: holderType, holderId: holderId });
     }
 
     function setWorkerWage(enterpriseId, workerId, wage) {
@@ -2424,10 +2508,15 @@
         setEnterpriseLeader: setEnterpriseLeader,
         setEnterpriseSuccessor: setEnterpriseSuccessor,
 
-        // Workers
+        // Workers and employment history
         addWorkerToEnterprise: addWorkerToEnterprise,
         removeWorkerFromEnterprise: removeWorkerFromEnterprise,
+        syncDeceasedWorkers: syncDeceasedWorkers,
         setWorkerWage: setWorkerWage,
+
+        // Shareholders
+        setShareholder: setShareholder,
+        removeShareholder: removeShareholder,
 
         // Financials
         updateEnterpriseWealth: updateEnterpriseWealth,
