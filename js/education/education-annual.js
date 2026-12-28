@@ -437,11 +437,16 @@
                     if (item.classType !== 'optional') requiredDegreeCredits += Number(item.credits || 0);
                 });
             });
-            curriculum.forEach(function (item) {
-                if (item.classType === 'optional' ||
-                    (studentRecord.completedDisciplineIds || []).indexOf(degreeYear + ':' + item.id) !== -1) return;
-                completedThisYear.push(degreeYear + ':' + item.id);
-                creditsThisYear += Number(item.credits || 0);
+            (degree.years || []).forEach(function (yearPlan) {
+                if (yearPlan.year < Number(studentRecord.degreeEntryYear || 1) ||
+                    yearPlan.year > degreeYear) return;
+                (yearPlan.disciplines || []).forEach(function (item) {
+                    var completionKey = yearPlan.year + ':' + item.id;
+                    if (item.classType === 'optional' ||
+                        (studentRecord.completedDisciplineIds || []).indexOf(completionKey) !== -1) return;
+                    completedThisYear.push(completionKey);
+                    creditsThisYear += Number(item.credits || 0);
+                });
             });
         }
         var ready = _rules().isGraduationEligible({
