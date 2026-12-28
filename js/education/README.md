@@ -164,11 +164,19 @@ This is a guide shape, not a requirement to copy every property into every old s
 - **locationId:** ID of an existing place in the world location data. It must reference the actual place record, not its display name. The selector follows the location parent hierarchy, but the saved value is the selected leaf place ID.
 - **students, graduates, teachers, degrees, curriculum, history:** arrays, even when empty.
 - **ownershipType:** public, private, or religious.
-- **ownerType:** when an owner is set, use the matching supported owner kind: character, household, or religion. ownerId must reference a real record of that kind.
+- **ownerType:** optional for private institutions. When an owner is set, use character or household and make ownerId reference a real record of that kind. Ownerless private institutions are valid; their calculated profit remains on the institution rather than being transferred to a household.
 - **religionId:** must reference an existing religion when supplied. Religious ownership requires a religion ID.
 - **status:** normally active; demolished institutions retain historical records and use the demolition fields as well.
 
 The UI and commands resolve names from IDs. Names such as locationName, ownerName, religionName, and typeName are descriptive snapshots. If you change a referenced ID, update its related display name too where appropriate.
+
+
+### Tuition, rent, and household funds
+
+- Tuition is charged when a student enrols. If the student belongs to a household and calculated tuition is greater than zero, Education calls HouseholdEconomy.trackTuitionExpense(), which immediately subtracts the amount from that household's wealth and records a tuition transaction/history entry. A failed tuition debit rolls back the enrollment. Continuing students are not automatically charged again by the annual education step in the current implementation.
+- Rent is included in HouseholdEconomy's annual income/expense calculation through ResidenceSystem.getTotalRentIncome() and getTotalRentExpenses(). HouseholdEconomy.processAnnualEconomy() applies the net annual change to household wealth. Rent is therefore reflected in household funds when annual household economy processing runs.
+- ResidenceSystem.recordRentPayment() records a paid rent entry in the residence's rentPayments history; it does not itself debit household wealth. Do not treat that history entry as a separate payment transaction or subtract rent again, or the household will be double-charged.
+- Private-school profit is calculated annually from tuition income and school operating costs. If a character or household owner is assigned, the profit is transferred to the owner's household. If no owner is assigned, the institution's annual income, expenses, net profit, and profit history are still recorded, but no household receives a transfer.
 
 ### Ordinary institution curriculum
 
@@ -480,14 +488,14 @@ For a degree graduate, also verify the final declared degree year and required c
 
 ### Adding a new institution manually
 
-Prefer the UI because it generates IDs and validates the location, institution type, owner, religion, and related references. If you must add one manually:
+Prefer the UI because it generates IDs and validates the location, institution type, any optional private owner, religion, and related references. If you must add one manually:
 
 - copy the complete shape of a similar institution from the same save;
 - generate a new unique institution ID;
 - use a valid institution type ID;
 - set locationId to an existing place ID;
 - set all collection properties to arrays;
-- set ownership and religion references to real IDs;
+- set ownership to a supported value; a private owner is optional, but if supplied its ID and type must resolve; religious ownership requires a valid religion ID;
 - use a unique ID for every nested degree, student, teacher, and history event;
 - keep the institution's locationName and other display snapshots accurate.
 
@@ -528,7 +536,7 @@ Before committing a manually edited save, check all of the following:
 - [ ] Institution type and ownership values are valid.
 - [ ] locationId references an existing place.
 - [ ] Every collection field is an array.
-- [ ] Private owner, religious owner, and religion IDs resolve to the correct record types.
+- [ ] If a private owner is supplied, its ownerId and ownerType resolve to a real character or household. A private institution may have no owner. Religious ownership still requires a valid religion ID.
 
 ### Degrees
 - [ ] Degree IDs are unique within the institution.

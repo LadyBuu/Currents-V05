@@ -513,7 +513,7 @@
             '<button type="button" id="createInstSelectOwnerBtn" class="btn" class="education-button-compact">Select</button>' +
             '<button type="button" id="createInstClearOwnerBtn" class="btn" class="education-button-compact">Clear</button>' +
             '</div>' +
-            '<small class="text-muted text-2xs">Private institutions must have an owner</small>' +
+            '<small class="text-muted text-2xs">Owner optional. If assigned, school profit is paid to the owner household.</small>' +
             '</div>' +
 
             '<div class="form-group modal-mb-12">' +
@@ -618,13 +618,9 @@
 
                 var ownerId = null;
                 var ownerType = null;
-                if (ownership === 'private') {
+                if (ownership === 'private' && ownerState.id) {
                     ownerId = ownerState.id;
                     ownerType = ownerState.type;
-                    if (!ownerId) {
-                        _showToast('Please select an owner', 'error');
-                        return false;
-                    }
                 }
 
                 if (!name) {
@@ -732,7 +728,8 @@
             '<div class="education-action-row">' +
             '<input id="editInstOwnerName" class="modal-field" value="' + _escapeHtml(s.ownerName || '') + '" readonly placeholder="No owner selected">' +
             '<button type="button" class="btn education-button-compact" id="editInstSelectOwner">Select owner</button>' +
-            '</div></div>' +
+            '<button type="button" class="btn education-button-compact" id="editInstClearOwner">Clear</button>' +
+            '</div><small class="text-muted text-2xs">Owner optional. Without one, profit remains with the institution.</small></div>' +
             '<div id="editInstReligionSection" style="' + (s.ownershipType === 'religious' ? '' : 'display:none;') + '">' +
             '<label class="modal-field-label">Religion<select id="editInstReligion" class="modal-field">' + _buildReligionOptions(s.religionId) + '</select></label>' +
             '</div>' +
@@ -769,6 +766,12 @@
                     });
                 }
                 var selectOwner = modalEl.querySelector('#editInstSelectOwner');
+                var clearOwner = modalEl.querySelector('#editInstClearOwner');
+                if (clearOwner) clearOwner.addEventListener('click', function() {
+                    ownerState.id = null;
+                    ownerState.type = null;
+                    modalEl.querySelector('#editInstOwnerName').value = '';
+                });
                 selectOwner.addEventListener('click', function() {
                     var selectedType = modalEl.querySelector('input[name="editInstOwnerType"]:checked');
                     ownerState.type = selectedType ? selectedType.value : 'character';
@@ -812,12 +815,10 @@
                 var religionId = null;
                 if (ownership === 'private') {
                     var selectedOwnerType = modalEl.querySelector('input[name="editInstOwnerType"]:checked');
-                    ownerType = selectedOwnerType ? selectedOwnerType.value : ownerState.type;
-                    ownerId = ownerState.id;
-                    if (!ownerId) {
-                        _showToast('Select an owner for this private institution', 'error');
-                        return false;
-                    }
+                    ownerType = ownerState.id
+                        ? (selectedOwnerType ? selectedOwnerType.value : ownerState.type)
+                        : null;
+                    ownerId = ownerState.id || null;
                 } else if (ownership === 'religious') {
                     religionId = modalEl.querySelector('#editInstReligion').value || null;
                     if (!religionId) {
@@ -2518,7 +2519,8 @@
             _escapeHtml(s.ownerName || '') +
             '" readonly style="flex:1;padding:6px;background:var(--bg);border:1px solid var(--border);border-radius:4px;font-size:0.7rem;color:var(--text);cursor:pointer;">' +
             '<button type="button" id="mgmtSelectOwnerBtn" class="btn" class="education-button-compact">Select</button>' +
-            '</div></div>';
+            '<button type="button" id="mgmtClearOwnerBtn" class="btn education-button-compact">Clear</button>' +
+            '</div><small class="text-muted text-2xs">Owner optional. Without one, profit remains with the institution.</small></div>';
 
         _openModal({
             titleHtml: 'Ownership: ' + _escapeHtml(s.name),
@@ -2546,6 +2548,12 @@
 
                 var ownerNameInput = modalEl.querySelector('#mgmtOwnerName');
                 var selectBtn = modalEl.querySelector('#mgmtSelectOwnerBtn');
+                var clearOwnerBtn = modalEl.querySelector('#mgmtClearOwnerBtn');
+                clearOwnerBtn.addEventListener('click', function() {
+                    ownerState.id = null;
+                    ownerState.type = null;
+                    ownerNameInput.value = '';
+                });
 
                 selectBtn.addEventListener('click', function() {
                     var t = modalEl.querySelector(
@@ -2583,13 +2591,9 @@
 
                 var ownerId = null;
                 var ownerType = null;
-                if (selected === 'private') {
+                if (selected === 'private' && ownerState.id) {
                     ownerId = ownerState.id;
                     ownerType = ownerState.type;
-                    if (!ownerId) {
-                        _showToast('Select an owner', 'error');
-                        return false;
-                    }
                 }
 
                 var religionId = null;
