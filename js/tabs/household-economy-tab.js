@@ -568,11 +568,18 @@
             return;
         }
 
-        var wealth, debt, tier;
+        var wealth, debt, tier, netWorth;
         try {
             wealth = HE.getHouseholdWealth(householdId);
             debt = HE.getHouseholdDebt(householdId);
-            tier = HE.getEconomicTier(wealth);
+            var tierResult = typeof HE.getHouseholdEconomicTier === 'function'
+                ? HE.getHouseholdEconomicTier(householdId) : null;
+            tier = tierResult && tierResult.success === true
+                ? tierResult.data.tier : HE.getEconomicTier(wealth);
+            var worthResult = typeof HE.getHouseholdNetWorth === 'function'
+                ? HE.getHouseholdNetWorth(householdId) : null;
+            netWorth = worthResult && worthResult.success === true
+                ? worthResult.summary.netWorth : wealth - debt;
         } catch (e) {
             T.toastError('Could not read wealth: ' + (e && e.message));
             return;
