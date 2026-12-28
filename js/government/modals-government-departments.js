@@ -83,7 +83,6 @@
 
     function _placePath(selectedId) {
         if (!selectedId) return [];
-        if (selectedId === 'all' || selectedId === 'unknown') return [selectedId];
         var selected = _getPlaceByIdSafe(selectedId);
         if (!selected) return [];
         if (typeof window.getParentChain === 'function') {
@@ -131,10 +130,6 @@
             html += '<label class="gov-inline-4">' + _escapeHtml(label) + '</label>' +
                 '<select class="gov-inline-5 government-location-level" data-location-level="' + level + '">' +
                 '<option value="">Select ' + _escapeHtml(label.toLowerCase()) + '…</option>';
-            if (level === 0) {
-                html += '<option value="all"' + (selected === 'all' ? ' selected' : '') + '>All Locations</option>' +
-                    '<option value="unknown"' + (selected === 'unknown' ? ' selected' : '') + '>Unknown Location</option>';
-            }
             for (var i = 0; i < children.length; i++) {
                 var place = children[i];
                 html += '<option value="' + _attr(place.id) + '"' +
@@ -142,7 +137,7 @@
                     _escapeHtml(place.displayName || place.name || place.id) + '</option>';
             }
             html += '</select>';
-            if (!selected || selected === 'all' || selected === 'unknown') break;
+            if (!selected) break;
             parentId = selected;
             level++;
         }
