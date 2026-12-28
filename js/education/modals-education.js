@@ -676,6 +676,13 @@
                     religionSection.style.display = ownership.value === 'religious' ? 'block' : 'none';
                 }
                 ownership.addEventListener('change', refreshOwnershipFields);
+                var ownerTypeRadios = modalEl.querySelectorAll('input[name="editInstOwnerType"]');
+                for (var ownerRadioIndex = 0; ownerRadioIndex < ownerTypeRadios.length; ownerRadioIndex++) {
+                    ownerTypeRadios[ownerRadioIndex].addEventListener('change', function() {
+                        ownerState.id = null;
+                        modalEl.querySelector('#editInstOwnerName').value = '';
+                    });
+                }
                 var selectOwner = modalEl.querySelector('#editInstSelectOwner');
                 selectOwner.addEventListener('click', function() {
                     var selectedType = modalEl.querySelector('input[name="editInstOwnerType"]:checked');
