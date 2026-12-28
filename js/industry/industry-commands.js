@@ -1251,11 +1251,22 @@
         var previousId = enterprise.leaderId || null;
         if (previousId) {
             var previous = window.getCharacterById(previousId);
+            var closedPrevious = false;
             for (var i = history.length - 1; i >= 0; i--) {
                 if (history[i] && history[i].characterId === previousId && history[i].endYear == null) {
                     history[i] = Object.assign({}, history[i], { endYear: year, endReason: options.reason || (previous && previous.isDeceased ? 'Died' : 'Replaced') });
+                    closedPrevious = true;
                     break;
                 }
+            }
+            if (!closedPrevious) {
+                history.push({
+                    characterId: previousId,
+                    characterName: previous ? (previous.name || '') + (previous.surname ? ' ' + previous.surname : '') : previousId,
+                    startYear: null,
+                    endYear: year,
+                    endReason: options.reason || (previous && previous.isDeceased ? 'Died' : 'Replaced')
+                });
             }
         }
         if (next) history.push({ characterId: leaderId, characterName: (next.name || '') + (next.surname ? ' ' + next.surname : ''), startYear: year, endYear: null, endReason: null });
