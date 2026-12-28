@@ -264,6 +264,11 @@
         'workerList',
         'workerWages',
 
+        // Leadership
+        'leaderId',
+        'successorId',
+        'leadershipHistory',
+
         // Status
         'status',
         'foundedYear',

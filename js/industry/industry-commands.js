@@ -1237,6 +1237,64 @@
     // 10. WORKER MANAGEMENT
     // =========================================================================
 
+    function setEnterpriseLeader(enterpriseId, leaderId, options) {
+        options = options || {};
+        var enterprise = IS.getEnterprise(enterpriseId);
+        if (!enterprise) return _fail('Enterprise not found.');
+        var next = leaderId ? window.getCharacterById(leaderId) : null;
+        if (leaderId && !next) return _fail('Leader character not found.');
+        if (next && next.isDeceased === true) return _fail('A deceased character cannot be appointed as current leader.');
+        if (leaderId && leaderId === enterprise.leaderId) return _ok({ enterpriseId: enterpriseId, leaderId: leaderId, unchanged: true });
+        var year = _resolveYear(options.year);
+        if (year === null) return _fail('Invalid leadership year.');
+        var history = Array.isArray(enterprise.leadershipHistory) ? enterprise.leadershipHistory.slice() : [];
+        var previousId = enterprise.leaderId || null;
+        if (previousId) {
+            var previous = window.getCharacterById(previousId);
+            var closedPrevious = false;
+            for (var i = history.length - 1; i >= 0; i--) {
+                if (history[i] && history[i].characterId === previousId && history[i].endYear == null) {
+                    history[i] = Object.assign({}, history[i], { endYear: year, endReason: options.reason || (previous && previous.isDeceased ? 'Died' : 'Replaced') });
+                    closedPrevious = true;
+                    break;
+                }
+            }
+            if (!closedPrevious) {
+                history.push({
+                    characterId: previousId,
+                    characterName: previous ? (previous.name || '') + (previous.surname ? ' ' + previous.surname : '') : previousId,
+                    startYear: null,
+                    endYear: year,
+                    endReason: options.reason || (previous && previous.isDeceased ? 'Died' : 'Replaced')
+                });
+            }
+        }
+        if (next) history.push({ characterId: leaderId, characterName: (next.name || '') + (next.surname ? ' ' + next.surname : ''), startYear: year, endYear: null, endReason: null });
+        var patch = { leaderId: leaderId || null, successorId: enterprise.successorId === leaderId ? null : (enterprise.successorId || null), leadershipHistory: history, updatedAt: Date.now() };
+        var validation = RULES.validateEnterprisePatch(enterprise, patch);
+        if (!validation.valid) return _failWith(validation.errors);
+        try { IS._updateEnterprise(enterpriseId, patch); }
+        catch (e) { return _fail(e && e.message ? e.message : 'Could not update enterprise leadership.'); }
+        _commit(C.EVENT.ENTERPRISE_UPDATED, { enterpriseId: enterpriseId, action: 'leader_changed', previousLeaderId: previousId, leaderId: leaderId || null });
+        return _ok({ enterpriseId: enterpriseId, previousLeaderId: previousId, leaderId: leaderId || null });
+    }
+
+    function setEnterpriseSuccessor(enterpriseId, successorId) {
+        var enterprise = IS.getEnterprise(enterpriseId);
+        if (!enterprise) return _fail('Enterprise not found.');
+        var successor = successorId ? window.getCharacterById(successorId) : null;
+        if (successorId && !successor) return _fail('Successor character not found.');
+        if (successor && successor.isDeceased === true) return _fail('Successor must be living.');
+        if (successorId && successorId === enterprise.leaderId) return _fail('The current leader cannot also be their own successor.');
+        var patch = { successorId: successorId || null, updatedAt: Date.now() };
+        var validation = RULES.validateEnterprisePatch(enterprise, patch);
+        if (!validation.valid) return _failWith(validation.errors);
+        try { IS._updateEnterprise(enterpriseId, patch); }
+        catch (e) { return _fail(e && e.message ? e.message : 'Could not update enterprise successor.'); }
+        _commit(C.EVENT.ENTERPRISE_UPDATED, { enterpriseId: enterpriseId, action: 'successor_changed', successorId: successorId || null });
+        return _ok({ enterpriseId: enterpriseId, successorId: successorId || null });
+    }
+
     function addWorkerToEnterprise(enterpriseId, workerId, wage) {
         if (!_hasId(enterpriseId)) return _fail('Enterprise id is required.');
         if (!_hasId(workerId)) return _fail('Worker id is required.');
@@ -2358,6 +2416,10 @@
         createEnterprise: createEnterprise,
         updateEnterprise: updateEnterprise,
         deleteEnterprise: deleteEnterprise,
+
+        // Leadership
+        setEnterpriseLeader: setEnterpriseLeader,
+        setEnterpriseSuccessor: setEnterpriseSuccessor,
 
         // Workers
         addWorkerToEnterprise: addWorkerToEnterprise,

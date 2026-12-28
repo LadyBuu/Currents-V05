@@ -797,61 +797,71 @@
                 _escapeHtml(vm.noWorkersMessage) + '</div>';
         }
 
+        var leader = enterprise.leaderId ? window.getCharacterById(enterprise.leaderId) : null;
+        var successor = enterprise.successorId ? window.getCharacterById(enterprise.successorId) : null;
+        var leaderName = leader ? (leader.name || '') + (leader.surname ? ' ' + leader.surname : '') : 'Not appointed';
+        var successorName = successor ? (successor.name || '') + (successor.surname ? ' ' + successor.surname : '') : 'Not designated';
+        var leaderStatus = leader && leader.isDeceased === true ? 'Deceased' : (leader ? 'Current' : 'Vacant');
+        var leadershipRows = (enterprise.leadershipHistory || []).slice().reverse().map(function (entry) {
+            var formerLeader = entry.characterId ? window.getCharacterById(entry.characterId) : null;
+            var endLabel = entry.endYear == null ? (formerLeader && formerLeader.isDeceased === true ? 'Deceased' : 'Present') : String(entry.endYear);
+            return '<div class="enterprise-history-row"><span>' + _escapeHtml(entry.characterName || entry.characterId) +
+                '</span><span>' + _escapeHtml(String(entry.startYear || '?')) + ' – ' +
+                _escapeHtml(endLabel) +
+                (entry.endReason ? ' · ' + _escapeHtml(entry.endReason) : '') + '</span></div>';
+        }).join('') || '<div class="modal-empty">No previous leaders recorded.</div>';
+
         var content = `
-            <div style="max-height: 500px; overflow-y: auto; padding: 4px;">
-                <div class="detail-grid-2">
-                    <div class="detail-card">
-                        <div class="detail-label">Name</div>
-                        <div class="detail-value">${_escapeHtml(vm.name)}</div>
-                        <div class="detail-sub">${_escapeHtml(vm.typeLabel)} (${_escapeHtml(vm.categoryLabel)})</div>
-                    </div>
-                    <div class="detail-card">
-                        <div class="detail-label">Status</div>
-                        <div class="detail-value ${_escapeHtml(vm.statusClass)}">${_escapeHtml(vm.statusLabel)}</div>
-                        <div class="detail-sub">Founded: ${_escapeHtml(vm.foundedYearLabel)}</div>
-                    </div>
+            <style>
+                .enterprise-detail-shell{max-height:560px;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:10px}
+                .enterprise-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+                .enterprise-detail-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+                .enterprise-detail-section{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:11px;min-width:0}
+                .enterprise-section-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+                .enterprise-section-title{font-size:.72rem;font-weight:700;color:var(--accent)}
+                .enterprise-detail-label{font-size:.58rem;color:var(--dim);margin-bottom:3px}
+                .enterprise-detail-value{font-size:.88rem;font-weight:650;overflow-wrap:anywhere}
+                .enterprise-detail-sub{font-size:.58rem;color:var(--dim);margin-top:3px}
+                .enterprise-action{font-size:.62rem;padding:5px 10px;border-radius:6px;white-space:nowrap}
+                .enterprise-detail-actions{display:flex;gap:6px;flex-wrap:wrap}
+                .enterprise-history-row{display:flex;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid var(--border);font-size:.6rem}
+                .enterprise-history-row:last-child{border-bottom:0}
+                @media(max-width:520px){.enterprise-detail-grid.three{grid-template-columns:1fr 1fr}.enterprise-detail-grid{grid-template-columns:1fr 1fr}}
+            </style>
+            <div class="enterprise-detail-shell">
+                <div class="enterprise-detail-grid">
+                    <section class="enterprise-detail-section">
+                        <div class="enterprise-section-head"><div class="enterprise-section-title">Enterprise</div><button id="editEnterpriseBtn" class="btn primary enterprise-action" type="button">Edit details</button></div>
+                        <div class="enterprise-detail-value">${_escapeHtml(vm.name)}</div>
+                        <div class="enterprise-detail-sub">${_escapeHtml(vm.typeLabel)} · ${_escapeHtml(vm.categoryLabel)} · Founded ${_escapeHtml(vm.foundedYearLabel)}</div>
+                    </section>
+                    <section class="enterprise-detail-section">
+                        <div class="enterprise-section-head"><div class="enterprise-section-title">Status & ownership</div></div>
+                        <div class="enterprise-detail-value ${_escapeHtml(vm.statusClass)}">${_escapeHtml(vm.statusLabel)}</div>
+                        <div class="enterprise-detail-sub">Owner: ${_escapeHtml(vm.ownerLabel)} · ${_escapeHtml(vm.ownerTypeLabel)}</div>
+                        <div class="enterprise-detail-sub">Location: ${_escapeHtml(vm.locationLabel)}</div>
+                    </section>
                 </div>
-
-                <div class="detail-grid-2">
-                    <div class="detail-card">
-                        <div class="detail-label">Owner</div>
-                        <div class="detail-value">${_escapeHtml(vm.ownerLabel)}</div>
-                        <div class="detail-sub">${_escapeHtml(vm.ownerTypeLabel)}</div>
-                    </div>
-                    <div class="detail-card">
-                        <div class="detail-label">Location</div>
-                        <div class="detail-value">${_escapeHtml(vm.locationLabel)}</div>
-                    </div>
+                <div class="enterprise-detail-grid three">
+                    <section class="enterprise-detail-section"><div class="enterprise-detail-label">Wealth</div><div class="enterprise-detail-value ${_escapeHtml(vm.wealthClass)}">${_escapeHtml(vm.wealthLabel)}</div></section>
+                    <section class="enterprise-detail-section"><div class="enterprise-detail-label">Debt</div><div class="enterprise-detail-value">${_escapeHtml(vm.debtLabel)}</div></section>
+                    <section class="enterprise-detail-section"><div class="enterprise-detail-label">Annual profit</div><div class="enterprise-detail-value ${_escapeHtml(vm.profitClass)}">${_escapeHtml(vm.profitLabel)}</div><div class="enterprise-detail-actions" style="margin-top:7px"><button id="processYearBtn" class="btn enterprise-action" type="button">Process year</button></div></section>
                 </div>
-
-                <div class="detail-grid-3">
-                    <div class="detail-card detail-card-center">
-                        <div class="detail-label">Wealth</div>
-                        <div class="detail-value ${_escapeHtml(vm.wealthClass)}">${_escapeHtml(vm.wealthLabel)}</div>
+                <section class="enterprise-detail-section">
+                    <div class="enterprise-section-head"><div class="enterprise-section-title">Leadership & succession</div>
+                        <div class="enterprise-detail-actions"><button id="setEnterpriseLeaderBtn" class="btn primary enterprise-action" type="button">${leader && leader.isDeceased === true && successor ? 'Appoint successor' : (leader ? 'Change leader' : 'Appoint leader')}</button><button id="setEnterpriseSuccessorBtn" class="btn enterprise-action" type="button">Set successor</button></div>
                     </div>
-                    <div class="detail-card detail-card-center">
-                        <div class="detail-label">Debt</div>
-                        <div class="detail-value">${_escapeHtml(vm.debtLabel)}</div>
+                    <div class="enterprise-detail-grid">
+                        <div><div class="enterprise-detail-label">Current leader</div><div class="enterprise-detail-value">${_escapeHtml(leaderName)}</div><div class="enterprise-detail-sub">${leaderStatus}</div></div>
+                        <div><div class="enterprise-detail-label">Named successor</div><div class="enterprise-detail-value">${_escapeHtml(successorName)}</div></div>
                     </div>
-                    <div class="detail-card detail-card-center">
-                        <div class="detail-label">Annual Profit</div>
-                        <div class="detail-value ${_escapeHtml(vm.profitClass)}">${_escapeHtml(vm.profitLabel)}</div>
-                    </div>
-                </div>
-
-                <div class="detail-card">
-                    <div class="detail-card-header">
-                        <div class="detail-label">Workers (${_escapeHtml(vm.workersLabel)})</div>
-                        <button id="manageWorkersBtn" class="btn" type="button">Manage Workers</button>
-                    </div>
+                    <div style="margin-top:9px"><div class="enterprise-detail-label">Leadership history</div>${leadershipRows}</div>
+                </section>
+                <section class="enterprise-detail-section">
+                    <div class="enterprise-section-head"><div class="enterprise-section-title">Employees (${_escapeHtml(vm.workersLabel)})</div><button id="manageWorkersBtn" class="btn primary enterprise-action" type="button">Hire / manage staff</button></div>
                     <div class="worker-list">${workerRowsHtml}</div>
-                </div>
-
-                <div class="modal-actions-row">
-                    <button id="editEnterpriseBtn" class="btn primary" type="button">Edit</button>
-                    <button id="processYearBtn" class="btn" type="button">Process Year</button>
-                    <button id="deleteEnterpriseBtn" class="btn danger" type="button">Delete</button>
-                </div>
+                </section>
+                <section class="enterprise-detail-section"><div class="enterprise-section-head"><div class="enterprise-section-title">Administration</div><button id="deleteEnterpriseBtn" class="btn danger enterprise-action" type="button">Delete enterprise</button></div></section>
             </div>
         `;
 
@@ -921,6 +931,39 @@
                     );
                 });
             }
+
+            var setLeaderBtn = _byId(handle, 'setEnterpriseLeaderBtn');
+            if (setLeaderBtn) setLeaderBtn.addEventListener('click', function () {
+                function appoint(characterId) {
+                    var previousLeader = enterprise.leaderId ? window.getCharacterById(enterprise.leaderId) : null;
+                    var result = IC.setEnterpriseLeader(enterpriseId, characterId, {
+                        year: window.getCurrentYear(),
+                        reason: previousLeader && previousLeader.isDeceased === true ? 'Died' : 'Replaced'
+                    });
+                    if (!result.success) { _showToast('Failed to appoint leader: ' + result.reason, 'error'); return; }
+                    if (!_persistOrToastError()) return;
+                    _showToast('Enterprise leader updated', 'success');
+                    _closeThen(function () { openEnterpriseDetailsModal(enterpriseId, onSuccess); });
+                }
+                if (leader && leader.isDeceased === true && enterprise.successorId) {
+                    appoint(enterprise.successorId);
+                    return;
+                }
+                _openCharSelector('Select Enterprise Leader', function (character) {
+                    if (character) appoint(character.id);
+                });
+            });
+            var setSuccessorBtn = _byId(handle, 'setEnterpriseSuccessorBtn');
+            if (setSuccessorBtn) setSuccessorBtn.addEventListener('click', function () {
+                _openCharSelector('Select Enterprise Successor', function (character) {
+                    if (!character) return;
+                    var result = IC.setEnterpriseSuccessor(enterpriseId, character.id);
+                    if (!result.success) { _showToast('Failed to set successor: ' + result.reason, 'error'); return; }
+                    if (!_persistOrToastError()) return;
+                    _showToast('Enterprise successor updated', 'success');
+                    _closeThen(function () { openEnterpriseDetailsModal(enterpriseId, onSuccess); });
+                });
+            });
 
             var manageWorkersBtn = _byId(handle, 'manageWorkersBtn');
             if (manageWorkersBtn) {

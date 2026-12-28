@@ -210,6 +210,9 @@
         }
         if (!Array.isArray(out.workerList)) out.workerList = [];
         if (!_isPlainObject(out.workerWages)) out.workerWages = {};
+        if (_isMissing(out.leaderId)) out.leaderId = null;
+        if (_isMissing(out.successorId)) out.successorId = null;
+        if (!Array.isArray(out.leadershipHistory)) out.leadershipHistory = [];
 
         // Status — only active is a sensible default for a new record; a
         // caller that wants otherwise supplies it explicitly.
@@ -407,6 +410,11 @@
                 }
             }
         }
+
+        // Leadership
+        if (!_isMissing(enterprise.leaderId) && enterprise.leaderId !== null && !_hasId(enterprise.leaderId)) errors.push('leaderId must be a character id or null');
+        if (!_isMissing(enterprise.successorId) && enterprise.successorId !== null && !_hasId(enterprise.successorId)) errors.push('successorId must be a character id or null');
+        if (!Array.isArray(enterprise.leadershipHistory)) errors.push('leadershipHistory must be an array');
 
         // Status
         var validStatuses = [
