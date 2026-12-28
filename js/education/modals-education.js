@@ -322,6 +322,104 @@
         return html;
     }
 
+
+    function _placePath(selectedId) {
+        if (!selectedId) return [];
+        var selected = _getPlaceByIdSafe(selectedId);
+        if (!selected) return [];
+        if (typeof window.getParentChain === 'function') {
+            try {
+                var chain = window.getParentChain(selected);
+                if (Array.isArray(chain)) return chain.map(function (place) { return place.id; });
+            } catch (e) { /* use local parent walk */ }
+        }
+        var result = [], seen = {}, current = selected;
+        while (current && current.id && !seen[current.id]) {
+            seen[current.id] = true;
+            result.unshift(current.id);
+            current = current.parentId ? _getPlaceByIdSafe(current.parentId) : null;
+        }
+        return result;
+    }
+
+    function _getPlaceByIdSafe(id) {
+        if (typeof window.getPlaceById === 'function') return window.getPlaceById(id);
+        var places = _getPlaces();
+        for (var i = 0; i < places.length; i++) if (places[i] && places[i].id === id) return places[i];
+        return null;
+    }
+
+    function _placeChildren(parentId) {
+        var places = _getPlaces(), children = [];
+        for (var i = 0; i < places.length; i++) {
+            var place = places[i];
+            if (!place) continue;
+            if (parentId ? place.parentId === parentId : !place.parentId) children.push(place);
+        }
+        children.sort(function (a, b) {
+            return String(a.displayName || a.name || '').localeCompare(String(b.displayName || b.name || ''));
+        });
+        return children;
+    }
+
+    function _renderPlaceCascadeLevels(path) {
+        var html = '', parentId = null, level = 0;
+        while (true) {
+            var children = _placeChildren(parentId);
+            if (!children.length) break;
+            var selected = path[level] || '';
+            var typeLabel = children[0].typeId && typeof window.getLocationTypeLabel === 'function'
+                ? window.getLocationTypeLabel(children[0].typeId) : '';
+            var label = typeLabel || (level === 0 ? 'Country' : 'Location');
+            html += '<label class="modal-field-label">' + _escapeHtml(label) + '</label>' +
+                '<select class="modal-field education-location-level" data-location-level="' + level + '">' +
+                '<option value="">Select ' + _escapeHtml(label.toLowerCase()) + '…</option>';
+            for (var i = 0; i < children.length; i++) {
+                var place = children[i];
+                html += '<option value="' + _escapeHtml(place.id) + '"' +
+                    (place.id === selected ? ' selected' : '') + '>' +
+                    _escapeHtml(place.displayName || place.name || place.id) + '</option>';
+            }
+            html += '</select>';
+            if (!selected) break;
+            parentId = selected;
+            level++;
+        }
+        return html || '<div class="text-muted text-2xs">No locations available.</div>';
+    }
+
+    function _buildPlaceCascade(selectedId, prefix) {
+        return '<div id="' + prefix + 'Cascade" class="education-location-cascade">' +
+            _renderPlaceCascadeLevels(_placePath(selectedId)) + '</div>';
+    }
+
+    function _mountPlaceCascade(modalEl, prefix, selectedId) {
+        var wrapper = modalEl.querySelector('#' + prefix + 'Cascade');
+        if (!wrapper) return;
+        var path = _placePath(selectedId);
+        function render() { wrapper.innerHTML = _renderPlaceCascadeLevels(path); }
+        wrapper.addEventListener('change', function (event) {
+            var select = event.target;
+            if (!select || !select.classList.contains('education-location-level')) return;
+            var level = Number(select.getAttribute('data-location-level'));
+            path = path.slice(0, level);
+            if (select.value) path[level] = select.value;
+            render();
+        });
+        render();
+    }
+
+    function _readPlaceCascade(modalEl, prefix) {
+        var wrapper = modalEl.querySelector('#' + prefix + 'Cascade');
+        if (!wrapper) return '';
+        var selects = wrapper.querySelectorAll('.education-location-level'), selected = '';
+        for (var i = 0; i < selects.length; i++) {
+            if (!selects[i].value) break;
+            selected = selects[i].value;
+        }
+        return selected;
+    }
+
     function _buildReligionOptions(selectedId) {
         var religions = _getAllReligions();
         var html = '<option value="">None</option>';
@@ -395,9 +493,7 @@
 
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Location *</label>' +
-            '<select id="createInstLocation" class="modal-field">' +
-            _buildPlaceOptions(defaultData.locationId) +
-            '</select>' +
+            _buildPlaceCascade(defaultData.locationId, 'createInstLocation') +
             '</div>' +
 
             '<div class="form-group modal-mb-12">' +
@@ -481,6 +577,7 @@
                 updateTypeHint();
                 updateOwnershipSections();
 
+                _mountPlaceCascade(modalEl, 'createInstLocation', defaultData.locationId);
                 var ownerNameInput = modalEl.querySelector('#createInstOwnerName');
                 var selectBtn = modalEl.querySelector('#createInstSelectOwnerBtn');
                 var clearBtn = modalEl.querySelector('#createInstClearOwnerBtn');
@@ -517,7 +614,7 @@
             onConfirm: function(modalEl) {
                 var name = modalEl.querySelector('#createInstName').value.trim();
                 var typeId = modalEl.querySelector('#createInstType').value;
-                var locationId = modalEl.querySelector('#createInstLocation').value;
+                var locationId = _readPlaceCascade(modalEl, 'createInstLocation');
                 var ownership = modalEl.querySelector('#createInstOwnership').value;
                 var description = modalEl.querySelector('#createInstDescription').value.trim();
 
@@ -614,9 +711,7 @@
 
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Location</label>' +
-            '<select id="editInstLocation" class="modal-field">' +
-            _buildPlaceOptions(s.locationId) +
-            '</select>' +
+            _buildPlaceCascade(s.locationId, 'editInstLocation') +
             '</div>' +
 
             '<div class="form-group modal-mb-12">' +
@@ -676,6 +771,7 @@
                     religionSection.style.display = ownership.value === 'religious' ? 'block' : 'none';
                 }
                 ownership.addEventListener('change', refreshOwnershipFields);
+                _mountPlaceCascade(modalEl, 'editInstLocation', s.locationId);
                 var ownerTypeRadios = modalEl.querySelectorAll('input[name="editInstOwnerType"]');
                 for (var ownerRadioIndex = 0; ownerRadioIndex < ownerTypeRadios.length; ownerRadioIndex++) {
                     ownerTypeRadios[ownerRadioIndex].addEventListener('change', function() {
@@ -706,7 +802,7 @@
             onConfirm: function(modalEl) {
                 var name = modalEl.querySelector('#editInstName').value.trim();
                 var type = modalEl.querySelector('#editInstType').value;
-                var locationId = modalEl.querySelector('#editInstLocation').value || null;
+                var locationId = _readPlaceCascade(modalEl, 'editInstLocation') || null;
                 var description = modalEl.querySelector('#editInstDescription').value.trim();
                 var maxStudents = parseInt(
                     modalEl.querySelector('#editInstMaxStudents').value, 10
