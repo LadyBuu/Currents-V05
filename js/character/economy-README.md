@@ -85,7 +85,7 @@ Payment input supports fromCharacterId, toCharacterId, fromAccountId, toAccountI
 - Keep transaction account references consistent with their character owner.
 - Do not delete transaction history to correct mistakes; use a reversal.
 - A closed account should have a zero balance. Never reuse its ID.
-- The module creates missing collections as empty arrays on first use. It does not migrate or rewrite existing character records.
+- The storage schema (version 5) declares both finance collections in its default factory and normalizer whitelist, so older saves load with empty finance arrays and new finance records survive reloads. The module also defensively creates a missing collection if called before normalization. It does not migrate or rewrite existing character records.
 
 ## Load order
 
