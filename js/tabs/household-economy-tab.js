@@ -526,6 +526,10 @@
                     'data-action="expenses">' +
                     T.iconSpan('ARROW_DOWN', 'Expenses') + ' Expenses' +
                 '</button>' +
+                '<button type="button" class="hh-btn" ' +
+                    'data-action="manage-recurring">' +
+                    'Manage Recurring Payments' +
+                '</button>' +
                 '<button type="button" class="hh-btn hh-btn-accent" ' +
                     'data-action="process-year">' +
                     T.iconSpan('REFRESH', 'Process') + ' Process Year' +
@@ -588,7 +592,12 @@
             '[data-action="manage-resources"]': function () { _openResourcesModal(householdId); },
             '[data-action="income"]':           function () { _openIncomeModal(householdId); },
             '[data-action="expenses"]':         function () { _openExpensesModal(householdId); },
-            '[data-action="process-year"]':     function () { _openProcessModal(householdId); }
+            '[data-action="process-year"]':     function () { _openProcessModal(householdId); },
+            '[data-action="manage-recurring"]': function () {
+                if (window.EconomyManagementUI && typeof window.EconomyManagementUI.openRecurringPaymentsManager === 'function') {
+                    window.EconomyManagementUI.openRecurringPaymentsManager({ partyType: 'household', partyId: householdId });
+                } else { T.toastError('Recurring payment manager is unavailable.'); }
+            }
         });
     }
 

@@ -100,3 +100,15 @@ After manual editing, run `WealthSystem.validateIntegrity()`, `RecurringPayments
 ## Script load order
 
 `employment-history.js` must load after CharacterCommands and HouseholdQueries and before HouseholdEconomy, because annual household income calls it. `recurring-payments.js` must load after CrossDomainTransaction and after the character/household state modules are available before any annual economy processing or one-off transfer UI is used. These services are loaded in Character Manager, Household Manager, Education Manager, Events Manager, Matchmaker and Settlement Manager. The legacy `no touch/RankManager.html` page does not load the cross-domain finance stack and is not a supported transfer-processing entry point.
+
+
+## Management UI
+
+`economy-management-ui.js` provides the shared modal surfaces used by Character Manager and Household Manager.
+
+- `EconomyManagementUI.openRecurringPaymentsManager({ partyType, partyId })` manages recurring schedules and the financial transfer ledger for one character or household. It supports character/household payer and recipient endpoints, optional character bank accounts, amount/currency, weekly/monthly/annual frequency, start/end/next-due dates, pause/resume/complete, and editing.
+- `EconomyManagementUI.openEmploymentManager(characterId)` manages a character's dated employment records: add, edit, and delete, including employer, role, start/end dates, employment type, optional salary, currency, pay frequency, weekly hours, and notes.
+
+The UI calls the canonical `RecurringPayments` and `EmploymentHistory` services. It does not write directly to `masterData`. A blank salary remains unknown; the UI does not migrate profession data into employment records. A blank bank-account selection uses the party's cash/household balance. Transfers remain balance movements and are not classified as income, profit, or expenses.
+
+The shared styles are in `css/economy-management.css` and use theme tokens with single-column forms and stacked rows on narrow screens. Character Manager loads `employment-history.js` and the shared UI after the recurring-payment service. Household Manager loads the shared UI after the recurring-payment service.
