@@ -1397,8 +1397,10 @@
         var newWorkerWages = Object.assign({}, enterprise.workerWages);
         delete newWorkerWages[workerId];
 
+        var hadActiveEmploymentPeriod = false;
         var employmentHistory = (enterprise.employmentHistory || []).map(function (entry) {
             if (entry.characterId !== workerId || entry.status !== 'active') return entry;
+            hadActiveEmploymentPeriod = true;
             return Object.assign({}, entry, {
                 endYear: _isMissing(options.year) ? window.getCurrentYear() : options.year,
                 status: options.status || 'left',
@@ -1406,11 +1408,7 @@
                 timestamp: Date.now()
             });
         });
-        var hasOpenEmploymentPeriod = employmentHistory.some(function (entry) {
-            return entry.characterId === workerId && entry.status !== 'active' &&
-                entry.endYear === (_isMissing(options.year) ? window.getCurrentYear() : options.year);
-        });
-        if (!hasOpenEmploymentPeriod) {
+        if (!hadActiveEmploymentPeriod) {
             var formerCharacter = window.getCharacterById(workerId);
             employmentHistory.push({
                 characterId: workerId,
