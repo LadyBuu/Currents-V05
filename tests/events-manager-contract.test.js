@@ -22,7 +22,7 @@ test('Events Manager loads the Disasters and Educational renderers', () => {
 
 
 test('Events, Role, and Government share the compact single-row manager shell', () => {
-    for (const filename of ['EventsManager.html', 'RoleManager.html', 'GovernmentManager.html']) {
+    for (const filename of ['CharacterManager.html', 'CultureManager.html', 'DataManager.html', 'EducationManager.html', 'EventsManager.html', 'FamilyTree.html', 'GovernmentManager.html', 'HouseholdManager.html', 'LocationManager.html', 'Matchmaker.html', 'ReligionManager.html', 'RoleManager.html', 'SettlementManager.html']) {
         const source = fs.readFileSync(path.join(root, filename), 'utf8');
         assert.match(source, /id="dashboardBtn"/, filename + ' needs a Dashboard link');
         assert.match(source, /id="yearInput"/, filename + ' needs a year control');
