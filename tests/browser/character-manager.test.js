@@ -438,3 +438,32 @@ test('a deceased character can be restored without undoing household succession'
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+
+test('Economy tab creates bank accounts and records a cash deposit', async () => {
+    const { context, page, errors } = await seededPage('CharacterManager.html');
+    await page.evaluate(() => {
+        const r = window.CharacterCommands.updateCharacterFields('ana', { wealth: 100 });
+        if (!r || r.success !== true) throw new Error('could not seed cash balance');
+        window.saveMasterData();
+        window.CharacterUIState.setSelectedCharacterId('ana');
+    });
+    await page.click('[data-tab="economy"]');
+    await page.locator('#character-pane-economy form[data-form="account"] input[name="name"]').fill('Savings');
+    await page.locator('#character-pane-economy form[data-form="account"] button[type="submit"]').click();
+    await page.waitForFunction(() => window.masterData.data.characterBankAccounts && window.masterData.data.characterBankAccounts.length === 1);
+    const accountId = await page.evaluate(() => window.masterData.data.characterBankAccounts[0].id);
+    const payment = page.locator('#character-pane-economy form[data-form="payment"]');
+    await payment.locator('select[name="type"]').selectOption('deposit');
+    await payment.locator('select[name="account"]').selectOption(accountId);
+    await payment.locator('input[name="amount"]').fill('35');
+    await payment.locator('button[type="submit"]').click();
+    await page.waitForFunction(() => window.CharacterEconomy.getFinance('ana').bankBalance === 35);
+    const finance = await page.evaluate(() => window.CharacterEconomy.getFinance('ana'));
+    assert.equal(finance.cashOnHand, 65);
+    assert.equal(finance.bankBalance, 35);
+    assert.equal(finance.liquidFortune, 100);
+    assert.equal(finance.transactions.length, 1);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
