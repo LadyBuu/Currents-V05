@@ -212,3 +212,23 @@ test('household queries exclude future-dated current membership records', () => 
     const source = require('fs').readFileSync(path, 'utf8');
     assert.match(source, /Number\(member\.joinedYear\) > Number\(referenceYear\)/);
 });
+
+
+test('duplicate asset IDs are counted once in consolidated net worth', () => {
+    const W = setup();
+    const created = W.createAsset({
+        id: 'asset-duplicate-check',
+        name: 'Single asset',
+        type: 'investment_portfolio',
+        ownerType: 'household',
+        ownerId: 'hh1',
+        estimatedValue: 750,
+        currency: 'EUR',
+        acquiredYear: 2019
+    });
+    assert.equal(created.success, true);
+    window.masterData.data.householdAssets.push(Object.assign({}, created.asset));
+    const result = W.getHouseholdNetWorth('hh1');
+    assert.equal(result.summary.investmentWealth, 750);
+    assert.equal(result.summary.assets.filter(a => a.id === 'asset-duplicate-check').length, 1);
+});
