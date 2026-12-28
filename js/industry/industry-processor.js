@@ -336,8 +336,15 @@
         });
 
         var applyResult = IC.applyAnnualProcessing(enterpriseId, {
+            ok: true,
             currentYear: currentYear,
             yearsProcessed: transition.yearsProcessed,
+            annualIncome: transition.annualIncome,
+            annualExpenses: transition.annualExpenses,
+            totalWages: transition.totalWages,
+            netProfit: transition.netProfit,
+            totalProfit: transition.totalProfit,
+            interest: transition.interest,
             newWealth: distributedWealth,
             newDebt: transition.newDebt,
             nextStatus: adjustedStatus,
