@@ -214,6 +214,7 @@
                 search: '',
                 institutionId: 'all',
                 readyOnly: false,
+                rosterType: 'enrolled',
                 sortBy: 'name'
             };
             if (typeof parsed.search === 'string') out.search = parsed.search;
@@ -680,7 +681,11 @@
             metaParts.push('Deceased');
             if (entry.isWithdrawn) metaParts.push('Withdrawn ' + (entry.withdrawnYear || '') +
                 (entry.withdrawnReason ? ' · ' + _esc(entry.withdrawnReason) : ''));
-            if (entry.isAlumni && entry.graduationYear !== null) metaParts.push('Graduated ' + entry.graduationYear);
+            if (entry.isAlumni) {
+                if (entry.qualificationAwarded || entry.qualificationTitle) metaParts.push('Awarded ' + _esc(entry.qualificationAwarded || entry.qualificationTitle));
+                if (entry.graduationYear !== null) metaParts.push('Graduated ' + entry.graduationYear);
+                if (entry.grantedRole) metaParts.push('Granted ' + _esc(entry.grantedRole));
+            }
         } else if (entry.isWithdrawn) {
             metaParts.push('Withdrawn ' + (entry.withdrawnYear || '') +
                 (entry.withdrawnReason ? ' · ' + _esc(entry.withdrawnReason) : ''));
@@ -1054,8 +1059,10 @@
         var enrolledCount = 0, alumniCount = 0, withdrawnCount = 0, deceasedCount = 0;
         for (var i = 0; i < roster.length; i++) {
             var item = roster[i];
-            if (item.isDeceased) deceasedCount++;
-            else if (item.isWithdrawn) withdrawnCount++;
+            if (item.isDeceased) {
+                deceasedCount++;
+                if (!item.isAlumni && !item.isWithdrawn) enrolledCount++;
+            } else if (item.isWithdrawn) withdrawnCount++;
             else if (item.isAlumni) alumniCount++;
             else enrolledCount++;
             if (item.readyForGraduation) readyCount++;
