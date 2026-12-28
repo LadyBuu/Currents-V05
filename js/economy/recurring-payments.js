@@ -401,6 +401,19 @@
         if (payment.status === 'failed' && status === 'active' && payment.failedDate) {
             var next = addPeriod(payment.failedDate, payment.frequency, payment.anchorDay);
             if (!next) return fail('INVALID_FREQUENCY', 'Could not calculate the next due date.');
+            if (payment.endDate && next > payment.endDate) {
+                payment.status = 'completed';
+                payment.nextDueDate = null;
+                payment.failedDate = null;
+                payment.lastFailure = null;
+                payment.updatedAt = Date.now();
+                if (typeof w.saveMasterData !== 'function' || w.saveMasterData() !== true) {
+                    Object.keys(payment).forEach(function(key) { delete payment[key]; });
+                    Object.keys(before).forEach(function(key) { payment[key] = before[key]; });
+                    return fail('SAVE_FAILED', 'Could not save recurring payment status.');
+                }
+                return ok({ payment: clone(payment) });
+            }
             payment.nextDueDate = next;
             payment.failedDate = null;
             payment.lastFailure = null;
@@ -420,6 +433,9 @@
     function completeRecurringPayment(idValue) { return updateScheduleStatus(idValue, 'completed'); }
 
     function recordFailedOccurrence(schedule, date, reason) {
+        if (!w.CrossDomainTransaction || typeof w.CrossDomainTransaction.execute !== 'function') {
+            return fail('TRANSACTION_UNAVAILABLE', 'CrossDomainTransaction is required to record a failed occurrence.');
+        }
         var occurrenceKey = schedule.id + '|' + date;
         if (list(TRANSFERS).some(function (t) { return t && t.occurrenceKey === occurrenceKey; })) return ok({ duplicate: true });
         var failed = {
@@ -496,11 +512,18 @@
                         schedule.lastFailure = existing.failureReason || 'Previously failed.';
                         break;
                     }
+                    var scheduleBeforeRecovery = clone(schedule);
                     var recoveredNext = addPeriod(due, schedule.frequency, schedule.anchorDay);
                     if (!recoveredNext || (schedule.endDate && recoveredNext > schedule.endDate)) {
                         schedule.status = 'completed';
                         schedule.nextDueDate = null;
                     } else schedule.nextDueDate = recoveredNext;
+                    schedule.updatedAt = Date.now();
+                    if (typeof w.saveMasterData !== 'function' || w.saveMasterData() !== true) {
+                        Object.keys(schedule).forEach(function(key) { delete schedule[key]; });
+                        Object.keys(scheduleBeforeRecovery).forEach(function(key) { schedule[key] = scheduleBeforeRecovery[key]; });
+                        return fail('SAVE_FAILED', 'Could not recover the recurring payment schedule after an existing occurrence.');
+                    }
                     continue;
                 }
                 var nextDate = addPeriod(due, schedule.frequency, schedule.anchorDay);
