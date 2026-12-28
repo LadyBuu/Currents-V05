@@ -474,15 +474,26 @@
     function _openSidebar() {
         var s = document.getElementById('locationsSidebar');
         var o = document.getElementById('sidebarOverlay');
-        if (s) s.classList.add('visible');
+        var toggle = document.getElementById('menuToggle');
+        if (s) {
+            s.classList.add('visible');
+            s.setAttribute('aria-hidden', 'false');
+        }
         if (o) o.classList.add('active');
+        if (toggle) toggle.setAttribute('aria-expanded', 'true');
     }
 
     function _closeSidebar() {
         var s = document.getElementById('locationsSidebar');
         var o = document.getElementById('sidebarOverlay');
-        if (s) s.classList.remove('visible');
+        var toggle = document.getElementById('menuToggle');
+        var mobile = window.innerWidth <= 768;
+        if (s) {
+            s.classList.remove('visible');
+            s.setAttribute('aria-hidden', mobile ? 'true' : 'false');
+        }
         if (o) o.classList.remove('active');
+        if (toggle) toggle.setAttribute('aria-expanded', 'false');
     }
 
     function _toggleSidebar() {
@@ -731,9 +742,23 @@
 
     function _setupMobileToggle() {
         var menuToggle = document.getElementById('menuToggle');
-        if (menuToggle) menuToggle.addEventListener('click', _toggleSidebar);
+        if (menuToggle) {
+            menuToggle.setAttribute('aria-expanded', 'false');
+            menuToggle.addEventListener('click', _toggleSidebar);
+        }
         var overlay = document.getElementById('sidebarOverlay');
         if (overlay) overlay.addEventListener('click', _closeSidebar);
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') _closeSidebar();
+        });
+        window.addEventListener('resize', function () {
+            if (window.innerWidth > 768) _closeSidebar();
+        });
+        if (window.innerWidth <= 768) _closeSidebar();
+        else {
+            var sidebar = document.getElementById('locationsSidebar');
+            if (sidebar) sidebar.setAttribute('aria-hidden', 'false');
+        }
     }
 
     // =========================================================================
