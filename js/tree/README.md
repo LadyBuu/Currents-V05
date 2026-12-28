@@ -38,7 +38,7 @@ Romance remains in Family tree by design. Family and social graphs are kept sepa
 
 The People finder is independent of the selected-character root. It compares any two or more characters and reports direct family/social facts, relationship chains for indirect connections, and whether no relationship path exists.
 
-The modal filters can include/exclude family, romance, friendship, rivalry/enmity, work/apprenticeship and ended relationships. These filters affect the displayed graph as well as comparison paths.
+The modal filters can include/exclude family, romance, friendship, rivalry/enmity, work/apprenticeship and ended relationships. These filters control the displayed graph. The comparison finder always evaluates the full relationship data, so hiding a category does not change the underlying answer.
 
 ## Data sources
 
