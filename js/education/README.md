@@ -604,3 +604,11 @@ When in doubt, inspect the implementation rather than guessing at a JSON field:
 - Read-only student/history projections: education-queries.js and education-history.js
 
 The older education-doc.txt is a historical deep-dive and contains legacy path references. Use this README and the current source files as the operational reference for the present js/education/ layout.
+
+## Annual tuition accounting
+
+Enrolment-year tuition is charged by `EducationCommands.enrollStudent`. Continuing students are charged once for each later academic year by `EducationAnnual.processAnnualEducation(year)`. Annual tuition is processed after learning/withdrawal handling and before auto-graduation, so a student who graduates that year is charged for the final year, while a student already graduated is not charged again.
+
+Each active student roster record may contain `tuitionPayments[]` entries with `year`, `amount`, `householdId`, `status`, and `paidAt`. The household tuition transaction ledger also records institution, student, amount, and year. The household transaction is idempotent for a given institution/student/year, so rerunning the annual education pipeline does not debit the same tuition twice. Tuition is debited immediately through `HouseholdEconomy.trackTuitionExpense`; `tuitionExpensesHistory` is an audit ledger and must not be added again to annual expenses.
+
+Public-school tuition and institution/student waivers remain free. If a student has no financial household, the annual pipeline reports the tuition as unpaid and does not invent a payer. If a payment fails, the student remains enrolled and the result includes a tuition error; the system does not silently withdraw the student. Review `tuitionPayments` and the household's tuition transaction history when repairing payment records manually.
