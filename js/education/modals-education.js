@@ -870,81 +870,88 @@
               ' since ' + (details.headmaster.startYear || '?') + ')'
             : '<span class="text-muted">None</span>';
 
+        var degreeItems = details.degrees || [];
+        var degreesHtml = '';
+        if (!degreeItems.length) {
+            degreesHtml = '<div class="education-empty-state">No degree programmes created</div>';
+        } else {
+            degreesHtml = '<div class="education-chip-list">';
+            for (var degreeIndex = 0; degreeIndex < degreeItems.length; degreeIndex++) {
+                var degree = degreeItems[degreeIndex];
+                degreesHtml += '<span class="education-curriculum-chip">' +
+                    _escapeHtml(degree.name || 'Unnamed programme') +
+                    (degree.qualificationLevel ? ' · ' + _escapeHtml(degree.qualificationLevel) : '') +
+                    '</span>';
+            }
+            degreesHtml += '</div>';
+        }
+
         var content =
             '<div class="education-details-scroll">' +
 
             '<div class="education-two-column">' +
-            '<div class="education-panel">' +
-            '<div class="education-details-heading">Institution</div>' +
-            '<div class="education-details-name">' +
-            _escapeHtml(s.name) + '</div>' +
-            '<div class="text-muted text-sm">' +
-            _escapeHtml(s.typeName || 'Unknown') + '</div>' +
-            '<div class="text-muted text-sm">' +
-            _escapeHtml(s.locationName) + '</div>' +
+            '<section class="education-panel education-context-panel">' +
+            '<div class="education-context-heading"><div><div class="education-details-heading">Institution</div>' +
+            '<div class="education-details-name">' + _escapeHtml(s.name) + '</div>' +
+            '<div class="text-muted text-sm">' + _escapeHtml(s.typeName || 'Unknown') + '</div>' +
+            '<div class="text-muted text-sm">' + _escapeHtml(s.locationName || '') + '</div></div>' +
+            '<button type="button" id="instEditBtn" class="btn primary education-button-label">Edit details</button></div>' +
+            (details.description ? '<div class="education-details-description">' + _escapeHtml(details.description) + '</div>' : '') +
+            '<button type="button" id="instDeleteBtn" class="btn danger education-button-label education-context-danger">Delete institution</button>' +
+            '</section>' +
+
+            '<section class="education-panel education-context-panel">' +
+            '<div class="education-details-heading">Ownership</div>' +
+            '<div class="education-details-name" style="font-size:0.8rem;">' + _escapeHtml(s.ownershipType || 'public') + '</div>' +
+            (s.ownerName ? '<div class="education-details-muted">Owner: ' + _escapeHtml(s.ownerName) + '</div>' : '') +
+            (s.religionName ? '<div class="education-details-muted">' + _escapeHtml(s.religionName) + '</div>' : '') +
+            '<button type="button" id="instOwnershipBtn" class="btn education-button-label">Change ownership</button>' +
+            '</section>' +
             '</div>' +
-            '<div class="education-panel">' +
+
+            '<div class="education-two-column">' +
+            '<section class="education-panel education-context-panel">' +
+            '<div class="education-details-heading">Headmaster</div>' +
+            '<div class="text-md">' + headmasterLine + '</div>' +
+            '<div class="education-context-actions">' +
+            '<button type="button" id="instHeadmasterBtn" class="btn education-button-label">' + (details.headmaster ? 'Change headmaster' : 'Set headmaster') + '</button>' +
+            (details.headmaster ? '<button type="button" id="instRetireHeadmasterBtn" class="btn education-button-label">Retire headmaster</button>' +
+                '<button type="button" id="instRemoveHeadmasterBtn" class="btn danger education-button-label">Remove headmaster</button>' : '') +
+            '</div></section>' +
+            '<section class="education-panel education-context-panel">' +
             '<div class="education-details-heading">Statistics</div>' +
             '<div class="education-details-stat-list">' +
             '<div>' + s.currentStudentCount + ' / ' + s.maxStudents + ' students</div>' +
             '<div>' + s.teacherCount + ' teachers</div>' +
             '<div>' + s.graduateCount + ' graduates</div>' +
             '<div>' + details.curriculum.length + ' curriculum items</div>' +
-            '<div>' + (details.degrees ? details.degrees.length : 0) + ' degree programmes</div>' +
-            '</div></div>' +
+            '<div>' + degreeItems.length + ' degree programmes</div>' +
+            '</div></section>' +
             '</div>' +
+
+            '<section class="education-panel education-context-panel">' +
+            '<div class="education-context-heading"><div><div class="education-details-heading">Curriculum</div>' +
+            '<div class="education-details-curriculum">' + curriculumHtml + '</div></div>' +
+            '<button type="button" id="instCurriculumBtn" class="btn education-button-label">Edit curriculum</button></div>' +
+            '</section>' +
+
+            '<section class="education-panel education-context-panel">' +
+            '<div class="education-context-heading"><div><div class="education-details-heading">Degree programmes</div>' +
+            degreesHtml + '</div>' +
+            '<button type="button" id="instDegreesBtn" class="btn education-button-label">Manage degrees</button></div>' +
+            '</section>' +
 
             '<div class="education-two-column">' +
-            '<div class="education-panel">' +
-            '<div class="education-details-heading">Ownership</div>' +
-            '<div class="education-details-name" style="font-size:0.8rem;">' +
-            _escapeHtml(s.ownershipType || 'public') + '</div>' +
-            (s.ownerName
-                ? '<div class="education-details-muted">Owner: ' +
-                  _escapeHtml(s.ownerName) + '</div>'
-                : '') +
-            (s.religionName
-                ? '<div class="education-details-muted">' +
-                  _escapeHtml(s.religionName) + '</div>'
-                : '') +
-            '</div>' +
-            '<div class="education-panel">' +
-            '<div class="education-details-heading">Headmaster</div>' +
-            '<div class="text-md">' + headmasterLine + '</div>' +
-            '</div>' +
-            '</div>' +
-
-            '<div class="modal-mb-12">' +
-            '<div class="education-section-label">Curriculum</div>' +
-            '<div class="education-details-curriculum">' +
-            curriculumHtml + '</div>' +
-            '</div>' +
-
-            '<div class="education-two-column">' +
-            '<div class="education-panel">' +
-            '<div class="education-section-label">Students (' +
-            details.students.length + ')</div>' + studentsHtml +
-            '</div>' +
-            '<div class="education-panel">' +
-            '<div class="education-section-label">Teachers (' +
-            details.teachers.length + ')</div>' + teachersHtml +
-            '</div>' +
-            '</div>' +
-
-            (details.description
-                ? '<div class="education-details-description">' +
-                  _escapeHtml(details.description) + '</div>'
-                : '') +
-
-            '<div class="education-details-actions">' +
-            '<button type="button" id="instEditBtn" class="btn primary education-button-label">Edit</button>' +
-            '<button type="button" id="instCurriculumBtn" class="btn education-button-label">Edit Curriculum</button>' +
-            '<button type="button" id="instDegreesBtn" class="btn education-button-label">Degree Programmes</button>' +
-            '<button type="button" id="instEnrollBtn" class="btn education-button-label">Enrol Student</button>' +
-            '<button type="button" id="instHireBtn" class="btn education-button-label">Hire Teacher</button>' +
-            '<button type="button" id="instHeadmasterBtn" class="btn education-button-label">Hire Headmaster</button>' +
-            '<button type="button" id="instGraduateBtn" class="btn education-button-label">Graduate Student</button>' +
-            '<button type="button" id="instDeleteBtn" class="btn danger education-button-label">Delete</button>' +
+            '<section class="education-panel education-context-panel">' +
+            '<div class="education-context-heading"><div><div class="education-section-label">Students (' + details.students.length + ')</div>' + studentsHtml + '</div>' +
+            '<div class="education-context-actions">' +
+            '<button type="button" id="instEnrollBtn" class="btn education-button-label">Enrol student</button>' +
+            '<button type="button" id="instGraduateBtn" class="btn education-button-label">Graduate student</button>' +
+            '</div></div></section>' +
+            '<section class="education-panel education-context-panel">' +
+            '<div class="education-context-heading"><div><div class="education-section-label">Teachers (' + details.teachers.length + ')</div>' + teachersHtml + '</div>' +
+            '<button type="button" id="instHireBtn" class="btn education-button-label">Hire teacher</button></div>' +
+            '</section>' +
             '</div>' +
 
             '</div>';
@@ -987,8 +994,33 @@
                 bind('instHireBtn', function() {
                     openHireTeacherModal(institutionId, reopenDetails);
                 });
+                bind('instOwnershipBtn', function() {
+                    openOwnershipManagementModal(institutionId, reopenDetails);
+                });
                 bind('instHeadmasterBtn', function() {
                     openSetHeadmasterModal(institutionId, reopenDetails);
+                });
+                bind('instRetireHeadmasterBtn', function() {
+                    _confirmDialog('Record the current headmaster as retired and end their term?', 'Retire Headmaster', function() {
+                        var result = _commands().endHeadmasterTerm(institutionId, _getCurrentYear(), 'Retired');
+                        if (!result.success) {
+                            _showToast(result.reason || 'Could not retire headmaster', 'error');
+                            return;
+                        }
+                        _persistAndWarn('Headmaster retired');
+                        reopenDetails();
+                    });
+                });
+                bind('instRemoveHeadmasterBtn', function() {
+                    _confirmDialog('Permanently remove the current headmaster appointment without adding a retirement record? Use this only to correct an erroneous appointment.', 'Remove Headmaster', function() {
+                        var result = _commands().removeHeadmaster(institutionId);
+                        if (!result.success) {
+                            _showToast(result.reason || 'Could not remove headmaster', 'error');
+                            return;
+                        }
+                        _persistAndWarn('Headmaster appointment removed');
+                        reopenDetails();
+                    });
                 });
                 bind('instGraduateBtn', function() {
                     openGraduateStudentModal(institutionId, reopenDetails);

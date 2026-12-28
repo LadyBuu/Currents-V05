@@ -2380,6 +2380,21 @@
         });
     }
 
+    function removeHeadmaster(institutionId) {
+        if (!institutionId) return _fail('institutionId is required');
+        var inst = _state()._getInstitutionCanonical(institutionId);
+        if (!inst) return _fail('Institution not found');
+        if (!inst.headmaster) return _fail('No headmaster to remove');
+        var formerId = inst.headmaster.characterId || null;
+        try {
+            var updated = _state()._updateInstitution(institutionId, { headmaster: null });
+            if (!updated) return _fail('Headmaster removal failed.');
+        } catch (error) {
+            return _fail('Headmaster removal failed: ' + (error.message || String(error)));
+        }
+        return _ok({ institutionId: institutionId, removedHeadmasterId: formerId });
+    }
+
     // =========================================================================
     // 10. TUITION
     // =========================================================================
@@ -3475,6 +3490,7 @@
         setHeadmaster: setHeadmaster,
         handleCharacterDeath: handleCharacterDeath,
         endHeadmasterTerm: endHeadmasterTerm,
+        removeHeadmaster: removeHeadmaster,
 
         // Tuition
         calculateTuition: calculateTuition,
