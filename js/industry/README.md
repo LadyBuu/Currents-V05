@@ -71,8 +71,8 @@ Common record concepts include:
 - `ownerType` and `ownerId`: the owner reference. Owner types are character, household, settlement, state, or none.
 - `ownershipType`: public or private. This is not interchangeable with `ownerType`.
 - `locationId`: ID of the place where the enterprise operates. It must reference an existing place record, not a location name or a hierarchy display string.
-- Financial values such as wealth, debt, income, expenses, and wages.
-- Worker capacity and worker records.
+- Financial values such as working wealth, debt, annual income, operating expenses, wages, aggregate payroll for unnamed employees, and equity valuation.
+- Worker capacity and worker records, including named per-worker wage overrides.
 - Leadership fields and leadership history.
 - Founded/lifecycle dates, notes, and other domain-maintained history fields.
 
@@ -383,6 +383,21 @@ When changing Industry:
 - [ ] Persist once after a successful batch of mutations.
 - [ ] Preserve employment, ownership, share-transfer, dividend, and leadership history unless the user explicitly requests permanent deletion.\n- [ ] Use `transferShares()` for transfers; never edit only one side of a transfer history.\n- [ ] Let `IndustryProcessor` produce the complete annual transition payload; do not hand-build a partial annual result.
 - [ ] Update tests and this README when public behaviour or data shape changes.
+
+
+## Payroll and shareholder distributions
+
+Annual operating profit is calculated as annual income minus operating expenses and total payroll. Payroll has three parts:
+
+- `workerList` identifies employees represented by character records.
+- `workerWages` optionally overrides the enterprise's `wages` base annual wage for each named employee.
+- `otherPayroll` records aggregate payroll for employees who are not represented as individual characters. It is included in total wages and must not be duplicated in `expenses`.
+
+This lets a business retain a realistic total workforce without inventing dozens of character records. `wages` remains the base annual wage for a named worker who has no override; it is not the total company payroll.
+
+`dividendPayoutRate` is the fraction of positive annual net profit distributed to shareholders. It is a number from 0 to 1; older records default to 1 to preserve their previous full-distribution behaviour. Dividends are divided among the shareholders who held shares in each processed year, in proportion to their share counts. The undistributed profit remains in enterprise working wealth. A company with no shareholder records retains the existing household-owner profit-transfer behaviour.
+
+For example, a company with €700,000 annual net profit and a payout rate of 0.30 distributes €210,000 and retains €490,000. With 70/30 shareholdings, the dividend is €147,000 to the 70-share holder and €63,000 to the 30-share holder.
 
 ## Source of truth
 
