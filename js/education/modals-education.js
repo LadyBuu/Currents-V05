@@ -860,7 +860,7 @@
                         _showToast('Degree programme manager is not loaded.', 'error');
                         return;
                     }
-                    window.openEducationDegreeManager(institutionId, reopenDetails);
+                    window.openEducationDegreeManager(institutionId);
                 });
                 bind('instEnrollBtn', function() {
                     openEnrollStudentModal(institutionId, reopenDetails);
