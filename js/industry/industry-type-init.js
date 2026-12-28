@@ -74,14 +74,14 @@
             ? window.masterData.data.enterpriseTypes
             : null;
 
-        if (existing && existing.length > 0) {
-            return { seeded: false, count: existing.length };
-        }
-
         var defaults = window.IndustryTypeDefaults.get();
-        window.masterData.data.enterpriseTypes = defaults;
-
-        return { seeded: true, count: defaults.length };
+        var types = existing ? existing.slice() : [];
+        var known = {};
+        types.forEach(function (item) { if (item && item.id) known[item.id] = true; });
+        var added = 0;
+        defaults.forEach(function (item) { if (known[item.id]) return; types.push(item); known[item.id] = true; added++; });
+        if (added) window.masterData.data.enterpriseTypes = types;
+        return { seeded: added > 0, count: types.length, added: added };
     }
 
     // =========================================================================
