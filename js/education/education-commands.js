@@ -1607,8 +1607,14 @@
         graduates.push({
             studentId: studentId,
             studentName: record.studentName,
+            enrollmentYear: record.enrollmentYear,
             graduationYear: year,
-            grantedRole: roleToGrant
+            grantedRole: roleToGrant,
+            degreeId: degree ? degree.id : null,
+            degreeName: degree ? degree.name : null,
+            qualificationLevel: degree ? degree.qualificationLevel : null,
+            qualificationTitle: degree ? degree.qualificationTitle : null,
+            qualificationAwarded: degree ? degree.qualificationTitle : null
         });
 
         var institutionUpdate = null;
