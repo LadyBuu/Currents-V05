@@ -967,12 +967,10 @@
         _addHouseholdRecord(household);
 
         if (data.headId) {
-            var addResult = _addMemberRecord(household, data.headId, 'family', {
-                role: 'Head of Household',
-                joinedYear: year,
-                isHead: true,
-                notes: 'Founding head of household',
-                recordHistory: true
+            var addResult = transferMember(data.headId, householdId, {
+                year: year, reason: 'Joined newly founded household', type: 'family',
+                role: 'Head of Household', isHead: true,
+                notes: 'Founding head of household', recordHistory: true
             });
             if (!addResult.success) {
                 _removeHouseholdRecord(householdId);
@@ -1738,27 +1736,10 @@
 
     function addMember(householdId, characterId, type, options) {
         options = options || {};
-        var household = _internal.getHouseholdRecord(householdId);
-        if (!household) return _fail('NOT_FOUND', 'Household not found');
-
-        var addResult = _addMemberRecord(household, characterId, type, options);
-        if (!addResult.success) return addResult;
-
-        _commit('householdMemberAdded', {
-            householdId: householdId,
-            characterId: characterId,
-            type: type,
-            role: addResult.data.memberRecord.role,
-            isHead: addResult.data.memberRecord.isHead,
-            year: addResult.data.year
-        });
-
-        return _ok({
-            householdId: householdId,
-            characterId: characterId,
-            role: addResult.data.memberRecord.role,
-            isHead: addResult.data.memberRecord.isHead
-        });
+        if (!_internal.getHouseholdRecord(householdId)) return _fail('NOT_FOUND', 'Household not found');
+        return transferMember(characterId, householdId, Object.assign({}, options, {
+            type: type || options.type || 'family'
+        }));
     }
 
     function removeMember(householdId, characterId, options) {
@@ -1977,10 +1958,6 @@
         } catch (e) { character = null; }
         if (!character) {
             return _fail('CHARACTER_NOT_FOUND', 'Character not found');
-        }
-        if (character.isDeceased) {
-            return _fail('CHARACTER_DECEASED',
-                'Cannot transfer deceased character');
         }
 
         var all = _internal.getAllHouseholdRecords({ includeDeprecated: true });
@@ -2225,18 +2202,11 @@
         var addedInline = false;
 
         if (memberIdx === -1) {
-            // Not a member: add the member record inline (no commit).
-            var addResult = _addMemberRecord(household, characterId, 'family', {
-                role: 'Head of Household',
-                joinedYear: year,
-                isHead: false,      // set below via applyHeadChange
-                notes: 'Appointed as head of household',
-                recordHistory: options.recordHistory !== false
+            return transferMember(characterId, householdId, {
+                year: year, reason: reason, role: 'Head of Household', type: 'family',
+                isHead: true, recordHistory: options.recordHistory !== false,
+                notes: 'Appointed as head of household'
             });
-            if (!addResult.success) {
-                return _fail(addResult.code, addResult.reason);
-            }
-            addedInline = true;
         }
 
         // Apply the head change (clears previous heads, sets the new one,
