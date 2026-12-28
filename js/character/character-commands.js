@@ -2648,7 +2648,7 @@
             degreeStartYear: data.degreeStartYear,
             qualificationLevel: data.qualificationLevel,
             qualificationTitle: data.qualificationTitle,
-            qualificationAwarded: data.qualificationAwarded
+            qualificationAwarded: null
         });
 
         var write = _writeEducationEntry(characterId, institutionId, entry);
