@@ -651,8 +651,9 @@
             if (!Number.isFinite(Number(p.amount)) || Number(p.amount) <= 0) errors.push('Invalid amount on recurring payment ' + p.id + '.');
             if (!currency(p.currency)) errors.push('Invalid currency on recurring payment ' + p.id + '.');
             if (['weekly', 'monthly', 'annual'].indexOf(p.frequency) === -1) errors.push('Invalid frequency on recurring payment ' + p.id + '.');
-            if (!validDate(p.startDate) || !validDate(p.nextDueDate)) errors.push('Invalid start/next due date on recurring payment ' + p.id + '.');
-            if (p.endDate && (!validDate(p.endDate) || p.endDate < p.startDate || p.nextDueDate > p.endDate)) errors.push('Invalid end date on recurring payment ' + p.id + '.');
+            var nextDueIsValid = p.status === 'completed' ? p.nextDueDate == null : validDate(p.nextDueDate);
+            if (!validDate(p.startDate) || !nextDueIsValid) errors.push('Invalid start/next due date on recurring payment ' + p.id + '.');
+            if (p.endDate && (!validDate(p.endDate) || p.endDate < p.startDate || (p.nextDueDate && p.nextDueDate > p.endDate))) errors.push('Invalid end date on recurring payment ' + p.id + '.');
             if (p.sourceAccountId && !accountFor(p.sourceAccountId, party(p.payerType, p.payerId))) errors.push('Invalid source account on recurring payment ' + p.id + '.');
             if (p.destinationAccountId && !accountFor(p.destinationAccountId, party(p.recipientType, p.recipientId))) errors.push('Invalid destination account on recurring payment ' + p.id + '.');
         });
