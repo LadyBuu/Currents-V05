@@ -2500,8 +2500,8 @@
             enrolledYear: _isMissing(incoming.enrolledYear)
                 ? (_isMissing(base.enrolledYear) ? null : base.enrolledYear)
                 : incoming.enrolledYear,
-            graduated: incoming.graduated === true
-                ? true
+            graduated: incoming.graduated !== undefined
+                ? incoming.graduated === true
                 : (base.graduated === true),
             graduationYear: incoming.graduationYear !== undefined
                 ? incoming.graduationYear
@@ -2509,15 +2509,25 @@
             grantedRole: incoming.grantedRole !== undefined
                 ? incoming.grantedRole
                 : (_isMissing(base.grantedRole) ? null : base.grantedRole),
-            withdrawn: incoming.withdrawn === true
-                ? true
+            withdrawn: incoming.withdrawn !== undefined
+                ? incoming.withdrawn === true
                 : (base.withdrawn === true),
             withdrawnReason: _isMissing(incoming.withdrawnReason)
                 ? (typeof base.withdrawnReason === 'string' ? base.withdrawnReason : '')
                 : String(incoming.withdrawnReason),
             withdrawnYear: incoming.withdrawnYear !== undefined
                 ? incoming.withdrawnYear
-                : (_isMissing(base.withdrawnYear) ? null : base.withdrawnYear)
+                : (_isMissing(base.withdrawnYear) ? null : base.withdrawnYear),
+            degreeId: incoming.degreeId !== undefined ? incoming.degreeId : (base.degreeId || null),
+            degreeName: incoming.degreeName !== undefined ? incoming.degreeName : (base.degreeName || null),
+            degreeYear: incoming.degreeYear !== undefined ? incoming.degreeYear : (base.degreeYear || null),
+            degreeEntryYear: incoming.degreeEntryYear !== undefined ? incoming.degreeEntryYear : (base.degreeEntryYear || null),
+            earnedCredits: incoming.earnedCredits !== undefined ? incoming.earnedCredits : (base.earnedCredits || 0),
+            requiredCredits: incoming.requiredCredits !== undefined ? incoming.requiredCredits : (base.requiredCredits || null),
+            degreeStartYear: incoming.degreeStartYear !== undefined ? incoming.degreeStartYear : (base.degreeStartYear || null),
+            qualificationLevel: incoming.qualificationLevel !== undefined ? incoming.qualificationLevel : (base.qualificationLevel || null),
+            qualificationTitle: incoming.qualificationTitle !== undefined ? incoming.qualificationTitle : (base.qualificationTitle || null),
+            qualificationAwarded: incoming.qualificationAwarded !== undefined ? incoming.qualificationAwarded : (base.qualificationAwarded || null)
         };
     }
 
@@ -2617,8 +2627,9 @@
             ? character.education[institutionId]
             : null;
 
-        if (_isPlainObject(current) && current.graduated === true) {
-            return _fail('Character has already graduated from this institution.');
+        if (_isPlainObject(current) && current.graduated === true &&
+            (!data.degreeId || data.degreeId === current.degreeId)) {
+            return _fail('Character has already completed this education programme.');
         }
 
         var entry = _normaliseEducationEntry(current, {
@@ -2626,13 +2637,63 @@
             institutionType: data.institutionType,
             enrolledYear: _isMissing(data.enrolledYear)
                 ? window.getCurrentYear()
-                : data.enrolledYear
+                : data.enrolledYear,
+            graduated: false,
+            graduationYear: null,
+            grantedRole: null,
+            withdrawn: false,
+            withdrawnReason: '',
+            withdrawnYear: null,
+            qualificationAwarded: null,
+            degreeId: data.degreeId,
+            degreeName: data.degreeName,
+            degreeYear: data.degreeYear,
+            degreeEntryYear: data.degreeEntryYear,
+            earnedCredits: data.earnedCredits || 0,
+            requiredCredits: data.requiredCredits || null,
+            degreeStartYear: data.degreeStartYear,
+            qualificationLevel: data.qualificationLevel,
+            qualificationTitle: data.qualificationTitle,
+            qualificationAwarded: null
         });
 
         var write = _writeEducationEntry(characterId, institutionId, entry);
         if (!write.success) return write;
 
         return _ok({ institutionId: institutionId, entry: entry });
+    }
+
+
+    function updateEducationDegreeProgress(characterId, institutionId, data) {
+        if (!_hasId(characterId)) return _fail('Character id is required.');
+        if (!_hasId(institutionId)) return _fail('Institution id is required.');
+        if (!_isPlainObject(data) || !_hasId(data.degreeId)) {
+            return _fail('Degree progress data and degree id are required.');
+        }
+        var character = CS.getLiveCharacterForMutation(characterId);
+        if (!character) return _fail('Character not found.');
+        if (character.isDeleted === true) return _fail('Character is soft-deleted.');
+        var current = _isPlainObject(character.education)
+            ? character.education[institutionId] : null;
+        if (!_isPlainObject(current) || current.degreeId !== data.degreeId || current.graduated === true) {
+            return _fail('Character is not actively enrolled in this degree.');
+        }
+        var degreeYear = Number(data.degreeYear);
+        var earnedCredits = Number(data.earnedCredits);
+        var requiredCredits = Number(data.requiredCredits);
+        if (!Number.isInteger(degreeYear) || degreeYear < 1 ||
+            !Number.isFinite(earnedCredits) || earnedCredits < 0 ||
+            !Number.isFinite(requiredCredits) || requiredCredits < 0) {
+            return _fail('Degree year and credit totals are invalid.');
+        }
+        var entry = _normaliseEducationEntry(current, {
+            degreeYear: degreeYear,
+            earnedCredits: earnedCredits,
+            requiredCredits: requiredCredits
+        });
+        var write = _writeEducationEntry(characterId, institutionId, entry);
+        if (!write.success) return write;
+        return _ok({ institutionId: institutionId, degreeId: data.degreeId, entry: entry });
     }
 
     function updateEducationDates(characterId, institutionId, data) {
@@ -2691,7 +2752,15 @@
             graduationYear: _isMissing(data.graduationYear)
                 ? window.getCurrentYear()
                 : data.graduationYear,
-            grantedRole: _isMissing(data.grantedRole) ? null : data.grantedRole
+            grantedRole: _isMissing(data.grantedRole) ? null : data.grantedRole,
+            degreeId: data.degreeId,
+            degreeName: data.degreeName,
+            qualificationLevel: data.qualificationLevel,
+            qualificationTitle: data.qualificationTitle,
+            qualificationAwarded: data.qualificationAwarded,
+            degreeYear: data.degreeYear,
+            degreeEntryYear: data.degreeEntryYear,
+            earnedCredits: data.earnedCredits
         });
 
         var write = _writeEducationEntry(characterId, institutionId, entry);
@@ -2815,7 +2884,16 @@
             graduationYear: _isMissing(data.graduationYear)
                 ? window.getCurrentYear()
                 : data.graduationYear,
-            grantedRole: _isMissing(data.grantedRole) ? null : data.grantedRole
+            grantedRole: _isMissing(data.grantedRole) ? null : data.grantedRole,
+            degreeId: data.degreeId,
+            degreeName: data.degreeName,
+            degreeYear: data.degreeYear,
+            degreeEntryYear: data.degreeEntryYear,
+            earnedCredits: data.earnedCredits,
+            requiredCredits: data.requiredCredits,
+            qualificationLevel: data.qualificationLevel,
+            qualificationTitle: data.qualificationTitle,
+            qualificationAwarded: data.qualificationAwarded
         });
         var education = Object.assign({}, character.education);
         education[institutionId] = entry;
@@ -3643,6 +3721,7 @@
         getEducationRecords: getEducationRecords,
         removeEducationRecord: removeEducationRecord,
         recordEducationEnrollment: recordEducationEnrollment,
+        updateEducationDegreeProgress: updateEducationDegreeProgress,
         updateEducationDates: updateEducationDates,
         recordEducationGraduation: recordEducationGraduation,
         completeEducationGraduation: completeEducationGraduation,

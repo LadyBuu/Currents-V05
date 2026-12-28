@@ -284,11 +284,16 @@
         });
     }
 
-    function _studentProjection(record, character) {
+    function _studentProjection(record, character, institution) {
         if (!record) return null;
         var age = character
             ? _calculateAge(character.birthYear, false, null)
             : null;
+        var degreeDuration = null;
+        if (record.degreeId && institution && Array.isArray(institution.degrees)) {
+            var matchingDegree = institution.degrees.filter(function (item) { return item.id === record.degreeId; })[0];
+            degreeDuration = matchingDegree ? matchingDegree.durationYears : null;
+        }
         return _freeze({
             studentId: record.studentId,
             studentName: record.studentName ||
@@ -312,6 +317,28 @@
                 : null,
             tuitionWaived: record.tuitionWaived === true,
             grantedRole: record.grantedRole || null,
+            degreeId: record.degreeId || null,
+            degreeName: record.degreeName || null,
+            degreeYear: record.degreeId && typeof record.degreeStartYear === 'number'
+                ? Math.max(1, Math.min(degreeDuration || 20, Number(record.degreeEntryYear || 1) + Math.max(0, _getCurrentYear() - record.degreeStartYear - 1)))
+                : (record.degreeYear || null),
+            degreeStartYear: record.degreeStartYear || null,
+            degreeEntryYear: record.degreeEntryYear || null,
+            earnedCredits: Number(record.earnedCredits || 0),
+            qualificationLevel: record.qualificationLevel || null,
+            qualificationTitle: record.qualificationTitle || null,
+            degreeRequiredCredits: record.degreeId && institution && Array.isArray(institution.degrees)
+                ? (function () {
+                    var d = institution.degrees.filter(function (item) { return item.id === record.degreeId; })[0];
+                    if (!d) return 0;
+                    var entryYear = Number(record.degreeEntryYear || 1);
+                    return d.years.reduce(function (sum, yearPlan) {
+                        if (yearPlan.year < entryYear) return sum;
+                        return sum + (yearPlan.disciplines || []).reduce(function (credits, item) {
+                            return credits + (item.classType === 'optional' ? 0 : Number(item.credits || 0));
+                        }, 0);
+                    }, 0);
+                })() : undefined,
             age: age,
             gender: character ? (character.gender || null) : null
         });
@@ -337,7 +364,15 @@
             graduationYear: (record.graduationYear !== undefined)
                 ? record.graduationYear
                 : null,
-            grantedRole: record.grantedRole || null
+            grantedRole: record.grantedRole || null,
+            degreeId: record.degreeId || null,
+            degreeName: record.degreeName || null,
+            qualificationLevel: record.qualificationLevel || null,
+            qualificationTitle: record.qualificationTitle || null,
+            qualificationAwarded: record.qualificationAwarded || record.qualificationTitle || null,
+            degreeYear: record.degreeYear || null,
+            earnedCredits: Number(record.earnedCredits || 0),
+            requiredCredits: record.requiredCredits !== undefined ? record.requiredCredits : null
         });
     }
 
@@ -468,7 +503,7 @@
 
         var students = (inst.students || []).map(function(s) {
             var char = _getCharacterById(s.studentId);
-            return _studentProjection(s, char);
+            return _studentProjection(s, char, inst);
         });
 
         var teachers = (inst.teachers || []).map(_teacherProjection);
@@ -507,6 +542,7 @@
             graduates: Object.freeze(graduates),
             headmaster: headmaster,
             curriculum: Object.freeze(curriculum),
+            degrees: Object.freeze((inst.degrees || []).map(function (degree) { return _freeze(degree); })),
             taughtRoles: Object.freeze((inst.taughtRoles || []).slice()),
             educationBudget: _getEducationBudget(inst.locationId),
             status: inst.status || 'active',
@@ -566,7 +602,7 @@
 
         return inst.students.map(function(s) {
             var char = includeCharacterData ? _getCharacterById(s.studentId) : null;
-            return _studentProjection(s, char);
+            return _studentProjection(s, char, inst);
         });
     }
 
@@ -860,12 +896,31 @@
 
             var yearsEnrolled = currentYear - rec.enrollmentYear;
 
+            var degree = null;
+            if (rec.degreeId && Array.isArray(inst.degrees)) {
+                degree = inst.degrees.filter(function (item) { return item.id === rec.degreeId; })[0] || null;
+            }
+            var degreeCurriculum = [];
+            if (degree && Array.isArray(degree.years)) {
+                degree.years.forEach(function (yearRecord) {
+                    if (yearRecord && Array.isArray(yearRecord.disciplines)) {
+                        degreeCurriculum = degreeCurriculum.concat(yearRecord.disciplines);
+                    }
+                });
+            }
+            var requiredCredits = degree ? degree.years.reduce(function (sum, yearPlan) {
+                if (yearPlan.year < Number(rec.degreeEntryYear || 1)) return sum;
+                return sum + (yearPlan.disciplines || []).reduce(function (credits, item) {
+                    return credits + (item.classType === 'optional' ? 0 : Number(item.credits || 0));
+                }, 0);
+            }, 0) : 0;
             var ready = RULES.isGraduationEligible({
                 yearsEnrolled: yearsEnrolled,
-                requiredYears: inst.requiredYears,
-                curriculum: inst.curriculum || [],
+                requiredYears: degree ? degree.durationYears - Number(rec.degreeEntryYear || 1) + 1 : inst.requiredYears,
+                curriculum: degree ? [] : (inst.curriculum || []),
                 proficiencyByKey: proficiencyByKey
             });
+            if (degree && Number(rec.earnedCredits || 0) < requiredCredits) ready.eligible = false;
 
             if (ready.eligible) {
                 out.push(_freeze({
@@ -874,7 +929,10 @@
                     institutionId: inst.id,
                     institutionName: inst.name,
                     yearsEnrolled: yearsEnrolled,
-                    taughtRoles: Object.freeze((inst.taughtRoles || []).slice())
+                    taughtRoles: Object.freeze(degree ? [] : (inst.taughtRoles || []).slice()),
+                    degreeId: degree ? degree.id : null,
+                    degreeName: degree ? degree.name : null,
+                    qualificationTitle: degree ? degree.qualificationTitle : null
                 }));
             }
         }

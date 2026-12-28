@@ -945,7 +945,21 @@
             .education-details-actions .btn { flex: 1 1 calc(50% - 0.5rem); }
         }
 
-    </style>
+            .edu-degree-manager, .edu-degree-editor { display: grid; gap: 0.75rem; min-width: 0; }
+        .edu-degree-card-head { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+        .edu-student-degree { display: inline-block; margin-left: 0.35rem; color: var(--accent-light); font-size: 0.65rem; font-weight: 500; }
+        .edu-degree-manager .education-details-actions { flex-wrap: wrap; }
+        .edu-degree-manager .education-details-actions .btn { flex: 1 1 auto; }
+        .edu-degree-session-list { display: grid; gap: 0.3rem; margin-top: 0.5rem; }
+        .edu-degree-session { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0.5rem; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-size: 0.68rem; }
+        .edu-degree-session label { color: var(--dim); font-size: 0.62rem; }
+        .edu-degree-course--lilac { border-left: 3px solid var(--accent); }
+        .edu-degree-course--blue { border-left: 3px solid var(--accent-light); }
+        .edu-degree-course--mint { border-left: 3px solid var(--ok); }
+        .edu-degree-course--peach { border-left: 3px solid var(--warn); }
+        .edu-degree-course--rose { border-left: 3px solid var(--danger-lt); }
+        .edu-degree-course--yellow { border-left: 3px solid var(--warn); }
+</style>
 </head>
 <body>
 
@@ -1375,6 +1389,7 @@
 <script src="js/education/education-history.js"></script>
 <script src="js/education/education-queries.js"></script>
 <script src="js/education/education-commands.js"></script>
+<script src="js/education/education-degrees.js"></script>
 <script src="js/education/education-annual.js"></script>
 <script src="js/education/education-ui-list.js"></script>
 <script src="js/education/modals-education.js"></script>

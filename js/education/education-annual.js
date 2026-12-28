@@ -363,7 +363,32 @@
         // student who gains no skill and is not ready still counts.
         result.evaluated = true;
 
+        var degree = null;
+        if (studentRecord.degreeId && Array.isArray(institution.degrees)) {
+            degree = institution.degrees.filter(function (item) {
+                return item.id === studentRecord.degreeId;
+            })[0] || null;
+        }
+        var degreeYear = null;
         var curriculum = institution.curriculum || [];
+        var graduationCurriculum = curriculum;
+        var requiredYears = institution.requiredYears;
+        if (degree) {
+            degreeYear = Math.min(degree.durationYears,
+                Number(studentRecord.degreeEntryYear || 1) + Math.max(0, currentYear - studentRecord.enrollmentYear - 1));
+            var yearPlan = (degree.years || []).filter(function (item) {
+                return item.year === degreeYear;
+            })[0];
+            curriculum = yearPlan && Array.isArray(yearPlan.disciplines)
+                ? yearPlan.disciplines : [];
+            graduationCurriculum = [];
+            (degree.years || []).forEach(function (item) {
+                if (item && Array.isArray(item.disciplines)) {
+                    graduationCurriculum = graduationCurriculum.concat(item.disciplines);
+                }
+            });
+            requiredYears = degree.durationYears - Number(studentRecord.degreeEntryYear || 1) + 1;
+        }
         for (var k = 0; k < curriculum.length; k++) {
             var item = curriculum[k];
             var advance = _commands().advanceLearning(student.id, item, skillGainPerYear);
@@ -402,12 +427,37 @@
             }
         }
 
+        var requiredDegreeCredits = 0;
+        var creditsThisYear = 0;
+        var completedThisYear = [];
+        if (degree) {
+            (degree.years || []).forEach(function (yearPlan) {
+                if (yearPlan.year < Number(studentRecord.degreeEntryYear || 1)) return;
+                (yearPlan.disciplines || []).forEach(function (item) {
+                    if (item.classType !== 'optional') requiredDegreeCredits += Number(item.credits || 0);
+                });
+            });
+            (degree.years || []).forEach(function (yearPlan) {
+                if (yearPlan.year < Number(studentRecord.degreeEntryYear || 1) ||
+                    yearPlan.year > degreeYear) return;
+                (yearPlan.disciplines || []).forEach(function (item) {
+                    var completionKey = yearPlan.year + ':' + item.id;
+                    if (item.classType === 'optional' ||
+                        (studentRecord.completedDisciplineIds || []).indexOf(completionKey) !== -1) return;
+                    completedThisYear.push(completionKey);
+                    creditsThisYear += Number(item.credits || 0);
+                });
+            });
+        }
         var ready = _rules().isGraduationEligible({
             yearsEnrolled: yearsEnrolled,
-            requiredYears: institution.requiredYears,
-            curriculum: curriculum,
+            requiredYears: requiredYears,
+            curriculum: degree ? [] : graduationCurriculum,
             proficiencyByKey: proficiencyByKey
         });
+        if (degree && Number(studentRecord.earnedCredits || 0) + creditsThisYear < requiredDegreeCredits) {
+            ready.eligible = false;
+        }
 
         // Read literacy level via EducationLearning, not the projection.
         var literacyLevel = 0;
@@ -429,17 +479,52 @@
                 institutionId: institution.id,
                 institutionName: institution.name,
                 yearsEnrolled: yearsEnrolled,
-                taughtRoles: (institution.taughtRoles || []).slice(),
+                taughtRoles: degree ? [] : (institution.taughtRoles || []).slice(),
+                degreeId: degree ? degree.id : null,
+                degreeName: degree ? degree.name : null,
+                qualificationTitle: degree ? degree.qualificationTitle : null,
+                degreeYear: degreeYear,
+                earnedCredits: degree ? Number(studentRecord.earnedCredits || 0) + creditsThisYear : null,
+                requiredCredits: degree ? requiredDegreeCredits : null,
                 stage: { id: tier.id, name: tier.name }
             };
         }
 
         // Persist the year marker only after all learning and readiness reads
         // have completed. Both annual entry points use this same primitive.
+        if (degree) {
+            var characterCommands = window.CharacterCommands;
+            if (!characterCommands || typeof characterCommands.updateEducationDegreeProgress !== 'function') {
+                result.error = 'character_degree_progress_command_unavailable';
+                result.evaluated = false;
+                result.skillGains = [];
+                return result;
+            }
+            var characterProgressWrite = characterCommands.updateEducationDegreeProgress(
+                student.id, institution.id, {
+                    degreeId: degree.id,
+                    degreeYear: degreeYear,
+                    earnedCredits: Number(studentRecord.earnedCredits || 0) + creditsThisYear,
+                    requiredCredits: requiredDegreeCredits
+                }
+            );
+            if (!characterProgressWrite || characterProgressWrite.success !== true) {
+                result.error = 'character_degree_progress_write_failed';
+                result.evaluated = false;
+                result.skillGains = [];
+                return result;
+            }
+        }
+
         var updatedStudents = (institution.students || []).map(function(record) {
             if (record && record.studentId === student.id && !record.graduated) {
                 return Object.assign({}, record, {
-                    lastAnnualProcessedYear: currentYear
+                    lastAnnualProcessedYear: currentYear,
+                    degreeYear: degree ? degreeYear : record.degreeYear,
+                    earnedCredits: degree ? Number(record.earnedCredits || 0) + creditsThisYear : record.earnedCredits,
+                    completedDisciplineIds: degree
+                        ? (record.completedDisciplineIds || []).concat(completedThisYear)
+                        : record.completedDisciplineIds
                 });
             }
             return record;
