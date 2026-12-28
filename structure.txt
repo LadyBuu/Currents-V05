@@ -538,6 +538,7 @@ This is a complete tracked-path inventory, not a dependency/load-order specifica
 - `tests/browser/data-wipe-browser.test.js`
 - `tests/browser/disaster-damage.test.js`
 - `tests/browser/disaster-matchmaker.test.js`
+- `tests/browser/economy-management-ui.test.js`
 - `tests/browser/family-tree.test.js`
 - `tests/browser/household-manager.test.js`
 - `tests/browser/settlement-manager.test.js`
