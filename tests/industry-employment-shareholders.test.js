@@ -246,6 +246,8 @@ test('multi-year processing pays each year using the ownership recorded for that
         getCurrentYear: () => 42
     };
     const context = { window, module: { exports: {} }, console };
+    loadSource(context, 'js/industry/industry-constants.js');
+    loadSource(context, 'js/industry/industry-rules.js');
     loadSource(context, 'js/industry/industry-processor.js');
     const result = window.IndustryProcessor.processAnnualEnterprise('enterprise-1');
     assert.equal(result.success, true);
