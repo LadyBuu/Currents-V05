@@ -84,12 +84,23 @@ test('Settlement Manager burger opens and closes its mobile sidebar', async (t) 
             { id: 'town-a', displayName: 'Springfield', typeId: 'type-town', parentId: 'district-a' }
         ];
         window.LocationState.hydrateFromMasterData();
-        const result = window.SettlementFactory.createSettlement('town-a');
-        if (!result.success) throw new Error(result.code || 'Could not create test settlement');
-        return result.success;
+        const results = ['region-a', 'district-a', 'town-a'].map(id =>
+            window.SettlementFactory.createSettlement(id)
+        );
+        const country = window.SettlementFactory.createSettlement('country-a');
+        if (results.some(result => !result.success)) {
+            throw new Error('Settlement creation failed for priorities 2-4: ' +
+                results.map(result => result.code || 'unknown').join(', '));
+        }
+        if (country.success || country.code !== 'LOCATION_TYPE_NOT_SETTLEMENT_ELIGIBLE') {
+            throw new Error('Country-level locations must remain ineligible for settlements.');
+        }
+        return results.every(result => result.success) && !country.success;
     });
     assert.equal(seeded, true);
     await page.click('#refreshBtn');
+    assert.equal(await page.locator('#settlementList [data-location-id="region-a"]').count(), 1);
+    assert.equal(await page.locator('#settlementList [data-location-id="district-a"]').count(), 1);
     const settlementButton = page.locator('#settlementList [data-location-id="town-a"]');
     await settlementButton.waitFor({ timeout: 5000 });
     const hierarchyLabel = await settlementButton.textContent();
