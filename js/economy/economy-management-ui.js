@@ -68,12 +68,12 @@
         }).join('');
     }
     function field(label, name, value, type, extra) {
-        return '<label class="character-tab-field"><span class="character-tab-field__label">' + esc(label) +
+        return '<label class="economy-manager-row"><span class="economy-manager-label">' + esc(label) +
             '</span><input class="character-tab-input" name="' + esc(name) + '" type="' + (type || 'text') +
             '" value="' + esc(value == null ? '' : value) + '" ' + (extra || '') + '></label>';
     }
     function selectField(label, name, options) {
-        return '<label class="character-tab-field"><span class="character-tab-field__label">' + esc(label) +
+        return '<label class="economy-manager-row"><span class="economy-manager-label">' + esc(label) +
             '</span><select class="character-tab-input" name="' + esc(name) + '">' + options + '</select></label>';
     }
     function recurringService() { return w.RecurringPayments || null; }
@@ -90,17 +90,17 @@
             var direction = outgoing ? 'Pays ' : 'Receives from ';
             var other = outgoing ? partyName(p.recipientType, p.recipientId) : partyName(p.payerType, p.payerId);
             var actions = p.status === 'active'
-                ? '<button type="button" class="tb-btn" data-action="pause" data-id="' + esc(p.id) + '">Pause</button>'
+                ? '<button type="button" class="economy-manager-btn" data-action="pause" data-id="' + esc(p.id) + '">Pause</button>'
                 : p.status === 'paused' || p.status === 'failed'
-                    ? '<button type="button" class="tb-btn" data-action="resume" data-id="' + esc(p.id) + '">Resume</button>' : '';
-            if (p.status !== 'completed') actions += '<button type="button" class="tb-btn" data-action="edit" data-id="' + esc(p.id) + '">Edit</button>' +
-                '<button type="button" class="tb-btn" data-action="complete" data-id="' + esc(p.id) + '">Complete</button>';
-            return '<div class="character-tab-field"><div><span class="character-tab-field__label">' + esc(p.description || p.category || 'Recurring transfer') +
-                '</span><span class="character-tab-field__value">' + esc(direction + other) + ' · ' + esc(p.frequency) + ' · ' +
+                    ? '<button type="button" class="economy-manager-btn" data-action="resume" data-id="' + esc(p.id) + '">Resume</button>' : '';
+            if (p.status !== 'completed') actions += '<button type="button" class="economy-manager-btn" data-action="edit" data-id="' + esc(p.id) + '">Edit</button>' +
+                '<button type="button" class="economy-manager-btn" data-action="complete" data-id="' + esc(p.id) + '">Complete</button>';
+            return '<div class="economy-manager-row"><div><span class="economy-manager-label">' + esc(p.description || p.category || 'Recurring transfer') +
+                '</span><span class="economy-manager-value">' + esc(direction + other) + ' · ' + esc(p.frequency) + ' · ' +
                 esc(money(p.amount, p.currency)) + '</span><small>Next due: ' + esc(p.nextDueDate || 'No future payment') +
                 ' · Starts: ' + esc(p.startDate) + (p.endDate ? ' · Ends: ' + esc(p.endDate) : '') +
                 ' · ' + esc(p.status) + (p.lastFailure ? ' · ' + esc(p.lastFailure) : '') +
-                '</small></div><div class="character-tab-actions">' + actions + '</div></div>';
+                '</small></div><div class="economy-manager-actions">' + actions + '</div></div>';
         }).join('');
     }
     function transferRows(type, id) {
@@ -110,9 +110,9 @@
         return rows.slice(0, 40).map(function (t) {
             var outgoing = t.payerType === type && t.payerId === id;
             var other = outgoing ? partyName(t.recipientType, t.recipientId) : partyName(t.payerType, t.payerId);
-            return '<div class="character-tab-field"><span class="character-tab-field__label">' +
+            return '<div class="economy-manager-row"><span class="economy-manager-label">' +
                 esc(t.datePaid) + ' · ' + (outgoing ? 'Paid to ' : 'Received from ') + esc(other) +
-                '</span><span class="character-tab-field__value">' + esc(money(t.amount, t.currency)) +
+                '</span><span class="economy-manager-value">' + esc(money(t.amount, t.currency)) +
                 ' · ' + esc(t.status) + (t.failureReason ? ' · ' + esc(t.failureReason) : '') +
                 (t.reversalOf ? ' · Reversal' : '') + (t.reversedBy ? ' · Reversed' : '') + '</span></div>';
         }).join('');
@@ -122,7 +122,7 @@
         var payerType = p.payerType || 'character';
         var recipientType = p.recipientType || 'character';
         return '<form data-form="recurring" data-id="' + esc(p.id || '') + '">' +
-            '<div class="character-tab-grid">' +
+            '<div class="economy-manager-grid">' +
             selectField('Payer type', 'payerType', '<option value="character"' + (payerType === 'character' ? ' selected' : '') + '>Character</option><option value="household"' + (payerType === 'household' ? ' selected' : '') + '>Household</option>') +
             selectField('Payer', 'payerId', partyOptions(payerType, p.payerId)) +
             selectField('Recipient type', 'recipientType', '<option value="character"' + (recipientType === 'character' ? ' selected' : '') + '>Character</option><option value="household"' + (recipientType === 'household' ? ' selected' : '') + '>Household</option>') +
@@ -138,23 +138,23 @@
             selectField('Payer bank account (optional)', 'sourceAccountId', accountsFor(payerType === 'character' ? p.payerId : '', p.sourceAccountId)) +
             selectField('Recipient bank account (optional)', 'destinationAccountId', accountsFor(recipientType === 'character' ? p.recipientId : '', p.destinationAccountId)) +
             field('Notes', 'notes', p.notes || '') +
-            '</div><p class="character-tab-hint">Transfers move existing balances. They are not income, profit, or expenses. Leave bank accounts blank to use cash / household balances.</p>' +
-            '<button class="tb-btn primary" type="submit">' + (p.id ? 'Save schedule' : 'Create schedule') + '</button>' +
-            '<button class="tb-btn" type="button" data-action="back">Cancel</button></form>';
+            '</div><p class="economy-manager-hint">Transfers move existing balances. They are not income, profit, or expenses. Leave bank accounts blank to use cash / household balances.</p>' +
+            '<button class="economy-manager-btn economy-manager-btn--primary" type="submit">' + (p.id ? 'Save schedule' : 'Create schedule') + '</button>' +
+            '<button class="economy-manager-btn" type="button" data-action="back">Cancel</button></form>';
     }
     function renderRecurring(root, type, id, editing) {
         var host = body(root); if (!host) return;
         if (editing) {
-            host.innerHTML = '<div class="character-tab-section"><header class="character-tab-section__header">' +
+            host.innerHTML = '<div class="economy-manager-section"><header class="economy-manager-header">' +
                 (editing.id ? 'Edit recurring payment' : 'New recurring payment') +
-                '</header><div class="character-tab-section__body" style="display:block">' + recurringEditor(editing) + '</div></div>';
+                '</header><div class="economy-manager-body" style="display:block">' + recurringEditor(editing) + '</div></div>';
             return;
         }
-        host.innerHTML = '<section class="character-tab-section"><header class="character-tab-section__header">Recurring payments</header>' +
-            '<div class="character-tab-section__body" style="display:block"><p class="character-tab-hint">Manage scheduled transfers involving this ' + esc(type) + '. A schedule does not move money until its due occurrence is processed.</p>' +
-            '<button type="button" class="tb-btn primary" data-action="new">Create recurring payment</button>' +
-            '<div class="character-tab-list">' + recurringRows(type, id) + '</div></div></section>' +
-            '<section class="character-tab-section"><header class="character-tab-section__header">Transfer ledger</header><div class="character-tab-section__body" style="display:block">' +
+        host.innerHTML = '<section class="economy-manager-section"><header class="economy-manager-header">Recurring payments</header>' +
+            '<div class="economy-manager-body" style="display:block"><p class="economy-manager-hint">Manage scheduled transfers involving this ' + esc(type) + '. A schedule does not move money until its due occurrence is processed.</p>' +
+            '<button type="button" class="economy-manager-btn economy-manager-btn--primary" data-action="new">Create recurring payment</button>' +
+            '<div class="economy-manager-list">' + recurringRows(type, id) + '</div></div></section>' +
+            '<section class="economy-manager-section"><header class="economy-manager-header">Transfer ledger</header><div class="economy-manager-body" style="display:block">' +
             transferRows(type, id) + '</div></section>';
     }
     function openRecurringPaymentsManager(options) {
@@ -166,7 +166,7 @@
         var rootNode;
         var instance = modal({
             titleHtml: esc('Transfers · ' + partyName(type, id)),
-            contentHtml: '<div class="character-tab-section"><div class="character-tab-section__body" style="display:block">Loading…</div></div>',
+            contentHtml: '<div class="economy-manager-section"><div class="economy-manager-body" style="display:block">Loading…</div></div>',
             confirmText: 'Close', cancelText: '',
             onOpen: function (root) {
                 rootNode = root;
@@ -243,19 +243,19 @@
         if (!records.length) return '<div class="character-tab-empty">No employment history recorded. Professions are separate and have not been migrated.</div>';
         return records.slice().sort(function (a, b) { return String(b.startDate).localeCompare(String(a.startDate)); }).map(function (r) {
             var pay = r.salary == null ? 'Pay not recorded' : money(r.salary, r.currency) + ' / ' + (r.paymentFrequency || 'unspecified');
-            return '<div class="character-tab-field"><div><span class="character-tab-field__label">' + esc(r.roleName || 'Role not specified') +
-                ' · ' + esc(r.employerName || r.employerId || 'Employer not specified') + '</span><span class="character-tab-field__value">' +
+            return '<div class="economy-manager-row"><div><span class="economy-manager-label">' + esc(r.roleName || 'Role not specified') +
+                ' · ' + esc(r.employerName || r.employerId || 'Employer not specified') + '</span><span class="economy-manager-value">' +
                 esc(r.startDate) + ' → ' + esc(r.endDate || 'Present') + ' · ' + esc(r.employmentType || 'unspecified') + ' · ' + esc(pay) +
-                '</span>' + (r.notes ? '<small>' + esc(r.notes) + '</small>' : '') + '</div><div class="character-tab-actions">' +
-                '<button type="button" class="tb-btn" data-action="edit-job" data-id="' + esc(r.id) + '">Edit</button>' +
-                '<button type="button" class="tb-btn" data-action="delete-job" data-id="' + esc(r.id) + '">Delete</button></div></div>';
+                '</span>' + (r.notes ? '<small>' + esc(r.notes) + '</small>' : '') + '</div><div class="economy-manager-actions">' +
+                '<button type="button" class="economy-manager-btn" data-action="edit-job" data-id="' + esc(r.id) + '">Edit</button>' +
+                '<button type="button" class="economy-manager-btn" data-action="delete-job" data-id="' + esc(r.id) + '">Delete</button></div></div>';
         }).join('');
     }
     function employmentEditor(record) {
         var r = record || {};
         var types = ['unspecified','full_time','part_time','casual','seasonal','contract','self_employed','internship','apprenticeship'];
         var frequencies = ['hourly','weekly','monthly','annual'];
-        return '<form data-form="employment" data-id="' + esc(r.id || '') + '"><div class="character-tab-grid">' +
+        return '<form data-form="employment" data-id="' + esc(r.id || '') + '"><div class="economy-manager-grid">' +
             field('Employer name', 'employerName', r.employerName || '', 'text', 'required') +
             field('Employer ID (optional)', 'employerId', r.employerId || '') +
             field('Role / position', 'roleName', r.roleName || '', 'text', 'required') +
@@ -268,28 +268,28 @@
             selectField('Pay frequency', 'paymentFrequency', '<option value="">Not recorded</option>' + frequencies.map(function (v) { return '<option value="' + v + '"' + (r.paymentFrequency === v ? ' selected' : '') + '>' + v + '</option>'; }).join('')) +
             field('Hours per week (required for hourly salary)', 'hoursPerWeek', r.hoursPerWeek == null ? '' : r.hoursPerWeek, 'number', 'min="0.01" step="0.01"') +
             field('Notes', 'notes', r.notes || '') +
-            '</div><p class="character-tab-hint">Employment records are actual dated jobs, not professions. Concurrent jobs and returning to a former employer are supported. Unknown pay stays blank; no salary is inferred.</p>' +
-            '<button class="tb-btn primary" type="submit">' + (r.id ? 'Save employment' : 'Add employment') + '</button>' +
-            '<button class="tb-btn" type="button" data-action="back-jobs">Cancel</button></form>';
+            '</div><p class="economy-manager-hint">Employment records are actual dated jobs, not professions. Concurrent jobs and returning to a former employer are supported. Unknown pay stays blank; no salary is inferred.</p>' +
+            '<button class="economy-manager-btn economy-manager-btn--primary" type="submit">' + (r.id ? 'Save employment' : 'Add employment') + '</button>' +
+            '<button class="economy-manager-btn" type="button" data-action="back-jobs">Cancel</button></form>';
     }
     function renderEmployment(root, characterId, editing) {
         var host = body(root); if (!host) return;
         if (editing) {
-            host.innerHTML = '<section class="character-tab-section"><header class="character-tab-section__header">' +
+            host.innerHTML = '<section class="economy-manager-section"><header class="economy-manager-header">' +
                 (editing.id ? 'Edit employment record' : 'Add employment record') +
-                '</header><div class="character-tab-section__body" style="display:block">' + employmentEditor(editing) + '</div></section>';
+                '</header><div class="economy-manager-body" style="display:block">' + employmentEditor(editing) + '</div></section>';
             return;
         }
-        host.innerHTML = '<section class="character-tab-section"><header class="character-tab-section__header">Employment history</header>' +
-            '<div class="character-tab-section__body" style="display:block"><p class="character-tab-hint">Professions describe skills or occupations. This history records dated employer relationships.</p>' +
-            '<button type="button" class="tb-btn primary" data-action="new-job">Add employment</button><div class="character-tab-list">' +
+        host.innerHTML = '<section class="economy-manager-section"><header class="economy-manager-header">Employment history</header>' +
+            '<div class="economy-manager-body" style="display:block"><p class="economy-manager-hint">Professions describe skills or occupations. This history records dated employer relationships.</p>' +
+            '<button type="button" class="economy-manager-btn economy-manager-btn--primary" data-action="new-job">Add employment</button><div class="economy-manager-list">' +
             employmentRows(characterId) + '</div></div></section>';
     }
     function openEmploymentManager(characterId) {
         if (!characterId || !w.EmploymentHistory) { toast('Employment history service is unavailable.', 'error'); return null; }
         return modal({
             titleHtml: esc('Employment · ' + partyName('character', characterId)),
-            contentHtml: '<div class="character-tab-section"><div class="character-tab-section__body">Loading…</div></div>',
+            contentHtml: '<div class="economy-manager-section"><div class="economy-manager-body">Loading…</div></div>',
             confirmText: 'Close', cancelText: '',
             onOpen: function (root) {
                 renderEmployment(root, characterId, null);
