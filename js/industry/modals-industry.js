@@ -76,7 +76,8 @@
  *   - icons.js                   (Icons via modals-core)
  *   - character selector         (openCharacterSelector)
  *   - household selector         (openHouseholdSelector)
- *   - location dropdown          (buildLocationDropdown)
+ *   - place accessors            (getPlaces, getPlaceById)
+ *   - location hierarchy         (getParentChain, getLocationTypeLabel)
  *   - time.js                    (getCurrentYear)
  *
  * ICON POLICY: No emojis. No icons in confirm/cancel buttons.
@@ -520,8 +521,8 @@
 
         if (ownerType === 'settlement' || ownerType === 'state') {
             // A small inline modal is the cleanest way to pick a place
-            // without reinventing buildLocationDropdown's markup in the
-            // open modal's body. The place is chosen by id, then the
+            // with the same parent-to-child hierarchy used by Education
+            // Manager. The deepest selected place is returned, then the
             // display name is resolved via getPlaceById.
             _openPlacePickerModal(ownerType, function (placeId) {
                 if (!placeId) return;
