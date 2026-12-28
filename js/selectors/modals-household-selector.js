@@ -623,6 +623,9 @@
             ? options.characterId
             : null;
         var filterConfig = _normalizeFilterConfig(options.filterConfig);
+        var excludeHouseholdIds = Array.isArray(options.excludeHouseholdIds)
+            ? options.excludeHouseholdIds.filter(_hasId)
+            : [];
 
         // Snapshot the household list once. The selector is a point-in-time
         // picker; it does not re-read on every render.
@@ -680,6 +683,7 @@
                 var h = households[i];
                 if (!h) continue;
                 var classification = _classifyHousehold(h);
+                if (excludeHouseholdIds.indexOf(h.id) !== -1) continue;
                 if (!_passesFilter(h, classification, filterConfig)) continue;
                 if (!_passesSearch(h, filterConfig.searchText)) continue;
                 filtered.push({ household: h, classification: classification });

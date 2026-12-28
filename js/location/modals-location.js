@@ -168,100 +168,55 @@
     var _runCommand = window.LocationModals.runCommand;
 
     // =========================================================================
-    // 1b. HIERARCHICAL PARENT OPTIONS
+    // 1b. IMMEDIATE PARENT OPTIONS
     // =========================================================================
     //
-    // Builds the parent <select> for openEditPlaceModal as a depth-first
-    // tree:
-    //
-    //   <option value="">None (root)</option>
-    //   <option value="c1">Country A</option>
-    //   <option value="r1">  Region A1</option>
-    //   <option value="co1">    County A1a</option>
-    //   <option value="t1">      Town A1a-1</option>
-    //   <option value="r2">  Region A2</option>
-    //   <option value="c2">Country B</option>
-    //   ...
-    //
-    // Rules:
-    //   - The current place is excluded (cannot be its own parent).
-    //   - Every descendant of the current place is excluded (cannot
-    //     reparent a place under one of its own descendants).
-    //   - Siblings are alphabetical by displayName so the picker is
-    //     stable and scannable.
-    //   - Depth is rendered as two non-breaking spaces per level. Native
-    //     <option> cannot be styled with CSS padding across browsers,
-    //     so the indent lives in the label text.
-    //   - The current parent is re-selected.
-    //
-    // The parent type priority is not enforced here — that is
-    // LocationHierarchy.validateHierarchy's job on the command side. If
-    // the user picks an invalid parent, LocationCommands.updatePlace
-    // refuses with a structured reason. The picker only excludes
-    // structurally-impossible choices (self / descendant).
-    function _buildNestedParentOptions(place) {
+    // A location may only be parented by a location of the immediately
+    // higher type (priority exactly one step above its own). Root locations
+    // remain possible. The command layer independently validates the rule.
+
+    function _buildParentOptions(childTypeId, place, preferredParentId) {
         var html = '<option value="">None (root)</option>';
-
-        var allPlaces = LQ.getAllPlaces({});
-        if (!allPlaces || allPlaces.length === 0) return html;
-
-        var currentPlaceId = place ? place.id : null;
-        var currentParentId = place ? place.parentId : null;
-
-        // Build a parent → children map once.
-        var childrenByParent = Object.create(null);
-        for (var i = 0; i < allPlaces.length; i++) {
-            var p = allPlaces[i];
-            if (!p || !p.id) continue;
-            var key = p.parentId || '__root__';
-            if (!childrenByParent[key]) childrenByParent[key] = [];
-            childrenByParent[key].push(p);
+        var childPriority = LQ.getLocationTypePriority(childTypeId);
+        if (typeof childPriority !== 'number' || !isFinite(childPriority)) {
+            return html;
         }
 
-        // Sort every sibling list alphabetically by displayName.
-        Object.keys(childrenByParent).forEach(function (k) {
-            childrenByParent[k].sort(function (a, b) {
-                return (a.displayName || '').localeCompare(b.displayName || '');
-            });
-        });
-
-        // Exclusion set: the place itself + all of its descendants.
+        var requiredParentPriority = childPriority - 1;
+        var places = LQ.getAllPlaces({});
         var excluded = Object.create(null);
-        if (currentPlaceId) {
-            excluded[currentPlaceId] = true;
-            var descendants = LQ.getPlaceChildren(currentPlaceId, true) || [];
-            for (var d = 0; d < descendants.length; d++) {
-                if (descendants[d] && descendants[d].id) {
-                    excluded[descendants[d].id] = true;
+
+        if (place && place.id) {
+            excluded[place.id] = true;
+            var descendants = LQ.getPlaceChildren(place.id, true) || [];
+            for (var i = 0; i < descendants.length; i++) {
+                if (descendants[i] && descendants[i].id) {
+                    excluded[descendants[i].id] = true;
                 }
             }
         }
 
-        function emit(list, depth) {
-            for (var j = 0; j < list.length; j++) {
-                var child = list[j];
-                if (!child || !child.id) continue;
-                if (excluded[child.id]) continue;
+        places = (places || []).filter(function (candidate) {
+            return candidate && candidate.id &&
+                !excluded[candidate.id] &&
+                LQ.getLocationTypePriority(candidate.typeId) === requiredParentPriority;
+        }).sort(function (a, b) {
+            return (a.displayName || '').localeCompare(b.displayName || '');
+        });
 
-                var indent = '';
-                for (var n = 0; n < depth; n++) indent += '\u00A0\u00A0';
+        var selectedParentId = preferredParentId ||
+            (place && place.parentId) || null;
 
-                var label = indent + (child.displayName || '(unnamed)');
-                var typeName = LQ.getLocationTypeName(child.typeId);
-                if (typeName) label += ' (' + typeName + ')';
-
-                var sel = (child.id === currentParentId) ? ' selected' : '';
-
-                html += '<option value="' + _escapeHtml(child.id) + '"' + sel + '>' +
-                        _escapeHtml(label) +
-                        '</option>';
-
-                var kids = childrenByParent[child.id];
-                if (kids && kids.length > 0) emit(kids, depth + 1);
-            }
+        for (var j = 0; j < places.length; j++) {
+            var candidate = places[j];
+            var typeName = LQ.getLocationTypeName(candidate.typeId);
+            var label = candidate.displayName || '(unnamed)';
+            if (typeName) label += ' (' + typeName + ')';
+            var selected = candidate.id === selectedParentId ? ' selected' : '';
+            html += '<option value="' + _escapeHtml(candidate.id) + '"' +
+                selected + '>' + _escapeHtml(label) + '</option>';
         }
 
-        emit(childrenByParent['__root__'] || [], 0);
         return html;
     }
 
@@ -275,22 +230,15 @@
             _toast('Create a location type first', 'warning');
             return;
         }
-        var places = LQ.getAllPlaces({});
 
-        var typeOptions = types.map(function (t) {
-            return '<option value="' + _escapeHtml(t.id) + '">' +
-                _escapeHtml(t.displayName) +
-                '</option>';
+        var typeOptions = types.map(function (t, index) {
+            return '<option value="' + _escapeHtml(t.id) + '"' +
+                (index === 0 ? ' selected' : '') + '>' +
+                _escapeHtml(t.displayName) + '</option>';
         }).join('');
 
-        var parentOptions = '<option value="">None (root)</option>' +
-            places.map(function (p) {
-                var selected = (p.id === parentId) ? ' selected' : '';
-                return '<option value="' + _escapeHtml(p.id) + '"' +
-                    selected + '>' +
-                    _escapeHtml(p.displayName) +
-                    '</option>';
-            }).join('');
+        var initialTypeId = types[0].id;
+        var parentOptions = _buildParentOptions(initialTypeId, null, parentId);
 
         var html =
             '<form class="location-form">' +
@@ -310,6 +258,16 @@
             contentHtml: html,
             confirmText: 'Create',
             cancelText: 'Cancel',
+            onMount: function (root) {
+                var form = root.querySelector('.location-form');
+                if (!form) return;
+                form.typeId.addEventListener('change', function () {
+                    var selectedParentId = form.parentId.value;
+                    form.parentId.innerHTML = _buildParentOptions(
+                        form.typeId.value, null, selectedParentId
+                    );
+                });
+            },
             onConfirm: function (root) {
                 var form = root.querySelector('.location-form');
                 if (!form) return false;
@@ -345,21 +303,16 @@
 
         var types = LQ.getLocationTypes();
         var typeOptions = types.map(function (t) {
-            var sel = (t.id === place.typeId) ? ' selected' : '';
-            return '<option value="' + _escapeHtml(t.id) + '"' + sel + '>' +
-                _escapeHtml(t.displayName) +
-                '</option>';
+            var selected = t.id === place.typeId ? ' selected' : '';
+            return '<option value="' + _escapeHtml(t.id) + '"' + selected + '>' +
+                _escapeHtml(t.displayName) + '</option>';
         }).join('');
 
-        // Hierarchical parent options: depth-indented tree, siblings
-        // alphabetical, current place + descendants excluded.
-        var parentOptions = _buildNestedParentOptions(place);
-
+        var parentOptions = _buildParentOptions(place.typeId, place, place.parentId);
         var html =
             '<form class="location-form">' +
             '<label>Name<input type="text" name="displayName" value="' +
-                _escapeHtml(place.displayName) +
-                '" required></label>' +
+                _escapeHtml(place.displayName) + '" required></label>' +
             '<label>Type<select name="typeId" required>' +
                 typeOptions +
             '</select></label>' +
@@ -367,8 +320,7 @@
                 parentOptions +
             '</select></label>' +
             '<label>Variable Key<input type="text" name="variableKey" value="' +
-                _escapeHtml(place.variableKey || '') +
-                '"></label>' +
+                _escapeHtml(place.variableKey || '') + '"></label>' +
             '</form>';
 
         window.openModal({
@@ -376,6 +328,16 @@
             contentHtml: html,
             confirmText: 'Save',
             cancelText: 'Cancel',
+            onMount: function (root) {
+                var form = root.querySelector('.location-form');
+                if (!form) return;
+                form.typeId.addEventListener('change', function () {
+                    var selectedParentId = form.parentId.value;
+                    form.parentId.innerHTML = _buildParentOptions(
+                        form.typeId.value, place, selectedParentId
+                    );
+                });
+            },
             onConfirm: function (root) {
                 var form = root.querySelector('.location-form');
                 if (!form) return false;

@@ -1332,7 +1332,15 @@
 
         var student = _getCharacterById(studentId);
         if (!student) return _fail('Student not found');
-        if (student.isDeceased) return _fail('Student is deceased');
+
+        var year = startYear !== undefined ? startYear : _getCurrentYear();
+        // Deceased characters may be enrolled for historical record-keeping,
+        // but never for a year after their death.
+        if (student.isDeceased &&
+            (student.deathYear === null || student.deathYear === undefined ||
+             Number(year) > Number(student.deathYear))) {
+            return _fail('A deceased student can only be enrolled for a year on or before their death');
+        }
 
         if (inst.students && inst.students.length >= inst.maxStudents) {
             return _fail('Institution at capacity');
@@ -1342,8 +1350,6 @@
         })) {
             return _fail('Student already enrolled');
         }
-
-        var year = startYear !== undefined ? startYear : _getCurrentYear();
 
         // Step 1: validate affordability (read-only).
         var tuitionResult = _calculateTuition(inst, year);

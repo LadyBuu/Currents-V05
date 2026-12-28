@@ -810,6 +810,56 @@
             background: var(--accent-dim);
         }
         .character-tab-rank-row--former { opacity: 0.75; }
+        .character-tab-overview-quick-row {
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.25rem 0.45rem;
+            font-size: 0.62rem;
+            line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+        .character-tab-quick-gender,
+        .character-tab-quick-rank {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            color: var(--dim);
+        }
+        .character-tab-quick-gender svg {
+            display: block;
+            width: 0.75rem;
+            height: 0.75rem;
+        }
+        .character-tab-quick-rank {
+            color: var(--accent);
+            font-weight: 600;
+        }
+        .character-tab-quick-age {
+            flex: 0 0 auto;
+            color: var(--dim);
+            font-variant-numeric: tabular-nums;
+        }
+        .character-tab-quick-name {
+            flex: 0 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: inherit;
+        }
+        .character-tab-quick-relationship {
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--dim);
+            font-size: inherit;
+        }
         .character-tab-rank-main {
             display: flex;
             align-items: center;
@@ -1380,6 +1430,10 @@
                 flex-direction: column;
                 align-items: stretch;
             }
+            .character-tab-overview-quick-row {
+                flex-direction: row;
+                align-items: center;
+            }
             .character-tab-rank-actions {
                 justify-content: flex-end;
             }
@@ -1438,9 +1492,11 @@
 
     <button id="addCharacterBtn" class="tb-btn primary" type="button">Add</button>
     <button id="generateCharacterBtn" class="tb-btn" type="button">Random</button>
-    <button id="importBtn" aria-label="Import" title="Import full world backup" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
-    <button id="storyImportBtn" class="tb-btn" type="button" title="Merge characters and family links from Story Organiser">Story</button>
-    <button id="exportBtn" aria-label="Export" title="Export" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
+    <button id="importBtn" aria-label="Import" title="Import full world backup" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
+    <button id="githubImportBtn" aria-label="Import from GitHub" title="Import a Still Waters master JSON export from a GitHub link (replaces the current world save)" class="tb-btn" type="button">GitHub</button>
+    <button id="storyImportBtn" aria-label="Import from Story Organiser" class="tb-btn" type="button" title="Merge characters and family links from Story Organiser"><span aria-hidden="true">⤒</span> Story</button>
+    <button id="exportBtn" aria-label="Export" title="Export full world backup" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
+    <button id="storyExportBtn" aria-label="Export to Story Organiser" class="tb-btn" type="button" title="Export characters and family links for Story Organiser"><span aria-hidden="true">⤓</span> Story</button>
     <button id="refreshBtn" aria-label="Refresh" title="Refresh" class="tb-btn" type="button"><span aria-hidden="true">↻</span></button>
 
     <input type="file" id="fileInput" accept=".json" style="display:none;" />
@@ -2055,6 +2111,81 @@
         });
     }
 
+    // Import a Still Waters master export from a user-provided GitHub link.
+    // Accept GitHub blob URLs and direct raw.githubusercontent.com URLs.
+    var githubImportBtn = document.getElementById('githubImportBtn');
+    if (githubImportBtn) {
+        githubImportBtn.addEventListener('click', function () {
+            var suppliedUrl = window.prompt('Paste the GitHub link to a Still Waters master JSON export:');
+            if (!suppliedUrl || !suppliedUrl.trim()) return;
+            var sourceUrl;
+            try {
+                var parsedUrl = new URL(suppliedUrl.trim());
+                if (parsedUrl.hostname === 'github.com') {
+                    var match = parsedUrl.pathname.match(/^\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/);
+                    if (!match) throw new Error('Use a GitHub file link (/blob/branch/path) or a raw GitHub link.');
+                    sourceUrl = 'https://raw.githubusercontent.com/' + match[1] + '/' + match[2] + '/' +
+                        match[3] + '/' + match[4];
+                } else if (parsedUrl.hostname === 'raw.githubusercontent.com') {
+                    sourceUrl = parsedUrl.href;
+                } else {
+                    throw new Error('Only github.com file links and raw.githubusercontent.com links are supported.');
+                }
+                if (!/\.json$/i.test(new URL(sourceUrl).pathname)) {
+                    throw new Error('The link must point to a .json file.');
+                }
+            } catch (error) {
+                _toast('Invalid GitHub link: ' + (error && error.message ? error.message : String(error)), 'error');
+                return;
+            }
+            if (typeof window.importMasterDataText !== 'function') {
+                _toast('Validated import is unavailable. No data was changed.', 'error');
+                return;
+            }
+            githubImportBtn.disabled = true;
+            githubImportBtn.textContent = 'Loading…';
+            fetch(sourceUrl, { method: 'GET', cache: 'no-store' })
+                .then(function (response) {
+                    if (!response.ok) throw new Error('GitHub returned HTTP ' + response.status);
+                    return response.text();
+                })
+                .then(function (rawText) {
+                    var payload;
+                    try { payload = JSON.parse(rawText); }
+                    catch (e) { throw new Error('The GitHub file is not valid JSON.'); }
+                    if (!payload || payload.type !== 'master' || !payload.data || typeof payload.data !== 'object') {
+                        throw new Error('The GitHub file is not a Still Waters master export.');
+                    }
+                    var data = payload.data;
+                    var counts = [
+                        (Array.isArray(data.characters) ? data.characters.length : 0) + ' characters',
+                        (Array.isArray(data.places) ? data.places.length : 0) + ' places',
+                        (Array.isArray(data.households) ? data.households.length : 0) + ' households',
+                        (Array.isArray(data.parentChildEdges) ? data.parentChildEdges.length : 0) + ' family links',
+                        (Array.isArray(data.relationships) ? data.relationships.length : 0) + ' relationships'
+                    ];
+                    var message = 'Import this GitHub save?\n\n' + counts.join('\n') +
+                        '\n\nWARNING: this replaces your entire current world save. Export your current data first if you need to keep it. Unsaved changes must be saved before import.';
+                    if (!window.confirm(message)) return null;
+                    var result = window.importMasterDataText(rawText);
+                    if (!result || result.ok !== true) {
+                        throw new Error(result && result.message ? result.message : 'Import validation or save failed.');
+                    }
+                    _refreshAll();
+                    _syncYearInput();
+                    _toast('GitHub import complete. ' + (result.charCount || 0) + ' characters loaded.', 'success');
+                    return true;
+                })
+                .catch(function (error) {
+                    _toast('GitHub import failed: ' + (error && error.message ? error.message : String(error)), 'error');
+                })
+                .then(function () {
+                    githubImportBtn.disabled = false;
+                    githubImportBtn.textContent = 'GitHub';
+                });
+        });
+    }
+
     var importBtn = document.getElementById('importBtn');
     var fileInput = document.getElementById('fileInput');
     if (importBtn && fileInput) {
@@ -2127,18 +2258,29 @@
                 }
 
                 var existing = CS.getAllCharacters();
-                var byName = {}, existingNameCounts = {}, sourceNameCounts = {};
+                var byId = {}, byName = {}, existingNameCounts = {}, sourceNameCounts = {};
                 function storyImportName(source) {
                     var parts = source && source.displayParts || {};
-                    var value = [
-                        parts.first === false ? '' : source.firstName,
-                        parts.middle ? source.middleName : '',
-                        parts.last === false ? '' : source.lastName
-                    ].filter(function (part) { return String(part || '').trim(); }).join(' ').trim();
+                    var value = [parts.first === false ? '' : source.firstName, parts.middle ? source.middleName : '', parts.last === false ? '' : source.lastName].filter(function (part) { return String(part || '').trim(); }).join(' ').trim();
                     return value || String(source && (source.name || source.nickname || source.alias) || '').trim();
                 }
+                function storyGivenName(source) {
+                    if (source && (source.firstName || source.middleName)) {
+                        var parts = source.displayParts || {};
+                        return [parts.first === false ? '' : source.firstName, parts.middle ? source.middleName : ''].filter(function (part) { return String(part || '').trim(); }).join(' ').trim();
+                    }
+                    return String(source && source.name || '').trim();
+                }
+                function currentsFullName(character) {
+                    var name = String(character && character.name || '').trim();
+                    var surname = String(character && character.surname || '').trim();
+                    return surname && name.toLowerCase().slice(-surname.length) !== surname.toLowerCase()
+                        ? (name + ' ' + surname).trim() : name;
+                }
                 existing.forEach(function (character) {
-                    var key = String(character && character.name || '').trim().toLowerCase();
+                    if (!character || !character.id) return;
+                    byId[character.id] = character;
+                    var key = currentsFullName(character).toLowerCase();
                     if (!key) return;
                     existingNameCounts[key] = (existingNameCounts[key] || 0) + 1;
                     if (!byName[key]) byName[key] = character;
@@ -2147,71 +2289,69 @@
                     var key = storyImportName(source).toLowerCase();
                     if (key) sourceNameCounts[key] = (sourceNameCounts[key] || 0) + 1;
                 });
-                var idMap = {}, created = 0, matched = 0, failed = [], sourceNames = {};
-                var currentYear = typeof window.getCurrentYear === 'function'
-                    ? window.getCurrentYear() : new Date().getFullYear();
-
+                var idMap = {}, created = 0, matched = 0, updated = 0, failed = [];
+                var currentYear = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : new Date().getFullYear();
+                function mergeExternalIds(current, sourceId) {
+                    var next = current && typeof current === 'object' ? Object.assign({}, current) : {};
+                    next.storyOrganiser = sourceId;
+                    return next;
+                }
                 data.characters.forEach(function (source) {
-                    if (!source || typeof source !== 'object' || !source.id) {
-                        failed.push('A character without a source ID was skipped.');
-                        return;
-                    }
+                    if (!source || typeof source !== 'object' || !source.id) { failed.push('A character without a source ID was skipped.'); return; }
                     var name = storyImportName(source);
-                    if (!name) {
-                        failed.push('A character with no usable name was skipped.');
-                        return;
-                    }
-                    var key = name.toLowerCase();
+                    if (!name) { failed.push('A character with no usable name was skipped.'); return; }
                     if (idMap[source.id]) return;
-                    if (sourceNameCounts[key] > 1 || existingNameCounts[key] > 1) {
-                        failed.push(name + ': duplicate name is ambiguous, so it was skipped.');
+                    var refs = source.externalIds && typeof source.externalIds === 'object' ? source.externalIds : {};
+                    var byCurrentsId = refs.currents && byId[refs.currents] ? byId[refs.currents] : null;
+                    var byStoryId = existing.find(function (c) { return c && c.externalIds && c.externalIds.storyOrganiser === source.id; }) || null;
+                    if (byCurrentsId && byStoryId && byCurrentsId.id !== byStoryId.id) {
+                        failed.push(name + ': conflicting external IDs point to different Currents characters; skipped.');
                         return;
                     }
-                    if (byName[key]) {
-                        idMap[source.id] = byName[key].id;
-                        matched++;
+                    var match = byCurrentsId || byStoryId;
+                    var key = name.toLowerCase();
+                    if (!match) {
+                        if (sourceNameCounts[key] > 1 || existingNameCounts[key] > 1) { failed.push(name + ': duplicate name is ambiguous, so it was skipped.'); return; }
+                        match = byName[key] || null;
+                    }
+                    if (match) {
+                        idMap[source.id] = match.id; matched++;
+                        var patch = { externalIds: mergeExternalIds(match.externalIds, source.id) };
+                        var incomingGivenName = storyGivenName(source);
+                        if (incomingGivenName && incomingGivenName !== match.name) patch.name = incomingGivenName;
+                        var incomingSurname = String(source.surname || source.lastName || '').trim();
+                        if (incomingSurname && incomingSurname !== match.surname) patch.surname = incomingSurname;
+                        var gender = String(source.gender || '').toLowerCase();
+                        if (['male','female','unknown'].indexOf(gender) >= 0 && gender !== match.gender) patch.gender = gender;
+                        var attraction = String(source.attraction || '').toLowerCase();
+                        if (['both','men','women','neither','unknown'].indexOf(attraction) >= 0 && attraction !== match.attraction) patch.attraction = attraction;
+                        if (source.birthYear !== '' && source.birthYear !== null && source.birthYear !== undefined && Number.isInteger(Number(source.birthYear)) && Number(source.birthYear) !== match.birthYear) patch.birthYear = Number(source.birthYear);
+                        if (typeof source.notes === 'string' && source.notes.trim() && source.notes !== match.notes) patch.notes = source.notes;
+                        var appearance = Object.assign({}, match.appearance || {}), appearanceChanged = false;
+                        var incomingAppearance = source.appearance && typeof source.appearance === 'object' ? source.appearance : source;
+                        ['eyes','hair','skin','height','weight','build','appearanceNotes'].forEach(function (field) { if (incomingAppearance[field] !== undefined && incomingAppearance[field] !== null && incomingAppearance[field] !== '' && incomingAppearance[field] !== appearance[field]) { appearance[field] = incomingAppearance[field]; appearanceChanged = true; } });
+                        if (appearanceChanged) patch.appearance = appearance;
+                        var updateResult = window.CharacterCommands && window.CharacterCommands.updateCharacterFields(match.id, patch);
+                        if (!updateResult || updateResult.success !== true) failed.push(name + ': matched, but update failed: ' + (updateResult && updateResult.reason || 'unknown error'));
+                        else if (Object.keys(patch).length > 1) updated++;
                         return;
                     }
-                    var birthYear = source.birthYear === null || source.birthYear === undefined || source.birthYear === ''
-                        ? NaN : Number(source.birthYear);
+                    var birthYear = source.birthYear === null || source.birthYear === undefined || source.birthYear === '' ? NaN : Number(source.birthYear);
                     if (!Number.isInteger(birthYear)) birthYear = currentYear;
-                    var deceased = source.deceased === true;
-                    var deathYear = source.deathYear === null || source.deathYear === undefined || source.deathYear === ''
-                        ? NaN : Number(source.deathYear);
-                    if (deceased && !Number.isInteger(deathYear)) {
-                        failed.push(name + ': deceased character has no valid death year; skipped.');
-                        return;
-                    }
-                    var gender = ['male', 'female'].indexOf(String(source.gender || '').toLowerCase()) >= 0
-                        ? String(source.gender).toLowerCase() : 'unknown';
-                    var appearance = {};
-                    ['eyes', 'hair', 'skin', 'height', 'weight', 'build', 'appearanceNotes'].forEach(function (field) {
-                        if (source[field] !== undefined && source[field] !== null && source[field] !== '') {
-                            appearance[field] = source[field];
-                        }
-                    });
-                    var characterData = {
-                        name: name,
-                        gender: gender,
-                        birthYear: birthYear,
-                        isDeceased: deceased,
-                        notes: String(source.notes || ''),
-                        appearance: appearance
-                    };
-                    if (deceased) {
-                        characterData.deathYear = deathYear;
-                        if (source.deathCause) characterData.deathCauseDetail = String(source.deathCause);
-                    }
+                    var deceased = source.deceased === true || source.isDeceased === true;
+                    var deathYear = source.deathYear === null || source.deathYear === undefined || source.deathYear === '' ? NaN : Number(source.deathYear);
+                    if (deceased && !Number.isInteger(deathYear)) { failed.push(name + ': deceased character has no valid death year; skipped.'); return; }
+                    var genderNew = ['male','female'].indexOf(String(source.gender || '').toLowerCase()) >= 0 ? String(source.gender).toLowerCase() : 'unknown';
+                    var appearanceNew = source.appearance && typeof source.appearance === 'object' ? Object.assign({}, source.appearance) : {};
+                    ['eyes','hair','skin','height','weight','build','appearanceNotes'].forEach(function (field) { if (source[field] !== undefined && source[field] !== null && source[field] !== '') appearanceNew[field] = source[field]; });
+                    var characterData = { name: storyGivenName(source) || name, surname: String(source.surname || source.lastName || ''), gender: genderNew, birthYear: birthYear, isDeceased: deceased, notes: String(source.notes || ''), appearance: appearanceNew, externalIds: { storyOrganiser: source.id } };
+                    var attractionNew = String(source.attraction || '').toLowerCase();
+                    if (['both','men','women','neither','unknown'].indexOf(attractionNew) >= 0) characterData.attraction = attractionNew;
+                    if (deceased) { characterData.deathYear = deathYear; if (source.deathCauseDetail || source.deathCause) characterData.deathCauseDetail = String(source.deathCauseDetail || source.deathCause); }
                     var result = CC.createCharacter(characterData, { currentYear: currentYear });
-                    if (!result || result.success !== true || !result.data || !result.data.id) {
-                        failed.push(name + ': ' + (result && result.reason || 'creation failed'));
-                        return;
-                    }
-                    idMap[source.id] = result.data.id;
-                    byName[key] = result.data;
-                    created++;
+                    if (!result || result.success !== true || !result.data || !result.data.id) { failed.push(name + ': ' + (result && result.reason || 'creation failed')); return; }
+                    idMap[source.id] = result.data.id; byId[result.data.id] = result.data; byName[key] = result.data; created++;
                 });
-
                 var linksCreated = 0, linksMatched = 0, linksSkipped = 0;
                 data.parentChildEdges.forEach(function (edge) {
                     if (!edge || !edge.parentId || !edge.childId) {
@@ -2283,10 +2423,21 @@
                     }
                 });
 
+                // Rebuild character indexes before exposing imported records to the editor.
+                if (CS && typeof CS.refresh === 'function') CS.refresh();
+                // Character and family writes can be staged across several commands.
+                // Force one final durable write before reporting a successful import.
+                if (typeof window.markDataDirty === 'function') window.markDataDirty();
+                if (typeof window.flushPendingSave !== 'function' || window.flushPendingSave() !== true) {
+                    var saveError = window.getLastSaveError && window.getLastSaveError();
+                    _refreshAll();
+                    _toast('Story merge is visible but could not be saved: ' + (saveError && saveError.message ? saveError.message : 'storage write failed') + '. Keep this page open and retry the save.', 'error');
+                    return;
+                }
                 _refreshAll();
                 _syncYearInput();
                 _toast('Story merge complete: ' + created + ' new characters, ' + matched +
-                    ' matched by name, ' + linksCreated + ' family links added, ' +
+                    ' matched, ' + updated + ' updated, ' + linksCreated + ' family links added, ' +
                     linksMatched + ' already present, ' + linksSkipped + ' skipped.' +
                     (failed.length ? ' ' + failed.slice(0, 3).join(' ') : ''), failed.length ? 'warning' : 'success');
             };
@@ -2297,6 +2448,23 @@
         });
     }
 
+    // Character-only export for Story Organiser; never exports simulation domains.
+    var storyExportBtn = document.getElementById('storyExportBtn');
+    if (storyExportBtn) storyExportBtn.addEventListener('click', function () {
+        if (typeof window.flushPendingSave !== 'function' || window.flushPendingSave() !== true) { _toast('Story export cancelled because changes could not be saved.', 'error'); return; }
+        var CS = window.CharacterState, FQ = window.FamilyQueries;
+        if (!CS || !FQ || typeof CS.getAllCharacters !== 'function' || typeof FQ.getEdgesForChild !== 'function') { _toast('Character or family export services are unavailable.', 'error'); return; }
+        var characters = CS.getAllCharacters().filter(function (c) { return c && c.isDeleted !== true; }), edges = [];
+        characters.forEach(function (child) { (FQ.getEdgesForChild(child.id) || []).forEach(function (edge) { if (edge && edges.every(function (old) { return old.id !== edge.id; })) edges.push({ id: edge.id, parentId: edge.parentId, childId: edge.childId, parentType: edge.parentType, parentRole: edge.parentRole, startYear: edge.startYear, endYear: edge.endYear, status: edge.status, notes: edge.notes || '' }); }); });
+        var payload = { type: 'master', version: '2.0', exportDate: new Date().toISOString(), data: {
+            characters: characters.map(function (c) { return { id: c.id, name: c.name, surname: c.surname || '', gender: c.gender, attraction: c.attraction, birthYear: c.birthYear, isDeceased: c.isDeceased === true, deathYear: c.deathYear, deathCauseDetail: c.deathCauseDetail || c.deathCause || '', notes: c.notes || '', appearance: c.appearance || {} }; }),
+            parentChildEdges: edges
+        } };
+        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = 'currents_story_characters_' + new Date().toISOString().slice(0, 19).replace(/:/g, '-') + '.json';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        _toast('Exported ' + characters.length + ' characters and ' + edges.length + ' family links for Story Organiser.', 'success');
+    });
     var exportBtn = document.getElementById('exportBtn');
     if (exportBtn) {
         exportBtn.addEventListener('click', function () {

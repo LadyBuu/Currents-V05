@@ -12,13 +12,21 @@ function render(container,context){
   html+='<section class="character-tab-section is-expanded"><header class="character-tab-section__header"><span>'+labels[key]+'</span><span>'+rows.length+'</span></header><div class="character-tab-section__body">';
   if(!rows.length)html+='<div class="character-tab-empty">No '+labels[key].toLowerCase()+' relationships recorded.</div>';
   rows.forEach(function(r){
-   var age=r.age==null?'Age unknown':esc(r.age),rank=r.rank&&(r.rank.display||r.rank.title||r.rank.name||r.rank);
-   html+='<div class="character-tab-rank-row"><div class="character-tab-rank-main"><button type="button" class="character-tab-link" data-select-character="'+esc(r.id)+'">'+esc(r.name)+'</button><span class="character-tab-note">'+esc(r.relationship)+' · '+(typeof window.getGenderIcon==='function'?window.getGenderIcon(r.gender):'')+' · '+age+(rank?' · '+esc(rank):'')+'</span></div><span class="character-tab-note">'+esc(r.status)+'</span></div>';
+   var age=r.age==null?'?':esc(r.age)+'y';
+   var gender=typeof window.getGenderIcon==='function'?window.getGenderIcon(r.gender):'';
+   var rankSymbol=r.rank&&r.rank.symbol?esc(r.rank.symbol):'';
+   html+='<div class="character-tab-rank-row character-tab-overview-quick-row" title="'+esc(r.name+' · '+r.relationship)+'">'+
+    '<span class="character-tab-quick-gender" aria-label="'+esc(r.gender||'Unknown')+'">'+gender+'</span>'+
+    (rankSymbol?'<span class="character-tab-quick-rank" aria-label="Rank">'+rankSymbol+'</span>':'')+
+    '<span class="character-tab-quick-age">'+age+'</span>'+
+    '<button type="button" class="character-tab-link character-tab-quick-name" data-select-character="'+esc(r.id)+'">'+esc(r.name)+'</button>'+
+    '<span class="character-tab-quick-relationship">'+esc(r.relationship)+'</span>'+
+   '</div>';
   });
   html+='</div></section>';
  });
  container.innerHTML=html;
- container.addEventListener('click',function(e){var b=e.target.closest('[data-select-character]');if(!b)return;var id=b.getAttribute('data-select-character');if(window.CharacterUIState)window.CharacterUIState.setSelectedCharacterId(id);if(window.CharacterUI&&typeof window.CharacterUI.selectCharacter==='function')window.CharacterUI.selectCharacter(id);else window.dispatchEvent(new CustomEvent('characterSelected',{detail:{characterId:id}}));});
+ container.addEventListener('click',function(e){var b=e.target.closest('[data-select-character]');if(!b)return;var id=b.getAttribute('data-select-character');if(window.CharacterManagerBootstrap&&typeof window.CharacterManagerBootstrap.openCharacterProfile==='function'){window.CharacterManagerBootstrap.openCharacterProfile(id);return;}if(window.CharacterUIState)window.CharacterUIState.setSelectedCharacterId(id);window.dispatchEvent(new CustomEvent('characterSelected',{detail:{characterId:id}}));});
 }
 if(window.TabManager&&typeof window.TabManager.register==='function')window.TabManager.register(SCOPE,TAB_ID,render);
 window.CharacterOverviewTab={id:TAB_ID,render:render};

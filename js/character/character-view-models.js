@@ -966,7 +966,7 @@
         return out;
     }
 
-    function _buildParentGroups(childId, errors) {
+    function _buildParentGroups(childId, errors, childBirthYear) {
         return _safe('parents', function () {
             var parentEdges = FQ.getParents(childId);
             var grouped = {
@@ -990,8 +990,20 @@
                 var relClass = _parentRelClass(parentType, parentRole);
                 var relType  = _parentRelLabel(parentType, parentRole);
 
-                var entry = _enrichFamilyMember(edge.parentId, relType, relClass,
-                    { parentType: parentType, parentRole: parentRole });
+                var parentAgeAtBirth = null;
+                var parentSummary = null;
+                try { parentSummary = CQ.getCharacterSummary(edge.parentId); }
+                catch (e) { parentSummary = null; }
+                if (parentSummary && typeof parentSummary.birthYear === 'number'
+                    && typeof childBirthYear === 'number') {
+                    parentAgeAtBirth = childBirthYear - parentSummary.birthYear;
+                }
+
+                var entry = _enrichFamilyMember(edge.parentId, relType, relClass, {
+                    parentType: parentType,
+                    parentRole: parentRole,
+                    ageAtChildBirth: parentAgeAtBirth
+                });
                 if (!entry) continue;
 
                 if (parentType === 'biological') grouped.biological.push(entry);
@@ -1061,7 +1073,7 @@
         return 'unknown';
     }
 
-    function _buildChildGroups(parentId, errors) {
+    function _buildChildGroups(parentId, errors, parentBirthYear) {
         return _safe('children', function () {
             var biologicalIds = FQ.getBiologicalChildIds(parentId);
             var legalIds = FQ.getLegalChildIds(parentId);
@@ -1093,8 +1105,19 @@
             var biological = [];
             for (var b = 0; b < biologicalIds.length; b++) {
                 var coverage = _classifyChildCoverage(biologicalIds[b], false);
-                var bioEntry = _enrichFamilyMember(biologicalIds[b], 'Biological child', 'child-bio',
-                    { childType: 'biological', parentCoverage: coverage });
+                var childSummary = null;
+                try { childSummary = CQ.getCharacterSummary(biologicalIds[b]); }
+                catch (e) { childSummary = null; }
+                var parentAgeAtBirth = null;
+                if (childSummary && typeof childSummary.birthYear === 'number'
+                    && typeof parentBirthYear === 'number') {
+                    parentAgeAtBirth = childSummary.birthYear - parentBirthYear;
+                }
+                var bioEntry = _enrichFamilyMember(biologicalIds[b], 'Biological child', 'child-bio', {
+                    childType: 'biological',
+                    parentCoverage: coverage,
+                    ageAtChildBirth: parentAgeAtBirth
+                });
                 if (bioEntry) biological.push(bioEntry);
             }
 
@@ -1126,6 +1149,10 @@
             }
 
             var allIds = biological.concat(adopted).concat(foster).concat(guardianship);
+            biological.sort(_sortByBirthYearAsc);
+            adopted.sort(_sortByBirthYearAsc);
+            foster.sort(_sortByBirthYearAsc);
+            guardianship.sort(_sortByBirthYearAsc);
             allIds.sort(_sortByBirthYearAsc);
 
             return {
@@ -1353,12 +1380,12 @@
             };
         }, errors);
 
-        var parents = _buildParentGroups(characterId, errors) || {
+        var parents = _buildParentGroups(characterId, errors, summary.birthYear) || {
             biological: [], legal: [], social: [], all: [],
             father: null, mother: null, counts: { biological: 0, legal: 0, social: 0 }
         };
 
-        var children = _buildChildGroups(characterId, errors) || {
+        var children = _buildChildGroups(characterId, errors, summary.birthYear) || {
             biological: [], adopted: [], foster: [], guardianship: [],
             all: [], counts: { biological: 0, adopted: 0, foster: 0, guardianship: 0 }
         };

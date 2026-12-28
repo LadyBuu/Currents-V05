@@ -1,6 +1,6 @@
 # Story Organiser ↔ Currents Manager interoperability plan
 
-**Status:** Planning document. This file records the cross-app contract and implementation requirements; it does not change application behaviour.
+**Status:** Currents V05 now has a dedicated character-only Story import and export path. Story source IDs are persisted on Currents characters, matched before names, and supplied supported fields can be merged without replacing unrelated world data. Story export contains only characters and parent-child edges. Real-data browser round-trip verification remains outstanding.
 
 **Scope:** Character and family-relationship exchange between Story Organiser (Story Manager) and Currents Manager. The goal is safe, repeatable, bidirectional transfer without replacing unrelated project/world data.
 
@@ -16,13 +16,11 @@ Currents Character Manager has a dedicated **Story** import action in `Character
 
 The import is separate from the full-world backup importer. It creates missing characters through `CharacterCreationCommands`, maps family links through `FamilyCommands.setParent()`, and does not replace the `masterData` envelope.
 
-Current behaviour and known limitations are documented in [story-organiser-import.md](story-organiser-import.md). In particular, Currents currently matches existing records by unique, case-insensitive full name. It does not persist Story's source IDs as durable cross-app identifiers. Ambiguous duplicate names are skipped. This is additive import, not synchronisation.
+Current behaviour and known limitations are documented in [story-organiser-import.md](story-organiser-import.md). Currents now matches by incoming Currents ID or persisted Story source ID before using unique, case-insensitive full-name fallback. Ambiguous duplicate names are skipped. Supported supplied fields can be updated without replacing Currents-only fields. This remains an additive import/merge workflow, not automatic synchronisation.
 
-### Story ← Currents: not implemented
+### Story ← Currents: implemented
 
-Story's current character import path recognises the `hollow-blades` transfer shape and maps Hollow character fields. It does not identify a Currents-specific export or map Currents' native character schema. There is no dedicated Currents import action or Currents-specific preview/mapping workflow in Story.
-
-Do not describe the reverse direction as supported until it has been implemented and tested.
+Currents has a dedicated Story export action that emits the native master-shaped envelope with only data.characters and data.parentChildEdges. Story's Currents adapter recognises this shape and stores Currents character IDs in externalIds.currents. The full-world Currents export remains separate. Live browser round-trip verification is still outstanding.
 
 ## Desired user workflow
 
@@ -139,10 +137,9 @@ Currents currently uses typed parent-child edges. Story's current Hollow transfe
 - Confirm how portrait data is represented and whether file/blob transfer is needed.
 
 ### Phase 2 — Currents export
-- Add a character-only export from Currents using the shared transfer contract.
-- Include stable source IDs and all supported parent-child edges.
-- Do not include or mutate unrelated Currents domains.
-- Keep full-world backup export separate.
+- [x] Add a character-only export using the native master-shaped envelope accepted by Story.
+- [x] Include stable Currents character IDs and supported parent-child edges.
+- [x] Exclude unrelated Currents domains and keep full-world backup export separate.
 
 ### Phase 3 — Story Currents import
 - Add a dedicated Currents import action in Story's character view.
@@ -153,8 +150,8 @@ Currents currently uses typed parent-child edges. Story's current Hollow transfe
 - Keep ordinary Story backup restoration and Hollow import behaviour unchanged.
 
 ### Phase 4 — Identity and repeat-import safety
-- Upgrade Currents' existing Story importer to persist source references.
-- Use source references for future matching; retain cautious unique-name fallback for legacy records.
+- [x] Upgrade Currents' Story importer to persist source references.
+- [x] Use source references for matching before cautious unique-name fallback for legacy records.
 - Verify that importing the same file twice creates no duplicate characters or family links.
 - Verify renamed characters still match through source IDs.
 

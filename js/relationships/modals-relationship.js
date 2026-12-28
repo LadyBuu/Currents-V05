@@ -241,6 +241,24 @@
     /**
      * Resolves the character's current place id, or null.
      */
+    function _getLocationDisplayName(locationId) {
+        if (!locationId) return 'Unknown location';
+        var queries = window.LocationQueries;
+        if (queries && typeof queries.getPlace === 'function') {
+            var place = queries.getPlace(locationId);
+            if (place) {
+                var displayName = typeof place.displayName === 'string'
+                    ? place.displayName.trim()
+                    : '';
+                if (displayName) return displayName;
+                var name = typeof place.name === 'string' ? place.name.trim() : '';
+                if (name) return name;
+            }
+        }
+        // Never expose internal location IDs in the relationship prompt.
+        return 'Unknown location';
+    }
+
     function _getCurrentLocationOrNull(character) {
         if (!character) return null;
         if (typeof window.getCurrentPlace === 'function') {
@@ -567,8 +585,8 @@
                 '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Different locations</label>' +
                 '<select id="relLocationChoice" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
                     '<option value="long_distance">Keep them in separate locations (long-distance)</option>' +
-                    '<option value="move1">Move ' + _esc(char1.name + ' ' + (char1.surname || '')) + ' to ' + _esc(String(loc2 || 'the other location')) + '</option>' +
-                    '<option value="move2">Move ' + _esc(char2.name + ' ' + (char2.surname || '')) + ' to ' + _esc(String(loc1 || 'the other location')) + '</option>' +
+                    '<option value="move1">Move ' + _esc(char1.name + ' ' + (char1.surname || '')) + ' to ' + _esc(_getLocationDisplayName(loc2)) + '</option>' +
+                    '<option value="move2">Move ' + _esc(char2.name + ' ' + (char2.surname || '')) + ' to ' + _esc(_getLocationDisplayName(loc1)) + '</option>' +
                 '</select>' +
                 '<small style="font-size:0.6rem;color:var(--dim);">Moving records a location-history entry using the Location system.</small>' +
             '</div>' +
@@ -626,6 +644,10 @@
                 '<input type="number" id="relStartYear" value="' + currentYear + '" ' +
                     'min="1" max="' + (currentYear + 10) + '" ' +
                     'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
+                '<div id="relStartAgePreview" style="margin-top:7px;padding:8px 10px;background:var(--bg2);border-radius:6px;font-size:0.7rem;color:var(--text);">' +
+                    '<span style="color:var(--dim);">Age at start:</span> ' +
+                    '<span id="relStartAge1"></span> · <span id="relStartAge2"></span>' +
+                '</div>' +
             '</div>' +
 
             '<div style="margin-bottom:12px;">' +
@@ -674,6 +696,49 @@
                 select.value = initialType;
                 select.addEventListener('change', sync);
                 sync();
+
+                // Keep both participants' ages visible while the start year
+                // is being edited, rather than making the user calculate them.
+                var startYearInput = modalEl.querySelector('#relStartYear');
+                var agePreview1 = modalEl.querySelector('#relStartAge1');
+                var agePreview2 = modalEl.querySelector('#relStartAge2');
+
+                function ageAtStartYear(character, year) {
+                    if (!character || typeof character.birthYear !== 'number' ||
+                        !isFinite(character.birthYear) || !isFinite(year)) {
+                        return null;
+                    }
+                    var effectiveYear = year;
+                    if (character.isDeceased === true &&
+                        typeof character.deathYear === 'number' &&
+                        isFinite(character.deathYear) &&
+                        character.deathYear < effectiveYear) {
+                        effectiveYear = character.deathYear;
+                    }
+                    return Math.max(0, effectiveYear - character.birthYear);
+                }
+
+                function syncStartAges() {
+                    if (!startYearInput || !agePreview1 || !agePreview2) return;
+                    var year = Number(startYearInput.value);
+                    if (startYearInput.value.trim() === '' || !isFinite(year)) {
+                        agePreview1.textContent = char1.name + ': unknown';
+                        agePreview2.textContent = char2.name + ': unknown';
+                        return;
+                    }
+                    var firstAge = ageAtStartYear(char1, year);
+                    var secondAge = ageAtStartYear(char2, year);
+                    agePreview1.textContent = char1.name + ': ' +
+                        (firstAge === null ? 'unknown' : firstAge + ' years');
+                    agePreview2.textContent = char2.name + ': ' +
+                        (secondAge === null ? 'unknown' : secondAge + ' years');
+                }
+
+                if (startYearInput) {
+                    startYearInput.addEventListener('input', syncStartAges);
+                    syncStartAges();
+                }
+
                 if (householdChoice && householdName) {
                     householdChoice.addEventListener('change', function() {
                         householdName.style.display = householdChoice.value === 'new' ? 'block' : 'none';

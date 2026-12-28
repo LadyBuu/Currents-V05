@@ -470,6 +470,7 @@
         surnameSource: true,
         surnameRules: true,
         surnameHistory: true,
+        externalIds: true,
 
         // Demographics
         gender: true,
@@ -1210,6 +1211,7 @@
             // the name domain and modals-name can inspect entries without
             // risking canonical mutation.
             surnameHistory: _cloneSurnameHistory(c.surnameHistory),
+            externalIds: c.externalIds && typeof c.externalIds === 'object' ? Object.assign({}, c.externalIds) : {},
 
             // Apprentices (ids). Domain-owned but read by the
             // apprenticeship domain via the projection. Cloned as strings.

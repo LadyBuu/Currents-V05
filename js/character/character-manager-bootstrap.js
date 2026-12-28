@@ -855,6 +855,20 @@
 
     window.CharacterManagerBootstrap = {
         init: init,
+        // Navigate from a relationship row directly to the selected character's profile.
+        openCharacterProfile: function (characterId) {
+            if (!_hasId(characterId)) return;
+            var uiState = _requireUIState();
+            uiState.setSelectedCharacterId(characterId);
+            _renderSidebarList();
+            uiState.setActiveTabId('identity');
+            _syncTabStrip('identity');
+            try { _requireTabManager().renderActive(SCOPE); }
+            catch (e) {
+                var panel = _byId('panelContent');
+                if (panel) panel.innerHTML = '<div class="character-tab-empty character-tab-empty--error">Failed to open character profile: ' + _esc(e && e.message ? e.message : 'unknown error') + '</div>';
+            }
+        },
         // Exposed for tests and for the tab files that want to trigger
         // a re-render from a callback (e.g. after a modal closes).
         // Delegates to TabManager so the scope string is not repeated

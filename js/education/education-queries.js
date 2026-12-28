@@ -999,24 +999,50 @@
     // id against the caller's locationId. See LOCATION RESOLUTION in the
     // header.
 
-    function _getSchoolAgeResidents(locationId, minAge, maxAge) {
+    function _getSchoolAgeResidents(locationId, minAge, maxAge, options) {
+        options = options || {};
         var place = _getPlaceById(locationId);
         if (!place) return [];
 
         var allChars = _getCharacters();
         var out = [];
+        var servedLocationIds = {};
+        servedLocationIds[locationId] = true;
+
+        // Demographic summaries retain their historic settlement-descendant
+        // scope. Enrolment can request exact-place matching instead.
+        if (options.exactLocation !== true &&
+            window.LocationQueries &&
+            typeof window.LocationQueries.getPlaceChildren === 'function') {
+            var descendants = window.LocationQueries.getPlaceChildren(locationId, true) || [];
+            for (var d = 0; d < descendants.length; d++) {
+                if (descendants[d] && descendants[d].id) {
+                    servedLocationIds[descendants[d].id] = true;
+                }
+            }
+        }
 
         for (var i = 0; i < allChars.length; i++) {
             var char = allChars[i];
-            if (char.isDeceased) continue;
+            if (char.isDeceased && options.includeDeceased !== true) continue;
 
-            var age = _calculateAge(char.birthYear, false, null);
-            if (age === null || age < minAge || age > maxAge) continue;
+            var age = _calculateAge(
+                char.birthYear,
+                char.isDeceased === true,
+                char.isDeceased === true ? char.deathYear : null
+            );
+            if (age === null) continue;
+            if (minAge !== null && minAge !== undefined && age < minAge) continue;
+            if (maxAge !== null && maxAge !== undefined && age > maxAge) continue;
 
             var charLocationId = _getCurrentLocation(char);
-            if (charLocationId !== locationId) continue;
+            if (options.includeAllLocations !== true &&
+                !servedLocationIds[charLocationId]) continue;
+            if (options.exactLocation === true &&
+                options.includeAllLocations !== true &&
+                charLocationId !== locationId) continue;
 
-            out.push({ character: char, age: age });
+            out.push({ character: char, age: age, locationId: charLocationId });
         }
         return out;
     }
@@ -1044,17 +1070,26 @@
         return _getSchoolAgeResidents(locationId, minAge, maxAge).length;
     }
 
-    function getEligibleStudents(locationId, minAge, maxAge, institutionId) {
+    function getEligibleStudents(locationId, minAge, maxAge, institutionId, options) {
         if (minAge === undefined) minAge = 7;
         if (maxAge === undefined) maxAge = 16;
+        options = options || {};
 
-        var residents = _getSchoolAgeResidents(locationId, minAge, maxAge);
+        var residents = _getSchoolAgeResidents(
+            locationId,
+            options.allAges === true ? null : minAge,
+            options.allAges === true ? null : maxAge,
+            {
+                exactLocation: true,
+                includeAllLocations: options.includeAllLocations === true,
+                includeDeceased: options.includeDeceased === true
+            }
+        );
 
         var enrolledIds = {};
         var allInstitutions = _getEducationState().getAllInstitutions();
         for (var i = 0; i < allInstitutions.length; i++) {
             var inst = allInstitutions[i];
-            if (institutionId && inst.id === institutionId) continue;
             if (!inst.students) continue;
             for (var j = 0; j < inst.students.length; j++) {
                 if (!inst.students[j].graduated) {
@@ -1077,6 +1112,12 @@
                 characterName: _formatName(c),
                 gender: c.gender || null,
                 age: residents[i].age,
+                locationId: residents[i].locationId,
+                locationName: (function () {
+                    var p = residents[i].locationId
+                        ? _getPlaceById(residents[i].locationId) : null;
+                    return p ? (p.displayName || p.name || 'Unknown') : 'Unknown';
+                })(),
                 isLiterate: RULES.isLiterateAtLevel(literacy),
                 educationLevel: RULES.getEducationLevelForLiteracy(literacy)
             }));

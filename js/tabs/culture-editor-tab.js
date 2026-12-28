@@ -329,9 +329,25 @@
             return { success: false, reason: 'Culture system not available' };
         }
 
+        // The editor works with a complete culture snapshot, but
+        // updateCulture deliberately accepts only mutable fields. Do not
+        // forward identity or lifecycle metadata (id, createdAt, updatedAt)
+        // from the snapshot as though they were editable fields.
+        var updates = {};
+        var allowedFields = [
+            'name', 'displayName', 'description', 'icon',
+            'appearance', 'mythology', 'locations', 'religions', 'notes'
+        ];
+        for (var i = 0; i < allowedFields.length; i++) {
+            var field = allowedFields[i];
+            if (Object.prototype.hasOwnProperty.call(candidate, field)) {
+                updates[field] = candidate[field];
+            }
+        }
+
         var updateResult = null;
         try {
-            updateResult = commands.updateCulture(cultureId, candidate);
+            updateResult = commands.updateCulture(cultureId, updates);
         } catch (e) {
             return {
                 success: false,

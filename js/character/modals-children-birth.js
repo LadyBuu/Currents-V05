@@ -967,6 +967,10 @@
             _showToast('Parent has no birth year; cannot filter by age.', 'error');
             return { success: false, reason: 'Parent has no birth year.' };
         }
+        if (typeof window.openCharacterSelector !== 'function') {
+            _showToast('The shared Character Selector is not available.', 'error');
+            return { success: false, reason: 'Shared Character Selector is not loaded.' };
+        }
 
         var parentBirthYear = parentSummary.birthYear;
         var role = parentSummary.gender === 'male' ? 'father'
@@ -984,21 +988,25 @@
         }
         var excludeIds = [parentId].concat(existingChildren);
 
-        var filterFn = function (c) {
-            if (typeof c.birthYear !== 'number') return false;
-            return c.birthYear >= minChildBirthYear;
-        };
+        // Preserve the family rule (minimum 13-year age gap) as an eligibility
+        // constraint, while delegating search, filters, sorting and display to
+        // the canonical shared Character Selector.
+        var allCharacters = typeof window.getCharacters === 'function' ? window.getCharacters() : [];
+        var allowedIds = (Array.isArray(allCharacters) ? allCharacters : [])
+            .filter(function (character) {
+                return character && _hasId(character.id)
+                    && typeof character.birthYear === 'number'
+                    && character.birthYear >= minChildBirthYear
+                    && excludeIds.indexOf(character.id) === -1;
+            })
+            .map(function (character) { return character.id; });
 
-        return _openInlineCharacterPicker(
-            'Add Biological Child',
-            {
-                excludeIds: excludeIds,
-                filterFn: filterFn,
-                referenceYear: parentBirthYear,
-                referenceLabel: 'parent was',
-                referenceFrame: 'child'
-            },
-            function (selected) {
+        return window.openCharacterSelector({
+            title: 'Add Biological Child',
+            targetId: parentId,
+            excludeIds: excludeIds,
+            allowedIds: allowedIds,
+            onSelect: function (selected) {
                 if (!selected || !_hasId(selected.id)) return;
                 if (!window.FamilyCommands || typeof window.FamilyCommands.setParent !== 'function') {
                     _showToast('FamilyCommands.setParent is not loaded.', 'error'); return;
@@ -1016,7 +1024,7 @@
                 _showToast('Biological child added.', 'success');
                 if (typeof onSuccess === 'function') onSuccess(result.data);
             }
-        );
+        });
     }
 
     // A sibling becomes a child of these parents, so the age gap applies.

@@ -489,6 +489,7 @@
         },
         'surnameRules': function (v) { return _validateDeepObject(v, 'surnameRules'); },
         'surnameHistory': function (v) { return _validateSurnameHistory(v); },
+        'externalIds': function (v) { return _validateDeepObject(v, 'externalIds'); },
 
         // Demographics
         'gender': function (v) {
@@ -654,6 +655,7 @@
             surnameSource: _isMissing(validated.surnameSource) ? 'custom' : validated.surnameSource,
             surnameRules: _isMissing(validated.surnameRules) ? null : validated.surnameRules,
             surnameHistory: surnameHistory,
+            externalIds: _isMissing(validated.externalIds) ? {} : validated.externalIds,
 
             // Demographics
             gender: _isMissing(validated.gender) ? 'unknown' : validated.gender,

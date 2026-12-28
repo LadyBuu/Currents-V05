@@ -541,7 +541,8 @@
     // 4. ADD EXISTING CHILD
     // =========================================================================
 
-    function openAddExistingChildModal(parentId, type, onSuccess) {
+    function openAddExistingChildModal(parentId, type, onSuccess, options) {
+        options = options || {};
         if (typeof parentId !== 'string' || parentId.length === 0) {
             _toast('Parent id is required', 'error');
             return null;
@@ -556,6 +557,24 @@
         catch (e) { parentSummary = null; }
         if (!parentSummary) {
             _toast('Parent not found', 'error');
+            return null;
+        }
+
+        // Open the canonical, fully-filtered selector as the first step.
+        // The details modal is only shown after a character is selected.
+        // This avoids nesting a stripped-down picker inside the family form.
+        if (!options.selectedCharacter && typeof window.openCharacterSelector === 'function') {
+            window.openCharacterSelector({
+                title: 'Select Child',
+                targetId: parentId,
+                excludeIds: [parentId],
+                onSelect: function (character) {
+                    if (!character || !character.id) return;
+                    openAddExistingChildModal(parentId, type, onSuccess, {
+                        selectedCharacter: character
+                    });
+                }
+            });
             return null;
         }
 
@@ -590,11 +609,14 @@
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
                     '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Child</label>' +
-                    _buildCharacterPickerHtml({
-                        listId: 'aec-list',
-                        searchId: 'aec-search',
-                        targetId: parentId
-                    }) +
+                    (options.selectedCharacter
+                        ? '<div class="character-tab-note" aria-live="polite">' +
+                          _esc(_fullName(options.selectedCharacter)) + '</div>'
+                        : _buildCharacterPickerHtml({
+                            listId: 'aec-list',
+                            searchId: 'aec-search',
+                            targetId: parentId
+                        })) +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
                     roleControl +
@@ -606,7 +628,8 @@
                 '</div>' +
             '</div>';
 
-        var selectedId = null;
+        var selectedId = options.selectedCharacter && options.selectedCharacter.id
+            ? options.selectedCharacter.id : null;
         var mutationSucceeded = false;
         var mutationData = null;
 
@@ -724,9 +747,11 @@
         });
 
         _Modals.onOpen(modal, function (root) {
-            var exclude = [parentId];
-            _wireCharacterPicker(root, 'aec-list', 'aec-search', exclude,
-                function (id) { selectedId = id; });
+            if (!options.selectedCharacter) {
+                var exclude = [parentId];
+                _wireCharacterPicker(root, 'aec-list', 'aec-search', exclude,
+                    function (id) { selectedId = id; });
+            }
         });
 
         return modal;

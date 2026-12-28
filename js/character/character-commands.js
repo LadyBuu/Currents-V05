@@ -2380,10 +2380,7 @@
             patch.isLiterate = false;
             changed = true;
         }
-        if (!_isPlainObject(character.education)) {
-            patch.education = {};
-            changed = true;
-        }
+        var educationNeedsInit = !_isPlainObject(character.education);
         if (!Array.isArray(character.educationHistory)) {
             patch.educationHistory = [];
             changed = true;
@@ -2395,14 +2392,27 @@
 
         patch.updatedAt = Date.now();
 
-        var update = CS.applyDomainFieldPatch(characterId, patch);
-        if (!update || update.success !== true) {
-            return _fail(update && update.reason
-                ? update.reason
-                : 'CharacterState refused the education container write.');
+        if (changed) {
+            var update = CS.applyDomainFieldPatch(characterId, patch);
+            if (!update || update.success !== true) {
+                return _fail(update && update.reason
+                    ? update.reason
+                    : 'CharacterState refused the education container write.');
+            }
         }
 
-        return _ok({ initialized: true });
+        if (educationNeedsInit) {
+            var educationUpdate = CS.applyDomainFieldPatch(characterId, {
+                education: {}
+            });
+            if (!educationUpdate || educationUpdate.success !== true) {
+                return _fail(educationUpdate && educationUpdate.reason
+                    ? educationUpdate.reason
+                    : 'CharacterState refused the education-domain container write.');
+            }
+        }
+
+        return _ok({ initialized: changed || educationNeedsInit });
     }
 
     // =========================================================================

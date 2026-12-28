@@ -1164,27 +1164,21 @@
 
         var s = details.summary;
         var year = _getCurrentYear();
-        var eligible = _queries().getEligibleStudents(
-            s.locationId, 5, 25, institutionId
-        );
-
-        if (eligible.length === 0) {
-            _showToast('No eligible students available', 'error');
-            return;
+        var schoolPlace = null;
+        var places = _getPlaces();
+        for (var pi = 0; pi < places.length; pi++) {
+            if (places[pi] && places[pi].id === s.locationId) {
+                schoolPlace = places[pi];
+                break;
+            }
         }
-
-        var studentOptions = '';
-        for (var i = 0; i < eligible.length; i++) {
-            var e = eligible[i];
-            studentOptions += '<option value="' + _escapeHtml(e.characterId) + '">' +
-                _escapeHtml(e.characterName) + ' (' + e.age + 'y)</option>';
-        }
+        var schoolLocationName = schoolPlace
+            ? (schoolPlace.displayName || schoolPlace.name || 'school location')
+            : 'school location';
 
         var tuitionInfo = _commands().calculateTuition(institutionId, year);
         var tuitionLine = tuitionInfo.success
-            ? (tuitionInfo.tuition === 0
-                ? 'Free'
-                : tuitionInfo.tuition + ' gold/year')
+            ? (tuitionInfo.tuition === 0 ? 'Free' : tuitionInfo.tuition + ' gold/year')
             : 'Not available';
 
         var content =
@@ -1192,32 +1186,156 @@
             'Enroll student in <strong>' + _escapeHtml(s.name) + '</strong>' +
             '<div class="text-muted text-sm mt-4">' +
             s.currentStudentCount + ' of ' + s.maxStudents + ' capacity</div>' +
+            '<div style="font-size:0.6rem;color:var(--dim);margin-top:3px;">Location: ' +
+            _escapeHtml(schoolLocationName) + '</div>' +
             '<div style="font-size:0.6rem;color:var(--accent);margin-top:4px;padding:4px 8px;background:var(--bg3);border-radius:4px;">Tuition: ' +
             _escapeHtml(tuitionLine) + '</div>' +
             '</div>' +
 
+            '<div class="form-group modal-mb-8">' +
+            '<label style="display:flex;align-items:center;gap:7px;font-size:0.65rem;cursor:pointer;">' +
+            '<input type="checkbox" id="enrollShowAllLocations"> Show students from all locations</label>' +
+            '</div>' +
+            '<div class="form-group modal-mb-8">' +
+            '<label style="display:flex;align-items:center;gap:7px;font-size:0.65rem;cursor:pointer;">' +
+            '<input type="checkbox" id="enrollShowAllAges"> Show all ages (default: 5–25)</label>' +
+            '</div>' +
+            '<div class="form-group modal-mb-8">' +
+            '<label style="display:flex;align-items:center;gap:7px;font-size:0.65rem;cursor:pointer;">' +
+            '<input type="checkbox" id="enrollShowDeceased"> Include deceased characters (historical enrolment only)</label>' +
+            '</div>' +
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Student</label>' +
-            '<select id="enrollStudentSelect" class="modal-field">' +
-            studentOptions + '</select></div>' +
-
+            '<button type="button" id="enrollChooseStudent" class="btn btn-secondary btn-sm">Choose student</button>' +
+            '<div id="enrollSelectedStudent" class="text-sm mt-4">No student selected</div>' +
+            '<small id="enrollStudentCount" class="text-muted"></small>' +
+            '</div>' +
+            '<div id="enrollLocationChoice" class="form-group modal-mb-12" style="display:none;padding:9px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;">' +
+            '<div style="font-size:0.65rem;margin-bottom:7px;">This student lives outside the school location. How should they attend?</div>' +
+            '<label style="display:flex;gap:7px;align-items:flex-start;font-size:0.65rem;margin-bottom:6px;cursor:pointer;">' +
+            '<input type="radio" name="enrollLocationMode" value="long-distance" checked>' +
+            '<span><strong>Long distance</strong><br><span class="text-muted">Enrol without changing their residence or move history.</span></span></label>' +
+            '<label style="display:flex;gap:7px;align-items:flex-start;font-size:0.65rem;cursor:pointer;">' +
+            '<input type="radio" name="enrollLocationMode" value="move">' +
+            '<span><strong>Move</strong><br><span class="text-muted">Move them to the school location in the enrolment year.</span></span></label>' +
+            '</div>' +
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Enrollment Year</label>' +
             '<input type="number" id="enrollYear" value="' + year +
-            '" min="1" max="' + (year + 5) +
-            '" class="modal-field">' +
+            '" min="1" max="' + (year + 5) + '" class="modal-field">' +
             '</div>';
+
+        var selectedStudentId = null;
+        var eligibleStudentIds = [];
+        var eligibleStudents = [];
+
+        function refreshEligible(modalEl, preferredId) {
+            var allLocations = modalEl.querySelector('#enrollShowAllLocations').checked;
+            var allAges = modalEl.querySelector('#enrollShowAllAges').checked;
+            var includeDeceased = modalEl.querySelector('#enrollShowDeceased').checked;
+            var eligible = _queries().getEligibleStudents(
+                s.locationId, 5, 25, institutionId, {
+                    includeAllLocations: allLocations,
+                    allAges: allAges,
+                    includeDeceased: includeDeceased
+                }
+            );
+            var count = modalEl.querySelector('#enrollStudentCount');
+            eligibleStudents = eligible;
+            eligibleStudentIds = eligible.map(function(e) { return e.characterId; });
+            if (selectedStudentId && eligibleStudentIds.indexOf(selectedStudentId) === -1) {
+                selectedStudentId = null;
+                modalEl.querySelector('#enrollSelectedStudent').textContent = 'No student selected';
+            }
+            if (preferredId && eligibleStudentIds.indexOf(preferredId) !== -1) {
+                selectedStudentId = preferredId;
+            }
+            count.textContent = eligible.length
+                ? eligible.length + ' eligible student(s). Use Choose student to open the character selector.'
+                : 'No students match these filters.';
+            updateLocationChoice(modalEl);
+        }
+
+        function updateLocationChoice(modalEl) {
+            var choice = modalEl.querySelector('#enrollLocationChoice');
+            var selected = selectedStudentId;
+            var remote = false;
+            if (selected) {
+                var chars = _getCharacters();
+                for (var i = 0; i < chars.length; i++) {
+                    if (chars[i] && chars[i].id === selected) {
+                        var currentPlace = null;
+                        if (typeof window.getCurrentPlace === 'function') {
+                            currentPlace = window.getCurrentPlace(chars[i]);
+                        }
+                        var currentLocationId = currentPlace ? currentPlace.id : null;
+                        remote = currentLocationId !== s.locationId;
+                        break;
+                    }
+                }
+            }
+            choice.style.display = remote ? '' : 'none';
+        }
 
         _openModal({
             titleHtml: 'Enroll Student',
             contentHtml: content,
             confirmText: 'Enroll',
             cancelText: 'Cancel',
+            onMount: function (modalEl) {
+                modalEl.querySelector('#enrollShowAllLocations').addEventListener('change', function () {
+                    refreshEligible(modalEl, null);
+                });
+                modalEl.querySelector('#enrollShowAllAges').addEventListener('change', function () {
+                    refreshEligible(modalEl, null);
+                });
+                modalEl.querySelector('#enrollShowDeceased').addEventListener('change', function () {
+                    refreshEligible(modalEl, null);
+                });
+                modalEl.querySelector('#enrollChooseStudent').addEventListener('click', function () {
+                    if (!eligibleStudentIds.length) {
+                        _showToast('No students match the current filters', 'error');
+                        return;
+                    }
+                    if (typeof window.openCharacterSelector !== 'function') {
+                        _showToast('Character selector is unavailable', 'error');
+                        return;
+                    }
+                    window.openCharacterSelector({
+                        title: 'Select Student',
+                        allowedIds: eligibleStudentIds,
+                        filters: {
+                            status: 'all',
+                            gender: 'all',
+                            showDeceased: modalEl.querySelector('#enrollShowDeceased').checked
+                        },
+                        onSelect: function(character) {
+                            if (!character || !character.id) return;
+                            selectedStudentId = character.id;
+                            var label = character.name || 'Selected character';
+                            var eligibleStudent = null;
+                            for (var i = 0; i < eligibleStudents.length; i++) {
+                                if (eligibleStudents[i].characterId === character.id) {
+                                    eligibleStudent = eligibleStudents[i];
+                                    break;
+                                }
+                            }
+                            if (eligibleStudent) {
+                                label += ' (' + eligibleStudent.age + 'y)';
+                                if (eligibleStudent.locationName) {
+                                    label += ' · ' + eligibleStudent.locationName;
+                                }
+                            }
+                            modalEl.querySelector('#enrollSelectedStudent').textContent = label;
+                            updateLocationChoice(modalEl);
+                        }
+                    });
+                });
+                refreshEligible(modalEl, null);
+            },
             onConfirm: function(modalEl) {
-                var studentId = modalEl.querySelector('#enrollStudentSelect').value;
-                var enrollYear = parseInt(
-                    modalEl.querySelector('#enrollYear').value, 10
-                );
+                var studentId = selectedStudentId;
+                var enrollYear = parseInt(modalEl.querySelector('#enrollYear').value, 10);
                 if (!studentId) {
                     _showToast('Select a student', 'error');
                     return false;
@@ -1227,13 +1345,76 @@
                     return false;
                 }
 
+                var student = typeof window.getCharacterById === 'function'
+                    ? window.getCharacterById(studentId) : null;
+                if (!student) {
+                    _showToast('Student not found', 'error');
+                    return false;
+                }
+                var currentPlace = typeof window.getCurrentPlace === 'function'
+                    ? window.getCurrentPlace(student) : null;
+                var currentLocationId = currentPlace ? currentPlace.id : null;
+                var isRemote = currentLocationId !== s.locationId;
+                var locationMode = 'long-distance';
+                if (isRemote) {
+                    var mode = modalEl.querySelector('input[name="enrollLocationMode"]:checked');
+                    if (!mode) {
+                        _showToast('Choose move or long-distance enrolment', 'error');
+                        return false;
+                    }
+                    locationMode = mode.value;
+                }
+
+                var moveIndex = null;
+                if (isRemote && locationMode === 'move') {
+                    if (!window.LocationMovement ||
+                        typeof window.LocationMovement.canMoveTo !== 'function' ||
+                        !window.LocationCommands ||
+                        typeof window.LocationCommands.recordMove !== 'function' ||
+                        typeof window.LocationCommands.deleteMove !== 'function') {
+                        _showToast('Location movement services are unavailable', 'error');
+                        return false;
+                    }
+                    var moveCheck = window.LocationMovement.canMoveTo(
+                        studentId, s.locationId, enrollYear
+                    );
+                    if (!moveCheck.valid) {
+                        _showToast(moveCheck.reason || 'This student cannot be moved in that year', 'error');
+                        return false;
+                    }
+                    moveIndex = Array.isArray(student.moves) ? student.moves.length : 0;
+                    var moveResult = window.LocationCommands.recordMove(
+                        studentId, s.locationId, {
+                            year: enrollYear,
+                            note: 'Moved to attend ' + s.name
+                        }
+                    );
+                    if (!moveResult || moveResult.success !== true) {
+                        _showToast(moveResult && moveResult.reason
+                            ? moveResult.reason : 'Failed to record student move', 'error');
+                        return false;
+                    }
+                }
+
                 var result = _commands().enrollStudent(
                     institutionId, studentId, enrollYear
                 );
                 if (!result.success) {
+                    if (moveIndex !== null) {
+                        var rollback = window.LocationCommands.deleteMove(studentId, moveIndex);
+                        if (!rollback || rollback.success !== true) {
+                            _showToast(
+                                'Enrolment failed and the move could not be rolled back: ' +
+                                (rollback && rollback.reason ? rollback.reason : 'unknown error'),
+                                'error'
+                            );
+                            return false;
+                        }
+                    }
                     _showToast(result.reason || 'Failed to enroll', 'error');
                     return false;
                 }
+
                 _persistAndWarn('Student enrolled');
                 _closeTopModal();
                 if (typeof onSuccess === 'function') onSuccess();
