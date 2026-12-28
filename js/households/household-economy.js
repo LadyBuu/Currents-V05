@@ -267,6 +267,7 @@
             referenceYear: s.referenceYear,
             householdCash: s.householdCash,
             householdDebt: s.householdDebt,
+            memberDebt: s.memberDebt,
             personalCash: s.memberCash,
             personalBankBalances: s.memberBankBalances,
             personalLiquidWealth: s.personalLiquidWealth,
