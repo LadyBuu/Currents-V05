@@ -142,10 +142,10 @@
  *   - icons.js                (Icons)                        — direct, no fallback
  *   - modals-apprenticeship.js (openCreateApprenticeshipModal,
  *                                openApprenticeshipDetailsModal)
- *   - modals-char-selector.js (openCharacterSelector)        — optional;
- *                                                               Create is
- *                                                               disabled when
- *                                                               absent
+ *   - modals-char-selector.js (openCharacterSelector)        — required
+ *                                                               at Create time;
+ *                                                               both master and
+ *                                                               apprentice use it
  *
  *   ApprenticeshipQueries.getApprenticeshipsByRole is REQUIRED. Its
  *   absence is surfaced as an unavailable state, not a silent empty
