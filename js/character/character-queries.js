@@ -61,6 +61,7 @@
  *     household           string | null
  *     religionId          string | null
  *     cultureId           string | null
+ *     wealth              number
  *     notes               string
  *     epithet             string
  *     surnameRules        object | null       (names.js reads this)
