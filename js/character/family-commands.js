@@ -669,52 +669,26 @@
         if (!_isMissing(year) && !_isValidYear(year)) {
             return _fail('year must be a valid world year.');
         }
-        var endYear = _resolveYear(year);
 
-        var touched = 0;
-        var failures = [];
-        var affectedCharacters = {};
+        // Parentage and adoption are historical kinship records, not
+        // time-limited relationships. A parent's or child's death does not
+        // undo the relationship, and ending these edges makes the family
+        // disappear from the default family projections. Preserve every
+        // edge exactly as recorded; death status is displayed from the
+        // character record itself.
+        var asParent = FQ.getEdgesForParent(characterId);
+        var asChild = FQ.getEdgesForChild(characterId);
+        var preservedIds = {};
+        asParent.concat(asChild).forEach(function (edge) {
+            if (edge && edge.id) preservedIds[edge.id] = true;
+        });
 
-        var asParent = FQ.getEdgesForParent(characterId, { status: 'ongoing' });
-        for (var i = 0; i < asParent.length; i++) {
-            var e = asParent[i];
-            if (FS._update(e.id, { status: 'ended', endYear: endYear }) === true) {
-                touched++;
-                affectedCharacters[e.childId] = true;
-            } else {
-                failures.push({ edgeId: e.id, reason: 'Could not end parent edge.' });
-            }
-        }
-
-        var asChild = FQ.getEdgesForChild(characterId, { status: 'ongoing' });
-        for (var j = 0; j < asChild.length; j++) {
-            var c = asChild[j];
-            if (FS._update(c.id, { status: 'ended', endYear: endYear }) === true) {
-                touched++;
-                affectedCharacters[c.parentId] = true;
-            } else {
-                failures.push({ edgeId: c.id, reason: 'Could not end child edge.' });
-            }
-        }
-
-        if (touched > 0) {
-            var ids = Object.keys(affectedCharacters);
-            ids.push(characterId);
-            _commitAndNotify('handleCharacterDeath', ids);
-        }
-
-        return {
-            success: failures.length === 0,
-            endedCount: touched,
-            failedCount: failures.length,
-            failures: failures,
-            code: failures.length ? 'PARTIAL_FAMILY_DEATH_CLEANUP' : undefined,
-            reason: failures.length
-                ? failures.length + ' family edge(s) could not be ended.'
-                : undefined
-        };
+        return _ok({
+            preservedCount: Object.keys(preservedIds).length,
+            endedCount: 0,
+            reason: 'Family relationships are retained after death.'
+        });
     }
-
     // =========================================================================
     // 10. REFERENCE CLEANUP
     // =========================================================================
