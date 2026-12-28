@@ -244,6 +244,62 @@
         return h && _isFiniteNumber(h.wealth) ? h.wealth : 0;
     }
 
+    /**
+     * Consolidated net worth is a reporting calculation only. It never
+     * changes household-owned cash or grants the household access to a
+     * member's personal funds.
+     */
+    function getHouseholdNetWorth(householdId, options) {
+        var wealth = window.WealthSystem;
+        if (!wealth || typeof wealth.getHouseholdNetWorth !== 'function') {
+            return _fail('WEALTH_SYSTEM_UNAVAILABLE',
+                'WealthSystem is not loaded; consolidated net worth cannot be calculated.');
+        }
+        return wealth.getHouseholdNetWorth(householdId, options || {});
+    }
+
+    function getHouseholdFinancialSummary(householdId, options) {
+        var result = getHouseholdNetWorth(householdId, options);
+        if (!result || result.success !== true || !result.summary) return result;
+        var s = result.summary;
+        return _ok({
+            currency: s.currency,
+            referenceYear: s.referenceYear,
+            householdCash: s.householdCash,
+            householdDebt: s.householdDebt,
+            personalCash: s.memberCash,
+            personalBankBalances: s.memberBankBalances,
+            personalLiquidWealth: s.personalLiquidWealth,
+            householdOwnedAssets: s.householdOwnedAssetValue,
+            memberOwnedAssets: s.memberOwnedAssetValue,
+            householdOwnedProperty: s.householdOwnedPropertyValue,
+            memberOwnedProperty: s.memberOwnedPropertyValue,
+            householdEnterpriseEquity: s.householdEnterpriseEquity,
+            memberEnterpriseEquity: s.memberEnterpriseEquity,
+            totalAssets: s.totalAssets,
+            totalLiabilities: s.totalLiabilities,
+            netWorth: s.netWorth,
+            excludedOtherCurrencies: s.excludedOtherCurrencies || [],
+            detail: s
+        });
+    }
+
+    function getHouseholdEconomicTier(householdId, options) {
+        var result = getHouseholdNetWorth(householdId, options);
+        if (!result || result.success !== true || !result.summary) return result;
+        return _ok({
+            tier: R.getEconomicTier(result.summary.netWorth),
+            netWorth: result.summary.netWorth,
+            referenceYear: result.summary.referenceYear
+        });
+    }
+
+    // Shared disposable cash remains the household's own balance. Member
+    // cash and bank accounts are deliberately excluded from this figure.
+    function getHouseholdDisposableCash(householdId) {
+        return getHouseholdWealth(householdId);
+    }
+
     function getHouseholdDebt(householdId) {
         var h = _queries.getHousehold(householdId);
         return h && _isFiniteNumber(h.debt) ? h.debt : 0;
@@ -1897,6 +1953,10 @@
         // ===== Pure calculations =====
         getEconomicTier: getEconomicTier,
         getHouseholdWealth: getHouseholdWealth,
+        getHouseholdDisposableCash: getHouseholdDisposableCash,
+        getHouseholdNetWorth: getHouseholdNetWorth,
+        getHouseholdFinancialSummary: getHouseholdFinancialSummary,
+        getHouseholdEconomicTier: getHouseholdEconomicTier,
         getHouseholdDebt: getHouseholdDebt,
         getHouseholdResources: getHouseholdResources,
         calculateRentIncome: calculateRentIncome,
