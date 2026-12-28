@@ -150,6 +150,45 @@ Leadership is separate from the worker roster. The enterprise stores the current
 
 Do not directly rewrite leadership history or worker arrays from a modal. Commands own validation, side effects, and persistence.
 
+## Employment history
+
+The active payroll roster and employment history are separate records:
+
+- `workerList` and `workerWages` contain current employees only.
+- `employmentHistory` stores each employment period with `characterId`, a name snapshot, `startYear`, `endYear`, `status`, `reason`, and the last recorded wage.
+- Hiring creates a new active employment period. Removing a worker closes the active period with status `left` by default. A worker can be rehired later; this creates another period rather than overwriting the old one.
+- Annual processing reconciles deceased workers. It removes them from the active payroll roster and closes their employment period as `deceased`, using the character's recorded death year when available.
+- Wage changes update the wage snapshot on the active employment period.
+
+The supported former-employment statuses currently include `left` and `deceased`. The history is retained when a character dies or leaves. Do not delete an employment-history entry to correct a mistake; use a dedicated correction workflow if one is added later.
+
+## Shareholders and dividends
+
+Shareholders are independent of the enterprise's existing legal/controlling owner and its leader. An enterprise may therefore have a character or household as its controlling owner while also recording multiple character and/or household shareholders.
+
+Canonical fields:
+
+- `shareholders`: active holdings, each with `holderType` (`character` or `household`), `holderId`, positive `shares`, and acquisition/update year metadata.
+- `shareHistory`: acquisition, share-count changes, and removal events. Removing a holder does not erase the past holding.
+- `dividendHistory`: each recorded dividend payment, including year, holder, shares, and amount.
+
+The displayed ownership percentage is each holder's shares divided by the sum of all active shareholder shares. There is no fixed authorised share count: adding or changing a holding changes the total issued shares and therefore recalculates percentages. The shareholder command sets a holder's total share count; it does not add to the existing count.
+
+### Profit distribution
+
+When annual processing produces positive total profit and the enterprise has shareholders, the current shareholders receive the entire positive profit as dividends, in proportion to their active share counts. Amounts are rounded down to cents during allocation and any remaining cents are assigned to the final shareholder so the total paid exactly matches the distributable profit.
+
+- Character dividends increase the character's personal `wealth` balance.
+- Household dividends increase the household's `wealth` balance.
+- The total dividend is deducted from enterprise wealth in the same annual transaction. It is not both retained by the company and credited to shareholders.
+- Losses do not produce dividends. A shareholder is never charged personally for an enterprise loss.
+- If an enterprise has no shareholders, the existing household-owner profit/loss transfer behaviour remains unchanged.
+- Enterprise financial updates, dividend recipient balances, and dividend history are committed together through the cross-domain transaction. A failed recipient write or persistence step rolls back the transaction rather than leaving a partial distribution.
+
+Character personal balances use the character-owned `wealth` field. Existing characters without a stored value are treated as having a zero balance until a transaction credits them. Household balances continue to use HouseholdCommands, the owning domain's sanctioned write path.
+
+Shareholders can be managed from Enterprise Details. Use the shared character selector (including deceased characters for historical holdings) or shared household selector. Past dividend payments remain recorded if a shareholder is removed or dies.
+
 ## Annual processing and financial data
 
 `IndustryEconomics` contains pure calculations. `IndustryProcessor` coordinates annual processing and delegates record changes to `IndustryCommands`.
