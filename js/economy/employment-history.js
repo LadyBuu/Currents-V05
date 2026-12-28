@@ -10,6 +10,11 @@
     function validYear(year) { return Number.isInteger(Number(year)) && Number.isFinite(Number(year)); }
     function isoYearStart(year) { return String(year).padStart(4, '0') + '-01-01'; }
     function isoYearEnd(year) { return String(year).padStart(4, '0') + '-12-31'; }
+    function validDate(value) {
+        if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        var date = new Date(value + 'T00:00:00.000Z');
+        return !isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    }
     function daysBetweenInclusive(start, end) {
         return Math.floor((Date.parse(end + 'T00:00:00.000Z') - Date.parse(start + 'T00:00:00.000Z')) / 86400000) + 1;
     }
@@ -124,8 +129,13 @@
                 if (!record || !record.id) errors.push('Character ' + projected.id + ' employment record ' + index + ' has no ID.');
                 else if (seen[record.id]) errors.push('Character ' + projected.id + ' has duplicate employment ID ' + record.id + '.');
                 else seen[record.id] = true;
-                if (!record || typeof record.startDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(record.startDate)) errors.push('Character ' + projected.id + ' has an invalid employment startDate.');
-                if (record && record.endDate && record.endDate < record.startDate) errors.push('Character ' + projected.id + ' employment ' + record.id + ' ends before it starts.');
+                if (!record || !validDate(record.startDate)) errors.push('Character ' + projected.id + ' has an invalid employment startDate.');
+                if (record && record.endDate && (!validDate(record.endDate) || record.endDate < record.startDate)) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid endDate.');
+                if (record && ['full_time', 'part_time', 'casual', 'seasonal', 'contract', 'self_employed', 'internship', 'apprenticeship'].indexOf(record.employmentType) === -1) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid employmentType.');
+                if (record && ['hourly', 'weekly', 'monthly', 'annual'].indexOf(record.paymentFrequency) === -1) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid paymentFrequency.');
+                if (record && record.salary !== null && record.salary !== undefined && (!Number.isFinite(Number(record.salary)) || Number(record.salary) < 0)) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid salary.');
+                if (record && !/^[A-Z]{3}$/.test(String(record.currency || ''))) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid currency.');
+                if (record && record.salary !== null && record.salary !== undefined && record.paymentFrequency === 'hourly' && !(Number(record.hoursPerWeek) > 0)) errors.push('Character ' + projected.id + ' employment ' + record.id + ' needs hoursPerWeek for hourly pay.
             });
         });
         return { valid: errors.length === 0, errors: errors };
