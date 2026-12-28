@@ -1712,7 +1712,7 @@
                     return _fail('Invalid shareholder dividend payment at index ' + dhi + '.');
                 }
                 dividendHistory.push({
-                    year: result.currentYear,
+                    year: _isMissing(payment.year) ? result.currentYear : payment.year,
                     holderType: payment.holderType,
                     holderId: payment.holderId,
                     shares: payment.shares,
