@@ -818,6 +818,7 @@
             '<div class="education-details-actions">' +
             '<button type="button" id="instEditBtn" class="btn primary education-button-label">Edit</button>' +
             '<button type="button" id="instCurriculumBtn" class="btn education-button-label">Curriculum</button>' +
+            '<button type="button" id="instDegreesBtn" class="btn education-button-label">Degrees</button>' +
             '<button type="button" id="instEnrollBtn" class="btn education-button-label">Enroll</button>' +
             '<button type="button" id="instHireBtn" class="btn education-button-label">Hire Teacher</button>' +
             '<button type="button" id="instHeadmasterBtn" class="btn education-button-label">Headmaster</button>' +
@@ -853,6 +854,13 @@
                 });
                 bind('instCurriculumBtn', function() {
                     openEditCurriculumModal(institutionId, reopenDetails);
+                });
+                bind('instDegreesBtn', function() {
+                    if (typeof window.openEducationDegreeManager !== 'function') {
+                        _showToast('Degree programme manager is not loaded.', 'error');
+                        return;
+                    }
+                    window.openEducationDegreeManager(institutionId, reopenDetails);
                 });
                 bind('instEnrollBtn', function() {
                     openEnrollStudentModal(institutionId, reopenDetails);
