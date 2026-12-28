@@ -418,7 +418,7 @@
                     gender: null,
                     institutionId: inst.id,
                     institutionName: inst.name || '(unnamed institution)',
-                    enrollmentYear: null,
+                    enrollmentYear: (typeof graduate.enrollmentYear === 'number') ? graduate.enrollmentYear : null,
                     graduationYear: (typeof graduate.graduationYear === 'number') ? graduate.graduationYear : null,
                     grantedRole: graduate.grantedRole || null,
                     graduated: true,
@@ -626,6 +626,10 @@
             '<button type="button" class="edu-manager-btn edu-students-action" ' +
                 'data-action="view-inst" data-institution-id="' + _esc(entry.institutionId) + '">' +
                 'View Inst.</button>';
+
+        actions += '<button type="button" class="edu-manager-btn edu-students-action" ' +
+            'data-action="edit-dates" data-institution-id="' + _esc(entry.institutionId) + '" ' +
+            'data-student-id="' + _esc(entry.studentId) + '">Edit Dates</button>';
 
         if (entry.isAlumni) {
             actions += '<span class="edu-students-alumni-badge">Alumnus</span>';
@@ -866,6 +870,14 @@
             e.stopPropagation();
 
             switch (action) {
+                case 'edit-dates':
+                    if (!studentId) return;
+                    _invokeModal(
+                        'openEditStudentDatesModal',
+                        [institutionId, studentId],
+                        { label: 'Edit student dates' }
+                    );
+                    break;
                 case 'withdraw':
                     if (!studentId) return;
                     _invokeModal(
