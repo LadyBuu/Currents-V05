@@ -9,12 +9,7 @@ const test = require('node:test');
 function createHarness() {
     const values = new Map();
     const window = {
-        TIME_CONSTANTS: { DEFAULT_YEAR: 1 },
-        STORAGE_SCHEMA_VERSION: 6,
-        createDefaultMasterDataOverride() {
-            return { schemaVersion: 6, savedAt: null, data: {} };
-        },
-        normalizeMasterData(envelope) { return envelope; },
+        TIME_CONSTANTS: { DEFAULT_YEAR: 1, MIN_YEAR: -100000, MAX_YEAR: 100000 },
         validateImportData() { return { isValid: true, errors: [] }; },
         addEventListener() {},
         dispatchEvent() { return true; }
@@ -34,6 +29,11 @@ function createHarness() {
         setTimeout, clearTimeout, Date, JSON, Object, Array, Number, String,
         Error, TextEncoder, TextDecoder, Uint8Array, Map, btoa, atob
     };
+    const schemaSource = fs.readFileSync(
+        path.join(__dirname, '../js/core/storage-schema.js'),
+        'utf8'
+    );
+    vm.runInNewContext(schemaSource, context, { filename: 'storage-schema.js' });
     const source = fs.readFileSync(
         path.join(__dirname, '../js/core/storage.js'),
         'utf8'
