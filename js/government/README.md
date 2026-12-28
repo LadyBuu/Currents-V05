@@ -364,3 +364,10 @@ This README is an operating guide. It does not override the code's validation, o
 ## Mobile navigation
 
 Government Manager uses the shared Location sidebar inside an off-canvas mobile drawer. The burger opens it, the backdrop and Escape close it, and selecting a place closes it. The sidebar and burger expose their expanded/hidden state through ARIA attributes. Keep the drawer CSS in `GovernmentManager.html` and the interaction wiring in `js/tabs/government-manager-bootstrap.js` in sync.
+
+
+## Manager shell and tab switching
+
+The Government Manager follows the shared manager header: Dashboard, manager title, year control, full-world Import/Export, and Theme. The refresh button is intentionally omitted; use the browser refresh command. Tabs remain in one horizontal rail, with compact icon-only controls on narrow screens.
+
+The selected Location is view state. Switching between Government tabs must preserve it. The bootstrap validates that all five tab renderers have registered, the tab strip has a local delegated handler, and the context builder recovers a valid initial place if stale view state is empty. If a new tab is added, update KNOWN_TAB_IDS, TAB_META, the pane builder, its renderer registration, and the Government browser regression test together.
