@@ -946,6 +946,19 @@
         }
 
             .edu-degree-manager, .edu-degree-editor { display: grid; gap: 0.75rem; min-width: 0; }
+        .edu-degree-manager-actions { display:flex; align-items:center; justify-content:flex-end; gap:0.6rem; flex-wrap:wrap; margin-top:0.75rem; padding-top:0.75rem; border-top:1px solid var(--border); }
+        .edu-degree-manager-actions .btn { min-width:8rem; min-height:2.4rem; font-size:0.76rem; font-weight:600; }
+        .edu-inst-open { cursor:pointer; }
+        .edu-inst-open:hover .edu-manager-row-title { color:var(--accent-light); }
+        .education-details-actions .education-button-label { min-height:2.45rem; padding:0.55rem 0.9rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg3); color:var(--text); font-size:0.76rem; font-weight:600; letter-spacing:0.01em; transition:background .15s ease,border-color .15s ease,transform .15s ease; }
+        .education-details-actions .education-button-label:hover { background:var(--accent-dim); border-color:var(--accent); transform:translateY(-1px); }
+        .education-details-actions .btn.primary { background:var(--accent); color:var(--bg); border-color:var(--accent); }
+        .education-edit-section { display:grid; gap:0.65rem; padding:0.85rem; background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius); margin:0.75rem 0; }
+        .education-edit-section-title { color:var(--accent-light); font-family:var(--f-display); font-size:0.82rem; font-weight:650; letter-spacing:0.025em; }
+        .education-edit-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0.65rem; }
+        .education-edit-section .modal-field-label { display:grid; gap:0.3rem; font-size:0.68rem; color:var(--dim); }
+        .education-edit-section .modal-field { width:100%; min-width:0; }
+        @media (max-width:560px) { .education-edit-grid { grid-template-columns:minmax(0,1fr); } .edu-degree-manager-actions { justify-content:stretch; } .edu-degree-manager-actions .btn { flex:1 1 8rem; } }
         .edu-degree-card-head { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
         .edu-student-degree { display: inline-block; margin-left: 0.35rem; color: var(--accent-light); font-size: 0.65rem; font-weight: 500; }
         .edu-degree-manager .education-details-actions { flex-wrap: wrap; }
