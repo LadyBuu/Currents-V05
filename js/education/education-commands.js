@@ -2481,6 +2481,11 @@
         if(!character) return _fail('Student character not found');
         var household=_getCharacterHousehold(studentId);
         if(!household) return {success:true,skipped:true,unpaid:true,reason:'Student has no financial household',amount:tuition.tuition};
+        var availableWealth = _getHouseholdWealth(household.id);
+        if (Number(availableWealth) < tuition.tuition) {
+            return {success:true,skipped:true,unpaid:true,reason:'Household cannot afford annual tuition',
+                amount:tuition.tuition,availableWealth:Number(availableWealth)||0,householdId:household.id};
+        }
         var paymentResult=_trackTuitionExpense(household.id,tuition.tuition,institutionId,studentId,y);
         if(!paymentResult||paymentResult.success!==true)
             return _fail(paymentResult&&paymentResult.reason||'Tuition payment failed',{unpaid:true,amount:tuition.tuition});
