@@ -126,6 +126,22 @@ test('shareholder commands record acquisitions, changes, and removals', () => {
     assert.equal(records[0].shareHistory[2].action, 'shares_removed');
 });
 
+test('share transfers preserve both holdings and an auditable transfer history', () => {
+    const { commands, records } = loadCommandHarness();
+    assert.equal(commands.setShareholder('enterprise-1', 'character', 'shareholder-1', 75).success, true);
+    const transfer = commands.transferShares(
+        'enterprise-1', 'character', 'shareholder-1',
+        'household', 'household-1', 25,
+        { reason: 'Inheritance settlement' }
+    );
+    assert.equal(transfer.success, true);
+    assert.equal(records[0].shareholders.find(item => item.holderId === 'shareholder-1').shares, 50);
+    assert.equal(records[0].shareholders.find(item => item.holderId === 'household-1').shares, 25);
+    assert.equal(records[0].shareHistory[1].action, 'shares_transferred_out');
+    assert.equal(records[0].shareHistory[2].action, 'shares_transferred_in');
+    assert.equal(records[0].shareHistory[1].transferId, records[0].shareHistory[2].transferId);
+});
+
 test('employment commands retain former workers and close periods on departure', () => {
     const { commands, records } = loadCommandHarness();
     assert.equal(commands.addWorkerToEnterprise('enterprise-1', 'worker', 12).success, true);
@@ -233,7 +249,7 @@ test('multi-year processing pays each year using the ownership recorded for that
     assert.equal(result.success, true);
     assert.equal(result.dividendsPaid, 200);
     assert.equal(applied.newWealth, 100);
-    assert.deepEqual(applied.dividendPayments.map(item => [item.year, item.holderId, item.amount]), [
+    assert.deepEqual(Array.from(applied.dividendPayments, item => [item.year, item.holderId, item.amount]), [
         [41, 'shareholder-1', 100],
         [42, 'shareholder-1', 50],
         [42, 'household-1', 50]
