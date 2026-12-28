@@ -1678,6 +1678,26 @@
             }
         }
         patch.history = newHistory;
+        var dividendPayments = Array.isArray(result.dividendPayments) ? result.dividendPayments : [];
+        var dividendHistory = (enterprise.dividendHistory || []).slice();
+        if (dividendPayments.length) {
+            for (var dhi = 0; dhi < dividendPayments.length; dhi++) {
+                var payment = dividendPayments[dhi];
+                if (!payment || ['character', 'household'].indexOf(payment.holderType) === -1 ||
+                    !_hasId(payment.holderId) || !_isNonNegativeFinite(payment.amount) || payment.amount <= 0) {
+                    return _fail('Invalid shareholder dividend payment at index ' + dhi + '.');
+                }
+                dividendHistory.push({
+                    year: result.currentYear,
+                    holderType: payment.holderType,
+                    holderId: payment.holderId,
+                    shares: payment.shares,
+                    amount: payment.amount,
+                    timestamp: Date.now()
+                });
+            }
+        }
+        patch.dividendHistory = dividendHistory;
 
         var candidate = Object.assign({}, enterprise, patch);
         var enterpriseValidation = RULES.validateEnterprise(candidate);
@@ -1691,6 +1711,85 @@
         }
 
         var participants = [];
+
+        // Each dividend recipient is a separate transaction participant. A
+        // failed recipient update or save restores every recipient and the
+        // enterprise, preventing partial or duplicated dividend payments.
+        var recipientMap = {};
+        for (var dpi = 0; dpi < dividendPayments.length; dpi++) {
+            var dividend = dividendPayments[dpi];
+            var recipientKey = dividend.holderType + ':' + dividend.holderId;
+            if (!recipientMap[recipientKey]) recipientMap[recipientKey] = {
+                holderType: dividend.holderType, holderId: dividend.holderId, amount: 0
+            };
+            recipientMap[recipientKey].amount += dividend.amount;
+        }
+        Object.keys(recipientMap).forEach(function (recipientKey) {
+            var recipient = recipientMap[recipientKey];
+            if (recipient.holderType === 'character') {
+                var characterState = window.CharacterState;
+                var characterCommands = window.CharacterCommands;
+                if (!characterState || typeof characterState._transactionSnapshotCharacter !== 'function' ||
+                    typeof characterState._transactionRestoreCharacter !== 'function' ||
+                    !characterCommands || typeof characterCommands.updateCharacterFields !== 'function') {
+                    throw new Error('Character transaction support is required for shareholder dividends.');
+                }
+                participants.push({
+                    name: 'shareholder-character-' + recipient.holderId,
+                    prepare: function () {
+                        var character = window.getCharacterById(recipient.holderId);
+                        return character ? { success: true } : { success: false, reason: 'Dividend shareholder character not found: ' + recipient.holderId };
+                    },
+                    snapshot: function () {
+                        var snapshot = characterState._transactionSnapshotCharacter(recipient.holderId);
+                        if (!snapshot) throw new Error('Could not snapshot dividend shareholder: ' + recipient.holderId);
+                        return snapshot;
+                    },
+                    apply: function () {
+                        var character = window.getCharacterById(recipient.holderId);
+                        var currentWealth = character && typeof character.wealth === 'number' && isFinite(character.wealth) ? character.wealth : 0;
+                        var update = characterCommands.updateCharacterFields(recipient.holderId, { wealth: currentWealth + recipient.amount });
+                        return update && update.success === true ? { success: true } : { success: false, reason: update && update.reason ? update.reason : 'Could not credit shareholder character.' };
+                    },
+                    rollback: function (snapshot) { return characterState._transactionRestoreCharacter(snapshot); }
+                });
+            } else {
+                var dividendHouseholdCommands = window.HouseholdCommands;
+                var dividendHouseholdState = window.HouseholdState;
+                var dividendHouseholdInternal = dividendHouseholdState && dividendHouseholdState._internal;
+                if (!dividendHouseholdCommands || typeof dividendHouseholdCommands.updateHousehold !== 'function' ||
+                    typeof dividendHouseholdCommands.commitTransactionUpdate !== 'function' ||
+                    !dividendHouseholdInternal || typeof dividendHouseholdInternal.getHouseholdRecord !== 'function' ||
+                    typeof dividendHouseholdInternal.transactionSnapshotHousehold !== 'function' ||
+                    typeof dividendHouseholdInternal.transactionRestoreHousehold !== 'function') {
+                    throw new Error('Household transaction support is required for shareholder dividends.');
+                }
+                participants.push({
+                    name: 'shareholder-household-' + recipient.holderId,
+                    prepare: function () { return dividendHouseholdInternal.getHouseholdRecord(recipient.holderId) ? { success: true } : { success: false, reason: 'Dividend shareholder household not found: ' + recipient.holderId }; },
+                    snapshot: function () {
+                        var snapshot = dividendHouseholdInternal.transactionSnapshotHousehold(recipient.holderId);
+                        if (!snapshot) throw new Error('Could not snapshot dividend shareholder household: ' + recipient.holderId);
+                        return snapshot;
+                    },
+                    apply: function () {
+                        var household = dividendHouseholdInternal.getHouseholdRecord(recipient.holderId);
+                        var currentWealth = household && typeof household.wealth === 'number' && isFinite(household.wealth) ? household.wealth : 0;
+                        var update = dividendHouseholdCommands.updateHousehold(recipient.holderId, { wealth: currentWealth + recipient.amount }, { deferCommit: true });
+                        return update && update.success === true ? { success: true } : { success: false, reason: update && update.reason ? update.reason : 'Could not credit shareholder household.' };
+                    },
+                    rollback: function (snapshot) { return dividendHouseholdInternal.transactionRestoreHousehold(snapshot); },
+                    afterCommit: function () {
+                        var notify = function () {
+                            var committed = dividendHouseholdCommands.commitTransactionUpdate(recipient.holderId, ['wealth']);
+                            if (!committed || committed.success !== true) throw new Error(committed && committed.reason ? committed.reason : 'Shareholder household notification failed.');
+                        };
+                        if (Array.isArray(options.notificationQueue)) options.notificationQueue.push(notify);
+                        else notify();
+                    }
+                });
+            }
+        });
 
         if (householdId) {
             var householdCommands = window.HouseholdCommands;
