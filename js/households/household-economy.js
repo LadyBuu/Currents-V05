@@ -1600,12 +1600,29 @@
      * @param {string} householdId
      * @param {Object} [options] - { year }
      */
+    function _processRecurringPaymentsThroughYear(year) {
+        var payments = window.RecurringPayments;
+        if (!payments || typeof payments.processDuePayments !== 'function') {
+            return { success: true, skipped: true };
+        }
+        var cutoff = String(year).padStart(4, '0') + '-12-31';
+        return payments.processDuePayments(cutoff);
+    }
+
     function processAnnualEconomy(householdId, options) {
         var h = _queries.getHousehold(householdId);
         if (!h) return _fail('NOT_FOUND', 'Household not found');
 
         var year = _effectiveYear(options);
         if (year === null) return _fail('INVALID_YEAR', 'Invalid year');
+
+        // The simulation clock is year-based. Process all scheduled transfers
+        // through this year's explicit year-end checkpoint before the annual
+        // household budget is calculated. Occurrence keys make repeated calls safe.
+        var transferProcessing = _processRecurringPaymentsThroughYear(year);
+        if (!transferProcessing || transferProcessing.success !== true) {
+            return _fail('TRANSFER_PROCESSING_FAILED', transferProcessing && transferProcessing.reason || 'Recurring transfers could not be processed.');
+        }
 
         var stateForGuard = window.HouseholdState;
         var storedForGuard = stateForGuard && stateForGuard._internal &&
@@ -1785,6 +1802,16 @@
                 updated++;
                 years = Math.max(years, ran);
                 dirty = true;
+            }
+        }
+
+        // If no household needed annual catch-up, still process due transfers
+        // through the current year's checkpoint. This also handles newly added
+        // schedules after all household budgets for the year were processed.
+        if (years === 0) {
+            var dueTransfers = _processRecurringPaymentsThroughYear(year);
+            if (!dueTransfers || dueTransfers.success !== true) {
+                return _fail('TRANSFER_PROCESSING_FAILED', dueTransfers && dueTransfers.reason || 'Recurring transfers could not be processed.');
             }
         }
 
