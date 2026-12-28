@@ -1736,8 +1736,36 @@
 
     function addMember(householdId, characterId, type, options) {
         options = options || {};
-        if (!_internal.getHouseholdRecord(householdId)) return _fail('NOT_FOUND', 'Household not found');
+        var target = _internal.getHouseholdRecord(householdId);
+        if (!target) return _fail('NOT_FOUND', 'Household not found');
+        var all = _internal.getAllHouseholdRecords({ includeDeprecated: true });
+        var current = null;
+        for (var i = 0; i < all.length; i++) {
+            if (_findMember(all[i], characterId) !== -1) {
+                if (current) return _fail('MULTIPLE_CURRENT_HOUSEHOLDS',
+                    'Character is listed in more than one household; repair membership before transferring');
+                current = all[i];
+            }
+        }
+        if (current && current.id === householdId) return _fail('ALREADY_MEMBER', 'Character is already a member');
+        // Preserve the old silent-correction behaviour for a genuinely new
+        // member when the caller explicitly opts out of character history.
+        if (!current && options.recordHistory === false) {
+            var addResult = _addMemberRecord(target, characterId, type || 'family', options);
+            if (!addResult.success) return addResult;
+            _commit('householdMemberAddedSilently', {
+                householdId: householdId, characterId: characterId,
+                type: type || 'family', year: addResult.data.year
+            });
+            return _ok({
+                householdId: householdId, characterId: characterId,
+                role: addResult.data.memberRecord.role,
+                isHead: addResult.data.memberRecord.isHead
+            });
+        }
         return transferMember(characterId, householdId, Object.assign({}, options, {
+            year: options.year !== undefined ? options.year : options.joinedYear,
+            reason: options.reason || 'Joined household',
             type: type || options.type || 'family'
         }));
     }
