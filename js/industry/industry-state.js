@@ -370,6 +370,7 @@
         out.shareHistory = Array.isArray(r.shareHistory) ? r.shareHistory.map(function (entry) { return Object.assign({}, entry); }) : [];
         out.dividendHistory = Array.isArray(r.dividendHistory) ? r.dividendHistory.map(function (entry) { return Object.assign({}, entry); }) : [];
         out.dividendPayoutRate = _isMissing(r.dividendPayoutRate) ? 1 : r.dividendPayoutRate;
+        out.otherPayroll = _isMissing(r.otherPayroll) ? 0 : r.otherPayroll;
         out.estimatedValue = _isMissing(r.estimatedValue) ? null : r.estimatedValue;
         out.valuationCurrency = typeof r.valuationCurrency === 'string' ? r.valuationCurrency : 'EUR';
         out.valuationMethod = typeof r.valuationMethod === 'string' ? r.valuationMethod : '';
