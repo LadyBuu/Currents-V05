@@ -176,13 +176,13 @@ The displayed ownership percentage is each holder's shares divided by the sum of
 
 ### Profit distribution
 
-When annual processing produces positive total profit and the enterprise has shareholders, the current shareholders receive the entire positive profit as dividends, in proportion to their active share counts. Amounts are rounded down to cents during allocation and any remaining cents are assigned to the final shareholder so the total paid exactly matches the distributable profit.
+When annual processing produces positive profit and the enterprise has shareholders, profit is distributed year by year to the shareholders who held the shares in that year. The processor reconstructs historical holdings from `shareHistory`, so a later investor does not receive dividends for years before acquiring shares. Amounts are rounded down to cents during each year's allocation and any remaining cents are assigned to the final shareholder so the year's payment exactly matches that year's distributable profit. If several years are processed together, each year's dividend is recorded separately.
 
 - Character dividends increase the character's personal `wealth` balance.
 - Household dividends increase the household's `wealth` balance.
 - The total dividend is deducted from enterprise wealth in the same annual transaction. It is not both retained by the company and credited to shareholders.
 - Losses do not produce dividends. A shareholder is never charged personally for an enterprise loss.
-- If an enterprise has no shareholders, the existing household-owner profit/loss transfer behaviour remains unchanged.
+- If an enterprise has never had shareholders, the existing household-owner profit/loss transfer behaviour remains unchanged. If all shareholders have since exited, historical profits are paid according to the ownership history and any year with no shareholders retains its profit in the enterprise.
 - Enterprise financial updates, dividend recipient balances, and dividend history are committed together through the cross-domain transaction. A failed recipient write or persistence step rolls back the transaction rather than leaving a partial distribution.
 
 Character personal balances use the character-owned `wealth` field. Existing characters without a stored value are treated as having a zero balance until a transaction credits them. Household balances continue to use HouseholdCommands, the owning domain's sanctioned write path.
