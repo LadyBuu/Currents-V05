@@ -156,7 +156,7 @@ The active payroll roster and employment history are separate records:
 
 - `workerList` and `workerWages` contain current employees only.
 - `employmentHistory` stores each employment period with `characterId`, a name snapshot, `startYear`, `endYear`, `status`, `reason`, and the last recorded wage.
-- Hiring creates a new active employment period. Removing a worker closes the active period with status `left` by default. A worker can be rehired later; this creates another period rather than overwriting the old one.
+- Hiring creates a new active employment period. Removing a worker closes the active period with status `left` by default. A worker can be rehired later; this creates another period rather than overwriting the old one. For employees already on the roster before this feature was introduced, the system records an unknown (`null`) start year rather than inventing one when they leave or die.
 - Annual processing reconciles deceased workers. It removes them from the active payroll roster and closes their employment period as `deceased`, using the character's recorded death year when available.
 - Wage changes update the wage snapshot on the active employment period.
 
