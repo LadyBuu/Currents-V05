@@ -282,19 +282,25 @@
         if (transition.totalProfit > 0 && transition.netProfit > 0) {
             var firstProcessedYear = currentYear - transition.yearsProcessed + 1;
             var annualProfitCents = Math.round(transition.netProfit * 100);
+            // Default to the historic full-distribution behaviour for older saves.
+            // Enterprises can now retain a configured share of annual profit.
+            var dividendPayoutRate = typeof enterprise.dividendPayoutRate === 'number' &&
+                isFinite(enterprise.dividendPayoutRate)
+                ? Math.max(0, Math.min(1, enterprise.dividendPayoutRate)) : 1;
+            var annualDividendCents = Math.floor(annualProfitCents * dividendPayoutRate);
             for (var yearOffset = 0; yearOffset < transition.yearsProcessed; yearOffset++) {
                 var dividendYear = firstProcessedYear + yearOffset;
                 var annualHolders = holdingsAtYear(dividendYear);
                 var annualShareTotal = annualHolders.reduce(function (sum, holder) {
                     return sum + (typeof holder.shares === 'number' && isFinite(holder.shares) ? holder.shares : 0);
                 }, 0);
-                if (annualShareTotal <= 0 || annualProfitCents <= 0) continue;
+                if (annualShareTotal <= 0 || annualDividendCents <= 0) continue;
                 var allocatedCents = 0;
                 for (var di = 0; di < annualHolders.length; di++) {
                     var holder = annualHolders[di];
                     var cents = di === annualHolders.length - 1
-                        ? annualProfitCents - allocatedCents
-                        : Math.floor(annualProfitCents * holder.shares / annualShareTotal);
+                        ? annualDividendCents - allocatedCents
+                        : Math.floor(annualDividendCents * holder.shares / annualShareTotal);
                     allocatedCents += cents;
                     var amount = cents / 100;
                     if (amount <= 0) continue;
