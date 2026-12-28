@@ -1913,6 +1913,88 @@
         });
     }
 
+    function openEditStudentDatesModal(institutionId, studentId, onSuccess) {
+        var details = _queries().getInstitutionDetails(institutionId);
+        if (!details) {
+            _showToast('Institution not found', 'error');
+            return;
+        }
+
+        var characterCommands = window.CharacterCommands;
+        if (!characterCommands ||
+            typeof characterCommands.getEducationRecord !== 'function') {
+            _showToast('Character education records are unavailable', 'error');
+            return;
+        }
+        var record = characterCommands.getEducationRecord(studentId, institutionId);
+        if (!record) {
+            _showToast('Student education record not found', 'error');
+            return;
+        }
+
+        var isGraduate = (details.graduates || []).some(function (graduate) {
+            return graduate && graduate.studentId === studentId;
+        });
+        var enrollmentYear = (typeof record.enrolledYear === 'number')
+            ? record.enrolledYear : _getCurrentYear();
+        var graduationField = isGraduate
+            ? '<div class="form-group modal-mb-12">' +
+                '<label class="modal-field-label" for="editStudentGraduationYear">Graduation Year</label>' +
+                '<input type="number" id="editStudentGraduationYear" min="1" value="' +
+                (typeof record.graduationYear === 'number' ? record.graduationYear : _getCurrentYear()) +
+                '" class="modal-field"></div>'
+            : '';
+
+        var content =
+            '<div class="education-panel education-panel-spaced">Correct the recorded dates for ' +
+            '<strong>' + _escapeHtml(record.institutionName || details.summary.name) +
+            '</strong>. This updates the student record, character profile and institution history together.</div>' +
+            '<div class="form-group modal-mb-12">' +
+            '<label class="modal-field-label" for="editStudentEnrollmentYear">Enrollment Year</label>' +
+            '<input type="number" id="editStudentEnrollmentYear" min="1" value="' +
+            enrollmentYear + '" class="modal-field"></div>' +
+            graduationField;
+
+        _openModal({
+            titleHtml: 'Edit Student Dates',
+            contentHtml: content,
+            confirmText: 'Save Dates',
+            cancelText: 'Cancel',
+            onConfirm: function (modalEl) {
+                var enrolledYear = parseInt(
+                    modalEl.querySelector('#editStudentEnrollmentYear').value, 10
+                );
+                var graduationYear = null;
+                if (isGraduate) {
+                    graduationYear = parseInt(
+                        modalEl.querySelector('#editStudentGraduationYear').value, 10
+                    );
+                }
+                if (!Number.isInteger(enrolledYear) || enrolledYear < 1) {
+                    _showToast('Enter a valid enrollment year.', 'error');
+                    return false;
+                }
+                if (isGraduate &&
+                    (!Number.isInteger(graduationYear) || graduationYear < enrolledYear)) {
+                    _showToast('Graduation year must be on or after enrollment year.', 'error');
+                    return false;
+                }
+
+                var result = _commands().updateStudentDates(
+                    institutionId, studentId, enrolledYear, graduationYear
+                );
+                if (!result || result.success !== true) {
+                    _showToast(result && result.reason || 'Failed to update student dates.', 'error');
+                    return false;
+                }
+                _persistAndWarn('Student dates updated');
+                _closeTopModal();
+                if (typeof onSuccess === 'function') onSuccess();
+                return true;
+            }
+        });
+    }
+
     // =========================================================================
     // 12. TUITION MANAGEMENT MODAL
     // =========================================================================
@@ -2240,6 +2322,7 @@
     window.openOwnershipManagementModal = openOwnershipManagementModal;
     window.openGraduateStudentModal = openGraduateStudentModal;
     window.openWithdrawStudentModal = openWithdrawStudentModal;
+    window.openEditStudentDatesModal = openEditStudentDatesModal;
 
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = {
@@ -2254,7 +2337,8 @@
             openTuitionManagementModal: openTuitionManagementModal,
             openOwnershipManagementModal: openOwnershipManagementModal,
             openGraduateStudentModal: openGraduateStudentModal,
-            openWithdrawStudentModal: openWithdrawStudentModal
+            openWithdrawStudentModal: openWithdrawStudentModal,
+            openEditStudentDatesModal: openEditStudentDatesModal
         };
     }
 })();
