@@ -2611,7 +2611,8 @@
         }
         window.openModal({
             titleHtml: 'Restore Character to Living',
-            contentHtml: '<p>This clears the character\'s current death record and restores their living status.</p>' +
+            contentHtml: '<p>This clears the death details on the character profile and restores their living status. ' +
+                'Existing historical event-log entries are not removed.</p>' +
                 '<p><strong>It does not reverse consequences already recorded in other systems.</strong> ' +
                 'Ended relationships, rank changes, released leadership, and household or enterprise succession ' +
                 'remain as historical records. Review those separately if they also need correcting.</p>',
