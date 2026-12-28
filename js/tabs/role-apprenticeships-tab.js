@@ -142,10 +142,10 @@
  *   - icons.js                (Icons)                        — direct, no fallback
  *   - modals-apprenticeship.js (openCreateApprenticeshipModal,
  *                                openApprenticeshipDetailsModal)
- *   - modals-char-selector.js (openCharacterSelector)        — optional;
- *                                                               Create is
- *                                                               disabled when
- *                                                               absent
+ *   - modals-char-selector.js (openCharacterSelector)        — required
+ *                                                               at Create time;
+ *                                                               both master and
+ *                                                               apprentice use it
  *
  *   ApprenticeshipQueries.getApprenticeshipsByRole is REQUIRED. Its
  *   absence is surfaced as an unavailable state, not a silent empty
@@ -244,24 +244,6 @@
             '.rap-btn--danger:hover { background: var(--danger-soft); }',
             '.rap-btn--icon { padding: 0.25rem 0.5rem; }',
             '.rap-btn:disabled { opacity: 0.45; cursor: not-allowed; }',
-
-            /* ---- Master picker (inline in toolbar when Create is armed) ---- */
-            '.rap-picker {',
-            '  display: flex; gap: 0.375rem; align-items: center; flex-wrap: wrap;',
-            '  padding: 0.5rem 0.75rem;',
-            '  background: var(--bg3); border: 1px dashed var(--border);',
-            '  border-radius: var(--radius);',
-            '  font-size: 0.7rem; color: var(--dim);',
-            '}',
-            '.rap-picker label { font-family: var(--f-display);',
-            '  font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.06em;',
-            '  color: var(--dim); }',
-            '.rap-picker select {',
-            '  padding: 0.3125rem 0.5rem;',
-            '  background: var(--bg); border: 1px solid var(--border);',
-            '  border-radius: var(--radius); color: var(--text);',
-            '  font-family: var(--f-body); font-size: 0.7rem; min-width: 12rem;',
-            '}',
 
             /* ---- Filters ---- */
             '.rap__filters {',
@@ -1248,7 +1230,7 @@
     }
 
     // =========================================================================
-    // 9. CREATE FLOW (master picker → apprentice selector → modal)
+    // 9. CREATE FLOW (shared master selector → shared apprentice selector → modal)
     // =========================================================================
 
     function _startCreateFlow(container, role, options, masters) {
@@ -1260,63 +1242,46 @@
             );
             return;
         }
+        if (typeof window.openCharacterSelector !== 'function') {
+            _toast(
+                'Character selector is not available. Load ' +
+                'modals-char-selector.js first.',
+                'error'
+            );
+            return;
+        }
 
-        // Inline master picker. Rendered into the toolbar area (below
-        // the header, above the filters) so the flow is visible in
-        // place. The picker is its own row, removed after the flow
-        // completes or is cancelled.
-        var existing = container.querySelector('.rap-picker');
-        if (existing) existing.remove();
-
-        var optionsHtml = '';
+        // The shared selector is the only character picker in this flow.
+        // RoleQueries has already applied the role and teaching-threshold
+        // eligibility rules; allowedIds constrains the selector to that set.
+        var masterIds = [];
+        var seen = Object.create(null);
         for (var i = 0; i < masters.length; i++) {
-            var m = masters[i];
-            if (!m.character) continue;
-            optionsHtml += '<option value="' + _esc(m.character.id) + '">' +
-                _esc(_fullName(m.character)) +
-                ' (skill ' + (m.skillLevel || 0) + ')' +
-                '</option>';
+            var character = masters[i] && masters[i].character;
+            if (!character || typeof character.id !== 'string'
+                || !character.id || seen[character.id]) continue;
+            seen[character.id] = true;
+            masterIds.push(character.id);
+        }
+        if (masterIds.length === 0) {
+            _toast('No eligible master characters could be resolved.', 'warning');
+            return;
         }
 
-        var pickerHtml =
-            '<div class="rap-picker">' +
-                '<label for="rap-master-select">Master:</label>' +
-                '<select id="rap-master-select">' + optionsHtml + '</select>' +
-                '<button type="button" class="rap-btn rap-btn--primary"' +
-                    ' data-action="pick-apprentice">Choose Apprentice…</button>' +
-                '<button type="button" class="rap-btn" data-action="cancel-create">Cancel</button>' +
-            '</div>';
-
-        // Insert after the header, before the filters.
-        var header = container.querySelector('.rap__header');
-        if (header && header.parentNode) {
-            var tmp = document.createElement('div');
-            tmp.innerHTML = pickerHtml;
-            var pickerEl = tmp.firstChild;
-            header.parentNode.insertBefore(pickerEl, header.nextSibling);
-
-            pickerEl.addEventListener('click', function (e) {
-                var btn = e.target.closest('[data-action]');
-                if (!btn) return;
-                var action = btn.getAttribute('data-action');
-                if (action === 'cancel-create') {
-                    pickerEl.remove();
-                    return;
-                }
-                if (action === 'pick-apprentice') {
-                    var sel = pickerEl.querySelector('#rap-master-select');
-                    var masterId = sel ? sel.value : null;
-                    if (!masterId) {
-                        _toast('Select a master first.', 'warning');
-                        return;
-                    }
-                    _pickApprenticeAndOpen(container, role, options, masterId, pickerEl);
-                }
-            });
-        }
+        window.openCharacterSelector({
+            title: 'Select master for ' + role.name,
+            allowedIds: masterIds,
+            filters: { showDeceased: false },
+            onSelect: function (selectedMaster) {
+                if (!selectedMaster || !selectedMaster.id) return;
+                _pickApprenticeAndOpen(
+                    container, role, options, selectedMaster.id
+                );
+            }
+        });
     }
 
-    function _pickApprenticeAndOpen(container, role, options, masterId, pickerEl) {
+    function _pickApprenticeAndOpen(container, role, options, masterId) {
         if (typeof window.openCharacterSelector !== 'function') {
             _toast(
                 'Character selector is not available. Load ' +
@@ -1381,7 +1346,6 @@
                     master,
                     apprenticeFull,
                     function () {
-                        if (pickerEl) pickerEl.remove();
                         _refreshAfterMutation(role, options);
                     }
                 );
