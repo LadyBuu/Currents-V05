@@ -1047,7 +1047,7 @@
             var url = URL.createObjectURL(blob);
             var anchor = document.createElement('a');
             anchor.href = url;
-            anchor.download = 'currents_world_' + new Date().toISOString().slice(0, 19).replace(/:/g, '-') + '.json';
+            anchor.download = 'worldbuilder_world_' + new Date().toISOString().slice(0, 19).replace(/:/g, '-') + '.json';
             document.body.appendChild(anchor);
             anchor.click();
             anchor.remove();
