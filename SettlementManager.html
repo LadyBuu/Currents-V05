@@ -150,9 +150,10 @@
             position: sticky; top: 0; display: flex; align-items: stretch;
             gap: 4px; padding: 8px 4px 0; margin: -20px -24px 20px;
             padding-left: 24px; padding-right: 24px; background: var(--bg);
-            border-bottom: 1px solid var(--border); flex-wrap: wrap; z-index: 10;
+            border-bottom: 1px solid var(--border); flex-wrap: nowrap; z-index: 10; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
         }
         .manager-subtab {
+            flex: 1 1 0; min-width: 0; justify-content: center;
             position: relative; display: inline-flex; align-items: center;
             gap: 8px; padding: 12px 18px 11px; background: transparent;
             border: 1px solid transparent; border-bottom: none;
@@ -179,6 +180,8 @@
             color: currentColor; flex-shrink: 0; opacity: 0.9;
         }
         .manager-subtab-icon svg { width: 100%; height: 100%; fill: currentColor; }
+        .manager-subtab-label { display: inline; }
+        .manager-subtab-icon:empty { display: none; }
         .manager-subpanel { min-height: 200px; padding-top: 4px; }
         .tab-pane { display: none; }
         .tab-pane.active { display: block; }
@@ -366,8 +369,11 @@
                 padding-left: 16px; padding-right: 16px;
             }
             .manager-subtab {
-                flex: 1 1 auto; min-width: 0; padding: 10px 14px; font-size: 0.72rem;
+                flex: 0 0 42px; min-width: 42px; width: 42px; padding: 10px 8px; justify-content: center; font-size: 0.72rem;
             }
+            .manager-subtab-label { display: none; }
+            .manager-subtab-icon { width: 18px; height: 18px; }
+            .manager-subtab-icon:empty { display: inline-flex; }
             .st-stats, .st-stats--2, .st-stats--3, .st-stats--5 {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
@@ -420,16 +426,16 @@
     <div id="sidebarOverlay" class="sidebar-overlay" aria-hidden="true"></div>
     <div class="main-panel">
         <div class="manager-subtabs" id="settlementTabStrip" role="tablist">
-            <button class="manager-subtab" role="tab" data-tab="overview" type="button">Overview</button>
-            <button class="manager-subtab" role="tab" data-tab="economy" type="button">Economy</button>
-            <button class="manager-subtab" role="tab" data-tab="features" type="button">Features</button>
-            <button class="manager-subtab" role="tab" data-tab="roles" type="button">Roles</button>
-            <button class="manager-subtab" role="tab" data-tab="industry" type="button">Industry</button>
-            <button class="manager-subtab" role="tab" data-tab="residence" type="button">Residence</button>
-            <button class="manager-subtab" role="tab" data-tab="education" type="button">Education</button>
-            <button class="manager-subtab" role="tab" data-tab="religion" type="button">Religion</button>
-            <button class="manager-subtab" role="tab" data-tab="crime" type="button">Crime</button>
-            <button class="manager-subtab" role="tab" data-tab="history" type="button">History</button>
+            <button class="manager-subtab" role="tab" data-tab="overview" type="button" aria-label="Overview" title="Overview"><span class="manager-subtab-icon" data-icon="house" aria-hidden="true"></span><span class="manager-subtab-label">Overview</span></button>
+            <button class="manager-subtab" role="tab" data-tab="economy" type="button" aria-label="Economy" title="Economy"><span class="manager-subtab-icon" data-icon="wallet" aria-hidden="true"></span><span class="manager-subtab-label">Economy</span></button>
+            <button class="manager-subtab" role="tab" data-tab="features" type="button" aria-label="Features" title="Features"><span class="manager-subtab-icon" data-icon="sparkles" aria-hidden="true"></span><span class="manager-subtab-label">Features</span></button>
+            <button class="manager-subtab" role="tab" data-tab="roles" type="button" aria-label="Roles" title="Roles"><span class="manager-subtab-icon" data-icon="users" aria-hidden="true"></span><span class="manager-subtab-label">Roles</span></button>
+            <button class="manager-subtab" role="tab" data-tab="industry" type="button" aria-label="Industry" title="Industry"><span class="manager-subtab-icon" data-icon="factory" aria-hidden="true"></span><span class="manager-subtab-label">Industry</span></button>
+            <button class="manager-subtab" role="tab" data-tab="residence" type="button" aria-label="Residence" title="Residence"><span class="manager-subtab-icon" data-icon="house" aria-hidden="true"></span><span class="manager-subtab-label">Residence</span></button>
+            <button class="manager-subtab" role="tab" data-tab="education" type="button" aria-label="Education" title="Education"><span class="manager-subtab-icon" data-icon="graduation-cap" aria-hidden="true"></span><span class="manager-subtab-label">Education</span></button>
+            <button class="manager-subtab" role="tab" data-tab="religion" type="button" aria-label="Religion" title="Religion"><span class="manager-subtab-icon" data-icon="church" aria-hidden="true"></span><span class="manager-subtab-label">Religion</span></button>
+            <button class="manager-subtab" role="tab" data-tab="crime" type="button" aria-label="Crime" title="Crime"><span class="manager-subtab-icon" data-icon="shield-alert" aria-hidden="true"></span><span class="manager-subtab-label">Crime</span></button>
+            <button class="manager-subtab" role="tab" data-tab="history" type="button" aria-label="History" title="History"><span class="manager-subtab-icon" data-icon="history" aria-hidden="true"></span><span class="manager-subtab-label">History</span></button>
         </div>
         <div class="tab-content-wrapper" id="panelContent" role="tabpanel">
             <div class="tab-pane" id="settlement-pane-overview"  data-tab-content="overview"></div>
