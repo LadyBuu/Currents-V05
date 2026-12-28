@@ -63,6 +63,7 @@ test('overview family groups are ordered and include extended relatives', () => 
   assert.ok(model.includes('getGrandparentIds'));
   assert.ok(model.includes('getAuntAndUncleIds'));
   assert.ok(model.includes('getCousins'));
+  assert.ok(model.includes('getNieceAndNephewIds'));
   assert.ok(render.includes('character-overview-family-group'));
   assert.ok(render.includes('None recorded'));
   assert.ok(render.includes('border-top:1px solid'));
