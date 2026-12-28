@@ -320,9 +320,11 @@
             degreeId: record.degreeId || null,
             degreeName: record.degreeName || null,
             degreeYear: record.degreeId && typeof record.degreeStartYear === 'number'
-                ? Math.max(1, Math.min(degreeDuration || 20, _getCurrentYear() - record.degreeStartYear))
+                ? Math.max(1, Math.min(degreeDuration || 20, Number(record.degreeEntryYear || 1) + Math.max(0, _getCurrentYear() - record.degreeStartYear - 1)))
                 : (record.degreeYear || null),
             degreeStartYear: record.degreeStartYear || null,
+            degreeEntryYear: record.degreeEntryYear || null,
+            earnedCredits: Number(record.earnedCredits || 0),
             qualificationLevel: record.qualificationLevel || null,
             qualificationTitle: record.qualificationTitle || null,
             age: age,
@@ -892,14 +894,19 @@
                     }
                 });
             }
+            var requiredCredits = degree ? degree.years.reduce(function (sum, yearPlan) {
+                if (yearPlan.year < Number(rec.degreeEntryYear || 1)) return sum;
+                return sum + (yearPlan.disciplines || []).reduce(function (credits, item) {
+                    return credits + (item.classType === 'optional' ? 0 : Number(item.credits || 0));
+                }, 0);
+            }, 0) : 0;
             var ready = RULES.isGraduationEligible({
                 yearsEnrolled: yearsEnrolled,
-                requiredYears: degree ? degree.durationYears : inst.requiredYears,
-                curriculum: degree
-                    ? degreeCurriculum.filter(function (item) { return item && item.classType !== 'optional'; })
-                    : (inst.curriculum || []),
+                requiredYears: degree ? degree.durationYears - Number(rec.degreeEntryYear || 1) + 1 : inst.requiredYears,
+                curriculum: degree ? [] : (inst.curriculum || []),
                 proficiencyByKey: proficiencyByKey
             });
+            if (degree && Number(rec.earnedCredits || 0) < requiredCredits) ready.eligible = false;
 
             if (ready.eligible) {
                 out.push(_freeze({
