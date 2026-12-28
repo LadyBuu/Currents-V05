@@ -167,6 +167,27 @@
     var _close = window.LocationModals.close;
     var _runCommand = window.LocationModals.runCommand;
 
+
+    function _getOrderedLocationTypes() {
+        return (LQ.getLocationTypes() || []).slice().sort(function (a, b) {
+            var ap = typeof a.priority === 'number' ? a.priority : 999;
+            var bp = typeof b.priority === 'number' ? b.priority : 999;
+            if (ap !== bp) return ap - bp;
+            return String(a.displayName || '').localeCompare(String(b.displayName || ''));
+        });
+    }
+
+    function _getPlaceHierarchyLabel(place) {
+        if (!place) return '';
+        var chain = typeof LQ.getPlaceHierarchy === 'function'
+            ? (LQ.getPlaceHierarchy(place.id) || []) : [];
+        var names = chain.map(function (item) {
+            return item && (item.displayName || item.name || item.id);
+        }).filter(Boolean);
+        return names.length ? names.join(' → ')
+            : (place.displayName || place.name || place.id);
+    }
+
     // =========================================================================
     // 1b. IMMEDIATE PARENT OPTIONS
     // =========================================================================
@@ -201,7 +222,7 @@
                 !excluded[candidate.id] &&
                 LQ.getLocationTypePriority(candidate.typeId) === requiredParentPriority;
         }).sort(function (a, b) {
-            return (a.displayName || '').localeCompare(b.displayName || '');
+            return _getPlaceHierarchyLabel(a).localeCompare(_getPlaceHierarchyLabel(b));
         });
 
         var selectedParentId = preferredParentId ||
@@ -210,7 +231,7 @@
         for (var j = 0; j < places.length; j++) {
             var candidate = places[j];
             var typeName = LQ.getLocationTypeName(candidate.typeId);
-            var label = candidate.displayName || '(unnamed)';
+            var label = _getPlaceHierarchyLabel(candidate) || '(unnamed)';
             if (typeName) label += ' (' + typeName + ')';
             var selected = candidate.id === selectedParentId ? ' selected' : '';
             html += '<option value="' + _escapeHtml(candidate.id) + '"' +
@@ -225,7 +246,7 @@
     // =========================================================================
 
     function openAddPlaceModal(parentId, onSuccess) {
-        var types = LQ.getLocationTypes();
+        var types = _getOrderedLocationTypes();
         if (types.length === 0) {
             _toast('Create a location type first', 'warning');
             return;
@@ -237,7 +258,14 @@
                 _escapeHtml(t.displayName) + '</option>';
         }).join('');
 
-        var initialTypeId = types[0].id;
+        var parentPlace = parentId ? LQ.getPlace(parentId) : null;
+        var desiredPriority = parentPlace
+            ? LQ.getLocationTypePriority(parentPlace.typeId) + 1 : null;
+        var initialType = desiredPriority === null ? types[0] :
+            (types.find(function (type) {
+                return type.priority === desiredPriority;
+            }) || types[0]);
+        var initialTypeId = initialType.id;
         var parentOptions = _buildParentOptions(initialTypeId, null, parentId);
 
         var html =
@@ -301,7 +329,7 @@
             return;
         }
 
-        var types = LQ.getLocationTypes();
+        var types = _getOrderedLocationTypes();
         var typeOptions = types.map(function (t) {
             var selected = t.id === place.typeId ? ' selected' : '';
             return '<option value="' + _escapeHtml(t.id) + '"' + selected + '>' +
