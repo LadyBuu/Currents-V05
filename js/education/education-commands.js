@@ -705,10 +705,9 @@
         if (ownershipType === 'religious' && !religionId) {
             return _fail('Religious ownership requires a religionId');
         }
-        if (ownershipType === 'private' && !ownerId) {
-            return _fail('Private institutions require an ownerId');
-        }
-
+        // Private institutions may be ownerless. Tuition and school finances
+        // still operate; profit is retained by the institution unless an owner
+        // is assigned.
         if (ownerId) {
             if (ownerType === 'character') {
                 var ownerChar = _getCharacterById(ownerId);
@@ -934,20 +933,25 @@
                 return _fail('Invalid ownershipType');
             }
             if (patch.ownershipType === 'private') {
-                var ownerId = patch.ownerId || inst.ownerId;
-                var ownerType = patch.ownerType || inst.ownerType;
-                if (!ownerId) return _fail('Private ownership requires an ownerId');
+                var ownerId = patch.ownerId !== undefined ? patch.ownerId : (inst.ownerId || null);
+                var ownerType = patch.ownerType !== undefined ? patch.ownerType : (inst.ownerType || null);
                 var ownerName = patch.ownerName || null;
-                if (ownerType === 'character') {
-                    var ownerCharacter = _getCharacterById(ownerId);
-                    if (!ownerCharacter) return _fail('Owner character not found');
-                    if (!ownerName) ownerName = ownerCharacter.name + (ownerCharacter.surname ? ' ' + ownerCharacter.surname : '');
-                } else if (ownerType === 'household') {
-                    var ownerHousehold = _getHousehold(ownerId);
-                    if (!ownerHousehold) return _fail('Owner household not found');
-                    if (!ownerName) ownerName = ownerHousehold.name;
+                if (ownerId) {
+                    if (ownerType === 'character') {
+                        var ownerCharacter = _getCharacterById(ownerId);
+                        if (!ownerCharacter) return _fail('Owner character not found');
+                        if (!ownerName) ownerName = ownerCharacter.name + (ownerCharacter.surname ? ' ' + ownerCharacter.surname : '');
+                    } else if (ownerType === 'household') {
+                        var ownerHousehold = _getHousehold(ownerId);
+                        if (!ownerHousehold) return _fail('Owner household not found');
+                        if (!ownerName) ownerName = ownerHousehold.name;
+                    } else {
+                        return _fail('Invalid ownerType for private ownership');
+                    }
                 } else {
-                    return _fail('Invalid ownerType for private ownership');
+                    ownerId = null;
+                    ownerType = null;
+                    ownerName = null;
                 }
                 patch.ownerId = ownerId;
                 patch.ownerType = ownerType;
@@ -2543,22 +2547,29 @@
             patch.waiveTuition = false;
             patch.customTuition = null;
         } else if (ownershipType === 'private') {
-            if (!ownerId) return _fail('ownerId is required for private ownership');
-            var name = null;
-            if (ownerType === 'character') {
-                var c = _getCharacterById(ownerId);
-                if (!c) return _fail('Owner character not found');
-                name = c.name + (c.surname ? ' ' + c.surname : '');
-            } else if (ownerType === 'household') {
-                var h = _getHousehold(ownerId);
-                if (!h) return _fail('Owner household not found');
-                name = h.name;
+            // Owner is optional. When omitted, retain no owner and keep profit
+            // in the institution instead of transferring it to a household.
+            if (ownerId) {
+                var name = null;
+                if (ownerType === 'character') {
+                    var c = _getCharacterById(ownerId);
+                    if (!c) return _fail('Owner character not found');
+                    name = c.name + (c.surname ? ' ' + c.surname : '');
+                } else if (ownerType === 'household') {
+                    var h = _getHousehold(ownerId);
+                    if (!h) return _fail('Owner household not found');
+                    name = h.name;
+                } else {
+                    return _fail('ownerType must be "character" or "household" for private ownership');
+                }
+                patch.ownerId = ownerId;
+                patch.ownerType = ownerType;
+                patch.ownerName = name;
             } else {
-                return _fail('ownerType must be "character" or "household" for private ownership');
+                patch.ownerId = null;
+                patch.ownerType = null;
+                patch.ownerName = null;
             }
-            patch.ownerId = ownerId;
-            patch.ownerType = ownerType;
-            patch.ownerName = name;
         } else if (ownershipType === 'religious') {
             var religionId = ownerId || inst.religionId;
             if (!religionId) return _fail('religionId is required for religious ownership');
@@ -2791,8 +2802,6 @@
         if (inst.ownershipType !== 'private') {
             return _fail('Only private schools generate profit');
         }
-        if (!inst.ownerId) return _fail('Private school has no owner');
-
         var calc = calculatePrivateSchoolProfit(institutionId, year);
         if (!calc.success) return calc;
 
@@ -2812,31 +2821,33 @@
         }
 
         var householdId = null;
-        if (inst.ownerType === 'character') {
-            var owner = _getCharacterById(inst.ownerId);
-            if (!owner) return _fail('Private school owner character not found');
-            var ownerHousehold = _getCharacterHousehold(owner.id);
-            if (!ownerHousehold) return _fail('Private school owner has no household');
-            householdId = ownerHousehold.id;
-        } else if (inst.ownerType === 'household') {
-            householdId = inst.ownerId;
-        } else {
-            return _fail('Unsupported private school owner type');
-        }
+        if (inst.ownerId) {
+            if (inst.ownerType === 'character') {
+                var owner = _getCharacterById(inst.ownerId);
+                if (!owner) return _fail('Private school owner character not found');
+                var ownerHousehold = _getCharacterHousehold(owner.id);
+                if (!ownerHousehold) return _fail('Private school owner has no household');
+                householdId = ownerHousehold.id;
+            } else if (inst.ownerType === 'household') {
+                householdId = inst.ownerId;
+            } else {
+                return _fail('Unsupported private school owner type');
+            }
 
-        var transferResult;
-        try {
-            transferResult = _updateHouseholdWealth(
-                householdId, calc.profit, 'Profit from ' + inst.name
-            );
-        } catch (e) {
-            return _fail('Private school profit transfer failed: ' +
-                (e && e.message ? e.message : 'unknown error'));
-        }
-        if (!transferResult || transferResult.success !== true) {
-            return _fail('Private school profit transfer failed', {
-                householdResult: transferResult || null
-            });
+            var transferResult;
+            try {
+                transferResult = _updateHouseholdWealth(
+                    householdId, calc.profit, 'Profit from ' + inst.name
+                );
+            } catch (e) {
+                return _fail('Private school profit transfer failed: ' +
+                    (e && e.message ? e.message : 'unknown error'));
+            }
+            if (!transferResult || transferResult.success !== true) {
+                return _fail('Private school profit transfer failed', {
+                    householdResult: transferResult || null
+                });
+            }
         }
 
         history.push({
@@ -2854,27 +2865,30 @@
             profitHistory: history
         });
         if (!updated) {
-            var rollbackResult;
-            try {
-                rollbackResult = _updateHouseholdWealth(
-                    householdId, -calc.profit,
-                    'Rollback failed private school profit record for ' + inst.name
-                );
-            } catch (rollbackError) {
-                return _fail('Profit record failed and household rollback threw; owner balance may remain changed', {
-                    compensationSucceeded: false,
-                    compensationError: rollbackError.message || 'unknown error'
+            if (householdId) {
+                var rollbackResult;
+                try {
+                    rollbackResult = _updateHouseholdWealth(
+                        householdId, -calc.profit,
+                        'Rollback failed private school profit record for ' + inst.name
+                    );
+                } catch (rollbackError) {
+                    return _fail('Profit record failed and household rollback threw; owner balance may remain changed', {
+                        compensationSucceeded: false,
+                        compensationError: rollbackError.message || 'unknown error'
+                    });
+                }
+                if (!rollbackResult || rollbackResult.success !== true) {
+                    return _fail('Profit record failed and household rollback was rejected; owner balance may remain changed', {
+                        compensationSucceeded: false,
+                        compensationResult: rollbackResult || null
+                    });
+                }
+                return _fail('Profit record failed; owner transfer was successfully reversed', {
+                    compensationSucceeded: true
                 });
             }
-            if (!rollbackResult || rollbackResult.success !== true) {
-                return _fail('Profit record failed and household rollback was rejected; owner balance may remain changed', {
-                    compensationSucceeded: false,
-                    compensationResult: rollbackResult || null
-                });
-            }
-            return _fail('Profit record failed; owner transfer was successfully reversed', {
-                compensationSucceeded: true
-            });
+            return _fail('Private school profit record could not be saved');
         }
 
         return _ok({
