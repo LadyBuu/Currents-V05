@@ -188,7 +188,7 @@ test('annual profit is paid to character and household shareholders and deducted
         IndustryQueries: { getEnterprise: () => JSON.parse(JSON.stringify(enterprise)) },
         IndustryCommands: {
             syncDeceasedWorkers: () => ({ success: true, deceasedWorkerIds: [] }),
-            applyAnnualProcessing: (id, result) => { applied = result; return { success: true, transactionId: 'tx-1' }; }
+            applyAnnualProcessing: (id, result) => { applied = result; const validation = window.IndustryRules.validateAnnualTransitionResult(result); return validation.valid ? { success: true, transactionId: 'tx-1' } : { success: false, reason: validation.errors.join('; ') }; }
         },
         IndustryEconomics: {
             calculateAnnualTransition: () => ({
@@ -202,6 +202,8 @@ test('annual profit is paid to character and household shareholders and deducted
         getCurrentYear: () => 42
     };
     const context = { window, module: { exports: {} }, console };
+    loadSource(context, 'js/industry/industry-constants.js');
+    loadSource(context, 'js/industry/industry-rules.js');
     loadSource(context, 'js/industry/industry-processor.js');
     const result = window.IndustryProcessor.processAnnualEnterprise('enterprise-1');
     assert.equal(result.success, true);
@@ -230,7 +232,7 @@ test('multi-year processing pays each year using the ownership recorded for that
         IndustryQueries: { getEnterprise: () => JSON.parse(JSON.stringify(enterprise)) },
         IndustryCommands: {
             syncDeceasedWorkers: () => ({ success: true, deceasedWorkerIds: [] }),
-            applyAnnualProcessing: (id, result) => { applied = result; return { success: true, transactionId: 'tx-2' }; }
+            applyAnnualProcessing: (id, result) => { applied = result; const validation = window.IndustryRules.validateAnnualTransitionResult(result); return validation.valid ? { success: true, transactionId: 'tx-2' } : { success: false, reason: validation.errors.join('; ') }; }
         },
         IndustryEconomics: {
             calculateAnnualTransition: () => ({
