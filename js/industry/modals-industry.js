@@ -1422,16 +1422,16 @@
             return true;
         }
         function askShares(holderType, holderId, currentShares) {
-            _openModal({
+            var sharesModal = _openModal({
                 titleHtml: currentShares ? 'Change shares' : 'Add shares',
                 contentHtml: '<div class="form-group"><label class="form-label">Number of shares</label><input id="shareholderSharesInput" class="form-input" type="number" min="0.01" step="0.01" value="' + _escapeHtml(String(currentShares || '')) + '"></div><div class="form-hint">Shares determine each holder’s percentage of the enterprise and annual dividend.</div>',
                 confirmText: 'Save', cancelText: 'Cancel',
-                onConfirm: function (modal) {
-                    var input = _byId(modal, 'shareholderSharesInput');
+                onConfirm: function () {
+                    var input = _byId(sharesModal, 'shareholderSharesInput');
                     var shares = input ? Number(input.value) : NaN;
                     if (!isFinite(shares) || shares <= 0) { _showToast('Enter a positive number of shares.', 'error'); return; }
                     var result = IC.setShareholder(enterpriseId, holderType, holderId, shares);
-                    if (persistResult(result, 'Shareholding saved')) _closeTopModal();
+                    persistResult(result, 'Shareholding saved');
                 }
             });
         }
