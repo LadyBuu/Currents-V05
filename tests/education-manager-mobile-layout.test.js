@@ -20,13 +20,9 @@ test('Education Manager responsive CSS is structurally balanced', () => {
 });
 
 test('Education Manager keeps all seven tabs reachable on narrow screens', () => {
-  assert.match(html, /data-tab="overview"/);
-  assert.match(html, /data-tab="institutions"/);
-  assert.match(html, /data-tab="students"/);
-  assert.match(html, /data-tab="finances"/);
-  assert.match(html, /data-tab="analytics"/);
-  assert.match(html, /data-tab="apprenticeships"/);
-  assert.match(html, /data-tab="history"/);
+  for (const tab of ['overview', 'institutions', 'students', 'finances', 'analytics', 'apprenticeships', 'history']) {
+    assert.match(html, new RegExp('data-tab="' + tab + '"'));
+  }
   assert.match(css, /\.manager-subtabs\s*\{[^}]*overflow-x:\s*auto/s);
   assert.match(css, /\.manager-subtab\s*\{[^}]*flex:\s*0 0 auto/s);
 });
@@ -36,7 +32,7 @@ test('Education Manager mobile layout covers sidebar, controls and touch targets
   assert.match(html, /id="menuToggle"/);
   assert.match(css, /height:\s*100dvh/);
   assert.match(css, /env\(safe-area-inset-bottom\)/);
-  assert.match(css, /\.edu-manager-row-actions[^}]*min-height:\s*2\.4rem/s);
+  assert.match(css, /\.edu-manager-row-actions > button[^}]*min-height:\s*2\.4rem/s);
   assert.match(css, /@media \(max-width:\s*420px\)/);
   assert.match(css, /prefers-reduced-motion/);
 });
