@@ -439,8 +439,8 @@
             });
             curriculum.forEach(function (item) {
                 if (item.classType === 'optional' ||
-                    (studentRecord.completedDisciplineIds || []).indexOf(item.id) !== -1) return;
-                completedThisYear.push(item.id);
+                    (studentRecord.completedDisciplineIds || []).indexOf(degreeYear + ':' + item.id) !== -1) return;
+                completedThisYear.push(degreeYear + ':' + item.id);
                 creditsThisYear += Number(item.credits || 0);
             });
         }
