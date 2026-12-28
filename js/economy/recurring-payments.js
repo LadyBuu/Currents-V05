@@ -163,6 +163,10 @@
         };
     }
     function publishTransfer(transfer) {
+        var characterState = w.CharacterState;
+        if (characterState && typeof characterState._transactionFlushChanges === 'function') {
+            characterState._transactionFlushChanges();
+        }
         var householdIds = [];
         [transfer.payer, transfer.recipient].forEach(function (p) {
             if (p.type === 'household' && householdIds.indexOf(p.id) === -1) householdIds.push(p.id);
@@ -253,6 +257,13 @@
                         resolved.destination.object[resolved.destination.field] = round(destinationBalance + resolved.amount);
                     }
                     list(TRANSFERS).push(transfer);
+                    var characterIds = [];
+                    if (resolved.payer.type === 'character') characterIds.push(resolved.payer.id);
+                    if (resolved.recipient.type === 'character' && characterIds.indexOf(resolved.recipient.id) === -1) characterIds.push(resolved.recipient.id);
+                    if (characterIds.length && w.CharacterState && typeof w.CharacterState.notifyTransactionUpdate === 'function') {
+                        var notified = w.CharacterState.notifyTransactionUpdate(characterIds);
+                        if (!notified || notified.success !== true) return fail('CHARACTER_NOTIFICATION_FAILED', notified && notified.reason || 'Could not stage character financial notifications.');
+                    }
                     if (options.reversalOf) {
                         var originalToReverse = list(TRANSFERS).filter(function(t) { return t && t.id === options.reversalOf; })[0];
                         if (originalToReverse) originalToReverse.reversedBy = transfer.id;
@@ -284,6 +295,9 @@
                     resolved.destination.object[resolved.destination.field] = saved.destinationBalance;
                     list(TRANSFERS).length = saved.transfersLength;
                     if (saved.originalTransfer) saved.originalTransfer.reversedBy = saved.originalReversedBy;
+                    if (w.CharacterState && typeof w.CharacterState._transactionDiscardChanges === 'function') {
+                        w.CharacterState._transactionDiscardChanges();
+                    }
                     if (schedule && saved.schedule) {
                         Object.keys(schedule).forEach(function (key) { delete schedule[key]; });
                         Object.keys(saved.schedule).forEach(function (key) { schedule[key] = saved.schedule[key]; });
