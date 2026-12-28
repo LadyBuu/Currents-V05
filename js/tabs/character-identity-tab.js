@@ -1012,22 +1012,26 @@
         }
 
         // Action buttons.
-        var canKill = (window.openDeathModal
-            && typeof window.openDeathModal === 'function'
-            && death
-            && death.isDeceased === false);
-        var canDelete = (window.openDeleteCharacterModal
-            && typeof window.openDeleteCharacterModal === 'function');
+        var canKill = (typeof window.openDeathModal === 'function'
+            && death && death.isDeceased === false);
+        var canRestore = (death && death.isDeceased === true
+            && window.CharacterCommands
+            && typeof window.CharacterCommands.restoreLiving === 'function');
+        var canDelete = (typeof window.openDeleteCharacterModal === 'function');
 
         var killAttrs = canKill ? '' : ' disabled title="' +
             (death && death.isDeceased
                 ? 'Character is already deceased'
                 : 'Death modal is not loaded') + '"';
+        var restoreAttrs = canRestore ? '' : ' disabled title="Restore command is not loaded"';
         var deleteAttrs = canDelete ? '' : ' disabled title="Delete modal is not loaded"';
 
         html += '<div class="character-tab-actions">' +
-            '<button type="button" class="character-tab-btn danger" ' +
-                'data-action="kill-character"' + killAttrs + '>Kill</button>' +
+            (death && death.isDeceased === true
+                ? '<button type="button" class="character-tab-btn" data-action="restore-character"' +
+                    restoreAttrs + '>Restore to Living</button>'
+                : '<button type="button" class="character-tab-btn danger" ' +
+                    'data-action="kill-character"' + killAttrs + '>Kill</button>') +
             '<button type="button" class="character-tab-btn danger" ' +
                 'data-action="delete-character"' + deleteAttrs + '>Delete Character</button>' +
         '</div>';
@@ -1570,6 +1574,8 @@
 
             case 'kill-character':
                 _onKill(characterId); return;
+            case 'restore-character':
+                _onRestore(characterId); return;
             case 'delete-character':
                 _onDeleteCharacter(characterId); return;
 
@@ -2594,6 +2600,35 @@
             // bootstrap's CharacterState subscription will re-render
             // the sidebar and pick a new selection if one remains.
             _refresh();
+        });
+    }
+
+    function _onRestore(characterId) {
+        if (!window.CharacterCommands
+            || typeof window.CharacterCommands.restoreLiving !== 'function') {
+            _toast('Character restoration command is not loaded.', 'error');
+            return;
+        }
+        window.openModal({
+            titleHtml: 'Restore Character to Living',
+            contentHtml: '<p>This clears the character\'s current death record and restores their living status.</p>' +
+                '<p><strong>It does not reverse consequences already recorded in other systems.</strong> ' +
+                'Ended relationships, rank changes, released leadership, and household or enterprise succession ' +
+                'remain as historical records. Review those separately if they also need correcting.</p>',
+            confirmText: 'Restore to Living',
+            cancelText: 'Cancel',
+            onConfirm: function () {
+                var result = _runIdentityMutation(characterId, function () {
+                    return window.CharacterCommands.restoreLiving(characterId);
+                });
+                if (!result || result.success !== true) {
+                    _toast('Could not restore character: ' +
+                        (result && result.reason ? result.reason : 'unknown error'), 'error');
+                    return false;
+                }
+                _toast('Character restored to living status.', 'success');
+                _refresh();
+            }
         });
     }
 
