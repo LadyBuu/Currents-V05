@@ -63,6 +63,7 @@ test('employment manager supports dated concurrent job records without inventing
   ]) assert.ok(ui.includes(token), 'missing employment manager capability: ' + token);
   assert.match(ui, /leave blank if unknown/);
   assert.match(ui, /Professions are separate and have not been migrated/);
+  assert.match(ui, /if \(form\.dataset\.id\) \{\s*result = service\.update\(characterId, form\.dataset\.id, d\);\s*\} else \{\s*d\.id =/);
 });
 
 test('economy management styles collapse forms and action rows for mobile', () => {
