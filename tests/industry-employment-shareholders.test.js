@@ -99,6 +99,9 @@ test('character personal wealth accepts finite balances and rejects invalid valu
     assert.equal(validate('{ wealth: -5 }').success, true);
     assert.equal(validate("{ wealth: '125' }").success, false);
     assert.equal(validate('{ wealth: Infinity }').success, false);
+    assert.equal(validate('{ debt: 500 }').success, true);
+    assert.equal(validate('{ debt: -1 }').success, false);
+    assert.equal(validate("{ debt: '500' }").success, false);
 });
 
 test('enterprise defaults include durable employment and ownership ledgers', () => {
