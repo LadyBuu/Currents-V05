@@ -250,8 +250,7 @@
         var hidden = root.querySelector('input[name="' + fieldName + '"]');
         var LQ = window.LocationQueries;
         if (!levels || !hidden || !LQ ||
-            typeof LQ.getPlaceChildren !== 'function' ||
-            typeof LQ.getLocationTypePriority !== 'function') return;
+            typeof LQ.getPlaceChildren !== 'function') return;
 
         var excludedId = config.excludePlaceId ||
             levels.getAttribute('data-exclude-place-id') || '';
