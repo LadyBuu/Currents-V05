@@ -57,7 +57,7 @@ masterData.data.characterFinancialTransactions:
 }
 ```
 
-A missing payer or recipient represents an external party. A missing account on a character endpoint means cash on hand. Same-character endpoints support deposits and withdrawals.
+A missing payer or recipient represents an external party. A missing account on a character endpoint means cash on hand. Same-character endpoints support deposits and withdrawals. Cash and bank accounts for one character use a single currency; the module rejects mixed-currency accounts and payments because no exchange-rate service exists.
 
 ## Workflows
 
@@ -80,7 +80,7 @@ Payment input supports fromCharacterId, toCharacterId, fromAccountId, toAccountI
 - Keep IDs unique within each collection.
 - Every account must reference an existing character.
 - Balances and amounts must be finite numbers; transaction amounts must be greater than zero.
-- Currency must be a three-letter code such as EUR, GBP or USD.
+- Currency must be a three-letter code such as EUR, GBP or USD. One character cannot mix currencies in cash and bank accounts until exchange-rate conversion is implemented.
 - Use integer years.
 - Keep transaction account references consistent with their character owner.
 - Do not delete transaction history to correct mistakes; use a reversal.
