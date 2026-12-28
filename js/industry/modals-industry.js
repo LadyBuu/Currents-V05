@@ -1000,6 +1000,12 @@
                 <section class="enterprise-detail-section">
                     <div class="enterprise-section-head"><div class="enterprise-section-title">Employees (${_escapeHtml(vm.workersLabel)})</div><button id="manageWorkersBtn" class="btn primary enterprise-action" type="button">Hire / manage staff</button></div>
                     <div class="worker-list">${workerRowsHtml}</div>
+                    <div style="margin-top:9px"><div class="enterprise-detail-label">Employment history</div>${employmentRows}</div>
+                </section>
+                <section class="enterprise-detail-section">
+                    <div class="enterprise-section-head"><div class="enterprise-section-title">Shareholders</div><button id="manageShareholdersBtn" class="btn primary enterprise-action" type="button">Manage shareholders</button></div>
+                    ${shareholderRows}
+                    <div class="enterprise-detail-sub">Dividends paid to date: ${_escapeHtml(String(dividendTotal))}</div>
                 </section>
                 <section class="enterprise-detail-section"><div class="enterprise-section-head"><div class="enterprise-section-title">Administration</div><button id="deleteEnterpriseBtn" class="btn danger enterprise-action" type="button">Delete enterprise</button></div></section>
             </div>
