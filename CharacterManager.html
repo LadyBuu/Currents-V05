@@ -1543,7 +1543,7 @@
     .topbar .year-input input { width: 3.25rem; min-width: 2.8rem; font-size: .68rem; }
     .topbar .theme-toggle__btn #themeName { display: none; }
     .topbar .theme-toggle__btn { min-width: 2rem; padding-inline: .4rem; }
-    .topbar [aria-label="Import"], .topbar [aria-label="Export"] {
+    .topbar #importBtn, .topbar #exportBtn {
         min-width: 2rem; width: 2rem; padding-inline: .35rem;
     }
     .manager-subtabs { gap: .125rem; padding: .35rem .375rem 0 !important; }
@@ -1578,9 +1578,9 @@
 
     <button id="addCharacterBtn" class="tb-btn primary" type="button">Add</button>
     <button id="generateCharacterBtn" class="tb-btn" type="button">Random</button>
-    <button id="importBtn" aria-label="Import" title="Import full world backup" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
+    <button id="importBtn" aria-label="Import full data" title="Import full world data" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
     <button id="storyImportBtn" aria-label="Import from Story Organiser" class="tb-btn" type="button" title="Merge characters and family links from Story Organiser"><span aria-hidden="true">⤒</span> Story</button>
-    <button id="exportBtn" aria-label="Export" title="Export full world backup" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
+    <button id="exportBtn" aria-label="Export full data" title="Export full world data" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
     <button id="storyExportBtn" aria-label="Export to Story Organiser" class="tb-btn" type="button" title="Export characters and family links for Story Organiser"><span aria-hidden="true">⤓</span> Story</button>
 
     <input type="file" id="fileInput" accept=".json" style="display:none;" />
