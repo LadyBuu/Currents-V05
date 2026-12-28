@@ -88,7 +88,7 @@
             credits: credits,
             weeklyHours: weeklyHours,
             yearlyHours: yearlyHours,
-            color: raw.color || 'lilac'
+            color: ['lilac', 'blue', 'mint', 'peach', 'rose', 'yellow'].indexOf(raw.color) !== -1 ? raw.color : 'lilac'
         };
     }
 
@@ -658,7 +658,7 @@
                     '<div class="text-muted text-sm">' + _esc(semesterSummary('semester-2')) + '</div>' +
                     (year.disciplines.length ? '<div class="education-chip-list">' +
                         year.disciplines.map(function (item) {
-                            return '<span class="education-curriculum-chip">' + _esc(item.name) +
+                            return '<span class="education-curriculum-chip edu-degree-course--' + _esc(item.color) + '">' + _esc(item.name) +
                                 ' · ' + item.credits + ' ECTS · ' + item.weeklyHours + 'h/week' +
                                 (item.yearlyHours === null ? '' : ' · ' + item.yearlyHours + 'h/year') +
                                 ' · ' + _esc(item.semester) + ' · ' + _esc(item.classType) + '</span>';
@@ -669,6 +669,7 @@
             '<section class="education-panel education-panel-spaced">' +
             '<div class="education-section-label">Add class to curriculum</div>' +
             '<div class="education-two-column">' +
+            '<label class="modal-field-label">Colour<select id="eduDegreeClassColor" class="modal-field"><option value="lilac">Lilac</option><option value="blue">Blue</option><option value="mint">Mint</option><option value="peach">Peach</option><option value="rose">Rose</option><option value="yellow">Yellow</option></select></label>' +
             '<label class="modal-field-label">Year<select id="eduDegreeClassYear" class="modal-field">' +
                 degree.years.map(function (year) { return '<option value="' + year.year + '">Year ' + year.year + '</option>'; }).join('') +
             '</select></label>' +
@@ -734,7 +735,7 @@
                         semester: modalEl.querySelector('#eduDegreeClassSemester').value,
                         classType: modalEl.querySelector('#eduDegreeClassType').value,
                         credits: credits, weeklyHours: weeklyHours, yearlyHours: yearlyHours,
-                        color: 'lilac'
+                        color: modalEl.querySelector('#eduDegreeClassColor').value
                     });
                 }
                 var sessionClass = modalEl.querySelector('#eduDegreeSessionClass').value;
