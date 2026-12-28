@@ -239,6 +239,31 @@
             }
         }
 
+        // Other assets and consolidated net worth are owned by WealthSystem.
+        // Keep this section independently degradable: a missing wealth module
+        // must not prevent enterprises, schools and residences from rendering.
+        var assets = [];
+        var netWorth = null;
+        var familyHouseholds = [];
+        var WS = (typeof window.WealthSystem !== 'undefined') ? window.WealthSystem : null;
+        if (WS) {
+            try {
+                assets = WS.getAssets({
+                    ownerType: 'household',
+                    ownerId: householdId
+                }) || [];
+            } catch (e) { assets = []; }
+            try {
+                var worthResult = WS.getHouseholdNetWorth(householdId);
+                if (worthResult && worthResult.success && worthResult.summary) {
+                    netWorth = worthResult.summary;
+                }
+            } catch (e) { netWorth = null; }
+        }
+        try {
+            familyHouseholds = T.queries().getAllHouseholds() || [];
+        } catch (e) { familyHouseholds = []; }
+
         return {
             household: summary,
             enterpriseRows: enterpriseRows,
@@ -250,7 +275,7 @@
             familyHouseholds: familyHouseholds,
             rentIncome: rentIncome,
             rentedCount: rentedCount,
-            totalHoldings: enterpriseRows.length + schools.length + residences.length
+            totalHoldings: enterpriseRows.length + schools.length + residences.length + assets.length
         };
     }
 
