@@ -249,7 +249,7 @@ test('multi-year processing pays each year using the ownership recorded for that
     assert.equal(result.success, true);
     assert.equal(result.dividendsPaid, 200);
     assert.equal(applied.newWealth, 100);
-    assert.deepEqual(applied.dividendPayments.map(item => [item.year, item.holderId, item.amount]), [
+    assert.deepEqual(Array.from(applied.dividendPayments, item => [item.year, item.holderId, item.amount]), [
         [41, 'shareholder-1', 100],
         [42, 'shareholder-1', 50],
         [42, 'household-1', 50]
