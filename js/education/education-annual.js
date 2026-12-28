@@ -484,8 +484,8 @@
                 degreeName: degree ? degree.name : null,
                 qualificationTitle: degree ? degree.qualificationTitle : null,
                 degreeYear: degreeYear,
-                earnedCredits: Number(studentRecord.earnedCredits || 0) + creditsThisYear,
-                requiredCredits: requiredDegreeCredits,
+                earnedCredits: degree ? Number(studentRecord.earnedCredits || 0) + creditsThisYear : null,
+                requiredCredits: degree ? requiredDegreeCredits : null,
                 stage: { id: tier.id, name: tier.name }
             };
         }
