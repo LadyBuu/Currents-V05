@@ -196,7 +196,7 @@
         if (!q || typeof q.getHouseholdMembers !== 'function') return ids;
         householdIds.forEach(function (hid) {
             (q.getHouseholdMembers(hid) || []).forEach(function (m) {
-                if (m && m.characterId && !m.isMissing) ids[m.characterId] = true;
+                if (m && m.characterId && !m.isMissing && m.isDeceased !== true && m.type !== 'staff') ids[m.characterId] = true;
             });
         });
         return ids;
@@ -220,7 +220,7 @@
         options = options || {};
         var type = scope && scope.type || scope && scope.ownerType;
         var idValue = scope && scope.id || scope && scope.ownerId;
-        var householdIds = type === 'household' ? [idValue] : (type === 'family' ? (scope.householdIds || []) : []);
+        var householdIds = type === 'household' ? [idValue] : (type === 'family' ? (scope.householdIds || []) : []);\n        var uniqueHouseholds = Object.create(null);\n        householdIds = householdIds.filter(function (hid) { if (!hid || uniqueHouseholds[hid]) return false; uniqueHouseholds[hid] = true; return true; });
         if (type === 'family' && !householdIds.length) return fail('A family calculation requires one or more household IDs.');
         if (type !== 'character' && type !== 'household' && type !== 'family') return fail('Scope must be character, household or family.');
         if (type === 'character' && !character(idValue)) return fail('Character not found.', 'NOT_FOUND');
