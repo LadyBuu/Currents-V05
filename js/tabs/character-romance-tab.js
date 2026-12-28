@@ -1453,7 +1453,15 @@
         var crossIcon = _icon('X_HEAVY');
         var warningIcon = _icon('WARNING');
 
-        var html = '';
+        var html = '<style>' +
+            '.rom-edit-compact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;}' +
+            '.rom-edit-compact .rom-edit-field{min-width:0;margin:0 0 3px!important;}' +
+            '.rom-edit-compact .rom-edit-field--notes,.rom-edit-compact .rom-edit-field--discovery,.rom-edit-compact .rom-edit-field--attributes,.rom-edit-compact .romance-delete-row{grid-column:1/-1;}' +
+            '.rom-edit-compact .rom-edit-field--toggle{align-self:end;padding:5px 0;}' +
+            '.rom-edit-compact .romance-discovery-panel{padding:7px 9px;margin:0;font-size:.68rem;}' +
+            '.rom-edit-compact .romance-discovery-detail{display:none;}' +
+            '@media(max-width:480px){.rom-edit-compact{grid-template-columns:1fr;gap:7px;}.rom-edit-compact .rom-edit-field--notes,.rom-edit-compact .rom-edit-field--discovery,.rom-edit-compact .rom-edit-field--attributes,.rom-edit-compact .romance-delete-row{grid-column:1;}}' +
+            '</style><div class="rom-edit-compact">';
 
         // Start year + notes
         html +=
@@ -1551,6 +1559,8 @@
                 (crossIcon ? crossIcon + ' ' : '') + _esc(endLabel) +
             '</button>' +
         '</div>';
+
+        html += '</div>';
 
         window.openModal({
             titleHtml: (editIcon ? editIcon + ' ' : '') + _esc('Edit Relationship'),
