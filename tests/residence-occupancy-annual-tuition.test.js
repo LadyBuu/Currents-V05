@@ -15,7 +15,7 @@ test('residence occupancy is stored independently from household membership', ()
     }
     assert.match(source, /residenceOccupancies/);
     assert.match(source, /residenceOccupancyMigrationVersion/);
-    assert.match(source, /occupantType:\\s*input\\.occupantType/);
+    assert.match(source, /occupantType:input\.occupantType/);
     assert.match(source, /legacy_unit_migration/);
     assert.match(source, /householdId: u\.householdId/);
 });
@@ -26,8 +26,8 @@ test('ownerless rental agreements are valid and preserve tenant rent expenses', 
     const end = source.indexOf('function endRentalAgreement(', start);
     assert.ok(start >= 0 && end > start);
     const implementation = source.slice(start, end);
-    assert.match(implementation, /landlordType:\\s*input\\.landlordType\\s*\\|\\|\\s*null/);
-    assert.match(implementation, /landlordId:\\s*input\\.landlordId\\s*\\|\\|\\s*null/);
+    assert.match(implementation, /landlordType:input\.landlordType\|\|null/);
+    assert.match(implementation, /landlordId:input\.landlordId\|\|null/);
     assert.doesNotMatch(implementation, /landlord.*required/i);
     assert.match(source, /if\(a\.landlordId&&_financialHousehold/);
     assert.match(source, /if\(_financialHousehold\(t\.type,t\.id\)===householdId\) expenses/);
