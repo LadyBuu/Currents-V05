@@ -41,3 +41,16 @@ test('personal transaction history includes transfers from and to households', (
   assert.equal(history.find(t => t.id === 'outgoing').direction, 'outgoing');
   assert.ok(history.every(t => t.type === 'transfer'));
 });
+
+
+test('legacy character transfer reversals pass their original ID to the unified ledger', () => {
+  const { E, data, getDelegated } = setup();
+  data.characterFinancialTransactions.push({
+    id: 'legacy-transfer', type: 'transfer', fromCharacterId: 'alice',
+    toCharacterId: 'bob', amount: 25, currency: 'EUR', year: 2019
+  });
+  const result = E.reverseTransaction('legacy-transfer', 'Correcting a prior transfer');
+  assert.equal(result.success, true);
+  assert.equal(getDelegated().reversalOf, 'legacy-transfer');
+  assert.equal(getDelegated().legacyTransactionId, 'legacy-transfer');
+});
