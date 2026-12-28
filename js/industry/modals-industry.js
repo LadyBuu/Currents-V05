@@ -393,7 +393,8 @@
         return selected;
     }
 
-    function _openCharSelector(title, onSelect) {
+    function _openCharSelector(title, onSelect, options) {
+        options = options || {};
         _openCharacterSelector({
             title: title,
             targetId: null,
@@ -401,7 +402,7 @@
             filters: {
                 gender: 'all',
                 status: 'all',
-                showDeceased: false,
+                showDeceased: options.showDeceased === true,
                 location: 'all'
             }
         });
@@ -946,7 +947,7 @@
             <div class="enterprise-detail-shell">
                 <div class="enterprise-detail-grid">
                     <section class="enterprise-detail-section">
-                        <div class="enterprise-section-head"><div class="enterprise-section-title">Enterprise</div><button id="editEnterpriseBtn" class="btn primary enterprise-action" type="button">Edit details</button></div>
+                        <div class="enterprise-section-head"><div class="enterprise-section-title">Enterprise</div><div class="enterprise-detail-actions"><button id="editEnterpriseTypeBtn" class="btn enterprise-action" type="button">Edit type / category</button><button id="editEnterpriseBtn" class="btn primary enterprise-action" type="button">Edit details</button></div></div>
                         <div class="enterprise-detail-value">${_escapeHtml(vm.name)}</div>
                         <div class="enterprise-detail-sub">${_escapeHtml(vm.typeLabel)} · ${_escapeHtml(vm.categoryLabel)} · Founded ${_escapeHtml(vm.foundedYearLabel)}</div>
                     </section>
@@ -989,6 +990,17 @@
         });
 
         _afterRender(modal, function (handle) {
+            var editTypeBtn = _byId(handle, 'editEnterpriseTypeBtn');
+            if (editTypeBtn) {
+                editTypeBtn.addEventListener('click', function () {
+                    _closeThen(function () {
+                        openEditEnterpriseTypeModal(enterprise.typeId, function () {
+                            openEnterpriseDetailsModal(enterpriseId, onSuccess);
+                        });
+                    });
+                });
+            }
+
             var editBtn = _byId(handle, 'editEnterpriseBtn');
             if (editBtn) {
                 editBtn.addEventListener('click', function () {
@@ -1053,7 +1065,8 @@
                     var previousLeader = enterprise.leaderId ? window.getCharacterById(enterprise.leaderId) : null;
                     var result = IC.setEnterpriseLeader(enterpriseId, characterId, {
                         year: window.getCurrentYear(),
-                        reason: previousLeader && previousLeader.isDeceased === true ? 'Died' : 'Replaced'
+                        reason: previousLeader && previousLeader.isDeceased === true ? 'Died' : 'Replaced',
+                        allowDeceased: true
                     });
                     if (!result.success) { _showToast('Failed to appoint leader: ' + result.reason, 'error'); return; }
                     if (!_persistOrToastError()) return;
@@ -1064,9 +1077,12 @@
                     appoint(enterprise.successorId);
                     return;
                 }
+                // Historical records may legitimately appoint someone who
+                // has already died. This opt-in is limited to leadership;
+                // successors, owners and workers keep the normal living-only flow.
                 _openCharSelector('Select Enterprise Leader', function (character) {
                     if (character) appoint(character.id);
-                });
+                }, { showDeceased: true });
             });
             var setSuccessorBtn = _byId(handle, 'setEnterpriseSuccessorBtn');
             if (setSuccessorBtn) setSuccessorBtn.addEventListener('click', function () {
@@ -1102,63 +1118,129 @@
             return;
         }
 
+        var allTypes = IT.getEnterpriseTypes();
+        var categories = IVM.buildCategoryOptions(IT.getEnterpriseCategories());
+        var currentType = IT.getEnterpriseTypeById(enterprise.typeId);
+        var selectedCategory = currentType ? currentType.category : '';
+        var categoryOptions = '';
+        for (var ci = 0; ci < categories.length; ci++) {
+            categoryOptions += '<option value="' + _escapeHtml(categories[ci].value) + '"' +
+                (categories[ci].value === selectedCategory ? ' selected' : '') + '>' +
+                _escapeHtml(categories[ci].label) + '</option>';
+        }
+
+        function buildTypeOptions(category, selectedId) {
+            var options = '<option value="">Select type...</option>';
+            var typeOptions = IVM.buildTypeOptions(allTypes);
+            for (var ti = 0; ti < typeOptions.length; ti++) {
+                var type = null;
+                for (var tj = 0; tj < allTypes.length; tj++) {
+                    if (allTypes[tj].id === typeOptions[ti].value) {
+                        type = allTypes[tj];
+                        break;
+                    }
+                }
+                if (!type || type.category !== category) continue;
+                options += '<option value="' + _escapeHtml(typeOptions[ti].value) + '"' +
+                    (typeOptions[ti].value === selectedId ? ' selected' : '') + '>' +
+                    _escapeHtml(typeOptions[ti].label) + '</option>';
+            }
+            return options;
+        }
+
+        var typeOptionsHtml = buildTypeOptions(selectedCategory, enterprise.typeId);
         var statuses = ['active', 'inactive', 'bankrupt', 'closed'];
         var statusOptions = '';
-        for (var i = 0; i < statuses.length; i++) {
-            var sel = enterprise.status === statuses[i] ? 'selected' : '';
-            statusOptions += '<option value="' + statuses[i] + '" ' + sel + '>' +
-                statuses[i].charAt(0).toUpperCase() + statuses[i].slice(1) +
+        for (var si = 0; si < statuses.length; si++) {
+            statusOptions += '<option value="' + statuses[si] + '"' +
+                (enterprise.status === statuses[si] ? ' selected' : '') + '>' +
+                statuses[si].charAt(0).toUpperCase() + statuses[si].slice(1) +
                 '</option>';
         }
 
+        var ownerType = enterprise.ownerType || 'none';
+        var ownerId = enterprise.ownerId || '';
+        var ownerDisplay = '';
+        if (ownerType === 'character' && ownerId && window.getCharacterById) {
+            var ownerCharacter = window.getCharacterById(ownerId);
+            ownerDisplay = ownerCharacter
+                ? (ownerCharacter.name || '') + (ownerCharacter.surname ? ' ' + ownerCharacter.surname : '')
+                : ownerId;
+        } else if (ownerType === 'household' && ownerId && window.getHouseholdById) {
+            var ownerHousehold = window.getHouseholdById(ownerId);
+            ownerDisplay = ownerHousehold ? ownerHousehold.name : ownerId;
+        } else if ((ownerType === 'settlement' || ownerType === 'state') && ownerId) {
+            ownerDisplay = _resolvePlaceName(ownerId) || ownerId;
+        }
+        var ownerTypeOptions = _buildOwnerTypeOptions(ownerType);
+        var placeCascade = _buildPlaceCascade(enterprise.locationId || '', 'editEntLocation');
+
         var content = `
-            <div style="max-height: 500px; overflow-y: auto; padding: 4px;">
+            <div style="max-height: 560px; overflow-y: auto; padding: 4px;">
                 <div class="form-group">
                     <label class="form-label">Enterprise Name</label>
                     <input type="text" id="editName" class="form-input" value="${_escapeHtml(enterprise.name)}">
                 </div>
 
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Category</label>
+                        <select id="editCategory" class="form-input">${categoryOptions}</select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Type</label>
+                        <select id="editType" class="form-input">${typeOptionsHtml}</select>
+                    </div>
+                </div>
+                <div class="form-hint">Category belongs to the selected enterprise type. Changing the type updates the enterprise's category.</div>
+
+                <div class="form-section">
+                    <div class="form-section-title">Ownership</div>
+                    <div class="form-grid-2">
+                        <div>
+                            <label class="form-label-sm">Owner Type</label>
+                            <select id="editOwnerType" class="form-input">${ownerTypeOptions}</select>
+                        </div>
+                        <div>
+                            <label class="form-label-sm">Owner</label>
+                            <div class="form-row">
+                                <input type="text" id="editOwnerDisplay" class="form-input" value="${_escapeHtml(ownerDisplay)}" placeholder="Select owner..." readonly>
+                                <input type="hidden" id="editOwnerId" value="${_escapeHtml(ownerId)}">
+                                <button id="editSelectOwnerBtn" class="btn" type="button">Select</button>
+                                <button id="editClearOwnerBtn" class="btn" type="button">Clear</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="form-group">
-                    <label class="form-label">Status</label>
-                    <select id="editStatus" class="form-input">${statusOptions}</select>
+                    <label class="form-label">Operating Location</label>
+                    ${placeCascade}
                 </div>
 
                 <div class="form-grid-2">
-                    <div>
-                        <label class="form-label-sm">Wealth</label>
-                        <input type="number" id="editWealth" class="form-input" value="${enterprise.wealth}">
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select id="editStatus" class="form-input">${statusOptions}</select>
                     </div>
-                    <div>
-                        <label class="form-label-sm">Debt</label>
-                        <input type="number" id="editDebt" class="form-input" value="${enterprise.debt}">
-                    </div>
-                </div>
-
-                <div class="form-grid-2">
-                    <div>
-                        <label class="form-label-sm">Income / year</label>
-                        <input type="number" id="editIncome" class="form-input" value="${enterprise.income}">
-                    </div>
-                    <div>
-                        <label class="form-label-sm">Expenses / year</label>
-                        <input type="number" id="editExpenses" class="form-input" value="${enterprise.expenses}">
+                    <div class="form-group">
+                        <label class="form-label">Founded Year</label>
+                        <input type="number" id="editFoundedYear" class="form-input" value="${enterprise.foundedYear == null ? '' : enterprise.foundedYear}" placeholder="Unknown">
                     </div>
                 </div>
 
                 <div class="form-grid-2">
-                    <div>
-                        <label class="form-label-sm">Wages / worker</label>
-                        <input type="number" id="editWages" class="form-input" value="${enterprise.wages}">
-                    </div>
-                    <div>
-                        <label class="form-label-sm">Max Workers</label>
-                        <input type="number" id="editMaxWorkers" class="form-input" value="${enterprise.maxWorkers}">
-                    </div>
+                    <div><label class="form-label-sm">Wealth</label><input type="number" id="editWealth" class="form-input" value="${enterprise.wealth}"></div>
+                    <div><label class="form-label-sm">Debt</label><input type="number" id="editDebt" class="form-input" value="${enterprise.debt}"></div>
+                    <div><label class="form-label-sm">Income / year</label><input type="number" id="editIncome" class="form-input" value="${enterprise.income}"></div>
+                    <div><label class="form-label-sm">Expenses / year</label><input type="number" id="editExpenses" class="form-input" value="${enterprise.expenses}"></div>
+                    <div><label class="form-label-sm">Wages / worker</label><input type="number" id="editWages" class="form-input" value="${enterprise.wages}"></div>
+                    <div><label class="form-label-sm">Max Workers</label><input type="number" id="editMaxWorkers" class="form-input" value="${enterprise.maxWorkers}"></div>
                 </div>
 
                 <div class="form-group">
                     <label class="form-label">Notes</label>
-                    <textarea id="editNotes" class="form-input" rows="2">${_escapeHtml(enterprise.notes || '')}</textarea>
+                    <textarea id="editNotes" class="form-input" rows="3">${_escapeHtml(enterprise.notes || '')}</textarea>
                 </div>
             </div>
         `;
@@ -1174,76 +1256,117 @@
                     _showToast('Modal root unavailable', 'error');
                     return false;
                 }
-
-                var updates = {};
-
                 var name = nameEl.value.trim();
                 if (!name) {
                     _showToast('Enterprise name is required', 'error');
                     return false;
                 }
-                updates.name = name;
 
-                var statusEl = _byId(modal, 'editStatus');
-                if (statusEl) updates.status = statusEl.value;
-
-                var notesEl = _byId(modal, 'editNotes');
-                if (notesEl) updates.notes = notesEl.value;
-
-                var wealth = _readRequiredInt(_byId(modal, 'editWealth'));
-                if (wealth === undefined) {
-                    _showToast('Wealth must be a valid number', 'error');
+                var typeId = _byId(modal, 'editType').value;
+                if (!typeId) {
+                    _showToast('Select an enterprise type', 'error');
                     return false;
                 }
-                updates.wealth = wealth;
-
-                var debt = _readRequiredInt(_byId(modal, 'editDebt'));
-                if (debt === undefined || debt < 0) {
-                    _showToast('Debt must be a non-negative number', 'error');
+                var ownerTypeEl = _byId(modal, 'editOwnerType');
+                var ownerIdEl = _byId(modal, 'editOwnerId');
+                var nextOwnerType = ownerTypeEl ? ownerTypeEl.value : 'none';
+                var nextOwnerId = ownerIdEl ? (ownerIdEl.value || null) : null;
+                if (nextOwnerType !== 'none' && !nextOwnerId) {
+                    _showToast('Select an owner or choose None (unowned)', 'error');
                     return false;
                 }
-                updates.debt = debt;
+                if (nextOwnerType === 'none') nextOwnerId = null;
 
-                var income = _readRequiredInt(_byId(modal, 'editIncome'));
-                if (income === undefined) {
-                    _showToast('Income must be a valid number', 'error');
-                    return false;
-                }
-                updates.income = income;
+                var updates = {
+                    name: name,
+                    typeId: typeId,
+                    ownerType: nextOwnerType,
+                    ownerId: nextOwnerId,
+                    ownershipType: (nextOwnerType === 'settlement' || nextOwnerType === 'state') ? 'public' : 'private',
+                    locationId: _readPlaceCascade(_root(modal), 'editEntLocation') || null,
+                    status: _byId(modal, 'editStatus').value,
+                    notes: _byId(modal, 'editNotes').value
+                };
 
-                var expenses = _readRequiredInt(_byId(modal, 'editExpenses'));
-                if (expenses === undefined) {
-                    _showToast('Expenses must be a valid number', 'error');
-                    return false;
+                var foundedRaw = _byId(modal, 'editFoundedYear').value;
+                if (foundedRaw === '') {
+                    updates.foundedYear = null;
+                } else {
+                    var foundedYear = _readRequiredInt(_byId(modal, 'editFoundedYear'));
+                    if (foundedYear === undefined) {
+                        _showToast('Founded year must be a valid year or left blank', 'error');
+                        return false;
+                    }
+                    updates.foundedYear = foundedYear;
                 }
-                updates.expenses = expenses;
 
-                var wages = _readRequiredInt(_byId(modal, 'editWages'));
-                if (wages === undefined || wages < 0) {
-                    _showToast('Wages must be a non-negative number', 'error');
-                    return false;
+                var numericFields = [
+                    ['editWealth', 'wealth', 'Wealth', false],
+                    ['editDebt', 'debt', 'Debt', true],
+                    ['editIncome', 'income', 'Income', true],
+                    ['editExpenses', 'expenses', 'Expenses', true],
+                    ['editWages', 'wages', 'Wages', true],
+                    ['editMaxWorkers', 'maxWorkers', 'Max workers', true]
+                ];
+                for (var ni = 0; ni < numericFields.length; ni++) {
+                    var field = numericFields[ni];
+                    var value = _readRequiredInt(_byId(modal, field[0]));
+                    if (value === undefined || (field[3] && value < 0) ||
+                        (field[1] === 'maxWorkers' && value < 1)) {
+                        _showToast(field[2] + ' must be a valid ' +
+                            (field[1] === 'maxWorkers' ? 'positive' : 'number'), 'error');
+                        return false;
+                    }
+                    updates[field[1]] = value;
                 }
-                updates.wages = wages;
-
-                var maxWorkers = _readRequiredInt(_byId(modal, 'editMaxWorkers'));
-                if (maxWorkers === undefined || maxWorkers < 1) {
-                    _showToast('Max workers must be at least 1', 'error');
-                    return false;
-                }
-                updates.maxWorkers = maxWorkers;
 
                 var result = IC.updateEnterprise(enterpriseId, updates);
                 if (!result.success) {
                     _showToast('Failed to update: ' + result.reason, 'error');
                     return false;
                 }
-
                 if (!_persistOrToastError()) return false;
-
                 _showToast('Enterprise updated', 'success');
                 _closeTopModal();
                 if (onSuccess) onSuccess(result.enterprise);
                 return true;
+            }
+        });
+
+        _afterRender(modal, function (handle) {
+            _mountPlaceCascade(handle.element, 'editEntLocation', enterprise.locationId || '');
+            var categoryEl = _byId(handle, 'editCategory');
+            var typeEl = _byId(handle, 'editType');
+            if (categoryEl && typeEl) {
+                categoryEl.addEventListener('change', function () {
+                    var selected = typeEl.value;
+                    typeEl.innerHTML = buildTypeOptions(categoryEl.value, selected);
+                    if (typeEl.value !== selected) typeEl.value = '';
+                });
+            }
+
+            var ownerTypeEl = _byId(handle, 'editOwnerType');
+            var ownerDisplayEl = _byId(handle, 'editOwnerDisplay');
+            var ownerIdEl = _byId(handle, 'editOwnerId');
+            var selectOwnerBtn = _byId(handle, 'editSelectOwnerBtn');
+            var clearOwnerBtn = _byId(handle, 'editClearOwnerBtn');
+            if (ownerTypeEl && ownerDisplayEl && ownerIdEl) {
+                ownerTypeEl.addEventListener('change', function () {
+                    ownerDisplayEl.value = '';
+                    ownerIdEl.value = '';
+                });
+            }
+            if (selectOwnerBtn) {
+                selectOwnerBtn.addEventListener('click', function () {
+                    _selectOwnerForType(ownerTypeEl.value, ownerDisplayEl, ownerIdEl);
+                });
+            }
+            if (clearOwnerBtn && ownerTypeEl && ownerDisplayEl && ownerIdEl) {
+                clearOwnerBtn.addEventListener('click', function () {
+                    ownerTypeEl.value = 'none';
+                    ownerDisplayEl.value = '';
+                    ownerIdEl.value = '';
+                });
             }
         });
     }
@@ -1578,6 +1701,7 @@
     function openCreateEnterpriseTypeModal(onSuccess) {
         var content = `
             <div style="max-height: 500px; overflow-y: auto; padding: 4px;">
+                <div class="form-hint" style="margin-bottom:8px;">This is a shared enterprise type. Changing its category or defaults affects every enterprise that uses this type.</div>
                 <div class="form-group">
                     <label class="form-label">Type Name *</label>
                     <input type="text" id="newTypeName" class="form-input" placeholder="e.g., Factory, Farm, Smithy">
