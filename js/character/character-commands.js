@@ -2509,8 +2509,8 @@
             grantedRole: incoming.grantedRole !== undefined
                 ? incoming.grantedRole
                 : (_isMissing(base.grantedRole) ? null : base.grantedRole),
-            withdrawn: incoming.withdrawn === true
-                ? true
+            withdrawn: incoming.withdrawn !== undefined
+                ? incoming.withdrawn === true
                 : (base.withdrawn === true),
             withdrawnReason: _isMissing(incoming.withdrawnReason)
                 ? (typeof base.withdrawnReason === 'string' ? base.withdrawnReason : '')
