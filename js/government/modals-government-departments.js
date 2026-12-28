@@ -61,21 +61,125 @@
         }
     }
 
-    function _buildLocationOptions(selectedId, placeholder, includeAll) {
-        if (typeof window.buildLocationDropdown === 'function') {
-            return window.buildLocationDropdown(selectedId, placeholder, includeAll);
+    function _getPlaces() {
+        if (typeof window.getPlaces === 'function') {
+            var places = window.getPlaces();
+            return Array.isArray(places) ? places : [];
         }
-        var places = _LocationQueries.getPlaceSummaries ? _LocationQueries.getPlaceSummaries() : [];
-        var html = '';
-        if (placeholder) html += '<option value="">' + _escapeHtml(placeholder) + '</option>';
-        if (includeAll) html += '<option value="all">All Locations</option>';
+        var summaries = _LocationQueries.getPlaceSummaries
+            ? _LocationQueries.getPlaceSummaries() : [];
+        return Array.isArray(summaries) ? summaries : [];
+    }
+
+    function _getPlaceByIdSafe(id) {
+        if (!id) return null;
+        if (typeof window.getPlaceById === 'function') return window.getPlaceById(id);
+        var places = _getPlaces();
         for (var i = 0; i < places.length; i++) {
-            var p = places[i];
-            var sel = selectedId === p.id ? 'selected' : '';
-            html += '<option value="' + _attr(p.id) + '" ' + sel + '>' + _escapeHtml(p.displayName) + '</option>';
+            if (places[i] && places[i].id === id) return places[i];
         }
-        html += '<option value="unknown"' + (selectedId === 'unknown' ? ' selected' : '') + '>Unknown Location</option>';
+        return null;
+    }
+
+    function _placePath(selectedId) {
+        if (!selectedId) return [];
+        if (selectedId === 'all' || selectedId === 'unknown') return [selectedId];
+        var selected = _getPlaceByIdSafe(selectedId);
+        if (!selected) return [];
+        if (typeof window.getParentChain === 'function') {
+            try {
+                var chain = window.getParentChain(selected);
+                if (Array.isArray(chain)) return chain.map(function (place) { return place.id; });
+            } catch (e) { /* use local parent walk */ }
+        }
+        var result = [], seen = {}, current = selected;
+        while (current && current.id && !seen[current.id]) {
+            seen[current.id] = true;
+            result.unshift(current.id);
+            current = current.parentId ? _getPlaceByIdSafe(current.parentId) : null;
+        }
+        return result;
+    }
+
+    function _placeChildren(parentId) {
+        var places = _getPlaces(), children = [];
+        for (var i = 0; i < places.length; i++) {
+            var place = places[i];
+            if (!place) continue;
+            if (parentId ? place.parentId === parentId : !place.parentId) children.push(place);
+        }
+        children.sort(function (a, b) {
+            return String(a.displayName || a.name || '')
+                .localeCompare(String(b.displayName || b.name || ''));
+        });
+        return children;
+    }
+
+    function _renderPlaceCascadeLevels(path) {
+        var html = '', parentId = null, level = 0;
+        while (true) {
+            var children = _placeChildren(parentId);
+            if (!children.length && level === 0) {
+                html = '<div class="text-muted text-2xs">No locations available.</div>';
+                break;
+            }
+            if (!children.length) break;
+            var selected = path[level] || '';
+            var typeLabel = children[0].typeId && typeof window.getLocationTypeLabel === 'function'
+                ? window.getLocationTypeLabel(children[0].typeId) : '';
+            var label = typeLabel || (level === 0 ? 'Country' : 'Location');
+            html += '<label class="gov-inline-4">' + _escapeHtml(label) + '</label>' +
+                '<select class="gov-inline-5 government-location-level" data-location-level="' + level + '">' +
+                '<option value="">Select ' + _escapeHtml(label.toLowerCase()) + '…</option>';
+            if (level === 0) {
+                html += '<option value="all"' + (selected === 'all' ? ' selected' : '') + '>All Locations</option>' +
+                    '<option value="unknown"' + (selected === 'unknown' ? ' selected' : '') + '>Unknown Location</option>';
+            }
+            for (var i = 0; i < children.length; i++) {
+                var place = children[i];
+                html += '<option value="' + _attr(place.id) + '"' +
+                    (place.id === selected ? ' selected' : '') + '>' +
+                    _escapeHtml(place.displayName || place.name || place.id) + '</option>';
+            }
+            html += '</select>';
+            if (!selected || selected === 'all' || selected === 'unknown') break;
+            parentId = selected;
+            level++;
+        }
         return html;
+    }
+
+    function _buildPlaceCascade(selectedId, prefix) {
+        return '<div id="' + prefix + 'Cascade" class="government-location-cascade">' +
+            _renderPlaceCascadeLevels(_placePath(selectedId)) + '</div>';
+    }
+
+    function _mountPlaceCascade(modalEl, prefix, selectedId) {
+        var wrapper = modalEl.querySelector('#' + prefix + 'Cascade');
+        if (!wrapper) return;
+        var path = _placePath(selectedId);
+        function render() { wrapper.innerHTML = _renderPlaceCascadeLevels(path); }
+        wrapper.addEventListener('change', function (event) {
+            var select = event.target;
+            if (!select || !select.classList.contains('government-location-level')) return;
+            var level = Number(select.getAttribute('data-location-level'));
+            path = path.slice(0, level);
+            if (select.value) path[level] = select.value;
+            render();
+        });
+        render();
+    }
+
+    function _readPlaceCascade(modalEl, prefix) {
+        var wrapper = modalEl.querySelector('#' + prefix + 'Cascade');
+        if (!wrapper) return '';
+        var selects = wrapper.querySelectorAll('.government-location-level');
+        var selected = '';
+        for (var i = 0; i < selects.length; i++) {
+            if (!selects[i].value) break;
+            selected = selects[i].value;
+        }
+        return selected;
     }
 
     function _buildParentDeptOptions(departments, selectedId, excludeId) {
@@ -92,7 +196,7 @@
     // ---- Create --------------------------------------------------------------
 
     function openCreateGovernmentDepartmentModal(locationId, onSuccess) {
-        var locationOptions = _buildLocationOptions(locationId, 'Select a location', true);
+        var locationCascade = _buildPlaceCascade(locationId, 'newDeptLocation');
         var depts = Queries.getDepartments({});
         var deptOptions = _buildParentDeptOptions(depts, null, null);
 
@@ -110,8 +214,7 @@
             '</div>' +
             '<div class="form-group" class="gov-inline-3">' +
             '<label class="gov-inline-4">Jurisdiction Root</label>' +
-            '<select id="newDeptLocation" class="gov-inline-5">' +
-            locationOptions + '</select>' +
+            locationCascade +
             '<small class="gov-inline-6">This department applies to the selected location and all of its sub-locations.</small>' +
             '</div>' +
             '<div class="form-group" class="gov-inline-3">' +
@@ -130,6 +233,7 @@
             confirmText: 'Create Department',
             cancelText: 'Cancel',
             onMount: function(root) {
+                _mountPlaceCascade(root, 'newDeptLocation', locationId || '');
                 var el = root.querySelector('#newDeptName');
                 if (el) el.focus();
             },
@@ -137,7 +241,7 @@
                 var name = root.querySelector('#newDeptName').value.trim();
                 if (!name) { _toast('Department name is required', 'error'); return false; }
 
-                var locId = root.querySelector('#newDeptLocation').value;
+                var locId = _readPlaceCascade(root, 'newDeptLocation');
                 if (!locId) { _toast('Location is required', 'error'); return false; }
 
                 var parentId = root.querySelector('#newDeptParent').value || null;
@@ -167,7 +271,7 @@
         var dept = Queries.getDepartment(deptId);
         if (!dept) { _toast('Department not found', 'error'); return; }
 
-        var locationOptions = _buildLocationOptions(dept.locationId, 'Select a location', true);
+        var locationCascade = _buildPlaceCascade(dept.locationId, 'editDeptLocation');
         var allDepts = Queries.getDepartments({});
         var deptOptions = _buildParentDeptOptions(allDepts, dept.parentDepartmentId, deptId);
 
@@ -185,8 +289,7 @@
             '</div>' +
             '<div class="form-group" class="gov-inline-3">' +
             '<label class="gov-inline-4">Jurisdiction Root</label>' +
-            '<select id="editDeptLocation" class="gov-inline-5">' +
-            locationOptions + '</select>' +
+            locationCascade +
             '<small class="gov-inline-6">This department applies to the selected location and all of its sub-locations.</small>' +
             '</div>' +
             '<div class="form-group" class="gov-inline-3">' +
@@ -204,6 +307,9 @@
             content: html,
             confirmText: 'Save Changes',
             cancelText: 'Cancel',
+            onMount: function(root) {
+                _mountPlaceCascade(root, 'editDeptLocation', dept.locationId || '');
+            },
             onConfirm: function(root) {
                 var name = root.querySelector('#editDeptName').value.trim();
                 if (!name) { _toast('Department name is required', 'error'); return false; }
@@ -211,7 +317,7 @@
                 var result = Commands.updateDepartment(deptId, {
                     name: name,
                     description: root.querySelector('#editDeptDescription').value || '',
-                    locationId: root.querySelector('#editDeptLocation').value,
+                    locationId: _readPlaceCascade(root, 'editDeptLocation'),
                     parentDepartmentId: root.querySelector('#editDeptParent').value || null
                 });
                 if (!result.success) {
