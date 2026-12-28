@@ -2133,6 +2133,13 @@
         });
         var enrollmentYear = (typeof record.enrolledYear === 'number')
             ? record.enrolledYear : _getCurrentYear();
+        var degreeOptions = '<option value="">No degree programme</option>' + (details.degrees || []).map(function (degree) {
+            return '<option value="' + _escapeHtml(degree.id) + '"' + (record.degreeId === degree.id ? ' selected' : '') + '>' + _escapeHtml(degree.name) + ' · ' + _escapeHtml(degree.qualificationTitle || '') + '</option>';
+        }).join('');
+        var degreeYearField = '<div class="form-group modal-mb-12"><label class="modal-field-label">Degree programme</label><select id="editStudentDegreeId" class="modal-field">' + degreeOptions + '</select>' +
+            '<label class="modal-field-label" style="margin-top:8px;">Current / final degree year</label><input type="number" id="editStudentDegreeYear" min="1" max="20" value="' + (record.degreeYear || 1) + '" class="modal-field">' +
+            '<small class="text-muted">For alumni, this records the final year reached. Choose no degree to clear the programme.</small></div>';
+
         var graduationField = isGraduate
             ? '<div class="form-group modal-mb-12">' +
                 '<label class="modal-field-label" for="editStudentGraduationYear">Graduation Year</label>' +
@@ -2149,7 +2156,7 @@
             '<label class="modal-field-label" for="editStudentEnrollmentYear">Enrollment Year</label>' +
             '<input type="number" id="editStudentEnrollmentYear" min="1" value="' +
             enrollmentYear + '" class="modal-field"></div>' +
-            graduationField;
+            graduationField + degreeYearField;
 
         _openModal({
             titleHtml: 'Edit Student Dates',
@@ -2176,9 +2183,16 @@
                     return false;
                 }
 
-                var result = _commands().updateStudentDates(
-                    institutionId, studentId, enrolledYear, graduationYear
-                );
+                var selectedDegreeId = modalEl.querySelector('#editStudentDegreeId').value || null;
+                var selectedDegreeYear = parseInt(modalEl.querySelector('#editStudentDegreeYear').value, 10);
+                if (selectedDegreeId && (!Number.isInteger(selectedDegreeYear) || selectedDegreeYear < 1)) {
+                    _showToast('Enter a valid degree year.', 'error'); return false;
+                }
+                var degreeResult = _commands().updateStudentDegree(institutionId, studentId, selectedDegreeId, selectedDegreeYear);
+                if (!degreeResult || degreeResult.success !== true) {
+                    _showToast(degreeResult && degreeResult.reason || 'Failed to update degree details.', 'error'); return false;
+                }
+                var result = _commands().updateStudentDates(institutionId, studentId, enrolledYear, graduationYear);
                 if (!result || result.success !== true) {
                     _showToast(result && result.reason || 'Failed to update student dates.', 'error');
                     return false;
