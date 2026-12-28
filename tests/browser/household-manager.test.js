@@ -1,0 +1,64 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '../..');
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+
+let server, browser, base;
+
+test.before(async () => {
+    server = http.createServer((req, res) => {
+        const file = path.join(root, decodeURIComponent(req.url.split('?')[0]));
+        fs.readFile(file, (error, body) => {
+            if (error) { res.statusCode = 404; return res.end(); }
+            res.setHeader('content-type', types[path.extname(file)] || 'text/plain');
+            res.end(body);
+        });
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    base = `http://127.0.0.1:${server.address().port}/`;
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+});
+
+test.after(async () => {
+    await browser?.close();
+    server?.close();
+});
+
+// The Household page seeded with one town and three adults.
+async function householdPage(t) {
+    const context = await browser.newContext();
+    t.after(() => context.close());
+    await context.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort());
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(base + 'CharacterManager.html');
+    await page.evaluate(() => {
+        const data = window.masterData.data;
+        data.currentYear = 50;
+        data.locationTypes = [{ id: 'type-town', name: 'Town', displayName: 'Town', priority: 1 }];
+        data.places = [{ id: 'town', name: 'Harbour', displayName: 'Harbour', typeId: 'type-town', status: 'active' }];
+        for (const [name, gender] of [['vic', 'female'], ['max', 'male'], ['sam', 'male']]) {
+            window.CharacterCreationCommands.createCharacter(
+                { name, surname: 'Test', gender, birthYear: 20, birthplaceId: 'town' });
+        }
+        window.saveMasterData();
+    });
+    await page.goto(base + 'HouseholdManager.html');
+    return { page, errors };
+}
+
+test('a household can be created in a place from the Household page', async (t) => {
+    const { page, errors } = await householdPage(t);
+    const result = await page.evaluate(() =>
+        window.HouseholdCommands.createHousehold({ name: 'Alpha', locationId: 'town' }));
+    assert.equal(result.success, true, result.reason);
+    assert.deepEqual(errors, []);
+});
