@@ -81,3 +81,24 @@ test('wealth, debt, resources and the yearly economy can all be changed', async 
     assert.equal(result.debt, 25);
     assert.deepEqual(errors, []);
 });
+
+test('Add School from Holdings creates a school owned by the household', async (t) => {
+    const { page, errors } = await householdPage(t);
+    await page.evaluate(() => {
+        window.HouseholdCommands.createHousehold({ name: 'Alpha', locationId: 'town' });
+        window.saveMasterData();
+    });
+    await page.reload();
+    await page.getByText('Alpha').first().click();
+    await page.click('.manager-subtab[data-tab="holdings"]');
+    await page.getByRole('button', { name: 'Add School', exact: true }).click();
+    await page.fill('#createInstName', 'Harbour School');
+    await page.locator('[role="dialog"] button', { hasText: 'Create' }).click();
+    await page.getByText('Harbour School').first().waitFor({ timeout: 5000 });
+    const school = await page.evaluate(() => {
+        const s = window.masterData.data.educationalInstitutions[0];
+        return { ownerType: s.ownerType, owned: s.ownerId === window.masterData.data.households[0].id };
+    });
+    assert.deepEqual(school, { ownerType: 'household', owned: true });
+    assert.deepEqual(errors, []);
+});

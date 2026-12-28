@@ -684,7 +684,6 @@
 
         window.openCreateEnterpriseModal(function (enterprise) {
             if (enterprise) {
-                T.toastSuccess('Enterprise created: ' + enterprise.name + '.');
                 _rerender(householdId);
             }
         }, {
@@ -710,11 +709,9 @@
         var summary = T.getHousehold(householdId);
         if (!summary) { T.toastError('Household not found.'); return; }
 
-        window.openCreateInstitutionModal(function (institution) {
-            if (institution) {
-                T.toastSuccess('School created: ' + institution.name + '.');
-                _rerender(householdId);
-            }
+        // The modal reports success itself and passes back the new id.
+        window.openCreateInstitutionModal(function () {
+            _rerender(householdId);
         }, {
             ownershipType: 'private',
             ownerId: householdId,

@@ -362,10 +362,18 @@
         var firstTypeId = Object.keys(types)[0] || 'town_school';
         var hasReligions = _getAllReligions().length > 0;
 
+        // Callers such as the Household Holdings tab pre-fill the ownership.
         var ownerState = {
-            id: null,
-            type: 'character'
+            id: defaultData.ownerId || null,
+            type: defaultData.ownerType || 'character'
         };
+        var ownershipDefault = defaultData.ownershipType || 'public';
+        function selectedIf(value) {
+            return ownershipDefault === value ? ' selected' : '';
+        }
+        function checkedIf(value) {
+            return ownerState.type === value ? ' checked' : '';
+        }
 
         var content =
             '<div class="education-scroll-list">' +
@@ -395,8 +403,8 @@
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Ownership</label>' +
             '<select id="createInstOwnership" class="modal-field">' +
-            '<option value="public">Public (Free)</option>' +
-            '<option value="private">Private (Tuition)</option>' +
+            '<option value="public"' + selectedIf('public') + '>Public (Free)</option>' +
+            '<option value="private"' + selectedIf('private') + '>Private (Tuition)</option>' +
             (hasReligions ? '<option value="religious">Religious</option>' : '') +
             '</select>' +
             '</div>' +
@@ -411,12 +419,12 @@
             '<div id="createInstOwnerSection" style="display:none;margin-bottom:12px;padding:8px;background:var(--bg3);border-radius:6px;">' +
             '<div class="education-action-row">' +
             '<label class="education-inline-control">' +
-            '<input type="radio" name="createInstOwnerType" value="character" checked> Character</label>' +
+            '<input type="radio" name="createInstOwnerType" value="character"' + checkedIf('character') + '> Character</label>' +
             '<label class="education-inline-control">' +
-            '<input type="radio" name="createInstOwnerType" value="household"> Household</label>' +
+            '<input type="radio" name="createInstOwnerType" value="household"' + checkedIf('household') + '> Household</label>' +
             '</div>' +
             '<div class="education-action-row">' +
-            '<input type="text" id="createInstOwnerName" placeholder="Select owner..." readonly style="flex:1;padding:6px;background:var(--bg);border:1px solid var(--border);border-radius:4px;font-size:0.7rem;color:var(--text);cursor:pointer;">' +
+            '<input type="text" id="createInstOwnerName" value="' + _escapeHtml(defaultData.ownerName || '') + '" placeholder="Select owner..." readonly style="flex:1;padding:6px;background:var(--bg);border:1px solid var(--border);border-radius:4px;font-size:0.7rem;color:var(--text);cursor:pointer;">' +
             '<button type="button" id="createInstSelectOwnerBtn" class="btn" class="education-button-compact">Select</button>' +
             '<button type="button" id="createInstClearOwnerBtn" class="btn" class="education-button-compact">Clear</button>' +
             '</div>' +
