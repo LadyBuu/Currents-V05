@@ -18,10 +18,10 @@ The selected character is the root of each view. The graph walks the full connec
 
 Includes:
 - Biological parent-child edges.
-- Adoptive parent-child edges and other parentage types represented in `parentChildEdges`.
+- Legal/adoptive parent-child edges.
 - Romantic relationships, including committed relationships and marriage/engagement attributes.
 
-Parentage edges are drawn as generational links. Adoptive/non-biological edges use a dashed line. Romance is drawn separately from parentage.
+Biological and legal/adoptive parentage are drawn as generational links. Legal/adoptive edges use a dashed line. Foster/social parentage is deliberately excluded from this tab and appears under Social nodes. Romance is drawn separately from parentage.
 
 ### Social nodes
 
@@ -31,6 +31,7 @@ Includes all non-family, non-romantic relationship categories currently understo
 - Employment.
 - Apprenticeship and mastership.
 - Guild membership.
+- Foster/social parentage edges (for example, foster or social guardianship links stored with `parentType: 'social'`).
 
 Romance remains in Family tree by design. Family and social graphs are kept separate so a large friendship/work network does not turn the family view into an unreadable hairball.
 
