@@ -34,17 +34,17 @@ test('education student roster filters enrolled students and alumni separately',
 
     assert.deepEqual(
         tab._applyFilters(roster, { institutionId: 'all', rosterType: 'enrolled', sortBy: 'name' })
-            .map(student => student.studentId).join(','),
+            .map(student => student.studentId).join(',').join(','),
         'active-1,active-2'
     );
     assert.deepEqual(
         tab._applyFilters(roster, { institutionId: 'all', rosterType: 'alumni', sortBy: 'name' })
-            .map(student => student.studentId),
+            .map(student => student.studentId).join(','),
         'alumni-1'
     );
     assert.deepEqual(
         tab._applyFilters(roster, { institutionId: 'school', rosterType: 'all', sortBy: 'name' })
-            .map(student => student.studentId),
+            .map(student => student.studentId).join(','),
         'active-1,alumni-1'
     );
 });
