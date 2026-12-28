@@ -1498,8 +1498,8 @@
                     typeOptions +
                 '</select>' +
             '</div>' +
-            '<div class="modal-mb-12">' +
-                '<label class="romance-checkbox-label">' +
+            '<div class="modal-mb-12 rom-edit-field rom-edit-field--toggle">' +
+                '<label class="romance-checkbox-label"> +
                     '<input type="checkbox" id="romEditPublicBehavior"' +
                         (currentPublicBehavior ? ' checked' : '') + '>' +
                     'Public behavior' +
