@@ -164,7 +164,7 @@ SettlementDebtCommands.borrow(locationId, amount)
 SettlementDebtCommands.repayDebt(locationId, amount)
 SettlementRankCommands.upgradeSettlementRank(locationId)
 SettlementSpecializationCommands.setSpecialization(locationId, roleId)
-SettlementLawCommands.addLaw(locationId, lawData)
+SettlementLawCommands.addCivilLaw(locationId, lawData)
 ```
 
 Check the current command file for the exact argument shape and return contract before calling a method; command names and accepted options are the code-level authority. A successful command returns a success result. A failed validation or persistence operation returns a failure result or throws according to that method's documented contract.
