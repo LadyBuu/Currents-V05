@@ -2070,11 +2070,6 @@
         options = options || {};
         var r = _getResidenceRecord(residenceId);
         if (!r) return _fail('NOT_FOUND', 'Residence not found');
-        if (!r.ownerId) {
-            return _fail('NO_OWNER',
-                'Residence must have an owner before it can be rented');
-        }
-
         if (renterType !== 'household' && renterType !== 'character') {
             return _fail('INVALID_RENTER_TYPE',
                 'Renter type must be household or character');
@@ -3374,6 +3369,185 @@
     // 20. EXPORTS
     // =========================================================================
 
+
+    // ---------------------------------------------------------------------
+    // Independent physical occupancy and rental agreements.
+    // Household membership is deliberately NOT changed by these records.
+    // ---------------------------------------------------------------------
+    function _occupancyStore() {
+        var d = window.masterData.data;
+        if (!Array.isArray(d.residenceOccupancies)) d.residenceOccupancies = [];
+        if (!Array.isArray(d.residenceRentalAgreements)) d.residenceRentalAgreements = [];
+        return d;
+    }
+    function _migrateLegacyOccupancy() {
+        var d = _occupancyStore();
+        var changed = d.residenceOccupancyMigrationVersion !== 1;
+        // Reconcile on every access, not only the first boot: legacy Residence
+        // Manager commands may still assign/vacate units while old screens are
+        // being phased out. The stable legacyUnitKey makes this idempotent.
+        var residences = _getAllResidenceRecords({includeDemolished:true});
+        residences.forEach(function(r) {
+            (r.units || []).forEach(function(u) {
+                if (!u) return;
+                var key = r.id + '|' + u.id;
+                var active = null;
+                for (var i=0;i<d.residenceOccupancies.length;i++) {
+                    var existing=d.residenceOccupancies[i];
+                    if(existing&&existing.legacyUnitKey===key&&
+                        (existing.endYear===null||existing.endYear===undefined)) active=existing;
+                }
+                var occupied = !!u.householdId && !u.isVacant && !u.isDemolished;
+                if (active && (!occupied || active.occupantId !== u.householdId)) {
+                    active.endYear = _getCurrentYear();
+                    active.endReason = 'Legacy unit assignment changed';
+                    active = null;
+                    changed = true;
+                }
+                if (occupied && !active) {
+                    d.residenceOccupancies.push({
+                        id: _generateId('occupancy'),
+                        residenceId: r.id, unitId: u.id,
+                        occupantType: 'household', occupantId: u.householdId,
+                        startYear: typeof u.assignedYear === 'number' ? u.assignedYear : _getCurrentYear(),
+                        endYear: null, legacyUnitKey: key,
+                        source: 'legacy_unit_migration', createdAt: Date.now()
+                    });
+                    changed = true;
+                }
+            });
+        });
+        d.residenceOccupancyMigrationVersion = 1;
+        if (changed) _commit('residenceOccupancyMigrated', {
+            occupancyCount: d.residenceOccupancies.length
+        });
+    }
+    function addOccupancy(input) {
+        input = input || {};
+        var r = _getResidenceRecord(input.residenceId);
+        if (!r) return _fail('NOT_FOUND', 'Residence not found');
+        if (input.occupantType !== 'character' && input.occupantType !== 'household')
+            return _fail('INVALID_OCCUPANT_TYPE', 'Occupant type must be character or household');
+        if (!input.occupantId) return _fail('INVALID_OCCUPANT', 'Occupant ID is required');
+        if (input.occupantType === 'character' && !_getCharacterById(input.occupantId))
+            return _fail('OCCUPANT_NOT_FOUND', 'Character not found');
+        if (input.occupantType === 'household' && _householdQueriesAvailable() &&
+            window.HouseholdQueries.getHousehold && !window.HouseholdQueries.getHousehold(input.occupantId))
+            return _fail('OCCUPANT_NOT_FOUND', 'Household not found');
+        var d = _occupancyStore(); _migrateLegacyOccupancy();
+        var start = _resolveYear(input.startYear);
+        if (start === null) return _fail('INVALID_YEAR', 'Invalid occupancy start year');
+        var end = input.endYear === undefined || input.endYear === null ? null : Number(input.endYear);
+        if (end !== null && (!isFinite(end) || end < start)) return _fail('INVALID_YEAR_RANGE', 'End year must be on or after start year');
+        var unit = null;
+        if (input.unitId) {
+            for (var i=0;i<(r.units||[]).length;i++) if (r.units[i].id === input.unitId) unit=r.units[i];
+            if (!unit) return _fail('UNIT_NOT_FOUND', 'Residence unit not found');
+        }
+        var rec = {id:_generateId('occupancy'), residenceId:r.id, unitId:input.unitId||null,
+            spaceId:input.spaceId||null, occupantType:input.occupantType, occupantId:input.occupantId,
+            startYear:start, endYear:end, rentalAgreementId:input.rentalAgreementId||null,
+            notes:input.notes||'', createdAt:Date.now()};
+        d.residenceOccupancies.push(rec);
+        _commit('residenceOccupancyAdded', {occupancyId:rec.id,residenceId:r.id,occupantId:rec.occupantId});
+        return _ok(JSON.parse(JSON.stringify(rec)));
+    }
+    function endOccupancy(occupancyId, endYear, reason) {
+        var d=_occupancyStore(); _migrateLegacyOccupancy();
+        var rec=d.residenceOccupancies.find(function(o){return o && o.id===occupancyId;});
+        if(!rec) return _fail('NOT_FOUND','Occupancy record not found');
+        if(rec.endYear !== null && rec.endYear !== undefined) return _fail('ALREADY_ENDED','Occupancy has already ended');
+        var y=_resolveYear(endYear);
+        if(y===null || y<rec.startYear) return _fail('INVALID_YEAR','End year must be on or after start year');
+        rec.endYear=y; rec.endReason=reason||'Occupancy ended';
+        _commit('residenceOccupancyEnded',{occupancyId:occupancyId,endYear:y});
+        return _ok(JSON.parse(JSON.stringify(rec)));
+    }
+    function createRentalAgreement(input) {
+        input=input||{};
+        var r=_getResidenceRecord(input.residenceId);
+        if(!r) return _fail('NOT_FOUND','Residence not found');
+        var amount=Number(input.rentAmount);
+        if(!isFinite(amount)||amount<0) return _fail('INVALID_RENT','Rent must be a non-negative number');
+        if(!Array.isArray(input.tenants)||!input.tenants.length) return _fail('TENANTS_REQUIRED','At least one tenant is required');
+        var start=_resolveYear(input.startYear);
+        if(start===null) return _fail('INVALID_YEAR','Invalid rental start year');
+        var end=input.endYear===undefined||input.endYear===null?null:Number(input.endYear);
+        if(end!==null&&(!isFinite(end)||end<start)) return _fail('INVALID_YEAR_RANGE','End year must be on or after start year');
+        var tenants=[],total=0;
+        for(var i=0;i<input.tenants.length;i++){
+            var t=input.tenants[i]||{};
+            if(t.type!=='character'&&t.type!=='household') return _fail('INVALID_TENANT_TYPE','Tenant type must be character or household');
+            if(!t.id) return _fail('INVALID_TENANT','Every tenant needs an ID');
+            var share=t.share===undefined?null:Number(t.share);
+            if(share!==null&&(!isFinite(share)||share<0)) return _fail('INVALID_SHARE','Tenant shares must be non-negative');
+            tenants.push({type:t.type,id:t.id,share:share}); if(share!==null) total+=share;
+        }
+        if(tenants.some(function(t){return t.share===null;})){
+            tenants.forEach(function(t){if(t.share===null)t.share=1/tenants.length;});
+        } else if(total<=0) return _fail('INVALID_SHARE','Tenant shares must total more than zero');
+        var shareTotal=tenants.reduce(function(n,t){return n+t.share;},0);
+        tenants.forEach(function(t){t.share=t.share/shareTotal;});
+        var d=_occupancyStore(); _migrateLegacyOccupancy();
+        var agreement={id:_generateId('rental'),residenceId:r.id,unitId:input.unitId||null,
+            spaceId:input.spaceId||null,tenantParties:tenants,landlordType:input.landlordType||null,
+            landlordId:input.landlordId||null,rentAmount:amount,startYear:start,endYear:end,
+            status:end===null?'active':'ended',paymentHistory:[],notes:input.notes||'',createdAt:Date.now()};
+        if((agreement.landlordType||agreement.landlordId) &&
+            (!['character','household'].includes(agreement.landlordType)||!agreement.landlordId))
+            return _fail('INVALID_LANDLORD','Landlord must have both a valid type and ID, or be omitted');
+        d.residenceRentalAgreements.push(agreement);
+        _commit('residenceRentalAgreementCreated',{agreementId:agreement.id,residenceId:r.id});
+        return _ok(JSON.parse(JSON.stringify(agreement)));
+    }
+    function endRentalAgreement(agreementId,endYear,reason) {
+        var d=_occupancyStore(); _migrateLegacyOccupancy();
+        var a=d.residenceRentalAgreements.find(function(x){return x&&x.id===agreementId;});
+        if(!a) return _fail('NOT_FOUND','Rental agreement not found');
+        if(a.endYear!==null&&a.endYear!==undefined) return _fail('ALREADY_ENDED','Rental agreement already ended');
+        var y=_resolveYear(endYear);
+        if(y===null||y<a.startYear) return _fail('INVALID_YEAR','End year must be on or after start year');
+        a.endYear=y;a.status='ended';a.endReason=reason||'Rental ended';
+        _commit('residenceRentalAgreementEnded',{agreementId:agreementId,endYear:y});
+        return _ok(JSON.parse(JSON.stringify(a)));
+    }
+    function getOccupantsAtResidence(residenceId,year) {
+        var d=_occupancyStore(); _migrateLegacyOccupancy();
+        var y=_resolveYear(year);
+        return d.residenceOccupancies.filter(function(o){return o.residenceId===residenceId&&o.startYear<=y&&(o.endYear===null||o.endYear===undefined||o.endYear>=y);}).map(function(o){return JSON.parse(JSON.stringify(o));});
+    }
+    function _financialHousehold(type,id) {
+        if(type==='household') return id;
+        var h=null;
+        if(typeof window.getCharacterHousehold==='function') h=window.getCharacterHousehold(id);
+        if(!h&&_householdQueriesAvailable()&&window.HouseholdQueries.getCharacterHousehold)
+            h=window.HouseholdQueries.getCharacterHousehold(id);
+        if(Array.isArray(h)) h=h[0];
+        return h&&h.id?h.id:null;
+    }
+    function getAnnualRentTotals(householdId,year) {
+        var d=_occupancyStore(); _migrateLegacyOccupancy();
+        var y=_resolveYear(year),income=0,expenses=0;
+        if(y===null) return {income:0,expenses:0};
+        d.residenceRentalAgreements.forEach(function(a){
+            if(!a||a.startYear>y||(a.endYear!==null&&a.endYear!==undefined&&a.endYear<y))return;
+            a.tenantParties.forEach(function(t){
+                if(_financialHousehold(t.type,t.id)===householdId) expenses+=a.rentAmount*t.share;
+            });
+            if(a.landlordId&&_financialHousehold(a.landlordType,a.landlordId)===householdId) income+=a.rentAmount;
+        });
+        // Legacy rentals remain supported until explicitly replaced by agreements.
+        _getAllResidenceRecords({includeDemolished:true}).forEach(function(r){
+            if(!r.renterId||d.residenceRentalAgreements.some(function(a){return a.residenceId===r.id;}))return;
+            var active=(r.rentStartYear===null||r.rentStartYear===undefined||r.rentStartYear<=y);
+            if(!active)return;
+            if(_financialHousehold(r.renterType,r.renterId)===householdId) expenses+=Number(r.rentAmount||0);
+            if(r.ownerId&&_financialHousehold(r.ownerType,r.ownerId)===householdId) income+=Number(r.rentAmount||0);
+        });
+        return {income:income,expenses:expenses};
+    }
+
+
     var api = {
         // Constants — aliased to the SAME frozen objects as
         // HouseholdConstants. Consumers reading window.ResidenceSystem.*
@@ -3412,6 +3586,12 @@
         setResidenceOwner: setResidenceOwner,
         getResidenceOwner: getResidenceOwner,
         setResidenceRenter: setResidenceRenter,
+        addOccupancy: addOccupancy,
+        endOccupancy: endOccupancy,
+        getOccupantsAtResidence: getOccupantsAtResidence,
+        createRentalAgreement: createRentalAgreement,
+        endRentalAgreement: endRentalAgreement,
+        getAnnualRentTotals: getAnnualRentTotals,
         getResidenceRenter: getResidenceRenter,
         endResidenceRental: endResidenceRental,
         updateResidenceRent: updateResidenceRent,

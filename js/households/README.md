@@ -329,3 +329,24 @@ The Holdings tab now supports creating and valuing household-owned assets and di
 A household's personal/member assets remain owned by the person or entity named on each record. Consolidation is a reporting view, not an automatic transfer into the household. Family-wide aggregation is available through `WealthSystem.getFamilyNetWorth(householdIds)`; it requires an explicit list of household IDs and does not infer a family from surnames or relationship edges.
 
 See [Character Economy and Consolidated Wealth](../character/economy-README.md) for the complete asset schema, valuation semantics, currency limitations, double-counting rules, APIs and manual JSON validation.
+
+## Independent residence occupancy and rental agreements
+
+Physical residence is tracked separately from household membership. A character can remain a member of one household while living in a residence with people from other households. Do not change household membership merely because someone moves house.
+
+The residence system stores two top-level collections in `masterData.data`:
+
+- `residenceOccupancies`: dated physical-presence records. Each record has a stable `id`, `residenceId`, optional `unitId` / `spaceId`, `occupantType` (`character` or `household`), `occupantId`, `startYear`, optional `endYear`, optional `rentalAgreementId`, and notes.
+- `residenceRentalAgreements`: dated rental contracts with `residenceId`, optional `unitId` / `spaceId`, `tenantParties[]`, optional `landlordType` / `landlordId`, `rentAmount`, `startYear`, optional `endYear`, status, and payment history. Each tenant party has `type`, `id`, and a normalized rent share.
+
+A landlord is optional. If omitted, tenant rent remains an expense but no landlord income is created. If supplied, rent income is credited to the landlord's financial household. Character tenants and landlords are resolved to their current financial household when annual totals are calculated. Tenant shares default to equal shares when none are specified; explicitly supplied shares are normalized to 100%.
+
+Use `ResidenceSystem.addOccupancy(input)`, `endOccupancy(id, year, reason)`, `getOccupantsAtResidence(residenceId, year)`, `createRentalAgreement(input)`, `endRentalAgreement(id, year, reason)`, and `getAnnualRentTotals(householdId, year)`. These commands mutate in-memory master data and mark it dirty; call `ResidenceSystem.persist()` once after a batch.
+
+### Legacy migration and compatibility
+
+The first occupancy/rental API access runs an idempotent migration of occupied legacy units into `residenceOccupancies`. Legacy unit records remain intact for backwards compatibility and are not treated as household-membership changes. Existing residence-level renter fields remain supported for old saves; a new rental agreement for a residence supersedes that legacy rental in annual rent totals. Ownerless legacy rentals are now permitted too.
+
+Do not delete legacy `unit.householdId` or household `residenceId` fields during manual editing. They remain compatibility/reverse-index fields for existing screens and older commands. New code should use occupancy records as the authoritative history of who physically lived where. The household's `residenceId` is a principal-residence reference, not a complete whereabouts record.
+
+For manual JSON edits, preserve unique IDs, valid residence/unit references, chronological year ranges, tenant share totals, and valid tenant/landlord references. Keep backups and run the normal save validation before reopening the application.
