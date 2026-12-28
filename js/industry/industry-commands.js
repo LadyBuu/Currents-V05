@@ -1716,6 +1716,7 @@
         // failed recipient update or save restores every recipient and the
         // enterprise, preventing partial or duplicated dividend payments.
         var recipientMap = {};
+        var recipientSetupError = null;
         for (var dpi = 0; dpi < dividendPayments.length; dpi++) {
             var dividend = dividendPayments[dpi];
             var recipientKey = dividend.holderType + ':' + dividend.holderId;
@@ -1732,7 +1733,8 @@
                 if (!characterState || typeof characterState._transactionSnapshotCharacter !== 'function' ||
                     typeof characterState._transactionRestoreCharacter !== 'function' ||
                     !characterCommands || typeof characterCommands.updateCharacterFields !== 'function') {
-                    throw new Error('Character transaction support is required for shareholder dividends.');
+                    recipientSetupError = 'Character transaction support is required for shareholder dividends.';
+                    return;
                 }
                 participants.push({
                     name: 'shareholder-character-' + recipient.holderId,
@@ -1762,7 +1764,8 @@
                     !dividendHouseholdInternal || typeof dividendHouseholdInternal.getHouseholdRecord !== 'function' ||
                     typeof dividendHouseholdInternal.transactionSnapshotHousehold !== 'function' ||
                     typeof dividendHouseholdInternal.transactionRestoreHousehold !== 'function') {
-                    throw new Error('Household transaction support is required for shareholder dividends.');
+                    recipientSetupError = 'Household transaction support is required for shareholder dividends.';
+                    return;
                 }
                 participants.push({
                     name: 'shareholder-household-' + recipient.holderId,
@@ -1790,6 +1793,8 @@
                 });
             }
         });
+
+        if (recipientSetupError) return _fail(recipientSetupError);
 
         if (householdId) {
             var householdCommands = window.HouseholdCommands;
