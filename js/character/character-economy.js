@@ -33,12 +33,25 @@ if(same&&!fa&&!ta)return fail('Choose a bank account for an internal deposit or 
 var nextFrom=fromBalance-amount,nextTo=toBalance+amount;
 if(fromId&&!fa||toId&&!ta){
 var CC=window.CharacterCommands;if(!CC||!CC.updateCharacterFields)return fail('CharacterCommands is unavailable.');
-var updates={};
-if(fromId&&!fa)updates.wealth=nextFrom;
-if(toId&&!ta)updates.wealth=same?nextTo:nextTo;
-var targetId=same?fromId:(fromId&&!fa?fromId:toId);
-if(same&&(!fa||!ta)){updates.wealth=fa?nextTo:nextFrom;}
-var result=CC.updateCharacterFields(targetId,updates);if(!result||!result.success)return fail(result&&result.reason||'Could not update character cash.');
+if(same){
+var sameCash=fa?nextTo:nextFrom;
+var sameResult=CC.updateCharacterFields(fromId,{wealth:sameCash});
+if(!sameResult||!sameResult.success)return fail(sameResult&&sameResult.reason||'Could not update character cash.');
+}else{
+var sourceUpdated=false;
+if(fromId&&!fa){
+var sourceResult=CC.updateCharacterFields(fromId,{wealth:nextFrom});
+if(!sourceResult||!sourceResult.success)return fail(sourceResult&&sourceResult.reason||'Could not update payer cash.');
+sourceUpdated=true;
+}
+if(toId&&!ta){
+var targetResult=CC.updateCharacterFields(toId,{wealth:nextTo});
+if(!targetResult||!targetResult.success){
+if(sourceUpdated)CC.updateCharacterFields(fromId,{wealth:fromBalance});
+return fail(targetResult&&targetResult.reason||'Could not update recipient cash.');
+}
+}
+}
 }
 if(fa){fa.balance=Math.round(nextFrom*100)/100;fa.updatedAt=Date.now();}
 if(ta){ta.balance=Math.round(nextTo*100)/100;ta.updatedAt=Date.now();}
