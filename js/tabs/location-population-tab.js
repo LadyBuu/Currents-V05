@@ -224,12 +224,27 @@
                         _icon('PERSON') + ' Demographics: ' + _esc(place.displayName) +
                       '</div>' +
                     '</div>' +
+                    '<button type="button" class="loc-tab-btn" data-action="move-residents">' +
+                      'Move residents</button>' +
                 '</div>';
         html += _renderStats(stats, living, deceased);
         html += _renderAgeBreakdown(children, adults, elderly);
         html += _renderResidentList(residents);
         html += '</div>';
         container.innerHTML = html;
+
+        // Bulk move takes the living characters who are exactly here.
+        var move = container.querySelector('[data-action="move-residents"]');
+        if (move) {
+            move.hidden = !stats.ownPopulation;
+            move.addEventListener('click', function () {
+                window.openBulkMoveModal(context.locationId, _refresh);
+            });
+        }
+    }
+
+    function _refresh() {
+        if (window.LocationManagerBootstrap) window.LocationManagerBootstrap.refresh();
     }
 
     var TM = _tabManager();

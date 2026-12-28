@@ -697,5 +697,11 @@
         init();
     }
 
-    window.LocationManagerBootstrap = { init: init };
+    window.LocationManagerBootstrap = {
+        init: init,
+        refresh: function () {
+            _setupSidebar();
+            _requestRender();
+        }
+    };
 })();
