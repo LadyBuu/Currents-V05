@@ -263,6 +263,12 @@
         'maxWorkers',
         'workerList',
         'workerWages',
+        'employmentHistory',
+
+        // Share ownership and dividends
+        'shareholders',
+        'shareHistory',
+        'dividendHistory',
 
         // Leadership
         'leaderId',
