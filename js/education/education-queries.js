@@ -286,8 +286,9 @@
 
     function _studentProjection(record, character, institution) {
         if (!record) return null;
+        var isDeceased = !!(character && character.isDeceased === true);
         var age = character
-            ? _calculateAge(character.birthYear, false, null)
+            ? _calculateAge(character.birthYear, isDeceased, isDeceased ? character.deathYear : null)
             : null;
         var degreeDuration = null;
         if (record.degreeId && institution && Array.isArray(institution.degrees)) {
@@ -340,7 +341,8 @@
                     }, 0);
                 })() : undefined,
             age: age,
-            gender: character ? (character.gender || null) : null
+            gender: character ? (character.gender || null) : null,
+            isDeceased: isDeceased
         });
     }
 
@@ -617,14 +619,50 @@
             var educationRecord = char && char.education
                 ? char.education[institutionId]
                 : null;
+            var isDeceased = !!(char && char.isDeceased === true);
             return Object.freeze(Object.assign({}, proj, {
                 characterName: char ? _formatName(char) : null,
                 enrollmentYear: educationRecord &&
                     typeof educationRecord.enrolledYear === 'number'
                     ? educationRecord.enrolledYear
-                    : (typeof g.enrollmentYear === 'number' ? g.enrollmentYear : null)
+                    : (typeof g.enrollmentYear === 'number' ? g.enrollmentYear : null),
+                age: char ? _calculateAge(char.birthYear, isDeceased, isDeceased ? char.deathYear : null) : null,
+                gender: char ? (char.gender || null) : null,
+                isDeceased: isDeceased
             }));
         });
+    }
+
+
+    // Withdrawn students are removed from the institution roster, but their
+    // canonical education record remains on the character for historical reads.
+    function getInstitutionWithdrawals(institutionId, includeCharacterData) {
+        if (!institutionId) return [];
+        var characters = _getCharacters(), out = [];
+        for (var i = 0; i < characters.length; i++) {
+            var character = characters[i];
+            if (!character || !character.id || !character.education) continue;
+            var record = character.education[institutionId];
+            if (!record || record.withdrawn !== true || record.graduated === true) continue;
+            var isDeceased = character.isDeceased === true;
+            out.push(Object.freeze({
+                studentId: character.id,
+                studentName: record.studentName || _formatName(character),
+                enrollmentYear: typeof record.enrolledYear === 'number' ? record.enrolledYear :
+                    (typeof record.enrollmentYear === 'number' ? record.enrollmentYear : null),
+                withdrawnYear: typeof record.withdrawnYear === 'number' ? record.withdrawnYear : null,
+                withdrawnReason: record.withdrawnReason || 'Withdrew',
+                degreeId: record.degreeId || null,
+                degreeName: record.degreeName || null,
+                degreeYear: record.degreeYear || null,
+                earnedCredits: Number(record.earnedCredits || 0),
+                qualificationTitle: record.qualificationTitle || null,
+                age: includeCharacterData ? _calculateAge(character.birthYear, isDeceased, isDeceased ? character.deathYear : null) : null,
+                gender: includeCharacterData ? (character.gender || null) : null,
+                isDeceased: isDeceased
+            }));
+        }
+        return out;
     }
 
     function getInstitutionTeachers(institutionId, includeCharacterData) {
@@ -1666,6 +1704,7 @@
 
         getInstitutionStudents: getInstitutionStudents,
         getInstitutionGraduates: getInstitutionGraduates,
+        getInstitutionWithdrawals: getInstitutionWithdrawals,
         getInstitutionTeachers: getInstitutionTeachers,
         getStudentInstitutions: getStudentInstitutions,
         isStudentEnrolled: isStudentEnrolled,
