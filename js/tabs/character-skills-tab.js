@@ -364,6 +364,11 @@
                               'Make primary' +
                           '</button>') +
                     '<button type="button" class="character-tab-btn-small" ' +
+                        'data-action="set-profession-level" ' +
+                        'data-profession-id="' + _esc(p.id) + '">' +
+                        'Set skill' +
+                    '</button>' +
+                    '<button type="button" class="character-tab-btn-small" ' +
                         'data-action="add-specialization" ' +
                         'data-profession-id="' + _esc(p.id) + '">' +
                         'Add spec' +
@@ -625,10 +630,13 @@
             html += _empty('No apprenticeship relationships recorded.');
         }
 
-        html += _readonlyNote(
-            'Training relationships are managed via the Apprenticeship Manager.'
-        );
-        return html;
+        return html + '<div class="character-tab-actions">' +
+            '<button type="button" class="character-tab-btn" data-action="assign-master">' +
+                '+ Apprentice to a master</button>' +
+            '<button type="button" class="character-tab-btn" data-action="take-apprentice">' +
+                '+ Take an apprentice</button>' +
+        '</div>' +
+        _note('A master needs a profession at skill 51% or higher.');
     }
 
     // =========================================================================
@@ -793,6 +801,12 @@
         switch (action) {
             case 'toggle-literacy':
                 _onToggleLiteracy(characterId, model); return;
+            case 'assign-master':
+                _onApprenticeship(characterId, false); return;
+            case 'take-apprentice':
+                _onApprenticeship(characterId, true); return;
+            case 'set-profession-level':
+                _onSetProfessionLevel(characterId, btn); return;
             case 'set-literacy-level':
                 _onSetLiteracyLevel(container, characterId); return;
             case 'add-profession':
@@ -861,6 +875,66 @@
     // =========================================================================
     // 13. ACTION IMPLEMENTATIONS — PROFESSIONS
     // =========================================================================
+
+    function _onSetProfessionLevel(characterId, btn) {
+        var CC = _commands();
+        var id = btn.getAttribute('data-profession-id');
+        var current = (CC.getProfessions(characterId) || []).filter(function (p) {
+            return p.id === id;
+        })[0];
+        if (!current) return;
+        window.openModal({
+            titleHtml: 'Set skill: ' + _esc(current.name || id),
+            contentHtml: '<label class="character-tab-field__label" for="skills-level">Skill (0\u2013100)</label>' +
+                '<input type="number" id="skills-level" class="character-tab-input" min="0" max="100" ' +
+                'value="' + _esc(current.skillLevel || 0) + '">',
+            confirmText: 'Save',
+            cancelText: 'Cancel',
+            onConfirm: function (modal) {
+                var raw = modal.querySelector('#skills-level').value;
+                var r = CC.updateProfession(characterId, id,
+                    { skillLevel: raw === '' ? NaN : Number(raw) });
+                if (!r || r.success !== true) {
+                    _toast('Failed: ' + (r && r.reason ? r.reason : 'unknown'), 'error');
+                    return false;
+                }
+                _persistAndWarn('Skill updated.');
+                _refresh();
+            }
+        });
+    }
+
+    function _onApprenticeship(characterId, asMaster) {
+        if (typeof window.openCharacterSelector !== 'function' ||
+            typeof window.openCreateApprenticeshipModal !== 'function' ||
+            !window.ApprenticeshipQueries) {
+            _toast('Apprenticeship tools are not available.', 'error'); return;
+        }
+        function teaches(id) {
+            return window.ApprenticeshipQueries.getTeachableSkills(id).length > 0;
+        }
+        if (asMaster && !teaches(characterId)) {
+            _toast('Needs a profession at skill 51% or higher to teach.', 'error'); return;
+        }
+        var options = {
+            title: asMaster ? 'Select Apprentice' : 'Select Master',
+            targetId: characterId,
+            excludeIds: [characterId],
+            onSelect: function (selected) {
+                var self = window.getCharacterById(characterId);
+                var other = window.getCharacterById(selected.id);
+                window.openCreateApprenticeshipModal(
+                    asMaster ? self : other, asMaster ? other : self,
+                    function () { _refresh(); });
+            }
+        };
+        if (!asMaster) {
+            options.allowedIds = window.getCharacters()
+                .filter(function (c) { return c.id !== characterId && teaches(c.id); })
+                .map(function (c) { return c.id; });
+        }
+        window.openCharacterSelector(options);
+    }
 
     function _roleOptionsHtml(selectedId) {
         if (typeof window.getRoles !== 'function') return '';
