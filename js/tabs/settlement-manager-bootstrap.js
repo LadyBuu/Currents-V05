@@ -572,6 +572,56 @@
             });
         }
 
+        var themeBtn = document.getElementById('themeBtn');
+        var themeMenu = document.getElementById('themeMenu');
+        var themeName = document.getElementById('themeName');
+        var themeSwitcher = window.ThemeSwitcher;
+        if (themeBtn && themeMenu && themeSwitcher) {
+            function themeLabel(id) {
+                return id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, ' ');
+            }
+            themeMenu.textContent = '';
+            (themeSwitcher.themes || []).forEach(function (id) {
+                var item = document.createElement('li');
+                item.setAttribute('role', 'none');
+                var button = document.createElement('button');
+                button.type = 'button';
+                button.setAttribute('role', 'menuitem');
+                button.setAttribute('data-theme-id', id);
+                button.textContent = themeLabel(id);
+                item.appendChild(button);
+                themeMenu.appendChild(item);
+            });
+            var savedTheme = themeSwitcher.getSaved && themeSwitcher.getSaved();
+            if (themeName) themeName.textContent = themeLabel(savedTheme || 'dark');
+            themeBtn.addEventListener('click', function (event) {
+                event.stopPropagation();
+                themeMenu.hidden = !themeMenu.hidden;
+                themeBtn.setAttribute('aria-expanded', themeMenu.hidden ? 'false' : 'true');
+            });
+            themeMenu.addEventListener('click', function (event) {
+                var button = event.target.closest('[data-theme-id]');
+                if (!button) return;
+                var id = button.getAttribute('data-theme-id');
+                themeSwitcher.apply(id);
+                if (themeName) themeName.textContent = themeLabel(id);
+                themeMenu.hidden = true;
+                themeBtn.setAttribute('aria-expanded', 'false');
+            });
+            document.addEventListener('click', function (event) {
+                if (!themeMenu.hidden && !themeMenu.contains(event.target) && event.target !== themeBtn) {
+                    themeMenu.hidden = true;
+                    themeBtn.setAttribute('aria-expanded', 'false');
+                }
+            });
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && !themeMenu.hidden) {
+                    themeMenu.hidden = true;
+                    themeBtn.setAttribute('aria-expanded', 'false');
+                }
+            });
+        }
+
         var importBtn = document.getElementById('importBtn');
         if (importBtn) {
             importBtn.addEventListener('click', function () {
