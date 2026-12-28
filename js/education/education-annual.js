@@ -427,13 +427,9 @@
             }
         }
 
-        var ready = _rules().isGraduationEligible({
-            yearsEnrolled: yearsEnrolled,
-            requiredYears: requiredYears,
-            curriculum: degree ? [] : graduationCurriculum,
-            proficiencyByKey: proficiencyByKey
-        });
         var requiredDegreeCredits = 0;
+        var creditsThisYear = 0;
+        var completedThisYear = [];
         if (degree) {
             (degree.years || []).forEach(function (yearPlan) {
                 if (yearPlan.year < Number(studentRecord.degreeEntryYear || 1)) return;
@@ -441,7 +437,21 @@
                     if (item.classType !== 'optional') requiredDegreeCredits += Number(item.credits || 0);
                 });
             });
-            if (Number(studentRecord.earnedCredits || 0) < requiredDegreeCredits) ready.eligible = false;
+            curriculum.forEach(function (item) {
+                if (item.classType === 'optional' ||
+                    (studentRecord.completedDisciplineIds || []).indexOf(item.id) !== -1) return;
+                completedThisYear.push(item.id);
+                creditsThisYear += Number(item.credits || 0);
+            });
+        }
+        var ready = _rules().isGraduationEligible({
+            yearsEnrolled: yearsEnrolled,
+            requiredYears: requiredYears,
+            curriculum: degree ? [] : graduationCurriculum,
+            proficiencyByKey: proficiencyByKey
+        });
+        if (degree && Number(studentRecord.earnedCredits || 0) + creditsThisYear < requiredDegreeCredits) {
+            ready.eligible = false;
         }
 
         // Read literacy level via EducationLearning, not the projection.
@@ -475,16 +485,6 @@
 
         // Persist the year marker only after all learning and readiness reads
         // have completed. Both annual entry points use this same primitive.
-        var completedThisYear = [];
-        var creditsThisYear = 0;
-        if (degree && Array.isArray(curriculum)) {
-            curriculum.forEach(function (item) {
-                if (item.classType === 'optional' ||
-                    (studentRecord.completedDisciplineIds || []).indexOf(item.id) !== -1) return;
-                completedThisYear.push(item.id);
-                creditsThisYear += Number(item.credits || 0);
-            });
-        }
         var updatedStudents = (institution.students || []).map(function(record) {
             if (record && record.studentId === student.id && !record.graduated) {
                 return Object.assign({}, record, {
