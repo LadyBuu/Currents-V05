@@ -427,6 +427,11 @@
         if (!Array.isArray(enterprise.shareHistory)) errors.push('shareHistory must be an array');
         if (!Array.isArray(enterprise.dividendHistory)) errors.push('dividendHistory must be an array');
         if (!_isNonNegativeFinite(enterprise.dividendPayoutRate) || enterprise.dividendPayoutRate > 1) errors.push('dividendPayoutRate must be a number between 0 and 1');
+        if (enterprise.estimatedValue !== null && !_isNonNegativeFinite(enterprise.estimatedValue)) errors.push('estimatedValue must be null or a non-negative finite number');
+        if (!_isNonEmptyString(enterprise.valuationCurrency) || !/^[A-Z]{3}$/.test(enterprise.valuationCurrency)) errors.push('valuationCurrency must be a three-letter currency code');
+        if (typeof enterprise.valuationMethod !== 'string') errors.push('valuationMethod must be a string');
+        if (!_isValidYearOrMissing(enterprise.valuationYear)) errors.push('valuationYear must be a valid year or null');
+        if (!Array.isArray(enterprise.valuationHistory)) errors.push('valuationHistory must be an array');
         if (Array.isArray(enterprise.shareholders)) {
             var shareholderKeys = {};
             var totalShares = 0;
