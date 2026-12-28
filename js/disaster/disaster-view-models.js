@@ -500,7 +500,6 @@
             { category: 'schools',     label: 'Schools',     count: totals.schools     || 0, colorToken: 'accent-dim'  },
             { category: 'enterprises', label: 'Enterprises', count: totals.enterprises || 0, colorToken: 'warn'        },
             { category: 'residences',  label: 'Residences',  count: totals.residences  || 0, colorToken: 'danger'      },
-            { category: 'households',  label: 'Households',  count: totals.households  || 0, colorToken: 'dim'         }
         ];
 
         var byTypeRows = [];
