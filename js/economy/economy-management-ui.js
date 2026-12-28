@@ -301,6 +301,7 @@
                     d.hoursPerWeek = d.hoursPerWeek === '' ? null : Number(d.hoursPerWeek);
                     d.endDate = d.endDate || null;
                     d.paymentFrequency = d.paymentFrequency || null;
+                    d.id = form.dataset.id || (typeof w.generateId === 'function' ? w.generateId('employment') : 'employment_' + Date.now());
                     if (d.salary == null) { d.currency = null; d.paymentFrequency = null; d.hoursPerWeek = null; }
                     var service = w.EmploymentHistory, result;
                     result = form.dataset.id ? service.update(characterId, form.dataset.id, d) : service.add(characterId, d);
