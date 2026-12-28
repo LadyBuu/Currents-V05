@@ -249,7 +249,7 @@
                 var h = household(hid);
                 if (h) {
                     result.liquidWealth += Number(h.wealth) || 0;
-                    var debt = Number(h.debt) || 0;
+                    var debt = Math.max(0, Number(h.debt) || 0);
                     result.totalLiabilities += debt;
                     if (debt) result.liabilities.push({ ownerType: 'household', ownerId: hid, amount: debt, label: (h.name || hid) + ' debt' });
                 }
@@ -260,7 +260,7 @@
             if (!c) return;
             result.liquidWealth += Number(c.wealth) || 0;
             result.liquidWealth += _bankTotal(cid, cur);
-            var personalDebt = Number(c.debt) || 0;
+            var personalDebt = Math.max(0, Number(c.debt) || 0);
             if (personalDebt > 0) {
                 result.totalLiabilities += personalDebt;
                 result.liabilities.push({ ownerType: 'character', ownerId: cid, amount: personalDebt, label: 'Personal debt' });
