@@ -37,11 +37,12 @@ test('the family tree draws the cast and names relationships without changing da
             { parentId: 'Ann', childId: 'Ben', parentType: 'biological', status: 'ongoing' },
             { parentId: 'Ann', childId: 'Dan', parentType: 'social', status: 'ongoing' }
         ];
-        data.relationships = [{
-            id: 'relationship-ben-cy', type: 'committed', participantA: 'Ben', participantB: 'Cy',
-            status: 'ongoing', attributes: []
-        }];
         window.saveMasterData();
+        const romance = window.RelationshipCommands.create({
+            type: 'committed', status: 'ongoing', participantA: 'Ben', participantB: 'Cy',
+            startYear: 1, endYear: null, attributes: [], metadata: {}
+        });
+        if (!romance.success) throw new Error('Could not seed romance relationship: ' + romance.message);
     });
     await page.waitForTimeout(500);
     await page.goto(base + 'index.html');
