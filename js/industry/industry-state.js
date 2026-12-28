@@ -369,6 +369,7 @@
         out.shareholders = Array.isArray(r.shareholders) ? r.shareholders.map(function (entry) { return Object.assign({}, entry); }) : [];
         out.shareHistory = Array.isArray(r.shareHistory) ? r.shareHistory.map(function (entry) { return Object.assign({}, entry); }) : [];
         out.dividendHistory = Array.isArray(r.dividendHistory) ? r.dividendHistory.map(function (entry) { return Object.assign({}, entry); }) : [];
+        out.dividendPayoutRate = _isMissing(r.dividendPayoutRate) ? 1 : r.dividendPayoutRate;
 
         out.workerWages = _isPlainObject(r.workerWages)
             ? Object.assign({}, r.workerWages)
