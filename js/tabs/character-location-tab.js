@@ -432,7 +432,7 @@
      */
     function _householdEmptyStateHtml(characterId) {
         var html = _empty(
-            'Not currently in a household. Create one, or transfer into an existing one.'
+            'Not currently in a household. Move to a new household, or transfer into an existing one.'
         );
 
         html += '<div class="character-tab-actions">';
