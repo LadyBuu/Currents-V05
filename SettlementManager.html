@@ -511,6 +511,12 @@
     <button id="importBtn" aria-label="Import full data" title="Import full world data" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
     <button id="exportBtn" aria-label="Export full data" title="Export full world data" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
     <input type="file" id="fileInput" accept=".json" style="display:none;" />
+    <div class="theme-toggle" role="group" aria-label="Theme">
+        <button class="tb-btn theme-toggle__btn" id="themeBtn" aria-label="Choose theme" title="Choose theme" type="button" aria-haspopup="menu" aria-expanded="false">
+            <span aria-hidden="true">◐</span><span id="themeName">Dark</span>
+        </button>
+        <ul class="theme-toggle__menu" id="themeMenu" role="menu" hidden></ul>
+    </div>
 </div>
 
 <!-- WORLD APP -->
