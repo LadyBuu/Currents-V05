@@ -10,7 +10,7 @@ function money(n,c){try{return new Intl.NumberFormat(undefined,{style:'currency'
 function render(container,context){
 var id=context&&context.characterId,E=window.CharacterEconomy;if(!id||!E){container.innerHTML='<div class="character-tab-empty">Character economy is unavailable.</div>';return;}
 var f=E.getFinance(id);if(!f){container.innerHTML='<div class="character-tab-empty">No financial record for this character.</div>';return;}
-var currency=f.accounts[0]?f.accounts[0].currency:'EUR';
+var currency=f.currency||'EUR';
 var accountOpts='<option value="">Cash on hand</option>'+f.accounts.map(function(a){return '<option value="'+esc(a.id)+'">'+esc(a.name)+' · '+money(a.balance,a.currency)+'</option>';}).join('');
 var otherChars=window.CharacterQueries&&window.CharacterQueries.getAllCharacters?window.CharacterQueries.getAllCharacters().filter(function(c){return c.id!==id;}):[];
 var accounts=f.accounts.length?f.accounts.map(function(a){return '<div class="character-tab-field"><span class="character-tab-field__label">'+esc(a.name)+'</span><span class="character-tab-field__value">'+money(a.balance,a.currency)+' · '+esc(a.institution||'Bank')+' · '+esc(a.accountType)+'</span><button type="button" class="tb-btn" data-action="close-account" data-id="'+esc(a.id)+'"'+(Number(a.balance)!==0?' disabled title="Transfer the balance out first."':'')+'>Close</button></div>';}).join(''):'<div class="character-tab-empty">No bank accounts recorded.</div>';
