@@ -758,6 +758,176 @@
     // 7. UNIFIED ASSIGNMENT MODAL (single + bulk)
     // =========================================================================
 
+    /**
+     * Build the Role Manager's hierarchical location filter.
+     * The selected value is always the deepest selected place ID.
+     * An empty value means no location filter.
+     */
+    function _setupRoleLocationCascade(root, filters, renderList) {
+        var host = root.querySelector('#assignLocationLevels');
+        var LQ = window.LocationQueries;
+        var LS = window.LocationState;
+        if (!host || !LQ || !LS ||
+            typeof LQ.getPlaceChildren !== 'function' ||
+            typeof LQ.getRootPlaces !== 'function') {
+            throw new Error('Role location filter requires LocationQueries hierarchy APIs.');
+        }
+
+        function placeName(place) {
+            return String(place.displayName || place.name || place.id);
+        }
+        function sortPlaces(items) {
+            return (items || []).filter(Boolean).slice().sort(function (a, b) {
+                return placeName(a).localeCompare(placeName(b));
+            });
+        }
+        function typeLabel(place, depth) {
+            if (place && typeof LQ.getLocationTypeName === 'function') {
+                var label = LQ.getLocationTypeName(place.typeId);
+                if (label) return label;
+            }
+            return depth === 0 ? 'Location' : 'Area';
+        }
+        function appendLevel(places, label, depth, selectedId) {
+            var wrap = document.createElement('div');
+            wrap.className = 'role-location-level';
+            wrap.style.flex = '1 1 180px';
+            var caption = document.createElement('label');
+            caption.textContent = label;
+            caption.style.cssText = 'display:block;font-size:0.55rem;color:var(--dim);margin-bottom:3px;';
+            var select = document.createElement('select');
+            select.setAttribute('data-role-location-level', String(depth));
+            select.style.cssText = 'width:100%;padding:6px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.65rem;';
+            var empty = document.createElement('option');
+            empty.value = '';
+            empty.textContent = depth === 0 ? 'All Locations' : 'All within ' + label;
+            select.appendChild(empty);
+            sortPlaces(places).forEach(function (place) {
+                var option = document.createElement('option');
+                option.value = place.id;
+                option.textContent = placeName(place);
+                select.appendChild(option);
+            });
+            if (selectedId) select.value = selectedId;
+            wrap.appendChild(caption);
+            wrap.appendChild(select);
+            host.appendChild(wrap);
+            return select;
+        }
+        function getChildren(id) {
+            return sortPlaces(LQ.getPlaceChildren(id, false) || []);
+        }
+        function setSelected(id) {
+            filters.locationId = id || 'all';
+            renderList(root);
+        }
+        function buildDescendants(placeId, depth) {
+            var place = LS.getPlaceById(placeId);
+            if (!place) return;
+            var descendants = getChildren(placeId);
+            if (descendants.length) {
+                appendLevel(descendants, typeLabel(descendants[0], depth), depth, '');
+            }
+        }
+
+        host.innerHTML = '';
+        appendLevel(sortPlaces(LQ.getRootPlaces()), 'Location', 0, '');
+        host.addEventListener('change', function (event) {
+            var select = event.target;
+            if (!select || !select.matches ||
+                !select.matches('select[data-role-location-level]')) return;
+            var wrap = select.parentNode;
+            while (wrap && wrap.parentNode !== host) wrap = wrap.parentNode;
+            if (!wrap) return;
+            while (wrap.nextSibling) host.removeChild(wrap.nextSibling);
+            if (!select.value) {
+                var previous = '';
+                var levels = host.querySelectorAll('select[data-role-location-level]');
+                for (var i = 0; i < levels.length - 1; i++) {
+                    if (levels[i].value) previous = levels[i].value;
+                }
+                setSelected(previous);
+                return;
+            }
+            setSelected(select.value);
+            buildDescendants(select.value,
+                parseInt(select.getAttribute('data-role-location-level'), 10) + 1);
+        });
+    }
+
+    function _openSingleRoleAssignSelector(roleId, onSuccess) {
+        var role = RS.getRole(roleId);
+        if (!role) {
+            _showToast('Role not found', 'error');
+            return;
+        }
+        if (typeof window.openCharacterSelector !== 'function') {
+            _showToast('The common character selector is unavailable', 'error');
+            return;
+        }
+        var eligible = RQ.getEligibleCharactersForRole(roleId, {
+            getLocation: function (character) {
+                return _getCurrentLocationOrNull(character);
+            }
+        });
+        var allowedIds = eligible.map(function (character) { return character.id; });
+        if (!allowedIds.length) {
+            _showToast('No eligible characters are available for this role', 'info');
+            return;
+        }
+        window.openCharacterSelector({
+            title: 'Assign ' + role.name,
+            allowedIds: allowedIds,
+            filters: {
+                showDeceased: false,
+                gender: role.genderRestriction === 'male' ||
+                    role.genderRestriction === 'female' ? role.genderRestriction : 'all'
+            },
+            onSelect: function (character) {
+                window.openModal({
+                    titleHtml: 'Assign ' + _esc(role.name) + ' to ' +
+                        _esc(_displayName(character)),
+                    contentHtml:
+                        '<div class="form-group" style="margin-bottom:12px;">' +
+                            '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Skill Level</label>' +
+                            '<input type="range" id="assignSkill" min="0" max="100" value="10" step="1" style="width:100%;">' +
+                            '<div style="display:flex;justify-content:space-between;margin-top:4px;font-size:0.6rem;">' +
+                                '<span>0</span><span id="assignSkillDisplay">' + _esc(_skillLabel(10)) + '</span><span>100</span>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="form-group">' +
+                            '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes (optional)</label>' +
+                            '<textarea id="assignNotes" rows="2" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;" placeholder="How was this role acquired?"></textarea>' +
+                        '</div>',
+                    confirmText: 'Assign',
+                    cancelText: 'Cancel',
+                    onMount: function (modalEl) {
+                        var slider = modalEl.querySelector('#assignSkill');
+                        var display = modalEl.querySelector('#assignSkillDisplay');
+                        if (slider && display) slider.addEventListener('input', function () {
+                            display.textContent = _skillLabel(parseInt(this.value, 10) || 0);
+                        });
+                    },
+                    onConfirm: function (modalEl) {
+                        var skill = parseInt(_readInput(modalEl, 'assignSkill'), 10);
+                        if (!Number.isFinite(skill)) skill = 0;
+                        var result = RCMD.assignRoleToCharacter(character.id, roleId, {
+                            skillLevel: skill,
+                            notes: _readInput(modalEl, 'assignNotes')
+                        });
+                        if (!result.success) {
+                            _showToast(result.reason || 'Failed to assign role', 'error');
+                            return false;
+                        }
+                        _persistAndWarn((_displayName(character) || 'Character') +
+                            ' assigned ' + role.name);
+                        if (typeof onSuccess === 'function') onSuccess();
+                    }
+                });
+            }
+        });
+    }
+
     function _openAssignModal(roleId, mode, onSuccess) {
         var role = RS.getRole(roleId);
         if (!role) {
@@ -898,12 +1068,6 @@
                 '</div>';
         }
 
-        var locationOptions = '<option value="all">All Locations</option>';
-        for (var li = 0; li < locationIds.length; li++) {
-            var locId = locationIds[li];
-            locationOptions += '<option value="' + _esc(locId) + '">' + _esc(locId) + '</option>';
-        }
-
         var content =
             '<div style="margin-bottom:16px;background:var(--bg2);padding:12px;border-radius:8px;">' +
                 '<strong>' + _esc(role.name) + '</strong>' +
@@ -920,9 +1084,7 @@
                     '<option value="male">Male</option>' +
                     '<option value="female">Female</option>' +
                 '</select>' +
-                '<select id="assignLocation" style="flex:1;padding:6px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.65rem;">' +
-                    locationOptions +
-                '</select>' +
+                '<div id="assignLocationLevels" style="display:flex;gap:8px;flex:2 1 100%;flex-wrap:wrap;"></div>' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
                 '<input type="text" id="assignSearch" placeholder="Search characters..." style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
@@ -971,13 +1133,7 @@
                     });
                 }
 
-                var locationSelect = modalEl.querySelector('#assignLocation');
-                if (locationSelect) {
-                    locationSelect.addEventListener('change', function () {
-                        filters.locationId = this.value;
-                        renderList(modalEl);
-                    });
-                }
+                _setupRoleLocationCascade(modalEl, filters, renderList);
 
                 var slider = modalEl.querySelector('#assignSkill');
                 var display = modalEl.querySelector('#assignSkillDisplay');
@@ -1059,7 +1215,7 @@
     }
 
     function openAssignRoleModal(roleId, onSuccess) {
-        _openAssignModal(roleId, 'single', onSuccess);
+        _openSingleRoleAssignSelector(roleId, onSuccess);
     }
 
     function openBulkAssignRoleModal(roleId, onSuccess) {
