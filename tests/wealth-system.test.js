@@ -124,6 +124,29 @@ test('assets in a different currency are disclosed rather than silently converte
     assert.equal(result.summary.excludedOtherCurrencies.length, 1);
 });
 
+test('enterprise equity in another currency is excluded instead of misreported', () => {
+    const W = setup();
+    window.IndustryQueries.getAllEnterprises()[0].valuationCurrency = 'GBP';
+    const result = W.getHouseholdNetWorth('hh1');
+    assert.equal(result.summary.businessHoldings, 0);
+    assert.equal(result.summary.excludedOtherCurrencies.length, 1);
+    assert.equal(result.summary.excludedOtherCurrencies[0].kind, 'enterprise_equity');
+});
+
+test('household aggregation excludes staff and deceased members', () => {
+    const W = setup();
+    window.HouseholdQueries.getHouseholdMembers = function () {
+        return [
+            { characterId: 'alice', type: 'family' },
+            { characterId: 'bob', type: 'staff' },
+            { characterId: 'bob', type: 'family', isDeceased: true }
+        ];
+    };
+    const result = W.getHouseholdNetWorth('hh1');
+    assert.equal(result.summary.liquidWealth, 650);
+    assert.equal(result.summary.businessHoldings, 200);
+});
+
 test('storage normalization preserves householdAssets', () => {
     global.window.TIME_CONSTANTS = { DEFAULT_YEAR: 2019, MIN_YEAR: -5000, MAX_YEAR: 5000 };
     delete require.cache[require.resolve('../js/core/storage-schema.js')];
