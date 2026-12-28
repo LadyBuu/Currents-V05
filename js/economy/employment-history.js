@@ -122,7 +122,7 @@
                 if (!record || !record.id) errors.push('Character ' + projected.id + ' employment record ' + index + ' has no ID.');
                 else if (seen[record.id]) errors.push('Character ' + projected.id + ' has duplicate employment ID ' + record.id + '.');
                 else seen[record.id] = true;
-                if (!record || typeof record.startDate !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(record.startDate)) errors.push('Character ' + projected.id + ' has an invalid employment startDate.');
+                if (!record || typeof record.startDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(record.startDate)) errors.push('Character ' + projected.id + ' has an invalid employment startDate.');
                 if (record && record.endDate && record.endDate < record.startDate) errors.push('Character ' + projected.id + ' employment ' + record.id + ' ends before it starts.');
             });
         });
