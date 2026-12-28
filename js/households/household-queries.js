@@ -770,6 +770,13 @@
             }
         }
 
+        var terminalWealthSnapshot = household.economy && household.economy.terminalWealthSnapshot
+            ? Object.assign({}, household.economy.terminalWealthSnapshot) : null;
+        var wealthAtSnapshot = household.wealth !== undefined ? household.wealth : null;
+        if (terminalWealthSnapshot && Number(year) === Number(terminalWealthSnapshot.year)) {
+            wealthAtSnapshot = terminalWealthSnapshot.wealth;
+        }
+
         return {
             householdId: householdId,
             householdName: household.name || '',
@@ -781,13 +788,9 @@
             members: members,
             totalMembers: totalMembers,
             livingCount: livingCount,
-            wealth: household.wealth !== undefined ? household.wealth : null,
-            terminalWealthSnapshot: household.economy && household.economy.terminalWealthSnapshot
-                ? Object.assign({}, household.economy.terminalWealthSnapshot)
-                : null,
-            wealthAtClosure: household.economy && household.economy.terminalWealthSnapshot
-                ? household.economy.terminalWealthSnapshot.wealth
-                : null
+            wealth: wealthAtSnapshot,
+            terminalWealthSnapshot: terminalWealthSnapshot,
+            wealthAtClosure: terminalWealthSnapshot ? terminalWealthSnapshot.wealth : null
         };
     }
 
