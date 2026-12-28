@@ -1,0 +1,78 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+function setup(histories, members) {
+  global.window = {
+    CharacterCommands: { getEmploymentHistory(id) { return (histories[id] || []).map(x => ({ ...x })); } },
+    HouseholdQueries: { getHouseholdMembers(id, options) { return (members || []).filter(m => !m.joinedYear || m.joinedYear <= options.referenceYear); } },
+    CharacterState: {
+      getAllCharacters() { return Object.keys(histories).map(id => ({ id })); },
+      getLiveCharacterForMutation(id) { return { id, employmentHistory: histories[id] || [] }; }
+    }
+  };
+  delete require.cache[require.resolve('../js/economy/employment-history.js')];
+  return require('../js/economy/employment-history.js');
+}
+
+const job = (id, salary, paymentFrequency, startDate, endDate, extra = {}) => ({
+  id, employerName: 'Employer ' + id, roleId: id, startDate, endDate: endDate || null,
+  salary, currency: 'EUR', paymentFrequency, employmentType: 'full_time',
+  hoursPerWeek: paymentFrequency === 'hourly' ? 20 : null, ...extra
+});
+
+test('annual salary is calculated from monthly, weekly, annual and hourly pay frequencies', () => {
+  const E = setup({
+    celeste: [job('monthly', 1000, 'monthly', '2019-01-01'), job('annual', 12000, 'annual', '2019-01-01')],
+    daniel: [job('weekly', 500, 'weekly', '2019-01-01'), job('hourly', 20, 'hourly', '2019-01-01')]
+  });
+  assert.equal(E.calculateAnnualIncome('celeste', 2019).amount, 24000);
+  assert.equal(E.calculateAnnualIncome('daniel', 2019).amount, 36400);
+});
+
+test('employment dates limit annual income to the active part of the year', () => {
+  const E = setup({ celeste: [job('ended', 1200, 'monthly', '2019-01-01', '2019-06-30')] });
+  const result = E.calculateAnnualIncome('celeste', 2019);
+  assert.equal(result.success, true);
+  assert.ok(result.amount > 7100 && result.amount < 7200);
+  assert.equal(E.calculateAnnualIncome('celeste', 2020).amount, 0);
+});
+
+test('multiple concurrent jobs are added and foreign currency income is disclosed, not converted', () => {
+  const E = setup({ celeste: [
+    job('one', 1000, 'monthly', '2019-01-01'),
+    job('two', 500, 'monthly', '2019-07-01'),
+    job('foreign', 900, 'monthly', '2019-01-01', null, { currency: 'GBP' })
+  ] });
+  const result = E.calculateAnnualIncome('celeste', 2019, { currency: 'EUR' });
+  assert.equal(result.amount, 15000);
+  assert.equal(result.included.length, 2);
+  assert.equal(result.excludedOtherCurrencies.length, 1);
+});
+
+test('household employment income uses only members present in the requested year', () => {
+  const histories = {
+    celeste: [job('celeste-job', 1000, 'monthly', '2019-01-01')],
+    daniel: [job('daniel-job', 2000, 'monthly', '2019-01-01')],
+    former: [job('former-job', 5000, 'monthly', '2019-01-01')]
+  };
+  const members = [
+    { characterId: 'celeste', type: 'family', joinedYear: 2010, isDeceased: false },
+    { characterId: 'daniel', type: 'family', joinedYear: 2019, isDeceased: false }
+  ];
+  const E = setup(histories, members);
+  const result = E.calculateHouseholdAnnualIncome('hh1', 2019);
+  assert.equal(result.amount, 36000);
+  assert.equal(result.byCharacter.length, 2);
+});
+
+test('employment history commands own the embedded field and profession salary is no longer the household income source', () => {
+  const fs = require('node:fs');
+  const commands = fs.readFileSync(require.resolve('../js/character/character-commands.js'), 'utf8');
+  const economy = fs.readFileSync(require.resolve('../js/households/household-economy.js'), 'utf8');
+  assert.match(commands, /employmentHistory: true/);
+  assert.match(commands, /function addEmploymentRecord/);
+  assert.match(commands, /function endEmploymentRecord/);
+  assert.match(economy, /EmploymentHistory\.calculateHouseholdAnnualIncome/);
+  assert.doesNotMatch(economy, /if \(_isFiniteNumber\(p\.baseSalary\)\) income \+= p\.baseSalary/);
+});
