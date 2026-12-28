@@ -313,7 +313,7 @@
             var selects = levels.querySelectorAll('select[data-move-location-level]');
             var lastId = '';
             for (var i = 0; i < selects.length; i++) {
-                if (selects[i].value) lastId = selects[i].value;
+                if (selects[i].value && selects[i].value !== excludedId) lastId = selects[i].value;
             }
             return lastId;
         }
