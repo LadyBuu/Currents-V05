@@ -327,6 +327,18 @@
             earnedCredits: Number(record.earnedCredits || 0),
             qualificationLevel: record.qualificationLevel || null,
             qualificationTitle: record.qualificationTitle || null,
+            degreeRequiredCredits: record.degreeId && institution && Array.isArray(institution.degrees)
+                ? (function () {
+                    var d = institution.degrees.filter(function (item) { return item.id === record.degreeId; })[0];
+                    if (!d) return 0;
+                    var entryYear = Number(record.degreeEntryYear || 1);
+                    return d.years.reduce(function (sum, yearPlan) {
+                        if (yearPlan.year < entryYear) return sum;
+                        return sum + (yearPlan.disciplines || []).reduce(function (credits, item) {
+                            return credits + (item.classType === 'optional' ? 0 : Number(item.credits || 0));
+                        }, 0);
+                    }, 0);
+                })() : undefined,
             age: age,
             gender: character ? (character.gender || null) : null
         });
@@ -358,7 +370,9 @@
             qualificationLevel: record.qualificationLevel || null,
             qualificationTitle: record.qualificationTitle || null,
             qualificationAwarded: record.qualificationAwarded || record.qualificationTitle || null,
-            degreeYear: record.degreeYear || null
+            degreeYear: record.degreeYear || null,
+            earnedCredits: Number(record.earnedCredits || 0),
+            requiredCredits: record.requiredCredits !== undefined ? record.requiredCredits : null
         });
     }
 
