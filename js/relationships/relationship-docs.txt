@@ -1,3 +1,19 @@
+CURRENT CONTRACT NOTICE — 2026-12-28
+=====================================
+
+This file is a detailed architecture reference and historical change log. Its original path inventory and some examples refer to the former `js/social/` directory. The current source lives in `js/relationships/`. Use [README.md](./README.md) for the current file map, selector conventions, location ownership, load order overview, APIs, manual JSON editing and troubleshooting.
+
+Current UI conventions:
+- Character selection in Romance and Friendship tabs uses the shared `window.openCharacterSelector(options)` component. Do not reintroduce relationship-specific character lists or selects.
+- Relationship records do not own a location field. The relationship creation modal's location choice is only a decision to keep participants long-distance or move one participant to the other participant's existing current place.
+- Any arbitrary place selection in a future relationship workflow must use the shared cascading parent-to-child location dropdown and save the deepest place ID.
+- Character movement must be recorded through `LocationCommands.recordMove()`; never directly mutate character location fields.
+- The relationship modal resolves location IDs to readable place names. It must not display internal IDs.
+
+The historical sections below remain useful for understanding domain rules, integrations and prior fixes. Where this notice or the current README conflicts with stale paths or older UI descriptions, follow the current source and README.
+
+=====================================
+
 ================================================================================
 STILL WATERS — RELATIONSHIP SUBSYSTEM DOCUMENTATION AND LOAD ORDER
 ================================================================================
