@@ -432,14 +432,9 @@
         // Rent expenses.
         expenses += calculateRentExpenses(householdId, year);
 
-        // Tuition for the effective year only.
-        if (Array.isArray(economy.tuitionExpensesHistory)) {
-            for (var k = 0; k < economy.tuitionExpensesHistory.length; k++) {
-                if (economy.tuitionExpensesHistory[k].year === year && economy.tuitionExpensesHistory[k].settled !== true) {
-                    expenses += economy.tuitionExpensesHistory[k].amount || 0;
-                }
-            }
-        }
+        // Tuition is debited immediately by trackTuitionExpense. Its history is
+        // an audit ledger, not a second annual expense source. Counting it here
+        // would charge both enrolment and annual tuition twice.
 
         // Debt interest. Delegated to HouseholdRules.
         expenses += R.calculateAnnualDebtInterest(record.debt);
