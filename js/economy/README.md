@@ -93,3 +93,8 @@ Export a full backup and work on a copy. Use a strict JSON parser after edits. I
 - Keep old profession salary fields in place until any separately reviewed migration is ready. Do not bulk-convert them without source evidence.
 
 After manual editing, run `WealthSystem.validateIntegrity()`, `RecurringPayments.validateIntegrity()` and `EmploymentHistory.validateIntegrity()`. Then inspect household and character financial histories, compare payer/recipient balances, and verify that each occurrence key appears only once. Never repair a transfer mismatch by editing only the ledger or only one party's balance.
+
+
+## Script load order
+
+`employment-history.js` must load after CharacterCommands and HouseholdQueries and before HouseholdEconomy, because annual household income calls it. `recurring-payments.js` must load after CrossDomainTransaction and after the character/household state modules are available before any annual economy processing or one-off transfer UI is used. These services are loaded in Character Manager, Household Manager, Education Manager, Events Manager, Matchmaker and Settlement Manager. The legacy `no touch/RankManager.html` page does not load the cross-domain finance stack and is not a supported transfer-processing entry point.
