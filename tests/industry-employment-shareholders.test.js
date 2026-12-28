@@ -155,3 +155,41 @@ test('deceased workers are archived instead of being erased', () => {
     assert.equal(records[0].employmentHistory[0].status, 'deceased');
     assert.equal(records[0].employmentHistory[0].endYear, 40);
 });
+
+
+test('annual profit is paid to character and household shareholders and deducted from company wealth', () => {
+    const enterprise = makeEnterprise({
+        shareholders: [
+            { holderType: 'character', holderId: 'shareholder-1', shares: 60 },
+            { holderType: 'household', holderId: 'household-1', shares: 40 }
+        ]
+    });
+    let applied = null;
+    const window = {
+        IndustryQueries: { getEnterprise: () => JSON.parse(JSON.stringify(enterprise)) },
+        IndustryCommands: {
+            syncDeceasedWorkers: () => ({ success: true, deceasedWorkerIds: [] }),
+            applyAnnualProcessing: (id, result) => { applied = result; return { success: true, transactionId: 'tx-1' }; }
+        },
+        IndustryEconomics: {
+            calculateAnnualTransition: () => ({
+                ok: true, currentYear: 42, yearsProcessed: 1,
+                annualIncome: 100, annualExpenses: 0, totalWages: 0,
+                netProfit: 100, totalProfit: 100, interest: 0,
+                newWealth: 200, newDebt: 0, nextStatus: 'active',
+                historyEntries: [{ year: 42, type: 'annual_processing', newWealth: 200 }]
+            })
+        },
+        getCurrentYear: () => 42
+    };
+    const context = { window, module: { exports: {} }, console };
+    loadSource(context, 'js/industry/industry-processor.js');
+    const result = window.IndustryProcessor.processAnnualEnterprise('enterprise-1');
+    assert.equal(result.success, true);
+    assert.equal(result.dividendsPaid, 100);
+    assert.equal(applied.newWealth, 100);
+    assert.equal(applied.dividendPayments.length, 2);
+    assert.equal(applied.dividendPayments[0].amount, 60);
+    assert.equal(applied.dividendPayments[1].amount, 40);
+    assert.equal(applied.householdId, null);
+});
