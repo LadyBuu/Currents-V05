@@ -196,6 +196,7 @@
             type: 'transfer',
             recurringPaymentId: resolved.recurringPaymentId,
             occurrenceKey: resolved.occurrenceKey,
+            reversalOf: options.reversalOf || null,
             payerType: resolved.payer.type,
             payerId: resolved.payer.id,
             recipientType: resolved.recipient.type,
@@ -223,6 +224,10 @@
                 name: 'financial-transfer',
                 prepare: function () {
                     if (transferIdExists(transfer.id)) return fail('DUPLICATE_ID', 'Transfer ID already exists.');
+                    if (options.reversalOf) {
+                        var originalTransfer = list(TRANSFERS).filter(function(t) { return t && t.id === options.reversalOf; })[0];
+                        if (!originalTransfer || originalTransfer.status !== 'paid' || originalTransfer.reversedBy) return fail('INVALID_REVERSAL', 'The original transfer is missing, failed or already reversed.');
+                    }
                     if (transfer.occurrenceKey && list(TRANSFERS).some(function (t) { return t && t.occurrenceKey === transfer.occurrenceKey; })) {
                         return fail('DUPLICATE_OCCURRENCE', 'This scheduled occurrence has already been recorded.');
                     }
@@ -236,6 +241,8 @@
                         sourceBalance: resolved.source.object[resolved.source.field],
                         destinationBalance: resolved.destination.object[resolved.destination.field],
                         transfersLength: list(TRANSFERS).length,
+                        originalTransfer: options.reversalOf ? list(TRANSFERS).filter(function(t) { return t && t.id === options.reversalOf; })[0] : null,
+                        originalReversedBy: options.reversalOf ? (list(TRANSFERS).filter(function(t) { return t && t.id === options.reversalOf; })[0] || {}).reversedBy : null,
                         schedule: schedule ? clone(schedule) : null
                     };
                     return snapshot;
@@ -246,6 +253,10 @@
                         resolved.destination.object[resolved.destination.field] = round(destinationBalance + resolved.amount);
                     }
                     list(TRANSFERS).push(transfer);
+                    if (options.reversalOf) {
+                        var originalToReverse = list(TRANSFERS).filter(function(t) { return t && t.id === options.reversalOf; })[0];
+                        if (originalToReverse) originalToReverse.reversedBy = transfer.id;
+                    }
                     if (schedule) {
                         schedule.lastProcessedDate = transfer.datePaid;
                         if (insufficient) {
@@ -272,6 +283,7 @@
                     resolved.source.object[resolved.source.field] = saved.sourceBalance;
                     resolved.destination.object[resolved.destination.field] = saved.destinationBalance;
                     list(TRANSFERS).length = saved.transfersLength;
+                    if (saved.originalTransfer) saved.originalTransfer.reversedBy = saved.originalReversedBy;
                     if (schedule && saved.schedule) {
                         Object.keys(schedule).forEach(function (key) { delete schedule[key]; });
                         Object.keys(saved.schedule).forEach(function (key) { schedule[key] = saved.schedule[key]; });
@@ -293,6 +305,28 @@
         }
         return ok({ transfer: clone(transfer), transaction: transaction });
     }
+    function reverseTransfer(transferId, reason) {
+        var original = list(TRANSFERS).filter(function(t) { return t && t.id === transferId; })[0];
+        if (!original) return fail('NOT_FOUND', 'Financial transfer not found.');
+        if (original.status !== 'paid') return fail('INVALID_REVERSAL', 'Only paid transfers can be reversed.');
+        if (original.reversedBy) return fail('ALREADY_REVERSED', 'This transfer has already been reversed.');
+        var resolved = resolveTransfer({
+            payerType: original.recipientType,
+            payerId: original.recipientId,
+            recipientType: original.payerType,
+            recipientId: original.payerId,
+            sourceAccountId: original.destinationAccountId,
+            destinationAccountId: original.sourceAccountId,
+            amount: original.amount,
+            currency: original.currency,
+            datePaid: currentDate(),
+            category: 'reversal',
+            description: String(reason || ('Reversal of ' + transferId))
+        });
+        if (resolved.error) return resolved.error;
+        return commitTransfer(resolved, { reversalOf: transferId });
+    }
+
     function transfer(input) {
         var resolved = resolveTransfer(input);
         if (resolved.error) return resolved.error;
@@ -587,6 +621,7 @@
         resumeRecurringPayment: resumeRecurringPayment,
         completeRecurringPayment: completeRecurringPayment,
         transfer: transfer,
+        reverseTransfer: reverseTransfer,
         processDuePayments: processDuePayments,
         getTransfersForParty: getTransfersForParty,
         validateIntegrity: validateIntegrity
