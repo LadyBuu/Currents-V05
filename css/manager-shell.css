@@ -1,0 +1,57 @@
+/*
+ * manager-shell.css — one header and tab row for every page.
+ *
+ * Used with js/core/manager-shell.js. Selectors start with `html body` so
+ * they win over the older per-page copies of these rules.
+ */
+.topbar-actions { display: contents; }
+.topbar input[type="file"], .matchmaker-topbar input[type="file"] { display: none !important; }
+
+@media (max-width: 768px) {
+    /* One row: menu, back and the page name stay put; the buttons scroll. */
+    html body .topbar, html body .matchmaker-topbar {
+        display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center;
+        gap: .3rem; padding: .375rem .5rem; min-height: 2.75rem;
+    }
+    html body .topbar > *, html body .matchmaker-topbar > * { flex: 0 0 auto; margin: 0; order: 0 !important; }
+    html body .topbar > .spacer, html body .matchmaker-topbar > .spacer { display: none; }
+    html body .topbar > #dashboardBtn, html body .matchmaker-topbar > #dashboardBtn {
+        width: 2.125rem; padding-inline: .35rem; overflow: hidden; font-size: 0;
+        display: inline-flex; justify-content: center;
+    }
+    html body .topbar > #dashboardBtn::before, html body .matchmaker-topbar > #dashboardBtn::before {
+        content: "←"; font-size: .9rem;
+    }
+    html body .topbar > .title, html body .topbar > h1, html body .matchmaker-topbar > .brand {
+        flex: 0 0 auto; min-width: 0; max-width: none; overflow: visible;
+        font-size: .75rem; text-transform: none; letter-spacing: 0; white-space: nowrap;
+    }
+    html body .topbar .title svg, html body .topbar h1 svg { display: none; }
+    html body .topbar .tb-btn, html body .matchmaker-topbar .tb-btn { min-height: 2rem; font-size: .68rem; }
+
+    html body .topbar > .topbar-actions, html body .matchmaker-topbar > .topbar-actions {
+        display: flex; flex: 1 1 0; min-width: 0; align-items: center; gap: .3rem;
+        overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+    }
+    .topbar-actions::-webkit-scrollbar { display: none; }
+    html body .topbar-actions > * { flex: 0 0 auto; margin: 0; white-space: nowrap; order: 0 !important; }
+    html body .topbar-actions > .spacer { display: none; }
+    /* Fixed, so the scrolling row cannot clip the open theme list. */
+    html body .topbar-actions .theme-toggle__menu { position: fixed; top: 3rem; right: .5rem; }
+
+    html body #importBtn .shell-label, html body #exportBtn .shell-label { display: none; }
+
+    /* Tab rows: icons only, one scrolling line. */
+    html body .shell-tabs {
+        display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+    }
+    html body .shell-tabs > button {
+        flex: 0 0 2.75rem; min-width: 2.75rem; width: 2.75rem; justify-content: center;
+        display: inline-flex; align-items: center; gap: 0; padding-inline: .125rem;
+    }
+    html body .shell-tabs > button .shell-label { display: none !important; }
+    html body .shell-tabs > button [data-shell-icon] { display: inline-flex !important; margin: 0; }
+}
+
+[data-shell-icon] { display: inline-flex; width: 1.125rem; height: 1.125rem; margin-right: .35rem; }
+[data-shell-icon] svg { width: 100%; height: 100%; }
