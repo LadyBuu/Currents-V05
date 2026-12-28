@@ -379,7 +379,9 @@
             options.forEach(function (place) {
                 var option = document.createElement('option');
                 option.value = place.id;
-                option.textContent = name(place);
+                var placeType = typeof LQ.getLocationTypeName === 'function'
+                    ? LQ.getLocationTypeName(place.typeId) : null;
+                option.textContent = name(place) + (placeType ? ' (' + placeType + ')' : '');
                 select.appendChild(option);
             });
             if (selectedValue) select.value = selectedValue;
@@ -393,13 +395,23 @@
             if (typeof LQ.getPlaceById === 'function') return LQ.getPlaceById(id);
             return null;
         }
+        function setDestination(id) {
+            hidden.value = id && id !== excludedId ? id : '';
+        }
+        function getLastSelectedLocation() {
+            var selects = levels.querySelectorAll('select[data-move-location-level]');
+            var lastId = '';
+            for (var i = 0; i < selects.length; i++) {
+                if (selects[i].value) lastId = selects[i].value;
+            }
+            return lastId;
+        }
         function buildNext(parentId, depth) {
+            var selected = resolvePlace(parentId);
+            if (selected) setDestination(selected.id);
             var descendants = children(parentId);
             if (descendants.length) {
                 appendLevel(descendants, typeLabel(descendants[0], depth), depth, '');
-            } else {
-                var selected = resolvePlace(parentId);
-                if (selected && selected.id !== excludedId) hidden.value = selected.id;
             }
         }
         function selectPath(id) {
@@ -415,7 +427,7 @@
                 );
                 if (!select) {
                     select = appendLevel(currentOptions,
-                        i === 0 ? 'Country' : typeLabel(selected, i), i, selected.id);
+                        i === 0 ? 'Location' : typeLabel(selected, i), i, selected.id);
                 } else {
                     select.value = selected.id;
                 }
@@ -427,7 +439,7 @@
                 }
             }
             var last = chain[chain.length - 1];
-            if (last.id !== excludedId) hidden.value = last.id;
+            setDestination(last.id);
         }
 
         levels.addEventListener('change', function (event) {
@@ -438,10 +450,16 @@
             while (field && field.parentNode !== levels) field = field.parentNode;
             if (!field) return;
             while (field.nextSibling) levels.removeChild(field.nextSibling);
-            hidden.value = '';
-            if (!select.value) return;
+            if (!select.value) {
+                setDestination(getLastSelectedLocation());
+                return;
+            }
             var chosen = resolvePlace(select.value);
-            if (!chosen) return;
+            if (!chosen) {
+                setDestination(getLastSelectedLocation());
+                return;
+            }
+            setDestination(chosen.id);
             buildNext(chosen.id,
                 parseInt(select.getAttribute('data-move-location-level'), 10) + 1);
         });
@@ -449,16 +467,15 @@
         var rootPlaces = typeof LQ.getRootPlaces === 'function'
             ? LQ.getRootPlaces() : [];
         var roots = sort(rootPlaces.filter(function (place) {
-            return place && LQ.getLocationTypePriority(place.typeId) === 1;
+            return place && !place.parentId;
         }));
         if (!roots.length) {
             var all = typeof LQ.getAllPlaces === 'function' ? LQ.getAllPlaces() : [];
             roots = sort(all.filter(function (place) {
-                return place && !place.parentId &&
-                    LQ.getLocationTypePriority(place.typeId) === 1;
+                return place && !place.parentId;
             }));
         }
-        appendLevel(roots, 'Country', 0, '');
+        appendLevel(roots, 'Location', 0, '');
         if (selectedId) {
             levels.innerHTML = '';
             hidden.value = '';
@@ -585,10 +602,10 @@
             '</div>' +
             '</div>' +
             '<div class="bulk-move-destination">' +
-            '<label>Destination<select name="destinationId" required>' +
-            '<option value="">Select destination</option>' +
-            _renderDestinationOptions(model.destinationOptions) +
-            '</select></label>' +
+            '<label>Destination</label>' +
+            '<div class="move-destination-levels bulk-move-destination-levels" ' +
+                'data-exclude-place-id="' + _escapeHtml(model.fromPlaceId) + '"></div>' +
+            '<input type="hidden" name="destinationId" value="">' +
             '<label>Year<input type="number" name="year" value="' +
                 (model.currentYear === null ? '' : model.currentYear) +
                 '" required></label>' +
@@ -607,6 +624,12 @@
                 // state (`selected`) belongs to this modal instance.
                 var form = root.querySelector('.bulk-move-form');
                 if (!form) return;
+
+                _setupMoveDestinationCascade(root, {
+                    levelsSelector: '.bulk-move-destination-levels',
+                    fieldName: 'destinationId',
+                    excludePlaceId: model.fromPlaceId
+                });
 
                 var list = form.querySelector('[data-role="character-list"]');
                 var countEl = form.querySelector('[data-role="selected-count"]');
