@@ -523,16 +523,26 @@
      */
     function getFormerHouseholdMembers(householdId) {
         if (!householdId) return [];
+        var household = _internal.getHouseholdRecord(householdId);
+        var activeIds = Object.create(null);
+        if (household && Array.isArray(household.members)) {
+            household.members.forEach(function(member) {
+                if (member && member.characterId) activeIds[member.characterId] = true;
+            });
+        }
         var characters = _getCharacters() || [];
-        var result = [];
+        var formerByCharacter = Object.create(null);
         for (var i = 0; i < characters.length; i++) {
             var character = characters[i];
-            if (!character || !Array.isArray(character.householdHistory)) continue;
+            if (!character || !character.id || activeIds[character.id] ||
+                !Array.isArray(character.householdHistory)) continue;
             for (var j = 0; j < character.householdHistory.length; j++) {
                 var entry = character.householdHistory[j];
                 if (!entry || entry.householdId !== householdId ||
                     entry.leftYear === null || entry.leftYear === undefined) continue;
-                result.push({
+                var previous = formerByCharacter[character.id];
+                if (previous && Number(previous.leftYear) >= Number(entry.leftYear)) continue;
+                formerByCharacter[character.id] = {
                     characterId: character.id,
                     character: _snapshotCharacter(character),
                     characterName: (character.name || '') +
@@ -549,13 +559,15 @@
                     isDeceased: character.isDeceased === true,
                     isFormer: true,
                     isMissing: false
-                });
+                };
             }
         }
+        var result = Object.keys(formerByCharacter).map(function(id) {
+            return formerByCharacter[id];
+        });
         result.sort(function(a, b) {
-            var ay = a.leftYear === null ? -Infinity : Number(a.leftYear);
-            var by = b.leftYear === null ? -Infinity : Number(b.leftYear);
-            return by - ay || String(a.characterName).localeCompare(String(b.characterName));
+            return Number(b.leftYear) - Number(a.leftYear) ||
+                String(a.characterName).localeCompare(String(b.characterName));
         });
         return result;
     }
