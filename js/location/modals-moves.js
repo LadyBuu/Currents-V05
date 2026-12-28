@@ -445,8 +445,11 @@
                 parseInt(select.getAttribute('data-move-location-level'), 10) + 1);
         });
 
-        var roots = sort(typeof LQ.getRootPlaces === 'function'
-            ? LQ.getRootPlaces() : []);
+        var rootPlaces = typeof LQ.getRootPlaces === 'function'
+            ? LQ.getRootPlaces() : [];
+        var roots = sort(rootPlaces.filter(function (place) {
+            return place && LQ.getLocationTypePriority(place.typeId) === 1;
+        }));
         if (!roots.length) {
             var all = typeof LQ.getAllPlaces === 'function' ? LQ.getAllPlaces() : [];
             roots = sort(all.filter(function (place) {
