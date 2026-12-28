@@ -22,37 +22,22 @@ function setup() {
     recurringPayments: [],
     financialTransfers: []
   };
-  let afterCommit = false;
   global.window = {
     masterData: { data },
-    CharacterState: { getLiveCharacterForMutation(id) { return characters.find(c => c.id === id) || null; } },
-    HouseholdState: { _internal: { getHouseholdRecord(id) { return households.find(h => h.id === id) || null; } } },
-    HouseholdCommands: { commitTransactionUpdate() { return afterCommit ? { success: true } : { success: false, reason: 'not after commit' }; } },
-    CrossDomainTransaction: {
-      execute(options) {
-        const snapshots = [];
-        for (const p of options.participants) {
-          if (p.prepare) { const result = p.prepare(options.context || {}); if (result === false || (result && result.success === false)) return { success: false, code: 'PREPARATION_FAILED', reason: result.reason }; }
-        }
-        for (const p of options.participants) snapshots.push(p.snapshot(options.context || {}));
-        for (let i = 0; i < options.participants.length; i++) {
-          const result = options.participants[i].apply(options.context || {});
-          if (result === false || (result && result.success === false)) { options.participants[i].rollback(snapshots[i]); return { success: false, code: 'APPLY_FAILED', reason: result.reason }; }
-        }
-        if (options.persist && options.persist() !== true) {
-          for (let i = options.participants.length - 1; i >= 0; i--) options.participants[i].rollback(snapshots[i]);
-          return { success: false, code: 'SAVE_FAILED', reason: 'save failed' };
-        }
-        afterCommit = true;
-        try { options.participants.forEach(p => p.afterCommit && p.afterCommit(options.context || {})); }
-        finally { afterCommit = false; }
-        return { success: true, code: 'COMMITTED' };
-      }
+    CharacterState: {
+      getLiveCharacterForMutation(id) { return characters.find(c => c.id === id) || null; },
+      notifyTransactionUpdate() { return window.CrossDomainTransaction.isActive() ? { success: true } : { success: false }; },
+      _transactionFlushChanges() { return { success: true }; },
+      _transactionDiscardChanges() { return { success: true }; }
     },
+    HouseholdState: { _internal: { getHouseholdRecord(id) { return households.find(h => h.id === id) || null; } } },
+    HouseholdCommands: { commitTransactionUpdate() { return window.CrossDomainTransaction.isAfterCommit() ? { success: true } : { success: false, reason: 'not after commit' }; } },
     saveMasterData() { return true; },
     getCurrentYear() { return 2019; },
     dispatchEvent() {}
   };
+  delete require.cache[require.resolve('../js/core/cross-domain-transaction.js')];
+  window.CrossDomainTransaction = require('../js/core/cross-domain-transaction.js');
   delete require.cache[require.resolve('../js/economy/recurring-payments.js')];
   return { R: require('../js/economy/recurring-payments.js'), data, characters, households };
 }
@@ -138,4 +123,15 @@ test('a paid transfer can be reversed once with a linked counter-transfer', () =
   assert.equal(data.financialTransfers[0].reversedBy, data.financialTransfers[1].id);
   assert.equal(data.financialTransfers[1].reversalOf, data.financialTransfers[0].id);
   assert.equal(R.reverseTransfer(original.transfer.id).success, false);
+});
+
+
+test('a failed persistence rolls back both balances and the transfer ledger', () => {
+  const { R, households, characters, data } = setup();
+  window.saveMasterData = () => false;
+  const result = R.transfer({ payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 125, currency: 'EUR', datePaid: '2019-02-01' });
+  assert.equal(result.success, false);
+  assert.equal(households[0].wealth, 2000);
+  assert.equal(characters[0].wealth, 500);
+  assert.equal(data.financialTransfers.length, 0);
 });
