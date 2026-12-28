@@ -1166,7 +1166,7 @@
                 '<textarea id="affCreateNotes" rows="2" ' +
                     'class="modal-field"></textarea>' +
             '</div>' +
-            '<div class="modal-mb-12">' +
+            '<div class="modal-mb-12 rom-edit-field rom-edit-field--toggle">' +
                 '<label class="romance-checkbox-label">' +
                     '<input type="checkbox" id="affCreateScandalous">' +
                     'Scandalous if discovered' +
@@ -1465,13 +1465,13 @@
 
         // Start year + notes
         html +=
-            '<div class="modal-mb-12">' +
+            '<div class="modal-mb-12 rom-edit-field rom-edit-field--year">' +
                 '<label class="modal-field-label">Start Year</label>' +
                 '<input type="number" id="romEditYear" value="' + startYear + '" ' +
                     'min="1" max="' + (currentYear + 10) + '" ' +
                     'class="modal-field">' +
             '</div>' +
-            '<div class="modal-mb-12">' +
+            '<div class="modal-mb-12 rom-edit-field rom-edit-field--notes">' +
                 '<label class="modal-field-label">Notes (optional)</label>' +
                 '<textarea id="romEditNotes" rows="2" ' +
                     'class="modal-field">' +
