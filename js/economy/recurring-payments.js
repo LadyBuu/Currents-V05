@@ -431,6 +431,7 @@
         var payment = list(PAYMENTS).filter(function (p) { return p && p.id === paymentId; })[0];
         if (!payment) return fail('NOT_FOUND', 'Recurring payment not found.');
         if (['paused', 'active', 'completed'].indexOf(status) === -1) return fail('INVALID_STATUS', 'Unsupported recurring payment status.');
+        if (payment.status === 'completed' && status !== 'completed') return fail('INVALID_STATUS', 'A completed recurring payment cannot be reactivated.');
         var before = clone(payment);
         if (payment.status === 'failed' && status === 'active' && payment.failedDate) {
             var next = addPeriod(payment.failedDate, payment.frequency, payment.anchorDay);
@@ -462,6 +463,33 @@
         }
         return ok({ payment: clone(payment) });
     }
+    function updateRecurringPayment(paymentId, updates) {
+        updates = updates || {};
+        var payment = list(PAYMENTS).filter(function(p) { return p && p.id === paymentId; })[0];
+        if (!payment) return fail('NOT_FOUND', 'Recurring payment not found.');
+        if (payment.status === 'completed') return fail('INVALID_STATUS', 'Completed recurring payments cannot be edited.');
+        var allowed = ['payerType', 'payerId', 'recipientType', 'recipientId', 'amount', 'currency', 'frequency', 'startDate', 'endDate', 'nextDueDate', 'category', 'description', 'sourceAccountId', 'destinationAccountId', 'notes'];
+        var unsupported = Object.keys(updates).filter(function(key) { return allowed.indexOf(key) === -1; });
+        if (unsupported.length) return fail('UNKNOWN_FIELD', 'Unsupported recurring payment field(s): ' + unsupported.join(', '));
+        var before = clone(payment);
+        var candidate = Object.assign({}, payment, updates, { id: payment.id });
+        var validation = validateSchedule(candidate);
+        if (!validation.success) return validation;
+        Object.keys(payment).forEach(function(key) { delete payment[key]; });
+        Object.keys(candidate).forEach(function(key) { payment[key] = candidate[key]; });
+        payment.amount = round(Number(payment.amount));
+        payment.currency = currency(payment.currency);
+        payment.nextDueDate = validation.nextDueDate;
+        payment.anchorDay = Number(payment.nextDueDate.slice(8, 10));
+        payment.updatedAt = Date.now();
+        if (typeof w.saveMasterData !== 'function' || w.saveMasterData() !== true) {
+            Object.keys(payment).forEach(function(key) { delete payment[key]; });
+            Object.keys(before).forEach(function(key) { payment[key] = before[key]; });
+            return fail('SAVE_FAILED', 'Could not save recurring payment changes.');
+        }
+        return ok({ payment: clone(payment) });
+    }
+
     function pauseRecurringPayment(idValue) { return updateScheduleStatus(idValue, 'paused'); }
     function resumeRecurringPayment(idValue) { return updateScheduleStatus(idValue, 'active'); }
     function completeRecurringPayment(idValue) { return updateScheduleStatus(idValue, 'completed'); }
@@ -617,6 +645,7 @@
     w.RecurringPayments = Object.freeze({
         createRecurringPayment: createRecurringPayment,
         getRecurringPayments: getRecurringPayments,
+        updateRecurringPayment: updateRecurringPayment,
         pauseRecurringPayment: pauseRecurringPayment,
         resumeRecurringPayment: resumeRecurringPayment,
         completeRecurringPayment: completeRecurringPayment,
