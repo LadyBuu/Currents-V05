@@ -395,7 +395,8 @@
      * Model for the single-move modal.
      * Returns null when the character does not exist.
      *
-     * destinationOptions excludes the character's current location.
+     * The current location is included for display and excluded by the
+     * modal's cascading destination selector.
      *
      * Current-location resolution is delegated to
      * LocationQueries.getCurrentLocationId, which honours the explicit
@@ -426,15 +427,10 @@
             currentLocationName: currentLocation
                 ? displayName(currentLocation.displayName, '(unnamed)')
                 : null,
-            currentYear: window.getCurrentYear(),
-            destinationOptions: _buildDestinationOptions(currentLocationId)
+            currentYear: window.getCurrentYear()
         };
     }
 
-    /**
-     * Walks the full location tree and returns a flat list of options.
-     * Excludes excludePlaceId when provided.
-     */
     // =========================================================================
     // 8. BULK MOVE MODEL
     // =========================================================================
