@@ -1155,13 +1155,13 @@
                 '<small class="text-xs text-muted">' + infoIcon +
                     ' The relationship will be marked SECRET regardless of the label; the type is metadata for UI display.</small>' +
             '</div>' +
-            '<div class="modal-mb-12">' +
+            '<div class="modal-mb-12 rom-edit-field rom-edit-field--year">' +
                 '<label class="modal-field-label">Start Year</label>' +
                 '<input type="number" id="affCreateYear" value="' + currentYear + '" ' +
                     'min="1" max="' + (currentYear + 10) + '" ' +
                     'class="modal-field">' +
             '</div>' +
-            '<div class="modal-mb-12">' +
+            '<div class="modal-mb-12 rom-edit-field rom-edit-field--notes">' +
                 '<label class="modal-field-label">Notes (optional)</label>' +
                 '<textarea id="affCreateNotes" rows="2" ' +
                     'class="modal-field"></textarea>' +
@@ -1492,7 +1492,7 @@
                 '</option>';
             }
 
-            html += '<div class="modal-mb-12">' +
+            html += '<div class="modal-mb-12 rom-edit-field rom-edit-field--type">' +
                 '<label class="modal-field-label">Affair Type</label>' +
                 '<select id="romEditAffairType" class="modal-field">' +
                     typeOptions +
@@ -1507,7 +1507,7 @@
             '</div>';
 
             // Discovery state — read-only
-            html += '<div class="romance-discovery-panel">' +
+            html += '<div class="romance-discovery-panel rom-edit-field rom-edit-field--discovery">' +
                 '<div class="romance-discovery-title">' + infoIcon + ' Discovery State</div>';
             if (discovered) {
                 html += '<div>' + warningIcon + ' Discovered' +
@@ -1529,7 +1529,7 @@
 
         // Attributes (committed only)
         if (isCommitted) {
-            html += '<div class="modal-mb-12">' +
+            html += '<div class="modal-mb-12 rom-edit-field rom-edit-field--attributes">' +
                 '<label class="modal-field-label">Attributes</label>' +
                 '<div class="romance-attributes-panel">';
             for (var i = 0; i < EDIT_ATTRIBUTE_ORDER.length; i++) {
