@@ -41,28 +41,34 @@ async function openCharacterEconomy() {
         && window.EconomyManagementUI && window.EmploymentHistory
         && window.RecurringPayments && window.CharacterUIState);
     await page.evaluate(() => {
-        const make = (id, gender) => {
-            const result = window.CharacterCreationCommands.createCharacter({
-                id, name: id, surname: 'EconomyTest', gender, birthYear: 1
-            });
-            if (!result || !result.success && !result.data) {
-                throw new Error('Could not create fixture character ' + id);
-            }
-        };
-        make('economy-payer', 'female');
-        make('economy-recipient', 'male');
+        const payer = window.CharacterCreationCommands.createCharacter({
+            name: 'Economy Payer', surname: 'Test', gender: 'female', birthYear: 1
+        });
+        const recipient = window.CharacterCreationCommands.createCharacter({
+            name: 'Economy Recipient', surname: 'Test', gender: 'male', birthYear: 1
+        });
+        if (!payer || payer.success !== true || !recipient || recipient.success !== true) {
+            throw new Error('Could not create economy fixture characters.');
+        }
+        sessionStorage.setItem('economyPayerId', payer.data.id);
+        sessionStorage.setItem('economyRecipientId', recipient.data.id);
         if (window.saveMasterData() !== true) throw new Error('Could not save economy fixtures.');
-        window.CharacterUIState.setSelectedCharacterId('economy-payer');
     });
     await page.reload();
     await page.waitForFunction(() => window.EconomyManagementUI
         && window.EmploymentHistory && window.RecurringPayments);
+    const ids = await page.evaluate(() => {
+        const payerId = sessionStorage.getItem('economyPayerId');
+        const recipientId = sessionStorage.getItem('economyRecipientId');
+        window.CharacterUIState.setSelectedCharacterId(payerId);
+        return { payerId, recipientId };
+    });
     await page.locator('[data-tab="economy"]').click();
-    return { context, page, errors };
+    return { context, page, errors, ids };
 }
 
 test('employment manager creates and persists an explicitly entered dated job', async () => {
-    const { context, page, errors } = await openCharacterEconomy();
+    const { context, page, errors, ids } = await openCharacterEconomy();
     await page.locator('[data-action="manage-employment"]').click();
     const form = page.locator('form[data-form="employment"]');
     await form.waitFor();
@@ -72,7 +78,7 @@ test('employment manager creates and persists an explicitly entered dated job', 
     await form.locator('[name="salary"]').fill('');
     await form.getByRole('button', { name: 'Add employment' }).click();
 
-    const record = await page.evaluate(() => window.EmploymentHistory.getHistory('economy-payer')[0]);
+    const record = await page.evaluate(id => window.EmploymentHistory.getHistory(id)[0], ids.payerId);
     assert.ok(record);
     assert.ok(record.id, 'new employment record receives an ID');
     assert.equal(record.employerName, 'Harbour Clinic');
@@ -90,16 +96,13 @@ test('employment manager creates and persists an explicitly entered dated job', 
 
 test('recurring payment manager creates a character-to-character schedule without moving balances', async () => {
     const { context, page, errors } = await openCharacterEconomy();
-    const before = await page.evaluate(() => ({
-        payer: window.CharacterQueries.getCharacter('economy-payer').wealth || 0,
-        recipient: window.CharacterQueries.getCharacter('economy-recipient').wealth || 0
-    }));
+    const before = await page.evaluate(() => (window.masterData.data.financialTransfers || []).length);
     await page.locator('[data-action="manage-recurring"]').click();
     await page.getByRole('button', { name: 'Create recurring payment' }).click();
     const form = page.locator('form[data-form="recurring"]');
     await form.waitFor();
-    await form.locator('[name="payerId"]').selectOption('economy-payer');
-    await form.locator('[name="recipientId"]').selectOption('economy-recipient');
+    await form.locator('[name="payerId"]').selectOption(ids.payerId);
+    await form.locator('[name="recipientId"]').selectOption(ids.recipientId);
     await form.locator('[name="amount"]').fill('125');
     await form.locator('[name="currency"]').fill('EUR');
     await form.locator('[name="startDate"]').fill('2026-01-01');
@@ -107,18 +110,16 @@ test('recurring payment manager creates a character-to-character schedule withou
     await form.getByRole('button', { name: 'Create schedule' }).click();
 
     const schedule = await page.evaluate(() => window.RecurringPayments.getRecurringPayments({
-        payerType: 'character', payerId: 'economy-payer',
-        recipientType: 'character', recipientId: 'economy-recipient'
+        payerType: 'character', payerId: ids.payerId,
+        recipientType: 'character', recipientId: ids.recipientId
     })[0]);
     assert.ok(schedule);
     assert.equal(schedule.amount, 125);
     assert.equal(schedule.currency, 'EUR');
     assert.equal(schedule.frequency, 'monthly');
     assert.equal(schedule.status, 'active');
-    assert.deepEqual(await page.evaluate(() => ({
-        payer: window.CharacterQueries.getCharacter('economy-payer').wealth || 0,
-        recipient: window.CharacterQueries.getCharacter('economy-recipient').wealth || 0
-    })), before, 'creating a schedule must not execute a transfer');
+    assert.equal(await page.evaluate(() => (window.masterData.data.financialTransfers || []).length), before,
+        'creating a schedule must not execute a transfer');
     assert.deepEqual(errors, []);
 
     await page.reload();
