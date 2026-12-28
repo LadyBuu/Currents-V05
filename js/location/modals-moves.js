@@ -217,95 +217,6 @@
     // =========================================================================
 
     /**
-     * Renders destination options as `<option>` elements, indented by
-     * hierarchy depth. Depth 0 (root) gets no padding; each level adds
-     * 16px. Preserves tree structure in a flat select.
-     */
-    function _renderDestinationOptions(options) {
-        return options.map(function (o) {
-            var indent = (o.depth > 0)
-                ? ' style="padding-left:' + (o.depth * 16) + 'px;"'
-                : '';
-            var label = _escapeHtml(o.label);
-            var typeSuffix = o.typeName
-                ? ' (' + _escapeHtml(o.typeName) + ')'
-                : '';
-            return '<option value="' + _escapeHtml(o.id) + '"' + indent + '>' +
-                label + typeSuffix +
-                '</option>';
-        }).join('');
-    }
-
-    /**
-     * Returns a flat destination-options list from the current place
-     * collection. Reuses LocationViewModels's building behavior when
-     * available so the visual shape matches the single-move and
-     * bulk-move modals; falls back to a direct enumeration otherwise.
-     *
-     * @param {string|null} excludePlaceId
-     * @returns {Array<{id, label, typeName, depth}>}
-     */
-    function _getDestinationOptions(excludePlaceId) {
-        // The canonical builder is LocationViewModels.buildLocationTree
-        // + a depth walk. We construct the option list inline to avoid
-        // depending on any single helper.
-        var places = [];
-        if (typeof window.getAllPlaces === 'function') {
-            try { places = window.getAllPlaces() || []; }
-            catch (e) { places = []; }
-        } else if (typeof window.getPlaces === 'function') {
-            try { places = window.getPlaces() || []; }
-            catch (e) { places = []; }
-        }
-
-        if (!Array.isArray(places) || places.length === 0) return [];
-
-        // Build a parent → children map for depth-first traversal.
-        var childrenByParent = Object.create(null);
-        for (var i = 0; i < places.length; i++) {
-            var p = places[i];
-            if (!p || typeof p.id !== 'string') continue;
-            var key = p.parentId || '__root__';
-            if (!childrenByParent[key]) childrenByParent[key] = [];
-            childrenByParent[key].push(p);
-        }
-        // Stable sibling order.
-        Object.keys(childrenByParent).forEach(function (k) {
-            childrenByParent[k].sort(function (a, b) {
-                return (a.displayName || '').localeCompare(b.displayName || '');
-            });
-        });
-
-        var out = [];
-        function walk(list, depth) {
-            for (var j = 0; j < list.length; j++) {
-                var child = list[j];
-                if (!child || typeof child.id !== 'string') continue;
-                if (child.id === excludePlaceId) continue;
-                var typeName = null;
-                if (typeof window.getLocationTypeById === 'function') {
-                    var t = null;
-                    try { t = window.getLocationTypeById(child.typeId); }
-                    catch (e) { t = null; }
-                    if (t && typeof t.displayName === 'string') {
-                        typeName = t.displayName;
-                    }
-                }
-                out.push({
-                    id: child.id,
-                    label: child.displayName || child.id,
-                    typeName: typeName,
-                    depth: depth
-                });
-                var kids = childrenByParent[child.id];
-                if (kids && kids.length > 0) walk(kids, depth + 1);
-            }
-        }
-        walk(childrenByParent['__root__'] || [], 0);
-        return out;
-    }
-
-    /**
      * Returns a display name for a place id, or null.
      */
     function _resolvePlaceName(placeId) {
@@ -327,9 +238,10 @@
     }
 
     /**
-     * Country-first cascading destination picker. Only the deepest selected
-     * location is written to the hidden field; parent selections are never
-     * accepted as a completed destination while descendants remain.
+     * Cascading destination picker. Every selected level is a valid
+     * destination; drilling into a child simply replaces the chosen parent
+     * with the more specific location. The hidden field always stores the
+     * deepest currently selected location, not an intermediate DOM value.
      */
     function _setupMoveDestinationCascade(root, config) {
         config = config || {};
@@ -374,7 +286,7 @@
             placeholder.value = '';
             placeholder.textContent = (config.allowNone === true && depth === 0)
                 ? '— No origin —'
-                : (depth === 0 ? 'Select country' : 'Select ' + label.toLowerCase());
+                : (depth === 0 ? 'Select location' : 'Select ' + label.toLowerCase());
             select.appendChild(placeholder);
             options.forEach(function (place) {
                 var option = document.createElement('option');
