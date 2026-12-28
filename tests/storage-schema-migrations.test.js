@@ -1,0 +1,147 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+
+function createHarness() {
+    const values = new Map();
+    const window = {
+        TIME_CONSTANTS: { DEFAULT_YEAR: 1 },
+        STORAGE_SCHEMA_VERSION: 6,
+        createDefaultMasterDataOverride() {
+            return { schemaVersion: 6, savedAt: null, data: {} };
+        },
+        normalizeMasterData(envelope) { return envelope; },
+        validateImportData() { return { isValid: true, errors: [] }; },
+        addEventListener() {},
+        dispatchEvent() { return true; }
+    };
+    const document = { body: null, getElementById() { return null; }, addEventListener() {} };
+    class CustomEvent {
+        constructor(type, options) { this.type = type; this.detail = options && options.detail; }
+    }
+    const localStorage = {
+        getItem(key) { return values.has(key) ? values.get(key) : null; },
+        setItem(key, value) { values.set(key, String(value)); },
+        removeItem(key) { values.delete(key); }
+    };
+    const context = {
+        window, document, localStorage, CustomEvent,
+        console: { error() {}, warn() {}, log() {} },
+        setTimeout, clearTimeout, Date, JSON, Object, Array, Number, String,
+        Error, TextEncoder, TextDecoder, Uint8Array, Map, btoa, atob
+    };
+    const source = fs.readFileSync(
+        path.join(__dirname, '../js/core/storage.js'),
+        'utf8'
+    );
+    vm.runInNewContext(source, context, { filename: 'storage.js' });
+    return { window, localStorage };
+}
+
+function readStoredEnvelope(localStorage) {
+    let value = localStorage.getItem('stillwaters_master');
+    if (value.startsWith('SWLZW1:')) {
+        const binary = atob(value.slice('SWLZW1:'.length));
+        const codes = [];
+        for (let i = 0; i < binary.length; i += 2) {
+            codes.push((binary.charCodeAt(i) << 8) | binary.charCodeAt(i + 1));
+        }
+        const dictionary = Array.from({ length: 256 }, (_, i) => String.fromCharCode(i));
+        let nextCode = 256;
+        let phrase = dictionary[codes[0]];
+        let output = phrase;
+        for (let i = 1; i < codes.length; i++) {
+            const code = codes[i];
+            const entry = dictionary[code] !== undefined
+                ? dictionary[code]
+                : code === nextCode ? phrase + phrase[0] : undefined;
+            assert.notEqual(entry, undefined);
+            output += entry;
+            if (nextCode < 65535) dictionary[nextCode++] = phrase + entry[0];
+            phrase = entry;
+        }
+        const bytes = Uint8Array.from(output, char => char.charCodeAt(0));
+        value = new TextDecoder().decode(bytes);
+    }
+    return JSON.parse(value);
+}
+
+test('schema v4 imports migrate through v5 and v6 without losing existing records', () => {
+    const harness = createHarness();
+    const original = {
+        characters: [{ id: 'character-1' }],
+        places: [{ id: 'place-1' }],
+        enterprises: [{ id: 'enterprise-1' }],
+        characterBankAccounts: [{ id: 'account-existing' }],
+        characterFinancialTransactions: [{ id: 'transaction-existing' }]
+    };
+
+    const result = harness.window.importMasterDataText(JSON.stringify({
+        schemaVersion: 4,
+        savedAt: '2026-01-01T00:00:00.000Z',
+        data: original
+    }));
+
+    assert.equal(result.ok, true, result.message);
+    const saved = readStoredEnvelope(harness.localStorage);
+    assert.equal(saved.schemaVersion, 6);
+    assert.deepEqual(saved.data.characters, original.characters);
+    assert.deepEqual(saved.data.places, original.places);
+    assert.deepEqual(saved.data.enterprises, original.enterprises);
+    assert.deepEqual(saved.data.characterBankAccounts, original.characterBankAccounts);
+    assert.deepEqual(saved.data.characterFinancialTransactions, original.characterFinancialTransactions);
+    assert.deepEqual(saved.data.householdAssets, []);
+    assert.deepEqual(saved.data.placesOfWorship, []);
+});
+
+test('schema v5 imports add householdAssets while preserving finance records', () => {
+    const harness = createHarness();
+    const original = {
+        characters: [{ id: 'character-2' }],
+        characterBankAccounts: [{ id: 'account-2' }],
+        characterFinancialTransactions: [{ id: 'transaction-2' }]
+    };
+
+    const result = harness.window.importMasterDataText(JSON.stringify({
+        schemaVersion: 5,
+        data: original
+    }));
+
+    assert.equal(result.ok, true, result.message);
+    const saved = readStoredEnvelope(harness.localStorage);
+    assert.equal(saved.schemaVersion, 6);
+    assert.deepEqual(saved.data.characterBankAccounts, original.characterBankAccounts);
+    assert.deepEqual(saved.data.characterFinancialTransactions, original.characterFinancialTransactions);
+    assert.deepEqual(saved.data.householdAssets, []);
+});
+
+test('schema v4 migration does not overwrite existing household assets', () => {
+    const harness = createHarness();
+    const assets = [{ id: 'asset-1', householdId: 'household-1' }];
+
+    const result = harness.window.importMasterDataText(JSON.stringify({
+        schemaVersion: 4,
+        data: { characters: [], places: [], householdAssets: assets }
+    }));
+
+    assert.equal(result.ok, true, result.message);
+    const saved = readStoredEnvelope(harness.localStorage);
+    assert.deepEqual(saved.data.householdAssets, assets);
+});
+
+test('unsupported schema versions remain rejected rather than relabelled', () => {
+    const harness = createHarness();
+    const result = harness.window.importMasterDataText(JSON.stringify({
+        schemaVersion: 2,
+        data: { characters: [], places: [] }
+    }));
+
+    assert.equal(result.ok, false);
+    assert.equal(result.error, 'version');
+    assert.match(result.message, /no migration path from schema version 2 to 6/);
+    assert.equal(harness.localStorage.getItem('stillwaters_master'), null);
+});
