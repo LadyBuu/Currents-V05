@@ -243,7 +243,7 @@
         catch (e) { all = []; }
 
         if (all.length === 0) {
-            list.innerHTML = '<div class="st-empty">No settlements yet.</div>';
+            list.innerHTML = '<div class="st-empty">No settlement records exist yet.<br><br>Places only appear here after a settlement record has been created. Eligible places must have Location type priority <strong>4 or 5</strong> (town/village or locality/compound). Higher-level containers such as countries, regions and districts are not eligible. Existing location, population or household data does not automatically create a settlement.</div>';
             return;
         }
 
@@ -532,6 +532,31 @@
 
         var strip = document.getElementById('settlementTabStrip');
         var containerRoot = strip ? strip.parentNode : document.body;
+
+        // Populate tab icons from the shared icon registry. Labels remain
+        // visible on desktop and are hidden by the manager's mobile CSS.
+        var tabIcons = {
+            overview: 'LOCATION',
+            economy: 'WEALTH',
+            features: 'FEATURES',
+            roles: 'ROLES',
+            industry: 'INDUSTRY',
+            residence: 'RESIDENCE',
+            education: 'EDUCATION',
+            religion: 'RELIGION',
+            crime: 'CRIME',
+            history: 'HISTORY'
+        };
+        if (strip) {
+            var tabButtons = strip.querySelectorAll('.manager-subtab[data-tab]');
+            for (var ti = 0; ti < tabButtons.length; ti++) {
+                var tabId = tabButtons[ti].dataset.tab;
+                var iconNode = tabButtons[ti].querySelector('.manager-subtab-icon');
+                if (iconNode && tabIcons[tabId]) {
+                    iconNode.innerHTML = _icon(tabIcons[tabId]);
+                }
+            }
+        }
 
         TabManager.configure(SCOPE, {
             containerRoot: containerRoot,
