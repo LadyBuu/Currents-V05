@@ -1544,6 +1544,40 @@
             degree = inst.degrees.filter(function (item) { return item.id === studentRecord.degreeId; })[0] || null;
             if (!degree) return _fail('The student is attached to a degree programme that no longer exists.');
         }
+        var requiredCredits = null;
+        var entryYear = null;
+        if (degree) {
+            var currentDegreeYear = Number(studentRecord.degreeYear || studentRecord.degreeEntryYear || 1);
+            entryYear = Number(studentRecord.degreeEntryYear || studentRecord.degreeYear || 1);
+            requiredCredits = degree.years.reduce(function (sum, yearPlan) {
+                if (yearPlan.year < entryYear) return sum;
+                return sum + (yearPlan.disciplines || []).reduce(function (credits, item) {
+                    return credits + (item.classType === 'optional' ? 0 : Number(item.credits || 0));
+                }, 0);
+            }, 0);
+            var earnedCreditsForGraduation = Number(studentRecord.earnedCredits || 0);
+            var degreeEligibility = window.EducationRules.isDegreeGraduationEligible({
+                degreeYear: currentDegreeYear,
+                durationYears: degree.durationYears,
+                earnedCredits: earnedCreditsForGraduation,
+                requiredCredits: requiredCredits
+            });
+            if (!degreeEligibility.eligible) {
+                var degreeFailure = degreeEligibility.reason === 'not_final_degree_year'
+                    ? 'The student is in degree year ' + currentDegreeYear + ' of ' +
+                        degree.durationYears + ' and has not reached the final year.'
+                    : (degreeEligibility.reason === 'insufficient_credits'
+                        ? 'Degree requirements are not yet complete: the student has earned ' +
+                            earnedCreditsForGraduation + ' of ' + requiredCredits + ' required ECTS credits.'
+                        : 'The student has an invalid current degree year. Correct it before graduation.');
+                return _fail(degreeFailure, {
+                    earnedCredits: earnedCreditsForGraduation,
+                    requiredCredits: requiredCredits,
+                    degreeId: degree.id
+                });
+            }
+        }
+
         var taughtRoles = degree ? [] : (inst.taughtRoles || []);
         var roleToGrant = null;
 
@@ -1685,36 +1719,6 @@
                 }
             });
         }
-        if (degree) {
-            var proficiencyByKey = {};
-            var characterForDegree = _getCharacterById(studentId);
-            if (characterForDegree && characterForDegree.subjectProgress) {
-                for (var progressKey in characterForDegree.subjectProgress) {
-                    if (Object.prototype.hasOwnProperty.call(characterForDegree.subjectProgress, progressKey)) {
-                        proficiencyByKey[progressKey] = characterForDegree.subjectProgress[progressKey].level || 0;
-                    }
-                }
-            }
-            var entryYear = Number(record.degreeEntryYear || 1);
-            var requiredYears = degree.durationYears - entryYear + 1;
-            var requiredCredits = degree.years.reduce(function (sum, yearPlan) {
-                if (yearPlan.year < entryYear) return sum;
-                return sum + (yearPlan.disciplines || []).reduce(function (credits, item) {
-                    return credits + (item.classType === 'optional' ? 0 : Number(item.credits || 0));
-                }, 0);
-            }, 0);
-            var earnedCredits = Number(record.earnedCredits || 0);
-            if (year - record.enrollmentYear < requiredYears || earnedCredits < requiredCredits) {
-                return _fail('Degree requirements are not yet complete: ' +
-                    'the student has earned ' + earnedCredits + ' of ' + requiredCredits + ' required ECTS credits ' +
-                    'and must complete ' + requiredYears + ' academic years.', {
-                    earnedCredits: earnedCredits,
-                    requiredCredits: requiredCredits,
-                    degreeId: degree.id
-                });
-            }
-        }
-
         var historyEntry = {
             institutionId: institutionId,
             institutionName: inst.name,
@@ -2061,10 +2065,18 @@
         if (!record) return _fail('Character education record not found.');
         var year = degree ? Number(degreeYear || 1) : null;
         if (degree && (!Number.isInteger(year) || year < 1 || year > degree.durationYears)) return _fail('Degree year must be within the programme duration.');
+        var sameDegree = !!(degree && record.degreeId === degree.id);
+        var entryYear = degree ? Number(sameDegree
+            ? (record.degreeEntryYear || record.degreeYear || year)
+            : year) : null;
         var required = 0;
-        if (degree) (degree.years || []).forEach(function (plan) { if (plan.year >= year) (plan.disciplines || []).forEach(function (item) { if (item.classType !== 'optional') required += Number(item.credits || 0); }); });
+        if (degree) (degree.years || []).forEach(function (plan) {
+            if (plan.year >= entryYear) (plan.disciplines || []).forEach(function (item) {
+                if (item.classType !== 'optional') required += Number(item.credits || 0);
+            });
+        });
         var details = { degreeId: degree ? degree.id : null, degreeName: degree ? degree.name : null, degreeYear: year,
-            degreeEntryYear: degree ? (record.degreeEntryYear || record.enrolledYear) : null, degreeStartYear: degree ? (record.degreeStartYear || record.enrolledYear) : null,
+            degreeEntryYear: entryYear, degreeStartYear: degree ? (sameDegree ? (record.degreeStartYear || record.enrolledYear) : record.enrolledYear) : null,
             qualificationLevel: degree ? degree.qualificationLevel : null, qualificationTitle: degree ? degree.qualificationTitle : null,
             earnedCredits: Number(record.earnedCredits || 0), requiredCredits: degree ? required : 0 };
         var write = window.CharacterCommands.updateEducationDegreeDetails(studentId, institutionId, details);
