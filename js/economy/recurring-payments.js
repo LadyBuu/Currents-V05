@@ -122,6 +122,10 @@
         }
         var datePaid = input.datePaid || currentDate();
         if (!validDate(datePaid)) return { error: fail('INVALID_DATE', 'Transfer date must use YYYY-MM-DD.') };
+        var dateYear = Number(datePaid.slice(0, 4));
+        if (input.year !== null && input.year !== undefined && Number(input.year) !== dateYear) {
+            return { error: fail('YEAR_MISMATCH', 'The transfer year must match the year in datePaid.') };
+        }
         if (payer.type === 'character' && payer.record.isDeceased === true &&
             (payer.record.deathYear == null || Number(payer.record.deathYear) < Number(datePaid.slice(0, 4)))) {
             return { error: fail('DECEASED_PAYER', 'A deceased character cannot make a transfer after death.') };
@@ -154,7 +158,7 @@
         return {
             payer: payer, recipient: recipient, source: source, destination: destination,
             amount: amount, currency: cur, datePaid: datePaid,
-            year: Number.isInteger(Number(input.year)) ? Number(input.year) : Number(datePaid.slice(0, 4)),
+            year: dateYear,
             category: String(input.category || 'other').trim() || 'other',
             description: String(input.description || '').trim(),
             recurringPaymentId: input.recurringPaymentId || null,
