@@ -726,7 +726,7 @@
             var blob = new Blob([json], { type: 'application/json' });
             var url = URL.createObjectURL(blob);
 
-            var filename = 'currents_education_history_' +
+            var filename = 'worldbuilder_education_history_' +
                 _slugify(context.locationName) + '_' +
                 new Date().toISOString().slice(0, 19).replace(/:/g, '-') + '.json';
 
