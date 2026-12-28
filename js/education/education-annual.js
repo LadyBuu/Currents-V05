@@ -1063,6 +1063,32 @@
             }
         }
 
+        // Standalone institution runs use the same annual tuition ledger.
+        results.tuitionPayments = [];
+        var refreshedForTuition = _state()._getInstitutionCanonical(inst.id) || inst;
+        var tuitionRoster = (refreshedForTuition.students || []).slice();
+        for (var tj = 0; tj < tuitionRoster.length; tj++) {
+            var tuitionStudent = tuitionRoster[tj];
+            if (!tuitionStudent || tuitionStudent.graduated ||
+                Number(currentYear) <= Number(tuitionStudent.enrollmentYear)) continue;
+            var tuitionResult = _commands().chargeAnnualTuition(
+                inst.id, tuitionStudent.studentId, currentYear
+            );
+            if (tuitionResult && tuitionResult.success && tuitionResult.amount > 0) {
+                results.tuitionPayments.push({
+                    institutionId: inst.id, studentId: tuitionStudent.studentId,
+                    amount: tuitionResult.amount, householdId: tuitionResult.householdId || null,
+                    year: currentYear
+                });
+            } else if (tuitionResult && tuitionResult.unpaid) {
+                results.errors.push({scope:'tuition',studentId:tuitionStudent.studentId,
+                    amount:tuitionResult.amount||0,error:tuitionResult.reason||'Tuition remains unpaid'});
+            } else if (tuitionResult && tuitionResult.success !== true) {
+                results.errors.push({scope:'tuition',studentId:tuitionStudent.studentId,
+                    error:tuitionResult.reason||'Tuition charge failed'});
+            }
+        }
+
         results.processedStudentCount = _uniqueTouchedStudents(results).length;
         delete results._evaluatedStudentIds;
 
