@@ -412,7 +412,41 @@
     }
 
     function wireTopbar() {
-        $('refreshBtn').addEventListener('click', function () { window.location.reload(); });
+        var yearInput = $('yearInput');
+        var setYearBtn = $('setYearBtn');
+        function syncYearInput() {
+            var year = typeof window.getCurrentYear === 'function'
+                ? window.getCurrentYear()
+                : (window.masterData && window.masterData.data ? window.masterData.data.currentYear : null);
+            if (yearInput && typeof year === 'number' && Number.isFinite(year)) {
+                yearInput.value = String(year);
+            }
+        }
+        function applyYear() {
+            var year = parseInt(yearInput && yearInput.value, 10);
+            if (!Number.isFinite(year)) { window.alert('Enter a valid year.'); return; }
+            try {
+                if (typeof window.setCurrentYear === 'function') {
+                    var result = window.setCurrentYear(year);
+                    if (result === false) throw new Error('The year could not be changed.');
+                } else {
+                    if (!window.masterData || !window.masterData.data) throw new Error('World data is unavailable.');
+                    window.masterData.data.currentYear = year;
+                    if (typeof window.markDataDirty === 'function') window.markDataDirty();
+                    if (typeof window.saveMasterData === 'function') window.saveMasterData();
+                }
+                syncYearInput();
+                renderCharacterList();
+                renderPeople();
+                renderResults();
+                render(true);
+            } catch (error) { window.alert(error.message || 'Could not change the year.'); }
+        }
+        if (setYearBtn) setYearBtn.addEventListener('click', applyYear);
+        if (yearInput) yearInput.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter') { event.preventDefault(); applyYear(); }
+        });
+        syncYearInput();
         $('exportBtn').addEventListener('click', function () {
             try {
                 if (typeof window.exportData !== 'function') throw new Error('Export is unavailable.');
