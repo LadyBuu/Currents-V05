@@ -578,8 +578,15 @@
             var proj = _graduateProjection(g);
             if (!includeCharacterData) return proj;
             var char = _getCharacterById(g.studentId);
+            var educationRecord = char && char.education
+                ? char.education[institutionId]
+                : null;
             return Object.freeze(Object.assign({}, proj, {
-                characterName: char ? _formatName(char) : null
+                characterName: char ? _formatName(char) : null,
+                enrollmentYear: educationRecord &&
+                    typeof educationRecord.enrolledYear === 'number'
+                    ? educationRecord.enrolledYear
+                    : (typeof g.enrollmentYear === 'number' ? g.enrollmentYear : null)
             }));
         });
     }
@@ -634,11 +641,20 @@
                 if (!already) {
                     for (var j = 0; j < inst.graduates.length; j++) {
                         if (inst.graduates[j].studentId === studentId) {
+                            var graduateCharacter = _getCharacterById(studentId);
+                            var educationRecord = graduateCharacter &&
+                                graduateCharacter.education
+                                ? graduateCharacter.education[inst.id]
+                                : null;
                             out.push(_freeze({
                                 institutionId: inst.id,
                                 institutionName: inst.name,
                                 status: 'graduated',
-                                enrollmentYear: null,
+                                enrollmentYear: educationRecord &&
+                                    typeof educationRecord.enrolledYear === 'number'
+                                    ? educationRecord.enrolledYear
+                                    : (typeof inst.graduates[j].enrollmentYear === 'number'
+                                        ? inst.graduates[j].enrollmentYear : null),
                                 graduationYear:
                                     inst.graduates[j].graduationYear || null,
                                 grantedRole: inst.graduates[j].grantedRole || null
