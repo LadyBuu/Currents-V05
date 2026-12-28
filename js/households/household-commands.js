@@ -3454,6 +3454,7 @@
         var changed = false;
         var closedHouseholds = [];
         _internal.getAllHouseholdRecords({ includeDeprecated: true }).forEach(function (household) {
+            var householdChanged = false;
             var idx = Array.isArray(household.members) ? _findMember(household, characterId) : -1;
             if (idx === -1) return;
 
@@ -3471,6 +3472,7 @@
                     household.members[idx].role = 'Family Member';
                 }
                 changed = true;
+                householdChanged = true;
             }
 
             // When the final living member dies, preserve the last real
@@ -3503,13 +3505,15 @@
                     household.economy = economy;
                     closedHouseholds.push(household.id);
                     changed = true;
+                    householdChanged = true;
                 }
                 if (household.wealth !== 0) {
                     household.wealth = 0;
                     changed = true;
+                    householdChanged = true;
                 }
             }
-            if (changed) household.updatedAt = Date.now();
+            if (householdChanged) household.updatedAt = Date.now();
         });
         var assignments = _internal.getAllAssignmentRecords();
         assignments.forEach(function (a) {
