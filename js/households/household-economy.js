@@ -386,6 +386,7 @@
      * @returns {number}
      */
     function calculateAnnualIncome(householdId, options) {
+        options = options || {};
         var year = _effectiveYear(options);
         if (year === null) return 0;
 
