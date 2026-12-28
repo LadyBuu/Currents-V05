@@ -245,6 +245,8 @@ test('a one-person household includes personal bank accounts in consolidated net
     data.enterprises = [];
     data.residences = [];
     data.householdAssets = [];
+    window.IndustryQueries.getAllEnterprises = function() { return []; };
+    window.ResidenceSystem.getAllResidences = function() { return []; };
     window.HouseholdQueries.getHouseholdMembers = function(id) {
         return id === 'hh1' ? [{ characterId: 'alice', type: 'family', isDeceased: false }] : [];
     };
