@@ -36,9 +36,10 @@
     function visibleLinks() {
         return state.graph.links.filter(function (l) {
             var group = l.kind === 'committed' ? 'romance' : l.group;
+            var fosterOrSocialParent = l.kind === 'parent' && l.type === 'social';
             var inView = state.activeTab === 'family'
-                ? (group === 'family' || group === 'romance')
-                : (group !== 'family' && group !== 'romance');
+                ? ((group === 'family' && !fosterOrSocialParent) || group === 'romance')
+                : (fosterOrSocialParent || (group !== 'family' && group !== 'romance'));
             return inView && state.shown[group] && (state.ended || !l.ended);
         });
     }
@@ -76,11 +77,12 @@
         } else {
             d = 'M' + a.x + ' ' + a.y + ' L' + b.x + ' ' + b.y;
         }
-        var group = link.kind === 'committed' ? 'marriage' : link.group;
+        var group = link.kind === 'committed' ? 'marriage'
+            : (link.kind === 'parent' && link.type === 'social' ? 'friend' : link.group);
         var path = el('path', {
             d: d,
             'class': 'link link-' + group + (link.ended ? ' is-ended' : '')
-                + (link.kind === 'parent' && link.type !== 'biological' ? ' is-adopted' : '')
+                + (link.kind === 'parent' && link.type === 'legal' ? ' is-adopted' : '')
                 + (onPath ? ' on-path' : '')
         });
         path.appendChild(el('title', {}, state.graph.people.get(link.a).name + ' is '
