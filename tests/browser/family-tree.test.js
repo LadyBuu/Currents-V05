@@ -69,6 +69,11 @@ test('the family tree draws the cast and names relationships without changing da
     assert.equal(await page.locator('#characterSidebar').evaluate(el => el.classList.contains('visible')), true);
     await page.click('#sidebarOverlay');
     assert.equal(await page.locator('#characterSidebar').evaluate(el => el.classList.contains('visible')), false);
+    await page.click('#menuToggle');
+    await page.click('#characterList [data-character-id="Cy"]');
+    assert.equal(await page.locator('#characterList [data-character-id="Cy"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('.node').count(), 1);
+    assert.equal(await page.locator('#characterSidebar').evaluate(el => el.classList.contains('visible')), false);
 
     await page.click('#peopleFinderBtn');
     assert.equal(await page.locator('#peopleFinderModal').isVisible(), true);
