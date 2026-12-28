@@ -184,11 +184,15 @@
         }
 
         var members;
+        var formerMembers;
         var head;
         var status;
         var departments;
         try {
             members = T.getHouseholdMembers(householdId) || [];
+            var queryApi = T.queries();
+            formerMembers = queryApi && typeof queryApi.getFormerHouseholdMembers === 'function'
+                ? queryApi.getFormerHouseholdMembers(householdId) : [];
             head = T.getHouseholdHead(householdId);
             status = T.getHouseholdStatus(householdId);
             departments = T.getHouseholdDepartments(householdId) || [];
@@ -202,6 +206,7 @@
         return {
             household: summary,
             members: members,
+            formerMembers: formerMembers || [],
             head: head,
             status: status,
             departments: departments,
@@ -215,11 +220,12 @@
 
     function _computeAge(member, year) {
         var ch = member.character;
-        if (!ch || !ch.birthYear) return null;
-        if (ch.isDeceased && ch.deathYear) {
-            return ch.deathYear - ch.birthYear;
-        }
-        return year - ch.birthYear;
+        if (!ch || ch.birthYear === null || ch.birthYear === undefined) return null;
+        var referenceYear = member && member.leftYear !== null && member.leftYear !== undefined
+            ? member.leftYear
+            : (ch.isDeceased && ch.deathYear !== null && ch.deathYear !== undefined
+                ? ch.deathYear : year);
+        return referenceYear - ch.birthYear;
     }
 
     function _applyFilters(members, year) {
@@ -276,6 +282,7 @@
         var deceased = filtered.filter(function (m) {
             return m.character && m.character.isDeceased;
         });
+        var former = _applyFilters((d.formerMembers || []).concat(deceased), d.year);
 
         return '' +
             '<div class="hh-tab">' +
@@ -295,11 +302,11 @@
                           '</div>') +
                 '</div>' +
                 '<div class="hh-members-section hh-members-section-former">' +
-                    T.sectionHeader('Former Members (' + deceased.length + ')') +
-                    (deceased.length === 0
+                    T.sectionHeader('Former Members (' + former.length + ')') +
+                    (former.length === 0
                         ? T.emptyState('No former members.')
                         : '<div class="hh-member-list hh-member-list-former" data-role="former-list">' +
-                            deceased.map(function (m) {
+                            former.map(function (m) {
                                 return _renderMemberRow(m, d.year, d.departments);
                             }).join('') +
                           '</div>') +
@@ -385,6 +392,7 @@
         var ch = member.character;
         var isHead = member.isHead === true;
         var isDeceased = ch ? ch.isDeceased === true : false;
+        var isFormer = member.isFormer === true || isDeceased;
         var age = _computeAge(member, year);
         var ageLabel = age === null ? '—' : age + 'y';
 
@@ -408,12 +416,13 @@
 
         var rowClass = 'hh-member-row' +
             (isHead ? ' head' : '') +
-            (isDeceased ? ' deceased' : '');
+            (isDeceased ? ' deceased' : '') +
+            (isFormer ? ' former' : '');
 
         // Actions: suppressed for deceased members. A deceased member's
         // only sensible action is to view; nothing to edit, transfer,
         // or remove.
-        var actions = isDeceased ? '' :
+        var actions = isFormer ? '' :
             '<div class="hh-member-actions">' +
                 '<button type="button" class="hh-icon-btn" ' +
                     'data-action="edit" ' +
@@ -454,9 +463,15 @@
                     '</span>' +
                     '<span class="hh-member-age">(' + T.esc(ageLabel) + ')</span>' +
                     '<span class="hh-member-status-' +
-                        (isDeceased ? 'deceased' : 'living') + '">' +
-                        (isDeceased ? 'Deceased' : 'Living') +
+                        (isDeceased ? 'deceased' : (isFormer ? 'former' : 'living')) + '">' +
+                        (isDeceased ? 'Deceased' : (isFormer
+                            ? 'Left' + (member.leftYear !== null && member.leftYear !== undefined
+                                ? ' in ' + T.esc(String(member.leftYear)) : '')
+                            : 'Living')) +
                     '</span>' +
+                    (member.leftReason
+                        ? '<span class="hh-member-dept">' + T.esc(member.leftReason) + '</span>'
+                        : '') +
                     headBadge +
                     typeBadge +
                     (member.role
@@ -627,6 +642,7 @@
         var deceased = filtered.filter(function (m) {
             return m.character && m.character.isDeceased;
         });
+        var former = _applyFilters((data.formerMembers || []).concat(deceased), data.year);
 
         var currentListEl = container.querySelector('[data-role="current-list"]');
         var formerListEl = container.querySelector('[data-role="former-list"]');
@@ -644,10 +660,10 @@
         _replaceNode(container, currentListEl, currentHtml);
 
         // Replace the former-list section.
-        var formerHtml = deceased.length === 0
+        var formerHtml = former.length === 0
             ? T.emptyState('No former members.')
             : '<div class="hh-member-list hh-member-list-former" data-role="former-list">' +
-                deceased.map(function (m) {
+                former.map(function (m) {
                     return _renderMemberRow(m, data.year, data.departments);
                 }).join('') +
               '</div>';
@@ -663,7 +679,7 @@
             var header = sections[i].querySelector('.hh-section-header .hh-section-title');
             if (!header) continue;
             var isFormer = sections[i].classList.contains('hh-members-section-former');
-            var count = isFormer ? deceased.length : living.length;
+            var count = isFormer ? former.length : living.length;
             var label = isFormer ? 'Former Members' : 'Current Members';
             header.textContent = label + ' (' + count + ')';
         }

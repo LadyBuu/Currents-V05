@@ -279,6 +279,7 @@
                 '<section class="hh-econ-panel hh-econ-position">' +
                     '<div class="hh-econ-panel-heading">Financial position</div>' +
                     _renderWealthRow(d) +
+                    _renderTerminalWealthSnapshot(d) +
                 '</section>' +
                 '<section class="hh-econ-panel hh-econ-resources">' +
                     '<div class="hh-econ-panel-heading">Household resources</div>' +
@@ -323,6 +324,19 @@
                 T.statCell('Wealth', d.wealth + 'g', wealthColor) +
                 T.statCell('Debt', d.debt + 'g', debtColor) +
                 T.statCell('Tier', tierLabel) +
+            '</div>';
+    }
+
+    function _renderTerminalWealthSnapshot(d) {
+        var snapshot = d.household && d.household.terminalWealthSnapshot;
+        if (!snapshot) return '';
+        return '' +
+            '<div class="hh-econ-closure-note" role="note">' +
+                '<strong>Wealth at household closure</strong>' +
+                '<span>' + T.esc(String(snapshot.wealth)) + 'g recorded in year ' +
+                    T.esc(String(snapshot.year)) +
+                '</span>' +
+                '<small>Current household wealth is 0. This preserves the final historical balance.</small>' +
             '</div>';
     }
 
