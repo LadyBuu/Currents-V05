@@ -198,6 +198,7 @@
             search: '',
             institutionId: 'all',
             readyOnly: false,
+            rosterType: 'enrolled',
             sortBy: 'name'
         };
         if (!locationId) return defaults;
@@ -218,6 +219,7 @@
             if (typeof parsed.search === 'string') out.search = parsed.search;
             if (typeof parsed.institutionId === 'string') out.institutionId = parsed.institutionId;
             if (parsed.readyOnly === true) out.readyOnly = true;
+            if (['enrolled', 'alumni', 'all'].indexOf(parsed.rosterType) !== -1) out.rosterType = parsed.rosterType;
             if (VALID_SORTS.indexOf(parsed.sortBy) !== -1) out.sortBy = parsed.sortBy;
             return out;
         } catch (e) {
@@ -233,6 +235,7 @@
                 search: filters.search || '',
                 institutionId: filters.institutionId || 'all',
                 readyOnly: filters.readyOnly === true,
+                rosterType: filters.rosterType || 'enrolled',
                 sortBy: filters.sortBy || 'name'
             }));
         } catch (e) { /* ignore */ }
@@ -375,14 +378,10 @@
                 // Curriculum is optional. Skill chips just won't render.
             }
 
-            // ---- Flatten students into roster ----
+            // ---- Flatten currently enrolled students into roster ----
             for (var s = 0; s < students.length; s++) {
                 var st = students[s];
-                if (!st || !st.studentId) continue;
-                // Skip already-graduated records (the query returns enrolled
-                // only, but defensive).
-                if (st.graduated === true) continue;
-
+                if (!st || !st.studentId || st.graduated === true) continue;
                 roster.push({
                     studentId: st.studentId,
                     studentName: st.studentName || '(unnamed)',
@@ -390,13 +389,42 @@
                     gender: st.gender || null,
                     institutionId: inst.id,
                     institutionName: inst.name || '(unnamed institution)',
-                    enrollmentYear: (typeof st.enrollmentYear === 'number')
-                        ? st.enrollmentYear
-                        : null,
+                    enrollmentYear: (typeof st.enrollmentYear === 'number') ? st.enrollmentYear : null,
+                    graduationYear: null,
+                    grantedRole: null,
                     graduated: false,
+                    isAlumni: false,
                     readyForGraduation: readyIds[st.studentId] === true,
                     taughtRoles: _taughtRolesForInstitution(institutionIndex[inst.id]),
                     curriculum: curriculum
+                });
+            }
+
+            // ---- Alumni are stored separately from the active roster ----
+            var graduates = [];
+            try {
+                graduates = Q.getInstitutionGraduates(inst.id, true);
+            } catch (e) {
+                graduates = [];
+            }
+            if (!Array.isArray(graduates)) graduates = [];
+            for (var g = 0; g < graduates.length; g++) {
+                var graduate = graduates[g];
+                if (!graduate || !graduate.studentId) continue;
+                roster.push({
+                    studentId: graduate.studentId,
+                    studentName: graduate.characterName || graduate.studentName || '(unnamed)',
+                    age: null,
+                    gender: null,
+                    institutionId: inst.id,
+                    institutionName: inst.name || '(unnamed institution)',
+                    enrollmentYear: null,
+                    graduationYear: (typeof graduate.graduationYear === 'number') ? graduate.graduationYear : null,
+                    grantedRole: graduate.grantedRole || null,
+                    graduated: true,
+                    isAlumni: true,
+                    readyForGraduation: false,
+                    curriculum: []
                 });
             }
         }
@@ -533,6 +561,11 @@
             '<select id="eduStudentsFilterInstitution" aria-label="Filter by institution">' +
                 instOptions +
             '</select>' +
+            '<select id="eduStudentsFilterStatus" aria-label="Student status">' +
+                opt('enrolled', 'Currently enrolled', filters.rosterType) +
+                opt('alumni', 'Alumni', filters.rosterType) +
+                opt('all', 'All students', filters.rosterType) +
+            '</select>' +
             '<select id="eduStudentsFilterSort" aria-label="Sort roster">' +
                 opt('name',       'Sort: Name',           filters.sortBy) +
                 opt('skill',      'Sort: Skill (high)',   filters.sortBy) +
@@ -574,7 +607,10 @@
         metaParts.push(_esc(entry.institutionName));
         if (entry.age !== null) metaParts.push(entry.age + 'y');
         if (entry.gender) metaParts.push(_esc(entry.gender));
-        if (entry.enrollmentYear !== null) {
+        if (entry.isAlumni) {
+            if (entry.graduationYear !== null) metaParts.push('Graduated ' + entry.graduationYear);
+            if (entry.grantedRole) metaParts.push('Granted ' + _esc(entry.grantedRole));
+        } else if (entry.enrollmentYear !== null) {
             metaParts.push('Enrolled ' + entry.enrollmentYear);
         }
         if (entry.readyForGraduation) {
@@ -591,7 +627,15 @@
                 'data-action="enroll" data-institution-id="' + _esc(entry.institutionId) + '">' +
                 'Enroll</button>';
 
-        if (entry.readyForGraduation) {
+        if (entry.isAlumni) {
+            actions += '<span class="edu-students-alumni-badge">Alumnus</span>';
+        } else {
+            actions += '<button type="button" class="edu-manager-btn edu-manager-btn--danger edu-students-action" ' +
+                'data-action="withdraw" data-institution-id="' + _esc(entry.institutionId) + '" ' +
+                'data-student-id="' + _esc(entry.studentId) + '">Withdraw</button>';
+        }
+
+        if (!entry.isAlumni && entry.readyForGraduation) {
             actions += '<button type="button" class="edu-manager-btn edu-manager-btn--primary edu-students-action" ' +
                 'data-action="graduate" ' +
                 'data-institution-id="' + _esc(entry.institutionId) + '" ' +
@@ -656,12 +700,15 @@
         var search = (filters.search || '').trim().toLowerCase();
         var institutionId = filters.institutionId || 'all';
         var readyOnly = filters.readyOnly === true;
+        var rosterType = filters.rosterType || 'enrolled';
 
         for (var i = 0; i < roster.length; i++) {
             var e = roster[i];
 
             if (institutionId !== 'all' && e.institutionId !== institutionId) continue;
-            if (readyOnly && !e.readyForGraduation) continue;
+            if (rosterType === 'enrolled' && e.isAlumni) continue;
+            if (rosterType === 'alumni' && !e.isAlumni) continue;
+            if (readyOnly && (e.isAlumni || !e.readyForGraduation)) continue;
             if (search.length > 0) {
                 var haystack = (e.studentName || '').toLowerCase();
                 if (haystack.indexOf(search) === -1) continue;
@@ -758,6 +805,15 @@
             });
         }
 
+        var statusSel = container.querySelector('#eduStudentsFilterStatus');
+        if (statusSel) {
+            statusSel.addEventListener('change', function () {
+                filters.rosterType = this.value || 'enrolled';
+                _writeFilters(locationId, filters);
+                _refresh();
+            });
+        }
+
         var sortSel = container.querySelector('#eduStudentsFilterSort');
         if (sortSel) {
             sortSel.addEventListener('change', function () {
@@ -782,6 +838,7 @@
                 filters.search = '';
                 filters.institutionId = 'all';
                 filters.readyOnly = false;
+                filters.rosterType = 'enrolled';
                 filters.sortBy = 'name';
                 _writeFilters(locationId, filters);
                 _refresh();
@@ -805,6 +862,14 @@
             e.stopPropagation();
 
             switch (action) {
+                case 'withdraw':
+                    if (!studentId) return;
+                    _invokeModal(
+                        'openWithdrawStudentModal',
+                        [institutionId, studentId],
+                        { label: 'Withdraw student' }
+                    );
+                    break;
                 case 'graduate':
                     if (!studentId) return;
                     _invokeModal(
