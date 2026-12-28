@@ -4,23 +4,27 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'HouseholdManager.html'), 'utf8');
-const css = (html.match(/<style[^>]*>([\\s\\S]*?)<\\/style>/i) || [])[1] || '';
+const styleStart = html.indexOf('<style>');
+const styleEnd = html.indexOf('</style>', styleStart);
+const css = html.slice(styleStart + 7, styleEnd);
 
 test('Household Manager responsive CSS is structurally balanced', () => {
   let depth = 0;
   let minDepth = 0;
   for (const char of css) {
     if (char === '{') depth++;
-    if (char === '}') { depth--; minDepth = Math.min(minDepth, depth); }
+    if (char === '}') { depth--; minDepth = Math.min(depth, minDepth); }
   }
   assert.equal(depth, 0, 'CSS blocks must all be closed');
   assert.equal(minDepth, 0, 'CSS must not close a block before it opens');
 });
 
 test('Household Manager mobile navigation stays horizontally scrollable', () => {
-  const tabs = css.slice(css.indexOf('.manager-subtabs'), css.indexOf('.manager-subtab'));
+  const tabsStart = css.indexOf('.manager-subtabs {');
+  const tabsEnd = css.indexOf('}', tabsStart);
+  const tabs = css.slice(tabsStart, tabsEnd);
   assert.ok(tabs.includes('overflow-x: auto'));
-  assert.ok(css.includes('.manager-subtab'));
+  assert.ok(css.includes('.manager-subtab {'));
   assert.ok(css.includes('.sidebar.visible { transform: translateX(0); }'));
 });
 
