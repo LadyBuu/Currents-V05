@@ -1,0 +1,53 @@
+/* Character Economy: personal cash, bank accounts and one-time payments. */
+(function () {
+'use strict';
+var ACCOUNTS='characterBankAccounts', TX='characterFinancialTransactions';
+function data(){if(!window.masterData||!window.masterData.data)throw new Error('Master data is not loaded.');return window.masterData.data;}
+function list(key){var d=data();if(!Array.isArray(d[key]))d[key]=[];return d[key];}
+function id(prefix){return prefix+'_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9);}
+function ok(extra){return Object.assign({success:true},extra||{});}
+function fail(reason){return {success:false,reason:reason};}
+function character(cid){return cid&&window.CharacterState&&window.CharacterState.getCharacter?window.CharacterState.getCharacter(cid):null;}
+function account(aid){return list(ACCOUNTS).find(function(a){return a&&a.id===aid;})||null;}
+function currency(v){var c=String(v||'EUR').trim().toUpperCase();return /^[A-Z]{3}$/.test(c)?c:null;}
+function cash(c){return c&&Number.isFinite(Number(c.wealth))?Number(c.wealth):0;}
+function changed(payload){if(window.markDataDirty)window.markDataDirty();try{window.dispatchEvent(new CustomEvent('characterEconomyChanged',{detail:payload||{}}));}catch(e){}}
+function accounts(cid,opts){opts=opts||{};return list(ACCOUNTS).filter(function(a){return a&&a.characterId===cid&&(opts.includeClosed||a.status!=='closed');}).map(function(a){return Object.assign({},a);});}
+function transactions(cid,opts){opts=opts||{};return list(TX).filter(function(t){return t&&(t.fromCharacterId===cid||t.toCharacterId===cid)&&(opts.includeReversed||!t.reversedBy);}).slice().sort(function(a,b){return Number(b.year)-Number(a.year)||Number(b.timestamp)-Number(a.timestamp);}).map(function(t){return Object.assign({},t);});}
+function getFinance(cid){var c=character(cid);if(!c)return null;var aa=accounts(cid),bank=aa.reduce(function(s,a){return s+(Number(a.balance)||0);},0),onHand=cash(c);return {characterId:cid,cashOnHand:onHand,bankBalance:Math.round(bank*100)/100,liquidFortune:Math.round((onHand+bank)*100)/100,accounts:aa,transactions:transactions(cid)};}
+function addBankAccount(cid,input){input=input||{};if(!character(cid))return fail('Character not found.');var name=String(input.name||'').trim(),cur=currency(input.currency);if(!name)return fail('Account name is required.');if(!cur)return fail('Currency must be a three-letter code, such as EUR.');var a={id:id('bank_account'),characterId:cid,name:name,institution:String(input.institution||'').trim(),accountType:String(input.accountType||'current'),currency:cur,balance:0,openedYear:Number.isInteger(Number(input.openedYear))?Number(input.openedYear):(window.getCurrentYear?window.getCurrentYear():new Date().getFullYear()),closedYear:null,status:'open',isPrimary:accounts(cid).length===0,notes:String(input.notes||''),createdAt:Date.now(),updatedAt:Date.now()};list(ACCOUNTS).push(a);changed({characterId:cid,accountId:a.id,action:'accountCreated'});return ok({account:Object.assign({},a)});}
+function closeBankAccount(aid,year){var a=account(aid);if(!a)return fail('Bank account not found.');if(a.status==='closed')return ok({unchanged:true});if(Math.abs(Number(a.balance)||0)>0.000001)return fail('Transfer the account balance out before closing this account.');a.status='closed';a.closedYear=Number.isInteger(Number(year))?Number(year):(window.getCurrentYear?window.getCurrentYear():new Date().getFullYear());a.updatedAt=Date.now();a.isPrimary=false;changed({characterId:a.characterId,accountId:aid,action:'accountClosed'});return ok({account:Object.assign({},a)});}
+function recordPayment(input){
+input=input||{};var amount=Number(input.amount);if(!Number.isFinite(amount)||amount<=0)return fail('Payment amount must be greater than zero.');amount=Math.round((amount+Number.EPSILON)*100)/100;
+var fromId=input.fromCharacterId||null,toId=input.toCharacterId||null;if(!fromId&&!toId)return fail('A payer or recipient character is required.');
+var from=fromId?character(fromId):null,to=toId?character(toId):null;if(fromId&&!from)return fail('Payer character not found.');if(toId&&!to)return fail('Recipient character not found.');
+var fa=fromId&&input.fromAccountId?account(input.fromAccountId):null,ta=toId&&input.toAccountId?account(input.toAccountId):null;
+if(input.fromAccountId&&(!fa||fa.characterId!==fromId||fa.status==='closed'))return fail('Source account does not belong to the payer or is closed.');
+if(input.toAccountId&&(!ta||ta.characterId!==toId||ta.status==='closed'))return fail('Destination account does not belong to the recipient or is closed.');
+var cur=currency(input.currency||(fa&&fa.currency)||(ta&&ta.currency)||'EUR');if(!cur)return fail('Currency must be a three-letter code.');
+if((fa&&fa.currency!==cur)||(ta&&ta.currency!==cur))return fail('Payment currency must match the selected account.');
+if(fa&&ta&&fa.id===ta.id)return fail('Source and destination accounts must be different.');
+var same=!!(fromId&&toId&&fromId===toId),fromBalance=fa?Number(fa.balance)||0:cash(from),toBalance=ta?Number(ta.balance)||0:cash(to);
+if(fromId&&fromBalance+0.000001<amount)return fail('Insufficient funds in the selected source.');
+if(same&&!fa&&!ta)return fail('Choose a bank account for an internal deposit or withdrawal.');
+var nextFrom=fromBalance-amount,nextTo=toBalance+amount;
+if(fromId&&!fa||toId&&!ta){
+var CC=window.CharacterCommands;if(!CC||!CC.updateCharacterFields)return fail('CharacterCommands is unavailable.');
+var updates={};
+if(fromId&&!fa)updates.wealth=nextFrom;
+if(toId&&!ta)updates.wealth=same?nextTo:nextTo;
+var targetId=same?fromId:(fromId&&!fa?fromId:toId);
+if(same&&(!fa||!ta)){updates.wealth=fa?nextTo:nextFrom;}
+var result=CC.updateCharacterFields(targetId,updates);if(!result||!result.success)return fail(result&&result.reason||'Could not update character cash.');
+}
+if(fa){fa.balance=Math.round(nextFrom*100)/100;fa.updatedAt=Date.now();}
+if(ta){ta.balance=Math.round(nextTo*100)/100;ta.updatedAt=Date.now();}
+var type=same?'internal_transfer':(!fromId?'income':(!toId?'expense':'transfer'));
+var tx={id:id('payment'),type:type,fromCharacterId:fromId,toCharacterId:toId,fromAccountId:fa?fa.id:null,toAccountId:ta?ta.id:null,amount:amount,currency:cur,year:Number.isInteger(Number(input.year))?Number(input.year):(window.getCurrentYear?window.getCurrentYear():new Date().getFullYear()),category:String(input.category||'other').trim(),description:String(input.description||'').trim(),timestamp:Date.now(),reversedBy:null,reversalOf:input.reversalOf||null};
+list(TX).push(tx);if(input.reversalOf){var original=list(TX).find(function(t){return t&&t.id===input.reversalOf;});if(original)original.reversedBy=tx.id;}
+changed({characterId:fromId||toId,transactionId:tx.id,action:'paymentRecorded'});return ok({transaction:Object.assign({},tx)});
+}
+function reverseTransaction(tid,reason){var original=list(TX).find(function(t){return t&&t.id===tid;});if(!original)return fail('Transaction not found.');if(original.reversedBy)return fail('This transaction has already been reversed.');return recordPayment({fromCharacterId:original.toCharacterId,toCharacterId:original.fromCharacterId,fromAccountId:original.toAccountId,toAccountId:original.fromAccountId,amount:original.amount,currency:original.currency,year:window.getCurrentYear?window.getCurrentYear():original.year,category:'reversal',description:String(reason||('Reversal of '+tid)),reversalOf:tid});}
+window.CharacterEconomy={getFinance:getFinance,getBankAccounts:accounts,getTransactions:transactions,addBankAccount:addBankAccount,closeBankAccount:closeBankAccount,recordPayment:recordPayment,reverseTransaction:reverseTransaction};
+if(typeof module!=='undefined'&&module.exports)module.exports=window.CharacterEconomy;
+})();
