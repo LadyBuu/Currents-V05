@@ -678,6 +678,9 @@
         }
         if (entry.isDeceased) {
             metaParts.push('Deceased');
+            if (entry.isWithdrawn) metaParts.push('Withdrawn ' + (entry.withdrawnYear || '') +
+                (entry.withdrawnReason ? ' · ' + _esc(entry.withdrawnReason) : ''));
+            if (entry.isAlumni && entry.graduationYear !== null) metaParts.push('Graduated ' + entry.graduationYear);
         } else if (entry.isWithdrawn) {
             metaParts.push('Withdrawn ' + (entry.withdrawnYear || '') +
                 (entry.withdrawnReason ? ' · ' + _esc(entry.withdrawnReason) : ''));
@@ -699,9 +702,11 @@
                 'data-action="view-inst" data-institution-id="' + _esc(entry.institutionId) + '">' +
                 'View Inst.</button>';
 
-        actions += '<button type="button" class="edu-manager-btn edu-students-action" ' +
-            'data-action="edit-dates" data-institution-id="' + _esc(entry.institutionId) + '" ' +
-            'data-student-id="' + _esc(entry.studentId) + '">Edit Record</button>';
+        if (!entry.isWithdrawn && !entry.isDeceased) {
+            actions += '<button type="button" class="edu-manager-btn edu-students-action" ' +
+                'data-action="edit-dates" data-institution-id="' + _esc(entry.institutionId) + '" ' +
+                'data-student-id="' + _esc(entry.studentId) + '">Edit Record</button>';
+        }
 
         if (entry.isDeceased) {
             actions += '<span class="edu-students-alumni-badge">Deceased</span>';
