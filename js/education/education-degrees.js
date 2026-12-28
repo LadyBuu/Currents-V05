@@ -632,6 +632,18 @@
                 var weekly = year.disciplines.reduce(function (sum, item) { return sum + item.weeklyHours; }, 0);
                 var yearly = year.disciplines.reduce(function (sum, item) { return sum + (item.yearlyHours || 0); }, 0);
                 var credits = year.disciplines.reduce(function (sum, item) { return sum + item.credits; }, 0);
+                function semesterSummary(semester) {
+                    var relevant = year.disciplines.filter(function (item) {
+                        return item.semester === 'full-year' || item.semester === semester;
+                    });
+                    var ids = {};
+                    relevant.forEach(function (item) { ids[item.id] = true; });
+                    var target = relevant.reduce(function (sum, item) { return sum + item.weeklyHours; }, 0);
+                    var scheduled = year.slots.filter(function (slot) { return !!ids[slot.disciplineId]; })
+                        .reduce(function (sum, slot) { return sum + slot.duration; }, 0);
+                    var ects = relevant.reduce(function (sum, item) { return sum + item.credits; }, 0);
+                    return semester.replace('semester-', 'S') + ': ' + ects + ' ECTS · ' + target + 'h target/week · ' + scheduled + 'h scheduled/week';
+                }
                 var sessions = year.slots.map(function (slot) {
                     var subject = year.disciplines.filter(function (item) { return item.id === slot.disciplineId; })[0];
                     var days = ['','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
@@ -640,8 +652,10 @@
                         '<label><input type="checkbox" class="edu-degree-remove-session" value="' + _esc(slot.id) + '" data-year="' + year.year + '"> Remove</label></div>';
                 }).join('');
                 return '<section class="education-panel education-panel-spaced"><strong>Year ' + year.year + '</strong>' +
-                    '<div class="text-muted text-sm">' + credits + ' ECTS · ' + weekly + 'h/week' +
-                    (yearly ? ' · ' + yearly + 'h/year (specified)' : '') + '</div>' +
+                    '<div class="text-muted text-sm">' + credits + ' ECTS total · ' + weekly + 'h/week total' +
+                    (yearly ? ' · ' + yearly + 'h/year' : '') + '</div>' +
+                    '<div class="text-muted text-sm">' + _esc(semesterSummary('semester-1')) + '</div>' +
+                    '<div class="text-muted text-sm">' + _esc(semesterSummary('semester-2')) + '</div>' +
                     (year.disciplines.length ? '<div class="education-chip-list">' +
                         year.disciplines.map(function (item) {
                             return '<span class="education-curriculum-chip">' + _esc(item.name) +
