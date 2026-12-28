@@ -551,6 +551,18 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
         }
         .hh-economy-tab .hh-econ-enterprise-name { font-family: var(--f-body); font-weight: 600; }
         .hh-economy-tab .hh-tab-footer { font-family: var(--f-body); }
+        .hh-econ-ownership-breakdown {
+            margin-top: .75rem; padding: .8rem; border: 1px solid var(--border);
+            border-radius: var(--radius); background: var(--bg2);
+        }
+        .hh-econ-ownership-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+            gap: .55rem; margin-top: .55rem;
+        }
+        .hh-econ-ownership-grid .hh-stat-cell { min-width: 0; }
+        .hh-econ-ownership-note {
+            margin-top: .65rem; color: var(--dim); font-size: .72rem; line-height: 1.45;
+        }
         .hh-econ-closure-note {
             display: flex; flex-direction: column; gap: .2rem;
             margin-top: .75rem; padding: .7rem .85rem;
