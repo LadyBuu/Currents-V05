@@ -208,8 +208,11 @@
     }
     function _bankTotal(cid, cur) {
         var accounts = list('characterBankAccounts');
+        var seen = Object.create(null);
         return accounts.reduce(function (sum, a) {
-            return a && a.characterId === cid && a.status !== 'closed' && currency(a.currency) === cur
+            if (!a || !a.id || seen[a.id]) return sum;
+            seen[a.id] = true;
+            return a.characterId === cid && a.status !== 'closed' && currency(a.currency) === cur
                 ? sum + (Number(a.balance) || 0) : sum;
         }, 0);
     }
