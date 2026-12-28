@@ -111,6 +111,7 @@ test('Settlement Manager burger opens and closes its mobile sidebar', async (t) 
             && blocked.every(result => !result.success) && !country.success;
     });
     assert.equal(seeded, true);
+    await page.click('#refreshBtn');
     assert.equal(await page.locator('#settlementList [data-location-id="region-only"]').count(), 1);
     assert.equal(await page.locator('#settlementList [data-location-id="district-only"]').count(), 1);
     assert.equal(await page.locator('#settlementList [data-location-id="town-only"]').count(), 1);
@@ -141,7 +142,6 @@ test('Settlement Manager burger opens and closes its mobile sidebar', async (t) 
         previousIndex = index;
     }
 
-    await toggle.click();
     await settlementButton.click();
     assert.equal(await sidebar.evaluate(el => el.classList.contains('visible')), false);
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
