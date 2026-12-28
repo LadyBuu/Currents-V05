@@ -345,7 +345,7 @@
         if (!party(input.recipientType, input.recipientId)) return fail('RECIPIENT_NOT_FOUND', 'Recipient not found.');
         if (input.payerType === input.recipientType && input.payerId === input.recipientId) return fail('SAME_PARTY', 'A recurring payment must have two different parties.');
         var amount = Number(input.amount);
-        if (!Number.isFinite(amount) || amount <= 0) return fail('INVALID_AMOUNT', 'Payment amount must be greater than zero.');
+        if (!Number.isFinite(amount) || amount <= 0 || round(amount) <= 0) return fail('INVALID_AMOUNT', 'Payment amount must be at least one cent.');
         if (!currency(input.currency)) return fail('INVALID_CURRENCY', 'Currency must be a three-letter code.');
         if (['weekly', 'monthly', 'annual'].indexOf(input.frequency) === -1) return fail('INVALID_FREQUENCY', 'Frequency must be weekly, monthly or annual.');
         if (!validDate(input.startDate)) return fail('INVALID_START_DATE', 'Start date must use YYYY-MM-DD.');
