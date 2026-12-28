@@ -187,7 +187,7 @@ When annual processing produces positive profit and the enterprise has sharehold
 
 Character personal balances use the character-owned `wealth` field. Existing characters without a stored value are treated as having a zero balance until a transaction credits them. Household balances continue to use HouseholdCommands, the owning domain's sanctioned write path.
 
-Shareholders can be managed from Enterprise Details. Use the shared character selector (including deceased characters for historical holdings) or shared household selector. Past dividend payments remain recorded if a shareholder is removed or dies.
+Shareholders can be managed from Enterprise Details. Use the shared character selector (including deceased characters for historical holdings) or shared household selector. Existing holdings can be changed, removed, or transferred to another character/household. A transfer records both sides under one transfer ID, allowing the historical ownership reconstruction to reverse it correctly. This supports deliberate inheritance: select the deceased shareholder, transfer the desired shares to the heir or estate household, and the next annual dividend follows the new holding. Past dividend payments remain recorded if a shareholder is removed or dies.
 
 ## Annual processing and financial data
 
