@@ -315,6 +315,15 @@
     // 4. HOUSEHOLD LOOKUPS
     // =========================================================================
 
+    function _snapshotTerminalWealth(household) {
+        var snapshot = household && household.economy && household.economy.terminalWealthSnapshot;
+        if (!snapshot || typeof snapshot !== 'object') return null;
+        var copy = Object.assign({}, snapshot);
+        copy.resources = snapshot.resources && typeof snapshot.resources === 'object'
+            ? Object.assign({}, snapshot.resources) : {};
+        return copy;
+    }
+
     function _snapshotHousehold(household) {
         if (!household) return null;
         return {
@@ -329,9 +338,7 @@
                 ? household.wealth : null,
             debt: household.debt !== undefined
                 ? household.debt : null,
-            terminalWealthSnapshot: household.economy && household.economy.terminalWealthSnapshot
-                ? Object.assign({}, household.economy.terminalWealthSnapshot)
-                : null,
+            terminalWealthSnapshot: _snapshotTerminalWealth(household),
             powerScore: household.powerScore !== undefined
                 ? household.powerScore : null,
             foundedYear: household.foundedYear !== undefined
@@ -782,8 +789,7 @@
             }
         }
 
-        var terminalWealthSnapshot = household.economy && household.economy.terminalWealthSnapshot
-            ? Object.assign({}, household.economy.terminalWealthSnapshot) : null;
+        var terminalWealthSnapshot = _snapshotTerminalWealth(household);
         var wealthAtSnapshot = household.wealth !== undefined ? household.wealth : null;
         if (terminalWealthSnapshot && Number(year) === Number(terminalWealthSnapshot.year)) {
             wealthAtSnapshot = terminalWealthSnapshot.wealth;
