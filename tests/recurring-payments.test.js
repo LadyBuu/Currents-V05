@@ -124,3 +124,18 @@ test('insufficient recurring payments are recorded as failed and pause the sched
   assert.equal(households[0].wealth, 2000);
   assert.equal(characters[0].wealth, 500);
 });
+
+
+test('a paid transfer can be reversed once with a linked counter-transfer', () => {
+  const { R, households, characters, data } = setup();
+  const original = R.transfer({ payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 300, currency: 'EUR', datePaid: '2019-02-01' });
+  assert.equal(original.success, true);
+  const reversed = R.reverseTransfer(original.transfer.id, 'Correcting a mistaken allowance');
+  assert.equal(reversed.success, true);
+  assert.equal(households[0].wealth, 2000);
+  assert.equal(characters[0].wealth, 500);
+  assert.equal(data.financialTransfers.length, 2);
+  assert.equal(data.financialTransfers[0].reversedBy, data.financialTransfers[1].id);
+  assert.equal(data.financialTransfers[1].reversalOf, data.financialTransfers[0].id);
+  assert.equal(R.reverseTransfer(original.transfer.id).success, false);
+});
