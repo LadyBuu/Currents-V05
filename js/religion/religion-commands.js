@@ -1269,67 +1269,88 @@
 
     function addReligionLocation(religionId, locationId) {
         var canonical = _state()._getReligionCanonical(religionId);
-        if (!canonical) {
-            return _deny('Religion not found');
+        if (!canonical) return _deny('Religion not found');
+        if (!_getPlaceById(locationId)) return _deny('Location not found');
+        var locationQueries = window.LocationQueries;
+        if (!locationQueries || typeof locationQueries.getAllSubLocationIds !== 'function') {
+            return _deny('Location hierarchy is unavailable; cannot safely propagate this association');
         }
-
-        var place = _getPlaceById(locationId);
-        if (!place) {
-            return _deny('Location not found');
+        var subtreeIds;
+        try { subtreeIds = locationQueries.getAllSubLocationIds(locationId); }
+        catch (error) { return _deny('Could not read child locations: ' + (error.message || String(error))); }
+        if (!Array.isArray(subtreeIds) || subtreeIds.indexOf(locationId) === -1) {
+            return _deny('Location hierarchy returned an invalid descendant list');
         }
-
         var candidate = _clone(canonical);
         var locations = Array.isArray(candidate.locations) ? candidate.locations.slice() : [];
-        if (locations.indexOf(locationId) !== -1) {
-            return _deny('Location already associated with this religion');
+        var seen = Object.create(null);
+        for (var i = 0; i < locations.length; i++) seen[locations[i]] = true;
+        var addedIds = [];
+        for (var j = 0; j < subtreeIds.length; j++) {
+            var descendantId = subtreeIds[j];
+            if (typeof descendantId !== 'string' || !descendantId || seen[descendantId]) continue;
+            if (!_getPlaceById(descendantId)) return _deny('A child location no longer exists: ' + descendantId);
+            seen[descendantId] = true;
+            locations.push(descendantId);
+            addedIds.push(descendantId);
         }
-        locations.push(locationId);
+        if (addedIds.length === 0) return _deny('This location and all its descendants are already associated with this religion');
+        var rootWasAdded = addedIds.indexOf(locationId) !== -1;
+        var descendantAddedCount = addedIds.length - (rootWasAdded ? 1 : 0);
         candidate.locations = locations;
         candidate.updatedAt = Date.now();
-
-        try {
-            _state()._updateReligion(religionId, candidate);
-        } catch (e) {
-            return _deny(e.message);
-        }
-
-        _commit('religionLocationAdded', { religionId: religionId, locationId: locationId });
-
+        try { _state()._updateReligion(religionId, candidate); }
+        catch (e) { return _deny(e.message); }
+        _commit('religionLocationAdded', {
+            religionId: religionId, locationId: locationId,
+            propagatedLocationIds: addedIds.slice(), propagatedCount: addedIds.length
+        });
         return {
-            success: true,
-            data: _clone(candidate),
-            reason: 'Location added to religion successfully'
+            success: true, data: _clone(candidate),
+            reason: (rootWasAdded ? 'Location' : 'Missing descendant locations') + ' and ' + descendantAddedCount + ' descendant location(s) associated successfully',
+            addedLocationIds: addedIds
         };
     }
 
     function removeReligionLocation(religionId, locationId) {
         var canonical = _state()._getReligionCanonical(religionId);
-        if (!canonical) {
-            return _deny('Religion not found');
+        if (!canonical) return _deny('Religion not found');
+        if (!_getPlaceById(locationId)) return _deny('Location not found');
+        var locationQueries = window.LocationQueries;
+        if (!locationQueries || typeof locationQueries.getAllSubLocationIds !== 'function') {
+            return _deny('Location hierarchy is unavailable; cannot safely remove propagated associations');
         }
-
+        var subtreeIds;
+        try { subtreeIds = locationQueries.getAllSubLocationIds(locationId); }
+        catch (error) { return _deny('Could not read child locations: ' + (error.message || String(error))); }
+        if (!Array.isArray(subtreeIds) || subtreeIds.indexOf(locationId) === -1) {
+            return _deny('Location hierarchy returned an invalid descendant list');
+        }
+        var removeSet = Object.create(null);
+        for (var i = 0; i < subtreeIds.length; i++) removeSet[subtreeIds[i]] = true;
         var candidate = _clone(canonical);
-        var locations = Array.isArray(candidate.locations) ? candidate.locations.slice() : [];
-        var index = locations.indexOf(locationId);
-        if (index === -1) {
-            return _deny('Location not associated with this religion');
+        var current = Array.isArray(candidate.locations) ? candidate.locations : [];
+        var next = [];
+        var removedIds = [];
+        for (var j = 0; j < current.length; j++) {
+            if (removeSet[current[j]]) removedIds.push(current[j]);
+            else next.push(current[j]);
         }
-        locations.splice(index, 1);
-        candidate.locations = locations;
+        if (removedIds.length === 0) return _deny('Location is not associated with this religion');
+        var rootWasRemoved = removedIds.indexOf(locationId) !== -1;
+        var descendantRemovedCount = removedIds.length - (rootWasRemoved ? 1 : 0);
+        candidate.locations = next;
         candidate.updatedAt = Date.now();
-
-        try {
-            _state()._updateReligion(religionId, candidate);
-        } catch (e) {
-            return _deny(e.message);
-        }
-
-        _commit('religionLocationRemoved', { religionId: religionId, locationId: locationId });
-
+        try { _state()._updateReligion(religionId, candidate); }
+        catch (e) { return _deny(e.message); }
+        _commit('religionLocationRemoved', {
+            religionId: religionId, locationId: locationId,
+            removedLocationIds: removedIds.slice(), removedCount: removedIds.length
+        });
         return {
-            success: true,
-            data: _clone(candidate),
-            reason: 'Location removed from religion successfully'
+            success: true, data: _clone(candidate),
+            reason: (rootWasRemoved ? 'Location' : 'Descendant associations') + ' and ' + descendantRemovedCount + ' descendant association(s) removed successfully',
+            removedLocationIds: removedIds
         };
     }
 
