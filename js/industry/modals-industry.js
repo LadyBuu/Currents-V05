@@ -1385,51 +1385,94 @@
             return;
         }
 
-        var workers = IQ.getEnterpriseWorkers(enterpriseId);
+        var workers = IQ.getEnterpriseWorkers(enterpriseId) || [];
         var vm = IVM.buildWorkerManagement(summary, enterprise, workers);
         if (!vm) {
             _showToast('Could not build worker management view', 'error');
             return;
         }
 
-        var workerRowsHtml = '';
-        if (vm.hasWorkers) {
+        var existingWorkerIds = {};
+
+        function syncWorkerIds() {
+            existingWorkerIds = {};
             for (var i = 0; i < vm.workers.length; i++) {
-                var w = vm.workers[i];
-                workerRowsHtml += '<div class="worker-row" data-worker-id="' +
-                    _escapeHtml(w.id) + '">' +
-                    '<span class="worker-name">' + _escapeHtml(w.name) + '</span>' +
-                    '<span class="worker-controls">' +
-                        '<input type="number" class="form-input-sm worker-wage-input" value="' +
-                            _escapeHtml(String(w.wageValue)) + '">' +
-                        '<button class="btn-sm" data-action="update-wage" type="button">Update</button>' +
-                        '<button class="btn-sm danger" data-action="remove-worker" type="button">Remove</button>' +
-                    '</span>' +
-                '</div>';
+                existingWorkerIds[vm.workers[i].id] = true;
             }
-        } else {
-            workerRowsHtml = '<div class="modal-empty">' +
-                _escapeHtml(vm.noWorkersMessage) + '</div>';
+        }
+
+        function renderWorkerRows() {
+            var rows = '';
+            if (vm.hasWorkers) {
+                for (var i = 0; i < vm.workers.length; i++) {
+                    var worker = vm.workers[i];
+                    rows += '<div class="worker-row" data-worker-id="' +
+                        _escapeHtml(worker.id) + '">' +
+                        '<div class="worker-main">' +
+                            '<span class="worker-name">' + _escapeHtml(worker.name) + '</span>' +
+                        '</div>' +
+                        '<div class="worker-controls">' +
+                            '<label class="worker-wage-control">Wage' +
+                                '<input type="number" min="0" class="form-input-sm worker-wage-input" value="' +
+                                    _escapeHtml(String(worker.wageValue)) + '">' +
+                            '</label>' +
+                            '<button class="btn-sm" data-action="update-wage" type="button">Save wage</button>' +
+                            '<button class="btn-sm danger" data-action="remove-worker" type="button">Remove</button>' +
+                        '</div>' +
+                    '</div>';
+                }
+            } else {
+                rows = '<div class="modal-empty">No workers are currently assigned.</div>';
+            }
+            return rows;
+        }
+
+        function refreshWorkerList() {
+            var freshEnterprise = IQ.getEnterprise(enterpriseId);
+            var freshSummary = IQ.getEnterpriseSummary(enterpriseId);
+            var freshWorkers = IQ.getEnterpriseWorkers(enterpriseId) || [];
+            if (!freshEnterprise || !freshSummary) return false;
+
+            var freshVm = IVM.buildWorkerManagement(freshSummary, freshEnterprise, freshWorkers);
+            if (!freshVm) return false;
+
+            enterprise = freshEnterprise;
+            summary = freshSummary;
+            vm = freshVm;
+            syncWorkerIds();
+
+            var list = _byId(modal, 'workerListContainer');
+            var count = _byId(modal, 'workerCountLabel');
+            if (list) list.innerHTML = renderWorkerRows();
+            if (count) count.textContent = vm.workersLabel;
+            return true;
         }
 
         var content = `
-            <div style="max-height: 500px; overflow-y: auto; padding: 4px;">
-                <div class="form-section">
-                    <div class="form-section-title">Current Workers (${_escapeHtml(vm.workersLabel)})</div>
-                    <div class="worker-list" id="workerListContainer">${workerRowsHtml}</div>
-                </div>
+            <div class="industry-worker-manager" style="max-height: 560px; overflow-y: auto; padding: 4px;">
+                <section class="form-section">
+                    <div class="form-section-title">Current workers (<span id="workerCountLabel">${_escapeHtml(vm.workersLabel)}</span>)</div>
+                    <div class="worker-list" id="workerListContainer">${renderWorkerRows()}</div>
+                </section>
 
-                <div class="form-section">
-                    <div class="form-section-title">Add Worker</div>
-                    <div class="form-row">
-                        <input type="text" id="addWorkerDisplay" class="form-input" placeholder="Select worker..." readonly>
-                        <input type="hidden" id="addWorkerId">
-                        <input type="number" id="addWorkerWage" class="form-input-sm" value="${vm.baseWageValue !== null ? vm.baseWageValue : 0}" placeholder="Wage">
-                        <button id="selectWorkerBtn" class="btn" type="button">Select</button>
-                        <button id="addWorkerBtn" class="btn primary" type="button">Add</button>
-                        <button id="clearWorkerBtn" class="btn" type="button">Clear</button>
+                <section class="form-section worker-add-section">
+                    <div class="form-section-title">Add a worker</div>
+                    <div class="worker-add-selection">
+                        <div class="worker-add-selected">
+                            <div class="form-label-sm">Selected character</div>
+                            <div id="addWorkerDisplay" class="worker-add-selected-name">No character selected</div>
+                        </div>
+                        <button id="selectWorkerBtn" class="btn" type="button">Choose character</button>
                     </div>
-                </div>
+                    <div class="worker-add-controls">
+                        <div class="form-group">
+                            <label class="form-label-sm" for="addWorkerWage">Wage</label>
+                            <input type="number" min="0" id="addWorkerWage" class="form-input" value="${vm.baseWageValue !== null ? vm.baseWageValue : 0}">
+                        </div>
+                        <button id="addWorkerBtn" class="btn primary" type="button" disabled>Add worker</button>
+                    </div>
+                    <div class="form-hint">Choose a character, set their wage, then add them. You can repeat this without closing the manager.</div>
+                </section>
             </div>
         `;
 
@@ -1438,14 +1481,13 @@
             contentHtml: content,
             confirmText: 'Close',
             cancelText: '',
-            onConfirm: function () { /* Close is the only action. */ }
+            onConfirm: function () {
+                if (onSuccess) onSuccess(IQ.getEnterprise(enterpriseId));
+            }
         });
 
         _afterRender(modal, function (handle) {
-            var existingWorkerIds = {};
-            for (var i = 0; i < vm.workers.length; i++) {
-                existingWorkerIds[vm.workers[i].id] = true;
-            }
+            syncWorkerIds();
 
             var container = _byId(handle, 'workerListContainer');
             if (container) {
@@ -1465,109 +1507,87 @@
                             'Remove ' + displayName + ' from this enterprise?',
                             'Remove Worker',
                             function () {
-                                var result = IC.removeWorkerFromEnterprise(
-                                    enterpriseId, workerId
-                                );
-                                if (result.success) {
-                                    if (!_persistOrToastError()) return;
-                                    _showToast('Worker removed', 'info');
-                                    _closeThen(function () {
-                                        openManageWorkersModal(
-                                            enterpriseId, onSuccess);
-                                    });
-                                } else {
-                                    _showToast(
-                                        'Failed to remove worker: ' +
-                                        result.reason,
-                                        'error'
-                                    );
+                                var result = IC.removeWorkerFromEnterprise(enterpriseId, workerId);
+                                if (!result.success) {
+                                    _showToast('Failed to remove worker: ' + result.reason, 'error');
+                                    return;
                                 }
+                                if (!_persistOrToastError()) return;
+                                refreshWorkerList();
+                                if (onSuccess) onSuccess(IQ.getEnterprise(enterpriseId));
+                                _showToast('Worker removed', 'info');
                             }
                         );
                     } else if (action === 'update-wage') {
                         var input = row.querySelector('.worker-wage-input');
                         var wage = _readRequiredInt(input);
                         if (wage === undefined || wage < 0) {
-                            _showToast('Please enter a valid wage', 'error');
+                            _showToast('Please enter a valid non-negative wage', 'error');
                             return;
                         }
-                        var result2 = IC.setWorkerWage(
-                            enterpriseId, workerId, wage
-                        );
-                        if (result2.success) {
-                            if (!_persistOrToastError()) return;
-                            _showToast('Wage updated', 'success');
-                            _closeThen(function () {
-                                openManageWorkersModal(
-                                    enterpriseId, onSuccess);
-                            });
-                        } else {
-                            _showToast(
-                                'Failed to update wage: ' + result2.reason,
-                                'error'
-                            );
+                        var result = IC.setWorkerWage(enterpriseId, workerId, wage);
+                        if (!result.success) {
+                            _showToast('Failed to update wage: ' + result.reason, 'error');
+                            return;
                         }
+                        if (!_persistOrToastError()) return;
+                        refreshWorkerList();
+                        if (onSuccess) onSuccess(IQ.getEnterprise(enterpriseId));
+                        _showToast('Wage updated', 'success');
                     }
                 });
             }
 
             var selectBtn = _byId(handle, 'selectWorkerBtn');
             var addWorkerDisplay = _byId(handle, 'addWorkerDisplay');
-            var addWorkerId = _byId(handle, 'addWorkerId');
-            if (selectBtn && addWorkerDisplay && addWorkerId) {
+            var addWorkerBtn = _byId(handle, 'addWorkerBtn');
+            var selectedWorkerId = '';
+            if (selectBtn && addWorkerDisplay && addWorkerBtn) {
                 selectBtn.addEventListener('click', function () {
                     _openCharSelector('Select Worker', function (character) {
                         if (!character) return;
                         if (existingWorkerIds[character.id]) {
-                            _showToast(
-                                'This character is already a worker', 'warning'
-                            );
+                            selectedWorkerId = '';
+                            addWorkerDisplay.textContent = character.name +
+                                (character.surname ? ' ' + character.surname : '') +
+                                ' is already assigned';
+                            addWorkerBtn.disabled = true;
+                            _showToast('This character is already a worker', 'warning');
                             return;
                         }
-                        addWorkerDisplay.value = character.name +
+                        selectedWorkerId = character.id;
+                        addWorkerDisplay.textContent = character.name +
                             (character.surname ? ' ' + character.surname : '');
-                        addWorkerId.value = character.id;
-                        _showToast('Selected: ' + character.name, 'success');
+                        addWorkerBtn.disabled = false;
                     });
                 });
             }
 
-            var clearBtn = _byId(handle, 'clearWorkerBtn');
-            if (clearBtn && addWorkerDisplay && addWorkerId) {
-                clearBtn.addEventListener('click', function () {
-                    addWorkerDisplay.value = '';
-                    addWorkerId.value = '';
-                });
-            }
-
-            var addBtn = _byId(handle, 'addWorkerBtn');
-            if (addBtn && addWorkerId) {
-                addBtn.addEventListener('click', function () {
-                    var workerId = addWorkerId.value;
-                    if (!workerId) {
-                        _showToast('Please select a worker first', 'error');
+            if (addWorkerBtn) {
+                addWorkerBtn.addEventListener('click', function () {
+                    if (!selectedWorkerId) {
+                        _showToast('Choose a character first', 'error');
                         return;
                     }
                     var wage = _readRequiredInt(_byId(handle, 'addWorkerWage'));
                     if (wage === undefined || wage < 0) {
-                        _showToast('Please enter a valid wage', 'error');
+                        _showToast('Please enter a valid non-negative wage', 'error');
                         return;
                     }
 
-                    var result = IC.addWorkerToEnterprise(
-                        enterpriseId, workerId, wage
-                    );
-                    if (result.success) {
-                        if (!_persistOrToastError()) return;
-                        _showToast('Worker added', 'success');
-                        _closeThen(function () {
-                            openManageWorkersModal(enterpriseId, onSuccess);
-                        });
-                    } else {
-                        _showToast(
-                            'Failed to add worker: ' + result.reason, 'error'
-                        );
+                    var result = IC.addWorkerToEnterprise(enterpriseId, selectedWorkerId, wage);
+                    if (!result.success) {
+                        _showToast('Failed to add worker: ' + result.reason, 'error');
+                        return;
                     }
+                    if (!_persistOrToastError()) return;
+
+                    selectedWorkerId = '';
+                    addWorkerDisplay.textContent = 'No character selected';
+                    addWorkerBtn.disabled = true;
+                    refreshWorkerList();
+                    if (onSuccess) onSuccess(IQ.getEnterprise(enterpriseId));
+                    _showToast('Worker added', 'success');
                 });
             }
         });
