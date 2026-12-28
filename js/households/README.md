@@ -407,3 +407,6 @@ Household-to-character transfers do not imply shared ownership. For example, an 
 `character.employmentHistory` stores dated job records independently of `character.professions`. Use `CharacterCommands.addEmploymentRecord()`, `updateEmploymentRecord()`, `endEmploymentRecord()`, `removeEmploymentRecord()`, and `getEmploymentHistory()`. The `EmploymentHistory` module provides convenience wrappers and dated salary calculations.
 
 Records support concurrent jobs, repeat employment with the same employer, ended jobs, seasonal/casual work, hourly/weekly/monthly/annual pay, currency and notes. Hourly pay requires `hoursPerWeek`. Salary is prorated by the number of active days in the requested year. Foreign-currency salaries are reported as excluded rather than converted. Existing profession salary fields are retained and are not automatically migrated or counted as a permanent income stream. No historical employer, salary or date is inferred.
+
+
+Do not create a generic household asset for a residence or enterprise share that is already represented by its canonical ResidenceSystem or Industry record. Duplicate asset IDs are ignored, but separate IDs cannot be reliably identified as the same real-world holding.
