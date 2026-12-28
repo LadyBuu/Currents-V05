@@ -76,7 +76,8 @@
  *   - icons.js                   (Icons via modals-core)
  *   - character selector         (openCharacterSelector)
  *   - household selector         (openHouseholdSelector)
- *   - location dropdown          (buildLocationDropdown)
+ *   - place accessors            (getPlaces, getPlaceById)
+ *   - location hierarchy         (getParentChain, getLocationTypeLabel)
  *   - time.js                    (getCurrentYear)
  *
  * ICON POLICY: No emojis. No icons in confirm/cancel buttons.
@@ -185,11 +186,9 @@
         );
     }
 
-    var _buildLocationDropdown = window.buildLocationDropdown;
-    if (typeof _buildLocationDropdown !== 'function') {
-        throw new Error(
-            'modals-industry.js requires buildLocationDropdown.'
-        );
+    var _getPlaces = window.getPlaces;
+    if (typeof _getPlaces !== 'function') {
+        throw new Error('modals-industry.js requires getPlaces (accessors.js).');
     }
 
     var _getCurrentYear = window.getCurrentYear;
@@ -279,6 +278,119 @@
         var n = parseInt(raw, 10);
         if (isNaN(n)) return undefined;
         return n;
+    }
+
+    // Industry location fields use the same parent → child cascade as
+    // Education Manager. The stored value is always the deepest selected
+    // place ID, never a display label or an unrelated flat-list option.
+    function _getPlaceByIdSafe(id) {
+        if (!id) return null;
+        if (typeof window.getPlaceById === 'function') return window.getPlaceById(id);
+        var places = _getPlaces();
+        for (var i = 0; i < places.length; i++) {
+            if (places[i] && places[i].id === id) return places[i];
+        }
+        return null;
+    }
+
+    function _placePath(selectedId) {
+        if (!selectedId) return [];
+        var selected = _getPlaceByIdSafe(selectedId);
+        if (!selected) return [];
+        if (typeof window.getParentChain === 'function') {
+            try {
+                var chain = window.getParentChain(selected);
+                if (Array.isArray(chain)) {
+                    return chain.map(function (place) { return place.id; });
+                }
+            } catch (e) { /* use local parent walk */ }
+        }
+        var result = [], seen = {}, current = selected;
+        while (current && current.id && !seen[current.id]) {
+            seen[current.id] = true;
+            result.unshift(current.id);
+            current = current.parentId ? _getPlaceByIdSafe(current.parentId) : null;
+        }
+        return result;
+    }
+
+    function _placeChildren(parentId) {
+        var places = _getPlaces(), children = [];
+        if (!Array.isArray(places)) places = [];
+        for (var i = 0; i < places.length; i++) {
+            var place = places[i];
+            if (!place) continue;
+            if (parentId ? place.parentId === parentId : !place.parentId) {
+                children.push(place);
+            }
+        }
+        children.sort(function (a, b) {
+            return String(a.displayName || a.name || '')
+                .localeCompare(String(b.displayName || b.name || ''));
+        });
+        return children;
+    }
+
+    function _renderPlaceCascadeLevels(path) {
+        var html = '', parentId = null, level = 0;
+        while (true) {
+            var children = _placeChildren(parentId);
+            if (!children.length) break;
+            var selected = path[level] || '';
+            var typeLabel = children[0].typeId
+                && typeof window.getLocationTypeLabel === 'function'
+                ? window.getLocationTypeLabel(children[0].typeId) : '';
+            var label = typeLabel || (level === 0 ? 'Country' : 'Location');
+            html += '<label class="form-label-sm">' + _escapeHtml(label) + '</label>' +
+                '<select class="form-input industry-location-level" data-location-level="' +
+                level + '">' +
+                '<option value="">Select ' + _escapeHtml(label.toLowerCase()) + '…</option>';
+            for (var i = 0; i < children.length; i++) {
+                var place = children[i];
+                html += '<option value="' + _escapeHtml(place.id) + '"' +
+                    (place.id === selected ? ' selected' : '') + '>' +
+                    _escapeHtml(place.displayName || place.name || place.id) +
+                    '</option>';
+            }
+            html += '</select>';
+            if (!selected) break;
+            parentId = selected;
+            level++;
+        }
+        return html || '<div class="form-hint">No locations available.</div>';
+    }
+
+    function _buildPlaceCascade(selectedId, prefix) {
+        return '<div id="' + prefix + 'Cascade" class="industry-location-cascade">' +
+            _renderPlaceCascadeLevels(_placePath(selectedId)) + '</div>';
+    }
+
+    function _mountPlaceCascade(modalEl, prefix, selectedId) {
+        var wrapper = modalEl.querySelector('#' + prefix + 'Cascade');
+        if (!wrapper) return;
+        var path = _placePath(selectedId);
+        function render() { wrapper.innerHTML = _renderPlaceCascadeLevels(path); }
+        wrapper.addEventListener('change', function (event) {
+            var select = event.target;
+            if (!select || !select.classList.contains('industry-location-level')) return;
+            var level = Number(select.getAttribute('data-location-level'));
+            path = path.slice(0, level);
+            if (select.value) path[level] = select.value;
+            render();
+        });
+        render();
+    }
+
+    function _readPlaceCascade(modalEl, prefix) {
+        var wrapper = modalEl.querySelector('#' + prefix + 'Cascade');
+        if (!wrapper) return '';
+        var selects = wrapper.querySelectorAll('.industry-location-level');
+        var selected = '';
+        for (var i = 0; i < selects.length; i++) {
+            if (!selects[i].value) break;
+            selected = selects[i].value;
+        }
+        return selected;
     }
 
     function _openCharSelector(title, onSelect) {
@@ -409,8 +521,8 @@
 
         if (ownerType === 'settlement' || ownerType === 'state') {
             // A small inline modal is the cleanest way to pick a place
-            // without reinventing buildLocationDropdown's markup in the
-            // open modal's body. The place is chosen by id, then the
+            // with the same parent-to-child hierarchy used by Education
+            // Manager. The deepest selected place is returned, then the
             // display name is resolved via getPlaceById.
             _openPlacePickerModal(ownerType, function (placeId) {
                 if (!placeId) return;
@@ -441,12 +553,8 @@
                 '<div class="form-group">' +
                     '<label style="display:block;font-size:0.65rem;' +
                     'color:var(--accent);margin-bottom:4px;">Place</label>' +
-                    '<select id="placePickerSelect" ' +
-                    'style="width:100%;padding:8px;background:var(--bg);' +
-                    'border:1px solid var(--border);border-radius:6px;' +
-                    'color:var(--text);font-size:0.7rem;">' +
-                    _buildLocationDropdown('', '— Select a place —', false) +
-                    '</select>' +
+                    '<div id="placePickerCascade" class="industry-location-cascade">' +
+                    _renderPlaceCascadeLevels([]) + '</div>' +
                 '</div>' +
             '</div>';
 
@@ -455,13 +563,16 @@
             contentHtml: content,
             confirmText: 'Select',
             cancelText: 'Cancel',
+            onMount: function (modalEl) {
+                _mountPlaceCascade(modalEl, 'placePicker', null);
+            },
             onConfirm: function () {
-                var sel = _byId(modal, 'placePickerSelect');
-                if (!sel) {
+                var root = _root(modal);
+                if (!root) {
                     _showToast('Modal root unavailable', 'error');
                     return false;
                 }
-                var id = sel.value;
+                var id = _readPlaceCascade(root, 'placePicker');
                 if (!id) {
                     _showToast('Please select a place', 'error');
                     return false;
@@ -496,8 +607,8 @@
                 '">' + _escapeHtml(typeOpts[ti].label) + '</option>';
         }
 
-        var placeOptions = _buildLocationDropdown(
-            defaultData.locationId || '', 'No Location', false
+        var placeCascade = _buildPlaceCascade(
+            defaultData.locationId || '', 'entLocation'
         );
 
         var ownerField = IVM.buildOwnerField(
@@ -548,7 +659,7 @@
 
                 <div class="form-group">
                     <label class="form-label">Location</label>
-                    <select id="entLocation" class="form-input">${placeOptions}</select>
+                    ${placeCascade}
                 </div>
 
                 <div class="form-section">
@@ -603,13 +714,16 @@
             contentHtml: content,
             confirmText: 'Create',
             cancelText: 'Cancel',
+            onMount: function (modalEl) {
+                _mountPlaceCascade(modalEl, 'entLocation', defaultData.locationId || '');
+            },
             onConfirm: function () {
                 var nameEl = _byId(modal, 'entName');
                 var typeEl = _byId(modal, 'entType');
                 var ownerTypeEl = _byId(modal, 'entOwnerType');
                 var ownerIdEl = _byId(modal, 'entOwnerId');
                 var ownerDisplayEl = _byId(modal, 'entOwnerDisplay');
-                var locationEl = _byId(modal, 'entLocation');
+                var locationRoot = _root(modal);
                 var notesEl = _byId(modal, 'entNotes');
 
                 if (!nameEl || !typeEl) {
@@ -645,7 +759,8 @@
                     return false;
                 }
 
-                var locationId = locationEl ? (locationEl.value || null) : null;
+                var locationId = locationRoot
+                    ? (_readPlaceCascade(locationRoot, 'entLocation') || null) : null;
 
                 var data = {
                     name: name,
