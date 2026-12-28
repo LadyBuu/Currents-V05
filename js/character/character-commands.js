@@ -2663,6 +2663,39 @@
         return _ok({ institutionId: institutionId, entry: entry });
     }
 
+
+    function updateEducationDegreeProgress(characterId, institutionId, data) {
+        if (!_hasId(characterId)) return _fail('Character id is required.');
+        if (!_hasId(institutionId)) return _fail('Institution id is required.');
+        if (!_isPlainObject(data) || !_hasId(data.degreeId)) {
+            return _fail('Degree progress data and degree id are required.');
+        }
+        var character = CS.getLiveCharacterForMutation(characterId);
+        if (!character) return _fail('Character not found.');
+        if (character.isDeleted === true) return _fail('Character is soft-deleted.');
+        var current = _isPlainObject(character.education)
+            ? character.education[institutionId] : null;
+        if (!_isPlainObject(current) || current.degreeId !== data.degreeId || current.graduated === true) {
+            return _fail('Character is not actively enrolled in this degree.');
+        }
+        var degreeYear = Number(data.degreeYear);
+        var earnedCredits = Number(data.earnedCredits);
+        var requiredCredits = Number(data.requiredCredits);
+        if (!Number.isInteger(degreeYear) || degreeYear < 1 ||
+            !Number.isFinite(earnedCredits) || earnedCredits < 0 ||
+            !Number.isFinite(requiredCredits) || requiredCredits < 0) {
+            return _fail('Degree year and credit totals are invalid.');
+        }
+        var entry = _normaliseEducationEntry(current, {
+            degreeYear: degreeYear,
+            earnedCredits: earnedCredits,
+            requiredCredits: requiredCredits
+        });
+        var write = _writeEducationEntry(characterId, institutionId, entry);
+        if (!write.success) return write;
+        return _ok({ institutionId: institutionId, degreeId: data.degreeId, entry: entry });
+    }
+
     function updateEducationDates(characterId, institutionId, data) {
         if (!_hasId(characterId)) return _fail('Character id is required.');
         if (!_hasId(institutionId)) return _fail('Institution id is required.');
@@ -3688,6 +3721,7 @@
         getEducationRecords: getEducationRecords,
         removeEducationRecord: removeEducationRecord,
         recordEducationEnrollment: recordEducationEnrollment,
+        updateEducationDegreeProgress: updateEducationDegreeProgress,
         updateEducationDates: updateEducationDates,
         recordEducationGraduation: recordEducationGraduation,
         completeEducationGraduation: completeEducationGraduation,
