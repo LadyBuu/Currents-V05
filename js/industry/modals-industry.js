@@ -879,6 +879,14 @@
     // =========================================================================
 
     function openEnterpriseDetailsModal(enterpriseId, onSuccess) {
+        // Legacy/current employees who died before this history feature was
+        // introduced are archived the first time their enterprise is opened.
+        var deathSync = IC.syncDeceasedWorkers(enterpriseId);
+        if (deathSync && deathSync.success === true &&
+            Array.isArray(deathSync.deceasedWorkerIds) &&
+            deathSync.deceasedWorkerIds.length > 0) {
+            _persistOrToastError();
+        }
         var enterprise = IQ.getEnterprise(enterpriseId);
         if (!enterprise) {
             _showToast('Enterprise not found', 'error');
