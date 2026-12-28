@@ -124,6 +124,17 @@ test('assets in a different currency are disclosed rather than silently converte
     assert.equal(result.summary.excludedOtherCurrencies.length, 1);
 });
 
+test('personal debt reduces character and consolidated household net worth', () => {
+    const W = setup();
+    window.masterData.data.characters[0].debt = 25;
+    const character = W.getCharacterNetWorth('alice');
+    assert.equal(character.summary.totalLiabilities, 25);
+    assert.equal(character.summary.netWorth, 650);
+    const household = W.getHouseholdNetWorth('hh1');
+    assert.equal(household.summary.totalLiabilities, 125);
+    assert.equal(household.summary.netWorth, 4075);
+});
+
 test('enterprise equity in another currency is excluded instead of misreported', () => {
     const W = setup();
     window.IndustryQueries.getAllEnterprises()[0].valuationCurrency = 'GBP';
