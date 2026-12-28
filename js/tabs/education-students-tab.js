@@ -495,7 +495,7 @@
     // 7. HTML BUILDERS
     // =========================================================================
 
-    function _renderHeader(summary, totalRoster, readyCount, institutionCount) {
+    function _renderHeader(summary, totalRoster, readyCount, institutionCount, alumniCount) {
         var subParts = [];
         if (totalRoster > 0) {
             subParts.push(totalRoster + ' student' +
@@ -503,6 +503,9 @@
         }
         if (readyCount > 0) {
             subParts.push(readyCount + ' ready to graduate');
+        }
+        if (alumniCount > 0) {
+            subParts.push(alumniCount + ' alumni');
         }
         if (institutionCount > 0) {
             subParts.push('across ' + institutionCount + ' institution' +
@@ -622,15 +625,15 @@
         var actions = '' +
             '<button type="button" class="edu-manager-btn edu-students-action" ' +
                 'data-action="view-inst" data-institution-id="' + _esc(entry.institutionId) + '">' +
-                'View Inst.</button>' +
-            '<button type="button" class="edu-manager-btn edu-students-action" ' +
-                'data-action="enroll" data-institution-id="' + _esc(entry.institutionId) + '">' +
-                'Enroll</button>';
+                'View Inst.</button>';
 
         if (entry.isAlumni) {
             actions += '<span class="edu-students-alumni-badge">Alumnus</span>';
         } else {
-            actions += '<button type="button" class="edu-manager-btn edu-manager-btn--danger edu-students-action" ' +
+            actions += '<button type="button" class="edu-manager-btn edu-students-action" ' +
+                'data-action="enroll" data-institution-id="' + _esc(entry.institutionId) + '">' +
+                'Enroll</button>' +
+                '<button type="button" class="edu-manager-btn edu-manager-btn--danger edu-students-action" ' +
                 'data-action="withdraw" data-institution-id="' + _esc(entry.institutionId) + '" ' +
                 'data-student-id="' + _esc(entry.studentId) + '">Withdraw</button>';
         }
@@ -663,7 +666,8 @@
     function _renderEmpty(filters) {
         var hasFilters = (filters.search && filters.search.trim().length > 0) ||
             (filters.institutionId && filters.institutionId !== 'all') ||
-            filters.readyOnly;
+            filters.readyOnly ||
+            (filters.rosterType && filters.rosterType !== 'enrolled');
 
         if (hasFilters) {
             return '<div class="edu-manager-empty">' +
@@ -942,7 +946,11 @@
         });
 
         var readyCount = 0;
+        var enrolledCount = 0;
+        var alumniCount = 0;
         for (var i = 0; i < roster.length; i++) {
+            if (roster[i].isAlumni) alumniCount++;
+            else enrolledCount++;
             if (roster[i].readyForGraduation) readyCount++;
         }
 
@@ -951,7 +959,7 @@
         var summary = (context.educationState && context.educationState.summary) || null;
 
         var out = '';
-        out += _renderHeader(summary, roster.length, readyCount, institutions.length);
+        out += _renderHeader(summary, enrolledCount, readyCount, institutions.length, alumniCount);
         out += _renderFilters(filters, institutions);
 
         if (filtered.length === 0) {
