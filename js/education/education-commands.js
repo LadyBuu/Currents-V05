@@ -745,6 +745,7 @@
             students: [],
             graduates: [],
             teachers: [],
+            degrees: [],
             foundedYear: opts.foundedYear !== undefined ? opts.foundedYear : currentYear,
             curriculum: curriculum,
             taughtRoles: opts.taughtRoles || [],
