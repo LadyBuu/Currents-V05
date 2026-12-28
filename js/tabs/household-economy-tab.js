@@ -226,6 +226,10 @@
                 ? tierResult.data.tier : HE.getEconomicTier(wealth);
             income = HE.calculateAnnualIncome(householdId, { year: year });
             expenses = HE.calculateAnnualExpenses(householdId, { year: year });
+            var employmentIncomeResult = typeof HE.calculateMemberEmploymentIncome === 'function'
+                ? HE.calculateMemberEmploymentIncome(householdId, year, { currency: 'EUR' }) : null;
+            var memberEmploymentIncome = employmentIncomeResult && employmentIncomeResult.success === true
+                ? employmentIncomeResult.amount : 0;
             if (typeof HE.getSalaryIncome === 'function') {
                 salaryIncome = HE.getSalaryIncome(householdId, year) || 0;
             }
@@ -271,6 +275,7 @@
             resources: resources,
             tier: tier,
             income: income,
+            memberEmploymentIncome: memberEmploymentIncome || 0,
             expenses: expenses,
             net: net,
             salaryIncome: salaryIncome,
@@ -302,6 +307,8 @@
                 '<section class="hh-econ-panel hh-econ-cashflow">' +
                     '<div class="hh-econ-panel-heading">Annual cash flow</div>' +
                     _renderIncomeExpenseRow(d) +
+                    T.statCell('Member Employment (Personal)', d.memberEmploymentIncome + 'g') +
+                    '<div class="hh-econ-ownership-note">Member salaries are reported separately and are not added to household cash unless transferred to the household.</div>' +
                 '</section>' +
                 _renderTransferHistory(d) +
                 _renderEnterpriseSection(d) +
