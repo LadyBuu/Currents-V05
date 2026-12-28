@@ -103,10 +103,10 @@
   Icons.CHECK_SIMPLE = _createIcon('<polyline points="2.45,10 8.2,15.75 17.55,4.25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>');
 
   // ===== ARROWS =====
-  Icons.ARROW_UP = _createIcon('<polyline points="10,2.45 4.29,8.16 10,13.87" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>');
-  Icons.ARROW_DOWN = _createIcon('<polyline points="10,17.55 15.71,11.84 10,6.13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>');
-  Icons.ARROW_LEFT = _createIcon('<polyline points="2.45,10 8.16,4.29 13.87,10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>');
-  Icons.ARROW_RIGHT = _createIcon('<polyline points="17.55,10 11.84,15.71 6.13,10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>');
+  Icons.ARROW_UP = _createIcon('<polyline points="4.29,12.86 10,7.14 15.71,12.86" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>');
+  Icons.ARROW_DOWN = _createIcon('<polyline points="4.29,7.14 10,12.86 15.71,7.14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>');
+  Icons.ARROW_LEFT = _createIcon('<polyline points="12.86,4.29 7.14,10 12.86,15.71" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>');
+  Icons.ARROW_RIGHT = _createIcon('<polyline points="7.14,4.29 12.86,10 7.14,15.71" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>');
   Icons.ARROW_DOUBLE_H = _createIconMulti([
     '<polyline points="2.45,10 8.16,4.29 13.87,10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
     '<polyline points="17.55,10 11.84,15.71 6.13,10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
