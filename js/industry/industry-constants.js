@@ -270,6 +270,11 @@
         'shareHistory',
         'dividendHistory',
         'dividendPayoutRate',
+        'estimatedValue',
+        'valuationCurrency',
+        'valuationMethod',
+        'valuationYear',
+        'valuationHistory',
 
         // Leadership
         'leaderId',
