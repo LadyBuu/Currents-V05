@@ -770,6 +770,7 @@
             '<div>' + s.teacherCount + ' teachers</div>' +
             '<div>' + s.graduateCount + ' graduates</div>' +
             '<div>' + details.curriculum.length + ' curriculum items</div>' +
+            '<div>' + (details.degrees ? details.degrees.length : 0) + ' degree programmes</div>' +
             '</div></div>' +
             '</div>' +
 
