@@ -25,35 +25,23 @@ function loadEducationRules() {
 test('degree graduation readiness follows the declared degree year, not elapsed time', () => {
     const rules = loadEducationRules();
 
-    assert.deepEqual(
-        rules.isDegreeGraduationEligible({
-            degreeYear: 2,
-            durationYears: 5,
-            earnedCredits: 300,
-            requiredCredits: 300
-        }),
-        { eligible: false, reason: 'not_final_degree_year' }
-    );
+    let result = rules.isDegreeGraduationEligible({
+        degreeYear: 2, durationYears: 5, earnedCredits: 300, requiredCredits: 300
+    });
+    assert.equal(result.eligible, false);
+    assert.equal(result.reason, 'not_final_degree_year');
 
-    assert.deepEqual(
-        rules.isDegreeGraduationEligible({
-            degreeYear: 5,
-            durationYears: 5,
-            earnedCredits: 299,
-            requiredCredits: 300
-        }),
-        { eligible: false, reason: 'insufficient_credits' }
-    );
+    result = rules.isDegreeGraduationEligible({
+        degreeYear: 5, durationYears: 5, earnedCredits: 299, requiredCredits: 300
+    });
+    assert.equal(result.eligible, false);
+    assert.equal(result.reason, 'insufficient_credits');
 
-    assert.deepEqual(
-        rules.isDegreeGraduationEligible({
-            degreeYear: 5,
-            durationYears: 5,
-            earnedCredits: 300,
-            requiredCredits: 300
-        }),
-        { eligible: true, reason: null }
-    );
+    result = rules.isDegreeGraduationEligible({
+        degreeYear: 5, durationYears: 5, earnedCredits: 300, requiredCredits: 300
+    });
+    assert.equal(result.eligible, true);
+    assert.equal(result.reason, null);
 });
 
 test('degree graduation rejects invalid or out-of-range declared years', () => {
