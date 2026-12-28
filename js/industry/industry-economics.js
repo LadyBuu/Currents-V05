@@ -54,6 +54,15 @@
                 total += override;
             }
         }
+        // Aggregate payroll for employees who are not represented by named
+        // character records (e.g. the wider workforce of a large family firm).
+        var otherPayroll = enterprise.otherPayroll;
+        if (otherPayroll !== undefined && otherPayroll !== null) {
+            if (!Number.isFinite(otherPayroll) || otherPayroll < 0) {
+                throw new Error('IndustryEconomics: enterprise.otherPayroll must be a non-negative finite number');
+            }
+            total += otherPayroll;
+        }
         return total;
     }
 
