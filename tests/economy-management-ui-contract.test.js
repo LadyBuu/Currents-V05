@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const EconomyManagementUI = require('../js/economy/economy-management-ui.js');
 
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -87,4 +88,10 @@ test('culture name editor remains culture-scoped and does not add irrelevant loc
   assert.match(tab, /NC\.addNameToList\(culture\.id/);
   assert.match(tab, /NC\.setCultureSurnameRules\(culture\.id/);
   assert.doesNotMatch(tab, /openCharacterSelector|buildLocationDropdown/);
+});
+
+
+test('economy management UI module parses and exports both managers', () => {
+  assert.equal(typeof EconomyManagementUI.openRecurringPaymentsManager, 'function');
+  assert.equal(typeof EconomyManagementUI.openEmploymentManager, 'function');
 });
