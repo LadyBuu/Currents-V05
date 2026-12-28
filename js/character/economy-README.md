@@ -161,3 +161,25 @@ After manual repairs, reload the project and run the domain integrity checks plu
 ## Load order
 
 Load `js/economy/wealth-system.js` after Character, Household, ResidenceSystem and Industry query/state modules have loaded, and before tabs that consume it. Character Manager loads it before `character-economy.js` and the Economy tab. Household Manager loads it after Industry bootstrap and before the Holdings tab.
+
+
+## Residence rent and education tuition
+
+Household annual finances include rent derived from dated ResidenceSystem rental agreements. Rent is calculated for the specific year being processed, not from a timeless current-rent field.
+
+- Tenant agreements may include multiple character and/or household tenant parties with percentage-based rent shares.
+- A character tenant's rent is charged to the character's resolved financial household. A household tenant is charged to that household.
+- The landlord is optional. If no landlord is recorded, tenant rent remains an expense but no landlord income is fabricated.
+- When a landlord is present and resolvable, the corresponding rent income is attributed under the residence/household finance rules.
+- Rent agreement history defines the obligation period. Rent payment history is an audit record and must not be added as another expense on top of the annual rent calculation.
+
+Education tuition follows a different timing model:
+
+- Enrolment-year tuition is charged by EducationCommands.enrollStudent.
+- Continuing students are charged for each subsequent academic year by EducationAnnual.processAnnualEducation(year), including the final year before auto-graduation.
+- Tuition is debited immediately through HouseholdEconomy.trackTuitionExpense.
+- The household tuition transaction ledger is idempotent by institution, student and year. Rerunning annual education must not debit the same tuition twice.
+- Student tuitionPayments and household tuitionExpensesHistory are audit/history records. They are not additional annual expense inputs.
+- Public-school tuition and applicable waivers are not charged. Missing payer/payment failure is reported; the student remains enrolled.
+
+The household annual economy also guards against processing the same year twice. When investigating a missing or duplicated balance change, inspect the year-specific rent totals, annual processed-year markers, tuition transaction ledger, and tuition payment history before making any manual wealth adjustment. See [Residence Subsystem](../households/residences-README.md) and [Education Module](../education/README.md).
