@@ -252,12 +252,6 @@
             return;
         }
 
-        var typeOptions = types.map(function (t, index) {
-            return '<option value="' + _escapeHtml(t.id) + '"' +
-                (index === 0 ? ' selected' : '') + '>' +
-                _escapeHtml(t.displayName) + '</option>';
-        }).join('');
-
         var parentPlace = parentId ? LQ.getPlace(parentId) : null;
         var desiredPriority = parentPlace
             ? LQ.getLocationTypePriority(parentPlace.typeId) + 1 : null;
@@ -265,6 +259,11 @@
             (types.find(function (type) {
                 return type.priority === desiredPriority;
             }) || types[0]);
+        var typeOptions = types.map(function (t) {
+            return '<option value="' + _escapeHtml(t.id) + '"' +
+                (t.id === initialType.id ? ' selected' : '') + '>' +
+                _escapeHtml(t.displayName) + '</option>';
+        }).join('');
         var initialTypeId = initialType.id;
         var parentOptions = _buildParentOptions(initialTypeId, null, parentId);
 
