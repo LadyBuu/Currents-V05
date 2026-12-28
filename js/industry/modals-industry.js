@@ -1502,7 +1502,20 @@
             var pct = total > 0 ? (item.shares / total * 100).toFixed(2) : '0.00';
             return '<div class="worker-row" data-holder-type="' + _escapeHtml(item.holderType) + '" data-holder-id="' + _escapeHtml(item.holderId) + '"><div class="worker-main"><div class="worker-name">' + _escapeHtml(holderName(item)) + '</div><div class="enterprise-detail-sub">' + _escapeHtml(item.holderType) + ' · ' + _escapeHtml(String(item.shares)) + ' shares · ' + pct + '%</div></div><div class="worker-controls"><button class="btn-sm" data-action="edit-shares" type="button">Change shares</button><button class="btn-sm" data-action="transfer-shares" type="button">Transfer</button><button class="btn-sm danger" data-action="remove-shareholder" type="button">Remove</button></div></div>';
         }).join('') || '<div class="modal-empty">No shareholders recorded.</div>';
-        var content = '<div class="industry-worker-manager" style="max-height:520px;overflow-y:auto"><div class="form-hint">Shareholders receive dividends in proportion to their shares. Character dividends are credited to personal wealth; household dividends are credited to household wealth.</div><div id="shareholderRows">' + rows + '</div><div class="form-section"><div class="form-section-title">Add shareholder</div><div class="worker-controls"><button id="addCharacterShareholderBtn" class="btn primary" type="button">Add character</button><button id="addHouseholdShareholderBtn" class="btn" type="button">Add household</button></div></div></div>';
+        var shareHistoryRows = (enterprise.shareHistory || []).slice().reverse().map(function (entry) {
+            var actionLabels = {
+                shares_acquired: 'Acquired shares',
+                shares_changed: 'Share count changed',
+                shares_removed: 'Shares removed',
+                shares_transferred_in: 'Received transferred shares',
+                shares_transferred_out: 'Transferred shares out'
+            };
+            return '<div class="enterprise-history-row"><span>' + _escapeHtml(holderName(entry)) + '</span><span>' + _escapeHtml(String(entry.year == null ? '?' : entry.year)) + ' · ' + _escapeHtml(actionLabels[entry.action] || entry.action) + ' · ' + _escapeHtml(String(entry.shares == null ? 0 : entry.shares)) + '</span></div>';
+        }).join('') || '<div class="modal-empty">No share changes recorded.</div>';
+        var dividendRows = (enterprise.dividendHistory || []).slice().reverse().map(function (entry) {
+            return '<div class="enterprise-history-row"><span>' + _escapeHtml(holderName(entry)) + '</span><span>' + _escapeHtml(String(entry.year == null ? '?' : entry.year)) + ' · ' + _escapeHtml(String(entry.amount)) + '</span></div>';
+        }).join('') || '<div class="modal-empty">No dividends have been paid.</div>';
+        var content = '<div class="industry-worker-manager" style="max-height:520px;overflow-y:auto"><div class="form-hint">Shareholders receive dividends in proportion to their shares. Character dividends are credited to personal wealth; household dividends are credited to household wealth.</div><div id="shareholderRows">' + rows + '</div><div class="form-section"><div class="form-section-title">Add shareholder</div><div class="worker-controls"><button id="addCharacterShareholderBtn" class="btn primary" type="button">Add character</button><button id="addHouseholdShareholderBtn" class="btn" type="button">Add household</button></div></div><div class="form-section"><div class="form-section-title">Share ownership history</div>' + shareHistoryRows + '</div><div class="form-section"><div class="form-section-title">Dividend payments</div>' + dividendRows + '</div></div>';
         var modal = _openModal({ titleHtml: 'Shareholders: ' + _escapeHtml(enterprise.name), contentHtml: content, confirmText: 'Close', cancelText: '', onConfirm: function () {} });
         _afterRender(modal, function (handle) {
             var list = _byId(handle, 'shareholderRows');
