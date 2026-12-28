@@ -198,6 +198,16 @@
             };
         }
 
+        // Reconcile deaths before payroll/profit calculations. A deceased
+        // employee is moved into employment history rather than silently
+        // disappearing from the enterprise record.
+        var deceasedSync = IC.syncDeceasedWorkers
+            ? IC.syncDeceasedWorkers(enterpriseId)
+            : { success: true, deceasedWorkerIds: [] };
+        if (!deceasedSync || deceasedSync.success !== true) return deceasedSync;
+        var deceasedWorkersUpdated = (deceasedSync.deceasedWorkerIds || []).length;
+        enterprise = IQ.getEnterprise(enterpriseId);
+
         var currentYear = window.getCurrentYear();
 
         var transition = IE.calculateAnnualTransition(enterprise, currentYear);
@@ -207,6 +217,10 @@
 
         // Nothing to process. Short-circuit. No command, no persist.
         if (transition.yearsProcessed === 0) {
+            if (deceasedWorkersUpdated > 0 && shouldPersist) {
+                var deathSyncSave = IC.persist();
+                if (!deathSyncSave || deathSyncSave.success !== true) return { success: false, reason: deathSyncSave && deathSyncSave.reason ? deathSyncSave.reason : 'Could not save deceased employee history.' };
+            }
             return {
                 success: true,
                 skipped: true,
@@ -214,7 +228,8 @@
                 enterpriseName: enterprise.name,
                 year: currentYear,
                 yearsProcessed: 0,
-                reason: 'Already processed for year ' + currentYear
+                reason: 'Already processed for year ' + currentYear,
+                deceasedWorkersUpdated: deceasedWorkersUpdated
             };
         }
 
@@ -306,6 +321,7 @@
             netProfit: transition.netProfit,
             totalProfit: transition.totalProfit,
             dividendsPaid: dividendTotal,
+            deceasedWorkersUpdated: deceasedWorkersUpdated,
             dividendPayments: dividendPayments,
             interest: transition.interest,
             newWealth: transition.newWealth,
