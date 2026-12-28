@@ -20,7 +20,8 @@ function setup() {
       { id: 'daniel-bank', characterId: 'daniel', currency: 'EUR', balance: 0, status: 'open' }
     ],
     recurringPayments: [],
-    financialTransfers: []
+    financialTransfers: [],
+    characterFinancialTransactions: []
   };
   global.window = {
     masterData: { data },
@@ -182,4 +183,36 @@ test('storage schema preserves recurring schedules and financial transfer ledger
   const source = fs.readFileSync(require.resolve('../js/core/storage-schema.js'), 'utf8');
   assert.match(source, /recurringPayments: \[\]/);
   assert.match(source, /financialTransfers: \[\]/);
+});
+
+
+test('legacy character transfers can be reversed once through the unified ledger', () => {
+  const { R, data } = setup();
+  const original = {
+    id: 'legacy-transfer', type: 'transfer',
+    fromCharacterId: 'daniel', toCharacterId: 'celeste',
+    fromAccountId: 'daniel-bank', toAccountId: 'celeste-bank',
+    amount: 100, currency: 'EUR', year: 2019, category: 'transfer'
+  };
+  data.characterFinancialTransactions.push(original);
+  const result = R.transfer({
+    payerType: 'character', payerId: 'celeste',
+    recipientType: 'character', recipientId: 'daniel',
+    sourceAccountId: 'celeste-bank', destinationAccountId: 'daniel-bank',
+    amount: 100, currency: 'EUR', datePaid: '2019-03-01',
+    category: 'reversal', reversalOf: original.id, legacyTransactionId: original.id
+  });
+  assert.equal(result.success, true);
+  assert.equal(original.reversedBy, result.transfer.id);
+  assert.equal(result.transfer.reversalOf, original.id);
+  assert.equal(data.characterBankAccounts[0].balance, 900);
+  assert.equal(data.characterBankAccounts[1].balance, 100);
+  const duplicate = R.transfer({
+    payerType: 'character', payerId: 'celeste',
+    recipientType: 'character', recipientId: 'daniel',
+    sourceAccountId: 'celeste-bank', destinationAccountId: 'daniel-bank',
+    amount: 100, currency: 'EUR', datePaid: '2019-03-01',
+    category: 'reversal', reversalOf: original.id, legacyTransactionId: original.id
+  });
+  assert.equal(duplicate.success, false);
 });
