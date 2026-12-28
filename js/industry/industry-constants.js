@@ -269,6 +269,7 @@
         'shareholders',
         'shareHistory',
         'dividendHistory',
+        'dividendPayoutRate',
 
         // Leadership
         'leaderId',
