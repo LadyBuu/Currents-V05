@@ -111,7 +111,7 @@ Important notes:
 
 The Settlement Manager is location-context driven:
 
-1. The sidebar lists locations that already have a settlement record.
+1. The sidebar lists locations that already have a settlement record and labels each one with the shared root-to-leaf Location hierarchy formatter, so identically named places remain distinguishable.
 2. Selecting one sets `SettlementUIState.selectedLocationId`.
 3. The active tab receives a context containing `locationId`, a defensive settlement-data projection and a view model.
 4. Tabs render from view models and read-only query APIs.
