@@ -131,10 +131,12 @@
                 else seen[record.id] = true;
                 if (!record || !validDate(record.startDate)) errors.push('Character ' + projected.id + ' has an invalid employment startDate.');
                 if (record && record.endDate && (!validDate(record.endDate) || record.endDate < record.startDate)) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid endDate.');
-                if (record && ['full_time', 'part_time', 'casual', 'seasonal', 'contract', 'self_employed', 'internship', 'apprenticeship'].indexOf(record.employmentType) === -1) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid employmentType.');
-                if (record && ['hourly', 'weekly', 'monthly', 'annual'].indexOf(record.paymentFrequency) === -1) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid paymentFrequency.');
+                if (record && ['unspecified', 'full_time', 'part_time', 'casual', 'seasonal', 'contract', 'self_employed', 'internship', 'apprenticeship'].indexOf(record.employmentType) === -1) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid employmentType.');
+                if (record && record.paymentFrequency != null && ['hourly', 'weekly', 'monthly', 'annual'].indexOf(record.paymentFrequency) === -1) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid paymentFrequency.');
+                if (record && record.salary !== null && record.salary !== undefined && ['hourly', 'weekly', 'monthly', 'annual'].indexOf(record.paymentFrequency) === -1) errors.push('Character ' + projected.id + ' employment ' + record.id + ' needs a pay frequency for its salary.');
                 if (record && record.salary !== null && record.salary !== undefined && (!Number.isFinite(Number(record.salary)) || Number(record.salary) < 0)) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid salary.');
-                if (record && !/^[A-Z]{3}$/.test(String(record.currency || ''))) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid currency.');
+                if (record && record.currency && !/^[A-Z]{3}$/.test(String(record.currency))) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid currency.');
+                if (record && record.salary !== null && record.salary !== undefined && !/^[A-Z]{3}$/.test(String(record.currency || ''))) errors.push('Character ' + projected.id + ' employment ' + record.id + ' needs a currency for its salary.');
                 if (record && record.salary !== null && record.salary !== undefined && record.paymentFrequency === 'hourly' && !(Number(record.hoursPerWeek) > 0)) errors.push('Character ' + projected.id + ' employment ' + record.id + ' needs hoursPerWeek for hourly pay.');
             });
         });
