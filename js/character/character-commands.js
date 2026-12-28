@@ -2517,7 +2517,13 @@
                 : String(incoming.withdrawnReason),
             withdrawnYear: incoming.withdrawnYear !== undefined
                 ? incoming.withdrawnYear
-                : (_isMissing(base.withdrawnYear) ? null : base.withdrawnYear)
+                : (_isMissing(base.withdrawnYear) ? null : base.withdrawnYear),
+            degreeId: incoming.degreeId !== undefined ? incoming.degreeId : (base.degreeId || null),
+            degreeName: incoming.degreeName !== undefined ? incoming.degreeName : (base.degreeName || null),
+            degreeYear: incoming.degreeYear !== undefined ? incoming.degreeYear : (base.degreeYear || null),
+            degreeStartYear: incoming.degreeStartYear !== undefined ? incoming.degreeStartYear : (base.degreeStartYear || null),
+            qualificationLevel: incoming.qualificationLevel !== undefined ? incoming.qualificationLevel : (base.qualificationLevel || null),
+            qualificationTitle: incoming.qualificationTitle !== undefined ? incoming.qualificationTitle : (base.qualificationTitle || null)
         };
     }
 
@@ -2626,7 +2632,13 @@
             institutionType: data.institutionType,
             enrolledYear: _isMissing(data.enrolledYear)
                 ? window.getCurrentYear()
-                : data.enrolledYear
+                : data.enrolledYear,
+            degreeId: data.degreeId,
+            degreeName: data.degreeName,
+            degreeYear: data.degreeYear,
+            degreeStartYear: data.degreeStartYear,
+            qualificationLevel: data.qualificationLevel,
+            qualificationTitle: data.qualificationTitle
         });
 
         var write = _writeEducationEntry(characterId, institutionId, entry);
