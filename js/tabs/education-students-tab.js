@@ -219,7 +219,7 @@
             if (typeof parsed.search === 'string') out.search = parsed.search;
             if (typeof parsed.institutionId === 'string') out.institutionId = parsed.institutionId;
             if (parsed.readyOnly === true) out.readyOnly = true;
-            if (['enrolled', 'alumni', 'all'].indexOf(parsed.rosterType) !== -1) out.rosterType = parsed.rosterType;
+            if (['enrolled', 'alumni', 'withdrawn', 'deceased', 'all'].indexOf(parsed.rosterType) !== -1) out.rosterType = parsed.rosterType;
             if (VALID_SORTS.indexOf(parsed.sortBy) !== -1) out.sortBy = parsed.sortBy;
             return out;
         } catch (e) {
@@ -326,14 +326,13 @@
             if (!inst || !inst.id) continue;
             institutionIndex[inst.id] = inst;
 
-            // Skip demolished institutions: no current students, and
-            // their students were withdrawn at demolition time.
-            if (inst.status === 'demolished') continue;
+            // Keep demolished institutions in the historical roster: their
+            // former students may still be withdrawn or deceased.
 
             // ---- Per-institution students ----
             var students;
             try {
-                students = Q.getInstitutionStudents(inst.id);
+                students = Q.getInstitutionStudents(inst.id, true);
             } catch (e) {
                 if (typeof console !== 'undefined' && console.warn) {
                     console.warn(
@@ -401,6 +400,8 @@
                     grantedRole: null,
                     graduated: false,
                     isAlumni: false,
+                    isWithdrawn: false,
+                    isDeceased: st.isDeceased === true,
                     readyForGraduation: readyIds[st.studentId] === true,
                     taughtRoles: _taughtRolesForInstitution(institutionIndex[inst.id]),
                     curriculum: (function () {
@@ -428,8 +429,8 @@
                 roster.push({
                     studentId: graduate.studentId,
                     studentName: graduate.characterName || graduate.studentName || '(unnamed)',
-                    age: null,
-                    gender: null,
+                    age: typeof graduate.age === 'number' ? graduate.age : null,
+                    gender: graduate.gender || null,
                     institutionId: inst.id,
                     institutionName: inst.name || '(unnamed institution)',
                     enrollmentYear: (typeof graduate.enrollmentYear === 'number') ? graduate.enrollmentYear : null,
@@ -443,6 +444,42 @@
                     grantedRole: graduate.grantedRole || null,
                     graduated: true,
                     isAlumni: true,
+                    isWithdrawn: false,
+                    isDeceased: graduate.isDeceased === true,
+                    readyForGraduation: false,
+                    curriculum: []
+                });
+            }
+
+            var withdrawals = [];
+            try { withdrawals = Q.getInstitutionWithdrawals(inst.id, true); }
+            catch (e) { withdrawals = []; }
+            if (!Array.isArray(withdrawals)) withdrawals = [];
+            for (var w = 0; w < withdrawals.length; w++) {
+                var withdrawn = withdrawals[w];
+                if (!withdrawn || !withdrawn.studentId) continue;
+                roster.push({
+                    studentId: withdrawn.studentId,
+                    studentName: withdrawn.studentName || '(unnamed)',
+                    age: typeof withdrawn.age === 'number' ? withdrawn.age : null,
+                    gender: withdrawn.gender || null,
+                    institutionId: inst.id,
+                    institutionName: inst.name || '(unnamed institution)',
+                    enrollmentYear: typeof withdrawn.enrollmentYear === 'number' ? withdrawn.enrollmentYear : null,
+                    degreeId: withdrawn.degreeId || null,
+                    degreeName: withdrawn.degreeName || null,
+                    degreeYear: withdrawn.degreeYear || null,
+                    earnedCredits: Number(withdrawn.earnedCredits || 0),
+                    degreeRequiredCredits: undefined,
+                    qualificationTitle: withdrawn.qualificationTitle || null,
+                    graduationYear: null,
+                    grantedRole: null,
+                    graduated: false,
+                    isAlumni: false,
+                    isWithdrawn: true,
+                    isDeceased: withdrawn.isDeceased === true,
+                    withdrawnYear: withdrawn.withdrawnYear,
+                    withdrawnReason: withdrawn.withdrawnReason,
                     readyForGraduation: false,
                     curriculum: []
                 });
@@ -515,7 +552,7 @@
     // 7. HTML BUILDERS
     // =========================================================================
 
-    function _renderHeader(summary, totalRoster, readyCount, institutionCount, alumniCount) {
+    function _renderHeader(summary, totalRoster, readyCount, institutionCount, alumniCount, withdrawnCount, deceasedCount) {
         var subParts = [];
         if (totalRoster > 0) {
             subParts.push(totalRoster + ' student' +
@@ -524,9 +561,9 @@
         if (readyCount > 0) {
             subParts.push(readyCount + ' ready to graduate');
         }
-        if (alumniCount > 0) {
-            subParts.push(alumniCount + ' alumni');
-        }
+        if (alumniCount > 0) subParts.push(alumniCount + ' alumni');
+        if (withdrawnCount > 0) subParts.push(withdrawnCount + ' withdrawn');
+        if (deceasedCount > 0) subParts.push(deceasedCount + ' deceased');
         if (institutionCount > 0) {
             subParts.push('across ' + institutionCount + ' institution' +
                 (institutionCount === 1 ? '' : 's'));
@@ -589,7 +626,9 @@
             '<select id="eduStudentsFilterStatus" aria-label="Student status">' +
                 opt('enrolled', 'Currently enrolled', filters.rosterType) +
                 opt('alumni', 'Alumni', filters.rosterType) +
-                opt('all', 'All students', filters.rosterType) +
+                opt('withdrawn', 'Withdrawn', filters.rosterType) +
+                opt('deceased', 'Deceased', filters.rosterType) +
+                opt('all', 'All records', filters.rosterType) +
             '</select>' +
             '<select id="eduStudentsFilterSort" aria-label="Sort roster">' +
                 opt('name',       'Sort: Name',           filters.sortBy) +
@@ -637,7 +676,12 @@
                 (entry.degreeYear ? ' · Year ' + entry.degreeYear : '') +
                 (entry.degreeRequiredCredits !== undefined ? ' · ' + entry.earnedCredits + '/' + entry.degreeRequiredCredits + ' ECTS' : (entry.earnedCredits ? ' · ' + entry.earnedCredits + ' ECTS earned' : '')));
         }
-        if (entry.isAlumni) {
+        if (entry.isDeceased) {
+            metaParts.push('Deceased');
+        } else if (entry.isWithdrawn) {
+            metaParts.push('Withdrawn ' + (entry.withdrawnYear || '') +
+                (entry.withdrawnReason ? ' · ' + _esc(entry.withdrawnReason) : ''));
+        } else if (entry.isAlumni) {
             if (entry.qualificationAwarded || entry.qualificationTitle) metaParts.push('Awarded ' + _esc(entry.qualificationAwarded || entry.qualificationTitle));
             if (entry.graduationYear !== null) metaParts.push('Graduated ' + entry.graduationYear);
             if (entry.grantedRole) metaParts.push('Granted ' + _esc(entry.grantedRole));
@@ -659,7 +703,11 @@
             'data-action="edit-dates" data-institution-id="' + _esc(entry.institutionId) + '" ' +
             'data-student-id="' + _esc(entry.studentId) + '">Edit Record</button>';
 
-        if (entry.isAlumni) {
+        if (entry.isDeceased) {
+            actions += '<span class="edu-students-alumni-badge">Deceased</span>';
+        } else if (entry.isWithdrawn) {
+            actions += '<span class="edu-students-alumni-badge">Withdrawn</span>';
+        } else if (entry.isAlumni) {
             actions += '<span class="edu-students-alumni-badge">Alumnus</span>';
         } else {
             actions += '<button type="button" class="edu-manager-btn edu-students-action" ' +
@@ -670,7 +718,7 @@
                 'data-student-id="' + _esc(entry.studentId) + '">Withdraw</button>';
         }
 
-        if (!entry.isAlumni && entry.readyForGraduation) {
+        if (!entry.isAlumni && !entry.isWithdrawn && !entry.isDeceased && entry.readyForGraduation) {
             actions += '<button type="button" class="edu-manager-btn edu-manager-btn--primary edu-students-action" ' +
                 'data-action="graduate" ' +
                 'data-institution-id="' + _esc(entry.institutionId) + '" ' +
@@ -742,9 +790,11 @@
             var e = roster[i];
 
             if (institutionId !== 'all' && e.institutionId !== institutionId) continue;
-            if (rosterType === 'enrolled' && e.isAlumni) continue;
-            if (rosterType === 'alumni' && !e.isAlumni) continue;
-            if (readyOnly && (e.isAlumni || !e.readyForGraduation)) continue;
+            if (rosterType === 'enrolled' && (e.isAlumni || e.isWithdrawn || e.isDeceased)) continue;
+            if (rosterType === 'alumni' && (!e.isAlumni || e.isDeceased)) continue;
+            if (rosterType === 'withdrawn' && (!e.isWithdrawn || e.isDeceased)) continue;
+            if (rosterType === 'deceased' && !e.isDeceased) continue;
+            if (readyOnly && (e.isAlumni || e.isWithdrawn || e.isDeceased || !e.readyForGraduation)) continue;
             if (search.length > 0) {
                 var haystack = (e.studentName || '').toLowerCase();
                 if (haystack.indexOf(search) === -1) continue;
@@ -996,12 +1046,14 @@
         });
 
         var readyCount = 0;
-        var enrolledCount = 0;
-        var alumniCount = 0;
+        var enrolledCount = 0, alumniCount = 0, withdrawnCount = 0, deceasedCount = 0;
         for (var i = 0; i < roster.length; i++) {
-            if (roster[i].isAlumni) alumniCount++;
+            var item = roster[i];
+            if (item.isDeceased) deceasedCount++;
+            else if (item.isWithdrawn) withdrawnCount++;
+            else if (item.isAlumni) alumniCount++;
             else enrolledCount++;
-            if (roster[i].readyForGraduation) readyCount++;
+            if (item.readyForGraduation) readyCount++;
         }
 
         var filtered = _applyFilters(roster, filters);
@@ -1009,7 +1061,7 @@
         var summary = (context.educationState && context.educationState.summary) || null;
 
         var out = '';
-        out += _renderHeader(summary, enrolledCount, readyCount, institutions.length, alumniCount);
+        out += _renderHeader(summary, enrolledCount, readyCount, institutions.length, alumniCount, withdrawnCount, deceasedCount);
         out += _renderFilters(filters, institutions);
 
         if (filtered.length === 0) {
