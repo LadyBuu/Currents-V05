@@ -394,7 +394,7 @@ The wealth calculation resolves members for its requested reference year, exclud
 
 - `transfer(input)` for a one-off character/household transfer.
 - `createRecurringPayment(input)`, `updateRecurringPayment(id, updates)`, `pauseRecurringPayment(id)`, `resumeRecurringPayment(id)`, and `completeRecurringPayment(id)` for schedules.
-- `processDuePayments(asOfDate)` to process due weekly, monthly and annual occurrences through an explicit ISO date (`YYYY-MM-DD`). The current simulation clock is year-based, so callers that advance a more precise date must pass that date to the processor; do not infer a month/day from a year-only clock.
+- `processDuePayments(asOfDate)` to process due weekly, monthly and annual occurrences through an explicit ISO date (`YYYY-MM-DD`). The current simulation clock is year-based. HouseholdEconomy processes schedules through `YYYY-12-31` at annual checkpoints; a controller with a more precise date should call the processor with that exact ISO date.
 - `getTransfersForParty('household', householdId, filters)` to read the household's transfer history.
 - `reverseTransfer(id, reason)` to create a linked counter-transfer. A paid transfer can be reversed only once.
 
