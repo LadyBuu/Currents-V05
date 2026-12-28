@@ -672,10 +672,13 @@
 
         // Fetch the current move from the projection.
         var character = null;
-        if (window.CharacterQueries
-            && typeof window.CharacterQueries.getCharacterById === 'function') {
-            try { character = window.CharacterQueries.getCharacterById(characterId); }
-            catch (e) { character = null; }
+        if (window.CharacterQueries) {
+            var getCharacter = window.CharacterQueries.getCharacterById
+                || window.CharacterQueries.getCharacter;
+            if (typeof getCharacter === 'function') {
+                try { character = getCharacter.call(window.CharacterQueries, characterId); }
+                catch (e) { character = null; }
+            }
         }
         if (!character && typeof window.getCharacterById === 'function') {
             try { character = window.getCharacterById(characterId); }
