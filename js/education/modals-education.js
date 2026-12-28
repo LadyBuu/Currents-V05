@@ -836,7 +836,7 @@
                     if (!el) return;
                     el.addEventListener('click', function() {
                         _closeTopModal();
-                        fn();
+                        window.setTimeout(fn, 180);
                     });
                 }
 
