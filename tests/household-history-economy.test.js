@@ -87,3 +87,19 @@ test('character employment records are separate from profession salary fields', 
   assert.ok(commands.includes('function endEmploymentRecord'));
   assert.ok(commands.includes('employmentHistory: true'));
 });
+
+
+test('member employment income is reported separately and is not household cash by default', () => {
+  const economy = read('js/households/household-economy.js');
+  const start = economy.indexOf('function calculateAnnualIncome');
+  const end = economy.indexOf('function calculateAnnualExpenses', start);
+  const annualIncome = economy.slice(start, end);
+  assert.ok(annualIncome.includes('options.includeMemberEmployment === true'));
+  const annualProcessStart = economy.indexOf('function processAnnualEconomy');
+  const annualProcessEnd = economy.indexOf('function catchUpHouseholdEconomies', annualProcessStart);
+  const annualProcess = economy.slice(annualProcessStart, annualProcessEnd);
+  assert.ok(annualProcess.includes('calculateAnnualIncome(householdId, { year: year })'));
+  const tab = read('js/tabs/household-economy-tab.js');
+  assert.ok(tab.includes("'Member Employment (Personal)'"));
+  assert.ok(tab.includes('not added to household cash unless transferred'));
+});
