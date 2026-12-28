@@ -196,3 +196,46 @@ test('annual profit is paid to character and household shareholders and deducted
     assert.equal(applied.dividendPayments[1].amount, 40);
     assert.equal(applied.householdId, null);
 });
+
+
+test('multi-year processing pays each year using the ownership recorded for that year', () => {
+    const enterprise = makeEnterprise({
+        shareholders: [
+            { holderType: 'character', holderId: 'shareholder-1', shares: 50 },
+            { holderType: 'household', holderId: 'household-1', shares: 50 }
+        ],
+        shareHistory: [
+            { year: 41, action: 'shares_acquired', holderType: 'character', holderId: 'shareholder-1', previousShares: 0, shares: 50 },
+            { year: 42, action: 'shares_acquired', holderType: 'household', holderId: 'household-1', previousShares: 0, shares: 50 }
+        ]
+    });
+    let applied = null;
+    const window = {
+        IndustryQueries: { getEnterprise: () => JSON.parse(JSON.stringify(enterprise)) },
+        IndustryCommands: {
+            syncDeceasedWorkers: () => ({ success: true, deceasedWorkerIds: [] }),
+            applyAnnualProcessing: (id, result) => { applied = result; return { success: true, transactionId: 'tx-2' }; }
+        },
+        IndustryEconomics: {
+            calculateAnnualTransition: () => ({
+                ok: true, currentYear: 42, yearsProcessed: 2,
+                annualIncome: 100, annualExpenses: 0, totalWages: 0,
+                netProfit: 100, totalProfit: 200, interest: 0,
+                newWealth: 300, newDebt: 0, nextStatus: 'active',
+                historyEntries: [{ year: 42, type: 'annual_processing', newWealth: 300 }]
+            })
+        },
+        getCurrentYear: () => 42
+    };
+    const context = { window, module: { exports: {} }, console };
+    loadSource(context, 'js/industry/industry-processor.js');
+    const result = window.IndustryProcessor.processAnnualEnterprise('enterprise-1');
+    assert.equal(result.success, true);
+    assert.equal(result.dividendsPaid, 200);
+    assert.equal(applied.newWealth, 100);
+    assert.deepEqual(applied.dividendPayments.map(item => [item.year, item.holderId, item.amount]), [
+        [41, 'shareholder-1', 100],
+        [42, 'shareholder-1', 50],
+        [42, 'household-1', 50]
+    ]);
+});
