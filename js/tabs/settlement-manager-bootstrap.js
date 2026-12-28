@@ -132,6 +132,21 @@
         return null;
     }
 
+    function _placeHierarchy(locationId) {
+        if (!locationId) return '';
+        if (typeof window.getLocationHierarchyDisplay === 'function') {
+            try {
+                var hierarchy = window.getLocationHierarchyDisplay(locationId);
+                if (hierarchy) return hierarchy;
+            } catch (error) {
+                if (typeof console !== 'undefined' && console.warn) {
+                    console.warn('Settlement Manager: could not format location hierarchy.', error);
+                }
+            }
+        }
+        return _placeName(locationId) || locationId;
+    }
+
     // =========================================================================
     // 3. CONTEXT BUILDER
     // =========================================================================
@@ -238,11 +253,14 @@
             var entry = all[i];
             var locId = entry.locationId;
             var name = _placeName(locId) || locId;
+            var hierarchy = _placeHierarchy(locId) || name;
             var isSel = (locId === selectedId);
-            html += '<button type="button" class="st-btn' +
+            html += '<button type="button" class="st-btn st-settlement-nav-btn' +
                 (isSel ? ' st-btn--accent' : '') +
-                '" data-location-id="' + _esc(locId) + '">' +
-                _icon('LOCATION') + ' ' + _esc(name) + '</button>';
+                '" data-location-id="' + _esc(locId) +
+                '" title="' + _esc(hierarchy) +
+                '" aria-label="Select settlement ' + _esc(hierarchy) + '">' +
+                _icon('LOCATION') + '<span>' + _esc(hierarchy) + '</span></button>';
         }
         html += '</div>';
         list.innerHTML = html;
