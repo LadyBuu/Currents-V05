@@ -445,9 +445,17 @@
             disabledTitle: createDisabled
         });
 
+        var newHouseholdDisabled = _disabledForMissingModal(
+            'openCreateHouseholdModal', 'Move to New Household');
+        html += _actionBtn('move-to-new-household', 'Move to New Household', {
+            primary: true,
+            disabled: newHouseholdDisabled !== null,
+            disabledTitle: newHouseholdDisabled
+        });
+
         var transferDisabled = _disabledForMissingModal(
-            'openTransferCharacterToHouseholdModal', 'Transfer');
-        html += _actionBtn('transfer-character', 'Transfer', {
+            'openTransferCharacterToHouseholdModal', 'Transfer to Existing');
+        html += _actionBtn('transfer-character', 'Transfer to Existing', {
             disabled: transferDisabled !== null,
             disabledTitle: transferDisabled
         });
@@ -1049,7 +1057,9 @@
     function _dispatchAction(action, btn, characterId, model) {
         switch (action) {
             case 'create-household':
-                _onCreateHousehold(); return;
+                _onCreateHousehold(characterId); return;
+            case 'move-to-new-household':
+                _onMoveToNewHousehold(characterId); return;
             case 'add-household-member':
                 _onAddHouseholdMember(btn, characterId); return;
             case 'rename-household':
@@ -1089,13 +1099,41 @@
     // 8. ACTION IMPLEMENTATIONS — HOUSEHOLD
     // =========================================================================
 
-    function _onCreateHousehold() {
+    function _onCreateHousehold(characterId) {
         if (typeof window.openCreateHouseholdModal !== 'function') {
             _toast('Create Household modal is not available.', 'error');
             return;
         }
         window.openCreateHouseholdModal(function () {
             _refresh();
+        });
+    }
+
+    function _onMoveToNewHousehold(characterId) {
+        if (!_hasId(characterId)) return;
+        if (typeof window.openCreateHouseholdModal !== 'function') {
+            _toast('Create Household modal is not available.', 'error');
+            return;
+        }
+        if (typeof window.openAddHouseholdMemberModal !== 'function') {
+            _toast('Add Member modal is not available.', 'error');
+            return;
+        }
+
+        window.openCreateHouseholdModal(function (created) {
+            var householdId = created && (created.householdId || created.id);
+            if (!_hasId(householdId)) {
+                _toast('Household was created, but its id could not be read. Add the character manually.', 'error');
+                _refresh();
+                return;
+            }
+            window.setTimeout(function () {
+                window.openAddHouseholdMemberModal(
+                    householdId,
+                    function () { _refresh(); },
+                    { preselectedCharacterId: characterId }
+                );
+            }, 200);
         });
     }
 
