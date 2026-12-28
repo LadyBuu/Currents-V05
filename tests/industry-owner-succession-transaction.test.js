@@ -22,11 +22,17 @@ function loadIndustryCommands(options = {}) {
     let householdNotificationSawAfterCommit = false;
 
     const window = {
-        IndustryRules: {},
+        IndustryRules: {
+            validateEnterprisePatch: () => ({ valid: true, errors: [] })
+        },
         generateId: () => 'generated-id',
         saveMasterData: () => { saveCalls++; return true; },
         getCurrentYear: () => 42,
-        getCharacterById: id => id === 'heir' ? { id: 'heir', isDeceased: false } : null,
+        getCharacterById: id => {
+            if (id === 'heir') return { id: 'heir', isDeceased: false };
+            if (id === 'deceased-leader') return { id: 'deceased-leader', name: 'Former', surname: 'Leader', isDeceased: true };
+            return null;
+        },
         getPlaceById: () => null,
         getHouseholdById: id => household && household.id === id ? household : null,
         CustomEvent: function (type, init) {
@@ -167,6 +173,37 @@ function enterprise(id) {
         status: 'active'
     };
 }
+
+test('deceased characters can only be appointed as leaders with the explicit historical opt-in', () => {
+    const harness = loadIndustryCommands({
+        enterprises: [{
+            ...enterprise('enterprise-history'),
+            leaderId: null,
+            successorId: null,
+            leadershipHistory: []
+        }]
+    });
+
+    const rejected = harness.commands.setEnterpriseLeader(
+        'enterprise-history',
+        'deceased-leader',
+        { year: 42 }
+    );
+    assert.equal(rejected.success, false);
+    assert.match(rejected.reason, /historical record keeping/i);
+
+    const accepted = harness.commands.setEnterpriseLeader(
+        'enterprise-history',
+        'deceased-leader',
+        { year: 42, allowDeceased: true }
+    );
+    assert.equal(accepted.success, true);
+    assert.equal(harness.records[0].leaderId, 'deceased-leader');
+    assert.equal(harness.records[0].leadershipHistory.length, 1);
+    assert.equal(harness.records[0].leadershipHistory[0].characterId, 'deceased-leader');
+    assert.equal(harness.records[0].leadershipHistory[0].startYear, 42);
+    assert.equal(harness.records[0].leadershipHistory[0].endYear, null);
+});
 
 test('owner succession aborts and rolls back when any enterprise update is rejected', () => {
     const harness = loadIndustryCommands({
