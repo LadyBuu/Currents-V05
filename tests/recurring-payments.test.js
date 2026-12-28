@@ -166,3 +166,20 @@ test('a failed schedule can resume on the next occurrence after funds are restor
   assert.equal(households[0].wealth, 500);
   assert.equal(characters[0].wealth, 3000);
 });
+
+
+test('completed schedules retain valid terminal state and transfer references', () => {
+  const { R, data } = setup();
+  R.createRecurringPayment({ id: 'one-month', payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 50, currency: 'EUR', frequency: 'monthly', startDate: '2019-01-01', nextDueDate: '2019-02-01', endDate: '2019-02-01' });
+  R.processDuePayments('2019-02-01');
+  assert.equal(data.recurringPayments[0].status, 'completed');
+  assert.equal(data.recurringPayments[0].nextDueDate, null);
+  assert.equal(R.validateIntegrity().valid, true);
+});
+
+test('storage schema preserves recurring schedules and financial transfer ledgers', () => {
+  const fs = require('node:fs');
+  const source = fs.readFileSync(require.resolve('../js/core/storage-schema.js'), 'utf8');
+  assert.match(source, /recurringPayments: \[\]/);
+  assert.match(source, /financialTransfers: \[\]/);
+});
