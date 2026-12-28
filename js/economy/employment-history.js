@@ -138,6 +138,8 @@
                 if (record && record.currency && !/^[A-Z]{3}$/.test(String(record.currency))) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid currency.');
                 if (record && record.salary !== null && record.salary !== undefined && !/^[A-Z]{3}$/.test(String(record.currency || ''))) errors.push('Character ' + projected.id + ' employment ' + record.id + ' needs a currency for its salary.');
                 if (record && record.salary !== null && record.salary !== undefined && record.paymentFrequency === 'hourly' && !(Number(record.hoursPerWeek) > 0)) errors.push('Character ' + projected.id + ' employment ' + record.id + ' needs hoursPerWeek for hourly pay.');
+                if (record && !record.employerId && !String(record.employerName || '').trim()) errors.push('Character ' + projected.id + ' employment ' + record.id + ' needs an employer ID or name.');
+                if (record && record.status !== (record.endDate ? 'ended' : 'active')) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has a status that does not match its endDate.');
             });
         });
         return { valid: errors.length === 0, errors: errors };
