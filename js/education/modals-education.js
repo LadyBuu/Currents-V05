@@ -931,12 +931,12 @@
 
             '<div class="education-details-actions">' +
             '<button type="button" id="instEditBtn" class="btn primary education-button-label">Edit</button>' +
-            '<button type="button" id="instCurriculumBtn" class="btn education-button-label">Curriculum</button>' +
-            '<button type="button" id="instDegreesBtn" class="btn education-button-label">Degrees</button>' +
-            '<button type="button" id="instEnrollBtn" class="btn education-button-label">Enroll</button>' +
+            '<button type="button" id="instCurriculumBtn" class="btn education-button-label">Edit Curriculum</button>' +
+            '<button type="button" id="instDegreesBtn" class="btn education-button-label">Degree Programmes</button>' +
+            '<button type="button" id="instEnrollBtn" class="btn education-button-label">Enrol Student</button>' +
             '<button type="button" id="instHireBtn" class="btn education-button-label">Hire Teacher</button>' +
-            '<button type="button" id="instHeadmasterBtn" class="btn education-button-label">Headmaster</button>' +
-            '<button type="button" id="instGraduateBtn" class="btn education-button-label">Graduate</button>' +
+            '<button type="button" id="instHeadmasterBtn" class="btn education-button-label">Hire Headmaster</button>' +
+            '<button type="button" id="instGraduateBtn" class="btn education-button-label">Graduate Student</button>' +
             '<button type="button" id="instDeleteBtn" class="btn danger education-button-label">Delete</button>' +
             '</div>' +
 
