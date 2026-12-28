@@ -540,7 +540,6 @@
                         var selected = getDegrees(institutionId).filter(function (d) { return d.id === editId; })[0];
                         if (selected) _openDegreeEditor(institutionId, selected, function () {
                             refresh();
-                            if (typeof onSuccess === 'function') onSuccess();
                         });
                     }
                 });
@@ -576,7 +575,10 @@
                     });
                 });
             },
-            onConfirm: function () { return true; }
+            onConfirm: function () {
+                if (typeof onSuccess === 'function') onSuccess();
+                return true;
+            }
         });
     }
 
@@ -718,7 +720,7 @@
                     var sessionRow = nextYears.filter(function (item) { return item.year === sessionYear; })[0];
                     var sessionDiscipline = sessionRow && sessionRow.disciplines.filter(function (item) { return item.id === sessionClass; })[0];
                     if (!sessionDiscipline || !Number.isFinite(sessionDuration) || sessionDuration <= 0 ||
-                        !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(sessionStart)) {
+                        !/^([01]\d|2[0-3]):[0-5]\d$/.test(sessionStart)) {
                         _toast('Check the timetable session details.', 'error');
                         return false;
                     }
