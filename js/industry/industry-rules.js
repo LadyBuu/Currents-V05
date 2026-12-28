@@ -214,6 +214,7 @@
         if (!Array.isArray(out.shareholders)) out.shareholders = [];
         if (!Array.isArray(out.shareHistory)) out.shareHistory = [];
         if (!Array.isArray(out.dividendHistory)) out.dividendHistory = [];
+        if (_isMissing(out.dividendPayoutRate)) out.dividendPayoutRate = 1;
         if (_isMissing(out.leaderId)) out.leaderId = null;
         if (_isMissing(out.successorId)) out.successorId = null;
         if (!Array.isArray(out.leadershipHistory)) out.leadershipHistory = [];
