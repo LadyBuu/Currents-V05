@@ -748,6 +748,13 @@
 
     function _getHouseholdRecord(householdId) {
         if (!householdId) return null;
+        // If masterData was reloaded since the last hydrate, the cache points
+        // at orphaned records and a mutation on one would be silently lost.
+        var master = _getMasterData();
+        if (master.data && Array.isArray(master.data.households) &&
+                master.data.households !== _state.households) {
+            hydrateFromMasterData();
+        }
         return _state.cache.byId.get(householdId) || null;
     }
 
