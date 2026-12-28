@@ -37,7 +37,7 @@ These documents live beside their owning subsystem. Update the relevant file whe
 | Locations and movement | [location-docs.txt](../js/location/location-docs.txt) |
 | Names | [name-docs.txt](../js/names/name-docs.txt) |
 | Ranks | [rank-docs.txt](../js/ranks/rank-docs.txt) |
-| Relationships | [relationship-docs.txt](../js/relationships/relationship-docs.txt) |
+| Relationships | [Relationship Module](../js/relationships/README.md), [deep reference and history](../js/relationships/relationship-docs.txt) |
 | Religion | [religion-docs.txt](../js/religion/religion-docs.txt) |
 | Roles | [roles-docs.txt](../js/roles/roles-docs.txt) |
 | Selectors | [selectors-docs.txt](../js/selectors/selectors-docs.txt) |
@@ -60,6 +60,7 @@ These documents live beside their owning subsystem. Update the relevant file whe
 - [Industry owner succession transaction tests](../tests/industry-owner-succession-transaction.test.js) — loads the production IndustryCommands module and transaction coordinator to test partial apply, rollback failure, and post-commit Household notifications (PR #9, CI run 48325332253: 74/74 Node and 9/9 Chromium tests).
 - [Education settlement budget transaction tests](../tests/education-settlement-budget-transaction.test.js) — loads production EducationCommands and the coordinator to test all-or-nothing budget allocation, rollback failures, and post-commit notifications.
 - [Integrity report tests](../tests/integrity-report.test.js) — covers pure report output, duplicate IDs, and cross-domain references.
+- [Relationship selector contract](../tests/relationships-selector-contract.test.js) — checks shared character selection, selector/load order, readable location display, movement ownership and canonical year accessors.
 - [Maintenance scheduler tests](../tests/maintenance-audit.test.js) — proves scheduled audits do not mutate or automatically repair saved worlds.
 - [Disaster and Matchmaker browser regression](../tests/browser/disaster-matchmaker.test.js) — death toll consistency, victim matching by location ID, the location picker, Matchmaker locations, the Educational timeline and the description fix button.
 - Node tests: `node --test tests/*.test.js`.
