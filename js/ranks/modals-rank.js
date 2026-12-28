@@ -989,171 +989,107 @@
         var mode = options.mode === 'bulk' ? 'bulk' : 'single';
         var preselectedRankId = options.rankId || null;
         var preselectedCharacterId = options.characterId || null;
-
         var ranks = RQ.getAllRanks();
+
         if (ranks.length === 0) {
             _toast('No ranks available. Create a rank first.', 'warning');
             return null;
         }
-
-        var selectedRankId = preselectedRankId;
-        if (!selectedRankId && ranks.length > 0) {
-            selectedRankId = ranks[0].id;
+        if (typeof window.openCharacterSelector !== 'function') {
+            _toast('Character selector is not available. Load modals-char-selector.js first.', 'error');
+            return null;
         }
 
-        var selectedCharacterIds = [];
-        if (preselectedCharacterId) {
-            selectedCharacterIds = [preselectedCharacterId];
-        }
-
-        var filters = {
-            search: '',
-            gender: 'all',
-            excludeCurrentRank: true
-        };
-
-        function currentRank() {
-            return RQ.getRank(selectedRankId);
-        }
-
-        function eligibleCharacters() {
-            var rank = currentRank();
-            if (!rank) return [];
-            var all = CS.getAllCharacters();
-            var needle = filters.search.trim().toLowerCase();
-            var out = [];
-            for (var i = 0; i < all.length; i++) {
-                var c = all[i];
-                if (!c) continue;
-                if (c.isDeceased === true) continue;
-                if (c.isDeleted === true) continue;
-
-                if (rank.genderRestriction !== 'either'
-                    && c.gender !== rank.genderRestriction) continue;
-
-                if (filters.gender !== 'all' && c.gender !== filters.gender) continue;
-
-                if (filters.excludeCurrentRank) {
-                    if (Array.isArray(c.rankAssignments)) {
-                        var has = false;
-                        for (var j = 0; j < c.rankAssignments.length; j++) {
-                            var a = c.rankAssignments[j];
-                            if (a && a.rankId === rank.id && a.isDeprecated !== true) {
-                                has = true;
-                                break;
-                            }
-                        }
-                        if (has) continue;
-                    }
-                }
-
-                if (needle) {
-                    var name = (c.name || '').toLowerCase();
-                    var surname = (c.surname || '').toLowerCase();
-                    if (name.indexOf(needle) === -1 && surname.indexOf(needle) === -1) {
-                        continue;
-                    }
-                }
-
-                out.push(c);
-            }
-            out.sort(function (a, b) {
-                var ay = typeof a.birthYear === 'number' ? a.birthYear : 9999;
-                var by = typeof b.birthYear === 'number' ? b.birthYear : 9999;
-                if (ay !== by) return ay - by;
-                return String(a.name || '').localeCompare(String(b.name || ''));
-            });
-            return out;
-        }
-
-        function isSelected(id) {
-            return selectedCharacterIds.indexOf(id) !== -1;
-        }
-
+        var selectedRankId = preselectedRankId || ranks[0].id;
+        var selectedCharacterIds = preselectedCharacterId ? [preselectedCharacterId] : [];
         var modalRootRef = null;
 
         function _q(id) {
             return modalRootRef ? modalRootRef.querySelector('#' + id) : null;
         }
 
-        function updateCounter() {
-            var el = _q('assignRankSelectedCount');
-            if (el) el.textContent = String(selectedCharacterIds.length);
+        function currentRank() {
+            return RQ.getRank(selectedRankId);
         }
 
-        function renderRow(character) {
-            var selected = isSelected(character.id);
-            var age = _ageOf(character);
-            var ageText = (age === null) ? '?' : String(age);
-            var checkboxHtml = '';
-            if (mode === 'bulk') {
-                checkboxHtml = '<input type="checkbox" class="assign-rank-checkbox"' +
-                    (selected ? ' checked' : '') + '>';
+        // Keep rank-specific eligibility here, but delegate all actual
+        // character browsing, filtering and selection UI to the shared picker.
+        function eligibleIds() {
+            var rank = currentRank();
+            if (!rank) return [];
+            var all = CS.getAllCharacters();
+            var out = [];
+            for (var i = 0; i < all.length; i++) {
+                var c = all[i];
+                if (!c || !c.id || c.isDeceased === true || c.isDeleted === true) continue;
+                if (rank.genderRestriction !== 'either' && c.gender !== rank.genderRestriction) continue;
+                var has = false;
+                if (Array.isArray(c.rankAssignments)) {
+                    for (var j = 0; j < c.rankAssignments.length; j++) {
+                        var assignment = c.rankAssignments[j];
+                        if (assignment && assignment.rankId === rank.id
+                            && assignment.isDeprecated !== true) {
+                            has = true;
+                            break;
+                        }
+                    }
+                }
+                if (!has) out.push(c.id);
             }
-            return '<div class="assign-rank-row" data-character-id="' +
-                    _esc(character.id) + '"' +
-                    ' style="display:flex;justify-content:space-between;' +
-                    'align-items:center;padding:8px 10px;margin-bottom:4px;' +
-                    'background:' + (selected ? 'var(--accent-dim)' : 'var(--bg2)') + ';' +
-                    'border:1px solid ' + (selected ? 'var(--accent)' : 'var(--border)') + ';' +
-                    'border-radius:6px;cursor:pointer;">' +
-                '<div style="display:flex;align-items:center;gap:10px;">' +
-                    checkboxHtml +
-                    '<span>' + _esc(_displayName(character)) + '</span>' +
-                '</div>' +
-                '<div style="font-size:0.6rem;color:var(--dim);">' +
-                    _esc(character.gender || '?') + ' · ' + _esc(ageText) +
-                '</div>' +
-            '</div>';
+            return out;
         }
 
-        function renderList() {
-            var container = _q('assignRankList');
-            if (!container) return;
-            var chars = eligibleCharacters();
-            if (chars.length === 0) {
-                container.innerHTML =
-                    '<div style="padding:24px;text-align:center;color:var(--dim);">' +
-                    'No eligible characters.</div>';
+        function renderSelected() {
+            var host = _q('assignRankSelected');
+            if (!host) return;
+            if (!selectedCharacterIds.length) {
+                host.innerHTML = '<div class="form-hint">No characters selected.</div>';
                 return;
             }
             var html = '';
-            for (var i = 0; i < chars.length; i++) {
-                html += renderRow(chars[i]);
+            for (var i = 0; i < selectedCharacterIds.length; i++) {
+                var c = CS.getCharacter(selectedCharacterIds[i]);
+                if (!c) continue;
+                html += '<div class="assign-rank-selected-row" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;margin:3px 0;background:var(--bg2);border:1px solid var(--border);border-radius:5px;">' +
+                    '<span>' + _esc(_displayName(c)) + '</span>' +
+                    '<button type="button" class="btn small" data-remove-character="' + _esc(c.id) + '" aria-label="Remove ' + _esc(_displayName(c)) + '">Remove</button>' +
+                    '</div>';
             }
-            container.innerHTML = html;
+            host.innerHTML = html || '<div class="form-hint">No characters selected.</div>';
+            var buttons = host.querySelectorAll('[data-remove-character]');
+            for (var j = 0; j < buttons.length; j++) {
+                buttons[j].addEventListener('click', function () {
+                    var id = this.getAttribute('data-remove-character');
+                    selectedCharacterIds = selectedCharacterIds.filter(function (cid) { return cid !== id; });
+                    renderSelected();
+                });
+            }
+        }
 
-            var rows = container.querySelectorAll('.assign-rank-row');
-            for (var j = 0; j < rows.length; j++) {
-                (function (row) {
-                    row.addEventListener('click', function (e) {
-                        var cid = row.dataset.characterId;
-                        if (!cid) return;
-                        if (mode === 'single') {
-                            selectedCharacterIds = [cid];
-                        } else {
-                            var idx = selectedCharacterIds.indexOf(cid);
-                            var target = e.target;
-                            var clickedCheckbox = target
-                                && target.classList
-                                && target.classList.contains('assign-rank-checkbox');
-                            if (clickedCheckbox) {
-                                if (target.checked && idx === -1) {
-                                    selectedCharacterIds.push(cid);
-                                } else if (!target.checked && idx !== -1) {
-                                    selectedCharacterIds.splice(idx, 1);
-                                }
-                            } else {
-                                if (idx === -1) selectedCharacterIds.push(cid);
-                                else selectedCharacterIds.splice(idx, 1);
-                            }
-                        }
-                        renderList();
-                        updateCounter();
-                    });
-                })(rows[j]);
+        function openPicker() {
+            var allowed = eligibleIds();
+            if (mode === 'bulk') {
+                allowed = allowed.filter(function (id) {
+                    return selectedCharacterIds.indexOf(id) === -1;
+                });
             }
-            updateCounter();
+            if (!allowed.length) {
+                _toast(mode === 'bulk'
+                    ? 'There are no additional eligible characters to add.'
+                    : 'There are no eligible characters for this rank.', 'warning');
+                return;
+            }
+            window.openCharacterSelector({
+                title: mode === 'bulk' ? 'Add characters to rank assignment' : 'Select character for rank assignment',
+                allowedIds: allowed,
+                filters: { showDeceased: false },
+                onSelect: function (character) {
+                    if (!character || !character.id) return;
+                    if (mode === 'single') selectedCharacterIds = [character.id];
+                    else if (selectedCharacterIds.indexOf(character.id) === -1) selectedCharacterIds.push(character.id);
+                    renderSelected();
+                }
+            });
         }
 
         var assignModalContent =
@@ -1163,133 +1099,51 @@
                     _buildRankOptions(selectedRankId, { includeEmpty: false }) +
                 '</select>' +
             '</div>' +
-
-            '<div id="assignRankInfo" style="padding:8px 10px;background:var(--bg2);' +
-            'border-radius:6px;margin-bottom:12px;font-size:0.65rem;color:var(--dim);">' +
+            '<div id="assignRankInfo" style="padding:8px 10px;background:var(--bg2);border-radius:6px;margin-bottom:12px;font-size:0.65rem;color:var(--dim);"></div>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">' +
+                '<label class="form-label" style="margin:0;">' + (mode === 'bulk' ? 'Characters' : 'Character') + '</label>' +
+                '<button type="button" id="assignRankChoose" class="btn small">' + (mode === 'bulk' ? 'Add character' : 'Choose character') + '</button>' +
             '</div>' +
-
-            '<div style="display:flex;gap:8px;margin-bottom:10px;">' +
-                '<input type="text" id="assignRankSearch" placeholder="Search by name..." ' +
-                'class="form-input" style="flex:1;">' +
-                '<select id="assignRankGender" class="form-input">' +
-                    '<option value="all">Any gender</option>' +
-                    '<option value="male">Male</option>' +
-                    '<option value="female">Female</option>' +
-                '</select>' +
+            '<div id="assignRankSelected" style="max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;padding:6px;"></div>' +
+            '<div class="form-group" style="margin-top:12px;">' +
+                '<label class="form-label">Assigned year</label>' +
+                '<input type="number" id="assignRankYear" value="' + _esc(_currentYear()) + '" class="form-input" style="width:100%;">' +
             '</div>' +
-
-            (mode === 'bulk'
-                ? '<div style="display:flex;gap:8px;margin-bottom:10px;' +
-                    'align-items:center;font-size:0.6rem;">' +
-                    '<button type="button" id="assignRankSelectAll"' +
-                    ' class="btn small">Select all</button>' +
-                    '<button type="button" id="assignRankSelectNone"' +
-                    ' class="btn small">Clear</button>' +
-                    '<span style="margin-left:auto;">' +
-                    '<span id="assignRankSelectedCount">0</span> selected' +
-                    '</span>' +
-                  '</div>'
-                : '') +
-
-            '<div id="assignRankList" style="max-height:280px;overflow-y:auto;' +
-            'border:1px solid var(--border);border-radius:6px;padding:6px;">' +
-            '</div>' +
-
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;' +
-            'margin-top:12px;">' +
-                '<div>' +
-                    '<label class="form-label">Skill level</label>' +
-                    '<input type="number" id="assignRankSkill" value="10" min="0" max="100" ' +
-                    'class="form-input" style="width:100%;">' +
-                '</div>' +
-                '<div>' +
-                    '<label class="form-label">Assigned year</label>' +
-                    '<input type="number" id="assignRankYear" value="' +
-                    _esc(_currentYear()) + '" class="form-input" style="width:100%;">' +
-                '</div>' +
-            '</div>' +
-
             '<div class="form-group" style="margin-top:10px;">' +
-                '<label class="form-label">Notes</label>' +
-                '<input type="text" id="assignRankNotes" class="form-input" ' +
-                'placeholder="Optional notes..." style="width:100%;">' +
+                '<label class="form-label">Notes</label><input type="text" id="assignRankNotes" class="form-input" placeholder="Optional notes..." style="width:100%;">' +
             '</div>';
 
         return window.openModal({
-            titleHtml: _esc(options.title ||
-                (mode === 'bulk' ? 'Assign Rank (Bulk)' : 'Assign Rank')),
+            titleHtml: _esc(options.title || (mode === 'bulk' ? 'Assign Rank (Bulk)' : 'Assign Rank')),
             contentHtml: assignModalContent,
             confirmText: mode === 'bulk' ? 'Assign to Selected' : 'Assign',
             cancelText: 'Cancel',
             onOpen: function (root) {
                 modalRootRef = root;
-
                 function refreshInfo() {
                     var info = _q('assignRankInfo');
                     var rank = currentRank();
                     if (!info || !rank) return;
-                    var parts = [];
-                    parts.push(_esc(rank.name));
-                    if (rank.genderRestriction !== 'either') {
-                        parts.push('restricted: ' + _esc(rank.genderRestriction));
-                    }
-                    if (rank.numbered === true) {
-                        parts.push('numbered');
-                    }
-                    if (rank.deprecateOnDeath === true) {
-                        parts.push('deprecates on death');
-                    }
+                    var parts = [_esc(rank.name)];
+                    if (rank.genderRestriction !== 'either') parts.push('restricted: ' + _esc(rank.genderRestriction));
+                    if (rank.numbered === true) parts.push('numbered');
+                    if (rank.deprecateOnDeath === true) parts.push('deprecates on death');
                     info.innerHTML = parts.join(' · ');
                 }
-
                 var rankSelect = _q('assignRankSelect');
-                if (rankSelect) {
-                    rankSelect.addEventListener('change', function () {
-                        selectedRankId = this.value;
-                        renderList();
-                        refreshInfo();
+                if (rankSelect) rankSelect.addEventListener('change', function () {
+                    selectedRankId = this.value;
+                    var allowed = eligibleIds();
+                    selectedCharacterIds = selectedCharacterIds.filter(function (id) {
+                        return allowed.indexOf(id) !== -1;
                     });
-                }
-
-                var searchInput = _q('assignRankSearch');
-                if (searchInput) {
-                    searchInput.addEventListener('input', function () {
-                        filters.search = this.value;
-                        renderList();
-                    });
-                }
-
-                var genderSelect = _q('assignRankGender');
-                if (genderSelect) {
-                    genderSelect.addEventListener('change', function () {
-                        filters.gender = this.value;
-                        renderList();
-                    });
-                }
-
-                if (mode === 'bulk') {
-                    var selectAll = _q('assignRankSelectAll');
-                    if (selectAll) {
-                        selectAll.addEventListener('click', function () {
-                            var chars = eligibleCharacters();
-                            selectedCharacterIds = [];
-                            for (var i = 0; i < chars.length; i++) {
-                                selectedCharacterIds.push(chars[i].id);
-                            }
-                            renderList();
-                        });
-                    }
-                    var selectNone = _q('assignRankSelectNone');
-                    if (selectNone) {
-                        selectNone.addEventListener('click', function () {
-                            selectedCharacterIds = [];
-                            renderList();
-                        });
-                    }
-                }
-
+                    refreshInfo();
+                    renderSelected();
+                });
+                var choose = _q('assignRankChoose');
+                if (choose) choose.addEventListener('click', openPicker);
                 refreshInfo();
-                renderList();
+                renderSelected();
             },
             onConfirm: function (root) {
                 if (!_hasId(selectedRankId)) {
@@ -1300,57 +1154,36 @@
                     _toast('Select at least one character.', 'error');
                     return false;
                 }
-
-                var notes = _readValue(root, 'assignRankNotes');
-                var assignedYear = _readNumber(root, 'assignRankYear', _currentYear());
-
                 var assignOptions = {
-                    notes: notes,
-                    assignedYear: assignedYear
+                    notes: _readValue(root, 'assignRankNotes'),
+                    assignedYear: _readNumber(root, 'assignRankYear', _currentYear())
                 };
-
                 var result;
                 if (mode === 'bulk') {
                     result = RC.bulkAssignRank(selectedCharacterIds, selectedRankId, assignOptions);
-                    if (!result.success) {
-                        _toast(result.reason || 'Bulk assign failed.', 'error');
-                        return false;
-                    }
                 } else {
-                    result = RC.assignRankToCharacter(
-                        selectedCharacterIds[0], selectedRankId, assignOptions
-                    );
-                    if (!result.success) {
-                        _toast(result.reason || 'Assign failed.', 'error');
-                        return false;
-                    }
+                    result = RC.assignRankToCharacter(selectedCharacterIds[0], selectedRankId, assignOptions);
                 }
-
+                if (!result.success) {
+                    _toast(result.reason || 'Rank assignment failed.', 'error');
+                    return false;
+                }
                 var persistResult = RC.persist();
                 if (!persistResult.success) {
-                    _toast('Assigned, but save failed: ' +
-                        (persistResult.reason || 'unknown'), 'warning');
+                    _toast('Assigned, but save failed: ' + (persistResult.reason || 'unknown'), 'warning');
+                } else if (mode === 'bulk') {
+                    var okCount = result.successful !== undefined ? result.successful
+                        : (result.results ? result.results.length : 0);
+                    var failCount = result.failed !== undefined ? result.failed
+                        : (result.errors ? result.errors.length : 0);
+                    _toast('Assigned to ' + okCount + ' character(s)' +
+                        (failCount > 0 ? '; ' + failCount + ' failed' : '') + '.',
+                        failCount > 0 ? 'warning' : 'success');
                 } else {
-                    if (mode === 'bulk') {
-                        var okCount = result.successful !== undefined
-                            ? result.successful
-                            : (result.results ? result.results.length : 0);
-                        var failCount = result.failed !== undefined
-                            ? result.failed
-                            : (result.errors ? result.errors.length : 0);
-                        _toast('Assigned to ' + okCount + ' character(s)' +
-                            (failCount > 0 ? '; ' + failCount + ' failed' : '') + '.',
-                            failCount > 0 ? 'warning' : 'success');
-                    } else {
-                        var c = CS.getCharacter(selectedCharacterIds[0]);
-                        _toast('Assigned ' + (currentRank() || {}).name +
-                            ' to ' + _displayName(c) + '.', 'success');
-                    }
+                    var c = CS.getCharacter(selectedCharacterIds[0]);
+                    _toast('Assigned ' + (currentRank() || {}).name + ' to ' + _displayName(c) + '.', 'success');
                 }
-
-                if (typeof options.onComplete === 'function') {
-                    options.onComplete(result);
-                }
+                if (typeof options.onComplete === 'function') options.onComplete(result);
                 window.closeTopModal();
                 return true;
             }
