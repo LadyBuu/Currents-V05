@@ -245,6 +245,9 @@
             enterpriseStats: enterpriseStats,
             schools: schools,
             residences: residences,
+            assets: assets,
+            netWorth: netWorth,
+            familyHouseholds: familyHouseholds,
             rentIncome: rentIncome,
             rentedCount: rentedCount,
             totalHoldings: enterpriseRows.length + schools.length + residences.length
@@ -263,6 +266,8 @@
                 _renderEnterpriseSection(d) +
                 _renderSchoolSection(d) +
                 _renderResidenceSection(d) +
+                _renderAssetSection(d) +
+                (d.netWorth ? _renderNetWorthSection(d.netWorth, d.familyHouseholds, d.household.id) : '') +
                 '<div class="hh-tab-footer">' +
                     d.totalHoldings + ' total holdings · ' +
                     d.enterpriseRows.length + ' enterprises · ' +
@@ -391,7 +396,15 @@
                         ? '<span>' + T.iconSpan('PERSON', 'Workers') + ' ' +
                             workers + ' workers</span>'
                         : '') +
+                    (typeof e.estimatedValue === 'number'
+                        ? '<span>Equity value: ' + T.esc(e.valuationCurrency || 'EUR') + ' ' + T.esc(e.estimatedValue) + '</span>'
+                        : '<span>Equity value: not yet valued</span>') +
                 '</div>' +
+                '<form data-wealth-form="enterprise-valuation" data-enterprise-id="' + T.esc(e.id) + '" class="hh-holding-meta">' +
+                    '<input type="number" name="estimatedValue" min="0" step="0.01" value="' + (typeof e.estimatedValue === 'number' ? T.esc(e.estimatedValue) : '') + '" required aria-label="Equity value">' +
+                    '<input name="currency" maxlength="3" value="' + T.esc(e.valuationCurrency || 'EUR') + '" required aria-label="Valuation currency">' +
+                    '<button type="submit" class="hh-btn">Set equity valuation</button>' +
+                '</form>' +
             '</div>';
     }
 
@@ -548,6 +561,42 @@
             '</div>';
     }
 
+    function _renderAssetSection(d) {
+        var rows = d.assets.length ? d.assets.map(function (a) {
+            return '<div class="hh-holding-card"><div class="hh-holding-header"><div class="hh-holding-title">' + T.esc(a.name) + '</div><div class="hh-holding-actions">' + T.esc(a.type) + '</div></div>' +
+                '<div class="hh-holding-meta"><span>Value: ' + T.esc(a.currency) + ' ' + T.esc(a.estimatedValue) + '</span>' +
+                (Number(a.incomeAnnual) > 0 ? '<span>Annual income: ' + T.esc(a.incomeAnnual) + ' ' + T.esc(a.currency) + '</span>' : '') + '</div>' +
+                '<form data-wealth-form="asset-value" data-asset-id="' + T.esc(a.id) + '" class="hh-holding-meta">' +
+                '<input type="number" name="estimatedValue" min="0" step="0.01" value="' + T.esc(a.estimatedValue) + '" required aria-label="New estimated value">' +
+                '<button type="submit" class="hh-btn">Update value</button>' +
+                '<button type="button" class="hh-btn" data-action="dispose-asset" data-asset-id="' + T.esc(a.id) + '">Dispose</button></form></div>';
+        }).join('') : T.emptyState('No investment, land or other household assets recorded.');
+        return '<div class="hh-holding-section"><h4>Other assets</h4>' + rows +
+            '<form data-wealth-form="asset-create" class="hh-holding-card"><h5>Add household asset</h5>' +
+            '<input name="name" required placeholder="Asset name">' +
+            '<select name="type"><option value="investment_portfolio">Investment portfolio</option><option value="listed_shares">Listed shares</option><option value="fund">Fund</option><option value="bond">Bond</option><option value="deposit">Deposit</option><option value="agricultural_land">Agricultural land</option><option value="other_property">Other property</option><option value="valuable_possession">Valuable possession</option><option value="other">Other</option></select>' +
+            '<input name="estimatedValue" type="number" min="0" step="0.01" required placeholder="Estimated value">' +
+            '<input name="incomeAnnual" type="number" min="0" step="0.01" value="0" placeholder="Annual income">' +
+            '<input name="currency" maxlength="3" value="EUR" required aria-label="Currency">' +
+            '<input name="acquiredYear" type="number" step="1" value="' + T.esc(T.requireCurrentYear()) + '" required aria-label="Acquired year">' +
+            '<textarea name="notes" placeholder="Notes"></textarea><button type="submit" class="hh-btn hh-btn-primary">Add asset</button></form></div>';
+    }
+
+    function _renderNetWorthSection(n, households, currentHouseholdId) {
+        function m(v) { return Number(v || 0).toLocaleString() + ' ' + n.currency; }
+        return '<div class="hh-holding-section"><h4>Consolidated household net worth</h4><div class="hh-holding-meta">' +
+            '<span>Liquid wealth: ' + m(n.liquidWealth) + '</span><span>Property: ' + m(n.propertyWealth) + '</span>' +
+            '<span>Investments: ' + m(n.investmentWealth) + '</span><span>Business equity: ' + m(n.businessHoldings) + '</span>' +
+            '<span>Other assets: ' + m(n.otherAssets) + '</span><span>Liabilities: ' + m(n.totalLiabilities) + '</span>' +
+            '<strong>Net worth: ' + m(n.netWorth) + '</strong></div>' +
+            (n.excludedOtherCurrencies.length ? '<p class="hh-tab-footer">Assets in other currencies are excluded until exchange-rate conversion exists.</p>' : '') +
+            '<p class="hh-tab-footer">Includes household cash and debt, current living family members’ personal liquid wealth and assets, directly owned property, and enterprise equity interests. Staff and deceased members are excluded. It does not change legal ownership.</p>' +
+            '<details class="hh-family-wealth-picker"><summary>Calculate a wider family group</summary><form data-wealth-form="family-networth">' +
+                (households || []).map(function (h) { return '<label><input type="checkbox" name="householdIds" value="' + T.esc(h.id) + '"' + (h.id === currentHouseholdId ? ' checked' : '') + '> ' + T.esc(h.name || h.id) + '</label>'; }).join('') +
+                '<button type="submit" class="hh-btn">Calculate selected family</button><div class="hh-tab-footer" data-family-result>Choose the households that belong to this family group. The system does not infer kinship.</div>' +
+            '</form></details></div>';
+    }
+
     // =========================================================================
     // 4. ENTRY POINT
     // =========================================================================
@@ -614,8 +663,78 @@
             '[data-action="edit-enterprise"]':function (e, btn) { _openEditEnterprise(btn.getAttribute('data-enterprise-id'), householdId); },
             '[data-action="remove-enterprise"]':function (e, btn) { _confirmRemoveEnterprise(householdId, btn.getAttribute('data-enterprise-id')); },
             '[data-action="edit-school"]':    function (e, btn) { _openEditSchool(btn.getAttribute('data-school-id'), householdId); },
-            '[data-action="view-residence"]': function (e, btn) { _openResidenceDetails(btn.getAttribute('data-residence-id'), householdId); }
+            '[data-action="view-residence"]': function (e, btn) { _openResidenceDetails(btn.getAttribute('data-residence-id'), householdId); },
+            '[data-action="dispose-asset"]': function (e, btn) {
+                var W = window.WealthSystem;
+                if (!W) { T.toastError('WealthSystem is not loaded.'); return; }
+                var result = W.disposeAsset(btn.getAttribute('data-asset-id'), { reason: 'Disposed from Household Holdings' });
+                if (!result || result.success !== true) { T.toastError(result && result.reason || 'Asset disposal failed.'); return; }
+                var saved = window.HouseholdCommands && window.HouseholdCommands.persist ? window.HouseholdCommands.persist() : null;
+                if (!saved || saved.success !== true) T.toastWarning('Asset disposed in memory, but saving failed: ' + (saved && saved.reason || 'unknown'));
+                else T.toastSuccess('Asset disposed.');
+                _rerender(householdId);
+            }
         });
+
+        if (!container.__hhWealthFormsWired) {
+            container.__hhWealthFormsWired = true;
+            container.addEventListener('submit', function (event) {
+                var form = event.target && event.target.closest ? event.target.closest('form[data-wealth-form]') : null;
+                if (!form) return;
+                event.preventDefault();
+                var activeHouseholdId = container.__hhHoldingsCurrentHouseholdId || householdId;
+                var W = window.WealthSystem;
+                if (!W) { T.toastError('WealthSystem is not loaded.'); return; }
+                var values = {};
+                new FormData(form).forEach(function (value, key) { values[key] = value; });
+                var result;
+                if (form.dataset.wealthForm === 'family-networth') {
+                    var selectedHouseholds = Array.prototype.slice.call(form.querySelectorAll('input[name="householdIds"]:checked')).map(function (input) { return input.value; });
+                    var familyResult = W.getFamilyNetWorth(selectedHouseholds);
+                    var output = form.querySelector('[data-family-result]');
+                    if (!familyResult || familyResult.success !== true) {
+                        if (output) output.textContent = familyResult && familyResult.reason || 'Could not calculate family net worth.';
+                        return;
+                    }
+                    var n = familyResult.summary;
+                    if (output) output.innerHTML = '<strong>Family net worth: ' + T.esc(n.netWorth) + ' ' + T.esc(n.currency) + '</strong><br>Liquid: ' + T.esc(n.liquidWealth) + ' · Property: ' + T.esc(n.propertyWealth) + ' · Investments: ' + T.esc(n.investmentWealth) + ' · Business equity: ' + T.esc(n.businessHoldings) + ' · Other assets: ' + T.esc(n.otherAssets) + ' · Liabilities: ' + T.esc(n.totalLiabilities);
+                    return;
+                } else if (form.dataset.wealthForm === 'asset-create') {
+                    result = W.createAsset({
+                        name: values.name, type: values.type, ownerType: 'household', ownerId: activeHouseholdId,
+                        estimatedValue: Number(values.estimatedValue), incomeAnnual: Number(values.incomeAnnual || 0),
+                        currency: values.currency, acquiredYear: Number(values.acquiredYear), notes: values.notes
+                    });
+                } else if (form.dataset.wealthForm === 'asset-value') {
+                    result = W.updateAsset(form.dataset.assetId, {
+                        estimatedValue: Number(values.estimatedValue),
+                        year: T.requireCurrentYear(), valuationMethod: 'manual'
+                    });
+                } else if (form.dataset.wealthForm === 'enterprise-valuation') {
+                    var IC = T.industryCommands();
+                    result = IC && IC.setEnterpriseValuation
+                        ? IC.setEnterpriseValuation(form.dataset.enterpriseId, Number(values.estimatedValue), {
+                            year: T.requireCurrentYear(), method: 'manual', currency: values.currency || 'EUR'
+                        })
+                        : { success: false, reason: 'Industry valuation command is unavailable.' };
+                    if (result && result.success) {
+                        var savedIndustry = IC.persist();
+                        if (!savedIndustry || savedIndustry.success !== true) {
+                            T.toastWarning('Valuation updated in memory, but saving failed.');
+                            _rerender(activeHouseholdId);
+                            return;
+                        }
+                    }
+                }
+                if (!result || result.success !== true) { T.toastError(result && result.reason || 'Could not save wealth record.'); return; }
+                if (form.dataset.wealthForm !== 'enterprise-valuation') {
+                    var saved = window.HouseholdCommands && window.HouseholdCommands.persist ? window.HouseholdCommands.persist() : null;
+                    if (!saved || saved.success !== true) T.toastWarning('Change is in memory, but saving failed.');
+                    else T.toastSuccess(form.dataset.wealthForm === 'asset-create' ? 'Asset added.' : 'Asset valuation updated.');
+                } else T.toastSuccess('Enterprise equity valuation updated.');
+                _rerender(activeHouseholdId);
+            });
+        }
 
         // Row click → details. One listener, per-row clicks dispatched
         // by data-kind. Buttons are ignored (they were handled above).

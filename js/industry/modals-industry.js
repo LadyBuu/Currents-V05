@@ -958,6 +958,7 @@
             return '<div class="enterprise-history-row"><span>' + _escapeHtml(holderName) + ' (' + _escapeHtml(item.holderType) + ')</span><span>' + _escapeHtml(String(item.shares)) + ' shares · ' + percentage + '%</span></div>';
         }).join('') || '<div class="modal-empty">No shareholders recorded.</div>';
         var dividendTotal = (enterprise.dividendHistory || []).reduce(function (sum, item) { return sum + (Number(item.amount) || 0); }, 0);
+        var valuationHistoryRows = (enterprise.valuationHistory || []).slice().reverse().map(function (entry) { return '<div class="enterprise-history-row"><span>' + _escapeHtml(String(entry.year)) + ' · ' + _escapeHtml(entry.method || 'manual') + '</span><span>' + _escapeHtml(String(entry.estimatedValue)) + ' ' + _escapeHtml(entry.currency || enterprise.valuationCurrency || 'EUR') + ' equity</span></div>'; }).join('') || '<div class="modal-empty">No valuation history recorded.</div>';
 
         var content = `
             <style>
@@ -995,6 +996,12 @@
                     <section class="enterprise-detail-section"><div class="enterprise-detail-label">Debt</div><div class="enterprise-detail-value">${_escapeHtml(vm.debtLabel)}</div></section>
                     <section class="enterprise-detail-section"><div class="enterprise-detail-label">Annual profit</div><div class="enterprise-detail-value ${_escapeHtml(vm.profitClass)}">${_escapeHtml(vm.profitLabel)}</div><div class="enterprise-detail-actions" style="margin-top:7px"><button id="processYearBtn" class="btn enterprise-action" type="button">Process year</button></div></section>
                 </div>
+                <section class="enterprise-detail-section">
+                    <div class="enterprise-section-head"><div class="enterprise-section-title">Equity valuation</div><button id="setEnterpriseValuationBtn" class="btn primary enterprise-action" type="button">Set valuation</button></div>
+                    <div class="enterprise-detail-value">${enterprise.estimatedValue == null ? 'Not valued' : _escapeHtml(String(enterprise.estimatedValue) + ' ' + (enterprise.valuationCurrency || 'EUR'))}</div>
+                    <div class="enterprise-detail-sub">Equity value after enterprise debt · ${_escapeHtml(enterprise.valuationMethod || 'No method recorded')} · Year ${_escapeHtml(String(enterprise.valuationYear == null ? '—' : enterprise.valuationYear))}</div>
+                    <div style="margin-top:9px"><div class="enterprise-detail-label">Valuation history</div>${valuationHistoryRows}</div>
+                </section>
                 <section class="enterprise-detail-section">
                     <div class="enterprise-section-head"><div class="enterprise-section-title">Leadership & succession</div>
                         <div class="enterprise-detail-actions"><button id="setEnterpriseLeaderBtn" class="btn primary enterprise-action" type="button">${leader && leader.isDeceased === true && successor ? 'Appoint successor' : (leader ? 'Change leader' : 'Appoint leader')}</button><button id="setEnterpriseSuccessorBtn" class="btn enterprise-action" type="button">Set successor</button></div>
@@ -1047,6 +1054,11 @@
                     });
                 });
             }
+
+            var valuationBtn = _byId(handle, 'setEnterpriseValuationBtn');
+            if (valuationBtn) valuationBtn.addEventListener('click', function () {
+                _closeThen(function () { openEnterpriseValuationModal(enterpriseId, onSuccess); });
+            });
 
             var processBtn = _byId(handle, 'processYearBtn');
             if (processBtn) {
@@ -1143,6 +1155,44 @@
                         openManageWorkersModal(enterpriseId, onSuccess);
                     });
                 });
+            }
+        });
+    }
+
+    // =========================================================================
+    // ENTERPRISE EQUITY VALUATION MODAL
+    // =========================================================================
+
+    function openEnterpriseValuationModal(enterpriseId, onSuccess) {
+        var enterprise = IQ.getEnterprise(enterpriseId);
+        if (!enterprise) { _showToast('Enterprise not found', 'error'); return; }
+        var modal = _openModal({
+            titleHtml: 'Set enterprise equity valuation',
+            contentHtml: '<div class="form-group"><label class="form-label">Estimated equity value</label><input id="enterpriseEquityValue" class="form-input" type="number" min="0" step="0.01" value="' + _escapeHtml(enterprise.estimatedValue == null ? '' : String(enterprise.estimatedValue)) + '" required></div>' +
+                '<div class="form-group"><label class="form-label">Currency</label><input id="enterpriseValuationCurrency" class="form-input" maxlength="3" value="' + _escapeHtml(enterprise.valuationCurrency || 'EUR') + '" required></div>' +
+                '<div class="form-group"><label class="form-label">Valuation method</label><input id="enterpriseValuationMethod" class="form-input" value="' + _escapeHtml(enterprise.valuationMethod || 'manual') + '" required></div>' +
+                '<div class="form-group"><label class="form-label">Valuation year</label><input id="enterpriseValuationYear" class="form-input" type="number" step="1" value="' + _escapeHtml(String(window.getCurrentYear())) + '" required></div>' +
+                '<div class="form-hint">This is equity value after enterprise debt. It is separate from enterprise cash, debt, revenue and annual profit.</div>',
+            confirmText: 'Save valuation',
+            cancelText: 'Cancel',
+            onConfirm: function () {
+                var value = Number(_byId(modal, 'enterpriseEquityValue').value);
+                var cur = String(_byId(modal, 'enterpriseValuationCurrency').value || '').trim().toUpperCase();
+                var method = String(_byId(modal, 'enterpriseValuationMethod').value || '').trim();
+                var yearValue = _readRequiredInt(_byId(modal, 'enterpriseValuationYear'));
+                if (!isFinite(value) || value < 0) { _showToast('Equity value must be a non-negative number.', 'error'); return false; }
+                if (!/^[A-Z]{3}$/.test(cur)) { _showToast('Currency must be a three-letter code.', 'error'); return false; }
+                if (!method) { _showToast('Valuation method is required.', 'error'); return false; }
+                if (yearValue === undefined) { _showToast('Valuation year must be a valid integer.', 'error'); return false; }
+                var result = IC.setEnterpriseValuation(enterpriseId, value, {
+                    year: yearValue, currency: cur, method: method
+                });
+                if (!result || result.success !== true) { _showToast('Valuation failed: ' + (result && result.reason || 'unknown error'), 'error'); return false; }
+                if (!_persistOrToastError()) return false;
+                _showToast('Enterprise equity valuation saved.', 'success');
+                _closeTopModal();
+                if (onSuccess) onSuccess();
+                return true;
             }
         });
     }

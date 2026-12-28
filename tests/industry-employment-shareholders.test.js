@@ -99,6 +99,9 @@ test('character personal wealth accepts finite balances and rejects invalid valu
     assert.equal(validate('{ wealth: -5 }').success, true);
     assert.equal(validate("{ wealth: '125' }").success, false);
     assert.equal(validate('{ wealth: Infinity }').success, false);
+    assert.equal(validate('{ debt: 500 }').success, true);
+    assert.equal(validate('{ debt: -1 }').success, false);
+    assert.equal(validate("{ debt: '500' }").success, false);
 });
 
 test('enterprise defaults include durable employment and ownership ledgers', () => {
@@ -258,4 +261,28 @@ test('multi-year processing pays each year using the ownership recorded for that
         [42, 'shareholder-1', 50],
         [42, 'household-1', 50]
     ]);
+});
+
+test('enterprise valuation stores equity value and an auditable valuation history', () => {
+    const { commands, records } = loadCommandHarness();
+    const first = commands.setEnterpriseValuation('enterprise-1', 7000000, {
+        year: 42, method: 'independent appraisal', currency: 'EUR', notes: 'Equity value after debt'
+    });
+    assert.equal(first.success, true);
+    assert.equal(records[0].estimatedValue, 7000000);
+    assert.equal(records[0].valuationCurrency, 'EUR');
+    assert.equal(records[0].valuationMethod, 'independent appraisal');
+    assert.equal(records[0].valuationHistory[0].basis, 'equity');
+    assert.equal(records[0].valuationHistory[0].previousValue, null);
+
+    const second = commands.setEnterpriseValuation('enterprise-1', 6500000, {
+        year: 43, method: 'updated appraisal', currency: 'EUR'
+    });
+    assert.equal(second.success, true);
+    assert.equal(records[0].valuationHistory.length, 2);
+    assert.equal(records[0].valuationHistory[1].previousValue, 7000000);
+    assert.equal(records[0].valuationHistory[1].estimatedValue, 6500000);
+
+    assert.equal(commands.setEnterpriseValuation('enterprise-1', -1, { year: 43 }).success, false);
+    assert.equal(commands.setEnterpriseValuation('enterprise-1', 100, { year: 43, currency: 'EURO' }).success, false);
 });

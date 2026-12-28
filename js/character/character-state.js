@@ -1191,6 +1191,7 @@
             religionId: _isMissing(c.religionId) ? null : c.religionId,
             cultureId: _isMissing(c.cultureId) ? null : c.cultureId,
             wealth: typeof c.wealth === 'number' && Number.isFinite(c.wealth) ? c.wealth : 0,
+            debt: typeof c.debt === 'number' && Number.isFinite(c.debt) && c.debt >= 0 ? c.debt : 0,
 
             traits: _cloneTraits(c.traits),
             rankAssignments: _cloneRankAssignments(c.rankAssignments),

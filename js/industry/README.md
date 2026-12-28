@@ -397,3 +397,28 @@ For exact field requirements and behaviour, use the current executable files in 
 - `industry-bootstrap.js`
 
 This README explains the architecture and safe operating procedures. It does not override validation implemented in code.
+
+
+## Enterprise equity valuation and personal wealth
+
+Enterprise cash and market valuation are separate concepts:
+
+- `wealth` is the enterprise's own operating/working balance.
+- `debt` is the enterprise's outstanding liability.
+- `income`, `expenses`, wages and annual profit describe operations.
+- `estimatedValue` is the estimated **equity value** attributable to shareholders, after enterprise debt.
+- `valuationCurrency`, `valuationMethod`, `valuationYear`, and `valuationHistory` describe the valuation record.
+
+Use `IndustryCommands.setEnterpriseValuation(enterpriseId, estimatedValue, options)` to record a valuation. The Enterprise Details modal exposes this through **Set valuation**, including the current value and valuation history. Options accept `year`, `method`, `currency`, and `notes`. The command validates the non-negative finite value, records the previous value and new equity value in `valuationHistory`, updates the current valuation fields, and publishes the normal enterprise update event.
+
+Do not put market value into `wealth`, and do not subtract enterprise debt from `estimatedValue` when calculating shareholder wealth. The stored valuation is already equity value. Subtracting debt again would count it twice.
+
+WealthSystem calculates each holder's interest as:
+
+`enterprise estimatedValue × holder shares ÷ total current shares`
+
+When shareholder records exist, they are authoritative for equity distribution. If there are no shareholder records, the enterprise's canonical character/household owner is treated as holding 100% of the equity for net-worth reporting. Enterprises without a valuation are omitted from business net worth rather than being assigned a made-up value from cash, debt or annual revenue.
+
+Assets held inside an enterprise may be recorded with `ownerType: "enterprise"` in `householdAssets` for separate asset-level records, but they are not added again to shareholder net worth. They are presumed to be reflected in the enterprise equity valuation. Do not also create a personal asset for a shareholding already present in `shareholders`.
+
+See [Character Economy and Consolidated Wealth](../character/economy-README.md) for the cross-domain calculation, ownership and double-counting rules.

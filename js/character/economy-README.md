@@ -1,92 +1,163 @@
-# Character Economy
+# Character Economy and Consolidated Wealth
 
-This module adds personal cash, optional bank accounts and an auditable one-time payment ledger to Character Manager.
+**Character Manager tab:** `js/tabs/character-economy-tab.js`  
+**Personal cash and payment ledger:** `js/character/character-economy.js`  
+**Asset registry and net-worth calculations:** `js/economy/wealth-system.js`
 
-## Financial meaning
+The three modules have separate responsibilities. Character Economy owns personal cash, bank accounts and one-time transactions. WealthSystem owns separately identified assets and calculates derived wealth across characters, households and explicitly selected family groups. ResidenceSystem and Industry remain the source of truth for property and enterprise ownership.
 
-- The existing characters[].wealth field remains cash on hand. Existing data and existing industry dividend flows continue to use it.
-- masterData.data.characterBankAccounts stores accounts owned by individual characters.
-- masterData.data.characterFinancialTransactions stores one-time income, expenses, transfers, deposits, withdrawals and reversals.
-- Liquid fortune is cash on hand plus the balances of the character's open bank accounts.
+## Financial semantics
 
-Liquid fortune is not total net worth. Residences, land, investments outside bank accounts, private-company equity, household assets and liabilities are not included yet. Those require explicit ownership and valuation links. Do not copy assets already represented by ResidenceSystem or Industry into a second collection and count them twice.
+These figures are deliberately distinct:
 
-## Bank account record
+- **Character cash (`characters[].wealth`):** money held outside bank accounts.
+- **Bank balances:** the sum of open personal bank accounts.
+- **Liquid wealth:** character cash plus open bank balances.
+- **Household cash (`households[].wealth`):** the household's own liquid balance. It is not the household's net worth.
+- **Enterprise working wealth (`enterprises[].wealth`):** money held by the business. It is not the business's valuation.
+- **Enterprise debt (`enterprises[].debt`):** the business's liability.
+- **Enterprise equity valuation (`enterprises[].estimatedValue`):** the estimated value attributable to shareholders after enterprise debt. Shareholder calculations use this figure directly and do not subtract enterprise debt again.
+- **Net worth:** total assets minus liabilities.
 
-masterData.data.characterBankAccounts:
+Net worth is calculated when requested. It is not stored as a manually editable balance.
 
-```json
-{
-  "id": "bank_account_example",
-  "characterId": "character_example",
-  "name": "Current account",
-  "institution": "Example Bank",
-  "accountType": "current",
-  "currency": "EUR",
-  "balance": 0,
-  "openedYear": 2019,
-  "closedYear": null,
-  "status": "open",
-  "isPrimary": true,
-  "notes": "",
-  "createdAt": 0,
-  "updatedAt": 0
-}
-```
+## Canonical storage
 
-## Transaction record
+The following collections live in `masterData.data`:
 
-masterData.data.characterFinancialTransactions:
+| Collection | Meaning |
+|---|---|
+| `characterBankAccounts` | Character-owned bank accounts. |
+| `characterFinancialTransactions` | One-time income, expenses, transfers, deposits, withdrawals and compensating reversals. |
+| `householdAssets` | Independently identified assets owned by a character, household, enterprise, or separately named legal entity. The collection name is historical/conventional; it is not limited to household owners. |
+| `residences` | Canonical property records. Never duplicate a residence in `householdAssets`. |
+| `enterprises` | Canonical enterprise records, including shareholder holdings and valuation history. Never create a second asset record for shares already represented in `shareholders`. |
 
-```json
-{
-  "id": "payment_example",
-  "type": "income",
-  "fromCharacterId": null,
-  "toCharacterId": "character_example",
-  "fromAccountId": null,
-  "toAccountId": null,
-  "amount": 250,
-  "currency": "EUR",
-  "year": 2019,
-  "category": "gift",
-  "description": "One-time gift",
-  "timestamp": 0,
-  "reversedBy": null,
-  "reversalOf": null
-}
-```
+### Asset record
 
-A missing payer or recipient represents an external party. A missing account on a character endpoint means cash on hand. Same-character endpoints support deposits and withdrawals. Cash and bank accounts for one character use a single currency; the module rejects mixed-currency accounts and payments because no exchange-rate service exists.
+An asset contains:
+- Unique `id`, `name`, and supported `type`.
+- `ownerType` and `ownerId`; optional `ownerName` for a named external legal entity.
+- `estimatedValue`, `currency`, and optional annual income (`incomeAnnual`).
+- `acquiredYear`, `acquisitionHistory`, `valueHistory`, `ownershipHistory`, and `disposalHistory`.
+- `status` (`active` or `disposed`), disposal year/value, valuation method, and notes.
 
-## Workflows
+Supported types include investment portfolios, private-company interests not represented by Industry shareholders, listed shares, funds, bonds, deposits, agricultural land, non-residence property, valuable possessions, and other assets.
 
-- Create an empty bank account. Creating an account does not create money.
-- Record income to cash or a selected bank account.
-- Record expenses from cash or a selected bank account. The selected source must have sufficient funds.
-- Pay another character. The recipient receives the amount as cash on hand.
-- Deposit cash into an account or withdraw from an account into cash.
-- Reverse a payment. Reversals are new ledger entries; the original entry remains and points to its reversal.
-- Close an account only after its balance reaches zero. Closed accounts remain in the data for historical integrity.
+Do not enter a residence here. Do not duplicate an Industry shareholder position here. The residence and enterprise domains already preserve their own ownership and history.
 
-## API
+## Asset lifecycle
 
-window.CharacterEconomy exposes getFinance(characterId), getBankAccounts(characterId, options), getTransactions(characterId, options), addBankAccount(characterId, input), closeBankAccount(accountId, year), recordPayment(input) and reverseTransaction(transactionId, reason).
+Use `window.WealthSystem` rather than editing the collection directly:
 
-Payment input supports fromCharacterId, toCharacterId, fromAccountId, toAccountId, amount, currency, year, category and description. Amounts must be positive. Accounts must belong to the relevant character, account currencies must match, and outgoing payments cannot exceed the selected balance.
+- `createAsset(input)`: validates owner, type, value, currency and acquisition year; creates initial acquisition, valuation and ownership history.
+- `updateAsset(assetId, updates)`: edits descriptive/annual-income fields and appends a value-history entry when the estimated value changes.
+- `transferAsset(assetId, ownerType, ownerId, options)`: changes legal ownership and records the previous and new owner in history.
+- `disposeAsset(assetId, options)`: marks an asset disposed and records the year, disposal value and reason. It does not erase the asset.
+- `getAsset(assetId)`, `getAssets(filters)`: return detached copies.
+- `validateIntegrity()`: checks IDs, owner references, numeric values and required history arrays.
+
+Supported asset owner types:
+- `character`: must reference an existing character.
+- `household`: must reference an existing household.
+- `enterprise`: must reference an existing enterprise. Assets held inside a business are not separately attributed to shareholders; they are presumed to be reflected in the enterprise's equity valuation.
+- `legal_entity`: requires an owner name and stable owner ID. This is an external legal entity reference, not a separately managed legal-entity registry. Its assets are not automatically attributed to a character or household.
+
+## Net-worth calculations
+
+Public APIs:
+
+- `WealthSystem.getCharacterNetWorth(characterId, options)`
+- `WealthSystem.getHouseholdNetWorth(householdId, options)`
+- `WealthSystem.getFamilyNetWorth(householdIds, options)`
+- `WealthSystem.calculateNetWorth({ type, id | householdIds }, options)`
+
+Each returns `{ success, summary }`. The summary separates:
+- `liquidWealth`
+- `propertyWealth`
+- `investmentWealth`
+- `businessHoldings`
+- `otherAssets`
+- `totalAssets`
+- `totalLiabilities`
+- `netWorth`
+
+It also returns the included asset, property, business-interest and liability records used to calculate the result.
+
+### Character scope
+
+Includes the character's cash, open bank balances, individually owned assets, personally owned residences, personal debt from `characters[].debt` (new characters default to zero), and the character's recorded enterprise shareholdings.
+
+### Household scope
+
+Includes household cash/debt plus the personal cash, open bank balances and individually owned assets of its current living family members (staff and deceased members are excluded). It also includes residences owned by the household or those members, and enterprise equity held directly by the household or its members.
+
+This is a consolidated view only. It does not change legal ownership or transfer a member's money/assets into the household. The household's own balance remains a separate line inside liquid wealth.
+
+### Family scope
+
+A family calculation requires an explicit array of household IDs. It consolidates the selected households and the union of their recorded members. The calculator does not guess family membership from surnames, character relationships or household names. Pass the exact household IDs that define the family group.
+
+### Double-counting rules
+
+- A residence is read from `residences` once by residence ID. It is not copied into `householdAssets`.
+- If a household member owns a residence personally, it contributes to the consolidated household view without changing the owner.
+- If an enterprise has shareholder records, the calculator uses the current shares divided by total current shares and multiplies by `estimatedValue`.
+- If an enterprise has no shareholder records, its estimated equity value is attributed to its canonical character/household owner, if that owner is in scope.
+- Enterprise debt is not subtracted from shareholder equity a second time. `estimatedValue` is already an equity valuation.
+- Enterprise working wealth, revenue and profit are not substitutes for valuation.
+- Assets owned by an enterprise or external legal entity are not also added to an individual's or household's assets.
+
+### Currency limitations
+
+There is no exchange-rate service. Calculations use the requested currency (default EUR) and include matching-currency bank accounts/assets. Assets in other currencies are returned in `excludedOtherCurrencies` and are not silently converted. Residence values and legacy cash/debt balances have no currency field; they are interpreted in the requested reporting currency. Use consistent currency units within a project until conversion support exists.
+
+## Personal bank accounts and one-time payments
+
+`characters[].wealth` remains cash on hand. Accounts are stored in `characterBankAccounts`; payment history is stored in `characterFinancialTransactions`.
+
+The Character Economy tab supports:
+- Creating zero-balance bank accounts.
+- Recording personal liabilities through the Character Economy tab; `characters[].debt` is a non-negative finite balance and is subtracted from net worth.
+- Income and expenses.
+- Character-to-character payments.
+- Cash deposits and bank withdrawals.
+- Reversing a payment through a compensating ledger entry.
+- Closing an account only when its balance is zero.
+
+A character uses one currency for cash and bank accounts. Mixed-currency transfers are rejected because conversion is not supported. Never delete a transaction to correct it; record a reversal.
+
+## Enterprise valuation
+
+Use `IndustryCommands.setEnterpriseValuation(enterpriseId, estimatedValue, options)`.
+
+Options: `year`, `method`, `currency`, and `notes`.
+
+The command stores:
+- `estimatedValue`: current equity value.
+- `valuationCurrency`
+- `valuationMethod`
+- `valuationYear`
+- `valuationHistory`: previous/current values, date, method, currency, equity basis, notes and timestamp.
+
+A valuation is independent of enterprise cash, debt, revenue and annual profit. The shareholder net-worth calculation multiplies the equity value by the holder's share percentage.
 
 ## Manual JSON editing and validation
 
-- Keep IDs unique within each collection.
-- Every account must reference an existing character.
-- Balances and amounts must be finite numbers; transaction amounts must be greater than zero.
-- Currency must be a three-letter code such as EUR, GBP or USD. One character cannot mix currencies in cash and bank accounts until exchange-rate conversion is implemented.
-- Use integer years.
-- Keep transaction account references consistent with their character owner.
-- Do not delete transaction history to correct mistakes; use a reversal.
-- A closed account should have a zero balance. Never reuse its ID.
-- The storage schema (version 5) declares both finance collections in its default factory and normalizer whitelist, so older saves load with empty finance arrays and new finance records survive reloads. The module also defensively creates a missing collection if called before normalization. It does not migrate or rewrite existing character records.
+- Back up the full project before editing.
+- Keep IDs unique and all owner references valid.
+- Use numeric values for money and years; use integer years.
+- Keep all history fields as arrays, even when empty.
+- Do not duplicate residences or Industry shareholdings in `householdAssets`.
+- For an asset transfer, update both the current owner and `ownershipHistory`; the supported API does this together.
+- For a disposal, retain the record and set `status: "disposed"` with disposal metadata; use the API rather than deleting it.
+- For enterprise valuation, retain the full `valuationHistory`. Do not change `wealth` or `debt` to represent market value.
+- For bank payments, preserve the original transaction and add a reversal.
+
+Storage schema version 6 declares `householdAssets` in both the default factory and normalizer whitelist. Older saves receive an empty asset array; existing character, household, residence and enterprise records are not rewritten by this migration.
+
+After manual repairs, reload the project and run the domain integrity checks plus the test suite. Valid JSON alone does not guarantee valid cross-domain references.
 
 ## Load order
 
-Load js/character/character-economy.js after CharacterState and CharacterCommands, and before js/tabs/character-economy-tab.js. Load the tab before character-manager-bootstrap.js so it registers before TabManager initialises.
+Load `js/economy/wealth-system.js` after Character, Household, ResidenceSystem and Industry query/state modules have loaded, and before tabs that consume it. Character Manager loads it before `character-economy.js` and the Economy tab. Household Manager loads it after Industry bootstrap and before the Holdings tab.

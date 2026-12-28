@@ -1,0 +1,174 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+function setup() {
+    global.CustomEvent = class { constructor(type, options) { this.type = type; this.detail = options && options.detail; } };
+    const characters = [
+        { id: 'alice', name: 'Alice', wealth: 100 },
+        { id: 'bob', name: 'Bob', wealth: 30 }
+    ];
+    const households = [
+        { id: 'hh1', name: 'Household One', wealth: 500, debt: 100 },
+        { id: 'hh2', name: 'Household Two', wealth: 50, debt: 0 }
+    ];
+    const enterprises = [{
+        id: 'enterprise1', name: 'Example Company', estimatedValue: 2000,
+        valuationCurrency: 'EUR', debt: 900,
+        shareholders: [
+            { holderType: 'household', holderId: 'hh1', shares: 40 },
+            { holderType: 'character', holderId: 'alice', shares: 10 },
+            { holderType: 'character', holderId: 'bob', shares: 50 }
+        ]
+    }];
+    const residences = [
+        { id: 'res1', name: 'Household Property', ownerType: 'household', ownerId: 'hh1', estimatedValue: 1000, status: 'active' },
+        { id: 'res2', name: 'Alice Property', ownerType: 'character', ownerId: 'alice', estimatedValue: 300, status: 'active' },
+        { id: 'res3', name: 'Demolished', ownerType: 'household', ownerId: 'hh1', estimatedValue: 900, status: 'demolished', isDemolished: true }
+    ];
+    global.window = {
+        masterData: { data: {
+            characters, households, enterprises, residences,
+            characterBankAccounts: [{ id: 'bank1', characterId: 'alice', currency: 'EUR', balance: 50, status: 'open' }]
+        } },
+        CharacterState: { getCharacter(id) { return characters.find(c => c.id === id) || null; } },
+        HouseholdQueries: {
+            getHousehold(id) { return households.find(h => h.id === id) || null; },
+            getHouseholdMembers(id) {
+                if (id === 'hh1') return [{ characterId: 'alice' }, { characterId: 'bob' }];
+                if (id === 'hh2') return [{ characterId: 'alice' }];
+                return [];
+            }
+        },
+        IndustryQueries: {
+            getEnterprise(id) { return enterprises.find(e => e.id === id) || null; },
+            getAllEnterprises() { return enterprises.slice(); }
+        },
+        ResidenceSystem: { getAllResidences() { return residences.slice(); } },
+        getCurrentYear() { return 2019; },
+        markDataDirty() {},
+        dispatchEvent() {}
+    };
+    delete require.cache[require.resolve('../js/economy/wealth-system.js')];
+    return require('../js/economy/wealth-system.js');
+}
+
+test('asset lifecycle records acquisition, valuation, transfer and disposal history', () => {
+    const W = setup();
+    const created = W.createAsset({
+        name: 'Investment Portfolio', type: 'investment_portfolio',
+        ownerType: 'character', ownerId: 'alice', estimatedValue: 1000,
+        incomeAnnual: 25, currency: 'EUR', acquiredYear: 1980
+    });
+    assert.equal(created.success, true);
+    assert.equal(created.asset.acquisitionHistory.length, 1);
+    assert.equal(W.updateAsset(created.asset.id, { estimatedValue: 1200, year: 2019 }).success, true);
+    assert.equal(W.getAsset(created.asset.id).valueHistory.length, 2);
+    assert.equal(W.transferAsset(created.asset.id, 'household', 'hh1', { year: 2019 }).success, true);
+    assert.equal(W.getAsset(created.asset.id).ownershipHistory.length, 2);
+    assert.equal(W.disposeAsset(created.asset.id, { year: 2019, disposalValue: 1150 }).success, true);
+    assert.equal(W.getAssets({ ownerType: 'household', ownerId: 'hh1' }).length, 0);
+    assert.equal(W.getAssets({ ownerType: 'household', ownerId: 'hh1', includeDisposed: true }).length, 1);
+    assert.equal(W.validateIntegrity().valid, true);
+});
+
+test('character and household net worth consolidate assets, property and equity without double counting debt', () => {
+    const W = setup();
+    assert.equal(W.createAsset({
+        name: 'Household Portfolio', type: 'investment_portfolio', ownerType: 'household',
+        ownerId: 'hh1', estimatedValue: 200, currency: 'EUR', acquiredYear: 1980
+    }).success, true);
+    assert.equal(W.createAsset({
+        name: 'Alice Heirloom', type: 'valuable_possession', ownerType: 'character',
+        ownerId: 'alice', estimatedValue: 25, currency: 'EUR', acquiredYear: 2000
+    }).success, true);
+
+    const household = W.getHouseholdNetWorth('hh1');
+    assert.equal(household.success, true);
+    assert.equal(household.summary.liquidWealth, 680);
+    assert.equal(household.summary.propertyWealth, 1300);
+    assert.equal(household.summary.investmentWealth, 200);
+    assert.equal(household.summary.otherAssets, 25);
+    assert.equal(household.summary.businessHoldings, 2000);
+    assert.equal(household.summary.totalAssets, 4205);
+    assert.equal(household.summary.totalLiabilities, 100);
+    assert.equal(household.summary.netWorth, 4105);
+
+    const alice = W.getCharacterNetWorth('alice');
+    assert.equal(alice.success, true);
+    assert.equal(alice.summary.liquidWealth, 150);
+    assert.equal(alice.summary.propertyWealth, 300);
+    assert.equal(alice.summary.otherAssets, 25);
+    assert.equal(alice.summary.businessHoldings, 200);
+    assert.equal(alice.summary.netWorth, 675);
+});
+
+test('family calculations require explicit households and count shared members once', () => {
+    const W = setup();
+    const family = W.getFamilyNetWorth(['hh1', 'hh2']);
+    assert.equal(family.success, true);
+    // Alice appears in both selected households but her cash and bank account are counted once.
+    assert.equal(family.summary.liquidWealth, 730);
+    assert.equal(family.summary.householdIds.length, 2);
+    assert.equal(W.getFamilyNetWorth([]).success, false);
+});
+
+test('assets in a different currency are disclosed rather than silently converted', () => {
+    const W = setup();
+    assert.equal(W.createAsset({
+        name: 'Foreign Bonds', type: 'bond', ownerType: 'character', ownerId: 'alice',
+        estimatedValue: 500, currency: 'GBP', acquiredYear: 2019
+    }).success, true);
+    const result = W.getCharacterNetWorth('alice');
+    assert.equal(result.summary.investmentWealth, 0);
+    assert.equal(result.summary.excludedOtherCurrencies.length, 1);
+});
+
+test('personal debt reduces character and consolidated household net worth', () => {
+    const W = setup();
+    window.masterData.data.characters[0].debt = 25;
+    const character = W.getCharacterNetWorth('alice');
+    assert.equal(character.summary.totalLiabilities, 25);
+    assert.equal(character.summary.netWorth, 625);
+    const household = W.getHouseholdNetWorth('hh1');
+    assert.equal(household.summary.totalLiabilities, 125);
+    assert.equal(household.summary.netWorth, 3855);
+});
+
+test('enterprise equity in another currency is excluded instead of misreported', () => {
+    const W = setup();
+    window.IndustryQueries.getAllEnterprises()[0].valuationCurrency = 'GBP';
+    const result = W.getHouseholdNetWorth('hh1');
+    assert.equal(result.summary.businessHoldings, 0);
+    assert.equal(result.summary.excludedOtherCurrencies.length, 1);
+    assert.equal(result.summary.excludedOtherCurrencies[0].kind, 'enterprise_equity');
+});
+
+test('household aggregation excludes staff and deceased members', () => {
+    const W = setup();
+    window.HouseholdQueries.getHouseholdMembers = function () {
+        return [
+            { characterId: 'alice', type: 'family' },
+            { characterId: 'bob', type: 'staff' },
+            { characterId: 'bob', type: 'family', isDeceased: true }
+        ];
+    };
+    const result = W.getHouseholdNetWorth('hh1');
+    assert.equal(result.summary.liquidWealth, 650);
+    assert.equal(result.summary.businessHoldings, 1000);
+});
+
+test('storage normalization preserves householdAssets', () => {
+    global.window.TIME_CONSTANTS = { DEFAULT_YEAR: 2019, MIN_YEAR: -5000, MAX_YEAR: 5000 };
+    delete require.cache[require.resolve('../js/core/storage-schema.js')];
+    require('../js/core/storage-schema.js');
+    const asset = { id: 'asset1', ownerType: 'household', ownerId: 'hh1', estimatedValue: 10 };
+    const defaults = window.createDefaultMasterDataOverride().data;
+    assert.deepEqual(defaults.householdAssets, []);
+    const normalized = window.normalizeMasterData({
+        schemaVersion: 5,
+        data: { characters: [], households: [], householdAssets: [asset] }
+    });
+    assert.deepEqual(normalized.data.householdAssets, [asset]);
+    assert.equal(normalized.schemaVersion, 5);
+});

@@ -305,6 +305,11 @@
 
             wealth: enterprise.wealth,
             debt: enterprise.debt,
+            estimatedValue: enterprise.estimatedValue !== undefined ? enterprise.estimatedValue : null,
+            valuationCurrency: enterprise.valuationCurrency || null,
+            valuationMethod: enterprise.valuationMethod || null,
+            valuationYear: enterprise.valuationYear !== undefined ? enterprise.valuationYear : null,
+            valuationHistory: Array.isArray(enterprise.valuationHistory) ? enterprise.valuationHistory.map(function (v) { return Object.assign({}, v); }) : [],
             income: enterprise.income,
             expenses: enterprise.expenses,
             wages: enterprise.wages,
