@@ -261,7 +261,10 @@
                 var key = event.holderType + ':' + event.holderId;
                 if (event.action === 'shares_acquired') {
                     delete holdings[key];
-                } else if (event.action === 'shares_changed' || event.action === 'shares_removed') {
+                } else if (event.action === 'shares_changed' ||
+                    event.action === 'shares_removed' ||
+                    event.action === 'shares_transferred_out' ||
+                    event.action === 'shares_transferred_in') {
                     if (typeof event.previousShares === 'number' && event.previousShares > 0) {
                         holdings[key] = {
                             holderType: event.holderType,
