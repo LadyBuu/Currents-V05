@@ -3382,6 +3382,7 @@
     }
     function _migrateLegacyOccupancy() {
         var d = _occupancyStore();
+        var changed = d.residenceOccupancyMigrationVersion !== 1;
         // Reconcile on every access, not only the first boot: legacy Residence
         // Manager commands may still assign/vacate units while old screens are
         // being phased out. The stable legacyUnitKey makes this idempotent.
@@ -3401,6 +3402,7 @@
                     active.endYear = _getCurrentYear();
                     active.endReason = 'Legacy unit assignment changed';
                     active = null;
+                    changed = true;
                 }
                 if (occupied && !active) {
                     d.residenceOccupancies.push({
@@ -3411,10 +3413,14 @@
                         endYear: null, legacyUnitKey: key,
                         source: 'legacy_unit_migration', createdAt: Date.now()
                     });
+                    changed = true;
                 }
             });
         });
         d.residenceOccupancyMigrationVersion = 1;
+        if (changed) _commit('residenceOccupancyMigrated', {
+            occupancyCount: d.residenceOccupancies.length
+        });
     }
     function addOccupancy(input) {
         input = input || {};
