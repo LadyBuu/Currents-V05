@@ -7,6 +7,7 @@
   var active = 'romance';
   var suggestions = { romance: [], friendship: [], polygamy: [] };
   var selected = { romance: new Set(), friendship: new Set() };
+  var selectedPolygamy = { eligible: null, single: null };
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function chars() {
     var all = window.CharacterQueries && CharacterQueries.getAllCharacters ? CharacterQueries.getAllCharacters() : [];
@@ -37,6 +38,13 @@
   function kinshipNote(a,b){
     var label=kinshipDescription(a.id,b.id);
     return label?'<small class="mm-kinship">Blood relation: '+esc(label)+'</small>':'';
+  }
+  function polygamyKinshipHtml(){
+    if(!selectedPolygamy.eligible||!selectedPolygamy.single)return '';
+    var a=CharacterQueries.getCharacter(selectedPolygamy.eligible),b=CharacterQueries.getCharacter(selectedPolygamy.single);
+    if(!a||!b)return '';
+    var label=kinshipDescription(a.id,b.id);
+    return label?'<aside class="mm-kinship-panel"><strong>Family relationship check</strong><div><strong>'+esc(name(a))+'</strong> and <strong>'+esc(name(b))+'</strong>: <span class="mm-kinship">Blood relation: '+esc(label)+'</span></div></aside>':'';
   }
   function selectedKinshipHtml(kind){
     var ids=Array.from(selected[kind]);
@@ -71,7 +79,7 @@
   }
   function render(){
     var list=chars();
-    root.innerHTML='<nav class="mm-tabs">'+tabs.map(function(t){return '<button data-tab="'+t+'" class="'+(active===t?'active':'')+'">'+t.charAt(0).toUpperCase()+t.slice(1)+'</button>';}).join('')+'</nav><div class="mm-pane">'+(active==='romance'?'<div class="mm-actions"><button data-action="suggest-romance">Matchmaking: suggest 5</button><button data-action="late-spring">Late Spring: widowed</button><button data-action="match-romance">Match selected</button></div>'+selectedKinshipHtml('romance')+'<div class="mm-suggestions">'+suggestionHtml('romance')+'</div>'+grouped(list.filter(function(c){return !(window.RomanceQueries&&RomanceQueries.getRomanticRelationships&&RomanceQueries.getRomanticRelationships(c.id,{activeOnly:true}).length);}), 'romance') : active==='friendship'?'<div class="mm-actions"><button data-action="suggest-friendship">Suggest friends</button><button data-action="match-friendship">Create friendship(s)</button></div>'+selectedKinshipHtml('friendship')+'<div class="mm-suggestions">'+suggestionHtml('friendship')+'</div>'+grouped(list,'friendship'):polygamyHtml(list))+'</div>';
+    root.innerHTML='<nav class="mm-tabs">'+tabs.map(function(t){return '<button data-tab="'+t+'" class="'+(active===t?'active':'')+'">'+t.charAt(0).toUpperCase()+t.slice(1)+'</button>';}).join('')+'</nav><div class="mm-pane">'+(active==='romance'?'<div class="mm-actions"><button data-action="suggest-romance">Matchmaking: suggest 5</button><button data-action="late-spring">Late Spring: widowed</button><button data-action="match-romance">Match selected</button></div>'+selectedKinshipHtml('romance')+'<div class="mm-suggestions">'+suggestionHtml('romance')+'</div>'+grouped(list.filter(function(c){return !(window.RomanceQueries&&RomanceQueries.getRomanticRelationships&&RomanceQueries.getRomanticRelationships(c.id,{activeOnly:true}).length);}), 'romance') : active==='friendship'?'<div class="mm-actions"><button data-action="suggest-friendship">Suggest friends</button><button data-action="match-friendship">Create friendship(s)</button></div>'+selectedKinshipHtml('friendship')+'<div class="mm-suggestions">'+suggestionHtml('friendship')+'</div>'+grouped(list,'friendship') :polygamyHtml(list)+polyKinshipHtml())+'</div>';
   }
   function suggestionHtml(kind){return (suggestions[kind]||[]).map(function(s,i){var gap=s.a._age==null||s.b._age==null?'Unknown':Math.abs(s.a._age-s.b._age)+' years';return '<div class="mm-suggestion"><span><strong>'+esc(name(s.a))+'</strong> <small>'+esc(s.a._age==null?'Age unknown':s.a._age)+' · '+esc(locName(s.a._loc))+' · '+esc(s.a.gender||'Gender unknown')+'</small> + <strong>'+esc(name(s.b))+'</strong> <small>'+esc(s.b._age==null?'Age unknown':s.b._age)+' · '+esc(locName(s.b._loc))+' · '+esc(s.b.gender||'Gender unknown')+'</small><small>Age gap: '+esc(gap)+' · '+(s.a._loc===s.b._loc?'Same location':'Different locations')+'</small>'+kinshipNote(s.a,s.b)+'</span><button data-accept="'+kind+'" data-index="'+i+'">Accept</button><button data-deny="'+kind+'" data-index="'+i+'">Dismiss</button></div>';}).join('');}
   function score(a,b){var gap=Math.abs((a._age||0)-(b._age||0));return (a._loc===b._loc?100:0)-gap+(a.gender!==b.gender?8:0)-priorEnded(a).length*2-priorEnded(b).length*2;}
@@ -81,7 +89,7 @@
     var allowed={};ranks.forEach(function(r){if(r.allowsMultipleSpouses)allowed[r.id]=r;});
     var eligible=list.filter(function(c){return allowed[c.activeRankId];}).sort(function(a,b){return (b._age||0)-(a._age||0);});
     var singles=list.filter(function(c){return !(window.RomanceQueries&&RomanceQueries.getRomanticRelationships&&RomanceQueries.getRomanticRelationships(c.id,{activeOnly:true}).length);}).sort(function(a,b){return (!!allowed[b.activeRankId]-!!allowed[a.activeRankId])||((b._age||0)-(a._age||0));});
-    return '<div class="mm-columns"><section><h3>Ranks permitting multiple spouses</h3>'+eligible.map(function(c){var spouses=window.RomanceQueries&&RomanceQueries.getRomanticRelationships?RomanceQueries.getRomanticRelationships(c.id,{activeOnly:true}):[];return '<label><input type="radio" name="mm-poly-a" value="'+esc(c.id)+'">'+esc(name(c))+' · '+esc(c._age)+' · '+esc(locName(c._loc))+'<small>Spouses: '+(spouses.map(function(s){var p=CharacterQueries.getCharacter(s.partnerId);return p?name(p)+' ('+p._age+')':s.partnerId;}).join(', ')||'None')+'</small></label>';}).join('')+'</section><section><h3>Singles</h3>'+singles.map(function(c){return '<label><input type="radio" name="mm-poly-b" value="'+esc(c.id)+'">'+esc(name(c))+' · '+esc(c._age)+' · '+esc(locName(c._loc))+' · '+esc((allowed[c.activeRankId]&&allowed[c.activeRankId].name)||'No polygamy rank')+'</label>';}).join('')+'</section></div><button data-action="match-polygamy">Match selected</button>';
+    return '<div class="mm-columns"><section><h3>Ranks permitting multiple spouses</h3>'+eligible.map(function(c){var spouses=window.RomanceQueries&&RomanceQueries.getRomanticRelationships?RomanceQueries.getRomanticRelationships(c.id,{activeOnly:true}):[];return '<label><input type="radio" name="mm-poly-a" value="'+esc(c.id)+'" '+(selectedPolygamy.eligible===c.id?'checked':'')+'>'+esc(name(c))+' · '+esc(c._age)+' · '+esc(locName(c._loc))+'<small>Spouses: '+(spouses.map(function(s){var p=CharacterQueries.getCharacter(s.partnerId);return p?name(p)+' ('+p._age+')':s.partnerId;}).join(', ')||'None')+'</small></label>';}).join('')+'</section><section><h3>Singles</h3>'+singles.map(function(c){return '<label><input type="radio" name="mm-poly-b" value="'+esc(c.id)+'" '+(selectedPolygamy.single===c.id?'checked':'')+'>'+esc(name(c))+' · '+esc(c._age)+' · '+esc(locName(c._loc))+' · '+esc((allowed[c.activeRankId]&&allowed[c.activeRankId].name)||'No polygamy rank')+'</label>';}).join('')+'</section></div><button data-action="match-polygamy">Match selected</button>';
   }
   root.addEventListener('click',function(e){
     var tab=e.target.closest('[data-tab]');if(tab){active=tab.dataset.tab;render();return;}
@@ -96,6 +104,6 @@
     var accept=e.target.closest('[data-accept]');if(accept){var k=accept.dataset.accept,s=suggestions[k].splice(+accept.dataset.index,1)[0];if(s)openPair(s.a,s.b,k);render();return;}
     var deny=e.target.closest('[data-deny]');if(deny){suggestions[deny.dataset.deny].splice(+deny.dataset.index,1);render();}
   });
-  root.addEventListener('change',function(e){var el=e.target;if(!el.dataset.select)return;var k=el.dataset.select;if(el.checked)selected[k].add(el.value);else selected[k].delete(el.value);render();});
+  root.addEventListener('change',function(e){var el=e.target;if(el.dataset.select){var k=el.dataset.select;if(el.checked)selected[k].add(el.value);else selected[k].delete(el.value);render();return;}if(el.name==='mm-poly-a'){selectedPolygamy.eligible=el.value;render();return;}if(el.name==='mm-poly-b'){selectedPolygamy.single=el.value;render();}});
   render();
 })();
