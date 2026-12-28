@@ -350,3 +350,16 @@ The first occupancy/rental API access runs an idempotent migration of occupied l
 Do not delete legacy `unit.householdId` or household `residenceId` fields during manual editing. They remain compatibility/reverse-index fields for existing screens and older commands. New code should use occupancy records as the authoritative history of who physically lived where. The household's `residenceId` is a principal-residence reference, not a complete whereabouts record.
 
 For manual JSON edits, preserve unique IDs, valid residence/unit references, chronological year ranges, tenant share totals, and valid tenant/landlord references. Keep backups and run the normal save validation before reopening the application.
+
+
+### Managing occupancy and rental agreements in the UI
+
+The Residence Details modal now exposes **Occupancy & Rentals**. The same manager is loaded in Household Manager and Settlement Manager through `js/households/modals-residence-occupancy.js`.
+
+- **Add occupant** opens the shared Character Selector or Household Selector. The occupant can be attached to a whole residence or a specific unit/space, with a start year and notes. This does not alter household membership or the household's principal-residence field.
+- **End** closes an active occupancy record and preserves its history.
+- **Create rental agreement** supports multiple character and/or household tenants, a rent amount, individual percentage shares, optional unit/space, start/end years, notes, and an optional landlord. Shares must total 100%.
+- **End** closes the agreement without deleting it. Historical agreements remain visible in the manager.
+- A landlord can be left blank. Rent is still included as tenant household expense; no landlord income is generated.
+
+The Household Overview also shows current physical residences occupied by the household or its member characters. This list is calculated from active occupancy records and is intentionally separate from the household's optional principal residence. Use its Manage action to edit the underlying occupancy and rental records.
