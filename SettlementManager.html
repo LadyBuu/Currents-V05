@@ -41,8 +41,16 @@
             background: var(--bg2); border-right: 1px solid var(--border); width: 280px;
         }
         .sidebar-header {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
             padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--bg3);
         }
+        .sidebar-header .st-add-btn {
+            display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px;
+            border: 1px solid var(--accent); border-radius: var(--radius);
+            background: var(--accent-dim); color: var(--accent-light);
+            font: 600 0.68rem var(--f-body); cursor: pointer; white-space: nowrap;
+        }
+        .sidebar-header .st-add-btn:hover { background: var(--accent); color: var(--accent-fg); }
         .sidebar-header h3 {
             margin: 0; font-family: var(--f-display); font-size: 0.65rem;
             letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent);
@@ -390,7 +398,33 @@
         @media (max-width: 700px) { .topbar { padding: 0.375rem 0.625rem; gap: 0.375rem; min-height: 2.625rem; } }
 .theme-toggle__btn #themeName { display: none !important; }
     .tb-btn[aria-label="Import"], .tb-btn[aria-label="Export"], .tb-btn[aria-label="Refresh"] { min-width: 36px; padding-inline: 8px; }
-    </style>
+    
+        .st-create-overlay[hidden] { display: none; }
+        .st-create-overlay {
+            position: fixed; inset: 0; z-index: 1200; display: flex;
+            align-items: center; justify-content: center; padding: 16px;
+            background: rgba(0,0,0,.68);
+        }
+        .st-create-dialog {
+            display: flex; flex-direction: column; width: min(520px, 100%);
+            max-height: 85vh; padding: 18px; overflow: hidden;
+            background: var(--bg2); border: 1px solid var(--border);
+            border-radius: var(--radius-lg, 12px); box-shadow: var(--shadow);
+        }
+        .st-create-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+        .st-create-head h2 { margin:0; color:var(--accent); font:600 .9rem var(--f-display); }
+        .st-create-dialog p { color:var(--dim); font-size:.75rem; line-height:1.5; }
+        .st-create-dialog label { display:block; margin:8px 0 5px; color:var(--text); font-size:.72rem; }
+        #createSettlementLocation {
+            width:100%; min-height:180px; padding:6px; background:var(--bg);
+            color:var(--text); border:1px solid var(--border); border-radius:var(--radius);
+        }
+        #createSettlementEmpty { padding:12px; border:1px dashed var(--border); border-radius:var(--radius); }
+        .st-create-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:14px; }
+        .st-create-actions button { padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg); color:var(--text); cursor:pointer; }
+        .st-create-actions button.primary { background:var(--accent); border-color:var(--accent); color:var(--accent-fg); }
+        .st-create-actions button:disabled { opacity:.45; cursor:not-allowed; }
+</style>
 </head>
 <body>
 
@@ -418,12 +452,28 @@
 <!-- WORLD APP -->
 <div class="world-app">
     <div class="locations-sidebar" id="locationsSidebar">
-        <div class="sidebar-header"><h3>Settlements</h3></div>
+        <div class="sidebar-header"><h3>Settlements</h3><button id="addSettlementBtn" class="st-add-btn" type="button" aria-haspopup="dialog"><span aria-hidden="true">+</span> Create</button></div>
         <div class="place-list" id="settlementList">
             <div class="loading">Loading settlements…</div>
         </div>
     </div>
     <div id="sidebarOverlay" class="sidebar-overlay" aria-hidden="true"></div>
+    <div id="createSettlementModal" class="st-create-overlay" hidden>
+        <section class="st-create-dialog" role="dialog" aria-modal="true" aria-labelledby="createSettlementTitle">
+            <div class="st-create-head">
+                <h2 id="createSettlementTitle">Create settlement</h2>
+                <button id="closeCreateSettlementBtn" class="tb-btn" type="button" aria-label="Close">×</button>
+            </div>
+            <p>Choose the most specific available place. A parent location is excluded when it contains a more local place that could hold the settlement. Priorities 2–5 are supported; country-level roots are not.</p>
+            <label for="createSettlementLocation">Eligible locations</label>
+            <select id="createSettlementLocation" size="8"></select>
+            <p id="createSettlementEmpty" hidden>No unregistered, most-specific locations are available. Add a more local place in Location Manager, or create a settlement on an eligible leaf location.</p>
+            <div class="st-create-actions">
+                <button id="cancelCreateSettlementBtn" type="button">Cancel</button>
+                <button id="confirmCreateSettlementBtn" class="primary" type="button">Create settlement</button>
+            </div>
+        </section>
+    </div>
     <div class="main-panel">
         <div class="manager-subtabs" id="settlementTabStrip" role="tablist">
             <button class="manager-subtab" role="tab" data-tab="overview" type="button" aria-label="Overview" title="Overview"><span class="manager-subtab-icon" data-icon="house" aria-hidden="true"></span><span class="manager-subtab-label">Overview</span></button>
