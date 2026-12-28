@@ -86,7 +86,7 @@ It also returns the included asset, property, business-interest and liability re
 
 ### Character scope
 
-Includes the character's cash, open bank balances, individually owned assets, personally owned residences, personal debt when a numeric `characters[].debt` field exists, and the character's recorded enterprise shareholdings.
+Includes the character's cash, open bank balances, individually owned assets, personally owned residences, personal debt from `characters[].debt` (new characters default to zero), and the character's recorded enterprise shareholdings.
 
 ### Household scope
 
@@ -118,6 +118,7 @@ There is no exchange-rate service. Calculations use the requested currency (defa
 
 The Character Economy tab supports:
 - Creating zero-balance bank accounts.
+- Recording personal liabilities through the Character Economy tab; `characters[].debt` is a non-negative finite balance and is subtracted from net worth.
 - Income and expenses.
 - Character-to-character payments.
 - Cash deposits and bank withdrawals.
