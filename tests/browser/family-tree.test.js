@@ -53,7 +53,9 @@ test('the family tree draws the cast and names relationships without changing da
 
     await page.click('#peopleFinderBtn');
     await page.check('#peopleList input[value="Ben"]');
+    await page.click('#closeFinderBtn');
     await page.locator('.node[data-id="Ann"]').click();
+    await page.click('#peopleFinderBtn');
     assert.match(await page.locator('#results').innerText(), /Ben is Ann's son\./);
 
     await page.click('#clearBtn');
