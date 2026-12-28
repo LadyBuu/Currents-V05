@@ -300,6 +300,12 @@
         return getHouseholdWealth(householdId);
     }
 
+    function getFinancialTransfers(householdId, options) {
+        var payments = window.RecurringPayments;
+        if (!payments || typeof payments.getTransfersForParty !== 'function') return [];
+        return payments.getTransfersForParty('household', householdId, options || {});
+    }
+
     function getHouseholdDebt(householdId) {
         var h = _queries.getHousehold(householdId);
         return h && _isFiniteNumber(h.debt) ? h.debt : 0;
@@ -1957,6 +1963,7 @@
         getHouseholdNetWorth: getHouseholdNetWorth,
         getHouseholdFinancialSummary: getHouseholdFinancialSummary,
         getHouseholdEconomicTier: getHouseholdEconomicTier,
+        getFinancialTransfers: getFinancialTransfers,
         getHouseholdDebt: getHouseholdDebt,
         getHouseholdResources: getHouseholdResources,
         calculateRentIncome: calculateRentIncome,
