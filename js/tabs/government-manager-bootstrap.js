@@ -479,7 +479,7 @@
             s.classList.add('visible');
             s.setAttribute('aria-hidden', 'false');
         }
-        if (o) o.classList.add('active');
+        if (o) { o.classList.add('active'); o.setAttribute('aria-hidden', 'false'); }
         if (toggle) toggle.setAttribute('aria-expanded', 'true');
     }
 
@@ -492,7 +492,7 @@
             s.classList.remove('visible');
             s.setAttribute('aria-hidden', mobile ? 'true' : 'false');
         }
-        if (o) o.classList.remove('active');
+        if (o) { o.classList.remove('active'); o.setAttribute('aria-hidden', 'true'); }
         if (toggle) toggle.setAttribute('aria-expanded', 'false');
     }
 
