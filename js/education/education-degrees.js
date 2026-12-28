@@ -658,7 +658,8 @@
                     var days = ['','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
                     return '<div class="edu-degree-session">' + _esc(subject ? subject.name : 'Unknown class') +
                         ' · ' + days[slot.day] + ' ' + _esc(slot.start) + ' · ' + slot.duration + 'h ' +
-                        '<label><input type="checkbox" class="edu-degree-remove-session" value="' + _esc(slot.id) + '" data-year="' + year.year + '"> Remove</label></div>';
+                        '<span><button type="button" class="btn" data-edit-session="' + _esc(slot.id) + '" data-year="' + year.year + '">Edit</button> ' +
+                        '<label><input type="checkbox" class="edu-degree-remove-session" value="' + _esc(slot.id) + '" data-year="' + year.year + '"> Remove</label></span></div>';
                 }).join('');
                 return '<section class="education-panel education-panel-spaced"><strong>Year ' + year.year + '</strong>' +
                     '<div class="text-muted text-sm">' + credits + ' ECTS total · ' + weekly + 'h/week total' +
@@ -709,6 +710,7 @@
             '<div class="education-two-column">' +
             '<label class="modal-field-label">Day<select id="eduDegreeSessionDay" class="modal-field"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="7">Sunday</option></select></label>' +
             '<label class="modal-field-label">Start<input id="eduDegreeSessionStart" class="modal-field" type="time" step="1800" value="09:00"></label>' +
+            '<input type="hidden" id="eduDegreeEditSessionId" value="">' +
             '<label class="modal-field-label">Duration (hours)<input id="eduDegreeSessionDuration" class="modal-field" type="number" min="0.5" max="12" step="0.5" value="1"></label>' +
             '</div>' +
             '</section>' +
@@ -718,6 +720,23 @@
             contentHtml: content,
             confirmText: 'Save programme',
             cancelText: 'Cancel',
+            onMount: function (modalEl) {
+                modalEl.addEventListener('click', function (event) {
+                    var editButton = event.target.closest('[data-edit-session]');
+                    if (!editButton) return;
+                    var slotId = editButton.getAttribute('data-edit-session');
+                    var yearNumber = Number(editButton.getAttribute('data-year'));
+                    var yearPlan = degree.years.filter(function (item) { return item.year === yearNumber; })[0];
+                    var slot = yearPlan && yearPlan.slots.filter(function (item) { return item.id === slotId; })[0];
+                    if (!slot) return;
+                    modalEl.querySelector('#eduDegreeSessionYear').value = String(yearNumber);
+                    modalEl.querySelector('#eduDegreeSessionClass').value = slot.disciplineId;
+                    modalEl.querySelector('#eduDegreeSessionDay').value = String(slot.day);
+                    modalEl.querySelector('#eduDegreeSessionStart').value = slot.start;
+                    modalEl.querySelector('#eduDegreeSessionDuration').value = String(slot.duration);
+                    modalEl.querySelector('#eduDegreeEditSessionId').value = slot.id;
+                });
+            },
             onConfirm: function (modalEl) {
                 var nextYears = _clone(degree.years);
                 modalEl.querySelectorAll('.edu-degree-remove-session:checked').forEach(function (checkbox) {
@@ -754,13 +773,21 @@
                     var sessionYear = Number(modalEl.querySelector('#eduDegreeSessionYear').value);
                     var sessionRow = nextYears.filter(function (item) { return item.year === sessionYear; })[0];
                     var sessionDiscipline = sessionRow && sessionRow.disciplines.filter(function (item) { return item.id === sessionClass; })[0];
-                    if (!sessionDiscipline || !Number.isFinite(sessionDuration) || sessionDuration <= 0 ||
+                    var editSessionId = modalEl.querySelector('#eduDegreeEditSessionId').value;
+                    if (!sessionDiscipline || !Number.isFinite(sessionDuration) || sessionDuration < 0.5 ||
+                        sessionDuration > 12 || sessionDuration * 2 !== Math.round(sessionDuration * 2) ||
                         !/^([01]\d|2[0-3]):[0-5]\d$/.test(sessionStart)) {
                         _toast('Check the timetable session details.', 'error');
                         return false;
                     }
                     var startMinutes = Number(sessionStart.slice(0, 2)) * 60 + Number(sessionStart.slice(3, 5));
+                    if (startMinutes < 420 || startMinutes >= 1380 || startMinutes % 30 !== 0 ||
+                        startMinutes + sessionDuration * 60 > 1380) {
+                        _toast('Sessions must fit the 07:00–23:00 timetable grid in 30-minute increments.', 'error');
+                        return false;
+                    }
                     var overlap = sessionRow.slots.some(function (slot) {
+                        if (editSessionId && slot.id === editSessionId) return false;
                         var otherDiscipline = sessionRow.disciplines.filter(function (item) { return item.id === slot.disciplineId; })[0];
                         if (!otherDiscipline || slot.day !== Number(modalEl.querySelector('#eduDegreeSessionDay').value)) return false;
                         if (sessionDiscipline.semester !== 'full-year' && otherDiscipline.semester !== 'full-year' &&
@@ -770,11 +797,23 @@
                             otherStart < startMinutes + sessionDuration * 60;
                     });
                     if (overlap) { _toast('This session overlaps another class in the same semester.', 'error'); return false; }
-                    sessionRow.slots.push({
-                        id: _id('eduslot'), disciplineId: sessionClass,
+                    var sessionRecord = {
+                        id: editSessionId || _id('eduslot'),
+                        disciplineId: sessionClass,
                         day: Number(modalEl.querySelector('#eduDegreeSessionDay').value),
-                        start: sessionStart, duration: sessionDuration
-                    });
+                        start: sessionStart,
+                        duration: sessionDuration
+                    };
+                    if (editSessionId) {
+                        var oldSessionYear = degree.years.filter(function (item) {
+                            return item.slots.some(function (slot) { return slot.id === editSessionId; });
+                        })[0];
+                        if (oldSessionYear && oldSessionYear.year !== sessionYear) {
+                            oldSessionYear.slots = oldSessionYear.slots.filter(function (slot) { return slot.id !== editSessionId; });
+                        }
+                        sessionRow.slots = sessionRow.slots.filter(function (slot) { return slot.id !== editSessionId; });
+                    }
+                    sessionRow.slots.push(sessionRecord);
                 }
                 var result = updateDegree(institutionId, degree.id, {
                     name: modalEl.querySelector('#eduDegreeEditName').value,
