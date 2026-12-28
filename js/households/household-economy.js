@@ -1558,7 +1558,8 @@
         var economyForGuard = storedForGuard && storedForGuard.economy || {};
         var processedYears = Array.isArray(economyForGuard.processedYears)
             ? economyForGuard.processedYears : [];
-        if (processedYears.indexOf(year) !== -1) {
+        if (processedYears.indexOf(year) !== -1 ||
+            (_isFiniteNumber(economyForGuard.processedThrough) && economyForGuard.processedThrough >= year)) {
             return { success: true, skipped: true, code: 'YEAR_ALREADY_PROCESSED',
                 reason: 'Annual household economy has already been processed for ' + year,
                 year: year, householdId: householdId };
