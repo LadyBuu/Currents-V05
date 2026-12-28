@@ -484,12 +484,38 @@
                 degreeName: degree ? degree.name : null,
                 qualificationTitle: degree ? degree.qualificationTitle : null,
                 degreeYear: degreeYear,
+                earnedCredits: Number(studentRecord.earnedCredits || 0) + creditsThisYear,
+                requiredCredits: requiredDegreeCredits,
                 stage: { id: tier.id, name: tier.name }
             };
         }
 
         // Persist the year marker only after all learning and readiness reads
         // have completed. Both annual entry points use this same primitive.
+        if (degree) {
+            var characterCommands = window.CharacterCommands;
+            if (!characterCommands || typeof characterCommands.updateEducationDegreeProgress !== 'function') {
+                result.error = 'character_degree_progress_command_unavailable';
+                result.evaluated = false;
+                result.skillGains = [];
+                return result;
+            }
+            var characterProgressWrite = characterCommands.updateEducationDegreeProgress(
+                student.id, institution.id, {
+                    degreeId: degree.id,
+                    degreeYear: degreeYear,
+                    earnedCredits: Number(studentRecord.earnedCredits || 0) + creditsThisYear,
+                    requiredCredits: requiredDegreeCredits
+                }
+            );
+            if (!characterProgressWrite || characterProgressWrite.success !== true) {
+                result.error = 'character_degree_progress_write_failed';
+                result.evaluated = false;
+                result.skillGains = [];
+                return result;
+            }
+        }
+
         var updatedStudents = (institution.students || []).map(function(record) {
             if (record && record.studentId === student.id && !record.graduated) {
                 return Object.assign({}, record, {
