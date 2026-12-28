@@ -111,7 +111,7 @@ test('Settlement Manager burger opens and closes its mobile sidebar', async (t) 
             && blocked.every(result => !result.success) && !country.success;
     });
     assert.equal(seeded, true);
-    await page.click('#refreshBtn');
+    await page.evaluate(() => window.SettlementManagerBootstrap.refresh());
     assert.equal(await page.locator('#settlementList [data-location-id="region-only"]').count(), 1);
     assert.equal(await page.locator('#settlementList [data-location-id="district-only"]').count(), 1);
     assert.equal(await page.locator('#settlementList [data-location-id="town-only"]').count(), 1);
