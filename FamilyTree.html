@@ -103,14 +103,14 @@
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
         </button>
         <a id="dashboardBtn" class="tb-btn" href="index.html">← Dashboard</a>
-        <div class="title"><span data-icon="FAMILY"></span><span>Family &amp; Social Circles</span></div>
+        <div class="title"><span data-icon="FAMILY_TREE"></span><span>Family &amp; Social Circles</span></div>
         <div class="spacer"></div>
         <button id="peopleFinderBtn" class="tb-btn" type="button" title="People finder" aria-label="People finder"><span data-icon="SEARCH"></span><span class="button-label">People finder</span></button>
-        <button id="importBtn" class="tb-btn" type="button" title="Import" aria-label="Import"><span data-icon="IMPORT"></span><span class="button-label">Import</span></button>
-        <button id="exportBtn" class="tb-btn primary" type="button" title="Export" aria-label="Export"><span data-icon="EXPORT"></span><span class="button-label">Export</span></button>
+        <button id="importBtn" class="tb-btn" type="button" title="Import" aria-label="Import"><span data-icon="ARROW_UP"></span><span class="button-label">Import</span></button>
+        <button id="exportBtn" class="tb-btn primary" type="button" title="Export" aria-label="Export"><span data-icon="ARROW_DOWN"></span><span class="button-label">Export</span></button>
         <button id="refreshBtn" class="tb-btn" type="button" title="Refresh" aria-label="Refresh"><span data-icon="REFRESH"></span><span class="button-label">Refresh</span></button>
         <div class="theme-toggle">
-            <button id="themeBtn" class="tb-btn theme-toggle__btn" type="button" aria-label="Choose theme" title="Choose theme" aria-haspopup="menu" aria-expanded="false"><span data-icon="THEME"></span><span id="themeName">Theme</span></button>
+            <button id="themeBtn" class="tb-btn theme-toggle__btn" type="button" aria-label="Choose theme" title="Choose theme" aria-haspopup="menu" aria-expanded="false"><span data-icon="STAR_4"></span><span id="themeName">Theme</span></button>
             <ul id="themeMenu" class="theme-toggle__menu" role="menu" hidden></ul>
         </div>
     </div>
@@ -123,8 +123,8 @@
         <div id="sidebarOverlay" class="sidebar-overlay"></div>
         <section class="main-panel">
             <div class="manager-subtabs" role="tablist" aria-label="Relationship views">
-                <button id="familyTab" class="manager-subtab active" type="button" role="tab" aria-selected="true"><span data-icon="FAMILY"></span>Family tree</button>
-                <button id="socialTab" class="manager-subtab" type="button" role="tab" aria-selected="false"><span data-icon="RELATIONSHIPS"></span>Social nodes</button>
+                <button id="familyTab" class="manager-subtab active" type="button" role="tab" aria-selected="true"><span data-icon="FAMILY_TREE"></span>Family tree</button>
+                <button id="socialTab" class="manager-subtab" type="button" role="tab" aria-selected="false"><span data-icon="FRIENDSHIP"></span>Social nodes</button>
             </div>
             <div class="tab-content-wrapper">
                 <div class="canvas">
@@ -156,8 +156,6 @@
                     <label class="filter"><input type="checkbox" id="show-rival" checked><span>Rivalry / enmity</span></label>
                     <label class="filter"><input type="checkbox" id="show-work" checked><span>Work / apprenticeship</span></label>
                     <label class="filter"><input type="checkbox" id="show-ended" checked><span>Past relationships</span></label>
-                    <label class="filter"><input type="checkbox" id="show-unlinked"><span>Show unlinked people</span></label>
-                    <label class="filter"><input type="checkbox" id="focusSelected"><span>Focus on comparison path</span></label>
                 </div>
             </div>
         </section>
