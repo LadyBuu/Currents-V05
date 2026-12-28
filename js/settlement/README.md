@@ -241,12 +241,13 @@ A place is **eligible** for a settlement record only when all of the following a
    - Priority 4 represents towns / villages.
    - Priority 5 represents localities / compounds.
    - Priority 1 (country) remains ineligible because it is the world-level administrative container, not a settlement site.
-3. No settlement record already exists for that Location ID.
-4. The factory can build a valid default record. The current world year, lowest settlement rank and base prosperity definition must be available. Any supplied overrides must also be valid (for example, an existing rank or role ID and a valid founded year).
+3. It is the **most specific available place in its branch**. If any non-deprecated descendant has a higher Location priority (a more local level), the ancestor is rejected. For example, a region containing a county cannot itself receive a settlement while that county exists; if the county contains no town or locality, the county can receive it.
+4. No settlement record already exists for that Location ID.
+5. The factory can build a valid default record. The current world year, lowest settlement rank and base prosperity definition must be available. Any supplied overrides must also be valid (for example, an existing rank or role ID and a valid founded year).
 
 Eligibility is not creation. **A location with residents, population, households, residences, businesses, schools or places of worship does not automatically become a settlement.** The Settlement Manager sidebar reads only `masterData.data.settlementData` through `SettlementQueries.getAllSettlements()`. It does not scan Location records and create settlement entries for them.
 
-This explains the common “I have location data but the Settlement Manager is empty” situation: the places may exist, but no settlement records have been created yet. Create the place with an eligible type, then create its settlement record through the Settlement Manager's creation workflow. Country-level roots remain ineligible. A region/district, county/duchy, town/village or locality/compound can carry a settlement record; when a more specific place exists, attach the settlement to that lower-level place instead of duplicating it on every ancestor.
+This explains the common “I have location data but the Settlement Manager is empty” situation: the places may exist, but no settlement records have been created yet. Use the **Create** button in the Settlement Manager sidebar. Its picker lists only unregistered, most-specific places, ordered from the most local priority downward. A priority 2 or 3 place is valid when no more local descendant exists. Country-level roots remain ineligible. A parent is not offered when a more specific place exists below it, preventing duplicate settlement records across the same branch.
 
 ### Validation checklist
 
