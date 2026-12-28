@@ -2704,6 +2704,66 @@
         });
     }
     // =========================================================================
+    // ENTERPRISE VALUATION
+    // =========================================================================
+
+    // estimatedValue is the enterprise's EQUITY value (after debt), not
+    // operating cash or enterprise value before debt. Shareholder wealth
+    // uses this value directly and must not subtract enterprise debt again.
+    function setEnterpriseValuation(enterpriseId, estimatedValue, options) {
+        options = options || {};
+        if (!_hasId(enterpriseId)) return _fail('Enterprise id is required.');
+        var value = Number(estimatedValue);
+        if (!_isNonNegativeFinite(value)) return _fail('Equity valuation must be a non-negative finite number.');
+        var enterprise = IS.getEnterprise(enterpriseId);
+        if (!enterprise) return _fail('Enterprise not found.');
+        var valuationYear = _isMissing(options.year) ? window.getCurrentYear() : options.year;
+        if (!Number.isInteger(valuationYear)) return _fail('Valuation year must be an integer.');
+        var method = String(options.method || 'manual').trim();
+        if (!method) return _fail('Valuation method is required.');
+        var currency = String(options.currency || enterprise.valuationCurrency || 'EUR').trim().toUpperCase();
+        if (!/^[A-Z]{3}$/.test(currency)) return _fail('Valuation currency must be a three-letter code.');
+        var history = Array.isArray(enterprise.valuationHistory)
+            ? enterprise.valuationHistory.slice() : [];
+        history.push({
+            year: valuationYear,
+            previousValue: Number.isFinite(Number(enterprise.estimatedValue)) ? Number(enterprise.estimatedValue) : null,
+            estimatedValue: Math.round((value + Number.EPSILON) * 100) / 100,
+            currency: currency,
+            method: method,
+            basis: 'equity',
+            notes: String(options.notes || ''),
+            timestamp: Date.now()
+        });
+        try {
+            IS._updateEnterprise(enterpriseId, {
+                estimatedValue: Math.round((value + Number.EPSILON) * 100) / 100,
+                valuationCurrency: currency,
+                valuationMethod: method,
+                valuationYear: valuationYear,
+                valuationHistory: history,
+                updatedAt: Date.now()
+            });
+        } catch (e) {
+            return _fail(e && e.message ? e.message : 'Could not save enterprise valuation.');
+        }
+        _commit(C.EVENT.ENTERPRISE_UPDATED, {
+            enterpriseId: enterpriseId,
+            action: 'valuation_updated',
+            estimatedValue: value,
+            valuationYear: valuationYear
+        });
+        return _ok({
+            enterpriseId: enterpriseId,
+            estimatedValue: value,
+            currency: currency,
+            valuationMethod: method,
+            valuationYear: valuationYear,
+            valuationHistory: history
+        });
+    }
+
+    // =========================================================================
     // 15. EXPORTS
     // =========================================================================
 
@@ -2733,6 +2793,7 @@
         removeShareholder: removeShareholder,
 
         // Financials
+        setEnterpriseValuation: setEnterpriseValuation,
         updateEnterpriseWealth: updateEnterpriseWealth,
         updateEnterpriseDebt: updateEnterpriseDebt,
 
