@@ -879,6 +879,14 @@
     // =========================================================================
 
     function openEnterpriseDetailsModal(enterpriseId, onSuccess) {
+        // Legacy/current employees who died before this history feature was
+        // introduced are archived the first time their enterprise is opened.
+        var deathSync = IC.syncDeceasedWorkers(enterpriseId);
+        if (deathSync && deathSync.success === true &&
+            Array.isArray(deathSync.deceasedWorkerIds) &&
+            deathSync.deceasedWorkerIds.length > 0) {
+            _persistOrToastError();
+        }
         var enterprise = IQ.getEnterprise(enterpriseId);
         if (!enterprise) {
             _showToast('Enterprise not found', 'error');
@@ -926,6 +934,30 @@
                 _escapeHtml(endLabel) +
                 (entry.endReason ? ' · ' + _escapeHtml(entry.endReason) : '') + '</span></div>';
         }).join('') || '<div class="modal-empty">No previous leaders recorded.</div>';
+
+        var employmentRows = (enterprise.employmentHistory || []).slice().reverse().map(function (entry) {
+            var employee = entry.characterId ? window.getCharacterById(entry.characterId) : null;
+            var employeeName = employee ? (employee.name || '') + (employee.surname ? ' ' + employee.surname : '') : (entry.characterName || entry.characterId || 'Unknown employee');
+            var status = entry.status || 'former';
+            if (status === 'active' && employee && employee.isDeceased === true) status = 'deceased';
+            var period = String(entry.startYear == null ? '?' : entry.startYear) + ' – ' + String(entry.endYear == null ? 'Present' : entry.endYear);
+            return '<div class="enterprise-history-row"><span>' + _escapeHtml(employeeName) + '</span><span>' + _escapeHtml(status) + ' · ' + _escapeHtml(period) + (entry.reason ? ' · ' + _escapeHtml(entry.reason) : '') + '</span></div>';
+        }).join('') || '<div class="modal-empty">No employment history has been recorded yet.</div>';
+        var shareholders = enterprise.shareholders || [];
+        var totalShares = shareholders.reduce(function (sum, item) { return sum + (Number(item.shares) || 0); }, 0);
+        var shareholderRows = shareholders.map(function (item) {
+            var holderName = item.holderId;
+            if (item.holderType === 'character') {
+                var holderCharacter = window.getCharacterById(item.holderId);
+                if (holderCharacter) holderName = (holderCharacter.name || '') + (holderCharacter.surname ? ' ' + holderCharacter.surname : '');
+            } else if (item.holderType === 'household' && window.getHouseholdById) {
+                var holderHousehold = window.getHouseholdById(item.holderId);
+                if (holderHousehold) holderName = holderHousehold.name;
+            }
+            var percentage = totalShares > 0 ? (item.shares / totalShares * 100).toFixed(2) : '0.00';
+            return '<div class="enterprise-history-row"><span>' + _escapeHtml(holderName) + ' (' + _escapeHtml(item.holderType) + ')</span><span>' + _escapeHtml(String(item.shares)) + ' shares · ' + percentage + '%</span></div>';
+        }).join('') || '<div class="modal-empty">No shareholders recorded.</div>';
+        var dividendTotal = (enterprise.dividendHistory || []).reduce(function (sum, item) { return sum + (Number(item.amount) || 0); }, 0);
 
         var content = `
             <style>
@@ -976,6 +1008,12 @@
                 <section class="enterprise-detail-section">
                     <div class="enterprise-section-head"><div class="enterprise-section-title">Employees (${_escapeHtml(vm.workersLabel)})</div><button id="manageWorkersBtn" class="btn primary enterprise-action" type="button">Hire / manage staff</button></div>
                     <div class="worker-list">${workerRowsHtml}</div>
+                    <div style="margin-top:9px"><div class="enterprise-detail-label">Employment history</div>${employmentRows}</div>
+                </section>
+                <section class="enterprise-detail-section">
+                    <div class="enterprise-section-head"><div class="enterprise-section-title">Shareholders</div><button id="manageShareholdersBtn" class="btn primary enterprise-action" type="button">Manage shareholders</button></div>
+                    ${shareholderRows}
+                    <div class="enterprise-detail-sub">Dividends paid to date: ${_escapeHtml(String(dividendTotal))}</div>
                 </section>
                 <section class="enterprise-detail-section"><div class="enterprise-section-head"><div class="enterprise-section-title">Administration</div><button id="deleteEnterpriseBtn" class="btn danger enterprise-action" type="button">Delete enterprise</button></div></section>
             </div>
@@ -1091,6 +1129,11 @@
                     _showToast('Enterprise successor updated', 'success');
                     _closeThen(function () { openEnterpriseDetailsModal(enterpriseId, onSuccess); });
                 });
+            });
+
+            var manageShareholdersBtn = _byId(handle, 'manageShareholdersBtn');
+            if (manageShareholdersBtn) manageShareholdersBtn.addEventListener('click', function () {
+                _closeThen(function () { openManageShareholdersModal(enterpriseId, onSuccess); });
             });
 
             var manageWorkersBtn = _byId(handle, 'manageWorkersBtn');
@@ -1371,6 +1414,81 @@
     // =========================================================================
     // 6. MANAGE WORKERS MODAL
     // =========================================================================
+
+    function openManageShareholdersModal(enterpriseId, onSuccess) {
+        var enterprise = IQ.getEnterprise(enterpriseId);
+        if (!enterprise) { _showToast('Enterprise not found', 'error'); return; }
+
+        function holderName(item) {
+            if (item.holderType === 'character') {
+                var character = window.getCharacterById(item.holderId);
+                return character ? (character.name || '') + (character.surname ? ' ' + character.surname : '') : item.holderId;
+            }
+            var household = window.getHouseholdById ? window.getHouseholdById(item.holderId) : null;
+            return household ? household.name : item.holderId;
+        }
+        function refresh() { _closeThen(function () { openManageShareholdersModal(enterpriseId, onSuccess); }); }
+        function persistResult(result, message) {
+            if (!result || result.success !== true) { _showToast('Shareholder update failed: ' + (result && result.reason ? result.reason : 'unknown error'), 'error'); return false; }
+            if (!_persistOrToastError()) return false;
+            _showToast(message, 'success');
+            refresh();
+            return true;
+        }
+        function askShares(holderType, holderId, currentShares) {
+            var sharesModal = _openModal({
+                titleHtml: currentShares ? 'Change shares' : 'Add shares',
+                contentHtml: '<div class="form-group"><label class="form-label">Number of shares</label><input id="shareholderSharesInput" class="form-input" type="number" min="0.01" step="0.01" value="' + _escapeHtml(String(currentShares || '')) + '"></div><div class="form-hint">Shares determine each holder’s percentage of the enterprise and annual dividend.</div>',
+                confirmText: 'Save', cancelText: 'Cancel',
+                onConfirm: function () {
+                    var input = _byId(sharesModal, 'shareholderSharesInput');
+                    var shares = input ? Number(input.value) : NaN;
+                    if (!isFinite(shares) || shares <= 0) { _showToast('Enter a positive number of shares.', 'error'); return; }
+                    var result = IC.setShareholder(enterpriseId, holderType, holderId, shares);
+                    persistResult(result, 'Shareholding saved');
+                }
+            });
+        }
+
+        var rows = (enterprise.shareholders || []).map(function (item) {
+            var total = (enterprise.shareholders || []).reduce(function (sum, share) { return sum + (Number(share.shares) || 0); }, 0);
+            var pct = total > 0 ? (item.shares / total * 100).toFixed(2) : '0.00';
+            return '<div class="worker-row" data-holder-type="' + _escapeHtml(item.holderType) + '" data-holder-id="' + _escapeHtml(item.holderId) + '"><div class="worker-main"><div class="worker-name">' + _escapeHtml(holderName(item)) + '</div><div class="enterprise-detail-sub">' + _escapeHtml(item.holderType) + ' · ' + _escapeHtml(String(item.shares)) + ' shares · ' + pct + '%</div></div><div class="worker-controls"><button class="btn-sm" data-action="edit-shares" type="button">Change shares</button><button class="btn-sm danger" data-action="remove-shareholder" type="button">Remove</button></div></div>';
+        }).join('') || '<div class="modal-empty">No shareholders recorded.</div>';
+        var content = '<div class="industry-worker-manager" style="max-height:520px;overflow-y:auto"><div class="form-hint">Shareholders receive dividends in proportion to their shares. Character dividends are credited to personal wealth; household dividends are credited to household wealth.</div><div id="shareholderRows">' + rows + '</div><div class="form-section"><div class="form-section-title">Add shareholder</div><div class="worker-controls"><button id="addCharacterShareholderBtn" class="btn primary" type="button">Add character</button><button id="addHouseholdShareholderBtn" class="btn" type="button">Add household</button></div></div></div>';
+        var modal = _openModal({ titleHtml: 'Shareholders: ' + _escapeHtml(enterprise.name), contentHtml: content, confirmText: 'Close', cancelText: '', onConfirm: function () {} });
+        _afterRender(modal, function (handle) {
+            var list = _byId(handle, 'shareholderRows');
+            if (list) list.addEventListener('click', function (event) {
+                var button = event.target && event.target.closest ? event.target.closest('button[data-action]') : null;
+                if (!button) return;
+                var row = button.closest('[data-holder-id]');
+                if (!row) return;
+                var type = row.getAttribute('data-holder-type');
+                var id = row.getAttribute('data-holder-id');
+                var current = (enterprise.shareholders || []).filter(function (item) { return item.holderType === type && item.holderId === id; })[0];
+                if (button.getAttribute('data-action') === 'edit-shares' && current) askShares(type, id, current.shares);
+                if (button.getAttribute('data-action') === 'remove-shareholder') {
+                    _confirmDialog('Remove ' + holderName(current || { holderType: type, holderId: id }) + ' as a shareholder? Past dividends and ownership history will remain recorded.', 'Remove shareholder', function () {
+                        var result = IC.removeShareholder(enterpriseId, type, id);
+                        persistResult(result, 'Shareholder removed');
+                    });
+                }
+            });
+            var addCharacter = _byId(handle, 'addCharacterShareholderBtn');
+            if (addCharacter) addCharacter.addEventListener('click', function () {
+                _openCharSelector('Select Shareholder', function (character) {
+                    if (character) askShares('character', character.id, 0);
+                }, { showDeceased: true });
+            });
+            var addHousehold = _byId(handle, 'addHouseholdShareholderBtn');
+            if (addHousehold) addHousehold.addEventListener('click', function () {
+                _openHHSelector('Select Shareholder Household', function (household) {
+                    if (household) askShares('household', household.id, 0);
+                });
+            });
+        });
+    }
 
     function openManageWorkersModal(enterpriseId, onSuccess) {
         var enterprise = IQ.getEnterprise(enterpriseId);

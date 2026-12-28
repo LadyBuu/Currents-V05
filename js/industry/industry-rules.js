@@ -210,6 +210,10 @@
         }
         if (!Array.isArray(out.workerList)) out.workerList = [];
         if (!_isPlainObject(out.workerWages)) out.workerWages = {};
+        if (!Array.isArray(out.employmentHistory)) out.employmentHistory = [];
+        if (!Array.isArray(out.shareholders)) out.shareholders = [];
+        if (!Array.isArray(out.shareHistory)) out.shareHistory = [];
+        if (!Array.isArray(out.dividendHistory)) out.dividendHistory = [];
         if (_isMissing(out.leaderId)) out.leaderId = null;
         if (_isMissing(out.successorId)) out.successorId = null;
         if (!Array.isArray(out.leadershipHistory)) out.leadershipHistory = [];
@@ -409,6 +413,28 @@
                     }
                 }
             }
+        }
+
+        // Employment and ownership history
+        if (!Array.isArray(enterprise.employmentHistory)) errors.push('employmentHistory must be an array');
+        if (!Array.isArray(enterprise.shareholders)) errors.push('shareholders must be an array');
+        if (!Array.isArray(enterprise.shareHistory)) errors.push('shareHistory must be an array');
+        if (!Array.isArray(enterprise.dividendHistory)) errors.push('dividendHistory must be an array');
+        if (Array.isArray(enterprise.shareholders)) {
+            var shareholderKeys = {};
+            var totalShares = 0;
+            for (var shi = 0; shi < enterprise.shareholders.length; shi++) {
+                var shareholder = enterprise.shareholders[shi];
+                if (!_isPlainObject(shareholder)) { errors.push('shareholders[' + shi + '] must be an object'); continue; }
+                if (['character', 'household'].indexOf(shareholder.holderType) === -1) errors.push('shareholders[' + shi + '].holderType must be character or household');
+                if (!_hasId(shareholder.holderId)) errors.push('shareholders[' + shi + '].holderId is required');
+                if (!_isNonNegativeFinite(shareholder.shares) || shareholder.shares <= 0) errors.push('shareholders[' + shi + '].shares must be positive');
+                var shareholderKey = shareholder.holderType + ':' + shareholder.holderId;
+                if (shareholderKeys[shareholderKey]) errors.push('duplicate shareholder: ' + shareholderKey);
+                shareholderKeys[shareholderKey] = true;
+                if (_isNonNegativeFinite(shareholder.shares)) totalShares += shareholder.shares;
+            }
+            if (totalShares > 1000000000) errors.push('total shareholder shares exceed the supported limit');
         }
 
         // Leadership

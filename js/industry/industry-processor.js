@@ -198,6 +198,16 @@
             };
         }
 
+        // Reconcile deaths before payroll/profit calculations. A deceased
+        // employee is moved into employment history rather than silently
+        // disappearing from the enterprise record.
+        var deceasedSync = IC.syncDeceasedWorkers
+            ? IC.syncDeceasedWorkers(enterpriseId)
+            : { success: true, deceasedWorkerIds: [] };
+        if (!deceasedSync || deceasedSync.success !== true) return deceasedSync;
+        var deceasedWorkersUpdated = (deceasedSync.deceasedWorkerIds || []).length;
+        enterprise = IQ.getEnterprise(enterpriseId);
+
         var currentYear = window.getCurrentYear();
 
         var transition = IE.calculateAnnualTransition(enterprise, currentYear);
@@ -207,6 +217,10 @@
 
         // Nothing to process. Short-circuit. No command, no persist.
         if (transition.yearsProcessed === 0) {
+            if (deceasedWorkersUpdated > 0 && shouldPersist) {
+                var deathSyncSave = IC.persist();
+                if (!deathSyncSave || deathSyncSave.success !== true) return { success: false, reason: deathSyncSave && deathSyncSave.reason ? deathSyncSave.reason : 'Could not save deceased employee history.' };
+            }
             return {
                 success: true,
                 skipped: true,
@@ -214,32 +228,121 @@
                 enterpriseName: enterprise.name,
                 year: currentYear,
                 yearsProcessed: 0,
-                reason: 'Already processed for year ' + currentYear
+                reason: 'Already processed for year ' + currentYear,
+                deceasedWorkersUpdated: deceasedWorkersUpdated
             };
         }
 
-        // Household transfer routing. When the enterprise is household-owned,
-        // the profit/loss flows to the household via the command layer.
+        // Dividends are paid from the profit generated in this processing
+        // period. The payment is deducted from enterprise wealth so the same
+        // profit is never counted both as retained company cash and personal income.
+        var shareholders = Array.isArray(enterprise.shareholders) ? enterprise.shareholders : [];
+        var shareHistory = Array.isArray(enterprise.shareHistory) ? enterprise.shareHistory : [];
+        var dividendPayments = [];
+        var dividendTotal = 0;
+
+        // Reconstruct the ownership that applied in each processed year by
+        // reversing later share-history events from the current holdings.
+        // This prevents a shareholder who bought in a later year from being
+        // paid for earlier years that they did not own.
+        function holdingsAtYear(targetYear) {
+            var holdings = {};
+            for (var hi = 0; hi < shareholders.length; hi++) {
+                var currentHolder = shareholders[hi];
+                holdings[currentHolder.holderType + ':' + currentHolder.holderId] = {
+                    holderType: currentHolder.holderType,
+                    holderId: currentHolder.holderId,
+                    shares: currentHolder.shares
+                };
+            }
+            for (var hri = shareHistory.length - 1; hri >= 0; hri--) {
+                var event = shareHistory[hri];
+                if (!event || typeof event.year !== 'number' || event.year <= targetYear) continue;
+                var key = event.holderType + ':' + event.holderId;
+                if (event.action === 'shares_acquired') {
+                    delete holdings[key];
+                } else if (event.action === 'shares_changed' || event.action === 'shares_removed') {
+                    if (typeof event.previousShares === 'number' && event.previousShares > 0) {
+                        holdings[key] = {
+                            holderType: event.holderType,
+                            holderId: event.holderId,
+                            shares: event.previousShares
+                        };
+                    } else {
+                        delete holdings[key];
+                    }
+                }
+            }
+            return Object.keys(holdings).map(function (key) { return holdings[key]; });
+        }
+
+        if (transition.totalProfit > 0 && transition.netProfit > 0) {
+            var firstProcessedYear = currentYear - transition.yearsProcessed + 1;
+            var annualProfitCents = Math.round(transition.netProfit * 100);
+            for (var yearOffset = 0; yearOffset < transition.yearsProcessed; yearOffset++) {
+                var dividendYear = firstProcessedYear + yearOffset;
+                var annualHolders = holdingsAtYear(dividendYear);
+                var annualShareTotal = annualHolders.reduce(function (sum, holder) {
+                    return sum + (typeof holder.shares === 'number' && isFinite(holder.shares) ? holder.shares : 0);
+                }, 0);
+                if (annualShareTotal <= 0 || annualProfitCents <= 0) continue;
+                var allocatedCents = 0;
+                for (var di = 0; di < annualHolders.length; di++) {
+                    var holder = annualHolders[di];
+                    var cents = di === annualHolders.length - 1
+                        ? annualProfitCents - allocatedCents
+                        : Math.floor(annualProfitCents * holder.shares / annualShareTotal);
+                    allocatedCents += cents;
+                    var amount = cents / 100;
+                    if (amount <= 0) continue;
+                    dividendPayments.push({
+                        year: dividendYear,
+                        holderType: holder.holderType,
+                        holderId: holder.holderId,
+                        shares: holder.shares,
+                        amount: amount
+                    });
+                    dividendTotal += amount;
+                }
+            }
+        }
+
+        // When there has never been a shareholder, preserve the existing
+        // household-owner profit transfer. Historical shareholders who have
+        // since exited do not cause old profits to be paid to the current owner.
         var householdTransfer = null;
         var householdId = null;
         var householdReason = null;
-
-        if (enterprise.ownerType === 'household' && enterprise.ownerId) {
+        if (shareholders.length === 0 && shareHistory.length === 0 && enterprise.ownerType === 'household' && enterprise.ownerId) {
             householdTransfer = transition.totalProfit;
             householdId = enterprise.ownerId;
             householdReason = 'Enterprise profit/loss: ' + enterprise.name;
         }
 
+        var distributedWealth = transition.newWealth - dividendTotal;
+        var adjustedStatus = transition.nextStatus;
+        if (distributedWealth < -100 && adjustedStatus === 'active') adjustedStatus = 'bankrupt';
+        var adjustedHistoryEntries = (transition.historyEntries || []).map(function (entry) {
+            if (entry && entry.type === 'annual_processing') {
+                return Object.assign({}, entry, {
+                    newWealth: distributedWealth,
+                    dividendsPaid: dividendTotal
+                });
+            }
+            return entry;
+        });
+
         var applyResult = IC.applyAnnualProcessing(enterpriseId, {
             currentYear: currentYear,
             yearsProcessed: transition.yearsProcessed,
-            newWealth: transition.newWealth,
+            newWealth: distributedWealth,
             newDebt: transition.newDebt,
-            nextStatus: transition.nextStatus,
-            historyEntries: transition.historyEntries,
+            nextStatus: adjustedStatus,
+            historyEntries: adjustedHistoryEntries,
             householdTransfer: householdTransfer,
             householdId: householdId,
-            householdReason: householdReason
+            householdReason: householdReason,
+            dividendPayments: dividendPayments
         }, {
             persist: shouldPersist,
             notificationQueue: Array.isArray(options.notificationQueue)
@@ -275,10 +378,13 @@
             totalWages: transition.totalWages,
             netProfit: transition.netProfit,
             totalProfit: transition.totalProfit,
+            dividendsPaid: dividendTotal,
+            deceasedWorkersUpdated: deceasedWorkersUpdated,
+            dividendPayments: dividendPayments,
             interest: transition.interest,
-            newWealth: transition.newWealth,
+            newWealth: distributedWealth,
             newDebt: transition.newDebt,
-            status: transition.nextStatus,
+            status: adjustedStatus,
             transactionId: applyResult.transactionId || null,
             notificationErrors: applyResult.notificationErrors || []
         };

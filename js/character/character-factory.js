@@ -547,6 +547,12 @@
         'religionHistory': function (v) { return _validateOptionalArray(v, 'religionHistory'); },
         'cultureId': function (v) { return _validateOptionalId(v, 'cultureId'); },
 
+        // Personal finances
+        'wealth': function (v) {
+            if (typeof v !== 'number' || !Number.isFinite(v)) return { ok: false, reason: 'wealth must be a finite number' };
+            return { ok: true, value: v };
+        },
+
         // Presentation
         'epithet': function (v) { return _validateOptionalString(v, 'epithet'); },
         'notes': function (v) { return _validateOptionalString(v, 'notes'); },
@@ -685,6 +691,9 @@
                 ? []
                 : validated.religionHistory.slice(),
             cultureId: _isMissing(validated.cultureId) ? null : validated.cultureId,
+
+            // Personal finances
+            wealth: _isMissing(validated.wealth) ? 0 : validated.wealth,
 
             // Presentation
             epithet: _isMissing(validated.epithet) ? '' : validated.epithet,

@@ -1,0 +1,241 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+
+const root = path.join(__dirname, '..');
+
+function loadSource(context, file) {
+    vm.runInNewContext(
+        fs.readFileSync(path.join(root, file), 'utf8'),
+        context,
+        { filename: file }
+    );
+}
+
+function makeEnterprise(overrides = {}) {
+    return Object.assign({
+        id: 'enterprise-1',
+        name: 'Test Works',
+        typeId: 'type-1',
+        ownershipType: 'private',
+        ownerType: 'none',
+        ownerId: null,
+        locationId: null,
+        wealth: 100,
+        debt: 0,
+        income: 100,
+        expenses: 10,
+        wages: 5,
+        maxWorkers: 10,
+        workerList: [],
+        workerWages: {},
+        employmentHistory: [],
+        shareholders: [],
+        shareHistory: [],
+        dividendHistory: [],
+        leaderId: null,
+        successorId: null,
+        leadershipHistory: [],
+        status: 'active',
+        foundedYear: 1,
+        lastProcessedYear: 1,
+        history: [],
+        notes: '',
+        createdAt: 1,
+        updatedAt: 1
+    }, overrides);
+}
+
+function loadCommandHarness(options = {}) {
+    const records = [makeEnterprise(options.enterprise || {})];
+    const characters = {
+        worker: { id: 'worker', name: 'Ada', surname: 'Smith', isDeceased: false, wealth: 20 },
+        'shareholder-1': { id: 'shareholder-1', name: 'Grace', surname: 'Hopper', isDeceased: false, wealth: 10 }
+    };
+    const window = {
+        IndustryState: {
+            getEnterprise(id) {
+                const record = records.find(item => item.id === id);
+                return record ? JSON.parse(JSON.stringify(record)) : null;
+            },
+            _updateEnterprise(id, patch) {
+                const record = records.find(item => item.id === id);
+                if (!record) return null;
+                Object.assign(record, JSON.parse(JSON.stringify(patch)));
+                return JSON.parse(JSON.stringify(record));
+            }
+        },
+        IndustryRules: { validateEnterprise: () => ({ valid: true, errors: [] }) },
+        generateId: () => 'generated-id',
+        saveMasterData: () => true,
+        getCurrentYear: () => 42,
+        getCharacterById: id => characters[id] || null,
+        getPlaceById: () => null,
+        getHouseholdById: id => id === 'household-1' ? { id, name: 'Household One', wealth: 50 } : null,
+        CustomEvent: function (type, init) { this.type = type; this.detail = init && init.detail; },
+        dispatchEvent: () => true
+    };
+    const context = { window, module: { exports: {} }, console };
+    loadSource(context, 'js/industry/industry-constants.js');
+    loadSource(context, 'js/industry/industry-commands.js');
+    return { commands: window.IndustryCommands, records, characters };
+}
+
+test('character personal wealth accepts finite balances and rejects invalid values', () => {
+    const window = {
+        generateId: () => 'character-1',
+        CHARACTER_TRAIT_VALUES: []
+    };
+    const context = { window, module: { exports: {} }, console };
+    loadSource(context, 'js/character/character-factory.js');
+    const validate = expression => vm.runInNewContext(
+        'window.validateCharacterFieldUpdates(' + expression + ')', context
+    );
+    assert.equal(validate('{ wealth: 125 }').success, true);
+    assert.equal(validate('{ wealth: -5 }').success, true);
+    assert.equal(validate("{ wealth: '125' }").success, false);
+    assert.equal(validate('{ wealth: Infinity }').success, false);
+});
+
+test('enterprise defaults include durable employment and ownership ledgers', () => {
+    const window = {};
+    const context = { window, module: { exports: {} }, console };
+    loadSource(context, 'js/industry/industry-constants.js');
+    loadSource(context, 'js/industry/industry-rules.js');
+    const shaped = window.IndustryRules.applyEnterpriseDefaults(makeEnterprise());
+    assert.deepEqual(Array.from(shaped.employmentHistory), []);
+    assert.deepEqual(Array.from(shaped.shareholders), []);
+    assert.deepEqual(Array.from(shaped.shareHistory), []);
+    assert.deepEqual(Array.from(shaped.dividendHistory), []);
+});
+
+test('shareholder commands record acquisitions, changes, and removals', () => {
+    const { commands, records } = loadCommandHarness();
+    assert.equal(commands.setShareholder('enterprise-1', 'character', 'shareholder-1', 60).success, true);
+    assert.equal(records[0].shareholders[0].shares, 60);
+    assert.equal(records[0].shareHistory[0].action, 'shares_acquired');
+    assert.equal(commands.setShareholder('enterprise-1', 'character', 'shareholder-1', 75).success, true);
+    assert.equal(records[0].shareholders[0].shares, 75);
+    assert.equal(records[0].shareHistory[1].action, 'shares_changed');
+    assert.equal(commands.removeShareholder('enterprise-1', 'character', 'shareholder-1').success, true);
+    assert.equal(records[0].shareholders.length, 0);
+    assert.equal(records[0].shareHistory[2].action, 'shares_removed');
+});
+
+test('employment commands retain former workers and close periods on departure', () => {
+    const { commands, records } = loadCommandHarness();
+    assert.equal(commands.addWorkerToEnterprise('enterprise-1', 'worker', 12).success, true);
+    assert.deepEqual(Array.from(records[0].workerList), ['worker']);
+    assert.equal(records[0].employmentHistory.length, 1);
+    assert.equal(records[0].employmentHistory[0].status, 'active');
+    assert.equal(commands.removeWorkerFromEnterprise('enterprise-1', 'worker', {
+        status: 'left',
+        reason: 'Resigned'
+    }).success, true);
+    assert.deepEqual(Array.from(records[0].workerList), []);
+    assert.equal(records[0].employmentHistory[0].status, 'left');
+    assert.equal(records[0].employmentHistory[0].endYear, 42);
+    assert.equal(records[0].employmentHistory[0].reason, 'Resigned');
+});
+
+test('deceased workers are archived instead of being erased', () => {
+    const { commands, records, characters } = loadCommandHarness({
+        enterprise: { workerList: ['worker'], workerWages: { worker: 12 } }
+    });
+    characters.worker.isDeceased = true;
+    characters.worker.deathYear = 40;
+    records[0].employmentHistory = [{
+        characterId: 'worker', characterName: 'Ada Smith',
+        startYear: 20, endYear: null, status: 'active', wage: 12
+    }];
+    const result = commands.syncDeceasedWorkers('enterprise-1');
+    assert.equal(result.success, true);
+    assert.deepEqual(Array.from(records[0].workerList), []);
+    assert.equal(records[0].employmentHistory[0].status, 'deceased');
+    assert.equal(records[0].employmentHistory[0].endYear, 40);
+});
+
+
+test('annual profit is paid to character and household shareholders and deducted from company wealth', () => {
+    const enterprise = makeEnterprise({
+        shareholders: [
+            { holderType: 'character', holderId: 'shareholder-1', shares: 60 },
+            { holderType: 'household', holderId: 'household-1', shares: 40 }
+        ]
+    });
+    let applied = null;
+    const window = {
+        IndustryQueries: { getEnterprise: () => JSON.parse(JSON.stringify(enterprise)) },
+        IndustryCommands: {
+            syncDeceasedWorkers: () => ({ success: true, deceasedWorkerIds: [] }),
+            applyAnnualProcessing: (id, result) => { applied = result; return { success: true, transactionId: 'tx-1' }; }
+        },
+        IndustryEconomics: {
+            calculateAnnualTransition: () => ({
+                ok: true, currentYear: 42, yearsProcessed: 1,
+                annualIncome: 100, annualExpenses: 0, totalWages: 0,
+                netProfit: 100, totalProfit: 100, interest: 0,
+                newWealth: 200, newDebt: 0, nextStatus: 'active',
+                historyEntries: [{ year: 42, type: 'annual_processing', newWealth: 200 }]
+            })
+        },
+        getCurrentYear: () => 42
+    };
+    const context = { window, module: { exports: {} }, console };
+    loadSource(context, 'js/industry/industry-processor.js');
+    const result = window.IndustryProcessor.processAnnualEnterprise('enterprise-1');
+    assert.equal(result.success, true);
+    assert.equal(result.dividendsPaid, 100);
+    assert.equal(applied.newWealth, 100);
+    assert.equal(applied.dividendPayments.length, 2);
+    assert.equal(applied.dividendPayments[0].amount, 60);
+    assert.equal(applied.dividendPayments[1].amount, 40);
+    assert.equal(applied.householdId, null);
+});
+
+
+test('multi-year processing pays each year using the ownership recorded for that year', () => {
+    const enterprise = makeEnterprise({
+        shareholders: [
+            { holderType: 'character', holderId: 'shareholder-1', shares: 50 },
+            { holderType: 'household', holderId: 'household-1', shares: 50 }
+        ],
+        shareHistory: [
+            { year: 41, action: 'shares_acquired', holderType: 'character', holderId: 'shareholder-1', previousShares: 0, shares: 50 },
+            { year: 42, action: 'shares_acquired', holderType: 'household', holderId: 'household-1', previousShares: 0, shares: 50 }
+        ]
+    });
+    let applied = null;
+    const window = {
+        IndustryQueries: { getEnterprise: () => JSON.parse(JSON.stringify(enterprise)) },
+        IndustryCommands: {
+            syncDeceasedWorkers: () => ({ success: true, deceasedWorkerIds: [] }),
+            applyAnnualProcessing: (id, result) => { applied = result; return { success: true, transactionId: 'tx-2' }; }
+        },
+        IndustryEconomics: {
+            calculateAnnualTransition: () => ({
+                ok: true, currentYear: 42, yearsProcessed: 2,
+                annualIncome: 100, annualExpenses: 0, totalWages: 0,
+                netProfit: 100, totalProfit: 200, interest: 0,
+                newWealth: 300, newDebt: 0, nextStatus: 'active',
+                historyEntries: [{ year: 42, type: 'annual_processing', newWealth: 300 }]
+            })
+        },
+        getCurrentYear: () => 42
+    };
+    const context = { window, module: { exports: {} }, console };
+    loadSource(context, 'js/industry/industry-processor.js');
+    const result = window.IndustryProcessor.processAnnualEnterprise('enterprise-1');
+    assert.equal(result.success, true);
+    assert.equal(result.dividendsPaid, 200);
+    assert.equal(applied.newWealth, 100);
+    assert.deepEqual(applied.dividendPayments.map(item => [item.year, item.holderId, item.amount]), [
+        [41, 'shareholder-1', 100],
+        [42, 'shareholder-1', 50],
+        [42, 'household-1', 50]
+    ]);
+});

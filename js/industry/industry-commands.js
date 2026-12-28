@@ -1336,9 +1336,21 @@
         var newWorkerWages = Object.assign({}, enterprise.workerWages);
         newWorkerWages[workerId] = resolvedWage;
 
+        var employmentHistory = (enterprise.employmentHistory || []).slice();
+        employmentHistory.push({
+            characterId: workerId,
+            characterName: (window.getCharacterById(workerId).name || '') + (window.getCharacterById(workerId).surname ? ' ' + window.getCharacterById(workerId).surname : ''),
+            startYear: window.getCurrentYear(),
+            endYear: null,
+            status: 'active',
+            reason: null,
+            wage: resolvedWage,
+            timestamp: Date.now()
+        });
         var patch = {
             workerList: newWorkerList,
             workerWages: newWorkerWages,
+            employmentHistory: employmentHistory,
             updatedAt: Date.now()
         };
 
@@ -1369,7 +1381,8 @@
         });
     }
 
-    function removeWorkerFromEnterprise(enterpriseId, workerId) {
+    function removeWorkerFromEnterprise(enterpriseId, workerId, options) {
+        options = options || {};
         if (!_hasId(enterpriseId)) return _fail('Enterprise id is required.');
         if (!_hasId(workerId)) return _fail('Worker id is required.');
 
@@ -1384,9 +1397,38 @@
         var newWorkerWages = Object.assign({}, enterprise.workerWages);
         delete newWorkerWages[workerId];
 
+        var hadActiveEmploymentPeriod = false;
+        var employmentHistory = (enterprise.employmentHistory || []).map(function (entry) {
+            if (entry.characterId !== workerId || entry.status !== 'active') return entry;
+            hadActiveEmploymentPeriod = true;
+            return Object.assign({}, entry, {
+                endYear: _isMissing(options.year) ? window.getCurrentYear() : options.year,
+                status: options.status || 'left',
+                reason: _isMissing(options.reason) ? (options.status === 'deceased' ? 'Died while employed' : 'Left employment') : options.reason,
+                timestamp: Date.now()
+            });
+        });
+        if (!hadActiveEmploymentPeriod) {
+            var formerCharacter = window.getCharacterById(workerId);
+            employmentHistory.push({
+                characterId: workerId,
+                characterName: formerCharacter
+                    ? (formerCharacter.name || '') + (formerCharacter.surname ? ' ' + formerCharacter.surname : '')
+                    : workerId,
+                startYear: null,
+                endYear: _isMissing(options.year) ? window.getCurrentYear() : options.year,
+                status: options.status || 'left',
+                reason: _isMissing(options.reason) ? (options.status === 'deceased' ? 'Died while employed' : 'Left employment') : options.reason,
+                wage: Object.prototype.hasOwnProperty.call(enterprise.workerWages || {}, workerId)
+                    ? enterprise.workerWages[workerId] : enterprise.wages,
+                timestamp: Date.now(),
+                startYearUnknown: true
+            });
+        }
         var patch = {
             workerList: newWorkerList,
             workerWages: newWorkerWages,
+            employmentHistory: employmentHistory,
             updatedAt: Date.now()
         };
 
@@ -1407,6 +1449,67 @@
         return _ok({ enterpriseId: enterpriseId, workerId: workerId });
     }
 
+    function syncDeceasedWorkers(enterpriseId) {
+        var enterprise = IS.getEnterprise(enterpriseId);
+        if (!enterprise) return _fail('Enterprise not found.');
+        var deceasedIds = (enterprise.workerList || []).filter(function (id) {
+            var character = window.getCharacterById(id);
+            return character && character.isDeceased === true;
+        });
+        var results = [];
+        for (var i = 0; i < deceasedIds.length; i++) {
+            var character = window.getCharacterById(deceasedIds[i]);
+            var result = removeWorkerFromEnterprise(enterpriseId, deceasedIds[i], {
+                status: 'deceased', reason: 'Died while employed',
+                year: character && character.deathYear != null ? character.deathYear : window.getCurrentYear()
+            });
+            if (!result.success) return result;
+            results.push(deceasedIds[i]);
+        }
+        return _ok({ enterpriseId: enterpriseId, deceasedWorkerIds: results });
+    }
+
+    function setShareholder(enterpriseId, holderType, holderId, shares, options) {
+        options = options || {};
+        if (!_hasId(enterpriseId) || !_hasId(holderId)) return _fail('Enterprise and shareholder ids are required.');
+        if (['character', 'household'].indexOf(holderType) === -1) return _fail('Shareholder type must be character or household.');
+        if (!_isNonNegativeFinite(shares) || shares <= 0) return _fail('Shares must be a positive finite number.');
+        var enterprise = IS.getEnterprise(enterpriseId);
+        if (!enterprise) return _fail('Enterprise not found.');
+        if (holderType === 'character' && !window.getCharacterById(holderId)) return _fail('Shareholder character not found.');
+        if (holderType === 'household' && (typeof window.getHouseholdById !== 'function' || !window.getHouseholdById(holderId))) return _fail('Shareholder household not found.');
+        var shareholders = (enterprise.shareholders || []).map(function (item) { return Object.assign({}, item); });
+        var existing = null;
+        for (var i = 0; i < shareholders.length; i++) if (shareholders[i].holderType === holderType && shareholders[i].holderId === holderId) existing = shareholders[i];
+        var previousShares = existing ? existing.shares : 0;
+        if (existing) { existing.shares = shares; existing.updatedYear = window.getCurrentYear(); }
+        else shareholders.push({ holderType: holderType, holderId: holderId, shares: shares, acquiredYear: _isMissing(options.year) ? window.getCurrentYear() : options.year });
+        var history = (enterprise.shareHistory || []).slice();
+        history.push({ year: _isMissing(options.year) ? window.getCurrentYear() : options.year, action: existing ? 'shares_changed' : 'shares_acquired', holderType: holderType, holderId: holderId, previousShares: previousShares, shares: shares, reason: options.reason || null, timestamp: Date.now() });
+        var candidate = Object.assign({}, enterprise, { shareholders: shareholders, shareHistory: history });
+        var validation = RULES.validateEnterprise(candidate);
+        if (!validation.valid) return _failWith(validation.errors);
+        try { IS._updateEnterprise(enterpriseId, { shareholders: shareholders, shareHistory: history, updatedAt: Date.now() }); }
+        catch (e) { return _fail(e && e.message ? e.message : 'Could not update shareholders.'); }
+        _commit(C.EVENT.ENTERPRISE_UPDATED, { enterpriseId: enterpriseId, action: 'shareholder_updated', holderType: holderType, holderId: holderId });
+        return _ok({ enterpriseId: enterpriseId, holderType: holderType, holderId: holderId, shares: shares, previousShares: previousShares });
+    }
+
+    function removeShareholder(enterpriseId, holderType, holderId, options) {
+        options = options || {};
+        var enterprise = IS.getEnterprise(enterpriseId);
+        if (!enterprise) return _fail('Enterprise not found.');
+        var shareholders = (enterprise.shareholders || []).filter(function (item) { return !(item.holderType === holderType && item.holderId === holderId); });
+        if (shareholders.length === (enterprise.shareholders || []).length) return _fail('Shareholder not found.');
+        var removed = (enterprise.shareholders || []).filter(function (item) { return item.holderType === holderType && item.holderId === holderId; })[0];
+        var history = (enterprise.shareHistory || []).slice();
+        history.push({ year: _isMissing(options.year) ? window.getCurrentYear() : options.year, action: 'shares_removed', holderType: holderType, holderId: holderId, previousShares: removed.shares, shares: 0, reason: options.reason || null, timestamp: Date.now() });
+        try { IS._updateEnterprise(enterpriseId, { shareholders: shareholders, shareHistory: history, updatedAt: Date.now() }); }
+        catch (e) { return _fail(e && e.message ? e.message : 'Could not remove shareholder.'); }
+        _commit(C.EVENT.ENTERPRISE_UPDATED, { enterpriseId: enterpriseId, action: 'shareholder_removed', holderType: holderType, holderId: holderId });
+        return _ok({ enterpriseId: enterpriseId, holderType: holderType, holderId: holderId });
+    }
+
     function setWorkerWage(enterpriseId, workerId, wage) {
         if (!_hasId(enterpriseId)) return _fail('Enterprise id is required.');
         if (!_hasId(workerId)) return _fail('Worker id is required.');
@@ -1424,8 +1527,13 @@
         var newWorkerWages = Object.assign({}, enterprise.workerWages);
         newWorkerWages[workerId] = wage;
 
+        var employmentHistory = (enterprise.employmentHistory || []).map(function (entry) {
+            if (entry.characterId !== workerId || entry.status !== 'active') return entry;
+            return Object.assign({}, entry, { wage: wage, wageUpdatedYear: window.getCurrentYear() });
+        });
         var patch = {
             workerWages: newWorkerWages,
+            employmentHistory: employmentHistory,
             updatedAt: Date.now()
         };
 
@@ -1594,6 +1702,26 @@
             }
         }
         patch.history = newHistory;
+        var dividendPayments = Array.isArray(result.dividendPayments) ? result.dividendPayments : [];
+        var dividendHistory = (enterprise.dividendHistory || []).slice();
+        if (dividendPayments.length) {
+            for (var dhi = 0; dhi < dividendPayments.length; dhi++) {
+                var payment = dividendPayments[dhi];
+                if (!payment || ['character', 'household'].indexOf(payment.holderType) === -1 ||
+                    !_hasId(payment.holderId) || !_isNonNegativeFinite(payment.amount) || payment.amount <= 0) {
+                    return _fail('Invalid shareholder dividend payment at index ' + dhi + '.');
+                }
+                dividendHistory.push({
+                    year: _isMissing(payment.year) ? result.currentYear : payment.year,
+                    holderType: payment.holderType,
+                    holderId: payment.holderId,
+                    shares: payment.shares,
+                    amount: payment.amount,
+                    timestamp: Date.now()
+                });
+            }
+        }
+        patch.dividendHistory = dividendHistory;
 
         var candidate = Object.assign({}, enterprise, patch);
         var enterpriseValidation = RULES.validateEnterprise(candidate);
@@ -1607,6 +1735,90 @@
         }
 
         var participants = [];
+
+        // Each dividend recipient is a separate transaction participant. A
+        // failed recipient update or save restores every recipient and the
+        // enterprise, preventing partial or duplicated dividend payments.
+        var recipientMap = {};
+        var recipientSetupError = null;
+        for (var dpi = 0; dpi < dividendPayments.length; dpi++) {
+            var dividend = dividendPayments[dpi];
+            var recipientKey = dividend.holderType + ':' + dividend.holderId;
+            if (!recipientMap[recipientKey]) recipientMap[recipientKey] = {
+                holderType: dividend.holderType, holderId: dividend.holderId, amount: 0
+            };
+            recipientMap[recipientKey].amount += dividend.amount;
+        }
+        Object.keys(recipientMap).forEach(function (recipientKey) {
+            var recipient = recipientMap[recipientKey];
+            if (recipient.holderType === 'character') {
+                var characterState = window.CharacterState;
+                var characterCommands = window.CharacterCommands;
+                if (!characterState || typeof characterState._transactionSnapshotCharacter !== 'function' ||
+                    typeof characterState._transactionRestoreCharacter !== 'function' ||
+                    !characterCommands || typeof characterCommands.updateCharacterFields !== 'function') {
+                    recipientSetupError = 'Character transaction support is required for shareholder dividends.';
+                    return;
+                }
+                participants.push({
+                    name: 'shareholder-character-' + recipient.holderId,
+                    prepare: function () {
+                        var character = window.getCharacterById(recipient.holderId);
+                        return character ? { success: true } : { success: false, reason: 'Dividend shareholder character not found: ' + recipient.holderId };
+                    },
+                    snapshot: function () {
+                        var snapshot = characterState._transactionSnapshotCharacter(recipient.holderId);
+                        if (!snapshot) throw new Error('Could not snapshot dividend shareholder: ' + recipient.holderId);
+                        return snapshot;
+                    },
+                    apply: function () {
+                        var character = window.getCharacterById(recipient.holderId);
+                        var currentWealth = character && typeof character.wealth === 'number' && isFinite(character.wealth) ? character.wealth : 0;
+                        var update = characterCommands.updateCharacterFields(recipient.holderId, { wealth: currentWealth + recipient.amount });
+                        return update && update.success === true ? { success: true } : { success: false, reason: update && update.reason ? update.reason : 'Could not credit shareholder character.' };
+                    },
+                    rollback: function (snapshot) { return characterState._transactionRestoreCharacter(snapshot); }
+                });
+            } else {
+                var dividendHouseholdCommands = window.HouseholdCommands;
+                var dividendHouseholdState = window.HouseholdState;
+                var dividendHouseholdInternal = dividendHouseholdState && dividendHouseholdState._internal;
+                if (!dividendHouseholdCommands || typeof dividendHouseholdCommands.updateHousehold !== 'function' ||
+                    typeof dividendHouseholdCommands.commitTransactionUpdate !== 'function' ||
+                    !dividendHouseholdInternal || typeof dividendHouseholdInternal.getHouseholdRecord !== 'function' ||
+                    typeof dividendHouseholdInternal.transactionSnapshotHousehold !== 'function' ||
+                    typeof dividendHouseholdInternal.transactionRestoreHousehold !== 'function') {
+                    recipientSetupError = 'Household transaction support is required for shareholder dividends.';
+                    return;
+                }
+                participants.push({
+                    name: 'shareholder-household-' + recipient.holderId,
+                    prepare: function () { return dividendHouseholdInternal.getHouseholdRecord(recipient.holderId) ? { success: true } : { success: false, reason: 'Dividend shareholder household not found: ' + recipient.holderId }; },
+                    snapshot: function () {
+                        var snapshot = dividendHouseholdInternal.transactionSnapshotHousehold(recipient.holderId);
+                        if (!snapshot) throw new Error('Could not snapshot dividend shareholder household: ' + recipient.holderId);
+                        return snapshot;
+                    },
+                    apply: function () {
+                        var household = dividendHouseholdInternal.getHouseholdRecord(recipient.holderId);
+                        var currentWealth = household && typeof household.wealth === 'number' && isFinite(household.wealth) ? household.wealth : 0;
+                        var update = dividendHouseholdCommands.updateHousehold(recipient.holderId, { wealth: currentWealth + recipient.amount }, { deferCommit: true });
+                        return update && update.success === true ? { success: true } : { success: false, reason: update && update.reason ? update.reason : 'Could not credit shareholder household.' };
+                    },
+                    rollback: function (snapshot) { return dividendHouseholdInternal.transactionRestoreHousehold(snapshot); },
+                    afterCommit: function () {
+                        var notify = function () {
+                            var committed = dividendHouseholdCommands.commitTransactionUpdate(recipient.holderId, ['wealth']);
+                            if (!committed || committed.success !== true) throw new Error(committed && committed.reason ? committed.reason : 'Shareholder household notification failed.');
+                        };
+                        if (Array.isArray(options.notificationQueue)) options.notificationQueue.push(notify);
+                        else notify();
+                    }
+                });
+            }
+        });
+
+        if (recipientSetupError) return _fail(recipientSetupError);
 
         if (householdId) {
             var householdCommands = window.HouseholdCommands;
@@ -2424,10 +2636,15 @@
         setEnterpriseLeader: setEnterpriseLeader,
         setEnterpriseSuccessor: setEnterpriseSuccessor,
 
-        // Workers
+        // Workers and employment history
         addWorkerToEnterprise: addWorkerToEnterprise,
         removeWorkerFromEnterprise: removeWorkerFromEnterprise,
+        syncDeceasedWorkers: syncDeceasedWorkers,
         setWorkerWage: setWorkerWage,
+
+        // Shareholders
+        setShareholder: setShareholder,
+        removeShareholder: removeShareholder,
 
         // Financials
         updateEnterpriseWealth: updateEnterpriseWealth,
