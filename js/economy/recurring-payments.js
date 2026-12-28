@@ -639,19 +639,35 @@
         return ok({ processed: processed, failed: failed, skipped: skipped, count: count, cutoff: cutoff });
     }
     function validateIntegrity() {
-        var errors = [], ids = Object.create(null), occurrences = Object.create(null);
+        var errors = [], ids = Object.create(null), transferIds = Object.create(null), occurrences = Object.create(null);
         list(PAYMENTS).forEach(function (p, i) {
             if (!p || !p.id) { errors.push('Recurring payment at index ' + i + ' has no ID.'); return; }
             if (ids[p.id]) errors.push('Duplicate recurring payment ID: ' + p.id);
             ids[p.id] = true;
             if (['active', 'paused', 'completed', 'failed'].indexOf(p.status) === -1) errors.push('Invalid status on recurring payment ' + p.id + '.');
+            if (['character', 'household'].indexOf(p.payerType) === -1 || !party(p.payerType, p.payerId)) errors.push('Invalid payer on recurring payment ' + p.id + '.');
+            if (['character', 'household'].indexOf(p.recipientType) === -1 || !party(p.recipientType, p.recipientId)) errors.push('Invalid recipient on recurring payment ' + p.id + '.');
+            if (p.payerType === p.recipientType && p.payerId === p.recipientId) errors.push('Recurring payment ' + p.id + ' pays the same party.');
+            if (!Number.isFinite(Number(p.amount)) || Number(p.amount) <= 0) errors.push('Invalid amount on recurring payment ' + p.id + '.');
+            if (!currency(p.currency)) errors.push('Invalid currency on recurring payment ' + p.id + '.');
+            if (['weekly', 'monthly', 'annual'].indexOf(p.frequency) === -1) errors.push('Invalid frequency on recurring payment ' + p.id + '.');
+            if (!validDate(p.startDate) || !validDate(p.nextDueDate)) errors.push('Invalid start/next due date on recurring payment ' + p.id + '.');
+            if (p.endDate && (!validDate(p.endDate) || p.endDate < p.startDate || p.nextDueDate > p.endDate)) errors.push('Invalid end date on recurring payment ' + p.id + '.');
+            if (p.sourceAccountId && !accountFor(p.sourceAccountId, party(p.payerType, p.payerId))) errors.push('Invalid source account on recurring payment ' + p.id + '.');
+            if (p.destinationAccountId && !accountFor(p.destinationAccountId, party(p.recipientType, p.recipientId))) errors.push('Invalid destination account on recurring payment ' + p.id + '.');
         });
         list(TRANSFERS).forEach(function (t, i) {
             if (!t || !t.id) { errors.push('Financial transfer at index ' + i + ' has no ID.'); return; }
+            if (transferIds[t.id]) errors.push('Duplicate financial transfer ID: ' + t.id);
+            transferIds[t.id] = true;
+            if (['paid', 'failed'].indexOf(t.status) === -1) errors.push('Invalid status on financial transfer ' + t.id + '.');
+            if (!Number.isFinite(Number(t.amount)) || Number(t.amount) <= 0) errors.push('Invalid amount on financial transfer ' + t.id + '.');
+            if (!currency(t.currency) || !validDate(t.datePaid)) errors.push('Invalid currency/date on financial transfer ' + t.id + '.');
             if (t.occurrenceKey) {
                 if (occurrences[t.occurrenceKey]) errors.push('Duplicate occurrence key: ' + t.occurrenceKey);
                 occurrences[t.occurrenceKey] = true;
             }
+            if (t.recurringPaymentId && !ids[t.recurringPaymentId] && !list(PAYMENTS).some(function(p) { return p && p.id === t.recurringPaymentId; })) errors.push('Missing recurring payment for transfer ' + t.id + '.');
         });
         return { valid: errors.length === 0, errors: errors, recurringPayments: list(PAYMENTS).length, financialTransfers: list(TRANSFERS).length };
     }
