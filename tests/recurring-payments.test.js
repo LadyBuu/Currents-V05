@@ -142,6 +142,9 @@ test('household annual processing invokes recurring transfers at a year-end chec
   const source = fs.readFileSync(require.resolve('../js/households/household-economy.js'), 'utf8');
   assert.match(source, /_processRecurringPaymentsThroughYear\(year\)/);
   assert.match(source, /String\(year\)\.padStart\(4, '0'\) \+ '-12-31'/);
-  assert.ok(source.indexOf('var transferProcessing = _processRecurringPaymentsThroughYear(year)') < source.indexOf('var oldWealth ='));
+  const start = source.indexOf('function processAnnualEconomy');
+  const end = source.indexOf('function catchUpHouseholdEconomies', start);
+  const annual = source.slice(start, end);
+  assert.ok(annual.indexOf('var transferProcessing = _processRecurringPaymentsThroughYear(year)') < annual.indexOf('var oldWealth ='));
   assert.doesNotMatch(source, /financialTransfers[^\n]*income/);
 });
