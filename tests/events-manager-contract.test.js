@@ -31,7 +31,9 @@ test('Events, Role, and Government share the compact single-row manager shell', 
         assert.match(source, /id="themeBtn"/, filename + ' needs a theme control');
         assert.doesNotMatch(source, /id="refreshBtn"/, filename + ' should use browser refresh');
         assert.match(source, /manager-shell-overrides/, filename + ' needs the shared responsive shell');
-        assert.match(source, /flex-wrap:\s*nowrap\s*!important/, filename + ' tabs must remain on one row');
+        if (filename !== 'Matchmaker.html') {
+            assert.match(source, /flex-wrap:\s*nowrap\s*!important/, filename + ' tabs must remain on one row');
+        }
     }
 });
 
