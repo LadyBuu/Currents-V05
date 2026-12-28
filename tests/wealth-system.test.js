@@ -129,10 +129,10 @@ test('personal debt reduces character and consolidated household net worth', () 
     window.masterData.data.characters[0].debt = 25;
     const character = W.getCharacterNetWorth('alice');
     assert.equal(character.summary.totalLiabilities, 25);
-    assert.equal(character.summary.netWorth, 650);
+    assert.equal(character.summary.netWorth, 625);
     const household = W.getHouseholdNetWorth('hh1');
     assert.equal(household.summary.totalLiabilities, 125);
-    assert.equal(household.summary.netWorth, 4080);
+    assert.equal(household.summary.netWorth, 3855);
 });
 
 test('enterprise equity in another currency is excluded instead of misreported', () => {
