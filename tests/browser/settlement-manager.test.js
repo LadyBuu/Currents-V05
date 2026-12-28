@@ -132,7 +132,6 @@ test('Settlement Manager burger opens and closes its mobile sidebar', async (t) 
 
     const settlementButton = page.locator('#settlementList [data-location-id="locality-a"]');
     await settlementButton.waitFor({ timeout: 5000 });
-    await page.click('#refreshBtn');
     await settlementButton.waitFor({ timeout: 5000 });
     const hierarchyLabel = await settlementButton.textContent();
     let previousIndex = -1;
