@@ -3382,25 +3382,36 @@
     }
     function _migrateLegacyOccupancy() {
         var d = _occupancyStore();
-        if (d.residenceOccupancyMigrationVersion >= 1) return;
-        var seen = {};
-        d.residenceOccupancies.forEach(function(o) {
-            if (o && o.legacyUnitKey) seen[o.legacyUnitKey] = true;
-        });
+        // Reconcile on every access, not only the first boot: legacy Residence
+        // Manager commands may still assign/vacate units while old screens are
+        // being phased out. The stable legacyUnitKey makes this idempotent.
         var residences = _getAllResidenceRecords({includeDemolished:true});
         residences.forEach(function(r) {
             (r.units || []).forEach(function(u) {
-                if (!u || !u.householdId || u.isVacant || u.isDemolished) return;
+                if (!u) return;
                 var key = r.id + '|' + u.id;
-                if (seen[key]) return;
-                d.residenceOccupancies.push({
-                    id: _generateId('occupancy'),
-                    residenceId: r.id, unitId: u.id,
-                    occupantType: 'household', occupantId: u.householdId,
-                    startYear: typeof u.assignedYear === 'number' ? u.assignedYear : _getCurrentYear(),
-                    endYear: null, legacyUnitKey: key,
-                    source: 'legacy_unit_migration', createdAt: Date.now()
-                });
+                var active = null;
+                for (var i=0;i<d.residenceOccupancies.length;i++) {
+                    var existing=d.residenceOccupancies[i];
+                    if(existing&&existing.legacyUnitKey===key&&
+                        (existing.endYear===null||existing.endYear===undefined)) active=existing;
+                }
+                var occupied = !!u.householdId && !u.isVacant && !u.isDemolished;
+                if (active && (!occupied || active.occupantId !== u.householdId)) {
+                    active.endYear = _getCurrentYear();
+                    active.endReason = 'Legacy unit assignment changed';
+                    active = null;
+                }
+                if (occupied && !active) {
+                    d.residenceOccupancies.push({
+                        id: _generateId('occupancy'),
+                        residenceId: r.id, unitId: u.id,
+                        occupantType: 'household', occupantId: u.householdId,
+                        startYear: typeof u.assignedYear === 'number' ? u.assignedYear : _getCurrentYear(),
+                        endYear: null, legacyUnitKey: key,
+                        source: 'legacy_unit_migration', createdAt: Date.now()
+                    });
+                }
             });
         });
         d.residenceOccupancyMigrationVersion = 1;
