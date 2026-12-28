@@ -92,10 +92,13 @@ test('character personal wealth accepts finite balances and rejects invalid valu
     };
     const context = { window, module: { exports: {} }, console };
     loadSource(context, 'js/character/character-factory.js');
-    assert.equal(window.validateCharacterFieldUpdates({ wealth: 125 }).success, true);
-    assert.equal(window.validateCharacterFieldUpdates({ wealth: -5 }).success, true);
-    assert.equal(window.validateCharacterFieldUpdates({ wealth: '125' }).success, false);
-    assert.equal(window.validateCharacterFieldUpdates({ wealth: Infinity }).success, false);
+    const validate = expression => vm.runInNewContext(
+        'window.validateCharacterFieldUpdates(' + expression + ')', context
+    );
+    assert.equal(validate('{ wealth: 125 }').success, true);
+    assert.equal(validate('{ wealth: -5 }').success, true);
+    assert.equal(validate("{ wealth: '125' }").success, false);
+    assert.equal(validate('{ wealth: Infinity }').success, false);
 });
 
 test('enterprise defaults include durable employment and ownership ledgers', () => {
