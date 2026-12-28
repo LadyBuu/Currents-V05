@@ -2158,3 +2158,34 @@ svg {
 .edu-history-reason, .edu-history-institution { color:var(--dim); }
 .edu-history-year { color:var(--dim); font-family:var(--f-mono); font-size:0.65rem; margin-right:8px; }
 .edu-history-truncation-note { text-align:center; padding:8px; }
+
+/* Create / edit character form */
+.character-modal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; text-align: left; }
+.character-modal > :not(.character-modal__form-field),
+.character-modal__form-field--parents,
+.character-modal__form-field:last-child { grid-column: 1 / -1; }
+.character-modal__form-field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.character-modal__form-label { font-size: 0.62rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.character-modal__form-input { width: 100%; box-sizing: border-box; padding: 0.5rem 0.65rem; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; font: inherit; font-size: 0.8rem; }
+.character-modal__form-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+textarea.character-modal__form-input { resize: vertical; min-height: 4rem; }
+.character-modal__parent-row { display: grid; grid-template-columns: 9rem minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; padding: 0.4rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; }
+.character-modal__parent-name { font-size: 0.8rem; overflow-wrap: anywhere; }
+.character-skills-level { width: 5rem; }
+@media (max-width: 520px) {
+    .character-modal { grid-template-columns: minmax(0, 1fr); }
+    .character-modal__parent-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Character pickers */
+.pick-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; margin: 0.5rem 0; grid-column: 1 / -1; }
+.pick-places { display: contents; }
+.pick-filter { padding: 0.3rem 0.45rem; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; font: inherit; font-size: 0.72rem; }
+.pick-check { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.72rem; }
+.pick-mark { display: inline-block; margin-right: 0.35rem; font-size: 0.85rem; }
+.pick-kin { font-size: 0.65rem; padding: 0.05rem 0.35rem; border: 1px solid var(--border); border-radius: 999px; color: var(--accent); }
+.pick-dead { color: var(--dim); }
+.pick-check, .selector-container .filter-checkbox { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 0.3rem; margin: 0; }
+.pick-check input, .selector-container .filter-checkbox input { width: auto !important; margin: 0; }
+.modal-footer .confirm-btn:empty { display: none; }
+.character-modal__parent-row .btn { border: 1px solid var(--border); background: var(--bg2); border-radius: 6px; padding: 0.35rem 0.7rem; font-size: 0.72rem; cursor: pointer; }

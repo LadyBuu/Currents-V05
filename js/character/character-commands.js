@@ -2393,11 +2393,11 @@
         patch.updatedAt = Date.now();
 
         if (changed) {
-            var update = CS.updateCharacter(characterId, patch);
+            var update = CS.applyDomainFieldPatch(characterId, patch);
             if (!update || update.success !== true) {
                 return _fail(update && update.reason
                     ? update.reason
-                    : 'CharacterState refused the character-owned education setup.');
+                    : 'CharacterState refused the education container write.');
             }
         }
 
@@ -2858,7 +2858,7 @@
         var next = Object.assign({}, progress);
         next[key] = entry;
 
-        var update = CS.updateCharacter(characterId, {
+        var update = CS.applyDomainFieldPatch(characterId, {
             subjectProgress: next,
             updatedAt: Date.now()
         });
@@ -2909,7 +2909,7 @@
         var next = Object.assign({}, progress);
         next[key] = nextEntry;
 
-        var update = CS.updateCharacter(characterId, {
+        var update = CS.applyDomainFieldPatch(characterId, {
             subjectProgress: next,
             updatedAt: Date.now()
         });

@@ -15,6 +15,7 @@ Found in the 2026-12-27 Character Manager pass:
 - Decided 2026-12-27: the 13 minimum stays a pop-up limit for hand-picked family links; automatic births (stork, surprise babies) enforce both lower and upper parent ages.
 - The pregnancy-attempt pop-up is only reachable from the childbirth death flow; only a no-conception submit has been tried.
 - Character Manager button sweep (2026-12-27): tab actions, friendship ending and religion history all submitted. Surrogacy is started from the Events page only.
+- Added 2026-12-27: shared picker markers/filters (`character-picker-kit.js`), surrogacy from the Family tab, apprenticeships from the Skills tab. Pickers outside Character Manager's (residence staff/owner lists, matchmaker, rank and role selects) have not been given the markers. Reported slow literacy toggle could not be reproduced.
 - Fixed 2026-12-27: government department posts end on death and are removed on deletion (`government-office-release.js`); religion history Edit/Delete targeted the wrong entry when out of year order.
 - Offices are only released by deaths on pages that load the owning command module; check Events (mortality run) and Culture.
 - Other pages that load `character-system.js` or delete/kill characters need the same missing-script check done here.

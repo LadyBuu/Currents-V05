@@ -482,20 +482,66 @@
         return html;
     }
 
-    function _bodySurrogacy(model) {
+    function _arrangementRowsHtml(characterId) {
+        var CQr = window.ChildrenQueries;
+        if (!CQr || typeof CQr.getSurrogacyArrangementsForIntendedParent !== 'function') return '';
+        return CQr.getSurrogacyArrangementsForIntendedParent(characterId)
+            .filter(function (a) { return a.status === 'active'; })
+            .map(function (a) {
+                var carrier = window.getCharacterById(a.surrogateId);
+                var name = carrier
+                    ? ((carrier.name || '') + ' ' + (carrier.surname || '')).trim()
+                    : 'Unknown surrogate';
+                return '<div class="character-tab-rank-row">' +
+                    '<div class="character-tab-rank-main">' +
+                        '<span class="character-tab-rank-name">Carried by ' + _esc(name) + '</span>' +
+                        '<span class="character-tab-note">due ' + _esc(_year(a.expectedBirthYear)) +
+                            (a.childCount > 1 ? ' \u00B7 ' + a.childCount + ' babies' : '') + '</span>' +
+                    '</div>' +
+                    '<div class="character-tab-rank-actions">' +
+                        _actionBtn('complete-surrogacy', 'Complete', { data: { 'arrangement-id': a.id } }) +
+                        _actionBtn('cancel-surrogacy', 'Cancel', { danger: true, data: { 'arrangement-id': a.id } }) +
+                    '</div>' +
+                '</div>';
+            }).join('');
+    }
+
+    function _onSurrogacy(action, characterId, btn) {
+        var id = btn.getAttribute('data-arrangement-id');
+        var opener = window[{
+            'arrange-surrogacy': 'openSurrogacyArrangementModal',
+            'complete-surrogacy': 'openCompleteSurrogacyModal',
+            'cancel-surrogacy': 'openCancelSurrogacyModal'
+        }[action]];
+        if (typeof opener !== 'function') {
+            _toast('Surrogacy tools are not available.', 'error'); return;
+        }
+        var result = opener(action === 'arrange-surrogacy' ? characterId : id, function () {
+            // These pop-ups leave saving to their caller.
+            if (window.saveMasterData() !== true) {
+                _toast('Saved in memory only; use the save status to retry.', 'warning');
+            }
+            _refresh();
+        });
+        if (result && result.success === false) _toast(result.reason, 'error');
+    }
+
+    function _bodySurrogacy(model, characterId) {
         if (!model.surrogacyChildren) {
             var err = model.errors && model.errors.surrogacyChildren
                 ? model.errors.surrogacyChildren : 'unknown error';
             return _unavailable('Surrogacy children could not be loaded: ' + err);
         }
-        if (model.surrogacyChildren.length === 0) {
-            return _empty('No children via surrogacy.');
+        var html = _arrangementRowsHtml(characterId);
+        if (model.surrogacyChildren.length === 0 && !html) {
+            html = _empty('No children via surrogacy.');
         }
-        var html = '';
         for (var i = 0; i < model.surrogacyChildren.length; i++) {
             html += _memberRowHtml(model.surrogacyChildren[i], {});
         }
-        return html;
+        return html + '<div class="character-tab-actions">' +
+            _bigActionBtn('arrange-surrogacy', '+ Arrange Surrogacy', {}) +
+        '</div>';
     }
 
     function _bodySiblings(model, characterId) {
@@ -716,7 +762,7 @@
         body += headerHtml;
         body += _sectionHtml(SECTIONS[0], _bodyParents(model, context.characterId), parentsCount);
         body += _sectionHtml(SECTIONS[1], _bodyChildren(model, context.characterId), childrenCount);
-        body += _sectionHtml(SECTIONS[2], _bodySurrogacy(model), surrogacyCount);
+        body += _sectionHtml(SECTIONS[2], _bodySurrogacy(model, context.characterId), surrogacyCount);
         body += _sectionHtml(SECTIONS[3], _bodySiblings(model, context.characterId), siblingsCount);
         body += _sectionHtml(SECTIONS[4], _bodyFosterAsChild(model, context.characterId), fosterAsChildCount);
         body += _sectionHtml(SECTIONS[5], _bodyWardAsChild(model, context.characterId), wardAsChildCount);
@@ -810,6 +856,9 @@
             case 'add-foster-child': _onAddFosterOrWard(characterId, 'foster'); return;
             case 'add-ward': _onAddFosterOrWard(characterId, 'guardianship'); return;
             case 'generate-baby': _onGenerateBaby(characterId, model); return;
+            case 'arrange-surrogacy':
+            case 'complete-surrogacy':
+            case 'cancel-surrogacy': _onSurrogacy(action, characterId, btn); return;
             case 'remove-child': _onRemoveChild(characterId, btn); return;
             case 'edit-adoption': _onEditAdoption(characterId, btn); return;
             case 'end-adoption': _onEndAdoption(characterId, btn); return;

@@ -360,13 +360,12 @@
             if (!name) name = c.id;
             var meta = [];
             if (typeof c.age === 'number') meta.push(c.age + 'y');
-            if (c.gender) meta.push(c.gender);
-            if (c.isDeceased === true) meta.push('deceased');
             var metaStr = meta.length > 0 ? ' · ' + meta.join(' · ') : '';
             html += '<div class="character-tab-history__row" ' +
                 'data-character-id="' + _esc(c.id) + '" ' +
                 'style="cursor:pointer;">' +
                 '<div class="character-tab-history__main">' +
+                    window.CharacterPickerKit.badges(c.id, window.CharacterPickerKit.anchor()) +
                     '<span class="character-tab-history__value">' +
                         _esc(name) +
                     '</span>' +
@@ -426,8 +425,18 @@
         var searchEl = root.querySelector('#' + searchId);
         var noteEl = root.querySelector('[data-picker-selection="' + listId + '"]');
 
+        var host = document.createElement('div');
+        listEl.parentNode.insertBefore(host, listEl);
+        var anchorId = window.CharacterPickerKit.anchor();
+        var kit = window.CharacterPickerKit.mountFilters(host, {
+            anchorId: anchorId,
+            show: { gender: true, status: true },
+            onChange: function () { refresh(searchEl ? searchEl.value : ''); }
+        });
         function refresh(query) {
-            var candidates = _getCharacterCandidates(query, excludeIds);
+            var candidates = _getCharacterCandidates(query, excludeIds).filter(function (c) {
+                return kit.matches(c.id);
+            });
             _renderCharacterPickerRows(listEl, candidates);
         }
 
@@ -1001,13 +1010,26 @@
             (character.surname ? ' ' + character.surname : '')).trim()
             || characterId;
 
+        // A caller that passes withHistory has already chosen between the two
+        // actions, so the dialog explains that choice instead of asking again.
+        var chosen = typeof options.withHistory === 'boolean';
+        var deleting = options.withHistory === false;
+        var explanation = !chosen ? '' :
+            '<div style="margin-top:6px;color:var(--dim);">' +
+                (deleting
+                    ? 'Delete erases this without recording it in the household history. Use it to fix a mistaken add.'
+                    : 'Remove records the departure in the household history.') +
+            '</div>';
+
         var content =
             '<div style="max-height:500px;overflow-y:auto;padding:4px;">' +
                 '<div style="padding:10px 12px;background:var(--bg2);border-radius:6px;margin-bottom:12px;font-size:0.65rem;">' +
-                    'Remove <strong>' + _esc(displayName) + '</strong> from ' +
+                    (deleting ? 'Delete' : 'Remove') +
+                    ' <strong>' + _esc(displayName) + '</strong> from ' +
                     '<strong>' + _esc(household.name) + '</strong>?' +
+                    explanation +
                 '</div>' +
-                '<div style="margin-bottom:12px;">' +
+                '<div style="margin-bottom:12px;' + (chosen ? 'display:none;' : '') + '">' +
                     '<label class="character-tab-checkbox" style="display:flex;align-items:center;gap:6px;">' +
                         '<input type="checkbox" data-field="withHistory" ' +
                             (defaultWithHistory ? 'checked' : '') + '>' +
@@ -1018,7 +1040,7 @@
                         'household history. Use for correcting a mistaken add.' +
                     '</div>' +
                 '</div>' +
-                '<div data-role="with-history-group">' +
+                '<div data-role="with-history-group"' + (deleting ? ' style="display:none;"' : '') + '>' +
                     '<div style="margin-bottom:12px;">' +
                         '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Left Year</label>' +
                         '<input type="number" data-field="leftYear" value="' +
@@ -1037,9 +1059,9 @@
         var mutationData = null;
 
         var modal = _openModal({
-            title: 'Remove Member',
+            title: deleting ? 'Delete Member' : 'Remove Member',
             content: content,
-            confirmText: 'Remove',
+            confirmText: deleting ? 'Delete' : 'Remove',
             cancelText: 'Cancel',
             confirmStyle: 'danger',
             onConfirm: function () {

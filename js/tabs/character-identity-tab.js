@@ -741,8 +741,6 @@
             );
         }
 
-        var traitsHtml = _renderTraitGrid(id.traits);
-
         return '' +
             randomControls +
             nameFields +
@@ -752,18 +750,6 @@
                 '<span class="character-tab-preview" data-preview="full-name">' +
                     _esc(id.fullName || id.firstName) +
                 '</span>'
-            ) +
-            _field('Traits',
-                '<div class="character-tab-traits">' +
-                    traitsHtml +
-                    '<div class="character-tab-input-row">' +
-                        '<button type="button" class="character-tab-btn-small" ' +
-                            'data-action="randomize-traits">' +
-                            'Randomize</button>' +
-                        '<button type="button" class="character-tab-btn-small" ' +
-                            'data-action="clear-traits">Clear</button>' +
-                    '</div>' +
-                '</div>'
             );
     }
 
@@ -1727,24 +1713,10 @@
             tattoos: val('input[data-field="appearance.tattoos"]')
         };
 
-        // Traits — delta against the loaded model.
-        var loadedTraits = (model.identity && Array.isArray(model.identity.traits))
-            ? model.identity.traits.slice() : [];
-        var loadedTraitsSet = {};
-        for (var lt = 0; lt < loadedTraits.length; lt++) loadedTraitsSet[loadedTraits[lt]] = true;
-
+        // Traits are edited on the Skills tab only.
         var newTraits = [];
-        var checks = container.querySelectorAll('input[data-trait]');
-        for (var tc = 0; tc < checks.length; tc++) {
-            if (checks[tc].checked === true) {
-                newTraits.push(checks[tc].getAttribute('data-trait'));
-            }
-        }
-        var newTraitsSet = {};
-        for (var nt = 0; nt < newTraits.length; nt++) newTraitsSet[newTraits[nt]] = true;
-
-        var traitsToAdd = newTraits.filter(function (t) { return !loadedTraitsSet[t]; });
-        var traitsToRemove = loadedTraits.filter(function (t) { return !newTraitsSet[t]; });
+        var traitsToAdd = [];
+        var traitsToRemove = [];
 
         // Religion — only if changed.
         var loadedReligionId = (model.identity && model.identity.religionId) || null;
