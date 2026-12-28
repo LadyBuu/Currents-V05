@@ -42,7 +42,7 @@
         }
     }
 
-    var SCHEMA_VERSION = 4;
+    var SCHEMA_VERSION = 5;
 
     function _isMissing(v) {
         return v === undefined || v === null;
@@ -160,6 +160,9 @@
                 // ─── Industry collections ─────────────────────────────────
                 enterprises: [],
                 enterpriseTypes: [],
+                // Individual liquid-finance accounts and their immutable ledger.
+                characterBankAccounts: [],
+                characterFinancialTransactions: [],
 
                 residences: [],
                 disasters: [],
@@ -224,6 +227,7 @@
             'cultureLocationAssociations',
             'governmentDepartments', 'governmentHistory',
             'enterprises', 'enterpriseTypes',
+            'characterBankAccounts', 'characterFinancialTransactions',
             'residences', 'disasters', 'crimes', 'vendettas', 'eventLog',
             'educationalInstitutions', 'parentChildEdges',
             // FIX: relationships was never in the arrayKeys whitelist.
