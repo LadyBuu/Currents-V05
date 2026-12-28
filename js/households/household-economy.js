@@ -413,7 +413,7 @@
         // household cash. They can be included in an explicitly requested
         // reported-income total, but annual budgets exclude them by default.
         if (options.includeMemberEmployment === true) {
-            var memberEmployment = calculateMemberEmploymentIncome(householdId, year, { currency: 'EUR' });
+            var memberEmployment = calculateMemberEmploymentIncome(householdId, year, { currency: options.currency || 'EUR' });
             if (memberEmployment && memberEmployment.success === true) income += memberEmployment.amount;
         }
 
@@ -463,7 +463,7 @@
         var year = _effectiveYear(options);
         if (year === null) return _fail('INVALID_YEAR', 'Invalid year');
         var householdIncome = calculateAnnualIncome(householdId, { year: year });
-        var memberIncome = calculateMemberEmploymentIncome(householdId, year, { currency: 'EUR' });
+        var memberIncome = calculateMemberEmploymentIncome(householdId, year, { currency: options.currency || 'EUR' });
         return _ok({
             year: year,
             householdIncome: householdIncome,
