@@ -38,7 +38,10 @@ test('Data Manager loads the shared character selector before rank modals', () =
 
 test('Rank Manager tab continues to use canonical rank commands and persistence', () => {
     assert.match(manager, /RC\.persist\(\)/);
-    assert.doesNotMatch(manager, /saveMasterData\s*\(/);
+    const executableManager = manager
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(executableManager, /saveMasterData\s*\(/);
 });
 
 test('rank README documents ownership, JSON editing and selector conventions', () => {

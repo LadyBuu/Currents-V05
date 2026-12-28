@@ -16,7 +16,7 @@ Household Manager owns:
 - Household event, name, vacancy, activity, and crime-related history.
 - Household resources and household economic processing.
 - Household succession, inheritance workflows, merges, splits, and cadet branches.
-- Household-side indexes linking households to enterprises and residences.
+- Household-side indexes linking households to enterprises and optional principal residences. Physical occupancy is separately owned by ResidenceSystem.
 
 It does **not** own:
 - Character identity, birth/death facts, age, or canonical character fields. Those belong to Character.
@@ -49,6 +49,7 @@ It does **not** own:
 | `modals-helper.js` | Shared modal helpers used by household workflows. |
 | `residence-system.js` | Canonical residence records, units, occupancy, ownership, rental, payments, staff, histories, queries, and diagnostics. |
 | `modals-residence*.js` | Residence creation/editing, details, owner/renter management, vacancy, history, and staff UI. |
+| `modals-residence-occupancy.js` | Dated character/household occupancy and multi-party rental agreement UI. |
 | `modals-residence-history.js`, `modals-residence-vacancy.js` | Compatibility shims for residence history/vacancy modal entry points. |
 | `household-doc.txt` | Legacy reference material; verify every statement against current source. |
 
@@ -154,10 +155,13 @@ Financial fields:
 - `resources`: resource balances such as food, livestock, and goods.
 - `economy`: processing watermark and transaction history.
 
-Income can include configured household income sources, salary receipts, school profits, enterprise net results, and residence rental income. Expenses can include configured expense categories, wages, tuition, maintenance/food costs, debt-related costs, and rent paid by the household. The actual annual calculation is defined by `HouseholdEconomy.calculateAnnualIncome()` and `calculateAnnualExpenses()`; inspect these functions before adding a new income/expense source.
+Household operating income includes configured household income sources, school profits, enterprise net results and residence rental income. Member employment income is calculated separately from dated employment records and is not added to household cash by default. Legacy profession salary fields remain stored for compatibility but are no longer treated as permanent annual income. Expenses can include configured expense categories, wages, tuition, maintenance/food costs, debt-related costs, and rent paid by the household. The actual annual calculation is defined by `HouseholdEconomy.calculateAnnualIncome()` and `calculateAnnualExpenses()`; inspect these functions before adding a new income/expense source.
 
 Important APIs:
-- `getHouseholdWealth()`, `getHouseholdDebt()`, `getHouseholdResources()`.
+- `getHouseholdWealth()`, `getHouseholdDisposableCash()`, `getHouseholdDebt()`, `getHouseholdResources()`.
+- `getHouseholdNetWorth()` and `getHouseholdFinancialSummary()` for consolidated reporting. These delegate to `WealthSystem`; they do not move personal funds into the household.
+- `getHouseholdEconomicTier()` classifies the consolidated net-worth figure.
+- `getFinancialTransfers()` reads the household side of the transfer ledger.
 - `updateHouseholdWealth()`, `modifyHouseholdDebt()`, `updateHouseholdResources()`.
 - `calculateRentIncome()`, `calculateRentExpenses()`.
 - `receiveSalary()`, `trackTuitionExpense()`, `receiveSchoolProfit()`.
@@ -242,7 +246,7 @@ This example omits system-managed histories and economy/resource containers. Use
 
 Do not manually edit these mirrored or system-managed fields in isolation:
 - `members` and character `householdHistory`.
-- Household `residenceId` / `residenceUnitNumber` and the residence unit's `householdId`.
+- Legacy household `residenceId` / `residenceUnitNumber` and unit `householdId` compatibility references. They are not a complete record of physical whereabouts; use dated ResidenceSystem occupancy records.
 - Household `enterprises` and Industry enterprise ownership.
 - `economy.processedThrough` and annual transaction history.
 - `nameHistory`, succession/head history, or event history.
@@ -251,7 +255,7 @@ For a genuine data repair, update both sides through the owning domain's command
 
 ## Diagnostics and troubleshooting
 
-Use `HouseholdState` integrity reporting and `ResidenceSystem._diagnostics` for residence/occupancy checks. The bootstrap also checks required dependencies and cross-domain integration.
+Use `HouseholdState` integrity reporting and `ResidenceSystem._diagnostics` for residence/occupancy checks. For current occupancy and rental semantics, see [Residence Subsystem](./residences-README.md). The bootstrap also checks required dependencies and cross-domain integration.
 
 **A character appears in multiple households**
 - Inspect all household member lists and the character's household history.
@@ -350,3 +354,64 @@ The first occupancy/rental API access runs an idempotent migration of occupied l
 Do not delete legacy `unit.householdId` or household `residenceId` fields during manual editing. They remain compatibility/reverse-index fields for existing screens and older commands. New code should use occupancy records as the authoritative history of who physically lived where. The household's `residenceId` is a principal-residence reference, not a complete whereabouts record.
 
 For manual JSON edits, preserve unique IDs, valid residence/unit references, chronological year ranges, tenant share totals, and valid tenant/landlord references. Keep backups and run the normal save validation before reopening the application.
+
+
+### Managing occupancy and rental agreements in the UI
+
+The Residence Details modal now exposes **Occupancy & Rentals**. The same manager is loaded in Household Manager and Settlement Manager through `js/households/modals-residence-occupancy.js`.
+
+- **Add occupant** opens the shared Character Selector or Household Selector. The occupant can be attached to a whole residence or a specific unit/space, with a start year and notes. This does not alter household membership or the household's principal-residence field.
+- **End** closes an active occupancy record and preserves its history.
+- **Create rental agreement** supports multiple character and/or household tenants, a rent amount, individual percentage shares, optional unit/space, start/end years, notes, and an optional landlord. Shares must total 100%.
+- **End** closes the agreement without deleting it. Historical agreements remain visible in the manager.
+- A landlord can be left blank. Rent is still included as tenant household expense; no landlord income is generated.
+
+The Household Overview also shows current physical residences occupied by the household or its member characters. This list is calculated from active occupancy records and is intentionally separate from the household's optional principal residence. Use its Manage action to edit the underlying occupancy and rental records.
+
+
+## Household closure wealth and former membership
+
+When the final living member of a household dies, `HouseholdCommands.handleCharacterDeath()` records a terminal financial snapshot before setting the household's current `wealth` to zero. The snapshot is stored at `household.economy.terminalWealthSnapshot` and contains `year`, `wealth`, `debt`, a copy of `resources`, `reason`, and `recordedAt`. This is a historical closure balance, not the household's current spendable wealth. `HouseholdQueries.getHousehold()` exposes it as `terminalWealthSnapshot`, and `getHouseholdSnapshot(householdId, year)` exposes both `wealthAtClosure` and the closure-year wealth value.
+
+Former members are derived from each character's `householdHistory`. A completed entry has a non-null `leftYear` and may include `leftReason`. `HouseholdQueries.getFormerHouseholdMembers(householdId)` returns the latest completed membership for each person who is no longer in the household's current `members` array. A person who later rejoins is treated as current, not former. Silent correction removals that intentionally use `recordHistory: false` do not create a historical departure.
+
+
+## Consolidated wealth, transfers and employment
+
+Household finances now have separate operational and reporting values:
+
+- `households[].wealth` is household-owned cash. It remains the balance used by household expenses, annual processing, trades and bankruptcy.
+- `getHouseholdDisposableCash(householdId)` currently returns that same household cash balance. Member cash and personal bank accounts are not available for shared spending.
+- `getHouseholdNetWorth(householdId, {year, currency})` delegates to `WealthSystem.getHouseholdNetWorth()` and returns a structured result with `summary.netWorth`. It includes household cash/debt and the personal liquid wealth, assets, property and enterprise equity of eligible current household members.
+- `getHouseholdFinancialSummary()` returns an ownership-aware breakdown. Household cash, member cash, member bank balances, household/member assets, property, enterprise equity and liabilities remain separately identifiable.
+- `getHouseholdEconomicTier()` classifies consolidated net worth. This is a reporting tier, not a permission to spend member-owned funds.
+
+The wealth calculation resolves members for its requested reference year, excludes staff, and excludes members who had not yet joined or had already died by that year. Former household members are not included in a current household calculation. Currency values are not silently converted; excluded currencies are returned in `excludedOtherCurrencies`.
+
+### Transfers
+
+`masterData.data.recurringPayments` stores payment instructions. `masterData.data.financialTransfers` is the canonical ledger of paid and failed occurrences. Use `RecurringPayments` for:
+
+- `transfer(input)` for a one-off character/household transfer.
+- `createRecurringPayment(input)`, `updateRecurringPayment(id, updates)`, `pauseRecurringPayment(id)`, `resumeRecurringPayment(id)`, and `completeRecurringPayment(id)` for schedules.
+- `processDuePayments(asOfDate)` to process due weekly, monthly and annual occurrences through an explicit ISO date (`YYYY-MM-DD`). The current simulation clock is year-based. HouseholdEconomy processes schedules through `YYYY-12-31` at annual checkpoints; a controller with a more precise date should call the processor with that exact ISO date.
+- `getTransfersForParty('household', householdId, filters)` to read the household's transfer history.
+- `reverseTransfer(id, reason)` to create a linked counter-transfer. A paid transfer can be reversed only once.
+
+Every paid occurrence debits the payer and credits the recipient in one synchronous `CrossDomainTransaction` with one persistence boundary. An occurrence key (`scheduleId|dueDate`) prevents duplicate payments. Insufficient funds create a failed occurrence and stop that schedule until it is resumed. Transfers use the `transfer` category and do not enter income, profit or expense calculations. Household and character histories read the same ledger. A transfer within a reporting group changes ownership/liquidity but not that group's consolidated net worth.
+
+Household-to-character transfers do not imply shared ownership. For example, an allowance reduces household cash and increases the recipient's personal cash. The recipient's personal wealth is not added to household disposable cash.
+
+### Employment history
+
+`character.employmentHistory` stores dated job records independently of `character.professions`. Use `CharacterCommands.addEmploymentRecord()`, `updateEmploymentRecord()`, `endEmploymentRecord()`, `removeEmploymentRecord()`, and `getEmploymentHistory()`. The `EmploymentHistory` module provides convenience wrappers and dated salary calculations.
+
+Records support concurrent jobs, repeat employment with the same employer, ended jobs, seasonal/casual work, hourly/weekly/monthly/annual pay, currency and notes. Hourly pay requires `hoursPerWeek`. Salary is prorated by the number of active days in the requested year. Foreign-currency salaries are reported as excluded rather than converted. Existing profession salary fields are retained and are not automatically migrated or counted as a permanent income stream. No historical employer, salary or date is inferred.
+
+
+Do not create a generic household asset for a residence or enterprise share that is already represented by its canonical ResidenceSystem or Industry record. Duplicate asset IDs are ignored, but separate IDs cannot be reliably identified as the same real-world holding.
+
+
+## Household Manager navigation icons
+
+The six manager tabs are declared in `HouseholdManager.html` with `data-icon` keys on their `.manager-subtab-icon` spans. The page bootstrap must render those keys through the shared `window.getIcon()` helper from `js/core/icons.js` before syncing the active tab. If a new tab is added, use an existing key from `Icons` and add its ID to the tab roster in `js/tabs/household-manager-bootstrap.js`; do not insert emoji or hand-authored SVG into the page.

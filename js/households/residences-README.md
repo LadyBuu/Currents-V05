@@ -1,306 +1,165 @@
 # Residence Subsystem
 
-**Location:** `js/households/residence-system.js` and the `js/households/modals-residence*.js` files.
+**Canonical implementation:** `js/households/residence-system.js`  
+**UI:** `js/households/modals-residence*.js`  
+**Storage:** `masterData.data.residences`
 
-## Why this guide is in the Household directory
+This is the current operating guide for the Residence subsystem. Residence records are owned by `ResidenceSystem`, even though the implementation lives in the Household directory. Household membership and physical whereabouts are separate domains. Do not use the older single-household-per-unit model as the complete representation of where people live.
 
-Residences are not a separate `js/residences/` module. The canonical residence domain is implemented inside `js/households/`, with its own public API, storage collection, lifecycle, validation, history, and diagnostics. It shares the directory and several cross-domain relationships with Household Manager, but residence records are owned by `ResidenceSystem`, not by household commands.
+## Domain boundaries
 
-This README is the focused operating guide for that subsystem. See [README.md](./README.md) for the household domain.
+- **Household** owns household identity, membership, headship, household finances, and household-side indexes.
+- **Character** owns character identity and personal history.
+- **ResidenceSystem** owns properties, units/spaces, dated physical occupancy, ownership, rental agreements, residence staff, and residence history.
+- **Location** owns the canonical place hierarchy.
+- **HouseholdEconomy** processes household-level annual income, expenses, rent, debt, and wealth.
+- **WealthSystem** reads property ownership for net-worth calculations. It does not own residence records.
 
-## What ResidenceSystem owns
-
-ResidenceSystem owns:
-- Residence identity, name, location, type, capacity, condition, estimated value, description, features, and status.
-- Single-unit and multi-unit residences.
-- Unit creation/removal, household occupancy, vacancy, and unit demolition.
-- Residence owner identity and ownership history.
-- Rental agreements, rent changes, rent payments, and rental history.
-- Residence staff positions and character assignments.
-- Residence name, event, association, vacancy, damage, ownership, rental, and timeline history.
-- Residence statistics, recommendations, and integrity diagnostics.
-
-It does not own household identity or membership, character identity, the place catalogue, or household finances. Those remain with Household, Character, Location, and the relevant finance domain.
+A character can remain a member of one household while physically living elsewhere. A household can have members living at several addresses. A household's `residenceId`, where present, is only its principal-residence reference; it is not a complete whereabouts ledger.
 
 ## Source files
 
 | File | Responsibility |
 |---|---|
-| `residence-system.js` | Canonical residence commands, read queries, occupancy rules, reverse-index updates, history, and diagnostics. |
-| `modals-residence.js` | Create/edit/delete, assign/vacate, unit management, details, rehabilitation, demolition, history, and residence selection UI. |
-| `modals-residence-owner.js` | Owner details, managed properties, ownership transfer, and owner statistics. |
-| `modals-residence-rental.js` | Set owner/renter, rent changes, end rental, payment recording, rental history, and household rental summaries. |
-| `modals-residence-staff.js` | Residence staff positions and character assignments. |
-| `modals-residence-history.js` | Compatibility shim for history modal entry points. |
-| `modals-residence-vacancy.js` | Compatibility shim for vacancy modal entry points. |
-| `household-constants.js` | Canonical frozen residence type/status/condition/rental catalogues. |
-| `household-rules.js` | Pure calculations for vacancy, unit stats, repair cost, and rehabilitated value. |
-| `household-view-models.js` | Residence type, condition, vacancy, unit, and status labels. |
+| `residence-system.js` | Residence records, occupancy, rental agreements, history, queries, validation, migration, diagnostics. |
+| `modals-residence.js` | Residence create/edit/details, units, lifecycle and selection UI. |
+| `modals-residence-owner.js` | Property ownership and transfers. |
+| `modals-residence-rental.js` | Rental agreement creation/editing, tenants, rent and landlord controls. |
+| `modals-residence-occupancy.js` | Add/end character or household occupancy and view occupancy history. |
+| `modals-residence-staff.js` | Residence staff positions and assignments. |
+| `household-state.js`, `household-commands.js` | Household identity and any legacy/principal-residence compatibility references. |
+| `household-economy.js` | Annual household rent totals and financial processing. |
 
-## Storage and record shape
+## Canonical storage
 
-Canonical residence records are stored in:
+Residence property records are stored in `masterData.data.residences`. The residence subsystem also stores dated occupancy and rental agreement records in its residence-owned collections. Use the actual collections and field names emitted by the current `ResidenceSystem` commands when inspecting a save; do not invent parallel top-level collections or copy records into Household membership arrays.
 
-`masterData.data.residences`
+The system maintains backward compatibility with legacy unit/household assignment fields. During occupancy access, legacy occupied units are migrated/reconciled into dated occupancy records using a stable legacy unit key. The legacy fields are compatibility data, not the authoritative complete history of physical residence.
 
-ResidenceSystem hydrates this array and ensures that expected history/collection fields are arrays. It rejects duplicate or missing residence IDs during hydration. It does not create a separate localStorage database.
+### Conceptual record model
 
-A residence created through `ResidenceSystem.createResidence(name, locationId, typeId, options)` contains:
-- Identity and display: `id`, `name`, `locationId`, `locationName`.
-- Type/capacity: `typeId`, `typeName`, `isMultiUnit`, `capacity`, `maxUnits`.
-- Physical facts: `builtYear`, `foundedYear`, `status`, `condition`, `estimatedValue`, `description`, `features`, `notes`.
-- Units: `units`.
-- Lifecycle: `isDemolished`, `demolishedYear`, `demolishedReason`, `lastUpdated`, `createdAt`.
-- Ownership: `ownerType`, `ownerId`, `ownerName`, `ownerSince`, `ownershipHistory`.
-- Rental: `renterType`, `renterId`, `renterName`, `rentAmount`, `rentStartYear`, `rentEffectiveYear`, `rentalStatus`, `rentalHistory`, `rentPayments`.
-- Staff: `staffPositions`, `staffAssignments`.
-- History: `history`, `timeline`, `nameHistory`, `associationHistory`, `vacancyHistory`, `damageHistory`.
+- **Residence:** the property/building record, including location, type, value, condition and lifecycle.
+- **Unit/space:** a rentable or occupiable portion of a residence. A unit may represent a flat, room, apartment, or other separately identified space.
+- **Occupancy:** a dated association between a character or household and a residence/unit. Occupancy can end without deleting the historical record.
+- **Rental agreement:** a dated financial agreement. It can cover one or more tenant parties and may identify a unit/portion of a property.
+- **Owner/landlord:** optional legal or financial counterparty. Ownership and tenancy are not inferred from one another.
 
-The unit shape created by the system includes:
-- `id`, `unitNumber`.
-- `householdId`, `householdName`.
-- `isVacant`, `isDemolished`.
-- `assignedYear`, `vacantYear`.
-- `notes`, `associationHistory`.
+The exact persisted object shape is defined by `residence-system.js` and its migration/normalisation code. Prefer commands over hand-constructing records.
 
-Do not treat this list as a substitute for the creation command. The command applies defaults, validates the place and residence type, creates unit records, and commits the change.
+## Occupancy is independent of household membership
 
-## Residence types and units
+Do not move a character into another household merely because they move house.
 
-Residence types are defined in the frozen `HouseholdConstants.RESIDENCE_TYPES` catalogue and re-exported by `ResidenceSystem.RESIDENCE_TYPES`. Use the catalogue rather than hard-coding type names or capacities.
+Examples:
+- Daniel can leave the Benedict household in 2013 and establish his own household. His later occupancy is then associated with his own character/household circumstances.
+- Jason and Celeste can remain members of the Benedict household while both occupy a separate Lisbon flat. Their household membership remains Benedict; their physical occupancy points to the Lisbon residence.
+- Members of one household can occupy different residences during the same year.
+- A household can have a principal residence while some or all members have separate occupancy records elsewhere.
 
-A multi-unit type creates multiple unit records at creation, using the requested `unitCount` subject to validation/defaulting. A single-unit type creates one unit. Units are numbered within their parent residence.
+Occupancy records are dated. Ending an occupancy closes the period and preserves the record. Correcting a mistake may require deleting a bad relationship through the supported correction workflow, but an ordinary move should end the old occupancy and create a new one.
 
-Important distinctions:
-- A residence is the building/property record.
-- A unit is an occupiable space within that residence.
-- A household is the occupant reference, not a unit.
-- Vacancy is tracked at both unit and residence level.
-- A demolished unit is not an ordinary vacant unit.
-- A demolished residence is retained as historical data; it should not be deleted merely because it is no longer usable.
+Use the occupancy UI in Residence Details or the matching `ResidenceSystem` commands. Do not edit a character's household membership, household `members[]`, or principal `residenceId` to simulate a physical move.
 
-Use `addUnit()`, `removeUnit()`, `assignHouseholdToUnit()`, `markUnitVacant()`, and `demolishUnit()` for unit lifecycle operations. Do not edit `units` directly.
+## Rental agreements
 
-## Occupancy and household reverse references
+Rental agreements are separate from occupancy and property ownership.
 
-Occupancy is a two-sided relationship:
-- The unit stores `householdId` and `householdName`.
-- The household stores its current residence reference and unit number.
-- Household commands maintain the household-side reverse index; ResidenceSystem owns the unit-side assignment.
+A rental can:
+- Have multiple tenant parties.
+- Identify a character or household as a tenant party.
+- Allocate the total rent between tenant parties using percentage shares.
+- Cover a unit/space or a larger property where appropriate.
+- Have a start year and optional end year.
+- Have an optional landlord/owner.
+- Exist with rent specified even when no landlord is known or recorded.
 
-Assignment validates that the residence and unit exist, the unit is not demolished or already occupied, the household exists, and the Household command/query dependencies are available. It also checks that the relationship can be written on both sides. A failed or inconsistent reverse-index update must be inspected rather than worked around by assigning the household to another unit.
+**A landlord is not mandatory. Rent is still a real tenant expense when the landlord is unknown or intentionally omitted.** An ownerless rental does not create landlord income for an invented recipient. If a landlord is supplied, rent income is attributed according to the supported owner/household resolution rules.
 
-A household should occupy only one unit at a time. The residence diagnostics report households occupying multiple units and mismatches between unit occupancy and household reverse references.
+Tenant shares must be valid and collectively consistent with the agreement's rent allocation. The UI defaults to an equal split when no custom shares are entered. A tenant character's rent obligation is resolved to the character's financial household for household annual accounting. A household tenant is charged directly to that household. Do not assume that legal property owner, landlord, tenant, occupant, and household member are the same entity.
 
-To assign a household, use the UI assignment action or `ResidenceSystem.assignHouseholdToUnit()`. To end occupancy, use `markUnitVacant()`, `markResidenceVacant()`, or the relevant vacancy/association workflow. Do not clear only `householdId` on a unit or only `residenceId` on a household.
+Use the rental controls in Residence Details. Do not manually add a second rent expense in Household Economy for an agreement already included in the annual residence rent totals.
 
-## Ownership is not tenancy
+## Rent and annual household finances
 
-The property owner and the renter are separate concepts.
+Household annual rent calculations use the agreement active for the requested year. The year matters: a rental that starts or ends partway through the historical timeline must not be charged in years outside its effective period.
 
-Ownership:
-- `ownerType` is `character` or `household`.
-- `ownerId` points to the owning character or household.
-- `ownerName` is a display snapshot.
-- `ownerSince` records the effective ownership year.
-- `ownershipHistory` preserves previous ownership changes.
+- Tenant rent is included in the tenant household's annual expenses.
+- Where a landlord is assigned and resolvable, corresponding rent income is included for the landlord's financial household.
+- Ownerless agreements still charge tenant rent; they simply have no landlord income destination.
+- A character tenant is financially charged through the character's resolved household, not by silently changing their household membership.
+- Rental agreement history is the contract record. Rent payment history is an audit/payment record and must not be counted again as a second annual expense.
 
-Use `setResidenceOwner()` to set/change the owner. The command validates the owner reference and appends ownership history. The owner UI also supports viewing an owner's properties and transferring ownership.
+Annual household processing is guarded against duplicate processing for a year. Do not manually add rent to household wealth after the annual economy has already processed that year.
 
-Rental:
-- `renterType` is `character` or `household`.
-- `renterId` points to the tenant.
-- `rentAmount` is the current rent amount.
-- `rentStartYear` and `rentEffectiveYear` track the active rental timing.
-- `rentalStatus` reflects whether the property is currently rented.
-- `rentalHistory` preserves the rental periods.
-- `rentPayments` records payments.
+## Ownership and net worth
 
-A residence must have an owner before a rental can be created. Rent must be a finite, non-negative number. Starting a new rental closes the previous open rental-history entry before recording the new renter.
+Ownership is independent of occupancy and tenancy. A property may be occupied by people who do not own it, and a rental may have no recorded landlord.
 
-Use:
-- `setResidenceRenter()` to start or replace a rental.
-- `updateResidenceRent()` to change the rent and effective year.
-- `endResidenceRental()` to end the tenancy.
-- `recordRentPayment()` to record a payment.
-- `getResidenceRentalHistory()` and `getRentPayments()` to inspect the records.
+Residence values remain in `residences`; do not create duplicate entries in `householdAssets`. WealthSystem reads eligible property records by residence ID. A residence's estimated value contributes to the applicable owner's net-worth calculation under the rules in [Character Economy and Consolidated Wealth](../character/economy-README.md). Demolished residences remain in history but are excluded from current property wealth.
 
-Rental agreements and occupancy are distinct. A household may be associated with a unit while the residence is owned by a different household or character. Do not infer ownership from occupancy.
+## Public API and safe use
 
-## Residence staff
+The public namespace is `window.ResidenceSystem`. Its current API includes residence CRUD and queries, unit management, dated occupancy operations, rental agreement operations, ownership operations, staff operations, history queries, and integrity diagnostics.
 
-Residence staff positions are separate from household staff positions.
+Use the exported command/query names in `residence-system.js` as the definitive API list. In particular:
+- Use the occupancy commands for creating and ending dated occupancy.
+- Use rental agreement commands for tenants, shares, rent, optional landlord, and effective dates.
+- Use ownership commands only for legal property ownership.
+- Use the annual rent totals query with an explicit year for financial calculations.
+- Use `ResidenceSystem._diagnostics.getIntegrityReport()` for read-only residence integrity checks.
 
-A residence position may include:
-- Position ID and name.
-- Optional unit number.
-- Required role ID and minimum skill level.
-- Notes and creation/update metadata.
-
-Assignments link characters to those positions and preserve assignment history. Use `addStaffPosition()`, `updateStaffPosition()`, `removeStaffPosition()`, `assignCharacterToStaffPosition()`, `endStaffAssignment()`, and `deleteStaffAssignment()`.
-
-Use the shared character selector in UI workflows. Do not build a parallel character list or use browser prompts. Ending an assignment preserves its history; deleting an assignment is a destructive correction.
-
-## Vacancy, condition, repair, and demolition
-
-Vacancy can be recorded for an individual unit or for the whole residence. Vacancy operations preserve affected household references/history and add vacancy/timeline entries.
-
-Condition and repair calculations are pure policy in `HouseholdRules`:
-- `calculateRepairCost()` estimates the cost of improving a residence to a target condition.
-- `calculateRehabilitatedValue()` estimates value after rehabilitation.
-- `calculateUnitStats()` and vacancy helpers derive occupancy counts/status.
-
-Use `calculateRepairCost()` before `rehabilitateResidence()`. Demolition is a lifecycle event, not a delete operation. Residence demolition records the reason/year, affected households, damage/vacancy/history entries, and timeline event. Unit demolition is recorded separately from vacancy.
-
-Deletion exists for record correction. For normal historical simulation, prefer vacancy, rehabilitation, unit demolition, or residence demolition so the history remains available.
-
-## History, timeline, and snapshots
-
-Residence records preserve multiple complementary histories:
-- `history`: general action history.
-- `timeline`: human-readable dated events such as construction, rename, vacancy, rehabilitation, and demolition.
-- `nameHistory`: previous/current names and reasons.
-- `associationHistory`: household/unit occupancy association changes.
-- `vacancyHistory`: vacancy periods and affected households.
-- `damageHistory`: damage/repair records.
-- `ownershipHistory`: ownership changes.
-- `rentalHistory`: tenancy periods and rent terms.
-- `rentPayments`: individual rent payments.
-- `staffAssignments`: current and former residence staff assignments.
-
-Do not collapse these histories into one field or delete old entries when a current value changes. The current fields describe the present; history explains how the residence reached that state.
-
-## Public API map
-
-The public API is `window.ResidenceSystem`.
-
-| Need | API |
-|---|---|
-| Create/edit/delete residence | `createResidence()`, `updateResidence()`, `deleteResidence()` |
-| Rename | `updateResidenceName()` |
-| Read one/all residences | `getResidence()`, `getAllResidences()` |
-| Filter by location/owner/renter/household | `getResidencesByLocation()`, `getResidencesByOwner()`, `getResidencesByRenter()`, `getResidencesByHousehold()` |
-| Manage units | `addUnit()`, `removeUnit()`, `getUnits()`, `getUnit()` |
-| Assign/vacate/demolish unit | `assignHouseholdToUnit()`, `markUnitVacant()`, `demolishUnit()` |
-| Residence-level vacancy | `markResidenceVacant()`, `assignHouseholdToVacantResidence()` |
-| Ownership | `setResidenceOwner()`, `getResidenceOwner()` |
-| Tenancy | `setResidenceRenter()`, `getResidenceRenter()`, `endResidenceRental()`, `updateResidenceRent()` |
-| Rent payments and totals | `recordRentPayment()`, `getRentPayments()`, `getTotalRentIncome()`, `getTotalRentExpenses()` |
-| Residence staff | `addStaffPosition()`, `updateStaffPosition()`, `removeStaffPosition()`, `assignCharacterToStaffPosition()`, `endStaffAssignment()`, `deleteStaffAssignment()` |
-| Repair/demolition | `calculateRepairCost()`, `rehabilitateResidence()`, `demolishResidence()` |
-| Histories | `getResidenceHistory()`, `getResidenceTimeline()`, `getResidenceNameHistory()`, `getResidenceAssociationHistory()`, `getResidenceRentalHistory()` |
-| Vacancy/statistics/recommendations | `getVacantUnits()`, `getOccupiedUnits()`, `getVacantResidences()`, `getUnitStats()`, `getResidenceStatistics()`, `getResidenceRecommendations()` |
-| Diagnostics | `ResidenceSystem._diagnostics` |
-
-Most command methods return a structured result with `success`, and failures include a `code` and `reason`. Read methods return detached snapshots rather than writable canonical records. Do not mutate a query result and expect it to persist.
+Command methods return structured success/failure results. Always inspect the result. Read queries return detached snapshots; mutating a returned object does not persist changes.
 
 ## Safe manual JSON editing
 
-Back up the full project before touching data. Residence records live in `masterData.data.residences`. Do not create a second `residences` collection elsewhere.
+Direct editing bypasses validation, history creation, cross-domain coordination, and migration. Back up the entire save and close all app tabs using it before editing.
 
-For syntax:
-- Use valid JSON only: double-quoted keys/strings, no comments, no trailing commas.
-- Use `null` for missing IDs, not the strings `"null"` or `"undefined"`.
-- Use numbers for years, rent, value, capacity, and unit numbers.
-- Keep residence IDs and unit IDs unique.
-- Ensure `locationId`, `ownerId`, `renterId`, and `householdId` references resolve to the correct domain record.
-- Preserve all required arrays, even when empty.
+Rules:
+- Keep IDs unique in each collection.
+- Use strict JSON: double-quoted keys/strings, no comments, no trailing commas, no `undefined` or `NaN`.
+- Use `null` for absent references, not the strings `"null"` or `"undefined"`.
+- Use numeric values for years, rent, percentages, and estimated values.
+- Keep all required collection/history fields as arrays, even when empty.
+- Ensure residence, unit, character, household, location, landlord, and tenant references resolve where the relevant reference is required.
+- Do not invent a landlord for an ownerless rental.
+- Do not use household membership as a substitute for physical occupancy.
+- Do not rewrite or delete closed occupancy/rental history merely to change the current state.
 
-Example of a unit shape (illustrative only):
-
-```json
-{
-  "id": "unit-example",
-  "unitNumber": 1,
-  "householdId": null,
-  "householdName": null,
-  "isVacant": true,
-  "isDemolished": false,
-  "assignedYear": null,
-  "vacantYear": null,
-  "notes": "",
-  "associationHistory": []
-}
-```
-
-Do not manually add a unit by copying this object into an existing residence without checking the current residence type, unit numbering, max-unit rules, and reverse-reference invariants. Use `ResidenceSystem.addUnit()`.
-
-Do not manually edit:
-- A unit's household reference without updating the household's reverse reference.
-- The household's `residenceId` / `residenceUnitNumber` without updating the unit.
-- Owner/renter current fields without adding the matching history.
-- Rent totals without checking the rent-payment ledger and household income/expense calculations.
-- Demolition/vacancy flags without their histories and timeline records.
-- Staff assignment history without the associated position and character reference.
-
-After a manual repair, reload the project and inspect `ResidenceSystem._diagnostics.getIntegrityReport()` (and the Household state integrity report). A valid JSON document can still contain invalid references or impossible occupancy.
+After editing, reload and inspect both ResidenceSystem and Household integrity reports. Also check that all occupancy periods and rental periods make chronological sense. Valid JSON can still describe impossible or contradictory history.
 
 ## Troubleshooting
 
-**A household cannot be assigned to a unit**
-- Confirm the residence and unit IDs exist.
-- Confirm the unit is vacant and not demolished.
-- Confirm the household exists and is not already assigned elsewhere.
-- Inspect both the unit-side occupant and household-side residence reference.
-- Read the structured failure code before retrying.
+**A person appears in the wrong household after moving**  
+A physical move should change occupancy, not household membership. Check the character's household membership separately from the dated occupancy record.
 
-**A residence is missing**
-- Check `masterData.data.residences`, unique IDs, and the current filters.
-- Check bootstrap/hydration errors and duplicate-ID diagnostics.
+**A household overview does not show a member's current residence**  
+Check the character's active occupancy record, not only the household's principal `residenceId`.
 
-**Rent is not appearing in household finances**
-- Confirm an owner exists and the renter/rent agreement is active for the relevant year.
-- Check the rent effective/start/end years and payment history.
-- Check the household annual economy calculation and processed-through watermark.
+**Rent is charged but no landlord receives income**  
+Check whether the agreement intentionally has no landlord. Ownerless agreements charge tenants and do not invent an income recipient.
 
-**An owner/renter name is stale**
-- Verify the referenced character or household still exists.
-- Use the owner/renter commands so display snapshots and history are refreshed.
+**Rent is missing or charged twice**  
+Check agreement start/end years, tenant shares, tenant-to-financial-household resolution, and whether annual household economy has already processed that year. Do not count payment-history entries as a second expense.
 
-**A residence is shown as vacant despite a household**
-- Compare the unit's occupancy fields with the household reverse reference.
-- Run the integrity report; do not repair only one side.
+**Two records claim incompatible occupancy**  
+Run ResidenceSystem and Household integrity diagnostics. Do not fix one side by manually clearing fields; inspect the dated records and repair through the domain commands.
 
 ## Developer checklist
 
-When changing ResidenceSystem:
-- [ ] Keep canonical residence writes in `ResidenceSystem`.
-- [ ] Keep pure policy/calculations in `HouseholdRules`.
-- [ ] Use frozen catalogues from `HouseholdConstants`.
-- [ ] Keep household reverse references synchronised through HouseholdCommands.
-- [ ] Keep owner and renter identities separate.
-- [ ] Preserve history on rename, ownership, rental, vacancy, repair, and demolition.
-- [ ] Use shared character and household selectors in modals.
-- [ ] Check structured results and reverse-index failures.
-- [ ] Update tests and this README when record shape or public behaviour changes.
+- [ ] Keep property and occupancy as separate concepts.
+- [ ] Keep household membership and physical whereabouts independent.
+- [ ] Preserve dated occupancy and rental history.
+- [ ] Support character and household tenant/occupant parties.
+- [ ] Keep landlord optional; never invent landlord income.
+- [ ] Validate tenant rent shares and agreement dates.
+- [ ] Calculate rent for the requested year.
+- [ ] Avoid double-counting rent payments and annual expenses.
+- [ ] Keep ResidenceSystem the canonical owner of residence records.
+- [ ] Use shared character/household selectors in UI.
+- [ ] Update Household, Education/finance references, tests, and this guide when accounting contracts change.
 
-## Source of truth
+## Related documentation
 
-For exact behaviour, inspect:
-- `residence-system.js`
-- `household-constants.js`
-- `household-rules.js`
-- `household-state.js`
-- `household-commands.js` (household-side reverse references)
-- `modals-residence.js`
-- `modals-residence-owner.js`
-- `modals-residence-rental.js`
-- `modals-residence-staff.js`
-
-ResidenceSystem is a subsystem within the Household directory, but its records and commands remain a separate domain boundary.
-
-
-## Net-worth integration
-
-Residence records remain the canonical source for property ownership and estimated value. Do not create a matching `householdAssets` entry for a residence. The WealthSystem reads `residences` through ResidenceSystem and includes each eligible residence once by residence ID.
-
-For consolidated reporting:
-- A residence owned by a household contributes to that household's property wealth.
-- A residence owned personally by a current household member contributes to the household's consolidated property wealth without changing the legal owner.
-- A character calculation includes residences owned personally by that character.
-- A family calculation can include residences owned by any of the explicitly selected households or their recorded members.
-- Demolished residences are excluded from current net worth; their historical residence records remain intact.
-
-The calculator reads `estimatedValue`, `ownerType`, and `ownerId` from ResidenceSystem. It does not duplicate or mutate residence ownership history. The reporting currency is supplied by the calculation (default EUR); because residence records do not currently carry a currency field, the estimated value is interpreted in that reporting currency.
-
-See [Character Economy and Consolidated Wealth](../character/economy-README.md) for the full aggregation and double-counting contract.
+- [Household Module](./README.md)
+- [Household subsystem deep reference](./household-doc.txt) — architecture and historical implementation notes; see the current-contract notice in that document.
+- [Character Economy and Consolidated Wealth](../character/economy-README.md)

@@ -243,7 +243,7 @@
         catch (e) { all = []; }
 
         if (all.length === 0) {
-            list.innerHTML = '<div class="st-empty">No settlements yet.</div>';
+            list.innerHTML = '<div class="st-empty">No settlement records exist yet.<br><br>Use <strong>Create</strong> above to choose an eligible place. Settlement records are created explicitly; existing population, household or residence data does not create one automatically.</div>';
             return;
         }
 
@@ -277,6 +277,156 @@
                 _requireTabManager().renderActive(SCOPE);
             });
         }
+    }
+
+    function _toast(message, type) {
+        if (typeof window.showToast === 'function') {
+            window.showToast(message, type || 'info');
+        } else if (typeof console !== 'undefined') {
+            (type === 'error' ? console.error : console.info)('[Settlement Manager] ' + message);
+        }
+    }
+
+    // =========================================================================
+    // CREATE SETTLEMENT
+    // =========================================================================
+
+    function _getEligibleSettlementPlaces() {
+        var locations = window.LocationQueries;
+        if (!locations
+            || typeof locations.getAllPlaces !== 'function'
+            || typeof locations.getLocationTypePriority !== 'function'
+            || typeof locations.getPlaceChildren !== 'function') {
+            throw new Error('LocationQueries is missing the place hierarchy methods required to create a settlement.');
+        }
+
+        var existing = _requireQueries().getAllSettlements() || [];
+        var settled = Object.create(null);
+        for (var i = 0; i < existing.length; i++) {
+            if (existing[i] && existing[i].locationId) settled[existing[i].locationId] = true;
+        }
+
+        var places = locations.getAllPlaces({ includeDeprecated: false }) || [];
+        var eligible = [];
+        for (var j = 0; j < places.length; j++) {
+            var place = places[j];
+            if (!place || !place.id || settled[place.id]) continue;
+            var priority = locations.getLocationTypePriority(place.typeId);
+            if (typeof priority !== 'number' || priority < 2 || priority > 5) continue;
+
+            var descendants = locations.getPlaceChildren(place.id, true) || [];
+            var hasMoreSpecific = descendants.some(function (descendant) {
+                if (!descendant || descendant.status === 'deprecated') return false;
+                var childPriority = locations.getLocationTypePriority(descendant.typeId);
+                return typeof childPriority === 'number'
+                    && childPriority > priority && childPriority <= 5;
+            });
+            if (hasMoreSpecific) continue;
+
+            eligible.push({
+                id: place.id,
+                priority: priority,
+                label: (_placeHierarchy(place.id) || _placeName(place.id) || place.id)
+                    + ' · Priority ' + priority
+            });
+        }
+
+        eligible.sort(function (a, b) {
+            if (a.priority !== b.priority) return b.priority - a.priority;
+            return a.label.localeCompare(b.label);
+        });
+        return eligible;
+    }
+
+    function _renderCreateSettlementOptions() {
+        var select = document.getElementById('createSettlementLocation');
+        var empty = document.getElementById('createSettlementEmpty');
+        var confirm = document.getElementById('confirmCreateSettlementBtn');
+        if (!select || !empty || !confirm) return;
+
+        select.textContent = '';
+        var eligible;
+        try {
+            eligible = _getEligibleSettlementPlaces();
+        } catch (error) {
+            eligible = [];
+            empty.textContent = error.message || 'Eligible locations could not be loaded.';
+        }
+
+        for (var i = 0; i < eligible.length; i++) {
+            var option = document.createElement('option');
+            option.value = eligible[i].id;
+            option.textContent = eligible[i].label;
+            select.appendChild(option);
+        }
+        empty.hidden = eligible.length > 0;
+        if (eligible.length > 0) {
+            empty.textContent = 'No unregistered, most-specific locations are available.';
+            select.selectedIndex = 0;
+        }
+        confirm.disabled = eligible.length === 0;
+    }
+
+    function _openCreateSettlement() {
+        var modal = document.getElementById('createSettlementModal');
+        if (!modal) return;
+        _renderCreateSettlementOptions();
+        modal.hidden = false;
+        var select = document.getElementById('createSettlementLocation');
+        if (select && !select.disabled) select.focus();
+    }
+
+    function _closeCreateSettlement() {
+        var modal = document.getElementById('createSettlementModal');
+        if (modal) modal.hidden = true;
+        var trigger = document.getElementById('addSettlementBtn');
+        if (trigger) trigger.focus();
+    }
+
+    function _wireCreateSettlement() {
+        var add = document.getElementById('addSettlementBtn');
+        var modal = document.getElementById('createSettlementModal');
+        var close = document.getElementById('closeCreateSettlementBtn');
+        var cancel = document.getElementById('cancelCreateSettlementBtn');
+        var confirm = document.getElementById('confirmCreateSettlementBtn');
+        var select = document.getElementById('createSettlementLocation');
+        if (!add || !modal || !close || !cancel || !confirm || !select) return;
+
+        add.addEventListener('click', _openCreateSettlement);
+        close.addEventListener('click', _closeCreateSettlement);
+        cancel.addEventListener('click', _closeCreateSettlement);
+        modal.addEventListener('click', function (event) {
+            if (event.target === modal) _closeCreateSettlement();
+        });
+        confirm.addEventListener('click', function () {
+            var locationId = select.value;
+            if (!locationId) return;
+            if (!window.SettlementFactory
+                || typeof window.SettlementFactory.createSettlement !== 'function') {
+                _toast('Settlement creation is unavailable. Check SettlementFactory load order.', 'error');
+                return;
+            }
+
+            var result = window.SettlementFactory.createSettlement(locationId);
+            if (!result || result.success !== true) {
+                var reason = result && result.code ? result.code : 'UNKNOWN_ERROR';
+                if (reason === 'LOCATION_HAS_MORE_SPECIFIC_DESCENDANT') {
+                    reason = 'A more specific location exists below this place. Choose that instead.';
+                }
+                _toast('Could not create settlement: ' + reason, 'error');
+                _renderCreateSettlementOptions();
+                return;
+            }
+
+            _requireUIState().setSelectedLocationId(locationId);
+            _closeCreateSettlement();
+            _renderSidebar();
+            _requireTabManager().renderActive(SCOPE);
+            _toast('Settlement created.', 'success');
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !modal.hidden) _closeCreateSettlement();
+        });
     }
 
     // =========================================================================
@@ -422,6 +572,56 @@
             });
         }
 
+        var themeBtn = document.getElementById('themeBtn');
+        var themeMenu = document.getElementById('themeMenu');
+        var themeName = document.getElementById('themeName');
+        var themeSwitcher = window.ThemeSwitcher;
+        if (themeBtn && themeMenu && themeSwitcher) {
+            function themeLabel(id) {
+                return id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, ' ');
+            }
+            themeMenu.textContent = '';
+            (themeSwitcher.themes || []).forEach(function (id) {
+                var item = document.createElement('li');
+                item.setAttribute('role', 'none');
+                var button = document.createElement('button');
+                button.type = 'button';
+                button.setAttribute('role', 'menuitem');
+                button.setAttribute('data-theme-id', id);
+                button.textContent = themeLabel(id);
+                item.appendChild(button);
+                themeMenu.appendChild(item);
+            });
+            var savedTheme = themeSwitcher.getSaved && themeSwitcher.getSaved();
+            if (themeName) themeName.textContent = themeLabel(savedTheme || 'dark');
+            themeBtn.addEventListener('click', function (event) {
+                event.stopPropagation();
+                themeMenu.hidden = !themeMenu.hidden;
+                themeBtn.setAttribute('aria-expanded', themeMenu.hidden ? 'false' : 'true');
+            });
+            themeMenu.addEventListener('click', function (event) {
+                var button = event.target.closest('[data-theme-id]');
+                if (!button) return;
+                var id = button.getAttribute('data-theme-id');
+                themeSwitcher.apply(id);
+                if (themeName) themeName.textContent = themeLabel(id);
+                themeMenu.hidden = true;
+                themeBtn.setAttribute('aria-expanded', 'false');
+            });
+            document.addEventListener('click', function (event) {
+                if (!themeMenu.hidden && !themeMenu.contains(event.target) && event.target !== themeBtn) {
+                    themeMenu.hidden = true;
+                    themeBtn.setAttribute('aria-expanded', 'false');
+                }
+            });
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && !themeMenu.hidden) {
+                    themeMenu.hidden = true;
+                    themeBtn.setAttribute('aria-expanded', 'false');
+                }
+            });
+        }
+
         var importBtn = document.getElementById('importBtn');
         if (importBtn) {
             importBtn.addEventListener('click', function () {
@@ -533,6 +733,31 @@
         var strip = document.getElementById('settlementTabStrip');
         var containerRoot = strip ? strip.parentNode : document.body;
 
+        // Populate tab icons from the shared icon registry. Labels remain
+        // visible on desktop and are hidden by the manager's mobile CSS.
+        var tabIcons = {
+            overview: 'LOCATION',
+            economy: 'CENSUS',
+            features: 'STAR_4',
+            roles: 'ROLES',
+            industry: 'GEAR',
+            residence: 'HOME',
+            education: 'BOOK',
+            religion: 'STAR',
+            crime: 'SHIELD',
+            history: 'TIMELINE'
+        };
+        if (strip) {
+            var tabButtons = strip.querySelectorAll('.manager-subtab[data-tab]');
+            for (var ti = 0; ti < tabButtons.length; ti++) {
+                var tabId = tabButtons[ti].dataset.tab;
+                var iconNode = tabButtons[ti].querySelector('.manager-subtab-icon');
+                if (iconNode && tabIcons[tabId]) {
+                    iconNode.innerHTML = _icon(tabIcons[tabId]);
+                }
+            }
+        }
+
         TabManager.configure(SCOPE, {
             containerRoot: containerRoot,
             resolveContainer: function (tabId) {
@@ -552,6 +777,7 @@
         TabManager.init();
 
         _wireMobileSidebar();
+        _wireCreateSettlement();
         _wireTopbar();
         _wireCrossDomainRefresh();
 
@@ -569,12 +795,24 @@
         _initialized = true;
     }
 
+    function refresh() {
+        if (window.SettlementState
+            && typeof window.SettlementState.rebuildIndexes === 'function') {
+            try { window.SettlementState.rebuildIndexes(); } catch (e) {}
+        }
+        _renderSidebar();
+        _requireTabManager().renderActive(SCOPE);
+    }
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);
     } else {
         init();
     }
 
-    window.SettlementManagerBootstrap = Object.freeze({ init: init });
+    window.SettlementManagerBootstrap = Object.freeze({
+        init: init,
+        refresh: refresh
+    });
 
 })();

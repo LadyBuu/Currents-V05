@@ -280,6 +280,12 @@
     .theme-toggle__btn #themeName { display: none !important; }
     .tb-btn[aria-label="Import"], .tb-btn[aria-label="Export"], .tb-btn[aria-label="Refresh"] { min-width: 36px; padding-inline: 8px; }
     </style>
+<style id="manager-shell-overrides">
+.topbar{box-sizing:border-box;width:100%;display:flex;align-items:center;gap:.625rem;flex-wrap:wrap;min-height:3rem;padding:.5rem 1rem;background:var(--bg2);border-bottom:1px solid var(--border);position:relative;z-index:100}
+.topbar .title{color:var(--accent);font-family:var(--f-display);font-size:.9rem;font-weight:600;white-space:nowrap}.topbar .spacer{flex:1 1 1rem;min-width:.5rem}
+.panel-tabs{display:flex;flex-wrap:nowrap!important;max-width:100%;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+@media(max-width:768px){.topbar{padding:.375rem .625rem;gap:.375rem}.topbar .spacer{display:none}.topbar .title{flex:1 1 6rem;font-size:.75rem}.panel-tabs{gap:.125rem}.panel-tabs .tab-btn{flex:0 0 auto;white-space:nowrap}.topbar .theme-toggle__btn #themeName{display:none}}
+</style>
 </head>
 <body>
 
@@ -287,15 +293,15 @@
 
     <!-- TOPBAR -->
     <div class="topbar">
-        <a class="tb-btn" href="index.html">← Dashboard</a>
+        <a id="dashboardBtn" class="tb-btn" href="index.html">← Dashboard</a>
         <span class="title">Data Manager</span>
         <span class="spacer"></span>
 
         <label for="yearInput">Year</label>
         <input type="number" class="year-input" id="yearInput" value="1250" />
         <button class="tb-btn" id="setYearBtn">Set</button>
-        <button class="tb-btn" id="exportBtn" aria-label="Export" title="Export"><span aria-hidden="true">⤓</span></button>
-        <button class="tb-btn" id="importBtn" aria-label="Import" title="Import"><span aria-hidden="true">⤒</span></button>
+        <button class="tb-btn" id="importBtn" aria-label="Import full data" title="Import full world data"><span aria-hidden="true">⤒</span></button>
+        <button class="tb-btn" id="exportBtn" aria-label="Export full data" title="Export full world data"><span aria-hidden="true">⤓</span></button>
         <input type="file" id="fileInput" accept=".json" style="display:none;" />
 
         <!-- Theme Toggle -->
@@ -907,5 +913,7 @@
 })();
 </script>
 
+    <link rel="stylesheet" href="css/manager-shell.css">
+    <script src="js/core/manager-shell.js"></script>
 </body>
 </html>

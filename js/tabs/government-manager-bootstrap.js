@@ -323,6 +323,31 @@
         wrapper.innerHTML = html;
     }
 
+    function _wireTabStrip() {
+        var strip = document.getElementById('governmentTabStrip');
+        if (!strip || strip.__governmentTabClickWired) return;
+        strip.__governmentTabClickWired = true;
+        strip.addEventListener('click', function (event) {
+            var button = event.target && event.target.closest
+                ? event.target.closest('[data-tab]')
+                : null;
+            if (!button || !strip.contains(button)) return;
+            var tabId = button.getAttribute('data-tab');
+            if (KNOWN_TAB_IDS.indexOf(tabId) === -1) return;
+            event.preventDefault();
+            event.stopPropagation();
+            var ui = _requireUIState();
+            if (!ui.getSelectedLocationId()) {
+                var initialLocationId = _pickInitialLocation();
+                if (initialLocationId) ui.setSelectedLocationId(initialLocationId);
+            }
+            ui.setActiveTabId(tabId);
+            window.TabManager.setActiveTabId(SCOPE, tabId);
+            _syncTabStrip(tabId);
+            _renderActiveTab();
+        });
+    }
+
     // =========================================================================
     // 5. CONTEXT BUILDER
     // =========================================================================
@@ -346,14 +371,23 @@
         var LQ = _requireLocationQueries();
 
         var locationId = ui.getSelectedLocationId();
-        if (!locationId) return null;
-
         var place = null;
-        try {
-            place = LQ.getPlaceSummary(locationId);
-        } catch (e) {
-            place = null;
+
+        // The selected location is view state, not canonical data. Recover
+        // a valid selection if another manager action or stale saved state
+        // has cleared it, rather than making every tab appear unavailable.
+        if (locationId) {
+            try { place = LQ.getPlaceSummary(locationId); }
+            catch (e) { place = null; }
         }
+        if (!place) {
+            locationId = _pickInitialLocation();
+            if (!locationId) return null;
+            ui.setSelectedLocationId(locationId);
+            try { place = LQ.getPlaceSummary(locationId); }
+            catch (fallbackError) { place = null; }
+        }
+        if (!locationId || !place) return null;
 
         return {
             locationId: locationId,
@@ -474,15 +508,26 @@
     function _openSidebar() {
         var s = document.getElementById('locationsSidebar');
         var o = document.getElementById('sidebarOverlay');
-        if (s) s.classList.add('visible');
-        if (o) o.classList.add('active');
+        var toggle = document.getElementById('menuToggle');
+        if (s) {
+            s.classList.add('visible');
+            s.setAttribute('aria-hidden', 'false');
+        }
+        if (o) { o.classList.add('active'); o.setAttribute('aria-hidden', 'false'); }
+        if (toggle) toggle.setAttribute('aria-expanded', 'true');
     }
 
     function _closeSidebar() {
         var s = document.getElementById('locationsSidebar');
         var o = document.getElementById('sidebarOverlay');
-        if (s) s.classList.remove('visible');
-        if (o) o.classList.remove('active');
+        var toggle = document.getElementById('menuToggle');
+        var mobile = window.innerWidth <= 768;
+        if (s) {
+            s.classList.remove('visible');
+            s.setAttribute('aria-hidden', mobile ? 'true' : 'false');
+        }
+        if (o) { o.classList.remove('active'); o.setAttribute('aria-hidden', 'true'); }
+        if (toggle) toggle.setAttribute('aria-expanded', 'false');
     }
 
     function _toggleSidebar() {
@@ -731,9 +776,23 @@
 
     function _setupMobileToggle() {
         var menuToggle = document.getElementById('menuToggle');
-        if (menuToggle) menuToggle.addEventListener('click', _toggleSidebar);
+        if (menuToggle) {
+            menuToggle.setAttribute('aria-expanded', 'false');
+            menuToggle.addEventListener('click', _toggleSidebar);
+        }
         var overlay = document.getElementById('sidebarOverlay');
         if (overlay) overlay.addEventListener('click', _closeSidebar);
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') _closeSidebar();
+        });
+        window.addEventListener('resize', function () {
+            if (window.innerWidth > 768) _closeSidebar();
+        });
+        if (window.innerWidth <= 768) _closeSidebar();
+        else {
+            var sidebar = document.getElementById('locationsSidebar');
+            if (sidebar) sidebar.setAttribute('aria-hidden', 'false');
+        }
     }
 
     // =========================================================================
@@ -982,8 +1041,18 @@
             buildEmptyState: _buildEmptyState
         });
 
-        // --- Wire the document-level click router ---
+        // --- Wire tab navigation ---
         TabManager.init();
+        _wireTabStrip();
+
+        // Catch load-order failures at startup instead of leaving a row of
+        // tabs that all look clickable but silently have no renderer.
+        var missingRenderers = KNOWN_TAB_IDS.filter(function (tabId) {
+            return !TabManager.has(SCOPE, tabId);
+        });
+        if (missingRenderers.length) {
+            throw new Error('Government tab renderers failed to register: ' + missingRenderers.join(', '));
+        }
 
         // --- Topbar + sidebar ---
         _setupTopBar();

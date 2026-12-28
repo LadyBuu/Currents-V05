@@ -107,14 +107,16 @@
         return definitions.BASE_PROSPERITY;
     }
 
-    // A Settlement is attached to an inhabited place, not an
-    // administrative container. Location priorities 4 and 5 represent
-    // towns/villages and localities/compounds respectively.
+    // A Settlement is attached to the most specific available place, not
+    // an ancestor that contains a more local place. Priorities 2-5 are
+    // eligible, but a place is eligible only when no descendant has a
+    // higher (more local) Location priority.
     function _validateSettlementLocation(locationId) {
         var queries = window.LocationQueries;
         if (!queries ||
             typeof queries.getPlace !== 'function' ||
-            typeof queries.getLocationTypePriority !== 'function') {
+            typeof queries.getLocationTypePriority !== 'function' ||
+            typeof queries.getPlaceChildren !== 'function') {
             return {
                 success: false,
                 code: 'LOCATION_VALIDATION_UNAVAILABLE',
@@ -144,7 +146,7 @@
                 }
             };
         }
-        if (priority !== 4 && priority !== 5) {
+        if (typeof priority !== 'number' || priority < 2 || priority > 5) {
             return {
                 success: false,
                 code: 'LOCATION_TYPE_NOT_SETTLEMENT_ELIGIBLE',
@@ -152,12 +154,50 @@
                     locationId: locationId,
                     typeId: place.typeId || null,
                     priority: priority,
-                    allowedPriorities: [4, 5]
+                    allowedPriorities: [2, 3, 4, 5]
                 }
             };
         }
 
-        return { success: true, place: place };
+        var descendants;
+        try {
+            descendants = queries.getPlaceChildren(locationId, true) || [];
+        } catch (descendantError) {
+            return {
+                success: false,
+                code: 'LOCATION_VALIDATION_FAILED',
+                details: {
+                    locationId: locationId,
+                    message: descendantError && descendantError.message
+                        ? descendantError.message : String(descendantError)
+                }
+            };
+        }
+
+        var moreSpecificIds = [];
+        for (var i = 0; i < descendants.length; i++) {
+            var descendant = descendants[i];
+            if (!descendant || descendant.status === 'deprecated') continue;
+            var descendantPriority = queries.getLocationTypePriority(descendant.typeId);
+            if (typeof descendantPriority === 'number'
+                && descendantPriority > priority
+                && descendantPriority <= 5) {
+                moreSpecificIds.push(descendant.id);
+            }
+        }
+        if (moreSpecificIds.length > 0) {
+            return {
+                success: false,
+                code: 'LOCATION_HAS_MORE_SPECIFIC_DESCENDANT',
+                details: {
+                    locationId: locationId,
+                    priority: priority,
+                    moreSpecificLocationIds: moreSpecificIds
+                }
+            };
+        }
+
+        return { success: true, place: place, priority: priority };
     }
 
     function _getLowestRank() {

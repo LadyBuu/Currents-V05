@@ -73,10 +73,10 @@
     }
 
     function _getCurrentYear() {
-        if (typeof window.getCurrentYearSafe !== 'function') {
-            throw new Error('jealousy-commands.js: getCurrentYearSafe required');
+        if (typeof window.getCurrentYear !== 'function') {
+            throw new Error('jealousy-commands.js: getCurrentYear required');
         }
-        return window.getCurrentYearSafe();
+        return window.getCurrentYear();
     }
 
     function _roll() {

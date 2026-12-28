@@ -1,3 +1,19 @@
+CURRENT TUITION CONTRACT — 2026-12-28
+=====================================
+
+The annual tuition behaviour described in this current-contract section supersedes any earlier statements in this deep reference that imply tuition is charged only at enrolment or that tuition history is itself the annual expense source. The operational guide is [README.md](./README.md); the implementation remains authoritative.
+
+- Enrolment-year tuition is charged by EducationCommands.enrollStudent.
+- Continuing students are charged once for each subsequent academic year by EducationAnnual.processAnnualEducation(year).
+- The annual process charges the final academic year before auto-graduation. A student graduating in that year is charged for that year; a student already graduated is not charged again.
+- The student roster's tuitionPayments[] is a per-student payment/audit history. The household tuition transaction ledger records the financial debit and uses institution/student/year idempotency to prevent duplicate charges on reruns.
+- Tuition is debited immediately through HouseholdEconomy.trackTuitionExpense. tuitionExpensesHistory is an audit ledger and must not be added again to annual household expenses.
+- Public-school tuition and applicable institution/student waivers are not charged.
+- If the student has no resolvable financial household, or payment fails, the annual result reports the tuition as unpaid/failed. The student remains enrolled; payment failure does not silently withdraw them.
+- Manual repairs must keep the institution student record, character education record, tuitionPayments entries, and household transaction ledger coherent. Do not create a second debit to compensate for a missing audit entry without checking the transaction ledger.
+
+=====================================
+
 ================================================================================
 STILL WATERS — EDUCATION SUBSYSTEM DOCUMENTATION AND DEPENDENCIES
 ================================================================================

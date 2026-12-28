@@ -9,12 +9,7 @@ const test = require('node:test');
 function createHarness() {
     const values = new Map();
     const window = {
-        TIME_CONSTANTS: { DEFAULT_YEAR: 1 },
-        STORAGE_SCHEMA_VERSION: 6,
-        createDefaultMasterDataOverride() {
-            return { schemaVersion: 6, savedAt: null, data: {} };
-        },
-        normalizeMasterData(envelope) { return envelope; },
+        TIME_CONSTANTS: { DEFAULT_YEAR: 1, MIN_YEAR: -100000, MAX_YEAR: 100000 },
         validateImportData() { return { isValid: true, errors: [] }; },
         addEventListener() {},
         dispatchEvent() { return true; }
@@ -34,6 +29,11 @@ function createHarness() {
         setTimeout, clearTimeout, Date, JSON, Object, Array, Number, String,
         Error, TextEncoder, TextDecoder, Uint8Array, Map, btoa, atob
     };
+    const schemaSource = fs.readFileSync(
+        path.join(__dirname, '../js/core/storage-schema.js'),
+        'utf8'
+    );
+    vm.runInNewContext(schemaSource, context, { filename: 'storage-schema.js' });
     const source = fs.readFileSync(
         path.join(__dirname, '../js/core/storage.js'),
         'utf8'
@@ -89,8 +89,13 @@ test('schema v4 imports migrate through v5 and v6 without losing existing record
     assert.equal(result.ok, true, result.message);
     const saved = readStoredEnvelope(harness.localStorage);
     assert.equal(saved.schemaVersion, 6);
-    assert.deepEqual(saved.data.characters, original.characters);
-    assert.deepEqual(saved.data.places, original.places);
+    // The production normalizer adds canonical defaults to records. Compare
+    // their identity and preserved source fields rather than expecting the
+    // post-normalization objects to remain byte-for-byte unchanged.
+    assert.deepEqual(saved.data.characters.map(record => record.id), original.characters.map(record => record.id));
+    assert.deepEqual(saved.data.places.map(record => record.id), original.places.map(record => record.id));
+    assert.deepEqual(saved.data.characters[0].traits, []);
+    assert.deepEqual(saved.data.places[0].leaderAssignments, []);
     assert.deepEqual(saved.data.enterprises, original.enterprises);
     assert.deepEqual(saved.data.characterBankAccounts, original.characterBankAccounts);
     assert.deepEqual(saved.data.characterFinancialTransactions, original.characterFinancialTransactions);

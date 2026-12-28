@@ -315,6 +315,15 @@
     // 4. HOUSEHOLD LOOKUPS
     // =========================================================================
 
+    function _snapshotTerminalWealth(household) {
+        var snapshot = household && household.economy && household.economy.terminalWealthSnapshot;
+        if (!snapshot || typeof snapshot !== 'object') return null;
+        var copy = Object.assign({}, snapshot);
+        copy.resources = snapshot.resources && typeof snapshot.resources === 'object'
+            ? Object.assign({}, snapshot.resources) : {};
+        return copy;
+    }
+
     function _snapshotHousehold(household) {
         if (!household) return null;
         return {
@@ -329,6 +338,7 @@
                 ? household.wealth : null,
             debt: household.debt !== undefined
                 ? household.debt : null,
+            terminalWealthSnapshot: _snapshotTerminalWealth(household),
             powerScore: household.powerScore !== undefined
                 ? household.powerScore : null,
             foundedYear: household.foundedYear !== undefined
@@ -486,6 +496,10 @@
         var result = [];
         for (var i = 0; i < household.members.length; i++) {
             var member = household.members[i];
+            // A present-day membership record must not leak into a
+            // calculation for a year before the person joined.
+            if (referenceYear !== null && member.joinedYear !== null &&
+                member.joinedYear !== undefined && Number(member.joinedYear) > Number(referenceYear)) continue;
             var character = _lookupCharacter(member.characterId);
 
             result.push({
@@ -509,6 +523,63 @@
                 isMissing: character === null
             });
         }
+        return result;
+    }
+
+    /**
+     * Returns completed membership stints for this household. Unlike
+     * getHouseholdMembers(), this reads character householdHistory so a
+     * person remains visible after removeMember/transferMember removes
+     * them from the household's current members array.
+     */
+    function getFormerHouseholdMembers(householdId) {
+        if (!householdId) return [];
+        var household = _internal.getHouseholdRecord(householdId);
+        var activeIds = Object.create(null);
+        if (household && Array.isArray(household.members)) {
+            household.members.forEach(function(member) {
+                if (member && member.characterId) activeIds[member.characterId] = true;
+            });
+        }
+        var characters = _getCharacters() || [];
+        var formerByCharacter = Object.create(null);
+        for (var i = 0; i < characters.length; i++) {
+            var character = characters[i];
+            if (!character || !character.id || activeIds[character.id] ||
+                !Array.isArray(character.householdHistory)) continue;
+            for (var j = 0; j < character.householdHistory.length; j++) {
+                var entry = character.householdHistory[j];
+                if (!entry || entry.householdId !== householdId ||
+                    entry.leftYear === null || entry.leftYear === undefined) continue;
+                var previous = formerByCharacter[character.id];
+                if (previous && Number(previous.leftYear) >= Number(entry.leftYear)) continue;
+                formerByCharacter[character.id] = {
+                    characterId: character.id,
+                    character: _snapshotCharacter(character),
+                    characterName: (character.name || '') +
+                        (character.surname ? ' ' + character.surname : ''),
+                    type: entry.type || 'family',
+                    role: entry.role || null,
+                    departmentId: entry.departmentId || null,
+                    isHead: entry.isHead === true,
+                    joinedYear: entry.joinedYear !== undefined ? entry.joinedYear : null,
+                    leftYear: entry.leftYear,
+                    leftReason: entry.leftReason || null,
+                    notes: entry.notes || '',
+                    age: _ageAt(character, entry.leftYear),
+                    isDeceased: character.isDeceased === true,
+                    isFormer: true,
+                    isMissing: false
+                };
+            }
+        }
+        var result = Object.keys(formerByCharacter).map(function(id) {
+            return formerByCharacter[id];
+        });
+        result.sort(function(a, b) {
+            return Number(b.leftYear) - Number(a.leftYear) ||
+                String(a.characterName).localeCompare(String(b.characterName));
+        });
         return result;
     }
 
@@ -722,6 +793,12 @@
             }
         }
 
+        var terminalWealthSnapshot = _snapshotTerminalWealth(household);
+        var wealthAtSnapshot = household.wealth !== undefined ? household.wealth : null;
+        if (terminalWealthSnapshot && Number(year) === Number(terminalWealthSnapshot.year)) {
+            wealthAtSnapshot = terminalWealthSnapshot.wealth;
+        }
+
         return {
             householdId: householdId,
             householdName: household.name || '',
@@ -732,7 +809,10 @@
             viewMode: viewMode || 'all',
             members: members,
             totalMembers: totalMembers,
-            livingCount: livingCount
+            livingCount: livingCount,
+            wealth: wealthAtSnapshot,
+            terminalWealthSnapshot: terminalWealthSnapshot,
+            wealthAtClosure: terminalWealthSnapshot ? terminalWealthSnapshot.wealth : null
         };
     }
 
@@ -1420,6 +1500,7 @@
 
         // Members
         getHouseholdMembers: getHouseholdMembers,
+        getFormerHouseholdMembers: getFormerHouseholdMembers,
         getHouseholdHead: getHouseholdHead,
         getDemographics: getDemographics,
 

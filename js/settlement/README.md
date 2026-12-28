@@ -104,7 +104,7 @@ Important notes:
 - `baseProsperity` must match `SettlementProsperityDefinitions.BASE_PROSPERITY`. It is a stored baseline input used to avoid a crime/prosperity query cycle; it is not the calculated prosperity score.
 - `foundedYear`, `lastUpgraded`, history years and annual-processing years must be valid world years.
 - `rankId`, `specializationRoleId`, `stateReligionId`, and every item in `featureIds` are references to records/catalog entries owned by their respective domains.
-- The factory validates that the referenced Location exists and has a settlement-eligible type priority (4 or 5 in the current Location hierarchy).
+- The factory validates that the referenced Location exists, has priority 2–5, and has no non-deprecated descendant at a more local priority.
 - Commands may add further managed fields and history arrays over time. Do not delete unknown fields simply because they are not in the base factory shape.
 
 ## How the Manager works
@@ -230,12 +230,32 @@ Example of a minimal valid entry:
 
 This is a structural example, not a recommended way to create a settlement. In a real save, preserve the surrounding `data` object and use IDs and years valid in that save. Do not replace the entire save with this abbreviated fragment.
 
+### When does a place appear in Settlement Manager?
+
+A place is **eligible** for a settlement record only when all of the following are true:
+
+1. The place exists in the canonical Location data and can be retrieved by `LocationQueries.getPlace(locationId)`.
+2. Its Location type resolves through `LocationQueries.getLocationTypePriority(place.typeId)` to priority **2, 3, 4 or 5**.
+   - Priority 2 represents regions / districts.
+   - Priority 3 represents counties / duchies.
+   - Priority 4 represents towns / villages.
+   - Priority 5 represents localities / compounds.
+   - Priority 1 (country) remains ineligible because it is the world-level administrative container, not a settlement site.
+3. It is the **most specific available place in its branch**. If any non-deprecated descendant has a higher Location priority (a more local level), the ancestor is rejected. For example, a region containing a county cannot itself receive a settlement while that county exists; if the county contains no town or locality, the county can receive it.
+4. No settlement record already exists for that Location ID.
+5. The factory can build a valid default record. The current world year, lowest settlement rank and base prosperity definition must be available. Any supplied overrides must also be valid (for example, an existing rank or role ID and a valid founded year).
+
+Eligibility is not creation. **A location with residents, population, households, residences, businesses, schools or places of worship does not automatically become a settlement.** The Settlement Manager's existing-settlement list reads only `masterData.data.settlementData` through `SettlementQueries.getAllSettlements()`. The separate **Create** dialog scans Location records for eligible leaf-most places, but it writes nothing until the user explicitly selects a place and confirms.
+
+This explains the common “I have location data but the Settlement Manager is empty” situation: the places may exist, but no settlement records have been created yet. Use the **Create** button in the Settlement Manager sidebar. Its picker lists only unregistered, most-specific places, ordered from the most local priority downward. A priority 2 or 3 place is valid when no more local descendant exists. Country-level roots remain ineligible. A parent is not offered when a more specific place exists below it, preventing duplicate settlement records across the same branch.
+
 ### Validation checklist
 
 - [ ] `data.settlementData` is a JSON object, not an array or string.
 - [ ] Every key is an existing Location ID.
 - [ ] Every record is an object and `record.locationId` exactly matches its key.
-- [ ] The referenced place still exists and has an eligible Location type (priority 4 or 5).
+- [ ] The referenced place still exists and has an eligible Location type (priority 2, 3, 4 or 5).
+- [ ] No non-deprecated descendant has a higher, more local Location priority.
 - [ ] There is no second settlement record for the same location.
 - [ ] `rankId` exists in `SettlementRankDefinitions.RANKS`.
 - [ ] `specializationRoleId` is null or references an existing role.

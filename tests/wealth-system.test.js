@@ -172,3 +172,88 @@ test('storage normalization preserves householdAssets', () => {
     assert.deepEqual(normalized.data.householdAssets, [asset]);
     assert.equal(normalized.schemaVersion, 5);
 });
+
+
+test('household net worth exposes separate household and personal ownership totals', () => {
+    const W = setup();
+    const result = W.getHouseholdNetWorth('hh1');
+    assert.equal(result.success, true);
+    assert.equal(result.summary.householdCash, 500);
+    assert.equal(result.summary.memberCash, 130);
+    assert.equal(result.summary.memberBankBalances, 50);
+    assert.equal(result.summary.personalLiquidWealth, 180);
+    assert.equal(result.summary.householdDebt, 100);
+    assert.equal(result.summary.memberDebt, 0);
+    assert.equal(result.summary.liquidWealth, 680);
+});
+
+test('dated household net worth excludes members before joining and after death', () => {
+    const W = setup();
+    const characters = window.masterData.data.characters;
+    characters.push({ id: 'future', name: 'Future Member', wealth: 900, isDeceased: false });
+    characters.push({ id: 'deceased', name: 'Deceased Member', wealth: 800, isDeceased: true, deathYear: 1990 });
+    window.HouseholdQueries.getHouseholdMembers = function (id, options) {
+        if (id !== 'hh1') return [];
+        return [
+            { characterId: 'alice', type: 'family', character: characters[0], joinedYear: 1970, isDeceased: false },
+            { characterId: 'bob', type: 'family', character: characters[1], joinedYear: 1970, isDeceased: false },
+            { characterId: 'future', type: 'family', character: characters[2], joinedYear: 2020, isDeceased: false },
+            { characterId: 'deceased', type: 'family', character: characters[3], joinedYear: 1970, isDeceased: true }
+        ].filter(m => m.joinedYear <= options.referenceYear);
+    };
+    const past = W.getHouseholdNetWorth('hh1', { year: 1980 });
+    assert.equal(past.summary.memberCash, 930);
+    const later = W.getHouseholdNetWorth('hh1', { year: 2025 });
+    assert.equal(later.summary.memberCash, 1030);
+});
+
+test('household queries exclude future-dated current membership records', () => {
+    const path = require.resolve('../js/households/household-queries.js');
+    const source = require('fs').readFileSync(path, 'utf8');
+    assert.match(source, /Number\(member\.joinedYear\) > Number\(referenceYear\)/);
+});
+
+
+test('duplicate asset IDs are counted once in consolidated net worth', () => {
+    const W = setup();
+    const created = W.createAsset({
+        id: 'asset-duplicate-check',
+        name: 'Single asset',
+        type: 'investment_portfolio',
+        ownerType: 'household',
+        ownerId: 'hh1',
+        estimatedValue: 750,
+        currency: 'EUR',
+        acquiredYear: 2019
+    });
+    assert.equal(created.success, true);
+    window.masterData.data.householdAssets.push(Object.assign({}, created.asset));
+    const result = W.getHouseholdNetWorth('hh1');
+    assert.equal(result.summary.investmentWealth, 750);
+    assert.equal(result.summary.assets.filter(a => a.id === 'asset-duplicate-check').length, 1);
+});
+
+
+test('a one-person household includes personal bank accounts in consolidated net worth without changing household cash', () => {
+    const W = setup();
+    const data = window.masterData.data;
+    data.households[0].wealth = 0;
+    data.households[0].debt = 0;
+    data.characters[0].wealth = 7500;
+    data.characters[1].wealth = 0;
+    data.characterBankAccounts[0].balance = 350000;
+    data.characterBankAccounts.push(Object.assign({}, data.characterBankAccounts[0]));
+    data.enterprises = [];
+    data.residences = [];
+    data.householdAssets = [];
+    window.IndustryQueries.getAllEnterprises = function() { return []; };
+    window.ResidenceSystem.getAllResidences = function() { return []; };
+    window.HouseholdQueries.getHouseholdMembers = function(id) {
+        return id === 'hh1' ? [{ characterId: 'alice', type: 'family', isDeceased: false }] : [];
+    };
+    const result = W.getHouseholdNetWorth('hh1');
+    assert.equal(result.summary.householdCash, 0);
+    assert.equal(result.summary.memberCash, 7500);
+    assert.equal(result.summary.memberBankBalances, 350000);
+    assert.equal(result.summary.netWorth, 357500);
+});

@@ -41,8 +41,16 @@
             background: var(--bg2); border-right: 1px solid var(--border); width: 280px;
         }
         .sidebar-header {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
             padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--bg3);
         }
+        .sidebar-header .st-add-btn {
+            display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px;
+            border: 1px solid var(--accent); border-radius: var(--radius);
+            background: var(--accent-dim); color: var(--accent-light);
+            font: 600 0.68rem var(--f-body); cursor: pointer; white-space: nowrap;
+        }
+        .sidebar-header .st-add-btn:hover { background: var(--accent); color: var(--accent-fg); }
         .sidebar-header h3 {
             margin: 0; font-family: var(--f-display); font-size: 0.65rem;
             letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent);
@@ -150,9 +158,10 @@
             position: sticky; top: 0; display: flex; align-items: stretch;
             gap: 4px; padding: 8px 4px 0; margin: -20px -24px 20px;
             padding-left: 24px; padding-right: 24px; background: var(--bg);
-            border-bottom: 1px solid var(--border); flex-wrap: wrap; z-index: 10;
+            border-bottom: 1px solid var(--border); flex-wrap: nowrap; z-index: 10; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
         }
         .manager-subtab {
+            flex: 1 1 0; min-width: 0; justify-content: center;
             position: relative; display: inline-flex; align-items: center;
             gap: 8px; padding: 12px 18px 11px; background: transparent;
             border: 1px solid transparent; border-bottom: none;
@@ -179,6 +188,8 @@
             color: currentColor; flex-shrink: 0; opacity: 0.9;
         }
         .manager-subtab-icon svg { width: 100%; height: 100%; fill: currentColor; }
+        .manager-subtab-label { display: inline; }
+        .manager-subtab-icon:empty { display: none; }
         .manager-subpanel { min-height: 200px; padding-top: 4px; }
         .tab-pane { display: none; }
         .tab-pane.active { display: block; }
@@ -366,8 +377,11 @@
                 padding-left: 16px; padding-right: 16px;
             }
             .manager-subtab {
-                flex: 1 1 auto; min-width: 0; padding: 10px 14px; font-size: 0.72rem;
+                flex: 0 0 42px; min-width: 42px; width: 42px; padding: 10px 8px; justify-content: center; font-size: 0.72rem;
             }
+            .manager-subtab-label { display: none; }
+            .manager-subtab-icon { width: 18px; height: 18px; }
+            .manager-subtab-icon:empty { display: inline-flex; }
             .st-stats, .st-stats--2, .st-stats--3, .st-stats--5 {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
@@ -384,7 +398,98 @@
         @media (max-width: 700px) { .topbar { padding: 0.375rem 0.625rem; gap: 0.375rem; min-height: 2.625rem; } }
 .theme-toggle__btn #themeName { display: none !important; }
     .tb-btn[aria-label="Import"], .tb-btn[aria-label="Export"], .tb-btn[aria-label="Refresh"] { min-width: 36px; padding-inline: 8px; }
-    </style>
+    
+        .st-create-overlay[hidden] { display: none; }
+        .st-create-overlay {
+            position: fixed; inset: 0; z-index: 1200; display: flex;
+            align-items: center; justify-content: center; padding: 16px;
+            background: rgba(0,0,0,.68);
+        }
+        .st-create-dialog {
+            display: flex; flex-direction: column; width: min(520px, 100%);
+            max-height: 85vh; padding: 18px; overflow: hidden;
+            background: var(--bg2); border: 1px solid var(--border);
+            border-radius: var(--radius-lg, 12px); box-shadow: var(--shadow);
+        }
+        .st-create-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+        .st-create-head h2 { margin:0; color:var(--accent); font:600 .9rem var(--f-display); }
+        .st-create-dialog p { color:var(--dim); font-size:.75rem; line-height:1.5; }
+        .st-create-dialog label { display:block; margin:8px 0 5px; color:var(--text); font-size:.72rem; }
+        #createSettlementLocation {
+            width:100%; min-height:180px; padding:6px; background:var(--bg);
+            color:var(--text); border:1px solid var(--border); border-radius:var(--radius);
+        }
+        #createSettlementEmpty { padding:12px; border:1px dashed var(--border); border-radius:var(--radius); }
+        .st-create-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:14px; }
+        .st-create-actions button { padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg); color:var(--text); cursor:pointer; }
+        .st-create-actions button.primary { background:var(--accent); border-color:var(--accent); color:var(--accent-fg); }
+        .st-create-actions button:disabled { opacity:.45; cursor:not-allowed; }
+</style>
+<style id="manager-shell-overrides">
+/* Shared manager shell: one consistent header and a single-row tab rail. */
+.topbar {
+    box-sizing: border-box;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    flex-wrap: wrap;
+    min-height: 3rem;
+    padding: .5rem 1rem;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    z-index: 100;
+}
+.topbar .title {
+    color: var(--accent);
+    font-family: var(--f-display);
+    font-size: .9rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.topbar .spacer { flex: 1 1 1rem; min-width: .5rem; }
+.topbar .tb-btn { min-height: 2.125rem; }
+.manager-subtabs {
+    display: flex;
+    flex-wrap: nowrap !important;
+    align-items: stretch;
+    gap: .25rem;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+}
+.manager-subtab { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 768px) {
+    .topbar { padding: .375rem .625rem; gap: .375rem; min-height: 2.625rem; }
+    .topbar .spacer { display: none; }
+    .topbar .title { flex: 1 1 6rem; min-width: 5rem; font-size: .75rem; }
+    .topbar #dashboardBtn {
+        flex: 0 0 2.125rem; width: 2.125rem; max-width: 2.125rem;
+        overflow: hidden; padding-inline: .35rem; font-size: 0;
+    }
+    .topbar #dashboardBtn::before { content: "←"; font-size: .9rem; }
+    .topbar .tb-btn { min-height: 2rem; padding: .25rem .45rem; font-size: .68rem; }
+    .topbar .year-input { display: inline-flex; align-items: center; gap: .2rem; padding: .125rem .25rem; }
+    .topbar .year-input label { display: none; }
+    .topbar .year-input input { width: 3.25rem; min-width: 2.8rem; font-size: .68rem; }
+    .topbar .theme-toggle__btn #themeName { display: none; }
+    .topbar .theme-toggle__btn { min-width: 2rem; padding-inline: .4rem; }
+    .topbar #importBtn, .topbar #exportBtn {
+        min-width: 2rem; width: 2rem; padding-inline: .35rem;
+    }
+    .manager-subtabs { gap: .125rem; padding: .35rem .375rem 0 !important; }
+    .manager-subtab {
+        flex: 0 0 2.625rem !important; width: 2.625rem; min-width: 2.625rem;
+        justify-content: center; gap: 0; padding: .5rem .125rem !important;
+    }
+    .manager-subtab > span:not(.manager-subtab-icon) { display: none !important; }
+    .manager-subtab-icon { display: inline-flex; width: 1.125rem; height: 1.125rem; flex: 0 0 1.125rem; }
+}
+</style>
 </head>
 <body>
 
@@ -403,33 +508,54 @@
         <input type="number" id="yearInput" min="1" step="1" />
         <button id="setYearBtn" class="tb-btn" type="button">Set</button>
     </div>
-    <button id="refreshBtn" aria-label="Refresh" title="Refresh" class="tb-btn" type="button"><span aria-hidden="true">↻</span></button>
-    <button id="importBtn" aria-label="Import" title="Import" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
-    <button id="exportBtn" aria-label="Export" title="Export" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
+    <button id="importBtn" aria-label="Import full data" title="Import full world data" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
+    <button id="exportBtn" aria-label="Export full data" title="Export full world data" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
     <input type="file" id="fileInput" accept=".json" style="display:none;" />
+    <div class="theme-toggle" role="group" aria-label="Theme">
+        <button class="tb-btn theme-toggle__btn" id="themeBtn" aria-label="Choose theme" title="Choose theme" type="button" aria-haspopup="menu" aria-expanded="false">
+            <span aria-hidden="true">◐</span><span id="themeName">Dark</span>
+        </button>
+        <ul class="theme-toggle__menu" id="themeMenu" role="menu" hidden></ul>
+    </div>
 </div>
 
 <!-- WORLD APP -->
 <div class="world-app">
     <div class="locations-sidebar" id="locationsSidebar">
-        <div class="sidebar-header"><h3>Settlements</h3></div>
+        <div class="sidebar-header"><h3>Settlements</h3><button id="addSettlementBtn" class="st-add-btn" type="button" aria-haspopup="dialog"><span aria-hidden="true">+</span> Create</button></div>
         <div class="place-list" id="settlementList">
             <div class="loading">Loading settlements…</div>
         </div>
     </div>
     <div id="sidebarOverlay" class="sidebar-overlay" aria-hidden="true"></div>
+    <div id="createSettlementModal" class="st-create-overlay" hidden>
+        <section class="st-create-dialog" role="dialog" aria-modal="true" aria-labelledby="createSettlementTitle">
+            <div class="st-create-head">
+                <h2 id="createSettlementTitle">Create settlement</h2>
+                <button id="closeCreateSettlementBtn" class="tb-btn" type="button" aria-label="Close">×</button>
+            </div>
+            <p>Choose the most specific available place. A parent location is excluded when it contains a more local place that could hold the settlement. Priorities 2–5 are supported; country-level roots are not.</p>
+            <label for="createSettlementLocation">Eligible locations</label>
+            <select id="createSettlementLocation" size="8"></select>
+            <p id="createSettlementEmpty" hidden>No unregistered, most-specific locations are available. Add a more local place in Location Manager, or create a settlement on an eligible leaf location.</p>
+            <div class="st-create-actions">
+                <button id="cancelCreateSettlementBtn" type="button">Cancel</button>
+                <button id="confirmCreateSettlementBtn" class="primary" type="button">Create settlement</button>
+            </div>
+        </section>
+    </div>
     <div class="main-panel">
         <div class="manager-subtabs" id="settlementTabStrip" role="tablist">
-            <button class="manager-subtab" role="tab" data-tab="overview" type="button">Overview</button>
-            <button class="manager-subtab" role="tab" data-tab="economy" type="button">Economy</button>
-            <button class="manager-subtab" role="tab" data-tab="features" type="button">Features</button>
-            <button class="manager-subtab" role="tab" data-tab="roles" type="button">Roles</button>
-            <button class="manager-subtab" role="tab" data-tab="industry" type="button">Industry</button>
-            <button class="manager-subtab" role="tab" data-tab="residence" type="button">Residence</button>
-            <button class="manager-subtab" role="tab" data-tab="education" type="button">Education</button>
-            <button class="manager-subtab" role="tab" data-tab="religion" type="button">Religion</button>
-            <button class="manager-subtab" role="tab" data-tab="crime" type="button">Crime</button>
-            <button class="manager-subtab" role="tab" data-tab="history" type="button">History</button>
+            <button class="manager-subtab" role="tab" data-tab="overview" type="button" aria-label="Overview" title="Overview"><span class="manager-subtab-icon" data-icon="house" aria-hidden="true"></span><span class="manager-subtab-label">Overview</span></button>
+            <button class="manager-subtab" role="tab" data-tab="economy" type="button" aria-label="Economy" title="Economy"><span class="manager-subtab-icon" data-icon="wallet" aria-hidden="true"></span><span class="manager-subtab-label">Economy</span></button>
+            <button class="manager-subtab" role="tab" data-tab="features" type="button" aria-label="Features" title="Features"><span class="manager-subtab-icon" data-icon="sparkles" aria-hidden="true"></span><span class="manager-subtab-label">Features</span></button>
+            <button class="manager-subtab" role="tab" data-tab="roles" type="button" aria-label="Roles" title="Roles"><span class="manager-subtab-icon" data-icon="users" aria-hidden="true"></span><span class="manager-subtab-label">Roles</span></button>
+            <button class="manager-subtab" role="tab" data-tab="industry" type="button" aria-label="Industry" title="Industry"><span class="manager-subtab-icon" data-icon="factory" aria-hidden="true"></span><span class="manager-subtab-label">Industry</span></button>
+            <button class="manager-subtab" role="tab" data-tab="residence" type="button" aria-label="Residence" title="Residence"><span class="manager-subtab-icon" data-icon="house" aria-hidden="true"></span><span class="manager-subtab-label">Residence</span></button>
+            <button class="manager-subtab" role="tab" data-tab="education" type="button" aria-label="Education" title="Education"><span class="manager-subtab-icon" data-icon="graduation-cap" aria-hidden="true"></span><span class="manager-subtab-label">Education</span></button>
+            <button class="manager-subtab" role="tab" data-tab="religion" type="button" aria-label="Religion" title="Religion"><span class="manager-subtab-icon" data-icon="church" aria-hidden="true"></span><span class="manager-subtab-label">Religion</span></button>
+            <button class="manager-subtab" role="tab" data-tab="crime" type="button" aria-label="Crime" title="Crime"><span class="manager-subtab-icon" data-icon="shield-alert" aria-hidden="true"></span><span class="manager-subtab-label">Crime</span></button>
+            <button class="manager-subtab" role="tab" data-tab="history" type="button" aria-label="History" title="History"><span class="manager-subtab-icon" data-icon="history" aria-hidden="true"></span><span class="manager-subtab-label">History</span></button>
         </div>
         <div class="tab-content-wrapper" id="panelContent" role="tabpanel">
             <div class="tab-pane" id="settlement-pane-overview"  data-tab-content="overview"></div>
@@ -558,6 +684,7 @@
 
 <!-- BLOCK 12 — CHARACTER STATE -->
 <script src="js/core/cross-domain-transaction.js"></script>
+<script src="js/economy/recurring-payments.js"></script>
 <script src="js/character/character-state.js"></script>
 <script src="js/character/family-state.js"></script>
 <script src="js/character/children-state.js"></script>
@@ -789,6 +916,7 @@
 <script src="js/households/household-queries.js"></script>
 <script src="js/selectors/modals-household-selector.js"></script>
 <script src="js/households/household-commands.js"></script>
+<script src="js/economy/employment-history.js"></script>
 <script src="js/households/household-economy.js"></script>
 <script src="js/households/household-assignment.js"></script>
 <script src="js/households/household-servant.js"></script>
@@ -803,6 +931,7 @@
 <script src="js/households/modals-residence.js"></script>
 <script src="js/households/modals-residence-owner.js"></script>
 <script src="js/households/modals-residence-rental.js"></script>
+<script src="js/households/modals-residence-occupancy.js"></script>
 <script src="js/households/modals-residence-staff.js"></script>
 <script src="js/households/modals-assign-staff.js"></script>
 <script src="js/households/modals-residence-history.js"></script>
@@ -1043,5 +1172,7 @@
     })();
 </script>
 
+    <link rel="stylesheet" href="css/manager-shell.css">
+    <script src="js/core/manager-shell.js"></script>
 </body>
 </html>

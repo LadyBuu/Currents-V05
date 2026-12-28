@@ -728,6 +728,7 @@
 
             // Domain-owned embedded fields: neutral empty state only.
             professions: [],
+            employmentHistory: [],
             rankAssignments: [],
             relationships: [],
             friends: [],

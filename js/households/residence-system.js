@@ -3516,6 +3516,18 @@
         var y=_resolveYear(year);
         return d.residenceOccupancies.filter(function(o){return o.residenceId===residenceId&&o.startYear<=y&&(o.endYear===null||o.endYear===undefined||o.endYear>=y);}).map(function(o){return JSON.parse(JSON.stringify(o));});
     }
+    function getOccupancyHistory(residenceId) {
+        var d=_occupancyStore(); _migrateLegacyOccupancy();
+        return d.residenceOccupancies.filter(function(o){return !residenceId||o.residenceId===residenceId;})
+            .map(function(o){return JSON.parse(JSON.stringify(o));})
+            .sort(function(a,b){return Number(a.startYear)-Number(b.startYear);});
+    }
+    function getRentalAgreements(residenceId) {
+        var d=_occupancyStore(); _migrateLegacyOccupancy();
+        return d.residenceRentalAgreements.filter(function(a){return !residenceId||a.residenceId===residenceId;})
+            .map(function(a){return JSON.parse(JSON.stringify(a));})
+            .sort(function(a,b){return Number(a.startYear)-Number(b.startYear);});
+    }
     function _financialHousehold(type,id) {
         if(type==='household') return id;
         var h=null;
@@ -3589,6 +3601,8 @@
         addOccupancy: addOccupancy,
         endOccupancy: endOccupancy,
         getOccupantsAtResidence: getOccupantsAtResidence,
+        getOccupancyHistory: getOccupancyHistory,
+        getRentalAgreements: getRentalAgreements,
         createRentalAgreement: createRentalAgreement,
         endRentalAgreement: endRentalAgreement,
         getAnnualRentTotals: getAnnualRentTotals,

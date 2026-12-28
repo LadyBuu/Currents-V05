@@ -10,7 +10,7 @@
  * WHAT THIS TAB SHOWS
  * -------------------
  * The household identity card: name, location, founded year, current
- * status, head, residence assignment, member counts, wealth, reputation,
+ * status, head, residence assignment, member counts, consolidated net worth, household cash, reputation,
  * notes. Plus the action row: Edit Info, Rename (with history), View
  * History, Change Head, Assign / Unassign Residence.
  *
@@ -151,6 +151,16 @@
         var status = T.getHouseholdStatus(householdId);
         var members = T.getHouseholdMembers(householdId) || [];
         var departments = T.getHouseholdDepartments(householdId) || [];
+        var consolidatedNetWorth = null;
+        try {
+            var economy = T.economy();
+            if (economy && typeof economy.getHouseholdNetWorth === 'function') {
+                var netWorthResult = economy.getHouseholdNetWorth(householdId, { year: year });
+                if (netWorthResult && netWorthResult.success === true && netWorthResult.summary) {
+                    consolidatedNetWorth = netWorthResult.summary.netWorth;
+                }
+            }
+        } catch (e) { consolidatedNetWorth = null; }
 
         var locationName = summary.locationId
             ? T.placeName(summary.locationId)
@@ -174,6 +184,45 @@
                 } catch (e) { /* leave null */ }
             }
         }
+
+        // Physical whereabouts are independent from household membership
+        // and the household's optional principal residence. Include active
+        // occupancy records for member characters and the household itself.
+        var physicalResidences = [];
+        try {
+            var RS = T.residence();
+            if (RS && typeof RS.getOccupancyHistory === 'function' &&
+                typeof RS.getResidence === 'function') {
+                var memberIds = {};
+                members.forEach(function(m) { if (m && m.characterId) memberIds[m.characterId] = m.characterName || 'Unknown'; });
+                var byResidence = {};
+                RS.getOccupancyHistory().forEach(function(o) {
+                    if (!o || o.startYear > year ||
+                        (o.endYear !== null && o.endYear !== undefined && o.endYear < year)) return;
+                    var occupantName = null;
+                    if (o.occupantType === 'household' && o.occupantId === householdId) {
+                        occupantName = summary.name + ' (household)';
+                    } else if (o.occupantType === 'character' && memberIds[o.occupantId]) {
+                        occupantName = memberIds[o.occupantId];
+                    }
+                    if (!occupantName) return;
+                    var residence = RS.getResidence(o.residenceId);
+                    if (!residence) return;
+                    if (!byResidence[o.residenceId]) byResidence[o.residenceId] = {
+                        id: o.residenceId, name: residence.name || 'Unnamed residence',
+                        locationName: residence.locationName || T.placeName(residence.locationId),
+                        occupants: []
+                    };
+                    byResidence[o.residenceId].occupants.push(occupantName +
+                        (o.unitId ? ' · ' + (function(){
+                            var unit=(residence.units||[]).filter(function(u){return u.id===o.unitId;})[0];
+                            return unit ? 'Unit ' + (unit.unitNumber || unit.number || unit.id) : 'Unit';
+                        })() : '') +
+                        (o.spaceId ? ' · ' + o.spaceId : ''));
+                });
+                physicalResidences = Object.keys(byResidence).map(function(id){return byResidence[id];});
+            }
+        } catch (e) { physicalResidences = []; }
 
         // Name history — the raw record shape. HouseholdQueries does not
         // project nameHistory (see household-queries.js §8, which reads
@@ -208,12 +257,14 @@
 
         return {
             household: summary,
+            consolidatedNetWorth: consolidatedNetWorth,
             head: head,
             status: status,
             members: members,
             departments: departments,
             locationName: locationName,
             residenceInfo: residenceInfo,
+            physicalResidences: physicalResidences,
             nameHistory: nameHistory,
             currentNameInfo: currentNameInfo,
             enterpriseCount: enterpriseCount,
@@ -300,7 +351,27 @@
                 'Household ID: ' + T.esc(h.id) +
             '</div>';
 
-        return '<div class="hh-tab">' + header + footer + '</div>';
+        return '<div class="hh-tab">' + header + _renderPhysicalResidences(d) + footer + '</div>';
+    }
+
+
+    function _renderPhysicalResidences(d) {
+        var list = d.physicalResidences || [];
+        var html = '<section class="hh-kv-list" style="margin-top:0.75rem;">' +
+            '<div class="hh-section-header"><span class="hh-section-title">Current physical residences</span></div>' +
+            '<div style="font-size:.65rem;color:var(--dim);margin-bottom:.5rem;">Based on where household members are recorded as living, independently of household membership and principal residence.</div>';
+        if (!list.length) {
+            html += '<div class="hh-empty">No current physical occupancy records for this household or its members.</div>';
+        } else {
+            list.forEach(function(r) {
+                html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.45rem 0;border-bottom:1px solid var(--border);">' +
+                    '<div><strong style="font-size:.72rem;">' + T.esc(r.name) + '</strong>' +
+                    '<div style="font-size:.62rem;color:var(--dim);">' + T.esc(r.locationName || 'Location unknown') + '</div>' +
+                    '<div style="font-size:.65rem;">' + T.esc(r.occupants.join(', ')) + '</div></div>' +
+                    '<button type="button" class="hh-btn" data-action="manage-occupancy" data-residence-id="' + T.esc(r.id) + '">Manage</button></div>';
+            });
+        }
+        return html + '</section>';
     }
 
     function _renderNameSince(d) {
@@ -360,11 +431,13 @@
                         T.icon('EDIT') +
                       '</button>'
                     : '')],
-            ['HOME', 'Residence', residenceDisplay],
+            ['HOME', 'Principal residence', residenceDisplay],
             ['PERSON', 'Members', d.totalMembers + ' (' +
                 d.livingCount + ' living, ' +
                 d.deceasedCount + ' deceased)'],
-            ['COIN', 'Wealth', T.esc(String(h.wealth || 0)) + ' gold'],
+            ['COIN', 'Consolidated Net Worth', d.consolidatedNetWorth === null
+                ? 'Unavailable' : T.esc(String(d.consolidatedNetWorth)) + ' gold'],
+            ['COIN', 'Household Cash', T.esc(String(h.wealth || 0)) + ' gold'],
             ['CIRCLE_DOT', 'Reputation', T.esc(String(h.reputation || 0))]
         ];
 
@@ -384,10 +457,10 @@
         var residenceActions =
             '<div class="hh-inline-actions">' +
                 '<button type="button" class="hh-btn hh-btn-primary" ' +
-                    'data-action="assign-residence">Assign</button>' +
+                    'data-action="assign-residence">Set principal</button>' +
                 (d.residenceInfo
                     ? '<button type="button" class="hh-btn hh-btn-danger" ' +
-                        'data-action="unassign-residence">Unassign</button>'
+                        'data-action="unassign-residence">Clear principal</button>'
                     : '') +
             '</div>';
 
@@ -483,7 +556,16 @@
             '[data-action="view-history"]':      function () { _openViewHistory(householdId); },
             '[data-action="change-head"]':       function () { _openChangeHead(householdId); },
             '[data-action="assign-residence"]':  function () { _openAssignResidence(householdId); },
-            '[data-action="unassign-residence"]':function () { _openUnassignResidence(householdId); }
+            '[data-action="unassign-residence"]':function () { _openUnassignResidence(householdId); },
+            '[data-action="manage-occupancy"]': function (event, element) {
+                var residenceId = element && element.getAttribute('data-residence-id');
+                if (!residenceId) return;
+                if (typeof window.openManageResidenceOccupancyModal !== 'function') {
+                    T.toastError('Occupancy manager is not loaded. Load modals-residence-occupancy.js.');
+                    return;
+                }
+                window.openManageResidenceOccupancyModal(residenceId);
+            }
         });
     }
 

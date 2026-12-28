@@ -266,3 +266,18 @@ The existing 16-call-site transaction inventory is being revalidated against cur
 ## Education annual persistence boundary — 2026-12-09
 
 A further P2 transaction gap is confirmed. Per-student learning transactions commit and flush notifications before the global annual pipeline's single save. Graduations, settlement budget allocation, and school finances also occur before that save. If persistence fails, the pipeline reports failure but does not restore those in-memory mutations. The single-institution entry point similarly delegates persistence to its caller. The full mutation-owner map and failure-injection design are tracked in [Cross-domain Transaction Audit](cross-domain-transaction-audit.md) and [Maintenance Backlog](maintenance-backlog.md). No production code change is included yet; a partial rollback of only Character/Education state would be unsafe.
+
+
+## Current repository status — 2026-12-28
+
+The current main head is `52aedca66c93ca881a9cdb81cf37f7bb8032fc8c`. Since the earlier audit snapshots, the repository has added consolidated household net-worth reporting, recurring financial transfers, dated employment history, management UI for those records, and a culture-keyed Name subsystem guide. See [Economy Module](../js/economy/README.md), [Household Module](../js/households/README.md), [Character Economy](../js/character/economy-README.md), and [Name Module](../js/names/README.md).
+
+The latest CI run (52382285855) passed the deployment job and Chromium storage regression. The Node suite passed 238/240 tests. Both failures were test harness defects:
+- The Rank Manager persistence test matched a deprecated API name in a comment, not executable code. Rank Manager calls `RankCommands.persist()`.
+- The schema migration harness stubbed `normalizeMasterData()` as an identity function and therefore failed to supply a default array that the production schema normalizer correctly creates.
+
+PR #124 corrects both tests and uses the real production schema normalizer in the migration harness. GitHub Actions run [52384986722](https://github.com/LadyBuu/Currents-V05/actions/runs/52384986722) passed **241/241 Node tests and 49/49 Chromium tests**. The browser suite includes the new Character Manager employment and recurring-payment workflows, verifies reload persistence, and confirms that creating a recurring schedule does not execute a transfer. The new Node office-release page contract also checks all 13 lifecycle-enabled standalone pages. The main branch's earlier red run is resolved by this follow-up once merged; PR #124 remains open at the time of this report.
+
+The generated `structure.txt` is refreshed from the current branch tree. `load order.txt` now records the economy UI dependency chains for Character Manager and Household Manager. This source-order inventory does not substitute for manual browser interaction with every new form.
+
+Remaining high-value work is unchanged in principle: finish the cross-domain transaction participant audit; expand legacy/imported-world integrity fixtures; decide EventLog retention/archival semantics; reconcile shared manager-shell CSS; and complete the Character Manager modal/family/children/Culture/Matchmaker audit. No automatic repair or historical data seeding was performed during this pass.

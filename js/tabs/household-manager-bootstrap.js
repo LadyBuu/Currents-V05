@@ -262,7 +262,17 @@
     // 5. TAB STRIP SYNC
     // =========================================================================
 
+    function _renderTabIcons() {
+        var strip = document.getElementById('householdsTabStrip');
+        if (!strip || typeof window.getIcon !== 'function') return;
+        var icons = strip.querySelectorAll('.manager-subtab-icon[data-icon]');
+        for (var i = 0; i < icons.length; i++) {
+            icons[i].innerHTML = window.getIcon(icons[i].getAttribute('data-icon'));
+        }
+    }
+
     function _syncTabStrip(tabId) {
+        _renderTabIcons();
         var strip = document.getElementById(SCOPE + 'TabStrip');
         if (strip) {
             var buttons = strip.querySelectorAll('[data-tab]');

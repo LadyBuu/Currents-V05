@@ -3,7 +3,7 @@
  * STILL WATERS - UNIFIED RELATIONSHIP MODAL (modals-relationship.js)
  * =============================================================================
  *
- * LOCATION: js/social/modals-relationship.js
+ * LOCATION: js/relationships/modals-relationship.js
  *
  * Unified relationship creation modal.
  *
@@ -528,6 +528,8 @@
         var age2 = _age(char2);
         var loc1 = _getCurrentLocationOrNull(char1);
         var loc2 = _getCurrentLocationOrNull(char2);
+        var loc1Name = _getLocationDisplayName(loc1);
+        var loc2Name = _getLocationDisplayName(loc2);
 
         var infoIcon = _icon('CIRCLE_DOT');
         var heartIcon = _icon('HEART');
@@ -556,14 +558,18 @@
                 '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
                     '<div>' +
                         '<strong>' + _esc(char1.name) + ' ' + _esc(char1.surname || '') + '</strong>' +
-                        (age1 !== null ? ' <span style="color:var(--dim);font-size:0.65rem;">' + age1 + 'y' +
-                            (loc1 ? ' · ' + _esc(String(loc1)) : '') + '</span>' : '') +
+                        ((age1 !== null || loc1) ? ' <span style="color:var(--dim);font-size:0.65rem;">' +
+                            (age1 !== null ? age1 + 'y' : '') +
+                            (age1 !== null && loc1 ? ' · ' : '') +
+                            (loc1 ? _esc(loc1Name) : '') + '</span>' : '') +
                     '</div>' +
                     '<div style="color:var(--accent);">' + heartIcon + '</div>' +
                     '<div style="text-align:right;">' +
                         '<strong>' + _esc(char2.name) + ' ' + _esc(char2.surname || '') + '</strong>' +
-                        (age2 !== null ? ' <span style="color:var(--dim);font-size:0.65rem;">' + age2 + 'y' +
-                            (loc2 ? ' · ' + _esc(String(loc2)) : '') + '</span>' : '') +
+                        ((age2 !== null || loc2) ? ' <span style="color:var(--dim);font-size:0.65rem;">' +
+                            (age2 !== null ? age2 + 'y' : '') +
+                            (age2 !== null && loc2 ? ' · ' : '') +
+                            (loc2 ? _esc(loc2Name) : '') + '</span>' : '') +
                     '</div>' +
                 '</div>' +
             '</div>' +

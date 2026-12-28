@@ -733,3 +733,42 @@ The integrity module requires the accessors loaded immediately before it.
 The audit UI consumes window.DataIntegrity.audit() and keeps completeness
 checks separate from cross-domain integrity findings.
 
+
+
+================================================================================
+PART 10 — ECONOMY MANAGEMENT UI LOAD ORDER (SOURCE-VERIFIED 2026-12-28)
+================================================================================
+
+The following are the economy-specific dependency chains in the standalone
+Character Manager and Household Manager pages. They are extracted from each
+page's current script tags; the full page-specific order remains the HTML
+source of truth.
+
+CharacterManager.html:
+
+  js/economy/employment-history.js
+  js/households/household-economy.js
+  js/economy/wealth-system.js
+  js/character/character-economy.js
+  js/economy/recurring-payments.js
+  js/economy/economy-management-ui.js
+  js/tabs/character-economy-tab.js
+
+HouseholdManager.html:
+
+  js/economy/employment-history.js
+  js/households/household-economy.js
+  js/economy/wealth-system.js
+  js/character/character-economy.js
+  js/economy/recurring-payments.js
+  js/economy/economy-management-ui.js
+  js/tabs/household-economy-tab.js
+
+The employment-history service is loaded before the economy modal manager.
+The recurring-payment service is loaded before the shared management UI, and
+the UI is loaded before the tab that opens it. The shared styles are provided
+by css/economy-management.css on both pages.
+
+This is source-order verification, not a claim that every form has received
+manual browser interaction. CI's browser-storage job and the economy UI
+contract test provide separate automated evidence.

@@ -214,6 +214,13 @@
         if (!Array.isArray(out.shareholders)) out.shareholders = [];
         if (!Array.isArray(out.shareHistory)) out.shareHistory = [];
         if (!Array.isArray(out.dividendHistory)) out.dividendHistory = [];
+        if (_isMissing(out.dividendPayoutRate)) out.dividendPayoutRate = 1;
+        if (_isMissing(out.otherPayroll)) out.otherPayroll = 0;
+        if (_isMissing(out.estimatedValue)) out.estimatedValue = null;
+        if (_isMissing(out.valuationCurrency)) out.valuationCurrency = 'EUR';
+        if (_isMissing(out.valuationMethod)) out.valuationMethod = '';
+        if (_isMissing(out.valuationYear)) out.valuationYear = null;
+        if (!Array.isArray(out.valuationHistory)) out.valuationHistory = [];
         if (_isMissing(out.leaderId)) out.leaderId = null;
         if (_isMissing(out.successorId)) out.successorId = null;
         if (!Array.isArray(out.leadershipHistory)) out.leadershipHistory = [];
@@ -366,6 +373,9 @@
         if (!_isNonNegativeFinite(enterprise.wages)) {
             errors.push('wages must be a non-negative finite number');
         }
+        if (!_isNonNegativeFinite(enterprise.otherPayroll)) {
+            errors.push('otherPayroll must be a non-negative finite number');
+        }
 
         // Workers
         if (!_isNonNegativeFinite(enterprise.maxWorkers)) {
@@ -420,6 +430,12 @@
         if (!Array.isArray(enterprise.shareholders)) errors.push('shareholders must be an array');
         if (!Array.isArray(enterprise.shareHistory)) errors.push('shareHistory must be an array');
         if (!Array.isArray(enterprise.dividendHistory)) errors.push('dividendHistory must be an array');
+        if (!_isNonNegativeFinite(enterprise.dividendPayoutRate) || enterprise.dividendPayoutRate > 1) errors.push('dividendPayoutRate must be a number between 0 and 1');
+        if (enterprise.estimatedValue !== null && !_isNonNegativeFinite(enterprise.estimatedValue)) errors.push('estimatedValue must be null or a non-negative finite number');
+        if (!_isNonEmptyString(enterprise.valuationCurrency) || !/^[A-Z]{3}$/.test(enterprise.valuationCurrency)) errors.push('valuationCurrency must be a three-letter currency code');
+        if (typeof enterprise.valuationMethod !== 'string') errors.push('valuationMethod must be a string');
+        if (!_isValidYearOrMissing(enterprise.valuationYear)) errors.push('valuationYear must be a valid year or null');
+        if (!Array.isArray(enterprise.valuationHistory)) errors.push('valuationHistory must be an array');
         if (Array.isArray(enterprise.shareholders)) {
             var shareholderKeys = {};
             var totalShares = 0;

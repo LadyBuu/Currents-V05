@@ -1,0 +1,105 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+
+test('last household death preserves closure wealth before zeroing current wealth', () => {
+  const source = read('js/households/household-commands.js');
+  const start = source.indexOf('function handleCharacterDeath');
+  const end = source.indexOf('function removeCharacterReferences', start);
+  const handler = source.slice(start, end);
+  assert.ok(handler.includes('if (idx === -1) return;'), 'death processing must not depend on headship');
+  assert.ok(handler.includes('livingCount === 0'));
+  assert.ok(handler.includes('terminalWealthSnapshot'));
+  assert.ok(handler.indexOf('terminalWealthSnapshot') < handler.indexOf('household.wealth = 0'));
+  assert.ok(handler.includes('wealth: typeof household.wealth'));
+  assert.ok(handler.includes('reason: \'Last household member died\''));
+});
+
+test('former members are projected from completed character household history', () => {
+  const queries = read('js/households/household-queries.js');
+  const start = queries.indexOf('function getFormerHouseholdMembers');
+  const end = queries.indexOf('function getHouseholdHead', start);
+  const query = queries.slice(start, end);
+  assert.ok(query.includes('_getCharacters()'));
+  assert.ok(query.includes('character.householdHistory'));
+  assert.ok(query.includes('entry.leftYear === null'));
+  assert.ok(query.includes('activeIds[character.id]'));
+  assert.ok(queries.includes('getFormerHouseholdMembers: getFormerHouseholdMembers'));
+});
+
+test('members tab separates departed people from current members', () => {
+  const source = read('js/tabs/household-members-tab.js');
+  assert.ok(source.includes('queryApi.getFormerHouseholdMembers(householdId)'));
+  assert.ok(source.includes('(d.formerMembers || []).concat(deceased)'));
+  assert.ok(source.includes("? 'Left'"));
+  assert.ok(source.includes('member.leftReason'));
+});
+
+test('economy tab displays the frozen wealth snapshot', () => {
+  const source = read('js/tabs/household-economy-tab.js');
+  assert.ok(source.includes('_renderTerminalWealthSnapshot(d)'));
+  assert.ok(source.includes('terminalWealthSnapshot'));
+  assert.ok(source.includes('Wealth at household closure'));
+  const queries = read('js/households/household-queries.js');
+  assert.ok(queries.includes('wealthAtClosure'));
+});
+
+test('mobile household tabs show icon-only controls with accessible names', () => {
+  const html = read('HouseholdManager.html');
+  assert.ok(html.includes('.manager-subtab > span:not(.manager-subtab-icon) { display: none; }'));
+  assert.ok(html.includes('.manager-subtab .manager-subtab-icon svg'));
+  for (const label of ['Overview', 'Members', 'Departments', 'Economy', 'Holdings', 'Activity']) {
+    assert.ok(html.includes('aria-label="' + label + '"'));
+  }
+});
+
+test('economy typography uses one consistent body-font system', () => {
+  const html = read('HouseholdManager.html');
+  assert.ok(html.includes('.hh-economy-tab .hh-cell-value {\n            font-family: var(--f-body);'));
+  assert.ok(html.includes('.hh-economy-tab .hh-econ-enterprise-row'));
+});
+
+
+test('household overview distinguishes consolidated net worth from shared cash', () => {
+  const overview = read('js/tabs/household-overview-tab.js');
+  assert.ok(overview.includes('getHouseholdNetWorth(householdId, { year: year })'));
+  assert.ok(overview.includes("'Consolidated Net Worth'"));
+  assert.ok(overview.includes("'Household Cash'"));
+});
+
+test('household economy delegates net worth to WealthSystem and keeps cash APIs separate', () => {
+  const source = read('js/households/household-economy.js');
+  assert.ok(source.includes('wealth.getHouseholdNetWorth(householdId, options || {})'));
+  assert.ok(source.includes('function getHouseholdDisposableCash(householdId)'));
+  assert.ok(source.includes('return getHouseholdWealth(householdId)'));
+  assert.ok(source.includes('getHouseholdEconomicTier: getHouseholdEconomicTier'));
+});
+
+test('character employment records are separate from profession salary fields', () => {
+  const factory = read('js/character/character-factory.js');
+  const commands = read('js/character/character-commands.js');
+  assert.ok(factory.includes('employmentHistory: []'));
+  assert.ok(commands.includes('function addEmploymentRecord'));
+  assert.ok(commands.includes('function endEmploymentRecord'));
+  assert.ok(commands.includes('employmentHistory: true'));
+});
+
+
+test('member employment income is reported separately and is not household cash by default', () => {
+  const economy = read('js/households/household-economy.js');
+  const start = economy.indexOf('function calculateAnnualIncome');
+  const end = economy.indexOf('function calculateAnnualExpenses', start);
+  const annualIncome = economy.slice(start, end);
+  assert.ok(annualIncome.includes('options.includeMemberEmployment === true'));
+  const annualProcessStart = economy.indexOf('function processAnnualEconomy');
+  const annualProcessEnd = economy.indexOf('function catchUpHouseholdEconomies', annualProcessStart);
+  const annualProcess = economy.slice(annualProcessStart, annualProcessEnd);
+  assert.ok(annualProcess.includes('calculateAnnualIncome(householdId, { year: year })'));
+  const tab = read('js/tabs/household-economy-tab.js');
+  assert.ok(tab.includes("'Member Employment (Personal)'"));
+  assert.ok(tab.includes('not added to household cash unless transferred'));
+});

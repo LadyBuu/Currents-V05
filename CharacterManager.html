@@ -15,6 +15,7 @@
 
     <link rel="stylesheet" href="css/themes.css">
     <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/economy-management.css">
 
     <style>
         /* ============================================================
@@ -1489,6 +1490,71 @@
     .theme-toggle__btn #themeName { display: none !important; }
     .tb-btn[aria-label="Import"], .tb-btn[aria-label="Export"], .tb-btn[aria-label="Refresh"] { min-width: 36px; padding-inline: 8px; }
     </style>
+<style id="manager-shell-overrides">
+/* Shared manager shell: one consistent header and a single-row tab rail. */
+.topbar {
+    box-sizing: border-box;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    flex-wrap: wrap;
+    min-height: 3rem;
+    padding: .5rem 1rem;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    z-index: 100;
+}
+.topbar .title {
+    color: var(--accent);
+    font-family: var(--f-display);
+    font-size: .9rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.topbar .spacer { flex: 1 1 1rem; min-width: .5rem; }
+.topbar .tb-btn { min-height: 2.125rem; }
+.manager-subtabs {
+    display: flex;
+    flex-wrap: nowrap !important;
+    align-items: stretch;
+    gap: .25rem;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+}
+.manager-subtab { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 768px) {
+    .topbar { padding: .375rem .625rem; gap: .375rem; min-height: 2.625rem; }
+    .topbar .spacer { display: none; }
+    .topbar .title { flex: 1 1 6rem; min-width: 5rem; font-size: .75rem; }
+    .topbar #dashboardBtn {
+        flex: 0 0 2.125rem; width: 2.125rem; max-width: 2.125rem;
+        overflow: hidden; padding-inline: .35rem; font-size: 0;
+    }
+    .topbar #dashboardBtn::before { content: "←"; font-size: .9rem; }
+    .topbar .tb-btn { min-height: 2rem; padding: .25rem .45rem; font-size: .68rem; }
+    .topbar .year-input { display: inline-flex; align-items: center; gap: .2rem; padding: .125rem .25rem; }
+    .topbar .year-input label { display: none; }
+    .topbar .year-input input { width: 3.25rem; min-width: 2.8rem; font-size: .68rem; }
+    .topbar .theme-toggle__btn #themeName { display: none; }
+    .topbar .theme-toggle__btn { min-width: 2rem; padding-inline: .4rem; }
+    .topbar #importBtn, .topbar #exportBtn {
+        min-width: 2rem; width: 2rem; padding-inline: .35rem;
+    }
+    .manager-subtabs { gap: .125rem; padding: .35rem .375rem 0 !important; }
+    .manager-subtab {
+        flex: 0 0 2.625rem !important; width: 2.625rem; min-width: 2.625rem;
+        justify-content: center; gap: 0; padding: .5rem .125rem !important;
+    }
+    .manager-subtab > span:not(.manager-subtab-icon) { display: none !important; }
+    .manager-subtab-icon { display: inline-flex; width: 1.125rem; height: 1.125rem; flex: 0 0 1.125rem; }
+}
+</style>
 </head>
 <body>
 
@@ -1512,12 +1578,10 @@
 
     <button id="addCharacterBtn" class="tb-btn primary" type="button">Add</button>
     <button id="generateCharacterBtn" class="tb-btn" type="button">Random</button>
-    <button id="importBtn" aria-label="Import" title="Import full world backup" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
-    <button id="githubImportBtn" aria-label="Import from GitHub" title="Import a world export from a GitHub link (replaces the current world save)" class="tb-btn" type="button">⤒ GitHub</button>
+    <button id="importBtn" aria-label="Import full data" title="Import full world data" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
     <button id="storyImportBtn" aria-label="Import from Story Organiser" class="tb-btn" type="button" title="Merge characters and family links from Story Organiser"><span aria-hidden="true">⤒</span> Story</button>
-    <button id="exportBtn" aria-label="Export" title="Export full world backup" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
+    <button id="exportBtn" aria-label="Export full data" title="Export full world data" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
     <button id="storyExportBtn" aria-label="Export to Story Organiser" class="tb-btn" type="button" title="Export characters and family links for Story Organiser"><span aria-hidden="true">⤓</span> Story</button>
-    <button id="refreshBtn" aria-label="Refresh" title="Refresh" class="tb-btn" type="button"><span aria-hidden="true">↻</span></button>
 
     <input type="file" id="fileInput" accept=".json" style="display:none;" />
     <input type="file" id="storyImportInput" accept=".json,application/json" style="display:none;" />
@@ -1935,6 +1999,7 @@
 <script src="js/households/household-queries.js"></script>
 <script src="js/households/household-commands.js"></script>
 
+<script src="js/economy/employment-history.js"></script>
 <script src="js/households/household-economy.js"></script>
 <script src="js/households/household-assignment.js"></script>
 <script src="js/households/household-servant.js"></script>
@@ -1991,6 +2056,8 @@
 <script src="js/tabs/character-skills-tab.js"></script>
 <script src="js/economy/wealth-system.js"></script>
 <script src="js/character/character-economy.js"></script>
+<script src="js/economy/recurring-payments.js"></script>
+<script src="js/economy/economy-management-ui.js"></script>
 <script src="js/tabs/character-economy-tab.js"></script>
 <script src="js/tabs/character-overview-tab.js"></script>
 
@@ -2729,5 +2796,7 @@
 })();
 </script>
 
+    <link rel="stylesheet" href="css/manager-shell.css">
+    <script src="js/core/manager-shell.js"></script>
 </body>
 </html>
