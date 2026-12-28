@@ -135,3 +135,13 @@ test('a failed persistence rolls back both balances and the transfer ledger', ()
   assert.equal(characters[0].wealth, 500);
   assert.equal(data.financialTransfers.length, 0);
 });
+
+
+test('household annual processing invokes recurring transfers at a year-end checkpoint', () => {
+  const fs = require('node:fs');
+  const source = fs.readFileSync(require.resolve('../js/households/household-economy.js'), 'utf8');
+  assert.match(source, /_processRecurringPaymentsThroughYear\(year\)/);
+  assert.match(source, /String\(year\)\.padStart\(4, '0'\) \+ '-12-31'/);
+  assert.ok(source.indexOf('var transferProcessing = _processRecurringPaymentsThroughYear(year)') < source.indexOf('var oldWealth ='));
+  assert.doesNotMatch(source, /financialTransfers[^\n]*income/);
+});
