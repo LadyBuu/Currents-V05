@@ -368,12 +368,13 @@
             var caption = document.createElement('label');
             caption.textContent = label;
             var select = document.createElement('select');
-            select.required = true;
+            select.required = !(config.allowNone === true && depth === 0);
             select.setAttribute('data-move-location-level', String(depth));
             var placeholder = document.createElement('option');
             placeholder.value = '';
-            placeholder.textContent = depth === 0
-                ? 'Select country' : 'Select ' + label.toLowerCase();
+            placeholder.textContent = (config.allowNone === true && depth === 0)
+                ? '— No origin —'
+                : (depth === 0 ? 'Select country' : 'Select ' + label.toLowerCase());
             select.appendChild(placeholder);
             options.forEach(function (place) {
                 var option = document.createElement('option');
@@ -857,9 +858,10 @@
             '<div class="move-destination-levels edit-move-destination-levels"></div>' +
             '<input type="hidden" name="locationId" value="' +
                 _escapeHtml(currentLocationId) + '">' +
-            '<label>From (optional)<select name="fromLocationId">' +
-            fromOptionsHtml +
-            '</select></label>' +
+            '<label>From (optional)</label>' +
+            '<div class="move-destination-levels edit-move-from-levels"></div>' +
+            '<input type="hidden" name="fromLocationId" value="' +
+                _escapeHtml(currentFromLocationId) + '">' +
             '<label>Year<input type="number" name="year" value="' +
                 _escapeHtml(String(currentYear)) +
                 '" required></label>' +
@@ -883,6 +885,12 @@
                     levelsSelector: '.edit-move-destination-levels',
                     fieldName: 'locationId',
                     selectedId: currentLocationId
+                });
+                _setupMoveDestinationCascade(root, {
+                    levelsSelector: '.edit-move-from-levels',
+                    fieldName: 'fromLocationId',
+                    selectedId: currentFromLocationId,
+                    allowNone: true
                 });
             },
             onConfirm: function (root) {
