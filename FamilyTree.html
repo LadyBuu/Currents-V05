@@ -11,6 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/themes.css">
     <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/people-sidebar.css">
     <style>
         html, body { height:100%; margin:0; overflow:hidden; }
         body { display:flex; flex-direction:column; background:var(--bg); color:var(--text); font-family:var(--f-body); }
@@ -29,12 +30,6 @@
         .locations-sidebar { display:flex; flex-direction:column; flex-shrink:0; width:280px; min-height:0; overflow:hidden; background:var(--bg2); border-right:1px solid var(--border); }
         .sidebar-header { padding:12px 14px; border-bottom:1px solid var(--border); background:var(--bg3); }
         .sidebar-header h2 { margin:0; color:var(--accent); font:600 .68rem var(--f-display); letter-spacing:.08em; text-transform:uppercase; }
-        .character-search { width:calc(100% - 24px); margin:12px; box-sizing:border-box; padding:8px; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg); color:var(--text); }
-        #characterList { flex:1; min-height:0; overflow:auto; padding:0 8px 12px; }
-        .character-row { display:flex; width:100%; align-items:center; gap:8px; padding:8px 10px; margin:2px 0; border:0; border-radius:var(--radius); background:transparent; color:var(--text); text-align:left; cursor:pointer; }
-        .character-row:hover { background:var(--bg3); }
-        .character-row.selected { background:var(--accent-dim); color:var(--accent-light); box-shadow:inset 3px 0 var(--accent); }
-        .character-row small { margin-left:auto; color:var(--dim); }
         .sidebar-overlay { display:none; }
         .sidebar-overlay.active { display:block; position:fixed; inset:0; z-index:999; background:rgba(0,0,0,.62); }
         .main-panel { display:flex; flex:1; flex-direction:column; min-width:0; min-height:0; overflow:hidden; }
@@ -75,6 +70,7 @@
         .finder-body { min-height:0; overflow:auto; }
         #peopleSearch { width:100%; box-sizing:border-box; margin:12px 0; padding:8px; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg); color:var(--text); }
         #peopleList { max-height:180px; overflow:auto; border:1px solid var(--border); border-radius:var(--radius); }
+        .people-sidebar { display:flex; flex-direction:column; flex:1; min-height:0; }
         .person, .filter { display:flex; align-items:center; gap:.5rem; padding:.3rem .5rem; cursor:pointer; }
         .result { margin:.5rem 0; padding:.5rem .625rem; border:1px solid var(--border); border-radius:var(--radius); }
         .result h3 { margin:0 0 .25rem; color:var(--dim); font-size:.75rem; }
@@ -137,8 +133,7 @@
     <div class="world-app">
         <aside class="locations-sidebar" id="characterSidebar">
             <div class="sidebar-header"><h2>Characters</h2></div>
-            <input id="characterSearch" class="character-search" type="search" placeholder="Search characters" aria-label="Search characters">
-            <div id="characterList" aria-label="Character list"></div>
+            <div id="peopleSidebar" class="people-sidebar"></div>
         </aside>
         <div id="sidebarOverlay" class="sidebar-overlay" aria-hidden="true"></div>
         <section class="main-panel">
@@ -193,6 +188,8 @@
     <script src="js/core/accessors.js"></script>
     <script src="js/core/validation.js"></script>
     <script src="js/core/exportUtils.js"></script>
+    <script src="js/core/constants/age-constants.js"></script>
+    <script src="js/selectors/people-sidebar.js"></script>
     <script src="js/tree/kin-graph.js"></script>
     <script src="js/tree/tree-layout.js"></script>
     <script src="js/tree/tree-page.js"></script>

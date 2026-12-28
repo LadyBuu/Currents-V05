@@ -683,6 +683,14 @@
             cursor: pointer; font-size: 0.78rem;
         }
         .religion-item:hover { background: var(--bg3); }
+        .religion-item__main { display: flex; align-items: center; gap: 0.5rem; flex: 1; min-width: 0; }
+        .religion-item__body { flex: 1; min-width: 0; }
+        .religion-item__header, .religion-item__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
+        .religion-item__name { font-weight: 600; }
+        .religion-item__header > span:not(.religion-item__name), .religion-item__meta { font-size: 0.65rem; color: var(--dim); }
+        .religion-item__stats { display: none; }
+        .religion-item__actions { display: flex; flex-direction: column; gap: 0.25rem; }
+        .religion-item__actions button { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.2rem 0.5rem; font-size: 0.65rem; cursor: pointer; }
         .religion-item--selected {
             background: var(--accent-dim);
             color: var(--accent-light);
