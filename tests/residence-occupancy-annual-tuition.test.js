@@ -17,7 +17,7 @@ test('residence occupancy is stored independently from household membership', ()
     assert.match(source, /residenceOccupancyMigrationVersion/);
     assert.match(source, /occupantType:input\.occupantType/);
     assert.match(source, /legacy_unit_migration/);
-    assert.match(source, /householdId: u\.householdId/);
+    assert.match(source, /occupantId: u\.householdId/);
 });
 
 test('ownerless rental agreements are valid and preserve tenant rent expenses', () => {
