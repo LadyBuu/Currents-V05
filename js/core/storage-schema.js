@@ -42,7 +42,7 @@
         }
     }
 
-    var SCHEMA_VERSION = 5;
+    var SCHEMA_VERSION = 6;
 
     function _isMissing(v) {
         return v === undefined || v === null;
@@ -163,6 +163,8 @@
                 // Individual liquid-finance accounts and their immutable ledger.
                 characterBankAccounts: [],
                 characterFinancialTransactions: [],
+                // Canonical owned assets; residences and enterprise shares remain in their source domains.
+                householdAssets: [],
 
                 residences: [],
                 disasters: [],
@@ -227,7 +229,7 @@
             'cultureLocationAssociations',
             'governmentDepartments', 'governmentHistory',
             'enterprises', 'enterpriseTypes',
-            'characterBankAccounts', 'characterFinancialTransactions',
+            'characterBankAccounts', 'characterFinancialTransactions', 'householdAssets',
             'residences', 'disasters', 'crimes', 'vendettas', 'eventLog',
             'educationalInstitutions', 'parentChildEdges',
             // FIX: relationships was never in the arrayKeys whitelist.
