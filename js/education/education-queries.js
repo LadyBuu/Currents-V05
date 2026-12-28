@@ -284,11 +284,16 @@
         });
     }
 
-    function _studentProjection(record, character) {
+    function _studentProjection(record, character, institution) {
         if (!record) return null;
         var age = character
             ? _calculateAge(character.birthYear, false, null)
             : null;
+        var degreeDuration = null;
+        if (record.degreeId && institution && Array.isArray(institution.degrees)) {
+            var matchingDegree = institution.degrees.filter(function (item) { return item.id === record.degreeId; })[0];
+            degreeDuration = matchingDegree ? matchingDegree.durationYears : null;
+        }
         return _freeze({
             studentId: record.studentId,
             studentName: record.studentName ||
@@ -315,7 +320,7 @@
             degreeId: record.degreeId || null,
             degreeName: record.degreeName || null,
             degreeYear: record.degreeId && typeof record.degreeStartYear === 'number'
-                ? Math.max(1, Math.min(20, _getCurrentYear() - record.degreeStartYear))
+                ? Math.max(1, Math.min(degreeDuration || 20, _getCurrentYear() - record.degreeStartYear))
                 : (record.degreeYear || null),
             degreeStartYear: record.degreeStartYear || null,
             qualificationLevel: record.qualificationLevel || null,
@@ -350,7 +355,8 @@
             degreeName: record.degreeName || null,
             qualificationLevel: record.qualificationLevel || null,
             qualificationTitle: record.qualificationTitle || null,
-            qualificationAwarded: record.qualificationAwarded || record.qualificationTitle || null
+            qualificationAwarded: record.qualificationAwarded || record.qualificationTitle || null,
+            degreeYear: record.degreeYear || null
         });
     }
 
@@ -481,7 +487,7 @@
 
         var students = (inst.students || []).map(function(s) {
             var char = _getCharacterById(s.studentId);
-            return _studentProjection(s, char);
+            return _studentProjection(s, char, inst);
         });
 
         var teachers = (inst.teachers || []).map(_teacherProjection);
@@ -580,7 +586,7 @@
 
         return inst.students.map(function(s) {
             var char = includeCharacterData ? _getCharacterById(s.studentId) : null;
-            return _studentProjection(s, char);
+            return _studentProjection(s, char, inst);
         });
     }
 
