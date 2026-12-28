@@ -1548,7 +1548,9 @@
         var entryYear = null;
         if (degree) {
             var currentDegreeYear = Number(studentRecord.degreeYear || studentRecord.degreeEntryYear || 1);
-            entryYear = Number(studentRecord.degreeEntryYear || studentRecord.degreeYear || 1);
+            var rawEntryYear = Number(studentRecord.degreeEntryYear);
+            entryYear = Number.isInteger(rawEntryYear) && rawEntryYear >= 1 &&
+                rawEntryYear <= degree.durationYears ? rawEntryYear : 1;
             requiredCredits = degree.years.reduce(function (sum, yearPlan) {
                 if (yearPlan.year < entryYear) return sum;
                 return sum + (yearPlan.disciplines || []).reduce(function (credits, item) {
@@ -2066,9 +2068,11 @@
         var year = degree ? Number(degreeYear || 1) : null;
         if (degree && (!Number.isInteger(year) || year < 1 || year > degree.durationYears)) return _fail('Degree year must be within the programme duration.');
         var sameDegree = !!(degree && record.degreeId === degree.id);
-        var entryYear = degree ? Number(sameDegree
-            ? (record.degreeEntryYear || record.degreeYear || year)
-            : year) : null;
+        var rawEntryYear = sameDegree ? Number(record.degreeEntryYear) : year;
+        var entryYear = degree
+            ? (Number.isInteger(rawEntryYear) && rawEntryYear >= 1 &&
+                rawEntryYear <= degree.durationYears ? rawEntryYear : (sameDegree ? 1 : year))
+            : null;
         var required = 0;
         if (degree) (degree.years || []).forEach(function (plan) {
             if (plan.year >= entryYear) (plan.disciplines || []).forEach(function (item) {
