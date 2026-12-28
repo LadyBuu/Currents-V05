@@ -445,14 +445,6 @@
             disabledTitle: createDisabled
         });
 
-        var newHouseholdDisabled = _disabledForMissingModal(
-            'openCreateHouseholdModal', 'Move to New Household');
-        html += _actionBtn('move-to-new-household', 'Move to New Household', {
-            primary: true,
-            disabled: newHouseholdDisabled !== null,
-            disabledTitle: newHouseholdDisabled
-        });
-
         var transferDisabled = _disabledForMissingModal(
             'openTransferCharacterToHouseholdModal', 'Transfer to Existing');
         html += _actionBtn('transfer-character', 'Transfer to Existing', {
@@ -495,9 +487,17 @@
             data: { 'household-id': h.householdId }
         });
 
+        var newHouseholdDisabled = _disabledForMissingModal(
+            'openCreateHouseholdModal', 'Move to New Household');
+        html += _actionBtn('move-to-new-household', 'Move to New Household', {
+            primary: true,
+            disabled: newHouseholdDisabled !== null,
+            disabledTitle: newHouseholdDisabled
+        });
+
         var transferDisabled = _disabledForMissingModal(
-            'openTransferCharacterToHouseholdModal', 'Transfer');
-        html += _actionBtn('transfer-character', 'Transfer', {
+            'openTransferCharacterToHouseholdModal', 'Transfer to Existing');
+        html += _actionBtn('transfer-character', 'Transfer to Existing', {
             disabled: transferDisabled !== null,
             disabledTitle: transferDisabled
         });
