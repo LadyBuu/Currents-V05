@@ -40,9 +40,18 @@ test('the family tree draws the cast and names relationships without changing da
     await page.goto(base + 'index.html');
     await page.click('a[data-label="Family & Social Circles"]');
     await page.waitForSelector('.node');
+    assert.equal(await page.locator('#familyTab').getAttribute('aria-selected'), 'true');
+    assert.equal(await page.locator('.node').count(), 2);
+
+    await page.click('#socialTab');
+    assert.equal(await page.locator('.node').count(), 1);
+    await page.click('#familyTab');
+    assert.equal(await page.locator('.node').count(), 2);
+
     const before = await page.evaluate(() => localStorage.getItem('stillwaters_master'));
     assert.equal(await page.locator('.node').count(), 2);
 
+    await page.click('#peopleFinderBtn');
     await page.check('#peopleList input[value="Ben"]');
     await page.locator('.node[data-id="Ann"]').click();
     assert.match(await page.locator('#results').innerText(), /Ben is Ann's son\./);
@@ -51,6 +60,17 @@ test('the family tree draws the cast and names relationships without changing da
     await page.check('#peopleList input[value="Ann"]');
     await page.check('#peopleList input[value="Cy"]');
     assert.match(await page.locator('#results').innerText(), /Not related or connected/);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('#menuToggle');
+    assert.equal(await page.locator('#characterSidebar').evaluate(el => el.classList.contains('visible')), true);
+    await page.click('#sidebarOverlay');
+    assert.equal(await page.locator('#characterSidebar').evaluate(el => el.classList.contains('visible')), false);
+
+    await page.click('#peopleFinderBtn');
+    assert.equal(await page.locator('#peopleFinderModal').isVisible(), true);
+    await page.click('#closeFinderBtn');
+    assert.equal(await page.locator('#peopleFinderModal').isVisible(), false);
 
     assert.equal(await page.evaluate(() => localStorage.getItem('stillwaters_master')), before);
     assert.deepEqual(errors, []);
