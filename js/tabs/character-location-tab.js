@@ -438,8 +438,8 @@
         html += '<div class="character-tab-actions">';
 
         var createDisabled = _disabledForMissingModal(
-            'openCreateHouseholdModal', 'Create Household');
-        html += _actionBtn('create-household', '+ Create Household', {
+            'openCreateHouseholdModal', 'Move to New Household');
+        html += _actionBtn('move-to-new-household', '+ Move to New Household', {
             primary: true,
             disabled: createDisabled !== null,
             disabledTitle: createDisabled
