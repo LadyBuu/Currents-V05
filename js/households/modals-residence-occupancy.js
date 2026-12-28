@@ -9,8 +9,7 @@
     function M() { return window.HouseholdModals; }
     function esc(v) { return M().esc(v == null ? '' : String(v)); }
     function year() {
-        return typeof window.getCurrentYearSafe === 'function'
-            ? window.getCurrentYearSafe() : 1;
+        return typeof M().currentYear === 'function' ? M().currentYear() : 1;
     }
     function persist(message) {
         var result = RS().persist();
@@ -40,8 +39,11 @@
     }
     function modalRoot(modal) { return M().rootFrom(modal); }
     function closeThen(fn) {
-        if (typeof window.closeTopModal === 'function') window.closeTopModal();
-        setTimeout(fn, 0);
+        if (typeof M().closeThen === 'function') M().closeThen(fn);
+        else {
+            if (typeof window.closeTopModal === 'function') window.closeTopModal();
+            setTimeout(fn, 0);
+        }
     }
     function unitOptions(residence, selected) {
         var html = '<option value="">Whole residence / no specific unit</option>';
@@ -155,7 +157,9 @@
                 '<label>Type<select data-tenant-type class="modal-field"><option value="character">Character</option><option value="household">Household</option></select></label>' +
                 '<label>Tenant<input data-tenant-display class="modal-field" readonly placeholder="Select tenant"><input data-tenant-id type="hidden"></label>' +
                 '<label>Share %<input data-tenant-share type="number" min="0" step="0.1" value="' + (rowCounter===1?100:0) + '" class="modal-field"></label>' +
-                '<button type="button" data-tenant-select class="btn">Select</button></div>';
+                '<div style="display:flex;gap:3px;"><button type="button" data-tenant-select class="btn">Select</button>' +
+                (rowCounter > 1 ? '<button type="button" data-tenant-remove class="btn">Remove</button>' : '') +
+                '</div></div>';
         }
         var content='<div style="display:grid;gap:9px;max-width:650px;">' +
             '<div><label>Tenants</label><div data-tenant-list>' + tenantRow() + '</div><button type="button" data-action="add-tenant" class="btn">Add another tenant</button></div>' +
@@ -195,6 +199,8 @@
                     selectParty(type,'Select tenant',function(item){if(!item)return;id.value=item.id;display.value=type==='household'?item.name:[item.name,item.surname].filter(Boolean).join(' ');});
                 };
                 row.querySelector('[data-tenant-type]').onchange=function(){row.querySelector('[data-tenant-display]').value='';row.querySelector('[data-tenant-id]').value='';};
+                var remove=row.querySelector('[data-tenant-remove]');
+                if(remove) remove.onclick=function(){row.remove();};
             }
             list.querySelectorAll('[data-tenant-row]').forEach(wireRow);
             root.querySelector('[data-action="add-tenant"]').onclick=function(){
