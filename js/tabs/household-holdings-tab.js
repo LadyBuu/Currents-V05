@@ -677,6 +677,7 @@
                 var form = event.target && event.target.closest ? event.target.closest('form[data-wealth-form]') : null;
                 if (!form) return;
                 event.preventDefault();
+                var activeHouseholdId = container.__hhHoldingsCurrentHouseholdId || householdId;
                 var W = window.WealthSystem;
                 if (!W) { T.toastError('WealthSystem is not loaded.'); return; }
                 var values = {};
@@ -684,7 +685,7 @@
                 var result;
                 if (form.dataset.wealthForm === 'asset-create') {
                     result = W.createAsset({
-                        name: values.name, type: values.type, ownerType: 'household', ownerId: householdId,
+                        name: values.name, type: values.type, ownerType: 'household', ownerId: activeHouseholdId,
                         estimatedValue: Number(values.estimatedValue), incomeAnnual: Number(values.incomeAnnual || 0),
                         currency: values.currency, acquiredYear: Number(values.acquiredYear), notes: values.notes
                     });
@@ -704,7 +705,7 @@
                         var savedIndustry = IC.persist();
                         if (!savedIndustry || savedIndustry.success !== true) {
                             T.toastWarning('Valuation updated in memory, but saving failed.');
-                            _rerender(householdId);
+                            _rerender(activeHouseholdId);
                             return;
                         }
                     }
@@ -715,7 +716,7 @@
                     if (!saved || saved.success !== true) T.toastWarning('Change is in memory, but saving failed.');
                     else T.toastSuccess(form.dataset.wealthForm === 'asset-create' ? 'Asset added.' : 'Asset valuation updated.');
                 } else T.toastSuccess('Enterprise equity valuation updated.');
-                _rerender(householdId);
+                _rerender(activeHouseholdId);
             });
         }
 
