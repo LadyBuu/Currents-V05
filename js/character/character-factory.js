@@ -552,6 +552,10 @@
             if (typeof v !== 'number' || !Number.isFinite(v)) return { ok: false, reason: 'wealth must be a finite number' };
             return { ok: true, value: v };
         },
+        'debt': function (v) {
+            if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) return { ok: false, reason: 'debt must be a non-negative finite number' };
+            return { ok: true, value: v };
+        },
 
         // Presentation
         'epithet': function (v) { return _validateOptionalString(v, 'epithet'); },
@@ -694,6 +698,7 @@
 
             // Personal finances
             wealth: _isMissing(validated.wealth) ? 0 : validated.wealth,
+            debt: _isMissing(validated.debt) ? 0 : validated.debt,
 
             // Presentation
             epithet: _isMissing(validated.epithet) ? '' : validated.epithet,
