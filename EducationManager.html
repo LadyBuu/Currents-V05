@@ -945,7 +945,12 @@
             .education-details-actions .btn { flex: 1 1 calc(50% - 0.5rem); }
         }
 
-    </style>
+            .edu-degree-manager, .edu-degree-editor { display: grid; gap: 0.75rem; min-width: 0; }
+        .edu-degree-card-head { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+        .edu-student-degree { display: inline-block; margin-left: 0.35rem; color: var(--accent-light); font-size: 0.65rem; font-weight: 500; }
+        .edu-degree-manager .education-details-actions { flex-wrap: wrap; }
+        .edu-degree-manager .education-details-actions .btn { flex: 1 1 auto; }
+</style>
 </head>
 <body>
 
