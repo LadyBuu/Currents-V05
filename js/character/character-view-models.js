@@ -1878,7 +1878,7 @@
         function addFamilyRows(rows, sectionKey, fallbackLabel) {
             (Array.isArray(rows) ? rows : []).forEach(function (item) {
                 if (!item) return;
-                var id = item.id || item.characterId || item.parentId || item.childId;
+                var id = typeof item === 'string' ? item : (item.id || item.characterId || item.parentId || item.childId);
                 addFamily(id, item.relationship || item.type || fallbackLabel, sectionKey);
             });
         }
