@@ -724,7 +724,7 @@
             '<label class="modal-field-label">Year<select id="eduDegreeSessionYear" class="modal-field">' +
                 degree.years.map(function (year) { return '<option value="' + year.year + '">Year ' + year.year + '</option>'; }).join('') +
             '</select></label>' +
-            '<label class="modal-field-label">Class<select id="eduDegreeSessionClass" class="modal-field">' +
+            '<label class="modal-field-label">Class<select id="eduDegreeSessionClass" class="modal-field"><option value="">Choose a class</option>' +
                 degree.years.reduce(function (all, year) { return all.concat(year.disciplines); }, []).map(function (item) {
                     return '<option value="' + _esc(item.id) + '" data-year="' + item.year + '">' + _esc(item.name) + ' · Year ' + item.year + '</option>';
                 }).join('') +
