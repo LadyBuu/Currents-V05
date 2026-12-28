@@ -258,6 +258,7 @@
         'income',
         'expenses',
         'wages',
+        'otherPayroll',
 
         // Workers
         'maxWorkers',
