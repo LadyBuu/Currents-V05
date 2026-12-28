@@ -155,7 +155,7 @@ Financial fields:
 - `resources`: resource balances such as food, livestock, and goods.
 - `economy`: processing watermark and transaction history.
 
-Income can include configured household income sources, dated employment income, school profits, enterprise net results, and residence rental income. Legacy profession salary fields remain stored for compatibility but are no longer treated as permanent annual income. Expenses can include configured expense categories, wages, tuition, maintenance/food costs, debt-related costs, and rent paid by the household. The actual annual calculation is defined by `HouseholdEconomy.calculateAnnualIncome()` and `calculateAnnualExpenses()`; inspect these functions before adding a new income/expense source.
+Household operating income includes configured household income sources, school profits, enterprise net results and residence rental income. Member employment income is calculated separately from dated employment records and is not added to household cash by default. Legacy profession salary fields remain stored for compatibility but are no longer treated as permanent annual income. Expenses can include configured expense categories, wages, tuition, maintenance/food costs, debt-related costs, and rent paid by the household. The actual annual calculation is defined by `HouseholdEconomy.calculateAnnualIncome()` and `calculateAnnualExpenses()`; inspect these functions before adding a new income/expense source.
 
 Important APIs:
 - `getHouseholdWealth()`, `getHouseholdDisposableCash()`, `getHouseholdDebt()`, `getHouseholdResources()`.
