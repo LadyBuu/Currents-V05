@@ -2635,6 +2635,36 @@
         return _ok({ institutionId: institutionId, entry: entry });
     }
 
+    function updateEducationDates(characterId, institutionId, data) {
+        if (!_hasId(characterId)) return _fail('Character id is required.');
+        if (!_hasId(institutionId)) return _fail('Institution id is required.');
+        if (!_isPlainObject(data)) return _fail('Education date data must be a plain object.');
+
+        var character = CS.getLiveCharacterForMutation(characterId);
+        if (!character) return _fail('Character not found.');
+        if (character.isDeleted === true) {
+            return _fail('Character is soft-deleted. Restore first to modify.');
+        }
+
+        var current = _isPlainObject(character.education)
+            ? character.education[institutionId]
+            : null;
+        if (!_isPlainObject(current)) {
+            return _fail('Character has no education record for this institution.');
+        }
+
+        var incoming = {};
+        if (data.enrolledYear !== undefined) incoming.enrolledYear = data.enrolledYear;
+        if (data.graduationYear !== undefined) incoming.graduationYear = data.graduationYear;
+        if (data.withdrawnYear !== undefined) incoming.withdrawnYear = data.withdrawnYear;
+
+        var entry = _normaliseEducationEntry(current, incoming);
+        var write = _writeEducationEntry(characterId, institutionId, entry);
+        if (!write.success) return write;
+
+        return _ok({ institutionId: institutionId, entry: entry });
+    }
+
     function recordEducationGraduation(characterId, institutionId, data) {
         if (!_hasId(characterId)) return _fail('Character id is required.');
         if (!_hasId(institutionId)) return _fail('Institution id is required.');
@@ -3613,6 +3643,7 @@
         getEducationRecords: getEducationRecords,
         removeEducationRecord: removeEducationRecord,
         recordEducationEnrollment: recordEducationEnrollment,
+        updateEducationDates: updateEducationDates,
         recordEducationGraduation: recordEducationGraduation,
         completeEducationGraduation: completeEducationGraduation,
         recordEducationWithdrawal: recordEducationWithdrawal,
