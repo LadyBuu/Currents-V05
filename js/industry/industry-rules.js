@@ -215,6 +215,11 @@
         if (!Array.isArray(out.shareHistory)) out.shareHistory = [];
         if (!Array.isArray(out.dividendHistory)) out.dividendHistory = [];
         if (_isMissing(out.dividendPayoutRate)) out.dividendPayoutRate = 1;
+        if (_isMissing(out.estimatedValue)) out.estimatedValue = null;
+        if (_isMissing(out.valuationCurrency)) out.valuationCurrency = 'EUR';
+        if (_isMissing(out.valuationMethod)) out.valuationMethod = '';
+        if (_isMissing(out.valuationYear)) out.valuationYear = null;
+        if (!Array.isArray(out.valuationHistory)) out.valuationHistory = [];
         if (_isMissing(out.leaderId)) out.leaderId = null;
         if (_isMissing(out.successorId)) out.successorId = null;
         if (!Array.isArray(out.leadershipHistory)) out.leadershipHistory = [];
