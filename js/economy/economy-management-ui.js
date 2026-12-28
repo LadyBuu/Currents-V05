@@ -68,13 +68,13 @@
         }).join('');
     }
     function field(label, name, value, type, extra) {
-        return '<label class="economy-manager-row"><span class="economy-manager-label">' + esc(label) +
-            '</span><input class="character-tab-input" name="' + esc(name) + '" type="' + (type || 'text') +
+        return '<label class="economy-manager-field"><span class="economy-manager-label">' + esc(label) +
+            '</span><input class="economy-manager-input" name="' + esc(name) + '" type="' + (type || 'text') +
             '" value="' + esc(value == null ? '' : value) + '" ' + (extra || '') + '></label>';
     }
     function selectField(label, name, options) {
-        return '<label class="economy-manager-row"><span class="economy-manager-label">' + esc(label) +
-            '</span><select class="character-tab-input" name="' + esc(name) + '">' + options + '</select></label>';
+        return '<label class="economy-manager-field"><span class="economy-manager-label">' + esc(label) +
+            '</span><select class="economy-manager-input" name="' + esc(name) + '">' + options + '</select></label>';
     }
     function recurringService() { return w.RecurringPayments || null; }
 
@@ -84,7 +84,7 @@
         schedules = schedules.filter(function (p) {
             return (p.payerType === type && p.payerId === id) || (p.recipientType === type && p.recipientId === id);
         });
-        if (!schedules.length) return '<div class="character-tab-empty">No recurring payment schedules for this ' + esc(type) + '.</div>';
+        if (!schedules.length) return '<div class="economy-manager-empty">No recurring payment schedules for this ' + esc(type) + '.</div>';
         return schedules.map(function (p) {
             var outgoing = p.payerType === type && p.payerId === id;
             var direction = outgoing ? 'Pays ' : 'Receives from ';
@@ -106,7 +106,7 @@
     function transferRows(type, id) {
         var service = recurringService();
         var rows = service ? service.getTransfersForParty(type, id, {}) : [];
-        if (!rows.length) return '<div class="character-tab-empty">No transfer history recorded.</div>';
+        if (!rows.length) return '<div class="economy-manager-empty">No transfer history recorded.</div>';
         return rows.slice(0, 40).map(function (t) {
             var outgoing = t.payerType === type && t.payerId === id;
             var other = outgoing ? partyName(t.recipientType, t.recipientId) : partyName(t.payerType, t.payerId);
@@ -240,7 +240,7 @@
     function employmentRows(characterId) {
         var service = w.EmploymentHistory;
         var records = service ? service.getHistory(characterId) : [];
-        if (!records.length) return '<div class="character-tab-empty">No employment history recorded. Professions are separate and have not been migrated.</div>';
+        if (!records.length) return '<div class="economy-manager-empty">No employment history recorded. Professions are separate and have not been migrated.</div>';
         return records.slice().sort(function (a, b) { return String(b.startDate).localeCompare(String(a.startDate)); }).map(function (r) {
             var pay = r.salary == null ? 'Pay not recorded' : money(r.salary, r.currency) + ' / ' + (r.paymentFrequency || 'unspecified');
             return '<div class="economy-manager-row"><div><span class="economy-manager-label">' + esc(r.roleName || 'Role not specified') +
