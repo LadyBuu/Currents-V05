@@ -376,10 +376,10 @@
     /**
      * Total annual income.
      *
-     * Includes: household-owned income sources,
-     * private enterprise profit, rent income, and. Member employment is
-     * available separately and is opt-in for reported totals.
-     * school-profit entries for the effective year.
+     * Includes household-owned income sources, private enterprise profit,
+     * rent income and school-profit entries for the effective year.
+     * Member employment income is calculated separately and can be included
+     * in reported totals only with includeMemberEmployment: true.
      *
      * @param {string} householdId
      * @param {Object} [options] - {year}
