@@ -823,8 +823,6 @@
             '<button type="button" id="instEnrollBtn" class="btn education-button-label">Enroll</button>' +
             '<button type="button" id="instHireBtn" class="btn education-button-label">Hire Teacher</button>' +
             '<button type="button" id="instHeadmasterBtn" class="btn education-button-label">Headmaster</button>' +
-            '<button type="button" id="instTuitionBtn" class="btn education-button-label">Tuition</button>' +
-            '<button type="button" id="instOwnershipBtn" class="btn education-button-label">Ownership</button>' +
             '<button type="button" id="instGraduateBtn" class="btn education-button-label">Graduate</button>' +
             '<button type="button" id="instDeleteBtn" class="btn danger education-button-label">Delete</button>' +
             '</div>' +
@@ -871,12 +869,6 @@
                 });
                 bind('instHeadmasterBtn', function() {
                     openSetHeadmasterModal(institutionId, reopenDetails);
-                });
-                bind('instTuitionBtn', function() {
-                    openTuitionManagementModal(institutionId, reopenDetails);
-                });
-                bind('instOwnershipBtn', function() {
-                    openOwnershipManagementModal(institutionId, reopenDetails);
                 });
                 bind('instGraduateBtn', function() {
                     openGraduateStudentModal(institutionId, reopenDetails);
