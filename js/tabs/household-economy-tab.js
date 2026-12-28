@@ -410,7 +410,7 @@
             var direction = outgoing ? 'Paid to ' : 'Received from ';
             var otherName = otherType === 'character'
                 ? T.characterName(otherId)
-                : ((T.queries().getHousehold(otherId) || {}).name || otherId);
+                : ((T.getHousehold(otherId) || {}).name || otherId);
             var status = t.status === 'paid' ? 'Paid' : 'Failed';
             return '<div class="hh-econ-transfer-row">' +
                 '<span><strong>' + T.esc(direction + otherName) + '</strong>' +
