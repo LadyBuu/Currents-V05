@@ -863,7 +863,10 @@
             _renderSidebarList();
             uiState.setActiveTabId('identity');
             _syncTabStrip('identity');
-            try { _requireTabManager().renderActive(SCOPE); }
+            try {
+                _requireTabManager().setActiveTabId(SCOPE, 'identity');
+                _requireTabManager().renderActive(SCOPE);
+            }
             catch (e) {
                 var panel = _byId('panelContent');
                 if (panel) panel.innerHTML = '<div class="character-tab-empty character-tab-empty--error">Failed to open character profile: ' + _esc(e && e.message ? e.message : 'unknown error') + '</div>';

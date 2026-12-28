@@ -335,6 +335,16 @@
     }
 
     /**
+     * Switch tabs from code. Without this, a tab the user has clicked
+     * stays remembered here and wins over the scope's own state.
+     */
+    function setActiveTabId(scope, tabId) {
+        _assertScope(scope);
+        _assertTabId(tabId);
+        _activeTabIdByScope[scope] = tabId;
+    }
+
+    /**
      * Render the scope's active tab into its configured container.
      */
     function renderActive(scope) {
@@ -453,7 +463,8 @@
         // Rendering
         renderActive: renderActive,
         requestRender: requestRender,
-        getActiveTabId: getActiveTabId
+        getActiveTabId: getActiveTabId,
+        setActiveTabId: setActiveTabId
     };
 
     if (typeof module !== 'undefined' && module.exports) {

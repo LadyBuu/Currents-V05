@@ -73,7 +73,7 @@ async function seededPage(name) {
 
 test('overview relationship names open the selected character identity profile', async () => {
     const { context, page, errors } = await seededPage('CharacterManager.html');
-    await page.evaluate(() => {
+    const kidId = await page.evaluate(() => {
         const made = window.CharacterCreationCommands.createCharacter(
             { name: 'kid', surname: 'Test', gender: 'male', birthYear: 20 });
         const result = window.FamilyCommands.setParent(made.data.id, 'ana', {
@@ -81,10 +81,11 @@ test('overview relationship names open the selected character identity profile',
         });
         if (!result || result.success !== true) throw new Error('family link failed: ' + result?.reason);
         window.CharacterUIState.setSelectedCharacterId('ana');
+        return made.data.id;
     });
     await page.click('[data-tab="overview"]');
-    await page.getByRole('button', { name: 'kid Test' }).click();
-    assert.equal(await page.evaluate(() => window.CharacterUIState.getSelectedCharacterId()), 'kid');
+    await page.getByRole('button', { name: 'kid Test', exact: true }).click();
+    assert.equal(await page.evaluate(() => window.CharacterUIState.getSelectedCharacterId()), kidId);
     assert.equal(await page.locator('[data-tab="identity"]').getAttribute('aria-selected'), 'true');
     assert.deepEqual(errors, []);
     await context.close();
