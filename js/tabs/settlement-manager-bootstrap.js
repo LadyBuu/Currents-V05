@@ -132,6 +132,21 @@
         return null;
     }
 
+    function _placeHierarchy(locationId) {
+        if (!locationId) return '';
+        if (typeof window.getLocationHierarchyDisplay === 'function') {
+            try {
+                var hierarchy = window.getLocationHierarchyDisplay(locationId);
+                if (hierarchy) return hierarchy;
+            } catch (error) {
+                if (typeof console !== 'undefined' && console.warn) {
+                    console.warn('Settlement Manager: could not format location hierarchy.', error);
+                }
+            }
+        }
+        return _placeName(locationId) || locationId;
+    }
+
     // =========================================================================
     // 3. CONTEXT BUILDER
     // =========================================================================
@@ -238,11 +253,14 @@
             var entry = all[i];
             var locId = entry.locationId;
             var name = _placeName(locId) || locId;
+            var hierarchy = _placeHierarchy(locId) || name;
             var isSel = (locId === selectedId);
-            html += '<button type="button" class="st-btn' +
+            html += '<button type="button" class="st-btn st-settlement-nav-btn' +
                 (isSel ? ' st-btn--accent' : '') +
-                '" data-location-id="' + _esc(locId) + '">' +
-                _icon('LOCATION') + ' ' + _esc(name) + '</button>';
+                '" data-location-id="' + _esc(locId) +
+                '" title="' + _esc(hierarchy) +
+                '" aria-label="Select settlement ' + _esc(hierarchy) + '">' +
+                _icon('LOCATION') + '<span>' + _esc(hierarchy) + '</span></button>';
         }
         html += '</div>';
         list.innerHTML = html;
@@ -254,6 +272,7 @@
                 if (!btn || !list.contains(btn)) return;
                 event.preventDefault();
                 _requireUIState().setSelectedLocationId(btn.dataset.locationId);
+                _setMobileSidebarOpen(false);
                 _renderSidebar();
                 _requireTabManager().renderActive(SCOPE);
             });
@@ -261,7 +280,64 @@
     }
 
     // =========================================================================
-    // 7. TOPBAR
+    // 7. MOBILE SIDEBAR
+    // =========================================================================
+
+    var _mobileSidebarWired = false;
+    var MOBILE_SIDEBAR_BREAKPOINT = 768;
+
+    function _setMobileSidebarOpen(open) {
+        var sidebar = document.getElementById('locationsSidebar');
+        var overlay = document.getElementById('sidebarOverlay');
+        var toggle = document.getElementById('menuToggle');
+        var mobile = typeof window.innerWidth === 'number'
+            && window.innerWidth <= MOBILE_SIDEBAR_BREAKPOINT;
+        var isOpen = mobile && open === true;
+
+        if (sidebar) {
+            sidebar.classList.toggle('visible', isOpen);
+            sidebar.setAttribute('aria-hidden', mobile && !isOpen ? 'true' : 'false');
+        }
+        if (overlay) {
+            overlay.classList.toggle('active', isOpen);
+            overlay.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+        }
+        if (toggle) toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
+
+    function _wireMobileSidebar() {
+        if (_mobileSidebarWired) return;
+        _mobileSidebarWired = true;
+
+        var toggle = document.getElementById('menuToggle');
+        var overlay = document.getElementById('sidebarOverlay');
+
+        if (toggle) {
+            toggle.addEventListener('click', function (event) {
+                event.preventDefault();
+                var isOpen = toggle.getAttribute('aria-expanded') === 'true';
+                _setMobileSidebarOpen(!isOpen);
+            });
+        }
+        if (overlay) {
+            overlay.addEventListener('click', function () {
+                _setMobileSidebarOpen(false);
+            });
+        }
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') _setMobileSidebarOpen(false);
+        });
+        window.addEventListener('resize', function () {
+            if (window.innerWidth > MOBILE_SIDEBAR_BREAKPOINT) {
+                _setMobileSidebarOpen(false);
+            }
+        });
+
+        _setMobileSidebarOpen(false);
+    }
+
+    // =========================================================================
+    // 8. TOPBAR
     // =========================================================================
 
     function _wireTopbar() {
@@ -475,6 +551,7 @@
 
         TabManager.init();
 
+        _wireMobileSidebar();
         _wireTopbar();
         _wireCrossDomainRefresh();
 
