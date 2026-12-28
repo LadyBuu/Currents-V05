@@ -218,13 +218,42 @@
             };
         }
 
-        // Household transfer routing. When the enterprise is household-owned,
-        // the profit/loss flows to the household via the command layer.
+        // Dividends are paid from the profit generated in this processing
+        // period. The payment is deducted from enterprise wealth so the same
+        // profit is never counted both as retained company cash and personal income.
+        var shareholders = Array.isArray(enterprise.shareholders) ? enterprise.shareholders : [];
+        var dividendPayments = [];
+        var dividendTotal = 0;
+        var totalShares = shareholders.reduce(function (sum, holder) {
+            return sum + (typeof holder.shares === 'number' && isFinite(holder.shares) ? holder.shares : 0);
+        }, 0);
+        if (transition.totalProfit > 0 && totalShares > 0) {
+            var allocatedCents = 0;
+            var totalCents = Math.round(transition.totalProfit * 100);
+            for (var di = 0; di < shareholders.length; di++) {
+                var holder = shareholders[di];
+                var cents = di === shareholders.length - 1
+                    ? totalCents - allocatedCents
+                    : Math.floor(totalCents * holder.shares / totalShares);
+                allocatedCents += cents;
+                var amount = cents / 100;
+                if (amount <= 0) continue;
+                dividendPayments.push({
+                    holderType: holder.holderType,
+                    holderId: holder.holderId,
+                    shares: holder.shares,
+                    amount: amount
+                });
+                dividendTotal += amount;
+            }
+        }
+
+        // When there are no shareholders, preserve the existing household-owner
+        // profit transfer. With shareholders, dividends replace that transfer.
         var householdTransfer = null;
         var householdId = null;
         var householdReason = null;
-
-        if (enterprise.ownerType === 'household' && enterprise.ownerId) {
+        if (shareholders.length === 0 && enterprise.ownerType === 'household' && enterprise.ownerId) {
             householdTransfer = transition.totalProfit;
             householdId = enterprise.ownerId;
             householdReason = 'Enterprise profit/loss: ' + enterprise.name;
@@ -233,13 +262,14 @@
         var applyResult = IC.applyAnnualProcessing(enterpriseId, {
             currentYear: currentYear,
             yearsProcessed: transition.yearsProcessed,
-            newWealth: transition.newWealth,
+            newWealth: transition.newWealth - dividendTotal,
             newDebt: transition.newDebt,
             nextStatus: transition.nextStatus,
             historyEntries: transition.historyEntries,
             householdTransfer: householdTransfer,
             householdId: householdId,
-            householdReason: householdReason
+            householdReason: householdReason,
+            dividendPayments: dividendPayments
         }, {
             persist: shouldPersist,
             notificationQueue: Array.isArray(options.notificationQueue)
@@ -275,6 +305,8 @@
             totalWages: transition.totalWages,
             netProfit: transition.netProfit,
             totalProfit: transition.totalProfit,
+            dividendsPaid: dividendTotal,
+            dividendPayments: dividendPayments,
             interest: transition.interest,
             newWealth: transition.newWealth,
             newDebt: transition.newDebt,
