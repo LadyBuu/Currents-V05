@@ -376,8 +376,8 @@
     /**
      * Total annual income.
      *
-     * Includes: explicit income sources, member salaries (from
-     * professions), private enterprise profit, rent income, and
+     * Includes: explicit income sources, dated member employment income,
+     * private enterprise profit, rent income, and
      * school-profit entries for the effective year.
      *
      * @param {string} householdId
