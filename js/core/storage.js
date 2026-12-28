@@ -173,11 +173,13 @@
  *
  * MIGRATION:
  *   Numbered envelopes use explicit version-to-version migrations.
- *   The v3 -> v4 migration adds the placesOfWorship collection while
- *   preserving every existing field and record. Normalization runs before
- *   the migrated envelope is installed; the new envelope is then written
- *   atomically. If persistence fails, the original stored value remains
- *   intact and the in-memory migrated data is marked dirty for retry.
+ *   v3 -> v4 adds placesOfWorship; v4 -> v5 adds personal finance
+ *   collections; v5 -> v6 adds householdAssets. Each step adds only a
+ *   missing collection and preserves existing fields and records.
+ *   Normalization runs before the migrated envelope is installed; the new
+ *   envelope is then written atomically. If persistence fails, the original
+ *   stored value remains intact and the in-memory migrated data is marked
+ *   dirty for retry.
  *   Unsupported older/newer versions are rejected. Envelope-less legacy
  *   blobs remain a separately marked compatibility path.
  *
@@ -562,11 +564,13 @@
     /**
      * Apply explicit, lossless migrations to a parsed persistence envelope.
      *
-     * v3 -> v4 introduced the canonical placesOfWorship collection. The v3
-     * schema did not have this field, so the only structural change required
-     * is to add an empty collection when it is absent. Existing data is never
-     * replaced. If the field exists but is malformed, normalization rejects
-     * it rather than discarding it.
+     * v3 -> v4 introduced placesOfWorship.
+     * v4 -> v5 introduced characterBankAccounts and
+     * characterFinancialTransactions.
+     * v5 -> v6 introduced householdAssets.
+     * Each migration adds an empty collection only when the field is absent.
+     * Existing records and malformed present values are never overwritten;
+     * normalization rejects malformed values rather than discarding them.
      *
      * The returned envelope is a new shallow envelope with a copied data
      * object. The caller persists it only after normalisation succeeds.
@@ -595,6 +599,27 @@
             }
             envelope.schemaVersion = 4;
             version = 4;
+            migrated = true;
+        }
+
+        if (version === 4 && window.STORAGE_SCHEMA_VERSION >= 5) {
+            if (!Object.prototype.hasOwnProperty.call(envelope.data, 'characterBankAccounts')) {
+                envelope.data.characterBankAccounts = [];
+            }
+            if (!Object.prototype.hasOwnProperty.call(envelope.data, 'characterFinancialTransactions')) {
+                envelope.data.characterFinancialTransactions = [];
+            }
+            envelope.schemaVersion = 5;
+            version = 5;
+            migrated = true;
+        }
+
+        if (version === 5 && window.STORAGE_SCHEMA_VERSION >= 6) {
+            if (!Object.prototype.hasOwnProperty.call(envelope.data, 'householdAssets')) {
+                envelope.data.householdAssets = [];
+            }
+            envelope.schemaVersion = 6;
+            version = 6;
             migrated = true;
         }
 
