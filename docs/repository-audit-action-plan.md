@@ -1,6 +1,6 @@
 # Currents-V05 — Repository Audit and Remediation Plan
 
-**Status:** Phase 1 complete; Phase 2 broad implementation complete, with documented verification limits. P1 FamilyCommands and cross-tab persistence fixes are merged via [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3). Government Manager bootstrap is merged via [PR #4](https://github.com/LadyBuu/Currents-V05/pull/4); Events Manager facet clarity via [PR #5](https://github.com/LadyBuu/Currents-V05/pull/5); priority manager tab smoke coverage via [PR #6](https://github.com/LadyBuu/Currents-V05/pull/6); and pinned regression tooling via [PR #7](https://github.com/LadyBuu/Currents-V05/pull/7). Unified integrity report is browser-verified; legacy/imported-world coverage, EventLog archival policy, and domain-specific form/command persistence verification remains open  
+**Status:** Phase 1 complete; Phase 2 broad implementation complete with legacy/imported-world and EventLog limits; Phase 3–6 remain ongoing. P1 FamilyCommands and cross-tab persistence fixes are merged via [PR #3](https://github.com/LadyBuu/Currents-V05/pull/3). Government bootstrap via [PR #4](https://github.com/LadyBuu/Currents-V05/pull/4); Events facets via [PR #5](https://github.com/LadyBuu/Currents-V05/pull/5); priority manager smoke coverage via [PR #6](https://github.com/LadyBuu/Currents-V05/pull/6); pinned regression tooling via [PR #7](https://github.com/LadyBuu/Currents-V05/pull/7); priority-manager save/reload and transaction work via PRs #8/#9; consolidated wealth/transfers/employment via PRs #120/#121; and economy management UI plus Name module documentation via [PR #123](https://github.com/LadyBuu/Currents-V05/pull/123). The 2026-12-28 main workflow passed deployment and browser-storage tests but failed two Node assertions caused by a comment-sensitive source assertion and a migration harness that stubbed the production normalizer; the current audit branch corrects both and awaits CI. Unified integrity report is browser-verified; legacy/imported-world coverage, EventLog archival policy, full transaction participant coverage, shared-shell CSS reconciliation, and deeper Character Manager workflow verification remain open.  
 **Prepared:** 2026-12-05  
 **Baseline reviewed:** `main`, commit `6f5f1dde9354153f2dde2f3ef063715da477117d`  
 **Scope:** Repository-wide correctness, data integrity, integration, runtime behaviour, maintainability, UI consistency, tests, and documentation.
@@ -16,6 +16,18 @@ PR #3 was merged into `main` as `894d512e9bb8bec90d28565465f8f31222fce695`. GitH
 ## P2 Government Manager bootstrap remediation — 2026-12-09
 
 The next Phase 3 lifecycle item is the Government Manager's duplicated storage initialisation. The page now captures the early `initializeStorage()` result before domain modules load; the page bootstrap reuses that result, refuses to continue when storage hydration failed, and no longer performs a second `loadMasterData()` call. Regression coverage includes a Node load-order/contract test and real-page Chromium tests for successful tab routing and corrupt-world startup. PR #4 was merged into `main` as `4ec86984cf2a3074c147943bebeccd5f57f0445e`. GitHub Actions run [48294353020](https://github.com/LadyBuu/Currents-V05/actions/runs/48294353020) passed both jobs: 64/64 Node tests and 6/6 Chromium browser tests. The Government Manager bootstrap correction is accepted.
+
+## Repository audit refresh — 2026-12-28
+
+The current `main` head is `52aedca66c93ca881a9cdb81cf37f7bb8032fc8c`. PR #123 is merged. Its economy management UI is loaded after the recurring-payment service on Character Manager and Household Manager; the source-derived dependency chain is recorded in [load order.txt](../load%20order.txt). The Name module's current culture-keyed model is documented in `js/names/README.md`; the former country-keyed text file is explicitly legacy.
+
+The latest main CI run (52382285855) completed with 238/240 Node tests passing and the browser-storage job passing. The two failures were defects in test assertions/harnesses, not observed production failures:
+- `ranks-selector-contract.test.js` matched the words `saveMasterData()` in a block comment even though the executable Rank Manager code uses `RankCommands.persist()`.
+- `storage-schema-migrations.test.js` replaced the production `normalizeMasterData()` with an identity stub, then expected the normalizer to supply the default `placesOfWorship: []` collection. The test now loads the actual `storage-schema.js` before `storage.js`.
+
+The remediation branch adds these corrections and regenerates `structure.txt` from the current tracked tree. CI must pass before these test repairs are accepted.
+
+Character Manager is no longer wholly untouched: a first pass and focused Chromium tests now cover stale character visibility, identity selection, filtered family selection, selected family-rule behaviour, and office release on death/deletion. The full audit remains incomplete: every modal submit, broader family/children flows, Culture and Matchmaker entry points, and other pages that load lifecycle/deletion commands still need review.
 
 ## Purpose
 
@@ -90,7 +102,7 @@ Work:
 - Review storage cross-tab conflict handling and define a visible conflict/reload/keep-local policy for dirty local state.
 
 Acceptance:
-- Priority manager tab sets are tested in Chromium beyond mere file/ID presence; Government and Events have dedicated suites. Character Manager remains deferred, and the remaining page matrix must be expanded when its audit is scheduled.
+- Priority manager tab sets are tested in Chromium beyond mere file/ID presence; Government and Events have dedicated suites. Character Manager has a first-pass browser suite; its full modal/family/children/Culture/Matchmaker audit remains incomplete.
 - Reinitialisation and selected-record changes do not duplicate listeners or leave stale context.
 - Production transaction participants pass partial-apply, reverse rollback, rollback-failure, save-failure, and post-commit-error tests.
 - Cross-tab conflicts cannot silently discard dirty edits.
@@ -104,7 +116,7 @@ Work:
 - Verify create, edit, assign, move, delete, annual processing, import/export, and wipe paths where relevant.
 - Check that each command updates all required domains through explicit APIs and that query/view-model layers do not mutate canonical state.
 - Revisit historical findings only after reproducing them against current source and representative data.
-- Keep Character Manager's deeper standalone audit deferred until these shared contracts are stable.
+- Continue the Character Manager audit in a controlled pass; focused first-pass tests now exist, but broad modal/family/children coverage is incomplete.
 
 Acceptance:
 - Each workflow has a documented owner, mutation path, dependent updates, and failure behaviour.
