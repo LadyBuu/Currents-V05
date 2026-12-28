@@ -460,6 +460,33 @@
 
     </style>
 
+<style id="government-manager-consistent-shell">
+/* Match the shared manager header and navigation treatment. */
+.topbar { box-sizing:border-box; width:100%; display:flex; align-items:center; gap:.625rem; flex-wrap:wrap; min-height:3rem; padding:.5rem 1rem; background:var(--bg2); border-bottom:1px solid var(--border); }
+.topbar .title { color:var(--accent); font-family:var(--f-display); font-size:.9rem; font-weight:600; white-space:nowrap; }
+.topbar .spacer { flex:1 1 1rem; min-width:.5rem; }
+.topbar .tb-btn { min-height:2.125rem; }
+.manager-subtabs { display:flex; flex-wrap:nowrap!important; align-items:stretch; gap:.25rem; max-width:100%; overflow-x:auto; overflow-y:hidden; white-space:nowrap; scrollbar-width:thin; -webkit-overflow-scrolling:touch; }
+.manager-subtab { flex:0 0 auto; white-space:nowrap; }
+.manager-subtab-icon { display:inline-flex; align-items:center; justify-content:center; width:1.15rem; height:1.15rem; flex:0 0 1.15rem; }
+.manager-subtab-icon svg { display:block; width:100%; height:100%; }
+@media(max-width:768px) {
+ .topbar { padding:.375rem .625rem; gap:.375rem; min-height:2.625rem; }
+ .topbar .spacer { display:none; }
+ .topbar .title { flex:1 1 6rem; min-width:5rem; font-size:.75rem; }
+ .topbar #dashboardBtn { flex:0 0 2.125rem; width:2.125rem; max-width:2.125rem; overflow:hidden; padding-inline:.35rem; font-size:0; }
+ .topbar #dashboardBtn:before { content:"←"; font-size:.9rem; }
+ .topbar .tb-btn { min-height:2rem; padding:.25rem .45rem; font-size:.68rem; }
+ .topbar .year-input { display:inline-flex; align-items:center; gap:.2rem; padding:.125rem .25rem; }
+ .topbar .year-input label { display:none; }
+ .topbar .year-input input { width:3.25rem; min-width:2.8rem; font-size:.68rem; }
+ .manager-subtabs { padding-left:.65rem; padding-right:.65rem; }
+ .manager-subtab { flex:0 0 2.85rem; width:2.85rem; min-width:2.85rem; min-height:2.85rem; padding:.55rem; justify-content:center; }
+ .manager-subtab > span:not(.manager-subtab-icon) { display:none; }
+ .manager-subtab-icon { width:1.2rem; height:1.2rem; flex-basis:1.2rem; }
+}
+</style>
+
 <style id="manager-shell-overrides">
 /* Shared manager shell: one consistent header and a single-row tab rail. */
 .topbar {
