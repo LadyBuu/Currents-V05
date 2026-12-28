@@ -26,6 +26,11 @@
     if(!k||k.type==='unrelated'||k.type==='self')return null;
     var labels={parent:'Parent / child',child:'Parent / child',sibling:'Sibling',grandparent:'Grandparent / grandchild',grandchild:'Grandparent / grandchild',great_grandparent:'Great-grandparent / descendant',great_grandchild:'Great-grandparent / descendant',aunt_uncle:'Aunt / uncle and niece / nephew',niece_nephew:'Aunt / uncle and niece / nephew'};
     var label=labels[k.type]||null;
+    if(k.type==='sibling'&&typeof FamilyQueries.getSiblings==='function'){
+      var siblingFacts=FamilyQueries.getSiblings(aId).filter(function(s){return s.siblingId===bId;})[0];
+      if(siblingFacts&&siblingFacts.primaryType==='full')label='Full sibling';
+      else if(siblingFacts&&siblingFacts.primaryType==='half')label='Half sibling';
+    }
     if(k.type==='cousin'){
       var degree=k.degree||1;
       var ordinal=degree===1?'1st':degree===2?'2nd':degree===3?'3rd':degree+'th';
