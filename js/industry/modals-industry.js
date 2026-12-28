@@ -1436,6 +1436,7 @@
             return true;
         }
         function askShares(holderType, holderId, currentShares) {
+            _closeThen(function () {
             var sharesModal = _openModal({
                 titleHtml: currentShares ? 'Change shares' : 'Add shares',
                 contentHtml: '<div class="form-group"><label class="form-label">Number of shares</label><input id="shareholderSharesInput" class="form-input" type="number" min="0.01" step="0.01" value="' + _escapeHtml(String(currentShares || '')) + '"></div><div class="form-hint">Shares determine each holder’s percentage of the enterprise and annual dividend.</div>',
@@ -1448,14 +1449,74 @@
                     persistResult(result, 'Shareholding saved');
                 }
             });
+            });
+        }
+
+        function askTransferAmount(fromType, fromId, toType, toId, availableShares) {
+            _closeThen(function () {
+                var transferModal = _openModal({
+                    titleHtml: 'Transfer shares',
+                    contentHtml: '<div class="form-group"><label class="form-label">Shares to transfer</label><input id="shareTransferAmountInput" class="form-input" type="number" min="0.01" max="' + _escapeHtml(String(availableShares)) + '" step="0.01" value="' + _escapeHtml(String(availableShares)) + '"></div><div class="form-hint">Available shares: ' + _escapeHtml(String(availableShares)) + '</div>',
+                    confirmText: 'Transfer', cancelText: 'Cancel',
+                    onConfirm: function () {
+                        var input = _byId(transferModal, 'shareTransferAmountInput');
+                        var amount = input ? Number(input.value) : NaN;
+                        if (!isFinite(amount) || amount <= 0 || amount > availableShares) { _showToast('Enter a positive amount no greater than the available shares.', 'error'); return; }
+                        var result = IC.transferShares(enterpriseId, fromType, fromId, toType, toId, amount, { reason: 'Share transfer' });
+                        persistResult(result, 'Shares transferred');
+                    }
+                });
+            });
+        }
+
+        function chooseTransferTarget(fromType, fromId, availableShares) {
+            _closeThen(function () {
+                var targetModal = _openModal({
+                    titleHtml: 'Transfer shares to',
+                    contentHtml: '<div class="worker-controls"><button id="transferToCharacterBtn" class="btn primary" type="button">Character</button><button id="transferToHouseholdBtn" class="btn" type="button">Household</button></div>',
+                    confirmText: 'Cancel', cancelText: '', onConfirm: function () {}
+                });
+                _afterRender(targetModal, function (handle) {
+                    var characterButton = _byId(handle, 'transferToCharacterBtn');
+                    if (characterButton) characterButton.addEventListener('click', function () {
+                        _closeThen(function () {
+                            _openCharSelector('Select New Shareholder', function (character) {
+                                if (character) askTransferAmount(fromType, fromId, 'character', character.id, availableShares);
+                            });
+                        });
+                    });
+                    var householdButton = _byId(handle, 'transferToHouseholdBtn');
+                    if (householdButton) householdButton.addEventListener('click', function () {
+                        _closeThen(function () {
+                            _openHHSelector('Select New Shareholder Household', function (household) {
+                                if (household) askTransferAmount(fromType, fromId, 'household', household.id, availableShares);
+                            });
+                        });
+                    });
+                });
+            });
         }
 
         var rows = (enterprise.shareholders || []).map(function (item) {
             var total = (enterprise.shareholders || []).reduce(function (sum, share) { return sum + (Number(share.shares) || 0); }, 0);
             var pct = total > 0 ? (item.shares / total * 100).toFixed(2) : '0.00';
-            return '<div class="worker-row" data-holder-type="' + _escapeHtml(item.holderType) + '" data-holder-id="' + _escapeHtml(item.holderId) + '"><div class="worker-main"><div class="worker-name">' + _escapeHtml(holderName(item)) + '</div><div class="enterprise-detail-sub">' + _escapeHtml(item.holderType) + ' · ' + _escapeHtml(String(item.shares)) + ' shares · ' + pct + '%</div></div><div class="worker-controls"><button class="btn-sm" data-action="edit-shares" type="button">Change shares</button><button class="btn-sm danger" data-action="remove-shareholder" type="button">Remove</button></div></div>';
+            return '<div class="worker-row" data-holder-type="' + _escapeHtml(item.holderType) + '" data-holder-id="' + _escapeHtml(item.holderId) + '"><div class="worker-main"><div class="worker-name">' + _escapeHtml(holderName(item)) + '</div><div class="enterprise-detail-sub">' + _escapeHtml(item.holderType) + ' · ' + _escapeHtml(String(item.shares)) + ' shares · ' + pct + '%</div></div><div class="worker-controls"><button class="btn-sm" data-action="edit-shares" type="button">Change shares</button><button class="btn-sm" data-action="transfer-shares" type="button">Transfer</button><button class="btn-sm danger" data-action="remove-shareholder" type="button">Remove</button></div></div>';
         }).join('') || '<div class="modal-empty">No shareholders recorded.</div>';
-        var content = '<div class="industry-worker-manager" style="max-height:520px;overflow-y:auto"><div class="form-hint">Shareholders receive dividends in proportion to their shares. Character dividends are credited to personal wealth; household dividends are credited to household wealth.</div><div id="shareholderRows">' + rows + '</div><div class="form-section"><div class="form-section-title">Add shareholder</div><div class="worker-controls"><button id="addCharacterShareholderBtn" class="btn primary" type="button">Add character</button><button id="addHouseholdShareholderBtn" class="btn" type="button">Add household</button></div></div></div>';
+        var shareHistoryRows = (enterprise.shareHistory || []).slice().reverse().map(function (entry) {
+            var actionLabels = {
+                shares_acquired: 'Acquired shares',
+                shares_changed: 'Share count changed',
+                shares_removed: 'Shares removed',
+                shares_transferred_in: 'Received transferred shares',
+                shares_transferred_out: 'Transferred shares out'
+            };
+            var changedShares = entry.action === 'shares_removed' ? entry.previousShares : (entry.transferredShares == null ? entry.shares : entry.transferredShares);
+            return '<div class="enterprise-history-row"><span>' + _escapeHtml(holderName(entry)) + '</span><span>' + _escapeHtml(String(entry.year == null ? '?' : entry.year)) + ' · ' + _escapeHtml(actionLabels[entry.action] || entry.action) + ' · ' + _escapeHtml(String(changedShares == null ? 0 : changedShares)) + '</span></div>';
+        }).join('') || '<div class="modal-empty">No share changes recorded.</div>';
+        var dividendRows = (enterprise.dividendHistory || []).slice().reverse().map(function (entry) {
+            return '<div class="enterprise-history-row"><span>' + _escapeHtml(holderName(entry)) + '</span><span>' + _escapeHtml(String(entry.year == null ? '?' : entry.year)) + ' · ' + _escapeHtml(String(entry.amount)) + '</span></div>';
+        }).join('') || '<div class="modal-empty">No dividends have been paid.</div>';
+        var content = '<div class="industry-worker-manager" style="max-height:520px;overflow-y:auto"><div class="form-hint">Shareholders receive dividends in proportion to their shares. Character dividends are credited to personal wealth; household dividends are credited to household wealth.</div><div id="shareholderRows">' + rows + '</div><div class="form-section"><div class="form-section-title">Add shareholder</div><div class="worker-controls"><button id="addCharacterShareholderBtn" class="btn primary" type="button">Add character</button><button id="addHouseholdShareholderBtn" class="btn" type="button">Add household</button></div></div><div class="form-section"><div class="form-section-title">Share ownership history</div>' + shareHistoryRows + '</div><div class="form-section"><div class="form-section-title">Dividend payments</div>' + dividendRows + '</div></div>';
         var modal = _openModal({ titleHtml: 'Shareholders: ' + _escapeHtml(enterprise.name), contentHtml: content, confirmText: 'Close', cancelText: '', onConfirm: function () {} });
         _afterRender(modal, function (handle) {
             var list = _byId(handle, 'shareholderRows');
@@ -1468,6 +1529,7 @@
                 var id = row.getAttribute('data-holder-id');
                 var current = (enterprise.shareholders || []).filter(function (item) { return item.holderType === type && item.holderId === id; })[0];
                 if (button.getAttribute('data-action') === 'edit-shares' && current) askShares(type, id, current.shares);
+                if (button.getAttribute('data-action') === 'transfer-shares' && current) chooseTransferTarget(type, id, current.shares);
                 if (button.getAttribute('data-action') === 'remove-shareholder') {
                     _confirmDialog('Remove ' + holderName(current || { holderType: type, holderId: id }) + ' as a shareholder? Past dividends and ownership history will remain recorded.', 'Remove shareholder', function () {
                         var result = IC.removeShareholder(enterpriseId, type, id);
@@ -1477,14 +1539,18 @@
             });
             var addCharacter = _byId(handle, 'addCharacterShareholderBtn');
             if (addCharacter) addCharacter.addEventListener('click', function () {
-                _openCharSelector('Select Shareholder', function (character) {
-                    if (character) askShares('character', character.id, 0);
-                }, { showDeceased: true });
+                _closeThen(function () {
+                    _openCharSelector('Select Shareholder', function (character) {
+                        if (character) askShares('character', character.id, 0);
+                    }, { showDeceased: true });
+                });
             });
             var addHousehold = _byId(handle, 'addHouseholdShareholderBtn');
             if (addHousehold) addHousehold.addEventListener('click', function () {
-                _openHHSelector('Select Shareholder Household', function (household) {
-                    if (household) askShares('household', household.id, 0);
+                _closeThen(function () {
+                    _openHHSelector('Select Shareholder Household', function (household) {
+                        if (household) askShares('household', household.id, 0);
+                    });
                 });
             });
         });

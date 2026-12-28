@@ -1495,6 +1495,75 @@
         return _ok({ enterpriseId: enterpriseId, holderType: holderType, holderId: holderId, shares: shares, previousShares: previousShares });
     }
 
+    function transferShares(enterpriseId, fromType, fromId, toType, toId, shares, options) {
+        options = options || {};
+        if (!_hasId(enterpriseId) || !_hasId(fromId) || !_hasId(toId)) return _fail('Enterprise and both shareholder ids are required.');
+        if (['character', 'household'].indexOf(fromType) === -1 || ['character', 'household'].indexOf(toType) === -1) return _fail('Shareholder types must be character or household.');
+        if (fromType === toType && fromId === toId) return _fail('Shares must be transferred to a different holder.');
+        if (!_isNonNegativeFinite(shares) || shares <= 0) return _fail('Transfer shares must be a positive finite number.');
+        var enterprise = IS.getEnterprise(enterpriseId);
+        if (!enterprise) return _fail('Enterprise not found.');
+        if (toType === 'character' && !window.getCharacterById(toId)) return _fail('Target shareholder character not found.');
+        if (toType === 'household' && (typeof window.getHouseholdById !== 'function' || !window.getHouseholdById(toId))) return _fail('Target shareholder household not found.');
+        var shareholders = (enterprise.shareholders || []).map(function (item) { return Object.assign({}, item); });
+        var source = null;
+        var target = null;
+        for (var i = 0; i < shareholders.length; i++) {
+            if (shareholders[i].holderType === fromType && shareholders[i].holderId === fromId) source = shareholders[i];
+            if (shareholders[i].holderType === toType && shareholders[i].holderId === toId) target = shareholders[i];
+        }
+        if (!source) return _fail('Source shareholder not found.');
+        if (source.shares < shares) return _fail('The source shareholder does not own enough shares.');
+        var sourcePrevious = source.shares;
+        var targetPrevious = target ? target.shares : 0;
+        var sourceNext = sourcePrevious - shares;
+        if (sourceNext <= 0) {
+            shareholders = shareholders.filter(function (item) { return !(item.holderType === fromType && item.holderId === fromId); });
+        } else {
+            source.shares = sourceNext;
+        }
+        if (target) {
+            target.shares = targetPrevious + shares;
+            target.updatedYear = _isMissing(options.year) ? window.getCurrentYear() : options.year;
+        } else {
+            shareholders.push({
+                holderType: toType,
+                holderId: toId,
+                shares: shares,
+                acquiredYear: _isMissing(options.year) ? window.getCurrentYear() : options.year
+            });
+        }
+        var year = _isMissing(options.year) ? window.getCurrentYear() : options.year;
+        var transferId = typeof window.generateId === 'function'
+            ? window.generateId() : 'share-transfer-' + Date.now();
+        var history = (enterprise.shareHistory || []).slice();
+        history.push({
+            year: year, action: 'shares_transferred_out',
+            holderType: fromType, holderId: fromId,
+            previousShares: sourcePrevious, shares: sourceNext,
+            transferredShares: shares, transferId: transferId,
+            reason: options.reason || null, timestamp: Date.now()
+        });
+        history.push({
+            year: year, action: 'shares_transferred_in',
+            holderType: toType, holderId: toId,
+            previousShares: targetPrevious, shares: targetPrevious + shares,
+            transferredShares: shares, transferId: transferId,
+            reason: options.reason || null, timestamp: Date.now()
+        });
+        var candidate = Object.assign({}, enterprise, { shareholders: shareholders, shareHistory: history });
+        var validation = RULES.validateEnterprise(candidate);
+        if (!validation.valid) return _failWith(validation.errors);
+        try { IS._updateEnterprise(enterpriseId, { shareholders: shareholders, shareHistory: history, updatedAt: Date.now() }); }
+        catch (e) { return _fail(e && e.message ? e.message : 'Could not transfer shares.'); }
+        _commit(C.EVENT.ENTERPRISE_UPDATED, {
+            enterpriseId: enterpriseId, action: 'shares_transferred',
+            fromType: fromType, fromId: fromId, toType: toType, toId: toId,
+            shares: shares, transferId: transferId
+        });
+        return _ok({ enterpriseId: enterpriseId, fromType: fromType, fromId: fromId, toType: toType, toId: toId, shares: shares, transferId: transferId });
+    }
+
     function removeShareholder(enterpriseId, holderType, holderId, options) {
         options = options || {};
         var enterprise = IS.getEnterprise(enterpriseId);
@@ -1756,6 +1825,8 @@
                 var characterCommands = window.CharacterCommands;
                 if (!characterState || typeof characterState._transactionSnapshotCharacter !== 'function' ||
                     typeof characterState._transactionRestoreCharacter !== 'function' ||
+                    typeof characterState._transactionFlushChanges !== 'function' ||
+                    typeof characterState._transactionDiscardChanges !== 'function' ||
                     !characterCommands || typeof characterCommands.updateCharacterFields !== 'function') {
                     recipientSetupError = 'Character transaction support is required for shareholder dividends.';
                     return;
@@ -1777,7 +1848,21 @@
                         var update = characterCommands.updateCharacterFields(recipient.holderId, { wealth: currentWealth + recipient.amount });
                         return update && update.success === true ? { success: true } : { success: false, reason: update && update.reason ? update.reason : 'Could not credit shareholder character.' };
                     },
-                    rollback: function (snapshot) { return characterState._transactionRestoreCharacter(snapshot); }
+                    rollback: function (snapshot) {
+                        var restored = characterState._transactionRestoreCharacter(snapshot);
+                        characterState._transactionDiscardChanges();
+                        return restored;
+                    },
+                    afterCommit: function () {
+                        var notify = function () {
+                            var flushed = characterState._transactionFlushChanges();
+                            if (!flushed || flushed.success !== true) {
+                                throw new Error(flushed && flushed.reason ? flushed.reason : 'Could not publish shareholder character balance updates.');
+                            }
+                        };
+                        if (Array.isArray(options.notificationQueue)) options.notificationQueue.push(notify);
+                        else notify();
+                    }
                 });
             } else {
                 var dividendHouseholdCommands = window.HouseholdCommands;
@@ -2644,6 +2729,7 @@
 
         // Shareholders
         setShareholder: setShareholder,
+        transferShares: transferShares,
         removeShareholder: removeShareholder,
 
         // Financials
