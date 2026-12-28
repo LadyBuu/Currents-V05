@@ -62,7 +62,7 @@ Character-to-character one-off payments from the Character Economy tab route thr
 
 ### Processing date contract
 
-The current simulation clock exposes a year, not a complete month/day. The processor therefore accepts an explicit ISO date (`YYYY-MM-DD`) and does not guess the month/day from a year-only value. A simulation controller with a more precise date should call `processDuePayments(asOfDate)` whenever the simulation date advances. If only annual checkpoints are available, the caller must deliberately choose the annual cutoff date; do not silently process future months.
+The current simulation clock exposes a year, not a complete month/day. HouseholdEconomy therefore invokes the processor through the explicit year-end checkpoint (`YYYY-12-31`) before annual household budgets are calculated. A simulation controller with a more precise date should call `processDuePayments(asOfDate)` with that exact ISO date whenever the date advances. Do not infer a month/day from a year-only value.
 
 ## EmploymentHistory
 
