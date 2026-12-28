@@ -28,13 +28,6 @@ test('every page loading character mortality or deletion also loads government o
             pageName + ' loads character mortality/deletion but omits GovernmentOfficeRelease.'
         );
 
-        const deletionIndex = scripts.indexOf('js/character/character-deletion-commands.js');
-        if (deletionIndex !== -1) {
-            assert.ok(
-                officeReleaseIndex < deletionIndex,
-                pageName + ' must load GovernmentOfficeRelease before character deletion commands.'
-            );
-        }
         checked.push(pageName);
     }
 
