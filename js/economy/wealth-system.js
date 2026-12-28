@@ -121,7 +121,7 @@
         var a = findAsset(assetId);
         if (!a) return fail('Asset not found.', 'NOT_FOUND');
         if (a.status === 'disposed') return fail('A disposed asset cannot be edited.');
-        var allowed = ['name', 'type', 'estimatedValue', 'currency', 'incomeAnnual', 'valuationMethod', 'notes'];
+        var allowed = ['name', 'type', 'estimatedValue', 'currency', 'incomeAnnual', 'valuationMethod', 'valuationNotes', 'year', 'notes'];
         Object.keys(updates).forEach(function (k) { if (allowed.indexOf(k) === -1) throw new Error('Unsupported asset field: ' + k); });
         if (updates.name !== undefined) {
             var name = String(updates.name || '').trim();
