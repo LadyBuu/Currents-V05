@@ -2159,7 +2159,7 @@
             graduationField + degreeYearField;
 
         _openModal({
-            titleHtml: 'Edit Student Dates',
+            titleHtml: 'Edit Student Record',
             contentHtml: content,
             confirmText: 'Save Dates',
             cancelText: 'Cancel',
