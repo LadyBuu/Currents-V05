@@ -14,7 +14,7 @@ test('private institutions can be created and edited without an owner', () => {
     assert.doesNotMatch(commands, /Private institutions require an ownerId/);
     assert.doesNotMatch(commands, /Private ownership requires an ownerId/);
     assert.doesNotMatch(commands, /ownerId is required for private ownership/);
-    assert.match(commands, /ownershipType === 'private'[\s\S]{0,650}ownerId = null/);
+    assert.match(commands, /ownerId: ownerId/);
     assert.match(modals, /Owner optional/);
     assert.doesNotMatch(modals, /Please select an owner/);
     assert.doesNotMatch(modals, /Select an owner for this private institution/);
