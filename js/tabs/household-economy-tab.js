@@ -349,7 +349,10 @@
                 '<div class="hh-econ-ownership-grid">' +
                     T.statCell('Personal Cash', summary.personalCash + 'g') +
                     T.statCell('Personal Bank Accounts', summary.personalBankBalances + 'g') +
+                    T.statCell('Personal Liquid Wealth', summary.personalLiquidWealth + 'g') +
                     T.statCell('Household Debt', summary.householdDebt + 'g', debtColor) +
+                    T.statCell('Member Debt', summary.memberDebt + 'g', summary.memberDebt > 0 ? 'var(--warn)' : null) +
+                    T.statCell('Total Assets', summary.totalAssets + 'g') +
                     T.statCell('Total Liabilities', summary.totalLiabilities + 'g', summary.totalLiabilities > 0 ? 'var(--warn)' : null) +
                     T.statCell('Household-Owned Assets', summary.householdOwnedAssets + 'g') +
                     T.statCell('Member-Owned Assets', summary.memberOwnedAssets + 'g') +
