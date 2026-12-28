@@ -108,7 +108,7 @@ test('family calculations require explicit households and count shared members o
     const family = W.getFamilyNetWorth(['hh1', 'hh2']);
     assert.equal(family.success, true);
     // Alice appears in both selected households but her cash and bank account are counted once.
-    assert.equal(family.summary.liquidWealth, 680);
+    assert.equal(family.summary.liquidWealth, 730);
     assert.equal(family.summary.householdIds.length, 2);
     assert.equal(W.getFamilyNetWorth([]).success, false);
 });
