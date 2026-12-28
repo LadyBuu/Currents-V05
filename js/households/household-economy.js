@@ -407,17 +407,12 @@
             }
         }
 
-        // Employment is dated independently from profession definitions.
-        // Legacy profession salary fields remain stored for compatibility,
-        // but are not treated as an indefinite income stream.
-        var employmentHistory = window.EmploymentHistory;
-        if (employmentHistory && typeof employmentHistory.calculateHouseholdAnnualIncome === 'function') {
-            var employmentIncome = employmentHistory.calculateHouseholdAnnualIncome(
-                householdId, year, { currency: 'EUR' }
-            );
-            if (employmentIncome && employmentIncome.success === true) {
-                income += employmentIncome.amount;
-            }
+        // Member salaries are personal income, not automatically shared
+        // household cash. They can be included in an explicitly requested
+        // reported-income total, but annual budgets exclude them by default.
+        if (options.includeMemberEmployment === true) {
+            var memberEmployment = calculateMemberEmploymentIncome(householdId, year, { currency: 'EUR' });
+            if (memberEmployment && memberEmployment.success === true) income += memberEmployment.amount;
         }
 
         // Enterprise profit (year-agnostic — annualProfit is the standing
@@ -451,6 +446,31 @@
      * @param {Object} [options] - {year}
      * @returns {number}
      */
+    function calculateMemberEmploymentIncome(householdId, year, options) {
+        var employmentHistory = window.EmploymentHistory;
+        if (!employmentHistory || typeof employmentHistory.calculateHouseholdAnnualIncome !== 'function') {
+            return _fail('EMPLOYMENT_HISTORY_UNAVAILABLE', 'EmploymentHistory is not loaded.');
+        }
+        return employmentHistory.calculateHouseholdAnnualIncome(
+            householdId, year, Object.assign({ currency: 'EUR' }, options || {})
+        );
+    }
+
+    function calculateAnnualIncomeBreakdown(householdId, options) {
+        options = options || {};
+        var year = _effectiveYear(options);
+        if (year === null) return _fail('INVALID_YEAR', 'Invalid year');
+        var householdIncome = calculateAnnualIncome(householdId, { year: year });
+        var memberIncome = calculateMemberEmploymentIncome(householdId, year, { currency: 'EUR' });
+        return _ok({
+            year: year,
+            householdIncome: householdIncome,
+            memberEmploymentIncome: memberIncome && memberIncome.success === true ? memberIncome.amount : 0,
+            memberEmploymentDetail: memberIncome,
+            reportedCombinedIncome: householdIncome + (memberIncome && memberIncome.success === true ? memberIncome.amount : 0)
+        });
+    }
+
     function calculateAnnualExpenses(householdId, options) {
         var year = _effectiveYear(options);
         if (year === null) return 0;
@@ -1991,6 +2011,8 @@
         calculateRentExpenses: calculateRentExpenses,
         calculateEnterpriseNet: calculateEnterpriseNet,
         calculateAnnualIncome: calculateAnnualIncome,
+        calculateMemberEmploymentIncome: calculateMemberEmploymentIncome,
+        calculateAnnualIncomeBreakdown: calculateAnnualIncomeBreakdown,
         calculateAnnualExpenses: calculateAnnualExpenses,
         computeNetAnnualChange: computeNetAnnualChange,
         isBankrupt: isBankrupt,
