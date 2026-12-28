@@ -11,6 +11,7 @@ The Name subsystem manages culture-specific given-name and surname pools, cultur
 | `names-state.js` | Cache and event boundary for name lists and character surname history. |
 | `name-commands.js` | Mutation boundary for name lists, culture rules, surname history, and deleted-culture cleanup. |
 | `name-system.js` | Compatibility facade for older character workflows. New code should use `NameQueries`, `NameRules`, and `NameCommands`. |
+| `../core/names.js` | Older shared helpers for dynasty, place, regnal, and epithet generation. Its country-keyed character-name functions are legacy and are superseded by the culture-keyed name subsystem on Character Manager and Culture Manager pages. |
 | `modals-name.js` | Culture-based name generator and character surname-history modal. |
 | `../tabs/culture-names-tab.js` | Inline editor for a culture's name pools and surname rules. |
 
