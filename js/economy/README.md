@@ -34,10 +34,12 @@ Source: `../households/household-economy.js`.
 - `getHouseholdDisposableCash(id)` currently returns that same household cash balance.
 - `getHouseholdNetWorth(id, options)` delegates to WealthSystem.
 - `getHouseholdFinancialSummary(id, options)` returns an ownership-aware breakdown.
+- `calculateMemberEmploymentIncome(id, year)` reports member salaries from dated jobs without treating them as shared household cash.
+- `calculateAnnualIncomeBreakdown(id, options)` separates household-owned income from member employment income.
 - `getHouseholdEconomicTier(id, options)` classifies consolidated net worth.
 - `getFinancialTransfers(id, filters)` reads the household side of the transfer ledger.
 
-Annual operating calculations do not use consolidated net worth as spendable cash. Transfer ledger entries are not income, profit or expenses. The Household Economy tab shows consolidated net worth and ownership breakdown separately from household cash and annual cash flow.
+Annual operating calculations do not use consolidated net worth or member-owned salaries as spendable household cash. `calculateAnnualIncome()` excludes member employment income by default; `includeMemberEmployment: true` is an explicit reporting-only opt-in. Use `calculateMemberEmploymentIncome()` or `calculateAnnualIncomeBreakdown()` to inspect salaries separately. Transfer ledger entries are not income, profit or expenses. The Household Economy tab shows consolidated net worth and ownership breakdown separately from household cash and annual cash flow.
 
 ## RecurringPayments
 
@@ -78,7 +80,7 @@ EmploymentHistory APIs: `getHistory`, `add`, `update`, `end`, `remove`, `calcula
 
 Annual salary is annualized from pay frequency and prorated by active days in the requested year. Hourly salary uses salary × hoursPerWeek × 52; weekly uses salary × 52; monthly uses salary × 12; annual uses the stored salary. Multiple concurrent records are added. Foreign-currency salaries are returned as excluded values; no exchange rate is invented.
 
-Profession definitions remain separate. Existing `profession.baseSalary` and `profession.customSalary` values are preserved as legacy data, but HouseholdEconomy no longer treats them as permanent annual salary streams. No automatic employment records are generated from profession entries because their employer, end date, pay frequency and actual employment period may not be known.
+Profession definitions remain separate. Existing `profession.baseSalary` and `profession.customSalary` values are preserved as legacy data, but HouseholdEconomy no longer treats them as permanent annual salary streams. Dated employment income is reported separately from household-owned operating income and is not credited to household cash unless an explicit transfer is recorded. No automatic employment records are generated from profession entries because their employer, end date, pay frequency and actual employment period may not be known.
 
 ## Manual JSON editing and migration
 
