@@ -908,19 +908,38 @@
                     }
                 });
             }
+            var rawDegreeEntryYear = degree ? Number(rec.degreeEntryYear) : null;
+            // Older degree-edit records could contain a calendar enrolment
+            // year here. Treat invalid legacy entry years conservatively as
+            // Year 1 so they cannot reduce the required credits to zero.
+            var degreeEntryYear = degree
+                ? (Number.isInteger(rawDegreeEntryYear) && rawDegreeEntryYear >= 1 &&
+                    rawDegreeEntryYear <= degree.durationYears ? rawDegreeEntryYear : 1)
+                : null;
+            var currentDegreeYear = degree
+                ? Number(rec.degreeYear || degreeEntryYear) : null;
             var requiredCredits = degree ? degree.years.reduce(function (sum, yearPlan) {
-                if (yearPlan.year < Number(rec.degreeEntryYear || 1)) return sum;
+                if (yearPlan.year < degreeEntryYear) return sum;
                 return sum + (yearPlan.disciplines || []).reduce(function (credits, item) {
                     return credits + (item.classType === 'optional' ? 0 : Number(item.credits || 0));
                 }, 0);
             }, 0) : 0;
-            var ready = RULES.isGraduationEligible({
-                yearsEnrolled: yearsEnrolled,
-                requiredYears: degree ? degree.durationYears - Number(rec.degreeEntryYear || 1) + 1 : inst.requiredYears,
-                curriculum: degree ? [] : (inst.curriculum || []),
-                proficiencyByKey: proficiencyByKey
-            });
-            if (degree && Number(rec.earnedCredits || 0) < requiredCredits) ready.eligible = false;
+            var ready;
+            if (degree) {
+                ready = RULES.isDegreeGraduationEligible({
+                    degreeYear: currentDegreeYear,
+                    durationYears: degree.durationYears,
+                    earnedCredits: Number(rec.earnedCredits || 0),
+                    requiredCredits: requiredCredits
+                });
+            } else {
+                ready = RULES.isGraduationEligible({
+                    yearsEnrolled: yearsEnrolled,
+                    requiredYears: inst.requiredYears,
+                    curriculum: inst.curriculum || [],
+                    proficiencyByKey: proficiencyByKey
+                });
+            }
 
             if (ready.eligible) {
                 out.push(_freeze({
@@ -932,7 +951,11 @@
                     taughtRoles: Object.freeze(degree ? [] : (inst.taughtRoles || []).slice()),
                     degreeId: degree ? degree.id : null,
                     degreeName: degree ? degree.name : null,
-                    qualificationTitle: degree ? degree.qualificationTitle : null
+                    qualificationTitle: degree ? degree.qualificationTitle : null,
+                    degreeYear: degree ? currentDegreeYear : null,
+                    degreeDurationYears: degree ? degree.durationYears : null,
+                    earnedCredits: degree ? Number(rec.earnedCredits || 0) : null,
+                    requiredCredits: degree ? requiredCredits : null
                 }));
             }
         }

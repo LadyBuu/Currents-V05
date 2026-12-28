@@ -200,6 +200,30 @@
         return { eligible: true, missing: [], reason: null };
     }
 
+    /**
+     * Degree graduation is gated by the student's declared academic year,
+     * not elapsed calendar time. Credits remain a separate completion check.
+     */
+    function isDegreeGraduationEligible(params) {
+        params = params || {};
+        var degreeYear = Number(params.degreeYear);
+        var durationYears = Number(params.durationYears);
+        var earnedCredits = Number(params.earnedCredits);
+        var requiredCredits = Number(params.requiredCredits);
+        if (!Number.isInteger(degreeYear) || !Number.isInteger(durationYears) ||
+            degreeYear < 1 || durationYears < 1 || degreeYear > durationYears) {
+            return { eligible: false, reason: 'invalid_degree_year' };
+        }
+        if (degreeYear < durationYears) {
+            return { eligible: false, reason: 'not_final_degree_year' };
+        }
+        if (!isFinite(earnedCredits) || !isFinite(requiredCredits) ||
+            earnedCredits < requiredCredits) {
+            return { eligible: false, reason: 'insufficient_credits' };
+        }
+        return { eligible: true, reason: null };
+    }
+
     // =========================================================================
     // 4. SUBJECT KEY CONVENTION
     // =========================================================================
@@ -237,6 +261,7 @@
         isLiterateAtLevel: isLiterateAtLevel,
         calculateLearningResult: calculateLearningResult,
         isGraduationEligible: isGraduationEligible,
+        isDegreeGraduationEligible: isDegreeGraduationEligible,
         progressKeyFor: progressKeyFor
     };
 
