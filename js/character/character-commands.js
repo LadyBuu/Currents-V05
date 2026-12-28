@@ -2523,6 +2523,7 @@
             degreeYear: incoming.degreeYear !== undefined ? incoming.degreeYear : (base.degreeYear || null),
             degreeEntryYear: incoming.degreeEntryYear !== undefined ? incoming.degreeEntryYear : (base.degreeEntryYear || null),
             earnedCredits: incoming.earnedCredits !== undefined ? incoming.earnedCredits : (base.earnedCredits || 0),
+            requiredCredits: incoming.requiredCredits !== undefined ? incoming.requiredCredits : (base.requiredCredits || null),
             degreeStartYear: incoming.degreeStartYear !== undefined ? incoming.degreeStartYear : (base.degreeStartYear || null),
             qualificationLevel: incoming.qualificationLevel !== undefined ? incoming.qualificationLevel : (base.qualificationLevel || null),
             qualificationTitle: incoming.qualificationTitle !== undefined ? incoming.qualificationTitle : (base.qualificationTitle || null),
@@ -2649,6 +2650,7 @@
             degreeYear: data.degreeYear,
             degreeEntryYear: data.degreeEntryYear,
             earnedCredits: data.earnedCredits || 0,
+            requiredCredits: data.requiredCredits || null,
             degreeStartYear: data.degreeStartYear,
             qualificationLevel: data.qualificationLevel,
             qualificationTitle: data.qualificationTitle,
@@ -2855,6 +2857,7 @@
             degreeYear: data.degreeYear,
             degreeEntryYear: data.degreeEntryYear,
             earnedCredits: data.earnedCredits,
+            requiredCredits: data.requiredCredits,
             qualificationLevel: data.qualificationLevel,
             qualificationTitle: data.qualificationTitle,
             qualificationAwarded: data.qualificationAwarded
