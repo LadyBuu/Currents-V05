@@ -549,6 +549,8 @@
                 '</button>';
         }
 
+        var alumniBtn = '<button type="button" id="eduStudentsAlumniBtn" class="edu-manager-btn">View Alumni (' + (alumniCount || 0) + ')</button>';
+
         return '<div class="edu-manager-header">' +
             '<div>' +
                 '<h2 class="edu-manager-title">Students</h2>' +
@@ -556,7 +558,7 @@
                     _esc(subParts.join(' · ')) +
                 '</p>' +
             '</div>' +
-            '<div class="edu-manager-actions">' + enrollBtn + '</div>' +
+            '<div class="edu-manager-actions">' + alumniBtn + enrollBtn + '</div>' +
         '</div>';
     }
 
@@ -655,7 +657,7 @@
 
         actions += '<button type="button" class="edu-manager-btn edu-students-action" ' +
             'data-action="edit-dates" data-institution-id="' + _esc(entry.institutionId) + '" ' +
-            'data-student-id="' + _esc(entry.studentId) + '">Edit Dates</button>';
+            'data-student-id="' + _esc(entry.studentId) + '">Edit Record</button>';
 
         if (entry.isAlumni) {
             actions += '<span class="edu-students-alumni-badge">Alumnus</span>';
@@ -812,6 +814,16 @@
                     [institutions[0].id],
                     { label: 'Enroll student' }
                 );
+            });
+        }
+
+        var alumniBtn = container.querySelector('#eduStudentsAlumniBtn');
+        if (alumniBtn) {
+            alumniBtn.addEventListener('click', function () {
+                filters.rosterType = 'alumni';
+                filters.readyOnly = false;
+                _writeFilters(locationId, filters);
+                _refresh();
             });
         }
 

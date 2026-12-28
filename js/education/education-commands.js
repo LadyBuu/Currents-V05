@@ -2046,6 +2046,34 @@
     // 8. LEARNING
     // =========================================================================
 
+    function updateStudentDegree(institutionId, studentId, degreeId, degreeYear) {
+        if (!institutionId || !studentId) return _fail('Institution and student are required.');
+        var state = _state(), inst = state._getInstitutionCanonical(institutionId);
+        if (!inst) return _fail('Institution not found.');
+        var degree = null;
+        if (degreeId) (inst.degrees || []).some(function (item) { if (item.id === degreeId) { degree = item; return true; } return false; });
+        if (degreeId && !degree) return _fail('Degree programme not found.');
+        var students = (inst.students || []).slice(), graduates = (inst.graduates || []).slice();
+        var roster = students, index = students.findIndex(function (x) { return x && x.studentId === studentId; }), alumni = false;
+        if (index < 0) { roster = graduates; index = graduates.findIndex(function (x) { return x && x.studentId === studentId; }); alumni = true; }
+        if (index < 0) return _fail('Student or alumnus not found at this institution.');
+        var record = window.CharacterCommands.getEducationRecord(studentId, institutionId);
+        if (!record) return _fail('Character education record not found.');
+        var year = degree ? Number(degreeYear || 1) : null;
+        if (degree && (!Number.isInteger(year) || year < 1 || year > degree.durationYears)) return _fail('Degree year must be within the programme duration.');
+        var required = 0;
+        if (degree) (degree.years || []).forEach(function (plan) { if (plan.year >= year) (plan.disciplines || []).forEach(function (item) { if (item.classType !== 'optional') required += Number(item.credits || 0); }); });
+        var details = { degreeId: degree ? degree.id : null, degreeName: degree ? degree.name : null, degreeYear: year,
+            degreeEntryYear: degree ? (record.degreeEntryYear || record.enrolledYear) : null, degreeStartYear: degree ? (record.degreeStartYear || record.enrolledYear) : null,
+            qualificationLevel: degree ? degree.qualificationLevel : null, qualificationTitle: degree ? degree.qualificationTitle : null,
+            earnedCredits: Number(record.earnedCredits || 0), requiredCredits: degree ? required : 0 };
+        var write = window.CharacterCommands.updateEducationDegreeDetails(studentId, institutionId, details);
+        if (!write || write.success !== true) return _fail(write && write.reason || 'Could not update character degree record.');
+        roster[index] = Object.assign({}, roster[index], details);
+        if (!state._updateInstitution(institutionId, alumni ? { graduates: graduates } : { students: students })) return _fail('Institution roster could not be updated.');
+        return _ok({ institutionId: institutionId, studentId: studentId, degreeId: details.degreeId, degreeYear: year });
+    }
+
     function updateStudentDates(institutionId, studentId, enrollmentYear, graduationYear) {
         if (!institutionId || !studentId) {
             return _fail('institutionId and studentId are required');
@@ -3480,6 +3508,7 @@
         // Students
         enrollStudent: enrollStudent,
         updateStudentDates: updateStudentDates,
+        updateStudentDegree: updateStudentDegree,
         graduateStudent: graduateStudent,
         withdrawStudent: withdrawStudent,
 
