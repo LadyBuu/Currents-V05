@@ -217,95 +217,6 @@
     // =========================================================================
 
     /**
-     * Renders destination options as `<option>` elements, indented by
-     * hierarchy depth. Depth 0 (root) gets no padding; each level adds
-     * 16px. Preserves tree structure in a flat select.
-     */
-    function _renderDestinationOptions(options) {
-        return options.map(function (o) {
-            var indent = (o.depth > 0)
-                ? ' style="padding-left:' + (o.depth * 16) + 'px;"'
-                : '';
-            var label = _escapeHtml(o.label);
-            var typeSuffix = o.typeName
-                ? ' (' + _escapeHtml(o.typeName) + ')'
-                : '';
-            return '<option value="' + _escapeHtml(o.id) + '"' + indent + '>' +
-                label + typeSuffix +
-                '</option>';
-        }).join('');
-    }
-
-    /**
-     * Returns a flat destination-options list from the current place
-     * collection. Reuses LocationViewModels's building behavior when
-     * available so the visual shape matches the single-move and
-     * bulk-move modals; falls back to a direct enumeration otherwise.
-     *
-     * @param {string|null} excludePlaceId
-     * @returns {Array<{id, label, typeName, depth}>}
-     */
-    function _getDestinationOptions(excludePlaceId) {
-        // The canonical builder is LocationViewModels.buildLocationTree
-        // + a depth walk. We construct the option list inline to avoid
-        // depending on any single helper.
-        var places = [];
-        if (typeof window.getAllPlaces === 'function') {
-            try { places = window.getAllPlaces() || []; }
-            catch (e) { places = []; }
-        } else if (typeof window.getPlaces === 'function') {
-            try { places = window.getPlaces() || []; }
-            catch (e) { places = []; }
-        }
-
-        if (!Array.isArray(places) || places.length === 0) return [];
-
-        // Build a parent → children map for depth-first traversal.
-        var childrenByParent = Object.create(null);
-        for (var i = 0; i < places.length; i++) {
-            var p = places[i];
-            if (!p || typeof p.id !== 'string') continue;
-            var key = p.parentId || '__root__';
-            if (!childrenByParent[key]) childrenByParent[key] = [];
-            childrenByParent[key].push(p);
-        }
-        // Stable sibling order.
-        Object.keys(childrenByParent).forEach(function (k) {
-            childrenByParent[k].sort(function (a, b) {
-                return (a.displayName || '').localeCompare(b.displayName || '');
-            });
-        });
-
-        var out = [];
-        function walk(list, depth) {
-            for (var j = 0; j < list.length; j++) {
-                var child = list[j];
-                if (!child || typeof child.id !== 'string') continue;
-                if (child.id === excludePlaceId) continue;
-                var typeName = null;
-                if (typeof window.getLocationTypeById === 'function') {
-                    var t = null;
-                    try { t = window.getLocationTypeById(child.typeId); }
-                    catch (e) { t = null; }
-                    if (t && typeof t.displayName === 'string') {
-                        typeName = t.displayName;
-                    }
-                }
-                out.push({
-                    id: child.id,
-                    label: child.displayName || child.id,
-                    typeName: typeName,
-                    depth: depth
-                });
-                var kids = childrenByParent[child.id];
-                if (kids && kids.length > 0) walk(kids, depth + 1);
-            }
-        }
-        walk(childrenByParent['__root__'] || [], 0);
-        return out;
-    }
-
-    /**
      * Returns a display name for a place id, or null.
      */
     function _resolvePlaceName(placeId) {
@@ -327,9 +238,10 @@
     }
 
     /**
-     * Country-first cascading destination picker. Only the deepest selected
-     * location is written to the hidden field; parent selections are never
-     * accepted as a completed destination while descendants remain.
+     * Cascading destination picker. Every selected level is a valid
+     * destination; drilling into a child simply replaces the chosen parent
+     * with the more specific location. The hidden field always stores the
+     * deepest currently selected location, not an intermediate DOM value.
      */
     function _setupMoveDestinationCascade(root, config) {
         config = config || {};
@@ -338,8 +250,7 @@
         var hidden = root.querySelector('input[name="' + fieldName + '"]');
         var LQ = window.LocationQueries;
         if (!levels || !hidden || !LQ ||
-            typeof LQ.getPlaceChildren !== 'function' ||
-            typeof LQ.getLocationTypePriority !== 'function') return;
+            typeof LQ.getPlaceChildren !== 'function') return;
 
         var excludedId = config.excludePlaceId ||
             levels.getAttribute('data-exclude-place-id') || '';
@@ -374,12 +285,14 @@
             placeholder.value = '';
             placeholder.textContent = (config.allowNone === true && depth === 0)
                 ? '— No origin —'
-                : (depth === 0 ? 'Select country' : 'Select ' + label.toLowerCase());
+                : (depth === 0 ? 'Select location' : 'Select ' + label.toLowerCase());
             select.appendChild(placeholder);
             options.forEach(function (place) {
                 var option = document.createElement('option');
                 option.value = place.id;
-                option.textContent = name(place);
+                var placeType = typeof LQ.getLocationTypeName === 'function'
+                    ? LQ.getLocationTypeName(place.typeId) : null;
+                option.textContent = name(place) + (placeType ? ' (' + placeType + ')' : '');
                 select.appendChild(option);
             });
             if (selectedValue) select.value = selectedValue;
@@ -393,13 +306,23 @@
             if (typeof LQ.getPlaceById === 'function') return LQ.getPlaceById(id);
             return null;
         }
+        function setDestination(id) {
+            hidden.value = id && id !== excludedId ? id : '';
+        }
+        function getLastSelectedLocation() {
+            var selects = levels.querySelectorAll('select[data-move-location-level]');
+            var lastId = '';
+            for (var i = 0; i < selects.length; i++) {
+                if (selects[i].value && selects[i].value !== excludedId) lastId = selects[i].value;
+            }
+            return lastId;
+        }
         function buildNext(parentId, depth) {
+            var selected = resolvePlace(parentId);
+            if (selected) setDestination(selected.id);
             var descendants = children(parentId);
             if (descendants.length) {
                 appendLevel(descendants, typeLabel(descendants[0], depth), depth, '');
-            } else {
-                var selected = resolvePlace(parentId);
-                if (selected && selected.id !== excludedId) hidden.value = selected.id;
             }
         }
         function selectPath(id) {
@@ -415,7 +338,7 @@
                 );
                 if (!select) {
                     select = appendLevel(currentOptions,
-                        i === 0 ? 'Country' : typeLabel(selected, i), i, selected.id);
+                        i === 0 ? 'Location' : typeLabel(selected, i), i, selected.id);
                 } else {
                     select.value = selected.id;
                 }
@@ -427,7 +350,7 @@
                 }
             }
             var last = chain[chain.length - 1];
-            if (last.id !== excludedId) hidden.value = last.id;
+            setDestination(last.id);
         }
 
         levels.addEventListener('change', function (event) {
@@ -438,10 +361,16 @@
             while (field && field.parentNode !== levels) field = field.parentNode;
             if (!field) return;
             while (field.nextSibling) levels.removeChild(field.nextSibling);
-            hidden.value = '';
-            if (!select.value) return;
+            if (!select.value) {
+                setDestination(getLastSelectedLocation());
+                return;
+            }
             var chosen = resolvePlace(select.value);
-            if (!chosen) return;
+            if (!chosen) {
+                setDestination(getLastSelectedLocation());
+                return;
+            }
+            setDestination(chosen.id);
             buildNext(chosen.id,
                 parseInt(select.getAttribute('data-move-location-level'), 10) + 1);
         });
@@ -449,16 +378,15 @@
         var rootPlaces = typeof LQ.getRootPlaces === 'function'
             ? LQ.getRootPlaces() : [];
         var roots = sort(rootPlaces.filter(function (place) {
-            return place && LQ.getLocationTypePriority(place.typeId) === 1;
+            return place && !place.parentId;
         }));
         if (!roots.length) {
             var all = typeof LQ.getAllPlaces === 'function' ? LQ.getAllPlaces() : [];
             roots = sort(all.filter(function (place) {
-                return place && !place.parentId &&
-                    LQ.getLocationTypePriority(place.typeId) === 1;
+                return place && !place.parentId;
             }));
         }
-        appendLevel(roots, 'Country', 0, '');
+        appendLevel(roots, 'Location', 0, '');
         if (selectedId) {
             levels.innerHTML = '';
             hidden.value = '';
@@ -585,10 +513,10 @@
             '</div>' +
             '</div>' +
             '<div class="bulk-move-destination">' +
-            '<label>Destination<select name="destinationId" required>' +
-            '<option value="">Select destination</option>' +
-            _renderDestinationOptions(model.destinationOptions) +
-            '</select></label>' +
+            '<label>Destination</label>' +
+            '<div class="move-destination-levels bulk-move-destination-levels" ' +
+                'data-exclude-place-id="' + _escapeHtml(model.fromPlaceId) + '"></div>' +
+            '<input type="hidden" name="destinationId" value="">' +
             '<label>Year<input type="number" name="year" value="' +
                 (model.currentYear === null ? '' : model.currentYear) +
                 '" required></label>' +
@@ -607,6 +535,12 @@
                 // state (`selected`) belongs to this modal instance.
                 var form = root.querySelector('.bulk-move-form');
                 if (!form) return;
+
+                _setupMoveDestinationCascade(root, {
+                    levelsSelector: '.bulk-move-destination-levels',
+                    fieldName: 'destinationId',
+                    excludePlaceId: model.fromPlaceId
+                });
 
                 var list = form.querySelector('[data-role="character-list"]');
                 var countEl = form.querySelector('[data-role="selected-count"]');

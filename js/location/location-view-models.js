@@ -395,7 +395,8 @@
      * Model for the single-move modal.
      * Returns null when the character does not exist.
      *
-     * destinationOptions excludes the character's current location.
+     * The current location is included for display and excluded by the
+     * modal's cascading destination selector.
      *
      * Current-location resolution is delegated to
      * LocationQueries.getCurrentLocationId, which honours the explicit
@@ -426,36 +427,8 @@
             currentLocationName: currentLocation
                 ? displayName(currentLocation.displayName, '(unnamed)')
                 : null,
-            currentYear: window.getCurrentYear(),
-            destinationOptions: _buildDestinationOptions(currentLocationId)
+            currentYear: window.getCurrentYear()
         };
-    }
-
-    /**
-     * Walks the full location tree and returns a flat list of options.
-     * Excludes excludePlaceId when provided.
-     */
-    function _buildDestinationOptions(excludePlaceId) {
-        var tree = buildLocationTree({});
-        var options = [];
-
-        function walk(nodes, depth) {
-            for (var i = 0; i < nodes.length; i++) {
-                var n = nodes[i];
-                if (n.id !== excludePlaceId) {
-                    options.push({
-                        id: n.id,
-                        label: n.name,
-                        typeName: n.typeName,
-                        isCapital: n.isCapital,
-                        depth: depth
-                    });
-                }
-                walk(n.children, depth + 1);
-            }
-        }
-        walk(tree, 0);
-        return options;
     }
 
     // =========================================================================
@@ -506,7 +479,6 @@
             fromPlaceId: fromPlaceId,
             fromPlaceName: displayName(fromPlace.displayName, '(unnamed)'),
             characterRows: characterRows,
-            destinationOptions: _buildDestinationOptions(fromPlaceId),
             currentYear: window.getCurrentYear()
         };
     }
