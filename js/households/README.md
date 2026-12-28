@@ -364,3 +364,10 @@ The Residence Details modal now exposes **Occupancy & Rentals**. The same manage
 - A landlord can be left blank. Rent is still included as tenant household expense; no landlord income is generated.
 
 The Household Overview also shows current physical residences occupied by the household or its member characters. This list is calculated from active occupancy records and is intentionally separate from the household's optional principal residence. Use its Manage action to edit the underlying occupancy and rental records.
+
+
+## Household closure wealth and former membership
+
+When the final living member of a household dies, `HouseholdCommands.handleCharacterDeath()` records a terminal financial snapshot before setting the household's current `wealth` to zero. The snapshot is stored at `household.economy.terminalWealthSnapshot` and contains `year`, `wealth`, `debt`, a copy of `resources`, `reason`, and `recordedAt`. This is a historical closure balance, not the household's current spendable wealth. `HouseholdQueries.getHousehold()` exposes it as `terminalWealthSnapshot`, and `getHouseholdSnapshot(householdId, year)` exposes both `wealthAtClosure` and the closure-year wealth value.
+
+Former members are derived from each character's `householdHistory`. A completed entry has a non-null `leftYear` and may include `leftReason`. `HouseholdQueries.getFormerHouseholdMembers(householdId)` returns the latest completed membership for each person who is no longer in the household's current `members` array. A person who later rejoins is treated as current, not former. Silent correction removals that intentionally use `recordHistory: false` do not create a historical departure.
