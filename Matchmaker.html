@@ -80,6 +80,16 @@ h4 { margin: 0 0 .4rem; color: var(--dim); text-transform: capitalize; }
 @media (prefers-reduced-motion: reduce) {
   .mm-tabs button, .mm-actions button, .mm-suggestion button { transition: none; }
 }
+/* Keep the two gender pools side by side. This final rule intentionally
+   overrides the earlier auto-fit rule, which otherwise stacks them on phones. */
+#matchmakerApp .mm-genders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: .75rem;
+}
+#matchmakerApp .mm-genders > * { min-width: 0; }
+#matchmakerApp .mm-genders section { min-width: 0; }
 </style></head><body><nav class="matchmaker-topbar" aria-label="Matchmaker controls">
 <a id="dashboardBtn" class="tb-btn" href="index.html">← Dashboard</a><span class="brand">Matchmaker</span><span class="spacer"></span>
 <div class="year-input"><label for="yearInput">Year</label><input type="number" id="yearInput" min="1" step="1"><button class="tb-btn" id="setYearBtn" type="button">Set</button></div>
