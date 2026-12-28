@@ -1392,6 +1392,70 @@
         return _ok({ characterId: characterId, deathYear: next.deathYear, deathCause: next.deathCause });
     }
 
+    /**
+     * Restores a deceased character to living status.
+     *
+     * This reverses only the character-owned death state. It deliberately
+     * does not attempt to reopen relationships, restore offices/ranks, or
+     * reverse household/enterprise succession already handled by the death
+     * cascade. Those are separate domain histories and cannot safely be
+     * inferred from the current character record.
+     */
+    function restoreLiving(characterId) {
+        if (!_hasId(characterId)) return _fail('Character id is required.');
+
+        var character = CS.getLiveCharacterForMutation(characterId);
+        if (!character) return _fail('Character not found.');
+        if (character.isDeleted === true) {
+            return _fail('Character is deleted. Restore the character record first.');
+        }
+        if (character.isDeceased !== true) {
+            return _fail('Character is not deceased.');
+        }
+
+        var previousDeathRecord = {
+            deathYear: _isMissing(character.deathYear) ? null : character.deathYear,
+            deathCause: _isMissing(character.deathCause) ? null : character.deathCause,
+            deathCauseDetail: _isMissing(character.deathCauseDetail) ? null : character.deathCauseDetail,
+            deathNotes: _isMissing(character.deathNotes) ? '' : character.deathNotes,
+            isMurder: character.isMurder === true,
+            killerId: _isMissing(character.killerId) ? null : character.killerId,
+            murderMotive: _isMissing(character.murderMotive) ? null : character.murderMotive,
+            murderMethod: _isMissing(character.murderMethod) ? null : character.murderMethod,
+            isExecution: character.isExecution === true,
+            executionReason: _isMissing(character.executionReason) ? null : character.executionReason,
+            executionMethod: _isMissing(character.executionMethod) ? null : character.executionMethod,
+            executionLocation: _isMissing(character.executionLocation) ? null : character.executionLocation
+        };
+
+        var result = CS.updateCharacter(characterId, {
+            isDeceased: false,
+            deathYear: null,
+            deathCause: null,
+            deathCauseDetail: null,
+            deathNotes: '',
+            isMurder: false,
+            killerId: null,
+            murderMotive: null,
+            murderMethod: null,
+            isExecution: false,
+            executionReason: null,
+            executionMethod: null,
+            executionLocation: null,
+            updatedAt: Date.now()
+        });
+        if (!result || result.success !== true) {
+            return _fail(result && result.reason
+                ? result.reason
+                : 'CharacterState refused the living-status restoration.');
+        }
+
+        return _ok({
+            characterId: characterId,
+            previousDeathRecord: previousDeathRecord
+        });
+    }
+
     // =========================================================================
     // 10. PROFESSION NORMALISATION
     // =========================================================================
@@ -3502,6 +3566,7 @@
 
         markDeceased: markDeceased,
         updateDeathRecord: updateDeathRecord,
+        restoreLiving: restoreLiving,
 
         setReligion: setReligion,
         updateReligionHistoryEntry: updateReligionHistoryEntry,
