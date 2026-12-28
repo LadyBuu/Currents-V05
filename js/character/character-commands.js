@@ -2696,6 +2696,21 @@
         return _ok({ institutionId: institutionId, degreeId: data.degreeId, entry: entry });
     }
 
+    function updateEducationDegreeDetails(characterId, institutionId, data) {
+        if (!_hasId(characterId) || !_hasId(institutionId) || !_isPlainObject(data)) return _fail('Character, institution and degree details are required.');
+        var character = CS.getLiveCharacterForMutation(characterId);
+        if (!character || character.isDeleted === true) return _fail('Character not found or deleted.');
+        var current = _isPlainObject(character.education) ? character.education[institutionId] : null;
+        if (!_isPlainObject(current)) return _fail('Character education record not found.');
+        var allowed = ['degreeId','degreeName','degreeYear','degreeEntryYear','degreeStartYear','qualificationLevel','qualificationTitle','earnedCredits','requiredCredits','qualificationAwarded'];
+        var updates = {};
+        allowed.forEach(function (key) { if (data[key] !== undefined) updates[key] = data[key]; });
+        var entry = _normaliseEducationEntry(current, updates);
+        var write = _writeEducationEntry(characterId, institutionId, entry);
+        if (!write.success) return write;
+        return _ok({ institutionId: institutionId, entry: entry });
+    }
+
     function updateEducationDates(characterId, institutionId, data) {
         if (!_hasId(characterId)) return _fail('Character id is required.');
         if (!_hasId(institutionId)) return _fail('Institution id is required.');
@@ -3723,6 +3738,7 @@
         recordEducationEnrollment: recordEducationEnrollment,
         updateEducationDegreeProgress: updateEducationDegreeProgress,
         updateEducationDates: updateEducationDates,
+        updateEducationDegreeDetails: updateEducationDegreeDetails,
         recordEducationGraduation: recordEducationGraduation,
         completeEducationGraduation: completeEducationGraduation,
         recordEducationWithdrawal: recordEducationWithdrawal,
