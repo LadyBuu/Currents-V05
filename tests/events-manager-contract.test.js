@@ -19,3 +19,24 @@ test('Events Manager loads the Disasters and Educational renderers', () => {
     assert.match(bootstrap, /'educational'/);
     assert.doesNotMatch(bootstrap, /Educational events are not available/);
 });
+
+
+test('Events, Role, and Government share the compact single-row manager shell', () => {
+    for (const filename of ['EventsManager.html', 'RoleManager.html', 'GovernmentManager.html']) {
+        const source = fs.readFileSync(path.join(root, filename), 'utf8');
+        assert.match(source, /id="dashboardBtn"/, filename + ' needs a Dashboard link');
+        assert.match(source, /id="yearInput"/, filename + ' needs a year control');
+        assert.match(source, /id="importBtn"/, filename + ' needs full-data import');
+        assert.match(source, /id="exportBtn"/, filename + ' needs full-data export');
+        assert.match(source, /id="themeBtn"/, filename + ' needs a theme control');
+        assert.doesNotMatch(source, /id="refreshBtn"/, filename + ' should use browser refresh');
+        assert.match(source, /manager-shell-overrides/, filename + ' needs the shared responsive shell');
+        assert.match(source, /flex-wrap:\s*nowrap\s*!important/, filename + ' tabs must remain on one row');
+    }
+});
+
+test('Death rows explain child counts and no longer print the youngest child birth year beside the count', () => {
+    const list = fs.readFileSync(path.join(root, 'js/events/events-ui-list.js'), 'utf8');
+    assert.match(list, /events-row__family-label/);
+    assert.doesNotMatch(list, /events-row__youngest-child-year/);
+});
