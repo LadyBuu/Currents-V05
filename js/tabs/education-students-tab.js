@@ -369,10 +369,11 @@
 
             // ---- Curriculum (for skill chips) ----
             var curriculum = [];
+            var institutionDetails = null;
             try {
-                var details = Q.getInstitutionDetails(inst.id);
-                if (details && Array.isArray(details.curriculum)) {
-                    curriculum = details.curriculum;
+                institutionDetails = Q.getInstitutionDetails(inst.id);
+                if (institutionDetails && Array.isArray(institutionDetails.curriculum)) {
+                    curriculum = institutionDetails.curriculum;
                 }
             } catch (e) {
                 // Curriculum is optional. Skill chips just won't render.
@@ -400,7 +401,14 @@
                     isAlumni: false,
                     readyForGraduation: readyIds[st.studentId] === true,
                     taughtRoles: _taughtRolesForInstitution(institutionIndex[inst.id]),
-                    curriculum: curriculum
+                    curriculum: (function () {
+                        if (!st.degreeId || !institutionDetails || !Array.isArray(institutionDetails.degrees)) return curriculum;
+                        var degree = institutionDetails.degrees.filter(function (item) { return item.id === st.degreeId; })[0];
+                        if (!degree || !Array.isArray(degree.years)) return curriculum;
+                        var degreeYear = st.degreeYear || 1;
+                        var yearPlan = degree.years.filter(function (item) { return item.year === degreeYear; })[0];
+                        return yearPlan && Array.isArray(yearPlan.disciplines) ? yearPlan.disciplines : [];
+                    })()
                 });
             }
 
@@ -618,7 +626,12 @@
         metaParts.push(_esc(entry.institutionName));
         if (entry.age !== null) metaParts.push(entry.age + 'y');
         if (entry.gender) metaParts.push(_esc(entry.gender));
+        if (entry.degreeName) {
+            metaParts.push(_esc(entry.qualificationTitle || entry.degreeName) +
+                (entry.degreeYear ? ' · Year ' + entry.degreeYear : ''));
+        }
         if (entry.isAlumni) {
+            if (entry.qualificationAwarded || entry.qualificationTitle) metaParts.push('Awarded ' + _esc(entry.qualificationAwarded || entry.qualificationTitle));
             if (entry.graduationYear !== null) metaParts.push('Graduated ' + entry.graduationYear);
             if (entry.grantedRole) metaParts.push('Granted ' + _esc(entry.grantedRole));
         } else if (entry.enrollmentYear !== null) {
