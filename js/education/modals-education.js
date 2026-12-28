@@ -1614,7 +1614,7 @@
                     window.openCharacterSelector({
                         title: 'Select Headmaster',
                         allowedIds: eligibleIds,
-                        filters: { status: 'living', gender: 'all', showDeceased: false },
+                        filters: { gender: 'all', showDeceased: false },
                         onSelect: function(character) {
                             if (!character || !character.id) return;
                             selectedHeadmasterId = character.id;
