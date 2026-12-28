@@ -26,7 +26,7 @@ test('ownerless rental agreements are valid and preserve tenant rent expenses', 
     const end = source.indexOf('function endRentalAgreement(', start);
     assert.ok(start >= 0 && end > start);
     const implementation = source.slice(start, end);
-    assert.match(implementation, /landlordType: input\.landlordType\|\|null/);
+    assert.match(implementation, /landlordType: input\.landlordType\|\|landlordType:\\s*input\\.landlordType\\s*\\|\\|\\s*landlordId:\\s*input\\.landlordId\\s*\\|\\|\\s*null/);
     assert.match(implementation, /landlordId: input\.landlordId\|\|null/);
     assert.doesNotMatch(implementation, /landlord.*required/i);
     assert.match(source, /if\(a\.landlordId&&_financialHousehold/);
