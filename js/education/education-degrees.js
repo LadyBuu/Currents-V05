@@ -80,6 +80,7 @@
         }
         return {
             id: String(raw.id || ('course_' + index + '_' + Date.now())),
+            type: raw.type || 'subject',
             name: raw.name.trim(),
             year: year,
             semester: semester,
