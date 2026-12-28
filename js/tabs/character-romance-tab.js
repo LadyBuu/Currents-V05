@@ -1286,86 +1286,49 @@
     }
 
     function _onViewRomance(btn, model) {
-        if (typeof window.openModal !== 'function') {
-            _toast('Modal system is not loaded.', 'error');
-            return;
-        }
-
+        if (typeof window.openModal !== 'function') { _toast('Modal system is not loaded.', 'error'); return; }
         var relId = btn.getAttribute('data-relationship-id');
-        if (!_hasId(relId)) {
-            _toast('Relationship id is missing.', 'error');
-            return;
-        }
-
+        if (!_hasId(relId)) { _toast('Relationship id is missing.', 'error'); return; }
         var rel = _findEntry(model, relId);
-        if (!rel) {
-            _toast('Relationship not found.', 'error');
-            return;
-        }
-
+        if (!rel) { _toast('Relationship not found.', 'error'); return; }
         var isAffair = _isAffair(rel);
-        var isActive = _findEntryInList(model.current, relId) !== null
-            || _findEntryInList(model.affairs, relId) !== null;
-
-        var content = '' +
-            '<div class="character-modal character-romance-detail">' +
-                '<div class="character-romance-detail__row">' +
-                    '<div class="character-tab-field__label">Partner</div>' +
-                    '<div class="character-tab-field__value">' +
-                        _esc(rel.partnerName) +
-                        (rel.partnerSurname ? ' ' + _esc(rel.partnerSurname) : '') +
-                    '</div>' +
-                '</div>' +
-                '<div class="character-romance-detail__row">' +
-                    '<div class="character-tab-field__label">Type</div>' +
-                    '<div class="character-tab-field__value">' +
-                        _esc(rel.typeName || rel.type) +
-                    '</div>' +
-                '</div>' +
-                _detailRow('Status', rel.displayLabel) +
-                _detailRow('Institution', rel.institutionName || '—') +
-                _detailRow('Start year',
-                    (typeof rel.startYear === 'number') ? _year(rel.startYear) : '—') +
-                _detailRow('End year',
-                    (typeof rel.endYear === 'number') ? _year(rel.endYear) : '—') +
-                _detailRow('Duration',
-                    (typeof rel.durationYears === 'number' && rel.durationYears > 0)
-                        ? (rel.durationYears + ' years')
-                        : '—') +
-                (isAffair
-                    ? _detailRow('Affair Type',
-                        AFFAIR_TYPE_LABEL[rel.affairType] || rel.affairType || '—')
-                    : '') +
-                (isAffair
-                    ? _detailRow('Discovered',
-                        rel.discovered === true ? 'Yes' : 'No')
-                    : '') +
-                (isAffair && rel.discovered === true && typeof rel.discoveryYear === 'number'
-                    ? _detailRow('Discovery year', _year(rel.discoveryYear))
-                    : '') +
-                (isAffair && rel.discovered === true && rel.discoveryCircumstances
-                    ? _detailRow('Discovery circumstances', rel.discoveryCircumstances)
-                    : '') +
-                (isAffair && rel.discovered === true && rel.discovererName
-                    ? _detailRow('Discovered by', rel.discovererName)
-                    : '') +
-                (isAffair
-                    ? _detailRow('Public behavior', rel.publicBehavior === true ? 'Yes' : 'No')
-                    : '') +
-                _detailRow('Affair', rel.isAffair ? 'Yes' : 'No') +
-                _detailRow('Polyamorous', rel.isPolyamorous ? 'Yes' : 'No') +
-                _detailRow('Secret', rel.isSecret ? 'Yes' : 'No') +
-                _detailRow('Scandalous', rel.isScandalous ? 'Yes' : 'No') +
-                (Array.isArray(rel.attributes) && rel.attributes.length > 0
-                    ? _detailRow('Attributes', rel.attributes.join(', '))
-                    : '') +
-                (rel.notes ? _detailRow('Notes', rel.notes) : '') +
+        var isActive = _findEntryInList(model.current, relId) !== null || _findEntryInList(model.affairs, relId) !== null;
+        var partner = [rel.partnerName, rel.partnerSurname].filter(Boolean).join(' ');
+        var flags = [];
+        if (rel.isAffair) flags.push('Affair');
+        if (rel.isPolyamorous) flags.push('Polyamorous');
+        if (rel.isSecret) flags.push('Secret');
+        if (rel.isScandalous) flags.push('Scandalous');
+        var content = '<style>' +
+            '.character-romance-detail-compact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;}' +
+            '.character-romance-detail-compact .character-romance-detail__row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:5px 0;border-bottom:1px solid var(--border-light);min-width:0;}' +
+            '.character-romance-detail-compact .character-tab-field__label{font-size:.62rem;color:var(--dim);flex:0 0 auto;}' +
+            '.character-romance-detail-compact .character-tab-field__value{font-size:.72rem;text-align:right;overflow-wrap:anywhere;}' +
+            '.character-romance-detail-compact .detail-flags{display:flex;flex-wrap:wrap;gap:4px;grid-column:1/-1;margin-top:3px;}' +
+            '.character-romance-detail-compact .detail-flag{font-size:.58rem;padding:3px 7px;border-radius:10px;background:var(--bg3);color:var(--text);}' +
+            '.character-romance-detail-compact .detail-notes{grid-column:1/-1;padding:7px 9px;background:var(--bg2);border-radius:6px;font-size:.68rem;white-space:pre-wrap;}' +
+            '@media(max-width:480px){.character-romance-detail-compact{grid-template-columns:1fr;gap:3px;}.character-romance-detail-compact .detail-flags,.character-romance-detail-compact .detail-notes{grid-column:1;}}' +
+            '</style><div class="character-modal character-romance-detail character-romance-detail-compact">' +
+                _detailRow('Partner', partner || '—') +
+                _detailRow('Type', rel.typeName || rel.type || '—') +
+                _detailRow('Status', rel.displayLabel || '—') +
+                (rel.institutionName ? _detailRow('Institution', rel.institutionName) : '') +
+                _detailRow('Period', (typeof rel.startYear === 'number' ? _year(rel.startYear) : '—') +
+                    ' – ' + (typeof rel.endYear === 'number' ? _year(rel.endYear) : (isActive ? 'Present' : '—'))) +
+                _detailRow('Duration', (typeof rel.durationYears === 'number' && rel.durationYears > 0) ? rel.durationYears + ' years' : '—') +
+                (isAffair ? _detailRow('Affair type', AFFAIR_TYPE_LABEL[rel.affairType] || rel.affairType || '—') : '') +
+                (isAffair ? _detailRow('Discovery', rel.discovered === true
+                    ? ((typeof rel.discoveryYear === 'number' ? _year(rel.discoveryYear) : 'Discovered') +
+                        (rel.discovererName ? ' · by ' + rel.discovererName : ''))
+                    : 'Not discovered') : '') +
+                (isAffair && rel.discoveryCircumstances
+                    ? '<div class="detail-notes"><strong>Discovery:</strong> ' + _esc(rel.discoveryCircumstances) + '</div>' : '') +
+                (isAffair ? _detailRow('Public behaviour', rel.publicBehavior === true ? 'Yes' : 'No') : '') +
+                (flags.length ? '<div class="detail-flags">' + flags.map(function(flag){return '<span class="detail-flag">'+_esc(flag)+'</span>';}).join('') + '</div>' : '') +
+                (Array.isArray(rel.attributes) && rel.attributes.length ? _detailRow('Attributes', rel.attributes.join(', ')) : '') +
+                (rel.notes ? '<div class="detail-notes"><strong>Notes:</strong> ' + _esc(rel.notes) + '</div>' : '') +
             '</div>';
-
-        var editAvailable = isActive
-            && window.RelationshipCommands
-            && typeof window.RelationshipCommands.update === 'function';
-
+        var editAvailable = isActive && window.RelationshipCommands && typeof window.RelationshipCommands.update === 'function';
         window.openModal({
             titleHtml: _esc('Relationship Details'),
             contentHtml: content,
@@ -1373,9 +1336,7 @@
             cancelText: editAvailable ? 'Close' : '',
             onConfirm: function () {
                 if (!editAvailable) return;
-                setTimeout(function () {
-                    _openEditModalForRelationship(relId);
-                }, 0);
+                setTimeout(function () { _openEditModalForRelationship(relId); }, 0);
                 return true;
             }
         });
