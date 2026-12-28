@@ -614,9 +614,21 @@
             '</div>' +
             '<label class="modal-field-label">Award title<input id="eduDegreeEditAward" class="modal-field" value="' + _esc(degree.qualificationTitle) + '"></label>' +
             '<label class="modal-field-label">Academic weeks per year<input id="eduDegreeEditWeeks" class="modal-field" type="number" min="1" max="52" value="' + (degree.academicWeeksPerYear || '') + '" placeholder="Optional"></label>' +
-            '<div class="education-section-label">Year-by-year curriculum</div>' +
+            '<div class="education-section-label">Year-by-year curriculum and timetable</div>' +
             degree.years.map(function (year) {
+                var weekly = year.disciplines.reduce(function (sum, item) { return sum + item.weeklyHours; }, 0);
+                var yearly = year.disciplines.reduce(function (sum, item) { return sum + (item.yearlyHours || 0); }, 0);
+                var credits = year.disciplines.reduce(function (sum, item) { return sum + item.credits; }, 0);
+                var sessions = year.slots.map(function (slot) {
+                    var subject = year.disciplines.filter(function (item) { return item.id === slot.disciplineId; })[0];
+                    var days = ['','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+                    return '<div class="edu-degree-session">' + _esc(subject ? subject.name : 'Unknown class') +
+                        ' · ' + days[slot.day] + ' ' + _esc(slot.start) + ' · ' + slot.duration + 'h ' +
+                        '<label><input type="checkbox" class="edu-degree-remove-session" value="' + _esc(slot.id) + '" data-year="' + year.year + '"> Remove</label></div>';
+                }).join('');
                 return '<section class="education-panel education-panel-spaced"><strong>Year ' + year.year + '</strong>' +
+                    '<div class="text-muted text-sm">' + credits + ' ECTS · ' + weekly + 'h/week' +
+                    (yearly ? ' · ' + yearly + 'h/year (specified)' : '') + '</div>' +
                     (year.disciplines.length ? '<div class="education-chip-list">' +
                         year.disciplines.map(function (item) {
                             return '<span class="education-curriculum-chip">' + _esc(item.name) +
@@ -624,9 +636,45 @@
                                 (item.yearlyHours === null ? '' : ' · ' + item.yearlyHours + 'h/year') +
                                 ' · ' + _esc(item.semester) + ' · ' + _esc(item.classType) + '</span>';
                         }).join('') + '</div>' : '<span class="text-muted text-sm">No classes assigned.</span>') +
-                    (year.slots.length ? '<div class="text-muted text-sm">' + year.slots.length + ' scheduled weekly sessions</div>' : '') +
+                    (sessions ? '<div class="edu-degree-session-list">' + sessions + '</div>' : '<div class="text-muted text-sm">No timetable sessions.</div>') +
                     '</section>';
             }).join('') +
+            '<section class="education-panel education-panel-spaced">' +
+            '<div class="education-section-label">Add class to curriculum</div>' +
+            '<div class="education-two-column">' +
+            '<label class="modal-field-label">Year<select id="eduDegreeClassYear" class="modal-field">' +
+                degree.years.map(function (year) { return '<option value="' + year.year + '">Year ' + year.year + '</option>'; }).join('') +
+            '</select></label>' +
+            '<label class="modal-field-label">Class name<input id="eduDegreeClassName" class="modal-field" maxlength="100" placeholder="e.g. Anatomy"></label>' +
+            '</div>' +
+            '<div class="education-two-column">' +
+            '<label class="modal-field-label">Semester<select id="eduDegreeClassSemester" class="modal-field"><option value="full-year">Full year</option><option value="semester-1">Semester 1</option><option value="semester-2">Semester 2</option></select></label>' +
+            '<label class="modal-field-label">Class type<select id="eduDegreeClassType" class="modal-field"><option value="common">Common</option><option value="optional">Optional</option></select></label>' +
+            '</div>' +
+            '<div class="education-two-column">' +
+            '<label class="modal-field-label">ECTS credits<input id="eduDegreeClassCredits" class="modal-field" type="number" min="0" step="0.5" value="0"></label>' +
+            '<label class="modal-field-label">Weekly hours<input id="eduDegreeClassWeekly" class="modal-field" type="number" min="0" step="0.5" value="0"></label>' +
+            '<label class="modal-field-label">Yearly hours (optional)<input id="eduDegreeClassYearly" class="modal-field" type="number" min="0" step="0.5" placeholder="Not supplied by Hollow export"></label>' +
+            '</div>' +
+            '</section>' +
+            '<section class="education-panel education-panel-spaced">' +
+            '<div class="education-section-label">Add weekly timetable session</div>' +
+            '<div class="education-two-column">' +
+            '<label class="modal-field-label">Year<select id="eduDegreeSessionYear" class="modal-field">' +
+                degree.years.map(function (year) { return '<option value="' + year.year + '">Year ' + year.year + '</option>'; }).join('') +
+            '</select></label>' +
+            '<label class="modal-field-label">Class<select id="eduDegreeSessionClass" class="modal-field">' +
+                degree.years.reduce(function (all, year) { return all.concat(year.disciplines); }, []).map(function (item) {
+                    return '<option value="' + _esc(item.id) + '" data-year="' + item.year + '">' + _esc(item.name) + ' · Year ' + item.year + '</option>';
+                }).join('') +
+            '</select></label>' +
+            '</div>' +
+            '<div class="education-two-column">' +
+            '<label class="modal-field-label">Day<select id="eduDegreeSessionDay" class="modal-field"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="7">Sunday</option></select></label>' +
+            '<label class="modal-field-label">Start<input id="eduDegreeSessionStart" class="modal-field" type="time" step="1800" value="09:00"></label>' +
+            '<label class="modal-field-label">Duration (hours)<input id="eduDegreeSessionDuration" class="modal-field" type="number" min="0.5" max="12" step="0.5" value="1"></label>' +
+            '</div>' +
+            '</section>' +
             '</div>';
         _openModal({
             titleHtml: 'Edit degree · ' + _esc(degree.name),
@@ -634,12 +682,70 @@
             confirmText: 'Save programme',
             cancelText: 'Cancel',
             onConfirm: function (modalEl) {
+                var nextYears = _clone(degree.years);
+                modalEl.querySelectorAll('.edu-degree-remove-session:checked').forEach(function (checkbox) {
+                    var yearNumber = Number(checkbox.getAttribute('data-year'));
+                    var row = nextYears.filter(function (item) { return item.year === yearNumber; })[0];
+                    if (row) row.slots = row.slots.filter(function (slot) { return slot.id !== checkbox.value; });
+                });
+                var className = modalEl.querySelector('#eduDegreeClassName').value.trim();
+                if (className) {
+                    var classYear = Number(modalEl.querySelector('#eduDegreeClassYear').value);
+                    var classRow = nextYears.filter(function (item) { return item.year === classYear; })[0];
+                    var credits = Number(modalEl.querySelector('#eduDegreeClassCredits').value);
+                    var weeklyHours = Number(modalEl.querySelector('#eduDegreeClassWeekly').value);
+                    var yearlyValue = modalEl.querySelector('#eduDegreeClassYearly').value;
+                    var yearlyHours = yearlyValue === '' ? null : Number(yearlyValue);
+                    if (!classRow || !Number.isFinite(credits) || credits < 0 ||
+                        !Number.isFinite(weeklyHours) || weeklyHours < 0 ||
+                        (yearlyHours !== null && (!Number.isFinite(yearlyHours) || yearlyHours < 0))) {
+                        _toast('Check the class year, credits and workload values.', 'error');
+                        return false;
+                    }
+                    classRow.disciplines.push({
+                        id: _id('course'), type: 'subject', name: className, year: classYear,
+                        semester: modalEl.querySelector('#eduDegreeClassSemester').value,
+                        classType: modalEl.querySelector('#eduDegreeClassType').value,
+                        credits: credits, weeklyHours: weeklyHours, yearlyHours: yearlyHours,
+                        color: 'lilac'
+                    });
+                }
+                var sessionClass = modalEl.querySelector('#eduDegreeSessionClass').value;
+                var sessionStart = modalEl.querySelector('#eduDegreeSessionStart').value;
+                var sessionDuration = Number(modalEl.querySelector('#eduDegreeSessionDuration').value);
+                if (sessionClass && sessionStart) {
+                    var sessionYear = Number(modalEl.querySelector('#eduDegreeSessionYear').value);
+                    var sessionRow = nextYears.filter(function (item) { return item.year === sessionYear; })[0];
+                    var sessionDiscipline = sessionRow && sessionRow.disciplines.filter(function (item) { return item.id === sessionClass; })[0];
+                    if (!sessionDiscipline || !Number.isFinite(sessionDuration) || sessionDuration <= 0 ||
+                        !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(sessionStart)) {
+                        _toast('Check the timetable session details.', 'error');
+                        return false;
+                    }
+                    var startMinutes = Number(sessionStart.slice(0, 2)) * 60 + Number(sessionStart.slice(3, 5));
+                    var overlap = sessionRow.slots.some(function (slot) {
+                        var otherDiscipline = sessionRow.disciplines.filter(function (item) { return item.id === slot.disciplineId; })[0];
+                        if (!otherDiscipline || slot.day !== Number(modalEl.querySelector('#eduDegreeSessionDay').value)) return false;
+                        if (sessionDiscipline.semester !== 'full-year' && otherDiscipline.semester !== 'full-year' &&
+                            sessionDiscipline.semester !== otherDiscipline.semester) return false;
+                        var otherStart = Number(slot.start.slice(0, 2)) * 60 + Number(slot.start.slice(3, 5));
+                        return startMinutes < otherStart + slot.duration * 60 &&
+                            otherStart < startMinutes + sessionDuration * 60;
+                    });
+                    if (overlap) { _toast('This session overlaps another class in the same semester.', 'error'); return false; }
+                    sessionRow.slots.push({
+                        id: _id('eduslot'), disciplineId: sessionClass,
+                        day: Number(modalEl.querySelector('#eduDegreeSessionDay').value),
+                        start: sessionStart, duration: sessionDuration
+                    });
+                }
                 var result = updateDegree(institutionId, degree.id, {
                     name: modalEl.querySelector('#eduDegreeEditName').value,
                     qualificationLevel: modalEl.querySelector('#eduDegreeEditLevel').value,
                     qualificationTitle: modalEl.querySelector('#eduDegreeEditAward').value,
                     durationYears: Number(modalEl.querySelector('#eduDegreeEditDuration').value),
-                    academicWeeksPerYear: modalEl.querySelector('#eduDegreeEditWeeks').value || null
+                    academicWeeksPerYear: modalEl.querySelector('#eduDegreeEditWeeks').value || null,
+                    years: nextYears
                 });
                 if (!result.success) { _toast(result.reason, 'error'); return false; }
                 _toast('Degree programme updated.', 'success');
