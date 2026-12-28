@@ -394,6 +394,7 @@
                     degreeId: st.degreeId || null,
                     degreeName: st.degreeName || null,
                     degreeYear: st.degreeYear || null,
+                    earnedCredits: Number(st.earnedCredits || 0),
                     qualificationTitle: st.qualificationTitle || null,
                     graduationYear: null,
                     grantedRole: null,
@@ -434,6 +435,7 @@
                     degreeId: graduate.degreeId || null,
                     degreeName: graduate.degreeName || null,
                     degreeYear: graduate.degreeYear || null,
+                    earnedCredits: Number(graduate.earnedCredits || 0),
                     qualificationTitle: graduate.qualificationTitle || null,
                     graduationYear: (typeof graduate.graduationYear === 'number') ? graduate.graduationYear : null,
                     grantedRole: graduate.grantedRole || null,
@@ -628,7 +630,8 @@
         if (entry.gender) metaParts.push(_esc(entry.gender));
         if (entry.degreeName) {
             metaParts.push(_esc(entry.qualificationTitle || entry.degreeName) +
-                (entry.degreeYear ? ' · Year ' + entry.degreeYear : ''));
+                (entry.degreeYear ? ' · Year ' + entry.degreeYear : '') +
+                (entry.earnedCredits ? ' · ' + entry.earnedCredits + ' ECTS earned' : ''));
         }
         if (entry.isAlumni) {
             if (entry.qualificationAwarded || entry.qualificationTitle) metaParts.push('Awarded ' + _esc(entry.qualificationAwarded || entry.qualificationTitle));
