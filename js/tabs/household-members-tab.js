@@ -756,8 +756,7 @@
             content: content,
             confirmText: 'Add Member',
             cancelText: 'Cancel',
-            onOpen: function () {
-                var root = modal && modal.element;
+            onOpen: function (root) {
                 if (!root) return;
                 var typeSelect = root.querySelector('[data-field="type"]');
                 var roleInput = root.querySelector('[data-field="role"]');

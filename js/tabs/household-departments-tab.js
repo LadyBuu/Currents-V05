@@ -607,8 +607,7 @@
             content: content,
             confirmText: 'Create Department',
             cancelText: 'Cancel',
-            onOpen: function () {
-                var root = modal && modal.element;
+            onOpen: function (root) {
                 if (!root) return;
                 var display = root.querySelector('[data-field="headDisplay"]');
                 var hidden = root.querySelector('[data-field="headId"]');
@@ -707,8 +706,7 @@
             content: content,
             confirmText: 'Save Changes',
             cancelText: 'Cancel',
-            onOpen: function () {
-                var root = modal && modal.element;
+            onOpen: function (root) {
                 if (!root) return;
                 var display = root.querySelector('[data-field="headDisplay"]');
                 var hidden = root.querySelector('[data-field="headId"]');

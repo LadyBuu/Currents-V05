@@ -563,8 +563,7 @@
             content: content,
             confirmText: 'Close',
             cancelText: '',
-            onOpen: function () {
-                var root = modal && modal.element;
+            onOpen: function (root) {
                 if (!root) return;
 
                 function readDelta(field) {
@@ -723,8 +722,7 @@
             content: content,
             confirmText: 'Close',
             cancelText: '',
-            onOpen: function () {
-                var root = modal && modal.element;
+            onOpen: function (root) {
                 if (!root) return;
 
                 function readDelta() {

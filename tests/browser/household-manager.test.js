@@ -126,3 +126,26 @@ test('a household shows the home it lives in and the school it owns', async (t) 
     await pane('holdings').getByText('Little School').waitFor({ timeout: 5000 });
     assert.deepEqual(errors, []);
 });
+
+test('the buttons inside Manage Wealth and Manage Resources do something', async (t) => {
+    const { page, errors } = await householdPage(t);
+    await page.evaluate(() => {
+        window.HouseholdCommands.createHousehold({ name: 'Alpha', locationId: 'town' });
+        window.saveMasterData();
+    });
+    await page.reload();
+    await page.getByText('Alpha').first().click();
+    await page.click('.manager-subtab[data-tab="economy"]');
+    const dialog = page.locator('[role="dialog"]').last();
+    await page.getByRole('button', { name: 'Manage Wealth' }).click();
+    await dialog.locator('[data-field="wealthDelta"]').fill('75');
+    await dialog.locator('[data-action="wealth-add"]').click();
+    await page.getByRole('button', { name: 'Manage Resources' }).click();
+    await dialog.locator('[data-action="resource-add"][data-type="food"]').click();
+    const saved = await page.evaluate(() => {
+        const h = window.masterData.data.households[0];
+        return { wealth: h.wealth, food: h.resources.food };
+    });
+    assert.deepEqual(saved, { wealth: 75, food: 1 });
+    assert.deepEqual(errors, []);
+});
