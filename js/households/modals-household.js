@@ -1448,7 +1448,8 @@
     // 4e. TRANSFER CHARACTER TO HOUSEHOLD MODAL
     // =========================================================================
 
-    function openTransferCharacterToHouseholdModal(characterId, onSuccess) {
+    function openTransferCharacterToHouseholdModal(characterId, onSuccess, options) {
+        options = options || {};
         var character = null;
         try {
             character = window.CharacterQueries.getCharacterSummary(characterId);
@@ -1510,7 +1511,16 @@
                 '</div>' +
             '</div>';
 
-        var selectedHouseholdId = null;
+        var preselectedTarget = options.targetHouseholdId
+            ? _queries.getHousehold(options.targetHouseholdId)
+            : null;
+        var selectedHouseholdId = preselectedTarget ? preselectedTarget.id : null;
+        if (preselectedTarget) {
+            content = content.replace(
+                'Choose a household using the selector.',
+                _esc(preselectedTarget.name || 'Selected household')
+            );
+        }
         var mutationSucceeded = false;
         var mutationData = null;
 

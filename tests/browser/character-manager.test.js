@@ -398,3 +398,43 @@ test('picker relationship filter tells partnered from single', async (t) => {
     });
     assert.deepStrictEqual(result, { made: true, partnered: ['ana', 'bo'], single: ['cy'] });
 });
+
+
+test('a deceased character can be restored without undoing household succession', async () => {
+    const { context, page, errors } = await seededPage('CharacterManager.html');
+    await officeHolder(page);
+    await openIdentity(page, 'ana');
+    await page.locator('[data-action="kill-character"]').click();
+    await page.getByRole('button', { name: 'Confirm Death' }).click();
+    await page.waitForTimeout(1000);
+
+    await page.getByRole('button', { name: 'Restore to Living' }).click();
+    await page.getByRole('button', { name: 'Restore to Living', exact: true }).last().click();
+    await page.waitForTimeout(1000);
+    await page.reload();
+
+    const result = await page.evaluate(() => {
+        const c = window.CharacterState.getCharacter('ana');
+        return {
+            living: c.isDeceased === false,
+            deathYear: c.deathYear,
+            deathCause: c.deathCause,
+            murder: c.isMurder,
+            execution: c.isExecution,
+            offices: {
+                leader: window.masterData.data.religions[0].leader,
+                heads: window.masterData.data.households[0].members
+                    .filter(m => m.isHead).map(m => m.characterId)
+            }
+        };
+    });
+    assert.equal(result.living, true);
+    assert.equal(result.deathYear, null);
+    assert.equal(result.deathCause, null);
+    assert.equal(result.murder, false);
+    assert.equal(result.execution, false);
+    assert.equal(result.offices.leader, null);
+    assert.deepEqual(result.offices.heads, ['bo']);
+    assert.deepEqual(errors, []);
+    await context.close();
+});

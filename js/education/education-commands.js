@@ -1762,7 +1762,7 @@
         });
     }
 
-    function withdrawStudent(institutionId, studentId, reason) {
+    function withdrawStudent(institutionId, studentId, reason, requestedWithdrawalYear) {
         if (!institutionId || !studentId) {
             return _fail('institutionId and studentId are required');
         }
@@ -1797,7 +1797,17 @@
 
         var previousStudents = inst.students.slice();
         var previousHistory = Array.isArray(inst.history) ? inst.history.slice() : [];
-        var withdrawalYear = _getCurrentYear();
+        var withdrawalYear = requestedWithdrawalYear === undefined ||
+            requestedWithdrawalYear === null || requestedWithdrawalYear === ''
+            ? _getCurrentYear()
+            : Number(requestedWithdrawalYear);
+        if (!Number.isInteger(withdrawalYear) || withdrawalYear < 1) {
+            return _fail('A valid withdrawal year is required');
+        }
+        var enrolledYear = Number(previousEducation.enrolledYear);
+        if (Number.isInteger(enrolledYear) && withdrawalYear < enrolledYear) {
+            return _fail('Withdrawal year cannot be earlier than the enrollment year (' + enrolledYear + ')');
+        }
         var withdrawalReason = reason || 'Withdrew';
         var characterWrite = null;
 
@@ -1911,6 +1921,121 @@
     // =========================================================================
     // 8. LEARNING
     // =========================================================================
+
+    function updateStudentDates(institutionId, studentId, enrollmentYear, graduationYear) {
+        if (!institutionId || !studentId) {
+            return _fail('institutionId and studentId are required');
+        }
+        if (!Number.isInteger(enrollmentYear) || enrollmentYear < 1) {
+            return _fail('Enrollment year must be a positive whole number.');
+        }
+        if (graduationYear !== null && graduationYear !== undefined &&
+            (!Number.isInteger(graduationYear) || graduationYear < enrollmentYear)) {
+            return _fail('Graduation year must be a whole number on or after the enrollment year.');
+        }
+
+        return _runInstitutionLifecycleTransaction('student-dates', function () {
+            var state = _state();
+            var inst = state._getInstitutionCanonical(institutionId);
+            if (!inst) return _fail('Institution not found.');
+
+            var characterCommands = _characterCommands();
+            if (typeof characterCommands.getEducationRecord !== 'function' ||
+                typeof characterCommands.updateEducationDates !== 'function') {
+                return _fail('CharacterCommands education date APIs are unavailable.');
+            }
+            var previousEntry = characterCommands.getEducationRecord(studentId, institutionId);
+            if (!previousEntry) return _fail('Character education record not found.');
+
+            var students = Array.isArray(inst.students) ? inst.students.slice() : [];
+            var graduates = Array.isArray(inst.graduates) ? inst.graduates.slice() : [];
+            var studentIndex = -1;
+            var graduateIndex = -1;
+            for (var i = 0; i < students.length; i++) {
+                if (students[i] && students[i].studentId === studentId) {
+                    studentIndex = i;
+                    break;
+                }
+            }
+            if (studentIndex === -1) {
+                for (var g = 0; g < graduates.length; g++) {
+                    if (graduates[g] && graduates[g].studentId === studentId) {
+                        graduateIndex = g;
+                        break;
+                    }
+                }
+            }
+            if (studentIndex === -1 && graduateIndex === -1) {
+                return _fail('Student is not on this institution roster or alumni record.');
+            }
+
+            var isGraduate = graduateIndex !== -1;
+            if (isGraduate && (graduationYear === null || graduationYear === undefined)) {
+                return _fail('A graduate must have a graduation year.');
+            }
+            if (!isGraduate && graduationYear !== null && graduationYear !== undefined) {
+                return _fail('Only alumni can have a graduation year.');
+            }
+
+            if (studentIndex !== -1) {
+                students[studentIndex] = Object.assign({}, students[studentIndex], {
+                    enrollmentYear: enrollmentYear
+                });
+            } else {
+                graduates[graduateIndex] = Object.assign({}, graduates[graduateIndex], {
+                    enrollmentYear: enrollmentYear,
+                    graduationYear: graduationYear
+                });
+            }
+
+            var history = Array.isArray(inst.history) ? inst.history.slice() : [];
+            var eventTypes = window.HISTORY_EVENT_TYPES || {};
+            var enrolledType = eventTypes.STUDENT_ENROLLED || 'student_enrolled';
+            var graduatedType = eventTypes.STUDENT_GRADUATED || 'student_graduated';
+            var foundEnrollmentEvent = false;
+            var foundGraduationEvent = false;
+            for (var h = history.length - 1; h >= 0; h--) {
+                var event = history[h];
+                if (!event || event.entityId !== studentId) continue;
+                if (!foundEnrollmentEvent && event.type === enrolledType) {
+                    history[h] = Object.assign({}, event, { year: enrollmentYear });
+                    foundEnrollmentEvent = true;
+                }
+                if (isGraduate && !foundGraduationEvent && event.type === graduatedType) {
+                    history[h] = Object.assign({}, event, { year: graduationYear });
+                    foundGraduationEvent = true;
+                }
+                if (foundEnrollmentEvent && (!isGraduate || foundGraduationEvent)) break;
+            }
+
+            var characterWrite = characterCommands.updateEducationDates(
+                studentId, institutionId, {
+                    enrolledYear: enrollmentYear,
+                    graduationYear: isGraduate ? graduationYear : null
+                }
+            );
+            if (!characterWrite || characterWrite.success !== true) {
+                return _fail('Failed to update character education dates: ' +
+                    (characterWrite && characterWrite.reason || 'unknown error'));
+            }
+
+            var institutionWrite = state._updateInstitution(institutionId, {
+                students: students,
+                graduates: graduates,
+                history: history
+            });
+            if (!institutionWrite) {
+                return _fail('Failed to update institution education dates.');
+            }
+
+            return _ok({
+                institutionId: institutionId,
+                studentId: studentId,
+                enrollmentYear: enrollmentYear,
+                graduationYear: isGraduate ? graduationYear : null
+            });
+        });
+    }
 
     function advanceLearning(characterId, curriculumItem, progress) {
         if (!characterId) return _fail('characterId is required');
@@ -3215,6 +3340,7 @@
 
         // Students
         enrollStudent: enrollStudent,
+        updateStudentDates: updateStudentDates,
         graduateStudent: graduateStudent,
         withdrawStudent: withdrawStudent,
 

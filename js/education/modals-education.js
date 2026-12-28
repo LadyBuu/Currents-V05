@@ -687,12 +687,12 @@
 
         var curriculumHtml = '';
         if (details.curriculum.length === 0) {
-            curriculumHtml = '<span style="color:var(--dim);font-size:0.55rem;">No curriculum</span>';
+            curriculumHtml = '<span class="education-details-muted">No curriculum</span>';
         } else {
             curriculumHtml = '<div class="education-chip-list">';
             for (var i = 0; i < details.curriculum.length; i++) {
                 var item = details.curriculum[i];
-                curriculumHtml += '<span style="background:var(--bg3);padding:2px 8px;border-radius:12px;font-size:0.5rem;border:1px solid var(--border);">' +
+                curriculumHtml += '<span class="education-curriculum-chip">' +
                     _escapeHtml(item.name) + '</span>';
             }
             curriculumHtml += '</div>';
@@ -751,12 +751,12 @@
             : '<span class="text-muted">None</span>';
 
         var content =
-            '<div style="max-height:580px;overflow-y:auto;padding:4px;">' +
+            '<div class="education-details-scroll">' +
 
             '<div class="education-two-column">' +
             '<div class="education-panel">' +
-            '<div class="text-muted text-sm">Institution</div>' +
-            '<div style="font-size:0.9rem;font-weight:bold;">' +
+            '<div class="education-details-heading">Institution</div>' +
+            '<div class="education-details-name">' +
             _escapeHtml(s.name) + '</div>' +
             '<div class="text-muted text-sm">' +
             _escapeHtml(s.typeName || 'Unknown') + '</div>' +
@@ -764,8 +764,8 @@
             _escapeHtml(s.locationName) + '</div>' +
             '</div>' +
             '<div class="education-panel">' +
-            '<div class="text-muted text-sm">Statistics</div>' +
-            '<div style="font-size:0.75rem;">' +
+            '<div class="education-details-heading">Statistics</div>' +
+            '<div class="education-details-stat-list">' +
             '<div>' + s.currentStudentCount + ' / ' + s.maxStudents + ' students</div>' +
             '<div>' + s.teacherCount + ' teachers</div>' +
             '<div>' + s.graduateCount + ' graduates</div>' +
@@ -775,27 +775,27 @@
 
             '<div class="education-two-column">' +
             '<div class="education-panel">' +
-            '<div class="text-muted text-sm">Ownership</div>' +
-            '<div style="font-size:0.75rem;font-weight:bold;">' +
+            '<div class="education-details-heading">Ownership</div>' +
+            '<div class="education-details-name" style="font-size:0.8rem;">' +
             _escapeHtml(s.ownershipType || 'public') + '</div>' +
             (s.ownerName
-                ? '<div class="text-muted text-sm">Owner: ' +
+                ? '<div class="education-details-muted">Owner: ' +
                   _escapeHtml(s.ownerName) + '</div>'
                 : '') +
             (s.religionName
-                ? '<div style="font-size:0.6rem;color:#4a9e6a;">' +
+                ? '<div class="education-details-muted">' +
                   _escapeHtml(s.religionName) + '</div>'
                 : '') +
             '</div>' +
             '<div class="education-panel">' +
-            '<div class="text-muted text-sm">Headmaster</div>' +
+            '<div class="education-details-heading">Headmaster</div>' +
             '<div class="text-md">' + headmasterLine + '</div>' +
             '</div>' +
             '</div>' +
 
             '<div class="modal-mb-12">' +
             '<div class="education-section-label">Curriculum</div>' +
-            '<div style="background:var(--bg3);padding:8px;border-radius:6px;min-height:30px;">' +
+            '<div class="education-details-curriculum">' +
             curriculumHtml + '</div>' +
             '</div>' +
 
@@ -811,20 +811,20 @@
             '</div>' +
 
             (details.description
-                ? '<div style="font-size:0.55rem;color:var(--dim);padding:8px;background:var(--bg3);border-radius:6px;margin-bottom:12px;">' +
+                ? '<div class="education-details-description">' +
                   _escapeHtml(details.description) + '</div>'
                 : '') +
 
-            '<div style="display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:12px;">' +
-            '<button type="button" id="instEditBtn" class="btn primary" class="education-button-label">Edit</button>' +
-            '<button type="button" id="instCurriculumBtn" class="btn" class="education-button-label">Curriculum</button>' +
-            '<button type="button" id="instEnrollBtn" class="btn" class="education-button-label">Enroll</button>' +
-            '<button type="button" id="instHireBtn" class="btn" class="education-button-label">Hire Teacher</button>' +
-            '<button type="button" id="instHeadmasterBtn" class="btn" class="education-button-label">Headmaster</button>' +
-            '<button type="button" id="instTuitionBtn" class="btn" class="education-button-label">Tuition</button>' +
-            '<button type="button" id="instOwnershipBtn" class="btn" class="education-button-label">Ownership</button>' +
-            '<button type="button" id="instGraduateBtn" class="btn" class="education-button-label">Graduate</button>' +
-            '<button type="button" id="instDeleteBtn" class="btn danger" class="education-button-label">Delete</button>' +
+            '<div class="education-details-actions">' +
+            '<button type="button" id="instEditBtn" class="btn primary education-button-label">Edit</button>' +
+            '<button type="button" id="instCurriculumBtn" class="btn education-button-label">Curriculum</button>' +
+            '<button type="button" id="instEnrollBtn" class="btn education-button-label">Enroll</button>' +
+            '<button type="button" id="instHireBtn" class="btn education-button-label">Hire Teacher</button>' +
+            '<button type="button" id="instHeadmasterBtn" class="btn education-button-label">Headmaster</button>' +
+            '<button type="button" id="instTuitionBtn" class="btn education-button-label">Tuition</button>' +
+            '<button type="button" id="instOwnershipBtn" class="btn education-button-label">Ownership</button>' +
+            '<button type="button" id="instGraduateBtn" class="btn education-button-label">Graduate</button>' +
+            '<button type="button" id="instDeleteBtn" class="btn danger education-button-label">Delete</button>' +
             '</div>' +
 
             '</div>';
@@ -844,7 +844,7 @@
                     if (!el) return;
                     el.addEventListener('click', function() {
                         _closeTopModal();
-                        fn();
+                        window.setTimeout(fn, 180);
                     });
                 }
 
@@ -1453,29 +1453,16 @@
         var eligible = [];
         for (var i = 0; i < characters.length; i++) {
             var c = characters[i];
-            if (c.isDeceased) continue;
-            if (alreadyTeaching[c.id]) continue;
+            if (c.isDeceased || alreadyTeaching[c.id]) continue;
             if (!c.professions || c.professions.length === 0) continue;
             eligible.push(c);
         }
-
         if (eligible.length === 0) {
             _showToast('No eligible teachers available', 'error');
             return;
         }
-
-        var teacherOptions = '';
-        for (var i = 0; i < eligible.length; i++) {
-            var c = eligible[i];
-            var age = _calculateAge(c.birthYear);
-            var profNames = (c.professions || [])
-                .map(function(p) { return p.name; })
-                .join(', ');
-            teacherOptions += '<option value="' + _escapeHtml(c.id) + '">' +
-                _escapeHtml(c.name + ' ' + (c.surname || '')) +
-                ' (' + (age !== null ? age : '?') + 'y) — ' +
-                _escapeHtml(profNames) + '</option>';
-        }
+        var eligibleIds = eligible.map(function(c) { return c.id; });
+        var selectedTeacherId = null;
 
         var curriculum = details.curriculum;
         var subjectOptions = '';
@@ -1499,8 +1486,10 @@
 
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Teacher</label>' +
-            '<select id="hireTeacherSelect" class="modal-field">' +
-            teacherOptions + '</select></div>' +
+            '<div class="education-selector-row">' +
+            '<input type="text" id="hireTeacherName" class="modal-field" readonly placeholder="No teacher selected">' +
+            '<button type="button" id="hireChooseTeacher" class="btn">Choose</button>' +
+            '</div></div>' +
 
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Subject</label>' +
@@ -1512,8 +1501,26 @@
             contentHtml: content,
             confirmText: 'Hire',
             cancelText: 'Cancel',
+            onMount: function(modalEl) {
+                modalEl.querySelector('#hireChooseTeacher').addEventListener('click', function() {
+                    if (typeof window.openCharacterSelector !== 'function') {
+                        _showToast('Character selector is unavailable', 'error');
+                        return;
+                    }
+                    window.openCharacterSelector({
+                        title: 'Select Teacher',
+                        allowedIds: eligibleIds,
+                        filters: { gender: 'all', showDeceased: false },
+                        onSelect: function(character) {
+                            if (!character || !character.id) return;
+                            selectedTeacherId = character.id;
+                            modalEl.querySelector('#hireTeacherName').value = character.name || 'Selected character';
+                        }
+                    });
+                });
+            },
             onConfirm: function(modalEl) {
-                var teacherId = modalEl.querySelector('#hireTeacherSelect').value;
+                var teacherId = selectedTeacherId;
                 var subjectId = modalEl.querySelector('#hireSubjectSelect').value;
                 if (!teacherId) {
                     _showToast('Select a teacher', 'error');
@@ -1558,19 +1565,11 @@
         var eligible = [];
         for (var i = 0; i < characters.length; i++) {
             var c = characters[i];
-            if (c.isDeceased) continue;
-            if (current && c.id === current.characterId) continue;
+            if (c.isDeceased || (current && c.id === current.characterId)) continue;
             eligible.push(c);
         }
-
-        var options = '<option value="">— Select —</option>';
-        for (var i = 0; i < eligible.length; i++) {
-            var c = eligible[i];
-            var age = _calculateAge(c.birthYear);
-            options += '<option value="' + _escapeHtml(c.id) + '">' +
-                _escapeHtml(c.name + ' ' + (c.surname || '')) +
-                ' (' + (age !== null ? age : '?') + 'y)</option>';
-        }
+        var eligibleIds = eligible.map(function(c) { return c.id; });
+        var selectedHeadmasterId = null;
 
         var currentLine = current
             ? '<div class="text-muted text-sm mt-4">Current: ' +
@@ -1587,8 +1586,10 @@
 
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Headmaster</label>' +
-            '<select id="headmasterSelect" class="modal-field">' +
-            options + '</select></div>' +
+            '<div class="education-selector-row">' +
+            '<input type="text" id="headmasterName" class="modal-field" readonly placeholder="No headmaster selected">' +
+            '<button type="button" id="headmasterChooseBtn" class="btn">Choose</button>' +
+            '</div></div>' +
 
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Title</label>' +
@@ -1613,6 +1614,22 @@
             confirmText: 'Appoint',
             cancelText: 'Cancel',
             onMount: function(modalEl) {
+                modalEl.querySelector('#headmasterChooseBtn').addEventListener('click', function() {
+                    if (typeof window.openCharacterSelector !== 'function') {
+                        _showToast('Character selector is unavailable', 'error');
+                        return;
+                    }
+                    window.openCharacterSelector({
+                        title: 'Select Headmaster',
+                        allowedIds: eligibleIds,
+                        filters: { gender: 'all', showDeceased: false },
+                        onSelect: function(character) {
+                            if (!character || !character.id) return;
+                            selectedHeadmasterId = character.id;
+                            modalEl.querySelector('#headmasterName').value = character.name || 'Selected character';
+                        }
+                    });
+                });
                 var endBtn = modalEl.querySelector('#endHeadmasterTermBtn');
                 if (!endBtn) return;
                 endBtn.addEventListener('click', function() {
@@ -1637,7 +1654,7 @@
                 });
             },
             onConfirm: function(modalEl) {
-                var characterId = modalEl.querySelector('#headmasterSelect').value;
+                var characterId = selectedHeadmasterId;
                 var title = modalEl.querySelector('#headmasterTitle').value.trim() ||
                     'Headmaster';
                 var startYear = parseInt(
@@ -1848,6 +1865,146 @@
                     return false;
                 }
                 _persistAndWarn('Institution deleted');
+                _closeTopModal();
+                if (typeof onSuccess === 'function') onSuccess();
+                return true;
+            }
+        });
+    }
+
+    // =========================================================================
+    // WITHDRAW STUDENT MODAL
+    // =========================================================================
+
+    function openWithdrawStudentModal(institutionId, studentId, onSuccess) {
+        var details = _queries().getInstitutionDetails(institutionId);
+        if (!details) {
+            _showToast('Institution not found', 'error');
+            return;
+        }
+        var student = null;
+        for (var i = 0; i < details.students.length; i++) {
+            if (details.students[i].studentId === studentId) {
+                student = details.students[i];
+                break;
+            }
+        }
+        if (!student) {
+            _showToast('Enrolled student not found', 'error');
+            return;
+        }
+        var currentYear = _getCurrentYear();
+        var content =
+            '<div class="education-panel education-panel-spaced">Withdraw <strong>' +
+            _escapeHtml(student.studentName || 'this student') + '</strong> from ' +
+            '<strong>' + _escapeHtml(details.summary.name) + '</strong>. ' +
+            'This records the year the student left the institution in their education history.</div>' +
+            '<div class="form-group modal-mb-12">' +
+            '<label class="modal-field-label" for="educationWithdrawalYear">Withdrawal year</label>' +
+            '<input id="educationWithdrawalYear" type="number" class="modal-field" min="1" step="1" value="' + _escapeHtml(currentYear) + '" required></div>' +
+            '<div class="form-group modal-mb-12">' +
+            '<label class="modal-field-label" for="educationWithdrawalReason">Reason</label>' +
+            '<input id="educationWithdrawalReason" type="text" class="modal-field" value="Withdrew" maxlength="240"></div>';
+        _openModal({
+            titleHtml: 'Withdraw Student',
+            contentHtml: content,
+            confirmText: 'Withdraw',
+            cancelText: 'Cancel',
+            onConfirm: function(modalEl) {
+                var reason = modalEl.querySelector('#educationWithdrawalReason').value.trim() || 'Withdrew';
+                var withdrawalYear = Number(modalEl.querySelector('#educationWithdrawalYear').value);
+                if (!Number.isInteger(withdrawalYear) || withdrawalYear < 1) {
+                    _showToast('Enter a valid withdrawal year', 'error');
+                    return false;
+                }
+                var result = _commands().withdrawStudent(institutionId, studentId, reason, withdrawalYear);
+                if (!result.success) {
+                    _showToast(result.reason || 'Failed to withdraw student', 'error');
+                    return false;
+                }
+                _persistAndWarn('Student withdrawn');
+                _closeTopModal();
+                if (typeof onSuccess === 'function') onSuccess();
+                return true;
+            }
+        });
+    }
+
+    function openEditStudentDatesModal(institutionId, studentId, onSuccess) {
+        var details = _queries().getInstitutionDetails(institutionId);
+        if (!details) {
+            _showToast('Institution not found', 'error');
+            return;
+        }
+
+        var characterCommands = window.CharacterCommands;
+        if (!characterCommands ||
+            typeof characterCommands.getEducationRecord !== 'function') {
+            _showToast('Character education records are unavailable', 'error');
+            return;
+        }
+        var record = characterCommands.getEducationRecord(studentId, institutionId);
+        if (!record) {
+            _showToast('Student education record not found', 'error');
+            return;
+        }
+
+        var isGraduate = (details.graduates || []).some(function (graduate) {
+            return graduate && graduate.studentId === studentId;
+        });
+        var enrollmentYear = (typeof record.enrolledYear === 'number')
+            ? record.enrolledYear : _getCurrentYear();
+        var graduationField = isGraduate
+            ? '<div class="form-group modal-mb-12">' +
+                '<label class="modal-field-label" for="editStudentGraduationYear">Graduation Year</label>' +
+                '<input type="number" id="editStudentGraduationYear" min="1" value="' +
+                (typeof record.graduationYear === 'number' ? record.graduationYear : _getCurrentYear()) +
+                '" class="modal-field"></div>'
+            : '';
+
+        var content =
+            '<div class="education-panel education-panel-spaced">Correct the recorded dates for ' +
+            '<strong>' + _escapeHtml(record.institutionName || details.summary.name) +
+            '</strong>. This updates the student record, character profile and institution history together.</div>' +
+            '<div class="form-group modal-mb-12">' +
+            '<label class="modal-field-label" for="editStudentEnrollmentYear">Enrollment Year</label>' +
+            '<input type="number" id="editStudentEnrollmentYear" min="1" value="' +
+            enrollmentYear + '" class="modal-field"></div>' +
+            graduationField;
+
+        _openModal({
+            titleHtml: 'Edit Student Dates',
+            contentHtml: content,
+            confirmText: 'Save Dates',
+            cancelText: 'Cancel',
+            onConfirm: function (modalEl) {
+                var enrolledYear = parseInt(
+                    modalEl.querySelector('#editStudentEnrollmentYear').value, 10
+                );
+                var graduationYear = null;
+                if (isGraduate) {
+                    graduationYear = parseInt(
+                        modalEl.querySelector('#editStudentGraduationYear').value, 10
+                    );
+                }
+                if (!Number.isInteger(enrolledYear) || enrolledYear < 1) {
+                    _showToast('Enter a valid enrollment year.', 'error');
+                    return false;
+                }
+                if (isGraduate &&
+                    (!Number.isInteger(graduationYear) || graduationYear < enrolledYear)) {
+                    _showToast('Graduation year must be on or after enrollment year.', 'error');
+                    return false;
+                }
+
+                var result = _commands().updateStudentDates(
+                    institutionId, studentId, enrolledYear, graduationYear
+                );
+                if (!result || result.success !== true) {
+                    _showToast(result && result.reason || 'Failed to update student dates.', 'error');
+                    return false;
+                }
+                _persistAndWarn('Student dates updated');
                 _closeTopModal();
                 if (typeof onSuccess === 'function') onSuccess();
                 return true;
@@ -2181,6 +2338,8 @@
     window.openTuitionManagementModal = openTuitionManagementModal;
     window.openOwnershipManagementModal = openOwnershipManagementModal;
     window.openGraduateStudentModal = openGraduateStudentModal;
+    window.openWithdrawStudentModal = openWithdrawStudentModal;
+    window.openEditStudentDatesModal = openEditStudentDatesModal;
 
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = {
@@ -2194,7 +2353,9 @@
             openDeleteInstitutionModal: openDeleteInstitutionModal,
             openTuitionManagementModal: openTuitionManagementModal,
             openOwnershipManagementModal: openOwnershipManagementModal,
-            openGraduateStudentModal: openGraduateStudentModal
+            openGraduateStudentModal: openGraduateStudentModal,
+            openWithdrawStudentModal: openWithdrawStudentModal,
+            openEditStudentDatesModal: openEditStudentDatesModal
         };
     }
 })();

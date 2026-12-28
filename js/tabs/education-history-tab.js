@@ -577,6 +577,8 @@
         var yearDisplay = (typeof ev.year === 'number')
             ? String(ev.year)
             : '—';
+        var eventTypes = _eventTypes();
+        var isWithdrawal = eventTypes && ev.type === eventTypes.STUDENT_WITHDREW;
 
         var entityPart = '';
         if (ev.entityName) {
@@ -621,12 +623,12 @@
                 '</div>';
         }
 
-        return '<div class="edu-manager-row" ' +
-                'class="edu-history-event-row" style="border-left:3px solid ' + color + ';">' +
+        return '<div class="edu-manager-row edu-history-event-row" style="border-left:3px solid ' + color + ';">' +
             '<div class="edu-manager-row-main">' +
                 '<div class="edu-manager-row-title">' +
-                    '<span class="edu-history-year">' +
-                        _esc(yearDisplay) +
+                    '<span class="edu-history-year"' +
+                        (isWithdrawal ? ' title="Withdrawal year" aria-label="Withdrawal year ' + _esc(yearDisplay) + '"' : '') + '>' +
+                        (isWithdrawal ? 'Withdrew · ' : '') + _esc(yearDisplay) +
                     '</span>' +
                     '<span style="color:' + color + ';font-weight:600;">' +
                         _esc(typeLabel) +

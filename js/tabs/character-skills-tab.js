@@ -422,14 +422,14 @@
 
     function _educationRowHtml(e) {
         var status;
-        if (e.graduated === true) {
+        if (e.graduated === true || e.status === 'graduated') {
             status = 'Graduated ' + _year(e.graduationYear) +
-                (e.grantedRoleName ? ' as ' + e.grantedRoleName : '');
+                ((e.grantedRoleName || e.grantedRole) ? ' as ' + (e.grantedRoleName || e.grantedRole) : '');
         } else if (e.withdrawn === true) {
             status = 'Withdrew ' + _year(e.withdrawnYear) +
                 (e.withdrawnReason ? ' (' + e.withdrawnReason + ')' : '');
         } else {
-            status = 'Enrolled ' + _year(e.enrolledYear);
+            status = 'Enrolled ' + _year(e.enrollmentYear);
         }
 
         return '' +
