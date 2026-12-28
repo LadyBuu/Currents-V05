@@ -1073,13 +1073,10 @@
                     _showToast('Enterprise leader updated', 'success');
                     _closeThen(function () { openEnterpriseDetailsModal(enterpriseId, onSuccess); });
                 }
-                if (leader && leader.isDeceased === true && enterprise.successorId) {
-                    appoint(enterprise.successorId);
-                    return;
-                }
-                // Historical records may legitimately appoint someone who
-                // has already died. This opt-in is limited to leadership;
-                // successors, owners and workers keep the normal living-only flow.
+                // Do not auto-replace a deceased leader with the named
+                // successor here: the user may be recording a historical
+                // appointment, including a deceased leader. The selector
+                // always lets the user make the explicit choice.
                 _openCharSelector('Select Enterprise Leader', function (character) {
                     if (character) appoint(character.id);
                 }, { showDeceased: true });
