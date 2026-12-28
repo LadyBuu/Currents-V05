@@ -230,6 +230,21 @@ Example of a minimal valid entry:
 
 This is a structural example, not a recommended way to create a settlement. In a real save, preserve the surrounding `data` object and use IDs and years valid in that save. Do not replace the entire save with this abbreviated fragment.
 
+### When does a place appear in Settlement Manager?
+
+A place is **eligible** for a settlement record only when all of the following are true:
+
+1. The place exists in the canonical Location data and can be retrieved by `LocationQueries.getPlace(locationId)`.
+2. Its Location type resolves through `LocationQueries.getLocationTypePriority(place.typeId)` to priority **4 or 5**.
+   - Priority 4 represents towns/villages.
+   - Priority 5 represents localities/compounds.
+3. No settlement record already exists for that Location ID.
+4. The factory can build a valid default record. The current world year, lowest settlement rank and base prosperity definition must be available. Any supplied overrides must also be valid (for example, an existing rank or role ID and a valid founded year).
+
+Eligibility is not creation. **A location with residents, population, households, residences, businesses, schools or places of worship does not automatically become a settlement.** The Settlement Manager sidebar reads only `masterData.data.settlementData` through `SettlementQueries.getAllSettlements()`. It does not scan Location records and create settlement entries for them.
+
+This explains the common “I have location data but the Settlement Manager is empty” situation: the places may exist, but no settlement records have been created yet. Create the place with an eligible type, then create its settlement record through the Settlement Manager's creation workflow. Countries, regions, districts and other administrative containers are not eligible under the current factory rule.
+
 ### Validation checklist
 
 - [ ] `data.settlementData` is a JSON object, not an array or string.
