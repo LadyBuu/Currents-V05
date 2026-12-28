@@ -587,7 +587,7 @@
         return '<div class="hh-holding-section"><h4>Consolidated household net worth</h4><div class="hh-holding-meta">' +
             '<span>Liquid wealth: ' + m(n.liquidWealth) + '</span><span>Property: ' + m(n.propertyWealth) + '</span>' +
             '<span>Investments: ' + m(n.investmentWealth) + '</span><span>Business equity: ' + m(n.businessHoldings) + '</span>' +
-            '<span>Other assets: ' + m(n.otherAssets) + '</span><span>Liabilities: ' + m(n.totalLiabilities) + '</span>' +
+            '<span>Other assets: ' + m(n.otherAssets) + '</span><span>Total assets: ' + m(n.totalAssets) + '</span><span>Liabilities: ' + m(n.totalLiabilities) + '</span>' +
             '<strong>Net worth: ' + m(n.netWorth) + '</strong></div>' +
             (n.excludedOtherCurrencies.length ? '<p class="hh-tab-footer">Assets in other currencies are excluded until exchange-rate conversion exists.</p>' : '') +
             '<p class="hh-tab-footer">Includes household cash and debt, current living family members’ personal liquid wealth and assets, directly owned property, and enterprise equity interests. Staff and deceased members are excluded. It does not change legal ownership.</p>' +
@@ -697,7 +697,7 @@
                         return;
                     }
                     var n = familyResult.summary;
-                    if (output) output.innerHTML = '<strong>Family net worth: ' + T.esc(n.netWorth) + ' ' + T.esc(n.currency) + '</strong><br>Liquid: ' + T.esc(n.liquidWealth) + ' · Property: ' + T.esc(n.propertyWealth) + ' · Investments: ' + T.esc(n.investmentWealth) + ' · Business equity: ' + T.esc(n.businessHoldings) + ' · Other assets: ' + T.esc(n.otherAssets) + ' · Liabilities: ' + T.esc(n.totalLiabilities);
+                    if (output) output.innerHTML = '<strong>Family net worth: ' + T.esc(n.netWorth) + ' ' + T.esc(n.currency) + '</strong><br>Liquid: ' + T.esc(n.liquidWealth) + ' · Property: ' + T.esc(n.propertyWealth) + ' · Investments: ' + T.esc(n.investmentWealth) + ' · Business equity: ' + T.esc(n.businessHoldings) + ' · Other assets: ' + T.esc(n.otherAssets) + ' · Total assets: ' + T.esc(n.totalAssets) + ' · Liabilities: ' + T.esc(n.totalLiabilities);
                     return;
                 } else if (form.dataset.wealthForm === 'asset-create') {
                     result = W.createAsset({
