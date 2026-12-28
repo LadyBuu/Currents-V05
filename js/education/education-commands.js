@@ -1624,9 +1624,11 @@
             qualificationLevel: degree ? degree.qualificationLevel : null,
             qualificationTitle: degree ? degree.qualificationTitle : null,
             qualificationAwarded: degree ? degree.qualificationTitle : null,
+            requiredCredits: degree ? requiredCredits : null,
             degreeYear: degree ? record.degreeYear : null,
             degreeEntryYear: degree ? record.degreeEntryYear : null,
-            earnedCredits: degree ? (record.earnedCredits || 0) : null
+            earnedCredits: degree ? (record.earnedCredits || 0) : null,
+            requiredCredits: degree ? requiredCredits : null
         });
 
         var institutionUpdate = null;
