@@ -1837,45 +1837,104 @@
         var summary = CQ.getCharacterSummary(characterId);
         if (!summary) return null;
         var groups = { family: [], romantic: [], social: [], professional: [] };
-        var seen = {};
+        var familySections = [
+            { key: 'parents', label: 'Parents', rows: [] },
+            { key: 'children', label: 'Children', rows: [] },
+            { key: 'siblings', label: 'Siblings', rows: [] },
+            { key: 'grandchildren', label: 'Grandchildren', rows: [] },
+            { key: 'grandparents', label: 'Grandparents', rows: [] },
+            { key: 'auntsUncles', label: 'Aunts / Uncles', rows: [] },
+            { key: 'cousins', label: 'Cousins', rows: [] },
+            { key: 'everyoneElse', label: 'Everyone else', rows: [] }
+        ];
+        var seen = {}, seenFamily = {};
         function add(category, id, label, status) {
-            if (!_hasId(id) || id === characterId) return;
+            if (!_hasId(id) || id === characterId) return null;
             var key = category + ':' + id + ':' + label;
-            if (seen[key]) return;
+            if (seen[key]) return null;
             seen[key] = true;
             var other = CQ.getCharacterSummary(id);
-            if (!other) return;
-            groups[category].push({
-                id: id, name: other.fullName || [other.name, other.surname].filter(Boolean).join(' ') || id,
+            if (!other) return null;
+            var row = {
+                id: id,
+                name: other.fullName || [other.name, other.surname].filter(Boolean).join(' ') || id,
                 age: typeof other.age === 'number' ? other.age : _computeAgeFromBirthYear(other.birthYear, other.isDeceased === true, other.deathYear, _getCurrentYear()),
-                gender: other.gender || 'unknown', rank: resolveRankDisplay(other.rankId),
-                relationship: label, status: status || ''
+                gender: other.gender || 'unknown',
+                rank: resolveRankDisplay(other.rankId),
+                relationship: label,
+                status: status || ''
+            };
+            groups[category].push(row);
+            return row;
+        }
+        function addFamily(id, label, sectionKey) {
+            if (!_hasId(id) || id === characterId || seenFamily[id]) return;
+            var row = add('family', id, label || 'Relative');
+            if (!row) return;
+            seenFamily[id] = true;
+            var section = familySections.find(function (item) { return item.key === sectionKey; });
+            if (section) section.rows.push(row);
+        }
+        function addFamilyRows(rows, sectionKey, fallbackLabel) {
+            (Array.isArray(rows) ? rows : []).forEach(function (item) {
+                if (!item) return;
+                var id = item.id || item.characterId || item.parentId || item.childId;
+                addFamily(id, item.relationship || item.type || fallbackLabel, sectionKey);
             });
         }
         try {
             var family = buildFamilyModel(characterId);
+            var FQ = window.FamilyQueries;
             if (family) {
-                ['parents','children','siblings','grandchildren','surrogacyChildren','adoptedParents'].forEach(function(k) {
-                    var block = family[k];
-                    var rows = Array.isArray(block) ? block : (block && Array.isArray(block.all) ? block.all : []);
-                    rows.forEach(function(x) { add('family', x.id || x.characterId, x.relationship || x.type || k); });
-                });
-                ['fosterAsChild','wardAsChild'].forEach(function(k) { (family[k] || []).forEach(function(x) { add('family',x.id || x.characterId,k); }); });
+                addFamilyRows(family.parents && family.parents.all, 'parents', 'Parent');
+                addFamilyRows(family.children && family.children.all, 'children', 'Child');
+                addFamilyRows(family.surrogacyChildren, 'children', 'Surrogacy child');
+                addFamilyRows(family.siblings && family.siblings.all, 'siblings', 'Sibling');
+                addFamilyRows(family.grandchildren, 'grandchildren', 'Grandchild');
+                if (FQ && typeof FQ.getGrandparentIds === 'function') {
+                    FQ.getGrandparentIds(characterId, 1).forEach(function (id) {
+                        addFamily(id, 'Grandparent', 'grandparents');
+                    });
+                }
+                if (FQ && typeof FQ.getAuntAndUncleIds === 'function') {
+                    FQ.getAuntAndUncleIds(characterId).forEach(function (id) {
+                        addFamily(id, 'Aunt / Uncle', 'auntsUncles');
+                    });
+                }
+                if (FQ && typeof FQ.getCousins === 'function') {
+                    FQ.getCousins(characterId).forEach(function (item) {
+                        var label = item.degree === 1 && item.removed === 0
+                            ? 'First cousin'
+                            : (item.degree ? item.degree + '° cousin' : 'Cousin');
+                        if (item.removed) label += ', ' + item.removed + ' removed';
+                        addFamily(item.cousinId, label, 'cousins');
+                    });
+                }
+                // Guardianship, foster/adoptive links and other family
+                // connections not already classified above remain visible.
+                addFamilyRows(family.adoptedParents && family.adoptedParents.all, 'everyoneElse', 'Adoptive parent');
+                addFamilyRows(family.fosterAsChild, 'everyoneElse', 'Foster parent');
+                addFamilyRows(family.wardAsChild, 'everyoneElse', 'Ward / guardian');
             }
-        } catch(e) {}
+        } catch (e) {}
         var RQ = window.RelationshipQueries;
         if (RQ && typeof RQ.getForCharacter === 'function') {
-            (RQ.getForCharacter(characterId) || []).forEach(function(r) {
+            (RQ.getForCharacter(characterId) || []).forEach(function (r) {
                 var otherId = r.participantA === characterId ? r.participantB : r.participantA;
                 var type = r.type || '';
                 var category = /casual_dating|one_night_stand|committed/.test(type) ? 'romantic'
                     : /friendship|rivalry|enmity/.test(type) ? 'social'
                     : /apprenticeship|mastership|employment|guild_membership/.test(type) ? 'professional' : null;
-                if (category) add(category, otherId, type.replace(/_/g,' '), r.status);
+                if (category) add(category, otherId, type.replace(/_/g, ' '), r.status);
             });
         }
-        Object.keys(groups).forEach(function(k) { groups[k].sort(function(a,b){return a.name.localeCompare(b.name);}); });
-        return { characterId: characterId, groups: groups };
+        Object.keys(groups).forEach(function (key) {
+            groups[key].sort(function (a, b) { return a.name.localeCompare(b.name); });
+        });
+        familySections.forEach(function (section) {
+            section.rows.sort(function (a, b) { return a.name.localeCompare(b.name); });
+        });
+        return { characterId: characterId, groups: groups, familySections: familySections };
     }
 
     function buildLocationModel(characterId) {
