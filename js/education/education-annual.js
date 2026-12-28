@@ -430,7 +430,9 @@
         var ready = _rules().isGraduationEligible({
             yearsEnrolled: yearsEnrolled,
             requiredYears: requiredYears,
-            curriculum: graduationCurriculum,
+            curriculum: degree
+                ? graduationCurriculum.filter(function (item) { return item && item.classType !== 'optional'; })
+                : graduationCurriculum,
             proficiencyByKey: proficiencyByKey
         });
 
