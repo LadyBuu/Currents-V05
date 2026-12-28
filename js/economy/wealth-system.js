@@ -190,22 +190,30 @@
         notify('assetDisposed', { assetId: assetId });
         return ok({ asset: assetSnapshot(a) });
     }
-    function _memberIds(householdIds) {
+    function _memberIds(householdIds, referenceYear) {
         var ids = Object.create(null);
         var q = w.HouseholdQueries;
         if (!q || typeof q.getHouseholdMembers !== 'function') return ids;
         householdIds.forEach(function (hid) {
-            (q.getHouseholdMembers(hid) || []).forEach(function (m) {
-                if (m && m.characterId && !m.isMissing && m.isDeceased !== true && m.type !== 'staff') ids[m.characterId] = true;
+            (q.getHouseholdMembers(hid, { referenceYear: referenceYear }) || []).forEach(function (m) {
+                if (!m || !m.characterId || m.isMissing || m.type === 'staff') return;
+                var deathYear = m.character && Number(m.character.deathYear);
+                var diedByReferenceYear = m.isDeceased === true &&
+                    (!Number.isFinite(deathYear) || deathYear <= referenceYear);
+                if (diedByReferenceYear) return;
+                ids[m.characterId] = true;
             });
         });
         return ids;
     }
     function _bankTotal(cid, cur) {
         var accounts = list('characterBankAccounts');
+        var seen = Object.create(null);
         return accounts.reduce(function (sum, a) {
-            return a && a.characterId === cid && a.status !== 'closed' && currency(a.currency) === cur
-                ? sum + (Number(a.balance) || 0) : sum;
+            if (!a || !a.id || seen[a.id]) return sum;
+            if (a.characterId !== cid || a.status === 'closed' || currency(a.currency) !== cur) return sum;
+            seen[a.id] = true;
+            return sum + (Number(a.balance) || 0);
         }, 0);
     }
     function _residences() {
@@ -229,15 +237,23 @@
         for (var hi = 0; hi < householdIds.length; hi++) if (!household(householdIds[hi])) return fail('Household not found: ' + householdIds[hi], 'NOT_FOUND');
         var cur = currency(options.currency || 'EUR');
         if (!cur) return fail('Currency must be a three-letter code.');
+        var referenceYear = year(options.year == null ? currentYear() : options.year);
+        if (referenceYear === null) return fail('Calculation year must be a valid integer year.');
         var householdSet = Object.create(null), characterSet = Object.create(null);
         householdIds.forEach(function (hid) { householdSet[hid] = true; });
         if (type === 'character') characterSet[idValue] = true;
         else {
-            var members = _memberIds(householdIds);
+            var members = _memberIds(householdIds, referenceYear);
             Object.keys(members).forEach(function (cid) { characterSet[cid] = true; });
         }
         var result = {
             scope: type, ownerId: idValue || null, householdIds: householdIds.slice(), currency: cur,
+            referenceYear: referenceYear,
+            householdCash: 0, memberCash: 0, memberBankBalances: 0,
+            personalLiquidWealth: 0, householdDebt: 0, memberDebt: 0,
+            householdOwnedAssetValue: 0, memberOwnedAssetValue: 0,
+            householdOwnedPropertyValue: 0, memberOwnedPropertyValue: 0,
+            householdEnterpriseEquity: 0, memberEnterpriseEquity: 0,
             liquidWealth: 0, propertyWealth: 0, investmentWealth: 0, businessHoldings: 0,
             otherAssets: 0, totalAssets: 0, totalLiabilities: 0, netWorth: 0,
             assets: [], properties: [], businessInterests: [], liabilities: [],
@@ -248,8 +264,11 @@
             householdIds.forEach(function (hid) {
                 var h = household(hid);
                 if (h) {
-                    result.liquidWealth += Number(h.wealth) || 0;
+                    var householdCash = Number(h.wealth) || 0;
+                    result.householdCash += householdCash;
+                    result.liquidWealth += householdCash;
                     var debt = Math.max(0, Number(h.debt) || 0);
+                    result.householdDebt += debt;
                     result.totalLiabilities += debt;
                     if (debt) result.liabilities.push({ ownerType: 'household', ownerId: hid, amount: debt, label: (h.name || hid) + ' debt' });
                 }
@@ -258,10 +277,14 @@
         seenChars.forEach(function (cid) {
             var c = character(cid);
             if (!c) return;
-            result.liquidWealth += Number(c.wealth) || 0;
-            result.liquidWealth += _bankTotal(cid, cur);
+            var personalCash = Number(c.wealth) || 0;
+            var personalBank = _bankTotal(cid, cur);
+            result.memberCash += personalCash;
+            result.memberBankBalances += personalBank;
+            result.liquidWealth += personalCash + personalBank;
             var personalDebt = Math.max(0, Number(c.debt) || 0);
             if (personalDebt > 0) {
+                result.memberDebt += personalDebt;
                 result.totalLiabilities += personalDebt;
                 result.liabilities.push({ ownerType: 'character', ownerId: cid, amount: personalDebt, label: 'Personal debt' });
             }
@@ -269,10 +292,15 @@
         var owners = Object.create(null);
         householdIds.forEach(function (hid) { owners['household|' + hid] = true; });
         seenChars.forEach(function (cid) { owners['character|' + cid] = true; });
+        var seenAssets = Object.create(null);
         getAssets({ includeDisposed: false }).forEach(function (a) {
+            if (!a || !a.id || seenAssets[a.id]) return;
             if (!owners[a.ownerType + '|' + a.ownerId]) return;
+            seenAssets[a.id] = true;
             if (a.currency !== cur) { result.excludedOtherCurrencies.push({ id: a.id, name: a.name, currency: a.currency, value: a.estimatedValue }); return; }
             var value = Number(a.estimatedValue) || 0;
+            if (a.ownerType === 'household') result.householdOwnedAssetValue += value;
+            else if (a.ownerType === 'character') result.memberOwnedAssetValue += value;
             result.assets.push(a);
             if (a.type === 'agricultural_land' || a.type === 'other_property') result.propertyWealth += value;
             else if (['investment_portfolio', 'private_company_shares', 'listed_shares', 'fund', 'bond', 'deposit'].indexOf(a.type) !== -1) result.investmentWealth += value;
@@ -287,6 +315,8 @@
             var value = Number(r.estimatedValue);
             if (!finite(value) || value < 0) return;
             result.propertyWealth += value;
+            if (r.ownerType === 'household') result.householdOwnedPropertyValue += value;
+            else if (r.ownerType === 'character') result.memberOwnedPropertyValue += value;
             result.properties.push({ id: r.id, name: r.name || r.id, ownerType: r.ownerType, ownerId: r.ownerId, estimatedValue: value, currency: cur });
         });
         var seenEnterprises = Object.create(null);
@@ -315,14 +345,32 @@
             if (totalShares > 0 && heldShares > 0) {
                 var shareValue = round(equity * heldShares / totalShares);
                 result.businessHoldings += shareValue;
+                var householdShares = holdings.filter(function(h) { return h.holderType === 'household'; }).reduce(function(sum,h) { return sum + h.shares; },0);
+                var memberShares = holdings.filter(function(h) { return h.holderType === 'character'; }).reduce(function(sum,h) { return sum + h.shares; },0);
+                result.householdEnterpriseEquity += round(equity * householdShares / totalShares);
+                result.memberEnterpriseEquity += round(equity * memberShares / totalShares);
                 result.businessInterests.push({ enterpriseId: e.id, name: e.name, shares: heldShares, totalShares: totalShares, ownershipPercent: heldShares / totalShares * 100, equityValue: equity, value: shareValue, holders: holdings });
                 seenEnterprises[e.id] = true;
             } else if (totalShares === 0 && directlyOwned) {
                 result.businessHoldings += equity;
+                if (e.ownerType === 'household') result.householdEnterpriseEquity += equity;
+                else if (e.ownerType === 'character') result.memberEnterpriseEquity += equity;
                 result.businessInterests.push({ enterpriseId: e.id, name: e.name, shares: null, totalShares: null, ownershipPercent: 100, equityValue: equity, value: equity, holders: [{ holderType: e.ownerType, holderId: e.ownerId }] });
                 seenEnterprises[e.id] = true;
             }
         });
+        result.householdCash = round(result.householdCash);
+        result.memberCash = round(result.memberCash);
+        result.memberBankBalances = round(result.memberBankBalances);
+        result.personalLiquidWealth = round(result.memberCash + result.memberBankBalances);
+        result.householdDebt = round(result.householdDebt);
+        result.memberDebt = round(result.memberDebt);
+        result.householdOwnedAssetValue = round(result.householdOwnedAssetValue);
+        result.memberOwnedAssetValue = round(result.memberOwnedAssetValue);
+        result.householdOwnedPropertyValue = round(result.householdOwnedPropertyValue);
+        result.memberOwnedPropertyValue = round(result.memberOwnedPropertyValue);
+        result.householdEnterpriseEquity = round(result.householdEnterpriseEquity);
+        result.memberEnterpriseEquity = round(result.memberEnterpriseEquity);
         result.liquidWealth = round(result.liquidWealth);
         result.propertyWealth = round(result.propertyWealth);
         result.investmentWealth = round(result.investmentWealth);

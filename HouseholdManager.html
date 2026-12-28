@@ -551,6 +551,30 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
         }
         .hh-economy-tab .hh-econ-enterprise-name { font-family: var(--f-body); font-weight: 600; }
         .hh-economy-tab .hh-tab-footer { font-family: var(--f-body); }
+        .hh-econ-transfer-row {
+            display: flex; align-items: flex-start; justify-content: space-between;
+            gap: .75rem; padding: .55rem 0; border-top: 1px solid var(--border);
+            font-size: .76rem;
+        }
+        .hh-econ-transfer-row > span { min-width: 0; display: flex; flex-direction: column; gap: .18rem; }
+        .hh-econ-transfer-row small { color: var(--dim); font-size: .68rem; overflow-wrap: anywhere; }
+        .hh-econ-transfer-row b { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+        .hh-econ-ownership-breakdown {
+            margin-top: .75rem; padding: .8rem; border: 1px solid var(--border);
+            border-radius: var(--radius); background: var(--bg2);
+        }
+        .hh-econ-ownership-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+            gap: .55rem; margin-top: .55rem;
+        }
+        .hh-econ-ownership-grid .hh-cell { min-width: 0; }
+        .hh-econ-ownership-note {
+            margin-top: .65rem; color: var(--dim); font-size: .72rem; line-height: 1.45;
+        }
+        .hh-econ-member-employment { display: flex; flex-direction: column; gap: .3rem; margin-top: .55rem; font-size: .76rem; }
+        .hh-econ-member-employment > strong { color: var(--dim); font-size: .68rem; letter-spacing: .04em; text-transform: uppercase; }
+        .hh-econ-member-employment > div { display: flex; justify-content: space-between; gap: .75rem; }
+        .hh-econ-member-employment b { font-variant-numeric: tabular-nums; }
         .hh-econ-closure-note {
             display: flex; flex-direction: column; gap: .2rem;
             margin-top: .75rem; padding: .7rem .85rem;
@@ -908,6 +932,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 <script src="js/households/household-state.js"></script>
 <script src="js/households/household-queries.js"></script>
 <script src="js/households/household-commands.js"></script>
+<script src="js/economy/employment-history.js"></script>
 <script src="js/households/household-economy.js"></script>
 <script src="js/households/household-assignment.js"></script>
 <script src="js/households/household-servant.js"></script>
@@ -984,6 +1009,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 
 <!-- Consolidated wealth calculations and canonical household asset registry. -->
 <script src="js/economy/wealth-system.js"></script>
+<script src="js/character/character-economy.js"></script>
+<script src="js/economy/recurring-payments.js"></script>
 
 <!-- Household tabs (self-register with TabManager) -->
 <script src="js/tabs/household-overview-tab.js"></script>

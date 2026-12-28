@@ -244,6 +244,69 @@
         return h && _isFiniteNumber(h.wealth) ? h.wealth : 0;
     }
 
+    /**
+     * Consolidated net worth is a reporting calculation only. It never
+     * changes household-owned cash or grants the household access to a
+     * member's personal funds.
+     */
+    function getHouseholdNetWorth(householdId, options) {
+        var wealth = window.WealthSystem;
+        if (!wealth || typeof wealth.getHouseholdNetWorth !== 'function') {
+            return _fail('WEALTH_SYSTEM_UNAVAILABLE',
+                'WealthSystem is not loaded; consolidated net worth cannot be calculated.');
+        }
+        return wealth.getHouseholdNetWorth(householdId, options || {});
+    }
+
+    function getHouseholdFinancialSummary(householdId, options) {
+        var result = getHouseholdNetWorth(householdId, options);
+        if (!result || result.success !== true || !result.summary) return result;
+        var s = result.summary;
+        return _ok({
+            currency: s.currency,
+            referenceYear: s.referenceYear,
+            householdCash: s.householdCash,
+            householdDebt: s.householdDebt,
+            memberDebt: s.memberDebt,
+            personalCash: s.memberCash,
+            personalBankBalances: s.memberBankBalances,
+            personalLiquidWealth: s.personalLiquidWealth,
+            householdOwnedAssets: s.householdOwnedAssetValue,
+            memberOwnedAssets: s.memberOwnedAssetValue,
+            householdOwnedProperty: s.householdOwnedPropertyValue,
+            memberOwnedProperty: s.memberOwnedPropertyValue,
+            householdEnterpriseEquity: s.householdEnterpriseEquity,
+            memberEnterpriseEquity: s.memberEnterpriseEquity,
+            totalAssets: s.totalAssets,
+            totalLiabilities: s.totalLiabilities,
+            netWorth: s.netWorth,
+            excludedOtherCurrencies: s.excludedOtherCurrencies || [],
+            detail: s
+        });
+    }
+
+    function getHouseholdEconomicTier(householdId, options) {
+        var result = getHouseholdNetWorth(householdId, options);
+        if (!result || result.success !== true || !result.summary) return result;
+        return _ok({
+            tier: R.getEconomicTier(result.summary.netWorth),
+            netWorth: result.summary.netWorth,
+            referenceYear: result.summary.referenceYear
+        });
+    }
+
+    // Shared disposable cash remains the household's own balance. Member
+    // cash and bank accounts are deliberately excluded from this figure.
+    function getHouseholdDisposableCash(householdId) {
+        return getHouseholdWealth(householdId);
+    }
+
+    function getFinancialTransfers(householdId, options) {
+        var payments = window.RecurringPayments;
+        if (!payments || typeof payments.getTransfersForParty !== 'function') return [];
+        return payments.getTransfersForParty('household', householdId, options || {});
+    }
+
     function getHouseholdDebt(householdId) {
         var h = _queries.getHousehold(householdId);
         return h && _isFiniteNumber(h.debt) ? h.debt : 0;
@@ -313,15 +376,17 @@
     /**
      * Total annual income.
      *
-     * Includes: explicit income sources, member salaries (from
-     * professions), private enterprise profit, rent income, and
-     * school-profit entries for the effective year.
+     * Includes household-owned income sources, private enterprise profit,
+     * rent income and school-profit entries for the effective year.
+     * Member employment income is calculated separately and can be included
+     * in reported totals only with includeMemberEmployment: true.
      *
      * @param {string} householdId
      * @param {Object} [options] - {year}
      * @returns {number}
      */
     function calculateAnnualIncome(householdId, options) {
+        options = options || {};
         var year = _effectiveYear(options);
         if (year === null) return 0;
 
@@ -344,24 +409,12 @@
             }
         }
 
-        // Member professions (year-agnostic — profession salary is a
-        // standing rate, not a per-year figure).
-        if (Array.isArray(record.members)) {
-            for (var j = 0; j < record.members.length; j++) {
-                var member = record.members[j];
-                var character = null;
-                try {
-                    character = _getCharacterById(member.characterId);
-                } catch (e) {
-                    character = null;
-                }
-                if (!character || !Array.isArray(character.professions)) continue;
-                for (var k = 0; k < character.professions.length; k++) {
-                    var p = character.professions[k];
-                    if (_isFiniteNumber(p.baseSalary)) income += p.baseSalary;
-                    if (_isFiniteNumber(p.customSalary)) income += p.customSalary;
-                }
-            }
+        // Member salaries are personal income, not automatically shared
+        // household cash. They can be included in an explicitly requested
+        // reported-income total, but annual budgets exclude them by default.
+        if (options.includeMemberEmployment === true) {
+            var memberEmployment = calculateMemberEmploymentIncome(householdId, year, { currency: options.currency || 'EUR' });
+            if (memberEmployment && memberEmployment.success === true) income += memberEmployment.amount;
         }
 
         // Enterprise profit (year-agnostic — annualProfit is the standing
@@ -395,6 +448,31 @@
      * @param {Object} [options] - {year}
      * @returns {number}
      */
+    function calculateMemberEmploymentIncome(householdId, year, options) {
+        var employmentHistory = window.EmploymentHistory;
+        if (!employmentHistory || typeof employmentHistory.calculateHouseholdAnnualIncome !== 'function') {
+            return _fail('EMPLOYMENT_HISTORY_UNAVAILABLE', 'EmploymentHistory is not loaded.');
+        }
+        return employmentHistory.calculateHouseholdAnnualIncome(
+            householdId, year, Object.assign({ currency: 'EUR' }, options || {})
+        );
+    }
+
+    function calculateAnnualIncomeBreakdown(householdId, options) {
+        options = options || {};
+        var year = _effectiveYear(options);
+        if (year === null) return _fail('INVALID_YEAR', 'Invalid year');
+        var householdIncome = calculateAnnualIncome(householdId, { year: year });
+        var memberIncome = calculateMemberEmploymentIncome(householdId, year, { currency: options.currency || 'EUR' });
+        return _ok({
+            year: year,
+            householdIncome: householdIncome,
+            memberEmploymentIncome: memberIncome && memberIncome.success === true ? memberIncome.amount : 0,
+            memberEmploymentDetail: memberIncome,
+            reportedCombinedIncome: householdIncome + (memberIncome && memberIncome.success === true ? memberIncome.amount : 0)
+        });
+    }
+
     function calculateAnnualExpenses(householdId, options) {
         var year = _effectiveYear(options);
         if (year === null) return 0;
@@ -1544,12 +1622,29 @@
      * @param {string} householdId
      * @param {Object} [options] - { year }
      */
+    function _processRecurringPaymentsThroughYear(year) {
+        var payments = window.RecurringPayments;
+        if (!payments || typeof payments.processDuePayments !== 'function') {
+            return { success: true, skipped: true };
+        }
+        var cutoff = String(year).padStart(4, '0') + '-12-31';
+        return payments.processDuePayments(cutoff);
+    }
+
     function processAnnualEconomy(householdId, options) {
         var h = _queries.getHousehold(householdId);
         if (!h) return _fail('NOT_FOUND', 'Household not found');
 
         var year = _effectiveYear(options);
         if (year === null) return _fail('INVALID_YEAR', 'Invalid year');
+
+        // The simulation clock is year-based. Process all scheduled transfers
+        // through this year's explicit year-end checkpoint before the annual
+        // household budget is calculated. Occurrence keys make repeated calls safe.
+        var transferProcessing = _processRecurringPaymentsThroughYear(year);
+        if (!transferProcessing || transferProcessing.success !== true) {
+            return _fail('TRANSFER_PROCESSING_FAILED', transferProcessing && transferProcessing.reason || 'Recurring transfers could not be processed.');
+        }
 
         var stateForGuard = window.HouseholdState;
         var storedForGuard = stateForGuard && stateForGuard._internal &&
@@ -1732,6 +1827,16 @@
             }
         }
 
+        // If no household needed annual catch-up, still process due transfers
+        // through the current year's checkpoint. This also handles newly added
+        // schedules after all household budgets for the year were processed.
+        if (years === 0) {
+            var dueTransfers = _processRecurringPaymentsThroughYear(year);
+            if (!dueTransfers || dueTransfers.success !== true) {
+                return _fail('TRANSFER_PROCESSING_FAILED', dueTransfers && dueTransfers.reason || 'Recurring transfers could not be processed.');
+            }
+        }
+
         if (dirty) {
             var saved = _commands.persist();
             if (!saved || saved.success === false) {
@@ -1897,12 +2002,19 @@
         // ===== Pure calculations =====
         getEconomicTier: getEconomicTier,
         getHouseholdWealth: getHouseholdWealth,
+        getHouseholdDisposableCash: getHouseholdDisposableCash,
+        getHouseholdNetWorth: getHouseholdNetWorth,
+        getHouseholdFinancialSummary: getHouseholdFinancialSummary,
+        getHouseholdEconomicTier: getHouseholdEconomicTier,
+        getFinancialTransfers: getFinancialTransfers,
         getHouseholdDebt: getHouseholdDebt,
         getHouseholdResources: getHouseholdResources,
         calculateRentIncome: calculateRentIncome,
         calculateRentExpenses: calculateRentExpenses,
         calculateEnterpriseNet: calculateEnterpriseNet,
         calculateAnnualIncome: calculateAnnualIncome,
+        calculateMemberEmploymentIncome: calculateMemberEmploymentIncome,
+        calculateAnnualIncomeBreakdown: calculateAnnualIncomeBreakdown,
         calculateAnnualExpenses: calculateAnnualExpenses,
         computeNetAnnualChange: computeNetAnnualChange,
         isBankrupt: isBankrupt,

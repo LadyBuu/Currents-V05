@@ -553,6 +553,7 @@
     var _DOMAIN_OWNED_FIELDS = {
         traits: true,
         professions: true,
+        employmentHistory: true,
         rankAssignments: true,
         activeRankId: true,
         activeRankNumber: true,
@@ -1459,6 +1460,145 @@
             characterId: characterId,
             previousDeathRecord: previousDeathRecord
         });
+    }
+
+    // =========================================================================
+    // 9B. EMPLOYMENT HISTORY
+    // =========================================================================
+
+    function _isISOEmploymentDate(value) {
+        if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        var date = new Date(value + 'T00:00:00.000Z');
+        return !isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    }
+
+    function _normaliseEmploymentRecord(input) {
+        var employmentType = String(input.employmentType || 'unspecified');
+        var salary = input.salary === null || input.salary === undefined || input.salary === ''
+            ? null : Number(input.salary);
+        var frequency = input.paymentFrequency ? String(input.paymentFrequency) : null;
+        var hours = input.hoursPerWeek === null || input.hoursPerWeek === undefined || input.hoursPerWeek === ''
+            ? null : Number(input.hoursPerWeek);
+        var endDate = input.endDate || null;
+        var cur = String(input.currency || (salary === null ? 'EUR' : '')).trim().toUpperCase();
+        if (!input.id || typeof input.id !== 'string') return { error: 'Employment record ID is required.' };
+        if (!_isISOEmploymentDate(input.startDate)) return { error: 'Employment startDate must use YYYY-MM-DD.' };
+        if (endDate !== null && (!_isISOEmploymentDate(endDate) || endDate < input.startDate)) {
+            return { error: 'Employment endDate must be a valid date on or after startDate, or null.' };
+        }
+        if (['unspecified', 'full_time', 'part_time', 'casual', 'seasonal', 'contract', 'self_employed', 'internship', 'apprenticeship'].indexOf(employmentType) === -1) {
+            return { error: 'Unsupported employmentType.' };
+        }
+        if (frequency !== null && ['hourly', 'weekly', 'monthly', 'annual'].indexOf(frequency) === -1) return { error: 'paymentFrequency must be hourly, weekly, monthly or annual.' };
+        if (salary !== null && frequency === null) return { error: 'paymentFrequency is required when a salary is recorded.' };
+        if (salary !== null && !input.currency) return { error: 'currency is required when a salary is recorded.' };
+        if (salary !== null && (!Number.isFinite(salary) || salary < 0)) return { error: 'Employment salary must be a non-negative number or null.' };
+        if (hours !== null && (!Number.isFinite(hours) || hours <= 0 || hours > 168)) return { error: 'hoursPerWeek must be greater than zero and no more than 168.' };
+        if (salary !== null && frequency === 'hourly' && hours === null) return { error: 'Hourly employment requires hoursPerWeek to calculate annual income.' };
+        if (!/^[A-Z]{3}$/.test(cur)) return { error: 'Employment currency must be a three-letter code.' };
+        var employerId = input.employerId ? String(input.employerId) : null;
+        var employerName = String(input.employerName || '').trim();
+        if (!employerId && !employerName) return { error: 'Provide an employerId or employerName.' };
+        return { record: {
+            id: input.id,
+            characterId: input.characterId || null,
+            employerId: employerId,
+            employerName: employerName || null,
+            roleId: input.roleId ? String(input.roleId) : null,
+            roleName: String(input.roleName || '').trim() || null,
+            startDate: input.startDate,
+            endDate: endDate,
+            employmentType: employmentType,
+            salary: salary,
+            currency: cur,
+            paymentFrequency: frequency,
+            hoursPerWeek: hours,
+            status: endDate ? 'ended' : 'active',
+            notes: String(input.notes || ''),
+            createdAt: input.createdAt || Date.now(),
+            updatedAt: Date.now()
+        } };
+    }
+
+    function _employmentCharacter(characterId) {
+        if (!CS || typeof CS.getLiveCharacterForMutation !== 'function') return null;
+        return CS.getLiveCharacterForMutation(characterId);
+    }
+
+    function getEmploymentHistory(characterId) {
+        var character = _employmentCharacter(characterId);
+        if (!character) return [];
+        return (Array.isArray(character.employmentHistory) ? character.employmentHistory : [])
+            .map(function(record) { return Object.assign({}, record); })
+            .sort(function(a, b) { return String(b.startDate).localeCompare(String(a.startDate)); });
+    }
+
+    function addEmploymentRecord(characterId, input) {
+        if (!_hasId(characterId) || !_employmentCharacter(characterId)) return _fail('Character not found.');
+        if (!_isPlainObject(input)) return _fail('Employment record input is required.');
+        var candidate = Object.assign({}, input, { characterId: characterId });
+        var normalized = _normaliseEmploymentRecord(candidate);
+        if (normalized.error) return _fail(normalized.error);
+        var character = _employmentCharacter(characterId);
+        var history = Array.isArray(character.employmentHistory) ? character.employmentHistory.slice() : [];
+        if (history.some(function(record) { return record && record.id === normalized.record.id; })) return _fail('Employment record ID already exists.');
+        history.push(normalized.record);
+        var result = CS.applyDomainFieldPatch(characterId, { employmentHistory: history });
+        if (!result || result.success !== true) return _fail(result && result.reason || 'Could not add employment record.');
+        return _ok({ employment: Object.assign({}, normalized.record) });
+    }
+
+    function updateEmploymentRecord(characterId, employmentId, updates) {
+        if (!_hasId(characterId) || !_hasId(employmentId)) return _fail('Character and employment IDs are required.');
+        if (!_isPlainObject(updates)) return _fail('Employment updates must be an object.');
+        var character = _employmentCharacter(characterId);
+        if (!character) return _fail('Character not found.');
+        var history = Array.isArray(character.employmentHistory) ? character.employmentHistory.slice() : [];
+        var index = history.findIndex(function(record) { return record && record.id === employmentId; });
+        if (index === -1) return _fail('Employment record not found.');
+        var allowed = ['employerId', 'employerName', 'roleId', 'roleName', 'startDate', 'endDate', 'employmentType', 'salary', 'currency', 'paymentFrequency', 'hoursPerWeek', 'notes'];
+        var unsupported = Object.keys(updates).filter(function(key) { return allowed.indexOf(key) === -1; });
+        if (unsupported.length) return _fail('Unsupported employment field(s): ' + unsupported.join(', '));
+        var candidate = Object.assign({}, history[index], updates, { id: employmentId, characterId: characterId, createdAt: history[index].createdAt });
+        var normalized = _normaliseEmploymentRecord(candidate);
+        if (normalized.error) return _fail(normalized.error);
+        history[index] = normalized.record;
+        var result = CS.applyDomainFieldPatch(characterId, { employmentHistory: history });
+        if (!result || result.success !== true) return _fail(result && result.reason || 'Could not update employment record.');
+        return _ok({ employment: Object.assign({}, normalized.record) });
+    }
+
+    function endEmploymentRecord(characterId, employmentId, endDate, notes) {
+        if (!_isISOEmploymentDate(endDate)) return _fail('Employment end date must use YYYY-MM-DD.');
+        var updates = { endDate: endDate };
+        if (notes !== undefined) updates.notes = String(notes);
+        return updateEmploymentRecord(characterId, employmentId, updates);
+    }
+
+    function removeEmploymentRecord(characterId, employmentId) {
+        var character = _employmentCharacter(characterId);
+        if (!character) return _fail('Character not found.');
+        var history = Array.isArray(character.employmentHistory) ? character.employmentHistory.slice() : [];
+        var next = history.filter(function(record) { return record && record.id !== employmentId; });
+        if (next.length === history.length) return _fail('Employment record not found.');
+        var result = CS.applyDomainFieldPatch(characterId, { employmentHistory: next });
+        return result && result.success === true ? _ok({ removed: employmentId }) : _fail(result && result.reason || 'Could not remove employment record.');
+    }
+
+    function replaceEmploymentHistory(characterId, records) {
+        if (!_employmentCharacter(characterId)) return _fail('Character not found.');
+        if (!Array.isArray(records)) return _fail('Employment history must be an array.');
+        var ids = Object.create(null), normalized = [];
+        for (var i = 0; i < records.length; i++) {
+            var candidate = Object.assign({}, records[i], { characterId: characterId });
+            var result = _normaliseEmploymentRecord(candidate);
+            if (result.error) return _fail('Employment record ' + i + ': ' + result.error);
+            if (ids[result.record.id]) return _fail('Duplicate employment record ID: ' + result.record.id);
+            ids[result.record.id] = true;
+            normalized.push(result.record);
+        }
+        var applied = CS.applyDomainFieldPatch(characterId, { employmentHistory: normalized });
+        return applied && applied.success === true ? _ok({ employmentHistory: normalized.map(function(r) { return Object.assign({}, r); }) }) : _fail(applied && applied.reason || 'Could not replace employment history.');
     }
 
     // =========================================================================
@@ -3706,6 +3846,13 @@
         setTraits: setTraits,
         addTrait: addTrait,
         removeTrait: removeTrait,
+
+        getEmploymentHistory: getEmploymentHistory,
+        addEmploymentRecord: addEmploymentRecord,
+        updateEmploymentRecord: updateEmploymentRecord,
+        endEmploymentRecord: endEmploymentRecord,
+        removeEmploymentRecord: removeEmploymentRecord,
+        replaceEmploymentHistory: replaceEmploymentHistory,
 
         getProfession: getProfession,
         getProfessions: getProfessions,

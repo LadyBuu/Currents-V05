@@ -155,10 +155,13 @@ Financial fields:
 - `resources`: resource balances such as food, livestock, and goods.
 - `economy`: processing watermark and transaction history.
 
-Income can include configured household income sources, salary receipts, school profits, enterprise net results, and residence rental income. Expenses can include configured expense categories, wages, tuition, maintenance/food costs, debt-related costs, and rent paid by the household. The actual annual calculation is defined by `HouseholdEconomy.calculateAnnualIncome()` and `calculateAnnualExpenses()`; inspect these functions before adding a new income/expense source.
+Household operating income includes configured household income sources, school profits, enterprise net results and residence rental income. Member employment income is calculated separately from dated employment records and is not added to household cash by default. Legacy profession salary fields remain stored for compatibility but are no longer treated as permanent annual income. Expenses can include configured expense categories, wages, tuition, maintenance/food costs, debt-related costs, and rent paid by the household. The actual annual calculation is defined by `HouseholdEconomy.calculateAnnualIncome()` and `calculateAnnualExpenses()`; inspect these functions before adding a new income/expense source.
 
 Important APIs:
-- `getHouseholdWealth()`, `getHouseholdDebt()`, `getHouseholdResources()`.
+- `getHouseholdWealth()`, `getHouseholdDisposableCash()`, `getHouseholdDebt()`, `getHouseholdResources()`.
+- `getHouseholdNetWorth()` and `getHouseholdFinancialSummary()` for consolidated reporting. These delegate to `WealthSystem`; they do not move personal funds into the household.
+- `getHouseholdEconomicTier()` classifies the consolidated net-worth figure.
+- `getFinancialTransfers()` reads the household side of the transfer ledger.
 - `updateHouseholdWealth()`, `modifyHouseholdDebt()`, `updateHouseholdResources()`.
 - `calculateRentIncome()`, `calculateRentExpenses()`.
 - `receiveSalary()`, `trackTuitionExpense()`, `receiveSchoolProfit()`.
@@ -371,3 +374,39 @@ The Household Overview also shows current physical residences occupied by the ho
 When the final living member of a household dies, `HouseholdCommands.handleCharacterDeath()` records a terminal financial snapshot before setting the household's current `wealth` to zero. The snapshot is stored at `household.economy.terminalWealthSnapshot` and contains `year`, `wealth`, `debt`, a copy of `resources`, `reason`, and `recordedAt`. This is a historical closure balance, not the household's current spendable wealth. `HouseholdQueries.getHousehold()` exposes it as `terminalWealthSnapshot`, and `getHouseholdSnapshot(householdId, year)` exposes both `wealthAtClosure` and the closure-year wealth value.
 
 Former members are derived from each character's `householdHistory`. A completed entry has a non-null `leftYear` and may include `leftReason`. `HouseholdQueries.getFormerHouseholdMembers(householdId)` returns the latest completed membership for each person who is no longer in the household's current `members` array. A person who later rejoins is treated as current, not former. Silent correction removals that intentionally use `recordHistory: false` do not create a historical departure.
+
+
+## Consolidated wealth, transfers and employment
+
+Household finances now have separate operational and reporting values:
+
+- `households[].wealth` is household-owned cash. It remains the balance used by household expenses, annual processing, trades and bankruptcy.
+- `getHouseholdDisposableCash(householdId)` currently returns that same household cash balance. Member cash and personal bank accounts are not available for shared spending.
+- `getHouseholdNetWorth(householdId, {year, currency})` delegates to `WealthSystem.getHouseholdNetWorth()` and returns a structured result with `summary.netWorth`. It includes household cash/debt and the personal liquid wealth, assets, property and enterprise equity of eligible current household members.
+- `getHouseholdFinancialSummary()` returns an ownership-aware breakdown. Household cash, member cash, member bank balances, household/member assets, property, enterprise equity and liabilities remain separately identifiable.
+- `getHouseholdEconomicTier()` classifies consolidated net worth. This is a reporting tier, not a permission to spend member-owned funds.
+
+The wealth calculation resolves members for its requested reference year, excludes staff, and excludes members who had not yet joined or had already died by that year. Former household members are not included in a current household calculation. Currency values are not silently converted; excluded currencies are returned in `excludedOtherCurrencies`.
+
+### Transfers
+
+`masterData.data.recurringPayments` stores payment instructions. `masterData.data.financialTransfers` is the canonical ledger of paid and failed occurrences. Use `RecurringPayments` for:
+
+- `transfer(input)` for a one-off character/household transfer.
+- `createRecurringPayment(input)`, `updateRecurringPayment(id, updates)`, `pauseRecurringPayment(id)`, `resumeRecurringPayment(id)`, and `completeRecurringPayment(id)` for schedules.
+- `processDuePayments(asOfDate)` to process due weekly, monthly and annual occurrences through an explicit ISO date (`YYYY-MM-DD`). The current simulation clock is year-based. HouseholdEconomy processes schedules through `YYYY-12-31` at annual checkpoints; a controller with a more precise date should call the processor with that exact ISO date.
+- `getTransfersForParty('household', householdId, filters)` to read the household's transfer history.
+- `reverseTransfer(id, reason)` to create a linked counter-transfer. A paid transfer can be reversed only once.
+
+Every paid occurrence debits the payer and credits the recipient in one synchronous `CrossDomainTransaction` with one persistence boundary. An occurrence key (`scheduleId|dueDate`) prevents duplicate payments. Insufficient funds create a failed occurrence and stop that schedule until it is resumed. Transfers use the `transfer` category and do not enter income, profit or expense calculations. Household and character histories read the same ledger. A transfer within a reporting group changes ownership/liquidity but not that group's consolidated net worth.
+
+Household-to-character transfers do not imply shared ownership. For example, an allowance reduces household cash and increases the recipient's personal cash. The recipient's personal wealth is not added to household disposable cash.
+
+### Employment history
+
+`character.employmentHistory` stores dated job records independently of `character.professions`. Use `CharacterCommands.addEmploymentRecord()`, `updateEmploymentRecord()`, `endEmploymentRecord()`, `removeEmploymentRecord()`, and `getEmploymentHistory()`. The `EmploymentHistory` module provides convenience wrappers and dated salary calculations.
+
+Records support concurrent jobs, repeat employment with the same employer, ended jobs, seasonal/casual work, hourly/weekly/monthly/annual pay, currency and notes. Hourly pay requires `hoursPerWeek`. Salary is prorated by the number of active days in the requested year. Foreign-currency salaries are reported as excluded rather than converted. Existing profession salary fields are retained and are not automatically migrated or counted as a permanent income stream. No historical employer, salary or date is inferred.
+
+
+Do not create a generic household asset for a residence or enterprise share that is already represented by its canonical ResidenceSystem or Industry record. Duplicate asset IDs are ignored, but separate IDs cannot be reliably identified as the same real-world holding.

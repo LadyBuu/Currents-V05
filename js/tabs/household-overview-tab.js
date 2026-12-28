@@ -10,7 +10,7 @@
  * WHAT THIS TAB SHOWS
  * -------------------
  * The household identity card: name, location, founded year, current
- * status, head, residence assignment, member counts, wealth, reputation,
+ * status, head, residence assignment, member counts, consolidated net worth, household cash, reputation,
  * notes. Plus the action row: Edit Info, Rename (with history), View
  * History, Change Head, Assign / Unassign Residence.
  *
@@ -151,6 +151,16 @@
         var status = T.getHouseholdStatus(householdId);
         var members = T.getHouseholdMembers(householdId) || [];
         var departments = T.getHouseholdDepartments(householdId) || [];
+        var consolidatedNetWorth = null;
+        try {
+            var economy = T.economy();
+            if (economy && typeof economy.getHouseholdNetWorth === 'function') {
+                var netWorthResult = economy.getHouseholdNetWorth(householdId, { year: year });
+                if (netWorthResult && netWorthResult.success === true && netWorthResult.summary) {
+                    consolidatedNetWorth = netWorthResult.summary.netWorth;
+                }
+            }
+        } catch (e) { consolidatedNetWorth = null; }
 
         var locationName = summary.locationId
             ? T.placeName(summary.locationId)
@@ -247,6 +257,7 @@
 
         return {
             household: summary,
+            consolidatedNetWorth: consolidatedNetWorth,
             head: head,
             status: status,
             members: members,
@@ -424,7 +435,9 @@
             ['PERSON', 'Members', d.totalMembers + ' (' +
                 d.livingCount + ' living, ' +
                 d.deceasedCount + ' deceased)'],
-            ['COIN', 'Wealth', T.esc(String(h.wealth || 0)) + ' gold'],
+            ['COIN', 'Consolidated Net Worth', d.consolidatedNetWorth === null
+                ? 'Unavailable' : T.esc(String(d.consolidatedNetWorth)) + ' gold'],
+            ['COIN', 'Household Cash', T.esc(String(h.wealth || 0)) + ' gold'],
             ['CIRCLE_DOT', 'Reputation', T.esc(String(h.reputation || 0))]
         ];
 

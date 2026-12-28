@@ -62,3 +62,44 @@ test('economy typography uses one consistent body-font system', () => {
   assert.ok(html.includes('.hh-economy-tab .hh-cell-value {\n            font-family: var(--f-body);'));
   assert.ok(html.includes('.hh-economy-tab .hh-econ-enterprise-row'));
 });
+
+
+test('household overview distinguishes consolidated net worth from shared cash', () => {
+  const overview = read('js/tabs/household-overview-tab.js');
+  assert.ok(overview.includes('getHouseholdNetWorth(householdId, { year: year })'));
+  assert.ok(overview.includes("'Consolidated Net Worth'"));
+  assert.ok(overview.includes("'Household Cash'"));
+});
+
+test('household economy delegates net worth to WealthSystem and keeps cash APIs separate', () => {
+  const source = read('js/households/household-economy.js');
+  assert.ok(source.includes('wealth.getHouseholdNetWorth(householdId, options || {})'));
+  assert.ok(source.includes('function getHouseholdDisposableCash(householdId)'));
+  assert.ok(source.includes('return getHouseholdWealth(householdId)'));
+  assert.ok(source.includes('getHouseholdEconomicTier: getHouseholdEconomicTier'));
+});
+
+test('character employment records are separate from profession salary fields', () => {
+  const factory = read('js/character/character-factory.js');
+  const commands = read('js/character/character-commands.js');
+  assert.ok(factory.includes('employmentHistory: []'));
+  assert.ok(commands.includes('function addEmploymentRecord'));
+  assert.ok(commands.includes('function endEmploymentRecord'));
+  assert.ok(commands.includes('employmentHistory: true'));
+});
+
+
+test('member employment income is reported separately and is not household cash by default', () => {
+  const economy = read('js/households/household-economy.js');
+  const start = economy.indexOf('function calculateAnnualIncome');
+  const end = economy.indexOf('function calculateAnnualExpenses', start);
+  const annualIncome = economy.slice(start, end);
+  assert.ok(annualIncome.includes('options.includeMemberEmployment === true'));
+  const annualProcessStart = economy.indexOf('function processAnnualEconomy');
+  const annualProcessEnd = economy.indexOf('function catchUpHouseholdEconomies', annualProcessStart);
+  const annualProcess = economy.slice(annualProcessStart, annualProcessEnd);
+  assert.ok(annualProcess.includes('calculateAnnualIncome(householdId, { year: year })'));
+  const tab = read('js/tabs/household-economy-tab.js');
+  assert.ok(tab.includes("'Member Employment (Personal)'"));
+  assert.ok(tab.includes('not added to household cash unless transferred'));
+});

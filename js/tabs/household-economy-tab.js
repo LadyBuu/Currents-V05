@@ -205,7 +205,7 @@
 
         // Core numbers. Every one is a canonical read; none are computed
         // inline.
-        var wealth, debt, resources, tier;
+        var wealth, debt, resources, tier, financialSummary;
         var income, expenses;
         var salaryIncome = 0;
         var tuition = 0;
@@ -213,9 +213,25 @@
             wealth = HE.getHouseholdWealth(householdId);
             debt = HE.getHouseholdDebt(householdId);
             resources = HE.getHouseholdResources(householdId);
-            tier = HE.getEconomicTier(wealth);
+            financialSummary = typeof HE.getHouseholdFinancialSummary === 'function'
+                ? HE.getHouseholdFinancialSummary(householdId, { year: year }) : null;
+            if (financialSummary && financialSummary.success === true) {
+                financialSummary = financialSummary.data;
+            } else {
+                financialSummary = null;
+            }
+            var tierResult = typeof HE.getHouseholdEconomicTier === 'function'
+                ? HE.getHouseholdEconomicTier(householdId, { year: year }) : null;
+            tier = tierResult && tierResult.success === true
+                ? tierResult.data.tier : HE.getEconomicTier(wealth);
             income = HE.calculateAnnualIncome(householdId, { year: year });
             expenses = HE.calculateAnnualExpenses(householdId, { year: year });
+            var employmentIncomeResult = typeof HE.calculateMemberEmploymentIncome === 'function'
+                ? HE.calculateMemberEmploymentIncome(householdId, year, { currency: 'EUR' }) : null;
+            var memberEmploymentIncome = employmentIncomeResult && employmentIncomeResult.success === true
+                ? employmentIncomeResult.amount : 0;
+            var memberEmploymentBreakdown = employmentIncomeResult && employmentIncomeResult.success === true
+                ? (employmentIncomeResult.byCharacter || []) : [];
             if (typeof HE.getSalaryIncome === 'function') {
                 salaryIncome = HE.getSalaryIncome(householdId, year) || 0;
             }
@@ -254,9 +270,15 @@
             household: summary,
             wealth: wealth,
             debt: debt,
+            financialSummary: financialSummary,
+            transfers: typeof HE.getFinancialTransfers === 'function'
+                ? HE.getFinancialTransfers(householdId, { year: year }) : [],
+            netWorth: financialSummary ? financialSummary.netWorth : wealth - debt,
             resources: resources,
             tier: tier,
             income: income,
+            memberEmploymentIncome: memberEmploymentIncome || 0,
+            memberEmploymentBreakdown: memberEmploymentBreakdown || [],
             expenses: expenses,
             net: net,
             salaryIncome: salaryIncome,
@@ -288,7 +310,11 @@
                 '<section class="hh-econ-panel hh-econ-cashflow">' +
                     '<div class="hh-econ-panel-heading">Annual cash flow</div>' +
                     _renderIncomeExpenseRow(d) +
+                    T.statCell('Member Employment (Personal)', d.memberEmploymentIncome + 'g') +
+                    _renderMemberEmploymentBreakdown(d) +
+                    '<div class="hh-econ-ownership-note">Member salaries are reported separately and are not added to household cash unless transferred to the household.</div>' +
                 '</section>' +
+                _renderTransferHistory(d) +
                 _renderEnterpriseSection(d) +
                 '<section class="hh-econ-action-panel">' +
                     '<div class="hh-econ-panel-heading">Economy actions</div>' +
@@ -315,15 +341,43 @@
     }
 
     function _renderWealthRow(d) {
-        var wealthColor = d.wealth >= 0 ? 'var(--success)' : 'var(--danger)';
+        var summary = d.financialSummary;
+        var wealthColor = d.netWorth >= 0 ? 'var(--success)' : 'var(--danger)';
         var debtColor = d.debt > 0 ? 'var(--warn)' : null;
         var tierLabel = d.tier ? d.tier.label : '—';
-
-        return '' +
+        var rows = '' +
             '<div class="hh-econ-grid hh-econ-grid-3">' +
-                T.statCell('Wealth', d.wealth + 'g', wealthColor) +
-                T.statCell('Debt', d.debt + 'g', debtColor) +
-                T.statCell('Tier', tierLabel) +
+                T.statCell('Consolidated Net Worth', d.netWorth + 'g', wealthColor) +
+                T.statCell('Household Cash', d.wealth + 'g') +
+                T.statCell('Economic Tier', tierLabel) +
+            '</div>';
+        if (!summary) {
+            return rows + '<div class="hh-econ-ownership-note">Consolidated member assets are unavailable. Household cash remains shown separately.</div>';
+        }
+        var excludedCurrencies = summary.excludedOtherCurrencies || [];
+        var currencyNote = excludedCurrencies.length
+            ? '<div class="hh-econ-ownership-note">' + excludedCurrencies.length + ' asset/account value(s) in other currencies are excluded from this total. No exchange rate was assumed.</div>'
+            : '';
+        return rows +
+            '<div class="hh-econ-ownership-breakdown">' +
+                '<div class="hh-econ-panel-heading">Ownership breakdown</div>' +
+                '<div class="hh-econ-ownership-grid">' +
+                    T.statCell('Personal Cash', summary.personalCash + 'g') +
+                    T.statCell('Personal Bank Accounts', summary.personalBankBalances + 'g') +
+                    T.statCell('Personal Liquid Wealth', summary.personalLiquidWealth + 'g') +
+                    T.statCell('Household Debt', summary.householdDebt + 'g', debtColor) +
+                    T.statCell('Member Debt', summary.memberDebt + 'g', summary.memberDebt > 0 ? 'var(--warn)' : null) +
+                    T.statCell('Total Assets', summary.totalAssets + 'g') +
+                    T.statCell('Total Liabilities', summary.totalLiabilities + 'g', summary.totalLiabilities > 0 ? 'var(--warn)' : null) +
+                    T.statCell('Household-Owned Assets', summary.householdOwnedAssets + 'g') +
+                    T.statCell('Member-Owned Assets', summary.memberOwnedAssets + 'g') +
+                    T.statCell('Household Property', summary.householdOwnedProperty + 'g') +
+                    T.statCell('Member Property', summary.memberOwnedProperty + 'g') +
+                    T.statCell('Household Enterprise Equity', summary.householdEnterpriseEquity + 'g') +
+                    T.statCell('Member Enterprise Equity', summary.memberEnterpriseEquity + 'g') +
+                '</div>' +
+                '<div class="hh-econ-ownership-note">Personal funds and assets remain owned by their named members. They are included in net worth, not treated as household spending money.</div>' +
+                currencyNote +
             '</div>';
     }
 
@@ -349,6 +403,18 @@
             '</div>';
     }
 
+    function _renderMemberEmploymentBreakdown(d) {
+        var rows = d.memberEmploymentBreakdown || [];
+        if (!rows.length) return '';
+        return '<div class="hh-econ-member-employment">' +
+            '<strong>Personal employment by member</strong>' +
+            rows.map(function(row) {
+                return '<div><span>' + T.esc(T.characterName(row.characterId)) + '</span><b>' +
+                    T.esc(String(row.amount)) + 'g</b></div>';
+            }).join('') +
+        '</div>';
+    }
+
     function _renderIncomeExpenseRow(d) {
         var netColor = d.net >= 0 ? 'var(--success)' : 'var(--warn)';
 
@@ -360,6 +426,31 @@
             '<div class="hh-econ-net" style="color:' + netColor + ';">' +
                 'Net Change: ' + (d.net >= 0 ? '+' : '') + d.net + 'g' +
             '</div>';
+    }
+
+    function _renderTransferHistory(d) {
+        var transfers = Array.isArray(d.transfers) ? d.transfers : [];
+        if (!transfers.length) return '';
+        var rows = transfers.slice(0, 12).map(function(t) {
+            var outgoing = t.payerType === 'household' && t.payerId === d.household.id;
+            var otherType = outgoing ? t.recipientType : t.payerType;
+            var otherId = outgoing ? t.recipientId : t.payerId;
+            var direction = outgoing ? 'Paid to ' : 'Received from ';
+            var otherName = otherType === 'character'
+                ? T.characterName(otherId)
+                : ((T.getHousehold(otherId) || {}).name || otherId);
+            var status = t.status === 'paid' ? 'Paid' : 'Failed';
+            return '<div class="hh-econ-transfer-row">' +
+                '<span><strong>' + T.esc(direction + otherName) + '</strong>' +
+                '<small>' + T.esc(String(t.datePaid || '')) + ' · ' + T.esc(status) +
+                (t.category ? ' · ' + T.esc(t.category) : '') +
+                (t.description ? ' · ' + T.esc(t.description) : '') +
+                (t.failureReason ? ' · ' + T.esc(t.failureReason) : '') + '</small></span>' +
+                '<b>' + (t.status === 'paid' ? (outgoing ? '−' : '+') : '') + T.esc(String(t.amount)) + ' ' + T.esc(t.currency) + '</b>' +
+            '</div>';
+        }).join('');
+        return '<section class="hh-econ-panel hh-econ-transfers">' +
+            '<div class="hh-econ-panel-heading">Financial transfers</div>' + rows + '</section>';
     }
 
     function _renderEnterpriseSection(d) {
@@ -536,11 +627,18 @@
             return;
         }
 
-        var wealth, debt, tier;
+        var wealth, debt, tier, netWorth;
         try {
             wealth = HE.getHouseholdWealth(householdId);
             debt = HE.getHouseholdDebt(householdId);
-            tier = HE.getEconomicTier(wealth);
+            var tierResult = typeof HE.getHouseholdEconomicTier === 'function'
+                ? HE.getHouseholdEconomicTier(householdId) : null;
+            tier = tierResult && tierResult.success === true
+                ? tierResult.data.tier : HE.getEconomicTier(wealth);
+            var worthResult = typeof HE.getHouseholdNetWorth === 'function'
+                ? HE.getHouseholdNetWorth(householdId) : null;
+            netWorth = worthResult && worthResult.success === true
+                ? worthResult.summary.netWorth : wealth - debt;
         } catch (e) {
             T.toastError('Could not read wealth: ' + (e && e.message));
             return;

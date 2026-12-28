@@ -163,6 +163,8 @@
                 // Individual liquid-finance accounts and their immutable ledger.
                 characterBankAccounts: [],
                 characterFinancialTransactions: [],
+                recurringPayments: [],
+                financialTransfers: [],
                 // Canonical owned assets; residences and enterprise shares remain in their source domains.
                 householdAssets: [],
 
@@ -229,7 +231,8 @@
             'cultureLocationAssociations',
             'governmentDepartments', 'governmentHistory',
             'enterprises', 'enterpriseTypes',
-            'characterBankAccounts', 'characterFinancialTransactions', 'householdAssets',
+            'characterBankAccounts', 'characterFinancialTransactions',
+            'recurringPayments', 'financialTransfers', 'householdAssets',
             'residences', 'disasters', 'crimes', 'vendettas', 'eventLog',
             'educationalInstitutions', 'parentChildEdges',
             // FIX: relationships was never in the arrayKeys whitelist.
