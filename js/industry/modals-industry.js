@@ -1449,6 +1449,20 @@
         }
 
         var content = `
+            <style>
+                .industry-worker-manager .worker-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 4px;border-bottom:1px solid var(--border)}
+                .industry-worker-manager .worker-main{min-width:0;flex:1}
+                .industry-worker-manager .worker-name{font-weight:650;overflow-wrap:anywhere}
+                .industry-worker-manager .worker-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+                .industry-worker-manager .worker-wage-control{display:flex;align-items:center;gap:6px;font-size:.7rem;color:var(--dim)}
+                .industry-worker-manager .worker-wage-input{width:92px}
+                .industry-worker-manager .worker-add-selection{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;background:var(--bg2);border:1px solid var(--border);border-radius:8px}
+                .industry-worker-manager .worker-add-selected{min-width:0;flex:1}
+                .industry-worker-manager .worker-add-selected-name{font-weight:650;overflow-wrap:anywhere;margin-top:3px}
+                .industry-worker-manager .worker-add-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;margin-top:10px}
+                .industry-worker-manager .worker-add-controls .form-group{margin:0}
+                @media(max-width:520px){.industry-worker-manager .worker-row{align-items:stretch;flex-direction:column;gap:8px}.industry-worker-manager .worker-controls{width:100%}.industry-worker-manager .worker-wage-control{flex:1;justify-content:space-between}.industry-worker-manager .worker-add-selection{align-items:stretch;flex-direction:column}.industry-worker-manager .worker-add-controls{grid-template-columns:1fr}.industry-worker-manager .worker-add-controls .btn{width:100%}}
+            </style>
             <div class="industry-worker-manager" style="max-height: 560px; overflow-y: auto; padding: 4px;">
                 <section class="form-section">
                     <div class="form-section-title">Current workers (<span id="workerCountLabel">${_escapeHtml(vm.workersLabel)}</span>)</div>
