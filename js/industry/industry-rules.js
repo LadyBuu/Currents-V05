@@ -373,6 +373,9 @@
         if (!_isNonNegativeFinite(enterprise.wages)) {
             errors.push('wages must be a non-negative finite number');
         }
+        if (!_isNonNegativeFinite(enterprise.otherPayroll)) {
+            errors.push('otherPayroll must be a non-negative finite number');
+        }
 
         // Workers
         if (!_isNonNegativeFinite(enterprise.maxWorkers)) {
