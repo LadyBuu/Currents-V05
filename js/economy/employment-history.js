@@ -54,9 +54,10 @@
     }
     function calculateAnnualIncome(characterId, year, options) {
         options = options || {};
-        if (!validYear(year)) return fail('INVALID_YEAR', 'A valid simulation year is required.');
+        if (!validYear(year) || year === null || year === undefined) return fail('INVALID_YEAR', 'A valid simulation year is required.');
         var targetCurrency = String(options.currency || 'EUR').trim().toUpperCase();
         if (!/^[A-Z]{3}$/.test(targetCurrency)) return fail('INVALID_CURRENCY', 'Currency must be a three-letter code.');
+        if (!commands() || typeof commands().getEmploymentHistory !== 'function') return fail('COMMANDS_UNAVAILABLE', 'CharacterCommands employment APIs are unavailable.');
         var history = getHistory(characterId);
         var start = isoYearStart(Number(year)), end = isoYearEnd(Number(year));
         var yearDays = daysInYear(Number(year));
@@ -86,8 +87,9 @@
         options = options || {};
         var q = queries();
         if (!q || typeof q.getHouseholdMembers !== 'function') return fail('HOUSEHOLD_QUERIES_UNAVAILABLE', 'HouseholdQueries is unavailable.');
-        if (!validYear(year)) return fail('INVALID_YEAR', 'A valid simulation year is required.');
+        if (!validYear(year) || year === null || year === undefined) return fail('INVALID_YEAR', 'A valid simulation year is required.');
         var currency = String(options.currency || 'EUR').trim().toUpperCase();
+        if (!/^[A-Z]{3}$/.test(currency)) return fail('INVALID_CURRENCY', 'Currency must be a three-letter code.');
         var members = q.getHouseholdMembers(householdId, { referenceYear: Number(year) }) || [];
         var total = 0, byCharacter = [], excluded = [];
         members.forEach(function(member) {
