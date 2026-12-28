@@ -293,15 +293,15 @@
 
     <!-- TOPBAR -->
     <div class="topbar">
-        <a class="tb-btn" href="index.html">← Dashboard</a>
+        <a id="dashboardBtn" class="tb-btn" href="index.html">← Dashboard</a>
         <span class="title">Data Manager</span>
         <span class="spacer"></span>
 
         <label for="yearInput">Year</label>
         <input type="number" class="year-input" id="yearInput" value="1250" />
         <button class="tb-btn" id="setYearBtn">Set</button>
-        <button class="tb-btn" id="exportBtn" aria-label="Export full data" title="Export full world data"><span aria-hidden="true">⤓</span></button>
         <button class="tb-btn" id="importBtn" aria-label="Import full data" title="Import full world data"><span aria-hidden="true">⤒</span></button>
+        <button class="tb-btn" id="exportBtn" aria-label="Export full data" title="Export full world data"><span aria-hidden="true">⤓</span></button>
         <input type="file" id="fileInput" accept=".json" style="display:none;" />
 
         <!-- Theme Toggle -->
