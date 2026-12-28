@@ -183,3 +183,12 @@ Education tuition follows a different timing model:
 - Public-school tuition and applicable waivers are not charged. Missing payer/payment failure is reported; the student remains enrolled.
 
 The household annual economy also guards against processing the same year twice. When investigating a missing or duplicated balance change, inspect the year-specific rent totals, annual processed-year markers, tuition transaction ledger, and tuition payment history before making any manual wealth adjustment. See [Residence Subsystem](../households/residences-README.md) and [Education Module](../education/README.md).
+
+
+## Unified transfers and employment history
+
+Character-to-character payments recorded from the Character Economy tab now route through `RecurringPayments.transfer()` and are stored in the shared `masterData.data.financialTransfers` ledger. The personal transaction history merges these entries with legacy external income/expense records. Household-side history is available through `HouseholdEconomy.getFinancialTransfers()` and the Household Economy tab. A transfer is labelled as a transfer, not income or profit. Reversals create linked counter-transfers and can be performed only once.
+
+Household-to-character and household-to-household transfers use the same `RecurringPayments` API. A household-to-member allowance reduces household-owned cash and credits the member's personal cash or selected bank account. It does not make the member's money spendable by the household. See [Economy System](../economy/README.md) for schedule fields, atomic processing, idempotency, failed payments, transfer history and manual JSON validation.
+
+Actual jobs are stored separately in `character.employmentHistory`; professions remain occupational definitions. Use `CharacterCommands.addEmploymentRecord()`, `updateEmploymentRecord()`, `endEmploymentRecord()`, `removeEmploymentRecord()`, and `getEmploymentHistory()`, or the `EmploymentHistory` facade. Multiple simultaneous jobs and repeat periods with the same employer are separate records. Annual income is calculated from active dates and pay frequency. Existing profession salary fields are retained but are no longer treated as indefinite salary streams. They are not auto-migrated because an employer, end date, pay frequency or salary may not be historically known.
