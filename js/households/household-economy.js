@@ -270,15 +270,23 @@
         };
     }
 
-    function calculateRentIncome(householdId) {
+    function calculateRentIncome(householdId, year) {
         var rs = _residenceSystem();
+        if (rs && typeof rs.getAnnualRentTotals === 'function') {
+            var totals = rs.getAnnualRentTotals(householdId, year);
+            return _isFiniteNumber(totals.income) ? totals.income : 0;
+        }
         if (!rs || typeof rs.getTotalRentIncome !== 'function') return 0;
         var v = rs.getTotalRentIncome(householdId, 'household');
         return _isFiniteNumber(v) ? v : 0;
     }
 
-    function calculateRentExpenses(householdId) {
+    function calculateRentExpenses(householdId, year) {
         var rs = _residenceSystem();
+        if (rs && typeof rs.getAnnualRentTotals === 'function') {
+            var totals = rs.getAnnualRentTotals(householdId, year);
+            return _isFiniteNumber(totals.expenses) ? totals.expenses : 0;
+        }
         if (!rs || typeof rs.getTotalRentExpenses !== 'function') return 0;
         var v = rs.getTotalRentExpenses(householdId, 'household');
         return _isFiniteNumber(v) ? v : 0;
@@ -362,7 +370,7 @@
         income += ent.income;
 
         // Rent income (year-agnostic — current contract rent).
-        income += calculateRentIncome(householdId);
+        income += calculateRentIncome(householdId, year);
 
         // School profit for the effective year only.
         if (Array.isArray(economy.schoolProfitHistory)) {
@@ -422,12 +430,12 @@
         expenses += ent.expense;
 
         // Rent expenses.
-        expenses += calculateRentExpenses(householdId);
+        expenses += calculateRentExpenses(householdId, year);
 
         // Tuition for the effective year only.
         if (Array.isArray(economy.tuitionExpensesHistory)) {
             for (var k = 0; k < economy.tuitionExpensesHistory.length; k++) {
-                if (economy.tuitionExpensesHistory[k].year === year) {
+                if (economy.tuitionExpensesHistory[k].year === year && economy.tuitionExpensesHistory[k].settled !== true) {
                     expenses += economy.tuitionExpensesHistory[k].amount || 0;
                 }
             }
@@ -879,6 +887,7 @@
                 institutionId: institutionId || null,
                 studentId: studentId || null,
                 amount: tuition,
+                settled: true,
                 timestamp: Date.now()
             });
             var cap = C.THRESHOLDS.MAX_TUITION_HISTORY;
@@ -1535,6 +1544,19 @@
         var year = _effectiveYear(options);
         if (year === null) return _fail('INVALID_YEAR', 'Invalid year');
 
+        var stateForGuard = window.HouseholdState;
+        var storedForGuard = stateForGuard && stateForGuard._internal &&
+            stateForGuard._internal.getHouseholdRecord
+            ? stateForGuard._internal.getHouseholdRecord(householdId) : null;
+        var economyForGuard = storedForGuard && storedForGuard.economy || {};
+        var processedYears = Array.isArray(economyForGuard.processedYears)
+            ? economyForGuard.processedYears : [];
+        if (processedYears.indexOf(year) !== -1) {
+            return { success: true, skipped: true, code: 'YEAR_ALREADY_PROCESSED',
+                reason: 'Annual household economy has already been processed for ' + year,
+                year: year, householdId: householdId };
+        }
+
         var oldWealth = _isFiniteNumber(h.wealth) ? h.wealth : 0;
         var income = calculateAnnualIncome(householdId, { year: year });
         var expenses = calculateAnnualExpenses(householdId, { year: year });
@@ -1542,8 +1564,8 @@
         var newWealth = oldWealth + netChange;
         var nowBankrupt = R.evaluateBankruptcy(newWealth);
 
-        var rentIncome = calculateRentIncome(householdId);
-        var rentExpense = calculateRentExpenses(householdId);
+        var rentIncome = calculateRentIncome(householdId, year);
+        var rentExpense = calculateRentExpenses(householdId, year);
 
         var enterpriseSummaries = [];
         try {
@@ -1557,7 +1579,12 @@
             var computedWealth = currentWealth + netChange;
 
             var economy = _copyEconomy(record);
-            // Marks the year as paid so the catch-up never charges it twice.
+            // Record exact processed years; processedThrough alone cannot protect
+            // against rerunning an older year after a newer year.
+            if (!Array.isArray(economy.processedYears)) economy.processedYears = [];
+            if (economy.processedYears.indexOf(year) === -1) economy.processedYears.push(year);
+            economy.processedYears.sort(function(a,b){return a-b;});
+            // Retain the legacy high-water mark for existing catch-up readers.
             if (!_isFiniteNumber(economy.processedThrough) ||
                     economy.processedThrough < year) {
                 economy.processedThrough = year;
