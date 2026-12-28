@@ -713,6 +713,7 @@
         if (!Array.isArray(inst.graduates)) inst.graduates = [];
         if (!Array.isArray(inst.teachers)) inst.teachers = [];
         if (!Array.isArray(inst.curriculum)) inst.curriculum = [];
+        if (!Array.isArray(inst.degrees)) inst.degrees = [];
         if (!Array.isArray(inst.taughtRoles)) inst.taughtRoles = [];
         if (!Array.isArray(inst.history)) inst.history = [];
         if (!Array.isArray(inst.headmasterHistory)) inst.headmasterHistory = [];
