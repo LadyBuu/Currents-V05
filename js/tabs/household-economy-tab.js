@@ -408,9 +408,12 @@
             var otherType = outgoing ? t.recipientType : t.payerType;
             var otherId = outgoing ? t.recipientId : t.payerId;
             var direction = outgoing ? 'Paid to ' : 'Received from ';
+            var otherName = otherType === 'character'
+                ? T.characterName(otherId)
+                : ((T.queries().getHousehold(otherId) || {}).name || otherId);
             var status = t.status === 'paid' ? 'Paid' : 'Failed';
             return '<div class="hh-econ-transfer-row">' +
-                '<span><strong>' + T.esc(direction + otherType + ' ' + otherId) + '</strong>' +
+                '<span><strong>' + T.esc(direction + otherName) + '</strong>' +
                 '<small>' + T.esc(String(t.datePaid || '')) + ' · ' + T.esc(status) +
                 (t.failureReason ? ' · ' + T.esc(t.failureReason) : '') + '</small></span>' +
                 '<b>' + (t.status === 'paid' ? (outgoing ? '−' : '+') : '') + T.esc(String(t.amount)) + ' ' + T.esc(t.currency) + '</b>' +
