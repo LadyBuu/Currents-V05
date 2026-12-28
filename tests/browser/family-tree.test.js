@@ -62,6 +62,7 @@ test('the family tree draws the cast and names relationships without changing da
     await page.check('#peopleList input[value="Ann"]');
     await page.check('#peopleList input[value="Cy"]');
     assert.match(await page.locator('#results').innerText(), /Not related or connected/);
+    await page.click('#closeFinderBtn');
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.click('#menuToggle');
