@@ -235,7 +235,7 @@
                     if (transferIdExists(transfer.id)) return fail('DUPLICATE_ID', 'Transfer ID already exists.');
                     if (options.legacyTransactionId) {
                         var originalLegacy = list('characterFinancialTransactions').filter(function(t) { return t && t.id === options.legacyTransactionId; })[0];
-                        if (!originalLegacy || originalLegacy.reversedBy) return fail('INVALID_REVERSAL', 'The legacy transaction is missing or already reversed.');
+                        if (!originalLegacy || originalLegacy.type !== 'transfer' || originalLegacy.reversedBy) return fail('INVALID_REVERSAL', 'The legacy transfer is missing or already reversed.');
                     } else if (options.reversalOf) {
                         var originalTransfer = list(TRANSFERS).filter(function(t) { return t && t.id === options.reversalOf; })[0];
                         if (!originalTransfer || originalTransfer.status !== 'paid' || originalTransfer.reversedBy) return fail('INVALID_REVERSAL', 'The original transfer is missing, failed or already reversed.');
