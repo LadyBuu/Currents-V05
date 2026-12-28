@@ -45,6 +45,25 @@ test('Government Manager burger opens and closes its mobile location sidebar', a
     page.on('pageerror', error => errors.push(error.message));
 
     await page.goto(base + 'GovernmentManager.html');
+    await page.waitForFunction(() => window.GovernmentManagerBootstrap && window.TabManager);
+    const registeredTabs = await page.evaluate(() => window.TabManager.listTabs('government').sort());
+    assert.deepEqual(registeredTabs, ['departments', 'details', 'economy', 'history', 'laws']);
+
+    const placeId = await page.evaluate(() => {
+        const places = typeof window.getPlaces === 'function' ? window.getPlaces() : [];
+        const place = places && places.length ? places[0] : null;
+        if (place && window.GovernmentUIState) window.GovernmentUIState.setSelectedLocationId(place.id);
+        return place ? place.id : null;
+    });
+    for (const tabId of ['details', 'departments', 'history', 'laws', 'economy']) {
+        await page.locator('#governmentTabStrip [data-tab="' + tabId + '"]').click();
+        assert.equal(await page.evaluate(() => window.GovernmentUIState.getActiveTabId()), tabId);
+        assert.equal(await page.locator('#government-pane-' + tabId).isVisible(), true);
+        const paneText = await page.locator('#government-pane-' + tabId).innerText();
+        assert.equal(paneText.includes('is not loaded'), false, tabId + ' renderer should be registered');
+        if (placeId) assert.equal(await page.evaluate(() => window.GovernmentUIState.getSelectedLocationId()), placeId);
+    }
+
     const toggle = page.locator('#menuToggle');
     const sidebar = page.locator('#locationsSidebar');
     const overlay = page.locator('#sidebarOverlay');
