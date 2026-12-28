@@ -537,7 +537,7 @@
                     var button = event.target.closest('button');
                     if (!button) return;
                     if (button.id === 'eduDegreeClose') {
-                        _closeModal();
+                        if (typeof window.closeTopModal === 'function') window.closeTopModal();
                     } else if (button.id === 'eduDegreeCreate') {
                         var name = modalEl.querySelector('#eduDegreeName').value.trim();
                         var level = modalEl.querySelector('#eduDegreeLevel').value;
