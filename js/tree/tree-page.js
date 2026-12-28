@@ -173,27 +173,10 @@
             });
     }
 
+    var people = null;
+
     function renderCharacterList() {
-        var term = $('characterSearch').value.trim().toLowerCase();
-        var list = $('characterList');
-        list.textContent = '';
-        Array.from(state.graph.people.values())
-            .filter(function (p) { return !term || p.name.toLowerCase().indexOf(term) !== -1; })
-            .sort(function (a, b) { return a.name.localeCompare(b.name); })
-            .forEach(function (p) {
-                var row = document.createElement('button');
-                row.type = 'button';
-                row.className = 'character-row' + (p.id === state.focusCharacter ? ' selected' : '');
-                row.setAttribute('data-character-id', p.id);
-                row.setAttribute('aria-pressed', p.id === state.focusCharacter ? 'true' : 'false');
-                var name = document.createElement('span');
-                name.textContent = p.name + (p.deceased ? ' †' : '');
-                row.appendChild(name);
-                var hint = document.createElement('small');
-                hint.textContent = p.birthYear === null ? '' : 'b. ' + p.birthYear;
-                row.appendChild(hint);
-                list.appendChild(row);
-            });
+        if (people) people.refresh(state.focusCharacter);
     }
 
     function selectCharacter(id) {
@@ -354,11 +337,7 @@
 
     function wireSidebar() {
         $('peopleSearch').addEventListener('input', renderPeople);
-        $('characterSearch').addEventListener('input', renderCharacterList);
-        $('characterList').addEventListener('click', function (event) {
-            var row = event.target.closest('[data-character-id]');
-            if (row) selectCharacter(row.getAttribute('data-character-id'));
-        });
+        people = PeopleSidebar.mount($('peopleSidebar'), { onSelect: selectCharacter });
         $('familyTab').addEventListener('click', function () { setActiveTab('family'); });
         $('socialTab').addEventListener('click', function () { setActiveTab('social'); });
         GROUPS.forEach(function (g) {
