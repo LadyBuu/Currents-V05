@@ -233,7 +233,10 @@
                 name: 'financial-transfer',
                 prepare: function () {
                     if (transferIdExists(transfer.id)) return fail('DUPLICATE_ID', 'Transfer ID already exists.');
-                    if (options.reversalOf) {
+                    if (options.legacyTransactionId) {
+                        var originalLegacy = list('characterFinancialTransactions').filter(function(t) { return t && t.id === options.legacyTransactionId; })[0];
+                        if (!originalLegacy || originalLegacy.reversedBy) return fail('INVALID_REVERSAL', 'The legacy transaction is missing or already reversed.');
+                    } else if (options.reversalOf) {
                         var originalTransfer = list(TRANSFERS).filter(function(t) { return t && t.id === options.reversalOf; })[0];
                         if (!originalTransfer || originalTransfer.status !== 'paid' || originalTransfer.reversedBy) return fail('INVALID_REVERSAL', 'The original transfer is missing, failed or already reversed.');
                     }
@@ -250,8 +253,10 @@
                         sourceBalance: resolved.source.object[resolved.source.field],
                         destinationBalance: resolved.destination.object[resolved.destination.field],
                         transfersLength: list(TRANSFERS).length,
-                        originalTransfer: options.reversalOf ? list(TRANSFERS).filter(function(t) { return t && t.id === options.reversalOf; })[0] : null,
-                        originalReversedBy: options.reversalOf ? (list(TRANSFERS).filter(function(t) { return t && t.id === options.reversalOf; })[0] || {}).reversedBy : null,
+                        originalTransfer: options.reversalOf && !options.legacyTransactionId ? list(TRANSFERS).filter(function(t) { return t && t.id === options.reversalOf; })[0] : null,
+                        originalReversedBy: options.reversalOf && !options.legacyTransactionId ? (list(TRANSFERS).filter(function(t) { return t && t.id === options.reversalOf; })[0] || {}).reversedBy : null,
+                        originalLegacy: options.legacyTransactionId ? list('characterFinancialTransactions').filter(function(t) { return t && t.id === options.legacyTransactionId; })[0] : null,
+                        originalLegacyReversedBy: options.legacyTransactionId ? (list('characterFinancialTransactions').filter(function(t) { return t && t.id === options.legacyTransactionId; })[0] || {}).reversedBy : null,
                         schedule: schedule ? clone(schedule) : null
                     };
                     return snapshot;
@@ -269,7 +274,10 @@
                         var notified = w.CharacterState.notifyTransactionUpdate(characterIds);
                         if (!notified || notified.success !== true) return fail('CHARACTER_NOTIFICATION_FAILED', notified && notified.reason || 'Could not stage character financial notifications.');
                     }
-                    if (options.reversalOf) {
+                    if (!insufficient && options.legacyTransactionId) {
+                        var originalLegacyToReverse = list('characterFinancialTransactions').filter(function(t) { return t && t.id === options.legacyTransactionId; })[0];
+                        if (originalLegacyToReverse) originalLegacyToReverse.reversedBy = transfer.id;
+                    } else if (!insufficient && options.reversalOf) {
                         var originalToReverse = list(TRANSFERS).filter(function(t) { return t && t.id === options.reversalOf; })[0];
                         if (originalToReverse) originalToReverse.reversedBy = transfer.id;
                     }
@@ -300,6 +308,7 @@
                     resolved.destination.object[resolved.destination.field] = saved.destinationBalance;
                     list(TRANSFERS).length = saved.transfersLength;
                     if (saved.originalTransfer) saved.originalTransfer.reversedBy = saved.originalReversedBy;
+                    if (saved.originalLegacy) saved.originalLegacy.reversedBy = saved.originalLegacyReversedBy;
                     if (w.CharacterState && typeof w.CharacterState._transactionDiscardChanges === 'function') {
                         w.CharacterState._transactionDiscardChanges();
                     }
@@ -352,7 +361,11 @@
         if (resolved.occurrenceKey && list(TRANSFERS).some(function (t) { return t && t.occurrenceKey === resolved.occurrenceKey; })) {
             return fail('DUPLICATE_OCCURRENCE', 'This scheduled occurrence has already been recorded.');
         }
-        var result = commitTransfer(resolved, { recordFailure: true });
+        var result = commitTransfer(resolved, {
+            recordFailure: true,
+            reversalOf: input.reversalOf || null,
+            legacyTransactionId: input.legacyTransactionId || null
+        });
         if (result && result.success === true && result.transfer && result.transfer.status === 'failed') {
             return {
                 success: false,
