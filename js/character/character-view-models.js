@@ -1915,6 +1915,11 @@
                 addFamilyRows(family.adoptedParents && family.adoptedParents.all, 'everyoneElse', 'Adoptive parent');
                 addFamilyRows(family.fosterAsChild, 'everyoneElse', 'Foster parent');
                 addFamilyRows(family.wardAsChild, 'everyoneElse', 'Ward / guardian');
+                if (FQ && typeof FQ.getNieceAndNephewIds === 'function') {
+                    FQ.getNieceAndNephewIds(characterId).forEach(function (id) {
+                        addFamily(id, 'Niece / Nephew', 'everyoneElse');
+                    });
+                }
             }
         } catch (e) {}
         var RQ = window.RelationshipQueries;
