@@ -193,6 +193,12 @@
     }
 
     function _getOpenEditLawModal() {
+        // ReligionModals is the canonical module export. Prefer it over the
+        // legacy flat alias, which can be shadowed by older page scripts.
+        var modals = window.ReligionModals;
+        if (modals && typeof modals.openEditLawModal === 'function') {
+            return modals.openEditLawModal;
+        }
         return typeof window.openEditLawModal === 'function'
             ? window.openEditLawModal
             : null;
@@ -819,11 +825,14 @@
             );
             return;
         }
-        openEdit(religion.id, lawId, {
+        var modal = openEdit(religion.id, lawId, {
             onSuccess: function () {
                 _rerender(container, religion);
             }
         });
+        if (!modal) {
+            _showToast('The edit form could not be opened. Check the law record and modal dependencies.', 'error');
+        }
     }
 
     function _actionDeleteLaw(religion, container, lawId) {
