@@ -214,6 +214,14 @@
         var index = degrees.findIndex(function (item) { return item.id === degreeId; });
         if (index === -1) return { success: false, reason: 'Degree not found.' };
         var candidate = Object.assign({}, degrees[index], updates || {}, { id: degreeId });
+        var nextDuration = Number(candidate.durationYears || 1);
+        if (nextDuration < degrees[index].durationYears) {
+            var populatedLaterYear = degrees[index].years.some(function (year) {
+                return year.year > nextDuration &&
+                    ((year.disciplines && year.disciplines.length) || (year.slots && year.slots.length));
+            });
+            if (populatedLaterYear) return { success: false, reason: 'Move or remove the later-year curriculum before shortening this degree.' };
+        }
         try { degrees[index] = _normaliseDegree(candidate); }
         catch (error) { return { success: false, reason: error.message }; }
         var result = _write(institutionId, degrees);
@@ -361,6 +369,84 @@
         } catch (error) {
             return { success: false, reason: error.message };
         }
+    }
+
+
+    function addDiscipline(institutionId, degreeId, rawDiscipline) {
+        var inst = _institution(institutionId);
+        if (!inst) return { success: false, reason: 'Institution not found.' };
+        var degrees = Array.isArray(inst.degrees) ? _clone(inst.degrees) : [];
+        var degree = degrees.filter(function (item) { return item.id === degreeId; })[0];
+        if (!degree) return { success: false, reason: 'Degree not found.' };
+        try {
+            var discipline = _normaliseDiscipline(rawDiscipline, Date.now());
+            var year = discipline.year || 1;
+            if (year > degree.durationYears) return { success: false, reason: 'Class year exceeds the degree duration.' };
+            var yearPlan = degree.years.filter(function (item) { return item.year === year; })[0];
+            if (yearPlan.disciplines.some(function (item) { return item.id === discipline.id; })) {
+                return { success: false, reason: 'A class with that ID already exists in this year.' };
+            }
+            yearPlan.disciplines.push(discipline);
+            var result = _write(institutionId, degrees);
+            result.discipline = _clone(discipline);
+            return result;
+        } catch (error) {
+            return { success: false, reason: error.message };
+        }
+    }
+
+    function addSession(institutionId, degreeId, year, rawSlot) {
+        var inst = _institution(institutionId);
+        if (!inst) return { success: false, reason: 'Institution not found.' };
+        var degrees = Array.isArray(inst.degrees) ? _clone(inst.degrees) : [];
+        var degree = degrees.filter(function (item) { return item.id === degreeId; })[0];
+        if (!degree) return { success: false, reason: 'Degree not found.' };
+        var yearPlan = degree.years.filter(function (item) { return item.year === Number(year); })[0];
+        if (!yearPlan) return { success: false, reason: 'Degree year not found.' };
+        try {
+            var ids = {};
+            yearPlan.disciplines.forEach(function (item) { ids[item.id] = true; });
+            var slot = _normaliseSlot(rawSlot, ids, yearPlan.slots.length);
+            var discipline = yearPlan.disciplines.filter(function (item) {
+                return item.id === slot.disciplineId;
+            })[0];
+            var start = Number(slot.start.slice(0, 2)) * 60 + Number(slot.start.slice(3, 5));
+            var end = start + slot.duration * 60;
+            var conflict = yearPlan.slots.some(function (other) {
+                var otherDiscipline = yearPlan.disciplines.filter(function (item) {
+                    return item.id === other.disciplineId;
+                })[0];
+                if (!otherDiscipline || !discipline || other.day !== slot.day) return false;
+                var semestersOverlap = discipline.semester === 'full-year' ||
+                    otherDiscipline.semester === 'full-year' ||
+                    discipline.semester === otherDiscipline.semester;
+                if (!semestersOverlap) return false;
+                var otherStart = Number(other.start.slice(0, 2)) * 60 + Number(other.start.slice(3, 5));
+                return start < otherStart + other.duration * 60 &&
+                    otherStart < end;
+            });
+            if (conflict) return { success: false, reason: 'This session overlaps another class in the same semester.' };
+            yearPlan.slots.push(slot);
+            var result = _write(institutionId, degrees);
+            result.slot = _clone(slot);
+            return result;
+        } catch (error) {
+            return { success: false, reason: error.message };
+        }
+    }
+
+    function removeSession(institutionId, degreeId, year, slotId) {
+        var inst = _institution(institutionId);
+        if (!inst) return { success: false, reason: 'Institution not found.' };
+        var degrees = Array.isArray(inst.degrees) ? _clone(inst.degrees) : [];
+        var degree = degrees.filter(function (item) { return item.id === degreeId; })[0];
+        if (!degree) return { success: false, reason: 'Degree not found.' };
+        var yearPlan = degree.years.filter(function (item) { return item.year === Number(year); })[0];
+        if (!yearPlan) return { success: false, reason: 'Degree year not found.' };
+        var before = yearPlan.slots.length;
+        yearPlan.slots = yearPlan.slots.filter(function (item) { return item.id !== slotId; });
+        if (yearPlan.slots.length === before) return { success: false, reason: 'Timetable session not found.' };
+        return _write(institutionId, degrees);
     }
 
     function _openModal(options) {
@@ -566,6 +652,9 @@
     window.EducationDegrees = {
         getDegrees: getDegrees,
         createDegree: createDegree,
+        addDiscipline: addDiscipline,
+        addSession: addSession,
+        removeSession: removeSession,
         updateDegree: updateDegree,
         deleteDegree: deleteDegree,
         importTimetable: importTimetable,
