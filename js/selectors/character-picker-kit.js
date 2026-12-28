@@ -103,10 +103,11 @@
         return html;
     }
 
+    // null = the romance domain is not on this page, so nobody can be classed.
     function _partnered(id) {
-        var RQ = window.RelationshipQueries;
-        if (!RQ || typeof RQ.getActiveCommittedPartners !== 'function') return false;
-        return (RQ.getActiveCommittedPartners(id) || []).length > 0;
+        var RoQ = window.RomanceQueries;
+        if (!RoQ || typeof RoQ.getActiveCommittedPartners !== 'function') return null;
+        return (RoQ.getActiveCommittedPartners(id) || []).length > 0;
     }
 
     function _select(name, label, options) {
@@ -184,8 +185,8 @@
                 if (!c) return false;
                 if (show.deceased && !state.deceased && c.isDeceased === true) return false;
                 if (state.gender && c.gender !== state.gender) return false;
-                if (state.status === 'single' && _partnered(id)) return false;
-                if (state.status === 'partnered' && !_partnered(id)) return false;
+                if (state.status === 'single' && _partnered(id) !== false) return false;
+                if (state.status === 'partnered' && _partnered(id) !== true) return false;
                 if (state.home && _locationId(id) !== _locationId(anchorId)) return false;
                 if (state.hideKin && _kin(anchorId, id)) return false;
                 if (state.place && !_within(id, state.place)) return false;

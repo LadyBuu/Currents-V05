@@ -380,3 +380,21 @@ test('education and subject progress writes are accepted', async (t) => {
     });
     assert.deepStrictEqual(results, [true, true, true, true]);
 });
+
+test('picker relationship filter tells partnered from single', async (t) => {
+    const s = await seededPage('CharacterManager.html');
+    t.after(() => s.context.close());
+    const result = await s.page.evaluate(() => {
+        const made = window.RomanceCommands.startCommittedRelationship('ana', 'bo', { startYear: 20 });
+        const host = document.body.appendChild(document.createElement('div'));
+        const filters = window.CharacterPickerKit.mountFilters(host, { show: { status: true } });
+        const select = host.querySelector('[data-pick="status"]');
+        const run = value => {
+            select.value = value;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            return ['ana', 'bo', 'cy'].filter(filters.matches);
+        };
+        return { made: made.success || made, partnered: run('partnered'), single: run('single') };
+    });
+    assert.deepStrictEqual(result, { made: true, partnered: ['ana', 'bo'], single: ['cy'] });
+});
