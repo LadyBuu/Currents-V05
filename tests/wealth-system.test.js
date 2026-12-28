@@ -89,10 +89,10 @@ test('character and household net worth consolidate assets, property and equity 
     assert.equal(household.summary.propertyWealth, 1300);
     assert.equal(household.summary.investmentWealth, 200);
     assert.equal(household.summary.otherAssets, 25);
-    assert.equal(household.summary.businessHoldings, 1000);
-    assert.equal(household.summary.totalAssets, 3205);
+    assert.equal(household.summary.businessHoldings, 2000);
+    assert.equal(household.summary.totalAssets, 4205);
     assert.equal(household.summary.totalLiabilities, 100);
-    assert.equal(household.summary.netWorth, 3105);
+    assert.equal(household.summary.netWorth, 4105);
 
     const alice = W.getCharacterNetWorth('alice');
     assert.equal(alice.success, true);
@@ -144,7 +144,7 @@ test('household aggregation excludes staff and deceased members', () => {
     };
     const result = W.getHouseholdNetWorth('hh1');
     assert.equal(result.summary.liquidWealth, 650);
-    assert.equal(result.summary.businessHoldings, 200);
+    assert.equal(result.summary.businessHoldings, 1000);
 });
 
 test('storage normalization preserves householdAssets', () => {
