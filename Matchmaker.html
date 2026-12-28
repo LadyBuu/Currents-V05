@@ -80,6 +80,10 @@ h4 { margin: 0 0 .4rem; color: var(--dim); text-transform: capitalize; }
 @media (prefers-reduced-motion: reduce) {
   .mm-tabs button, .mm-actions button, .mm-suggestion button { transition: none; }
 }
+.mm-kinship-panel { margin: 0 0 1rem; padding: .7rem .85rem; border: 1px solid var(--danger); border-left-width: 3px; border-radius: var(--radius); background: var(--surface); }
+.mm-kinship-panel > strong { display: block; margin-bottom: .35rem; }
+.mm-kinship-panel > div { padding: .2rem 0; overflow-wrap: anywhere; }
+.mm-kinship { color: var(--danger) !important; font-weight: 700; }
 /* Keep the two gender pools side by side. This final rule intentionally
    overrides the earlier auto-fit rule, which otherwise stacks them on phones. */
 #matchmakerApp .mm-genders {
