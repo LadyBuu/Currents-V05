@@ -211,9 +211,9 @@
         var seen = Object.create(null);
         return accounts.reduce(function (sum, a) {
             if (!a || !a.id || seen[a.id]) return sum;
+            if (a.characterId !== cid || a.status === 'closed' || currency(a.currency) !== cur) return sum;
             seen[a.id] = true;
-            return a.characterId === cid && a.status !== 'closed' && currency(a.currency) === cur
-                ? sum + (Number(a.balance) || 0) : sum;
+            return sum + (Number(a.balance) || 0);
         }, 0);
     }
     function _residences() {
