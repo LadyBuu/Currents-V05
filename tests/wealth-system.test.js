@@ -242,6 +242,7 @@ test('a one-person household includes personal bank accounts in consolidated net
     data.characters[0].wealth = 7500;
     data.characters[1].wealth = 0;
     data.characterBankAccounts[0].balance = 350000;
+    data.characterBankAccounts.push(Object.assign({}, data.characterBankAccounts[0]));
     data.enterprises = [];
     data.residences = [];
     data.householdAssets = [];
