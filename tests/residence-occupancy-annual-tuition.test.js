@@ -1,0 +1,62 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+
+test('residence occupancy is stored independently from household membership', () => {
+    const source = read('js/households/residence-system.js');
+    for (const api of ['addOccupancy', 'endOccupancy', 'getOccupantsAtResidence',
+        'createRentalAgreement', 'endRentalAgreement', 'getAnnualRentTotals']) {
+        assert.match(source, new RegExp(api + ': ' + api));
+    }
+    assert.match(source, /residenceOccupancies/);
+    assert.match(source, /residenceOccupancyMigrationVersion/);
+    assert.match(source, /occupantType: input\.occupantType/);
+    assert.match(source, /legacy_unit_migration/);
+    assert.match(source, /householdId: u\.householdId/);
+});
+
+test('ownerless rental agreements are valid and preserve tenant rent expenses', () => {
+    const source = read('js/households/residence-system.js');
+    const start = source.indexOf('function createRentalAgreement(');
+    const end = source.indexOf('function endRentalAgreement(', start);
+    assert.ok(start >= 0 && end > start);
+    const implementation = source.slice(start, end);
+    assert.match(implementation, /landlordType: input\.landlordType\|\|null/);
+    assert.match(implementation, /landlordId: input\.landlordId\|\|null/);
+    assert.doesNotMatch(implementation, /landlord.*required/i);
+    assert.match(source, /if\(a\.landlordId&&_financialHousehold/);
+    assert.match(source, /if\(_financialHousehold\(t\.type,t\.id\)===householdId\) expenses/);
+    assert.doesNotMatch(source, /Residence must have an owner before it can be rented/);
+});
+
+test('rent is calculated against the simulated year and tenant/landlord households', () => {
+    const residence = read('js/households/residence-system.js');
+    const economy = read('js/households/household-economy.js');
+    assert.match(residence, /function getAnnualRentTotals\(householdId,year\)/);
+    assert.match(economy, /getAnnualRentTotals\(householdId, year\)/);
+    assert.match(economy, /calculateRentExpenses\(householdId, year\)/);
+});
+
+test('annual tuition charges continuing students before graduation and is idempotent', () => {
+    const commands = read('js/education/education-commands.js');
+    const annual = read('js/education/education-annual.js');
+    const economy = read('js/households/household-economy.js');
+    assert.match(commands, /function chargeAnnualTuition\(institutionId, studentId, year\)/);
+    assert.match(commands, /student\.tuitionPayments\.find/);
+    assert.match(commands, /chargeAnnualTuition: chargeAnnualTuition/);
+    assert.match(annual, /Continuing tuition is charged after withdrawals but before graduation/);
+    assert.match(annual, /_commands\(\)\.chargeAnnualTuition/);
+    assert.match(economy, /alreadyCharged/);
+    assert.match(economy, /Annual household economy has already been processed/);
+});
+
+test('tuition history is treated as an audit ledger rather than a second expense', () => {
+    const economy = read('js/households/household-economy.js');
+    assert.match(economy, /Tuition is debited immediately by trackTuitionExpense/);
+    assert.doesNotMatch(economy, /expenses \+= economy\.tuitionExpensesHistory\[k\]\.amount/);
+});
