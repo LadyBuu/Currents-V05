@@ -70,6 +70,7 @@ async function openCharacterEconomy() {
 test('employment manager creates and persists an explicitly entered dated job', async () => {
     const { context, page, errors, ids } = await openCharacterEconomy();
     await page.locator('[data-action="manage-employment"]').click();
+    await page.getByRole('button', { name: 'Add employment' }).click();
     const form = page.locator('form[data-form="employment"]');
     await form.waitFor();
     await form.locator('[name="employerName"]').fill('Harbour Clinic');
