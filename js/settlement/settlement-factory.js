@@ -107,9 +107,9 @@
         return definitions.BASE_PROSPERITY;
     }
 
-    // A Settlement is attached to an inhabited place, not an
-    // administrative container. Location priorities 4 and 5 represent
-    // towns/villages and localities/compounds respectively.
+    // A Settlement is attached to the most specific available place, not
+    // the country-level root. Priorities 2-5 are eligible: regions/districts,
+    // counties/duchies, towns/villages and localities/compounds.
     function _validateSettlementLocation(locationId) {
         var queries = window.LocationQueries;
         if (!queries ||
@@ -144,7 +144,7 @@
                 }
             };
         }
-        if (priority !== 4 && priority !== 5) {
+        if (typeof priority !== 'number' || priority < 2 || priority > 5) {
             return {
                 success: false,
                 code: 'LOCATION_TYPE_NOT_SETTLEMENT_ELIGIBLE',
@@ -152,7 +152,7 @@
                     locationId: locationId,
                     typeId: place.typeId || null,
                     priority: priority,
-                    allowedPriorities: [4, 5]
+                    allowedPriorities: [2, 3, 4, 5]
                 }
             };
         }
