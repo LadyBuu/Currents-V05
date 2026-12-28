@@ -166,6 +166,7 @@
         ['RoleQueries',       'role-queries.js'],
         ['RoleCommands',      'role-commands.js'],
         ['CharacterQueries',  'character-queries.js'],
+        ['openCharacterSelector', 'modals-char-selector.js'],
         ['getCharacterById',  'accessors.js'],
         ['getCharacters',     'accessors.js']
     ];
