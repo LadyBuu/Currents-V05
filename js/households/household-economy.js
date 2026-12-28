@@ -624,6 +624,18 @@
         var year = _effectiveYear(options);
         if (year === null) return _fail('INVALID_YEAR', 'Invalid year');
 
+        var historyBeforeCharge = h.economy && Array.isArray(h.economy.tuitionExpensesHistory)
+            ? h.economy.tuitionExpensesHistory : [];
+        var alreadyCharged = historyBeforeCharge.some(function(entry) {
+            return entry && entry.institutionId === (institutionId || null) &&
+                entry.studentId === (studentId || null) && Number(entry.year) === Number(y);
+        });
+        if (alreadyCharged) {
+            return { success: true, skipped: true, alreadyPaid: true,
+                amount: tuition, year: y, institutionId: institutionId || null,
+                studentId: studentId || null };
+        }
+
         var oldWealth = _isFiniteNumber(h.wealth) ? h.wealth : 0;
 
         return _applyMutation(householdId, function(record) {
