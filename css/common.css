@@ -586,6 +586,14 @@ svg {
 .preview-consequence--warning .preview-consequence-icon svg { color: var(--warning); }
 .preview-consequence--error   .preview-consequence-icon svg { color: var(--danger-lt); }
 
+.preview-confirm-group { padding-top: 0.5rem; }
+.preview-confirm-checkbox { flex: 0 0 auto; accent-color: var(--accent); }
+.preview-confirm-text { min-width: 0; }
+.preview-consequence-message { min-width: 0; overflow-wrap: anywhere; }
+.icon-svg { display: inline-block; width: 1em; height: 1em; vertical-align: middle; fill: currentColor; }
+.filter-select-input--auto { width: auto; }
+.modal-body .filter-select-input--auto { width: auto; }
+
 .preview-confirm-label {
     display: flex;
     align-items: center;
