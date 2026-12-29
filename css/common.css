@@ -421,6 +421,8 @@ svg {
     color: var(--accent-light);
 }
 
+.modal-footer .cancel-btn { color: var(--dim); }
+
 .modal-footer .btn.primary {
     background: var(--accent);
     border-color: var(--accent);
@@ -2168,4 +2170,3 @@ svg {
 .modal-body .pick-check, .modal-body .selector-container .filter-checkbox { display: inline-flex; flex-direction: row; align-items: center; gap: 0.3rem; margin: 0; }
 .modal-body .pick-check input, .modal-body .selector-container .filter-checkbox input { width: auto; margin: 0; }
 .modal-footer .confirm-btn:empty { display: none; }
-.character-modal__parent-row .btn { border: 1px solid var(--border); background: var(--bg2); border-radius: 6px; padding: 0.35rem 0.7rem; font-size: 0.72rem; cursor: pointer; }
