@@ -286,3 +286,8 @@ npm run test:browser
 ```
 
 The settlement-specific Node regressions currently include settlement law/crime integration and education-budget transaction behaviour. The browser regression for this maintenance change verifies the mobile burger menu, backdrop/Escape dismissal and that the shared selector dependencies load on the Settlement Manager page.
+
+
+## Shared manager chrome
+
+`SettlementManager.html` loads `css/settlement-manager.css` for settlement-specific components, followed by `css/manager-shell.css`. The shared stylesheet owns the top bar, action grouping, year and theme controls, tab strip, tab buttons, icon sizing, and mobile behaviour used across managers. Do not duplicate those selectors in the Settlement stylesheet. Keep tab markup on the shared `manager-subtabs` / `manager-subtab` contract; legacy `panel-tabs` and `tab-strip` variants are normalised by `js/core/manager-shell.js`.
