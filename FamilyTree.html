@@ -78,7 +78,28 @@ fill:none; stroke-width:1.75;
 }
 
 .link-family {
-stroke:var(--dim);
+stroke:var(--dim); stroke-width:2;
+}
+
+.link-family-branch {
+stroke:var(--accent); stroke-width:2.25; stroke-linecap:round; stroke-linejoin:round;
+}
+
+.node rect {
+fill:var(--surface,var(--bg-solid,var(--bg))); stroke:var(--border); stroke-width:1.5;
+filter:drop-shadow(0 2px 3px rgba(0,0,0,.14));
+}
+
+.node:hover rect {
+stroke:var(--accent); stroke-width:2;
+}
+
+.node-name {
+font-size:13px; font-weight:650;
+}
+
+.node text.node-meta {
+font-size:10.5px; fill:var(--dim);
 }
 
 .link-marriage, .link-romance {
