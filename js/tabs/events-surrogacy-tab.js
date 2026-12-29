@@ -572,7 +572,7 @@
         }
         var femaleCouples = couples.filter(function(p){return gender(p[0])==='female'&&gender(p[1])==='female';});
         var maleCouples = couples.filter(function(p){return gender(p[0])==='male'&&gender(p[1])==='male';});
-        var singles = characters.filter(function(c){return !partnered[c.id] && (c.age==null || c.age>=13);});
+        var singles = characters.filter(function(c){return !partnered[c.id];});
         singles.sort(function(a,b){var ga=gender(a)==='female'?0:gender(a)==='male'?1:2,gb=gender(b)==='female'?0:gender(b)==='male'?1:2;return ga-gb||age(b)-age(a);});
         var femaleSingles = singles.filter(function(c){return gender(c)==='female';});
         var maleSingles = singles.filter(function(c){return gender(c)==='male';});
@@ -940,28 +940,7 @@
             }
         });
 
-        // Keyboard: Enter / Space on a child-circle button (which
-        // is a <button>, so it should already work, but the row
-        // itself is not focusable, so the browser's default
-        // button behavior is what fires the delegated click
-        // above -- no extra handler needed). We do add a keydown
-        // delegate for the picker selects when they are focused
-        // inside the container, so tabbing through the picker and
-        // pressing Enter still triggers the New Arrangement
-        // button if it has focus, matching default browser
-        // behavior. This is a defensive block for the case where
-        // a future style change alters focus visuals but leaves
-        // the button's native activation intact.
-        container.addEventListener('keydown', function(e) {
-            if (e.key !== 'Enter' && e.key !== ' ') return;
-            var btn = e.target && e.target.closest
-                ? e.target.closest('.events-surrogacy-new__create')
-                : null;
-            if (!btn || !container.contains(btn)) return;
-            if (e.target !== btn) return;
-            e.preventDefault();
-            _handleNewArrangement(container);
-        });
+
     }
 
     // =========================================================================
