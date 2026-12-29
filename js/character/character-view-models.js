@@ -1174,7 +1174,45 @@
     function _buildSiblingGroup(childId, errors) {
         return _safe('siblings', function () {
             var wrappers = FQ.getSiblings(childId);
-            if (!Array.isArray(wrappers) || wrappers.length === 0) {
+            wrappers = Array.isArray(wrappers) ? wrappers.slice() : [];
+
+            // Adoption metadata is stored separately from FamilyState parent
+            // edges. Build sibling links from shared active adopters as well,
+            // otherwise children adopted by the same person never become
+            // candidates in FamilyQueries.getSiblings().
+            var ChQ = window.ChildrenQueries;
+            if (ChQ && typeof ChQ.getActiveAdoptionsForChild === 'function'
+                && typeof ChQ.getActiveAdoptionsForAdopter === 'function') {
+                var currentAdoptions = ChQ.getActiveAdoptionsForChild(childId) || [];
+                var wrapperById = {};
+                wrappers.forEach(function (item) {
+                    if (item && _hasId(item.siblingId)) wrapperById[item.siblingId] = item;
+                });
+                currentAdoptions.forEach(function (adoption) {
+                    if (!adoption || !_hasId(adoption.adopterId) || adoption.type !== 'legal') return;
+                    (ChQ.getActiveAdoptionsForAdopter(adoption.adopterId) || []).forEach(function (otherAdoption) {
+                        if (!otherAdoption || !_hasId(otherAdoption.childId) || otherAdoption.childId === childId) return;
+                        var sibling = wrapperById[otherAdoption.childId];
+                        if (!sibling) {
+                            sibling = {
+                                siblingId: otherAdoption.childId,
+                                primaryType: 'adoptive',
+                                sharedBiologicalParents: [],
+                                sharedLegalParents: [],
+                                sharedSocialParents: []
+                            };
+                            wrapperById[otherAdoption.childId] = sibling;
+                            wrappers.push(sibling);
+                        }
+                        if (!Array.isArray(sibling.sharedLegalParents)) sibling.sharedLegalParents = [];
+                        if (sibling.sharedLegalParents.indexOf(adoption.adopterId) === -1) {
+                            sibling.sharedLegalParents.push(adoption.adopterId);
+                        }
+                    });
+                });
+            }
+
+            if (wrappers.length === 0) {
                 return { all: [], counts: { full: 0, halfMother: 0, halfFather: 0, adoptive: 0, step: 0 } };
             }
 
@@ -1937,7 +1975,13 @@
             groups[key].sort(function (a, b) { return a.name.localeCompare(b.name); });
         });
         familySections.forEach(function (section) {
-            section.rows.sort(function (a, b) { return a.name.localeCompare(b.name); });
+            // Older relatives first within each relationship group. Unknown
+            // ages remain at the bottom, with names as a stable tie-breaker.
+            section.rows.sort(function (a, b) {
+                var aa = typeof a.age === 'number' ? a.age : -Infinity;
+                var ba = typeof b.age === 'number' ? b.age : -Infinity;
+                return ba - aa || a.name.localeCompare(b.name);
+            });
         });
         return { characterId: characterId, groups: groups, familySections: familySections };
     }
