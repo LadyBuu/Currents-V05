@@ -475,7 +475,7 @@
 
     function _formatCurrency(n) {
         if (typeof n !== 'number' || !isFinite(n)) return '—';
-        return Math.round(n) + 'g';
+        return Math.round(n) + 'G';
     }
 
     function _formatSigned(n) {
