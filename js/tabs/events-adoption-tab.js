@@ -844,8 +844,9 @@
 
             if (action === 'select-adoptee') {
                 e.preventDefault();
+                // Child and adopter picks are independent. Changing the child
+                // must not silently discard the selected parent(s).
                 _creationSelection.childId = actionEl.getAttribute('data-id') || '';
-                _creationSelection.adopterIds = [];
                 _refresh();
                 return;
             }
