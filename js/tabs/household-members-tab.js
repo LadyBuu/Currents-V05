@@ -132,38 +132,25 @@
     // localStorage per-household. The defaults are the same values
     // _readFilters returns for an empty store.
 
-    var _filterDefaults = {
-        search: '',
-        sortBy: 'name'   // 'name' | 'age' | 'joined'
-    };
+    var _filterDefaults = { search: '' };
 
-    var _state = {
-        search: _filterDefaults.search,
-        sortBy: _filterDefaults.sortBy
-    };
+    var _state = { search: _filterDefaults.search };
 
     var _lastContextKey = null;
 
     function _resetState() {
         _state.search = _filterDefaults.search;
-        _state.sortBy = _filterDefaults.sortBy;
     }
 
     function _loadFilters(householdId) {
         if (!householdId) return;
         var stored = T.readFilters(householdId, TAB_ID) || {};
         if (typeof stored.search === 'string') _state.search = stored.search;
-        if (stored.sortBy === 'name' || stored.sortBy === 'age' || stored.sortBy === 'joined') {
-            _state.sortBy = stored.sortBy;
-        }
     }
 
     function _saveFilters(householdId) {
         if (!householdId) return;
-        T.writeFilters(householdId, TAB_ID, {
-            search: _state.search,
-            sortBy: _state.sortBy
-        });
+        T.writeFilters(householdId, TAB_ID, { search: _state.search });
     }
 
     // =========================================================================
@@ -243,27 +230,16 @@
             });
         }
 
-        if (_state.sortBy === 'name') {
-            out.sort(function (a, b) {
-                return String(a.characterName || '')
-                    .localeCompare(String(b.characterName || ''));
-            });
-        } else if (_state.sortBy === 'age') {
-            out.sort(function (a, b) {
-                var aa = _computeAge(a, year);
-                var ba = _computeAge(b, year);
-                if (aa === null && ba === null) return 0;
-                if (aa === null) return 1;
-                if (ba === null) return -1;
-                return aa - ba;
-            });
-        } else if (_state.sortBy === 'joined') {
-            out.sort(function (a, b) {
-                var aj = a.joinedYear || 0;
-                var bj = b.joinedYear || 0;
-                return aj - bj;
-            });
-        }
+        // Current and former members are ordered oldest first. Former
+        // members render in their own section below the current roster.
+        out.sort(function (a, b) {
+            var aa = _computeAge(a, year);
+            var ba = _computeAge(b, year);
+            if (aa === null && ba === null) return 0;
+            if (aa === null) return 1;
+            if (ba === null) return -1;
+            return ba - aa;
+        });
 
         return out;
     }
@@ -288,9 +264,9 @@
             '<div class="hh-tab">' +
                 _renderHeader(d) +
                 _renderStats(d) +
-                _renderFilterBar() +
-                '<div class="hh-members-section">' +
+                '<div class="hh-members-section hh-members-section-current">' +
                     T.sectionHeader('Current Members (' + living.length + ')') +
+                    _renderFilterBar() +
                     (living.length === 0
                         ? T.emptyState(members.length === 0
                             ? 'No members yet.'
@@ -362,27 +338,12 @@
     }
 
     function _renderFilterBar() {
-        var sortOptions = [
-            { id: 'name',   label: 'Sort: Name' },
-            { id: 'age',    label: 'Sort: Age' },
-            { id: 'joined', label: 'Sort: Joined Year' }
-        ];
-        var optionsHtml = sortOptions.map(function (o) {
-            return '<option value="' + o.id + '"' +
-                (_state.sortBy === o.id ? ' selected' : '') + '>' +
-                T.esc(o.label) +
-            '</option>';
-        }).join('');
-
         return '' +
-            '<div class="hh-filter-bar">' +
+            '<div class="hh-members-search">' +
                 '<input type="search" class="hh-filter-search" ' +
-                    'data-role="search" ' +
+                    'data-role="search" aria-label="Search household members" ' +
                     'placeholder="Search members…" ' +
                     'value="' + T.esc(_state.search) + '">' +
-                '<select class="hh-filter-sort" data-role="sort">' +
-                    optionsHtml +
-                '</select>' +
                 '<button type="button" class="hh-btn hh-btn-subtle" ' +
                     'data-action="clear-filters">Clear</button>' +
             '</div>';
@@ -556,7 +517,7 @@
     // and former-list <div>s are replaced on every re-render, but the
     // delegation is on the container, so it survives.
     //
-    // The filter listeners (search input debounced, sort change) are
+    // The search listener (debounced) are
     // attached to the input / select directly on every render. Those
     // elements ARE replaced, but they are inputs — attaching to the
     // fresh input node is the point.
@@ -574,8 +535,7 @@
             '[data-action="clear-filters"]':function () { _clearFilters(householdId, container); }
         });
 
-        // Filter wiring. The input/select are fresh nodes on each
-        // render, so we bind each time.
+        // Search wiring. The input is a fresh node on each render.
         _wireFilters(container, householdId);
     }
 
@@ -594,14 +554,6 @@
             });
         }
 
-        var sort = container.querySelector('[data-role="sort"]');
-        if (sort) {
-            sort.addEventListener('change', function () {
-                _state.sortBy = sort.value || 'name';
-                _saveFilters(householdId);
-                _reapplyInPlace(container, householdId);
-            });
-        }
     }
 
     function _clearFilters(householdId, container) {
@@ -611,8 +563,6 @@
         // of the container's innerHTML and was not replaced.
         var search = container.querySelector('[data-role="search"]');
         if (search) search.value = '';
-        var sort = container.querySelector('[data-role="sort"]');
-        if (sort) sort.value = _state.sortBy;
         _reapplyInPlace(container, householdId);
     }
 
