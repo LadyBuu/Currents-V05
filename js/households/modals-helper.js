@@ -752,6 +752,9 @@
                 ? ' <span style="font-size:0.5rem;color:var(--dim);">' +
                     c.age + 'y</span>'
                 : '';
+            var identityMarkers = window.CharacterPickerKit
+                ? window.CharacterPickerKit.badges(c.characterId, null)
+                : '';
 
             var borderColor = (requiredRoleId && !c.hasRole)
                 ? 'var(--warn)'
@@ -764,6 +767,7 @@
                 borderColor + ';border-radius:4px;cursor:pointer;' +
                 'transition:background 0.1s;">' +
                 '<div>' +
+                    identityMarkers +
                     '<strong>' + esc(c.displayName || '') + '</strong>' +
                     ageText +
                     ' ' + roleIndicator + ' ' + skillText +
