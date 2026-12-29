@@ -506,6 +506,71 @@
         return window.SettlementCommands.updateWealth(locationId, delta, reason);
     }
 
+    function _ensureSettlementSchoolFeature(locationId) {
+        var factory = window.SettlementFactory;
+        var featureCommands = window.SettlementFeatureCommands;
+        var featureQueries = window.SettlementFeatureQueries;
+        if (!factory || typeof factory.ensureSettlement !== 'function' ||
+            !featureCommands || typeof featureCommands.buildFeature !== 'function' ||
+            !featureQueries || typeof featureQueries.getSettlementFeatures !== 'function') {
+            return { success: true, skipped: true, reason: 'Settlement integration is not loaded on this page.' };
+        }
+
+        var ensured = factory.ensureSettlement(String(locationId));
+        if (!ensured || ensured.success !== true) {
+            return { success: false, reason: 'No eligible settlement exists at this school location.', settlementResult: ensured || null };
+        }
+
+        var existing = featureQueries.getSettlementFeatures(String(locationId));
+        if (Array.isArray(existing) && existing.some(function(feature){ return feature && feature.id === 'school'; })) {
+            return { success: true, alreadyPresent: true, settlementCreated: ensured.created === true };
+        }
+
+        var built = featureCommands.buildFeature(String(locationId), 'school');
+        if (!built || built.success !== true) {
+            return { success: false, reason: 'Could not add the School feature to the settlement.', featureResult: built || null };
+        }
+        return { success: true, built: true, featureResult: built, settlementCreated: ensured.created === true };
+    }
+
+    /**
+     * Reconciles existing active education institutions with their physical
+     * Settlement School feature. It is safe to run on every Settlement Manager
+     * startup: one school feature is recorded per location, not per institution.
+     */
+    function reconcileSettlementSchools() {
+        var queries = window.EducationQueries;
+        if (!queries || typeof queries.getInstitutions !== 'function') {
+            return { success: false, processed: 0, created: 0, failures: [{ reason: 'EducationQueries.getInstitutions is unavailable.' }] };
+        }
+        var institutions = queries.getInstitutions() || [];
+        var seenLocations = Object.create(null);
+        var summary = { success: true, processed: 0, created: 0, existing: 0, skipped: 0, failures: [] };
+        for (var i = 0; i < institutions.length; i++) {
+            var institution = institutions[i];
+            if (!institution || !institution.locationId || institution.status === 'demolished' || institution.status === 'deleted') {
+                summary.skipped++;
+                continue;
+            }
+            var locationId = String(institution.locationId);
+            if (seenLocations[locationId]) continue;
+            seenLocations[locationId] = true;
+            summary.processed++;
+            var result = _ensureSettlementSchoolFeature(locationId);
+            if (!result.success) {
+                summary.failures.push({ locationId: locationId, institutionId: institution.id || null, reason: result.reason, result: result });
+            } else if (result.built) {
+                summary.created++;
+            } else if (result.skipped) {
+                summary.skipped++;
+            } else {
+                summary.existing++;
+            }
+        }
+        summary.success = summary.failures.length === 0;
+        return summary;
+    }
+
     // =========================================================================
     // 3. RESULT HELPERS
     // =========================================================================
@@ -798,9 +863,32 @@
             hasMandatoryWorship: opts.hasMandatoryWorship === true
         };
 
-        _state()._addInstitution(institution);
+        try {
+            _state()._addInstitution(institution);
+        } catch (addError) {
+            return _fail('Could not save institution: ' + (addError && addError.message ? addError.message : 'unknown error'));
+        }
 
-        return _ok({ institutionId: institution.id, institution: institution });
+        var schoolFeatureResult = _ensureSettlementSchoolFeature(institution.locationId);
+        if (!schoolFeatureResult.success) {
+            try { _state()._removeInstitution(institution.id); }
+            catch (rollbackError) {
+                return _fail('School infrastructure could not be recorded and the institution could not be rolled back: ' +
+                    (rollbackError && rollbackError.message ? rollbackError.message : 'unknown error'), {
+                        institutionId: institution.id,
+                        settlementResult: schoolFeatureResult
+                    });
+            }
+            return _fail(schoolFeatureResult.reason || 'School infrastructure could not be recorded.', {
+                settlementResult: schoolFeatureResult
+            });
+        }
+
+        return _ok({
+            institutionId: institution.id,
+            institution: institution,
+            settlementSchoolFeature: schoolFeatureResult
+        });
     }
 
     function createReligiousSchool(religionId, name, locationId, options) {
@@ -3571,6 +3659,7 @@
     window.EducationCommands = {
         // Institution CRUD
         createInstitution: createInstitution,
+        reconcileSettlementSchools: reconcileSettlementSchools,
         createReligiousSchool: createReligiousSchool,
         updateInstitution: updateInstitution,
         deleteInstitution: deleteInstitution,
