@@ -7,8 +7,6 @@ function render(container,context){
  var model=context&&context.characterId&&vm&&vm.buildOverviewModel(context.characterId);
  if(!model){container.innerHTML='<div class="character-tab-empty">Select a character to view relationships.</div>';return;}
  var labels={romantic:'Romantic',social:'Social',professional:'Professional'},html='';
- var personalWealth=context&&context.character&&typeof context.character.wealth==='number'?context.character.wealth:0;
- html+='<section class="character-tab-section is-expanded"><header class="character-tab-section__header"><span>Personal finances</span><span>Balance</span></header><div class="character-tab-section__body"><div class="character-tab-empty">Personal wealth: <strong>'+esc(personalWealth)+'</strong></div></div></section>';
  var familySections=Array.isArray(model.familySections)?model.familySections:[];
  var familyCount=familySections.reduce(function(total,section){return total+(section.rows||[]).length;},0);
  html+='<style>'+
