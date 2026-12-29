@@ -153,7 +153,7 @@ test('Settlement Manager burger opens and closes its mobile sidebar', async (t) 
     });
     assert.deepEqual(hierarchy.map(item => item.id), ['country-a', 'region-a', 'district-a', 'town-a', 'locality-a']);
     assert.deepEqual(hierarchy.map(item => item.parent), [null, 'country-a', 'region-a', 'district-a', 'town-a']);
-    assert.deepEqual(hierarchy.map(item => item.name), ['Aster', 'North Reach', 'Grey County', 'Springfield', 'Mill Compound']);
+    assert.deepEqual(hierarchy.map(item => item.name), ['Aster Country 0', 'North Reach Region 0', 'Grey County District 0', 'Springfield Town 0', 'Mill Compound Locality 0']);
 
     await settlementButton.click();
     assert.equal(await sidebar.evaluate(el => el.classList.contains('visible')), false);
