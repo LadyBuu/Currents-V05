@@ -336,6 +336,41 @@
             if (role.notes === undefined) role.notes = '';
         }
 
+        // Currency is a single-unit contract. This also covers legacy
+        // envelope-less imports whose historical schema version is unknown.
+        // Preserve the previous code as metadata; never alter the amount.
+        function canonicalizeCurrency(record, field) {
+            if (!record || typeof record !== 'object') return;
+            var oldCode = record[field];
+            if (oldCode == null || String(oldCode).trim() === '') {
+                record[field] = 'G';
+                return;
+            }
+            oldCode = String(oldCode).trim().toUpperCase();
+            if (oldCode !== 'G' && !record.legacyCurrency) record.legacyCurrency = oldCode;
+            record[field] = 'G';
+        }
+        ['characterBankAccounts', 'characterFinancialTransactions',
+            'recurringPayments', 'financialTransfers', 'householdAssets']
+            .forEach(function (key) {
+                out[key].forEach(function (record) { canonicalizeCurrency(record, 'currency'); });
+            });
+        out.enterprises.forEach(function (enterprise) {
+            canonicalizeCurrency(enterprise, 'valuationCurrency');
+            if (enterprise && Array.isArray(enterprise.valuationHistory)) {
+                enterprise.valuationHistory.forEach(function (entry) {
+                    canonicalizeCurrency(entry, 'currency');
+                });
+            }
+        });
+        out.characters.forEach(function (character) {
+            if (character && Array.isArray(character.employmentHistory)) {
+                character.employmentHistory.forEach(function (record) {
+                    canonicalizeCurrency(record, 'currency');
+                });
+            }
+        });
+
         var result = {
             schemaVersion: _isMissing(envelope.schemaVersion)
                 ? SCHEMA_VERSION
