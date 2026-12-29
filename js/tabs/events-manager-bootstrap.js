@@ -125,10 +125,6 @@
 
     var ID_TAB_STRIP     = 'eventsTabStrip';
     var ID_PANEL         = 'panelContent';
-    var ID_SIDEBAR_LIST  = 'placeList';
-    var ID_SIDEBAR_ROOT  = 'locationsSidebar';
-    var ID_SIDEBAR_OVERLAY = 'sidebarOverlay';
-    var ID_MENU_TOGGLE   = 'menuToggle';
     var ID_EMPTY_STATE   = 'emptyStateText';
     var ID_YEAR_INPUT    = 'yearInput';
     var ID_YEAR_BTN      = 'setYearBtn';
@@ -251,7 +247,6 @@
 
     var _managerState = {
         activeTabId: DEFAULT_ACTIVE_TAB_ID,
-        selectedLocationId: null   // null == "All Locations"
     };
 
     // =========================================================================
@@ -273,17 +268,8 @@
     // a fresh projection.
 
     function _buildContext() {
-        var locationId = _managerState.selectedLocationId;
+        var locationId = null;
         var locationName = '';
-
-        if (locationId && typeof window.getPlaceById === 'function') {
-            try {
-                var place = window.getPlaceById(locationId);
-                if (place && typeof place.displayName === 'string') {
-                    locationName = place.displayName;
-                }
-            } catch (e) { /* leave locationName '' */ }
-        }
 
         // Pre-compute the stats bar once per context. The Deaths tab
         // and Stork tab will reuse it. Safe: eventsState is present
@@ -429,7 +415,7 @@
     }
 
     // =========================================================================
-    // 9. SIDEBAR
+    // 9. TAB SELECTION
     // =========================================================================
     //
     // The sidebar is a location list. The default selection is null
@@ -439,126 +425,6 @@
     //
     // The sidebar itself re-renders on selection so the highlighted
     // row matches the current state.
-
-    function _renderSidebar() {
-        var container = _byId(ID_SIDEBAR_LIST);
-        if (!container) return;
-
-        var selectedId = _managerState.selectedLocationId;
-
-        // Preferred: delegate to LocationUI.renderLocationList.
-        if (window.LocationUI
-            && typeof window.LocationUI.renderLocationList === 'function') {
-            try {
-                window.LocationUI.renderLocationList(ID_SIDEBAR_LIST, {
-                    selectedId: selectedId,
-                    firstItem: {
-                        id: null,
-                        label: 'All Locations',
-                        icon: 'CIRCLE_DOT'
-                    },
-                    onSelect: function(placeOrId) {
-                        var id = (typeof placeOrId === 'string')
-                            ? placeOrId
-                            : (placeOrId && placeOrId.id ? placeOrId.id : null);
-                        _selectLocation(id);
-                    }
-                });
-                // If LocationUI ignored firstItem (older builds), the
-                // "All Locations" row is missing. Detect and fall back.
-                if (!container.querySelector('[data-place-id=""], [data-all-locations]')) {
-                    _prependAllLocationsRow(container);
-                }
-                return;
-            } catch (e) {
-                if (typeof console !== 'undefined' && console.warn) {
-                    console.warn(
-                        'events-manager-bootstrap: renderLocationList threw; ' +
-                        'falling back to manual sidebar', e
-                    );
-                }
-                // Fall through to manual render.
-            }
-        }
-
-        // Fallback: manual render from getPlaces.
-        _renderSidebarManual(container, selectedId);
-    }
-
-    function _renderSidebarManual(container, selectedId) {
-        var places = (typeof window.getPlaces === 'function')
-            ? window.getPlaces()
-            : [];
-        if (!Array.isArray(places)) places = [];
-
-        var sorted = places.slice().sort(function(a, b) {
-            return String(a.displayName || '').localeCompare(String(b.displayName || ''));
-        });
-
-        var html = '';
-        // "All Locations" is always first.
-        html += '<div class="place-item' +
-            (selectedId === null ? ' selected' : '') +
-            '" data-place-id="">' +
-            _icon('CIRCLE_DOT') + ' ' +
-            'All Locations' +
-            '</div>';
-        for (var i = 0; i < sorted.length; i++) {
-            var p = sorted[i];
-            if (!p || !p.id) continue;
-            var isSelected = p.id === selectedId;
-            html += '<div class="place-item' + (isSelected ? ' selected' : '') +
-                '" data-place-id="' + _esc(p.id) + '">' +
-                _esc(p.displayName || 'Unknown') +
-                '</div>';
-        }
-        container.innerHTML = html;
-
-        var rows = container.querySelectorAll('.place-item');
-        for (var j = 0; j < rows.length; j++) {
-            (function(row) {
-                row.addEventListener('click', function() {
-                    var id = row.getAttribute('data-place-id') || null;
-                    _selectLocation(id);
-                });
-            })(rows[j]);
-        }
-    }
-
-    function _prependAllLocationsRow(container) {
-        var first = container.firstChild;
-        var div = document.createElement('div');
-        div.className = 'place-item' +
-            (_managerState.selectedLocationId === null ? ' selected' : '');
-        div.setAttribute('data-place-id', '');
-        div.innerHTML = _icon('CIRCLE_DOT') + ' All Locations';
-        div.addEventListener('click', function() {
-            _selectLocation(null);
-        });
-        if (first) container.insertBefore(div, first);
-        else container.appendChild(div);
-    }
-
-    function _selectLocation(locationId) {
-        if (_managerState.selectedLocationId === locationId) return;
-        _managerState.selectedLocationId = locationId;
-
-        // Re-render the sidebar to update the selected highlight.
-        _renderSidebar();
-
-        // Re-render the active tab with the new context.
-        var TM = window.TabManager;
-        if (TM && typeof TM.renderActive === 'function') {
-            try { TM.renderActive(SCOPE); }
-            catch (e) {
-                _renderError('Failed to render tab: ' +
-                    (e && e.message ? e.message : 'unknown'));
-            }
-        }
-
-        // Close the mobile sidebar.
-        if (window.innerWidth <= 768) _closeSidebar();
-    }
 
     function _selectTab(tabId) {
         if (!tabId || KNOWN_TAB_IDS.indexOf(tabId) === -1) return;
@@ -696,31 +562,6 @@
             });
         }
 
-        var menuToggle = _byId(ID_MENU_TOGGLE);
-        if (menuToggle) {
-            menuToggle.addEventListener('click', function() {
-                var s = _byId(ID_SIDEBAR_ROOT);
-                if (!s) return;
-                if (s.classList.contains('visible')) _closeSidebar();
-                else _openSidebar();
-            });
-        }
-        var overlay = _byId(ID_SIDEBAR_OVERLAY);
-        if (overlay) overlay.addEventListener('click', _closeSidebar);
-    }
-
-    function _openSidebar() {
-        var s = _byId(ID_SIDEBAR_ROOT);
-        var o = _byId(ID_SIDEBAR_OVERLAY);
-        if (s) s.classList.add('visible');
-        if (o) o.classList.add('active');
-    }
-
-    function _closeSidebar() {
-        var s = _byId(ID_SIDEBAR_ROOT);
-        var o = _byId(ID_SIDEBAR_OVERLAY);
-        if (s) s.classList.remove('visible');
-        if (o) o.classList.remove('active');
     }
 
     // =========================================================================
@@ -753,8 +594,6 @@
                 }
             }
         }
-
-        _renderSidebar();
 
         var TM = window.TabManager;
         if (TM && typeof TM.renderActive === 'function') {
@@ -886,8 +725,7 @@
             return;
         }
 
-        // -- Sidebar + topbar ------------------------------------------
-        _renderSidebar();
+        // -- Topbar -----------------------------------------------------
         _wireTopbar();
 
         // -- Initial visual sync ---------------------------------------
@@ -978,7 +816,7 @@
         _getManagerState: function() {
             return {
                 activeTabId: _managerState.activeTabId,
-                selectedLocationId: _managerState.selectedLocationId
+                selectedLocationId: null
             };
         }
     };
