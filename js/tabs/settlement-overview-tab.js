@@ -272,6 +272,38 @@
         }
     }
 
+    function _buildGovernmentSection(context) {
+        var definitions = window.SettlementGovernmentDefinitions;
+        var types = definitions && Array.isArray(definitions.GOVERNMENT_TYPES)
+            ? definitions.GOVERNMENT_TYPES : [];
+        var current = context.data && typeof context.data.governmentType === 'string'
+            ? context.data.governmentType : 'none';
+        var options = '';
+        for (var i = 0; i < types.length; i++) {
+            var type = types[i];
+            options += '<option value="' + esc(type.id) + '"' +
+                (type.id === current ? ' selected' : '') + '>' +
+                esc(type.name) + '</option>';
+        }
+        if (!options) {
+            options = '<option value="">Government types unavailable</option>';
+        }
+        return '<div class="st-section">' +
+            '<div class="st-section__title">' + icon('LANDMARK') +
+            ' Government</div>' +
+            '<div class="st-government-editor">' +
+            '<div class="st-filters__field">' +
+            '<label class="st-filters__label" for="st-government-type">Government type</label>' +
+            '<select id="st-government-type" class="st-filters__select" data-government-type>' +
+            options + '</select>' +
+            '</div>' +
+            '<button type="button" class="st-btn st-btn--accent" data-action="government-type-save"' +
+            (types.length ? '' : ' disabled') + '>Save government</button>' +
+            '</div>' +
+            '<div class="st-row__meta">A theocracy requires an active official state religion.</div>' +
+            '</div>';
+    }
+
     function _buildReligionSection(context) {
         var s = context.viewModel || {};
         var unityHtml = _religiousUnityLabel(s.religiousUnityReason, s.religiousUnity);
@@ -437,8 +469,32 @@
     // Actions
     // -------------------------------------------------------------------
 
-    function _handleAction(action, locationId) {
+    function _handleAction(action, locationId, container) {
         switch (action) {
+            case 'government-type-save': {
+                var select = container && container.querySelector('[data-government-type]');
+                if (!select || !select.value) {
+                    H().toast('Choose a valid government type.', 'error');
+                    return;
+                }
+                var commands = window.SettlementGovernmentCommands;
+                if (!commands || typeof commands.setGovernmentType !== 'function') {
+                    H().toast('Government settings are unavailable.', 'error');
+                    return;
+                }
+                var result = commands.setGovernmentType(locationId, select.value);
+                if (!result || result.success !== true) {
+                    var reason = result && result.details && result.details.reason;
+                    if (reason && typeof reason === 'object') {
+                        reason = reason.message || reason.code || JSON.stringify(reason);
+                    }
+                    H().toast(reason || 'The government type could not be changed.', 'error');
+                    return;
+                }
+                H().toast('Government type updated.', 'success');
+                refresh();
+                return;
+            }
             case 'refresh':
                 refresh();
                 return;
@@ -474,7 +530,7 @@
             if (!btn || !container.contains(btn)) return;
             event.preventDefault();
             try {
-                _handleAction(btn.dataset.action, container.__stCurrentLocationId);
+                _handleAction(btn.dataset.action, container.__stCurrentLocationId, container);
             } catch (err) {
                 if (typeof console !== 'undefined' && console.error) {
                     console.error(
@@ -512,6 +568,7 @@
             _buildKeyStats(context, population) +
             _buildSecondaryStats(context) +
             _buildUpgradeSection(context) +
+            _buildGovernmentSection(context) +
             _buildReligionSection(context) +
             _buildDetailsSection(context) +
             _buildHistorySection(locationId) +
