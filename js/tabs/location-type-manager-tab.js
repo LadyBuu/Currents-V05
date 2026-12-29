@@ -318,59 +318,6 @@
     // self-contained without violating the "no hardcoded CSS" rule
     // (there are no hardcoded colours).
 
-    var STYLE_ID = 'ltm-tab-styles';
-
-    function _injectStyles() {
-        if (document.getElementById(STYLE_ID)) return;
-        var style = document.createElement('style');
-        style.id = STYLE_ID;
-        style.textContent = [
-            '.ltm-toolbar {',
-            '  display: flex; align-items: center; justify-content: space-between;',
-            '  gap: 12px; margin-bottom: 12px; padding-bottom: 8px;',
-            '  border-bottom: 1px solid var(--border);',
-            '  flex-wrap: wrap;',
-            '}',
-            '.ltm-toolbar-info { font-size: 0.7rem; color: var(--dim); }',
-            '.ltm-count { font-weight: 600; color: var(--accent); }',
-            '.ltm-table {',
-            '  width: 100%; border-collapse: collapse;',
-            '  font-size: 0.75rem;',
-            '}',
-            '.ltm-table thead th {',
-            '  text-align: left; font-family: var(--f-display);',
-            '  font-size: 0.6rem; text-transform: uppercase;',
-            '  letter-spacing: 0.06em; color: var(--dim);',
-            '  padding: 6px 8px; border-bottom: 1px solid var(--border);',
-            '  font-weight: 500;',
-            '}',
-            '.ltm-table tbody td {',
-            '  padding: 8px; border-bottom: 1px solid var(--border-light);',
-            '  vertical-align: middle; color: var(--text);',
-            '}',
-            '.ltm-table tbody tr:hover { background: var(--bg3); }',
-            '.ltm-col-icon { width: 48px; text-align: center; }',
-            '.ltm-col-num { width: 80px; text-align: center; }',
-            '.ltm-col-actions { width: 180px; text-align: right; white-space: nowrap; }',
-            '.ltm-icon { display: inline-flex; width: 20px; height: 20px;',
-            '  align-items: center; justify-content: center; color: var(--accent); }',
-            '.ltm-icon svg { width: 18px; height: 18px; }',
-            '.ltm-icon-fallback { font-family: var(--f-mono); font-size: 0.7rem;',
-            '  color: var(--dim); }',
-            '.ltm-name { font-weight: 500; color: var(--fg); }',
-            '.ltm-dim { color: var(--tmut); }',
-            '.ltm-col-actions .btn { margin-left: 4px; }',
-            '.ltm-col-actions .btn svg { width: 12px; height: 12px; }',
-            '.ltm-danger { color: var(--danger-lt); border-color: var(--danger-lt); }',
-            '.ltm-danger:hover:not([disabled]) {',
-            '  background: var(--danger-soft); border-color: var(--danger);',
-            '  color: var(--danger-lt);',
-            '}',
-            '.ltm-danger[disabled] { opacity: 0.4; cursor: not-allowed; }'
-        ].join('\n');
-        document.head.appendChild(style);
-    }
-
     // =========================================================================
     // 7. PUBLIC API
     // =========================================================================
@@ -378,12 +325,5 @@
     window.LocationTypeManager = {
         renderTypeList: renderTypeList
     };
-
-    // Inject structural CSS on load so the first render is styled.
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', _injectStyles);
-    } else {
-        _injectStyles();
-    }
 
 })();
