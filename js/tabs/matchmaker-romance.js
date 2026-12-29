@@ -172,7 +172,7 @@
             var group = peopleByPlace[node.id];
             var ownCount = group ? group.male.length + group.female.length + group.other.length : 0;
             var total = descendantCount(node);
-            var children = (node.children || []).map(renderNode).join('');
+            var children = (node.children || []).map(function (child) { return renderNode(child, depth + 1); }).join('');
             var open = !Object.prototype.hasOwnProperty.call(closedPlaces, node.id) || !closedPlaces[node.id];
             return '<section class="rm-place mm-location mm-location--level-' + Math.min(depth + 1, 5) + '">' +
                 '<button type="button" class="rm-place-head" data-rm="place" data-id="' + esc(node.id) +
