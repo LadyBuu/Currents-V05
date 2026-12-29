@@ -76,3 +76,44 @@ test('employment history commands own the embedded field and profession salary i
   assert.match(economy, /employmentHistory\.calculateHouseholdAnnualIncome/);
   assert.doesNotMatch(economy, /if \(_isFiniteNumber\(p\.baseSalary\)\) income \+= p\.baseSalary/);
 });
+
+
+test('self-employed income can be recorded without an employer and retains its work location', () => {
+  const selfEmployment = job('self-employed', 24000, 'annual', '2019-01-01', null, {
+    employerName: null,
+    employerId: null,
+    employmentType: 'self_employed',
+    workLocationId: 'village-market'
+  });
+  const E = setup({ celeste: [selfEmployment] });
+  const result = E.calculateAnnualIncome('celeste', 2019);
+  assert.equal(result.success, true);
+  assert.equal(result.amount, 24000);
+  assert.equal(result.included[0].employmentType, 'self_employed');
+  assert.equal(result.included[0].workLocationId, 'village-market');
+  assert.equal(result.included[0].employerName, null);
+  assert.equal(E.validateIntegrity().valid, true);
+});
+
+test('self-employed records without a work location fail integrity validation', () => {
+  const selfEmployment = job('self-employed', 24000, 'annual', '2019-01-01', null, {
+    employerName: null,
+    employerId: null,
+    employmentType: 'self_employed'
+  });
+  const E = setup({ celeste: [selfEmployment] });
+  const result = E.validateIntegrity();
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(error => error.includes('needs a workLocationId')));
+});
+
+test('self-employed records cannot also declare an employer', () => {
+  const selfEmployment = job('self-employed', 24000, 'annual', '2019-01-01', null, {
+    employmentType: 'self_employed',
+    workLocationId: 'village-market'
+  });
+  const E = setup({ celeste: [selfEmployment] });
+  const result = E.validateIntegrity();
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(error => error.includes('must not specify an employer')));
+});
