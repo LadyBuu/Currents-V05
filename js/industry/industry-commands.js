@@ -2721,8 +2721,8 @@
         if (!Number.isInteger(valuationYear)) return _fail('Valuation year must be an integer.');
         var method = String(options.method || 'manual').trim();
         if (!method) return _fail('Valuation method is required.');
-        var currency = String(options.currency || enterprise.valuationCurrency || 'EUR').trim().toUpperCase();
-        if (!/^[A-Z]{3}$/.test(currency)) return _fail('Valuation currency must be a three-letter code.');
+        var currency = String(options.currency || enterprise.valuationCurrency || 'G').trim().toUpperCase();
+        if (currency !== 'G') return _fail('Only G is supported.');
         var history = Array.isArray(enterprise.valuationHistory)
             ? enterprise.valuationHistory.slice() : [];
         history.push({
