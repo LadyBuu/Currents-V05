@@ -48,6 +48,7 @@ The currency audit expanded beyond the initial service files to include presenta
 - Character Manager → Economy: personal assets, bank accounts and one-time payment currency fields are fixed to G; personal cash, balances and asset values use the shared formatter.
 - Economy Manager: recurring-payment and employment currency fields are read-only G; money display no longer uses locale-specific ISO currency formatting.
 - Industry valuation modal and enterprise details: valuation currency is fixed to G, and the command rejects non-G values.
+- Role Manager role creation, editing, list and detail views: base salary labels now identify G/year.
 - Household Economy and household finance modals: money labels now display G.
 - Education institution finance and tuition modals/commands: tuition, funding and finance labels use G.
 - Government economy tabs, salary modals and command feedback: salary budgets and salary outputs use G.
