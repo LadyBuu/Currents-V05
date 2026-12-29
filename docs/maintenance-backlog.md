@@ -99,8 +99,8 @@ This is the active backlog only. Completed work and superseded reports have been
 
 ### UI-02 — Character picker consistency outside Character Manager
 
-- **Status:** Open.
-- **Work:** Apply the shared picker markers/filters to the remaining picker contexts identified in the Character Manager pass: residence staff/owner lists, Matchmaker, rank and role selects. Check whether each picker actually benefits from the shared kit rather than applying it mechanically.
+- **Status:** In progress; Matchmaker Romance identity markers now use the shared CharacterPickerKit. Role and rank assignment already open the shared character selector; remaining review is residence staff/owner candidate lists and any other bespoke pickers.
+- **Work:** Verify residence staff/owner candidate rows against the shared marker/filter kit and close only genuinely equivalent gaps. Keep Matchmaker's dedicated age, relationship and location filters where they express domain-specific rules; reuse shared identity markers rather than duplicating filter logic.
 - **Acceptance:** Equivalent character pickers expose consistent identity markers and relevant filters without changing their domain-specific selection rules.
 
 ### UI-03 — Dashboard information architecture
