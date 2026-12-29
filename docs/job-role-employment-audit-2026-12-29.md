@@ -93,7 +93,7 @@ This is a source-level inventory of the current manager/domain model, not proof 
 
 ## Acceptance and verification boundary
 
-- Source inspection identified that `self_employed` was already an allowed employment type but could not be saved without an employer. CharacterCommands now allows employer-free self-employment when a work location is supplied. The employment integrity validator checks that contract, and annual-income projections retain the work location. Settlement now counts active self-employed people by work location, deduplicates them against enterprise worker rosters, and keeps their earnings separate from employee wages. A dedicated Character Manager entry/edit interface remains outstanding.
+- Source inspection identified that `self_employed` was already an allowed employment type but could not be saved without an employer. CharacterCommands now allows employer-free self-employment when a work location is supplied. The employment integrity validator checks that contract, and annual-income projections retain the work location. Settlement now counts active self-employed people by work location, deduplicates them against enterprise worker rosters, and keeps their earnings separate from employee wages. Character Manager → Skills → Employment now supports adding, ending and removing dated employment records, including self-employment without an employer.
 - No payroll disbursement behaviour was changed.
 - No tests were run because this audit changed documentation only.
 - The confirmed enterprise wage-override aggregation defect should receive a regression test when EMP-AGG-01 is implemented.
