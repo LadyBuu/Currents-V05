@@ -361,13 +361,10 @@
     // 5. SPENDING MODAL
     // =========================================================================
     //
-    // Spending is a fiscal policy field. It is presented here for
-    // convenience because it belongs with the economy UI. The command
-    // that owns these fields is SettlementFiscalCommands; spending
-    // fields are updated through the budget allocation path, not
-    // through a separate setter. If a separate spending command is
-    // added later, this modal calls it. For now, spending fields are
-    // read-only unless a command exists to change them.
+    // Actual spending fields are displayed read-only here. They are
+    // distinct from the four stored allocation targets edited by
+    // openBudgetAllocationModal. The current annual settlement processor
+    // does not automatically transfer allocation targets into spending.
     //
 
     function openSpendingModal(locationId) {
@@ -391,8 +388,9 @@
         content += '</div>';
 
         content += '<div class="spending-view__note">' +
-            'Spending is set through the annual budget. ' +
-            'This view is read-only.' +
+            'Actual spending is read-only in this view. ' +
+            'Saved budget allocations are separate targets and are not automatically applied ' +
+            'by the current annual settlement processor.' +
             '</div>';
 
         _openModal({
