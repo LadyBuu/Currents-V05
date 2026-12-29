@@ -502,35 +502,35 @@
     function _renderNewArrangementBlock(context) {
         var characters = _livingCharacters();
         if (!Array.isArray(characters)) return '<div class="events-surrogacy-new">Character picker unavailable.</div>';
-        var couples = [], seen = {};
+        var couples = [], partnered = Object.create(null), seen = Object.create(null);
         var RQ = window.RomanceQueries;
         characters.forEach(function(c) {
             if (!RQ || typeof RQ.getActiveRomanticRelationships !== 'function') return;
             (RQ.getActiveRomanticRelationships(c.id) || []).forEach(function(rel) {
                 var id = rel.partnerId;
                 if (!id || id === c.id) return;
-                var other = characters.find(function(x){ return x.id === id; });
+                var other = characters.find(function(x){ return String(x.id) === String(id); });
                 if (!other) return;
-                var key = [c.id,id].sort().join('|');
+                var key = [String(c.id),String(id)].sort().join('|');
                 if (seen[key]) return;
                 seen[key] = true;
+                partnered[c.id] = true;
+                partnered[id] = true;
                 couples.push([c,other]);
             });
         });
-        // Derive age from birth year when the character query has not
-        // hydrated an age field; ordering and labels must remain meaningful.
         var currentYear = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null;
         characters.forEach(function(c) {
             if (typeof c.age !== 'number' && typeof c.birthYear === 'number' && typeof currentYear === 'number') c.age = currentYear - c.birthYear;
         });
         function age(c) { return typeof c.age === 'number' ? c.age : -1; }
-        function gender(c) { return String(c.gender||'').toLowerCase(); }
-        couples.forEach(function(pair) { pair.sort(function(a,b) { var ga=gender(a)==='male'?0:gender(a)==='female'?1:2, gb=gender(b)==='male'?0:gender(b)==='female'?1:2; return ga-gb || age(b)-age(a); }); });
+        function gender(c) { return String(c.gender || '').toLowerCase(); }
+        function fullName(c) { return _esc(((c.name || '') + ' ' + (c.surname || '')).trim() || c.id); }
+        couples.forEach(function(pair) { pair.sort(function(a,b) { return age(b)-age(a); }); });
         couples.sort(function(a,b) { return Math.max(age(b[0]),age(b[1]))-Math.max(age(a[0]),age(a[1])); });
         function pairAids(pair) {
             var aids = [], a=pair[0], b=pair[1];
-            var al=window.getCurrentLocationId(a);
-            var bl=window.getCurrentLocationId(b);
+            var al=window.getCurrentLocationId(a), bl=window.getCurrentLocationId(b);
             if (al && bl && String(al)===String(bl)) aids.push('<small class="events-surrogacy-aid">Same location</small>');
             var FQ=window.FamilyQueries, kin=null;
             if (FQ) {
@@ -544,37 +544,78 @@
             }
             return aids.length?'<span class="events-surrogacy-aids">'+aids.join('')+'</span>':'';
         }
-        function pairLabel(pair) {
-            return pair.map(function(c){return _esc((c.name||'')+' '+(c.surname||'')+' ('+(c.age==null?'?':c.age)+')');}).join(' + ');
-        }
         function renderPair(pair) {
-            return '<label class="events-surrogacy-couple-choice"><input type="checkbox" data-swap-couple="'+_esc(pair[0].id+'|'+pair[1].id)+'"><span>'+pairLabel(pair)+pairAids(pair)+'</span></label>';
+            var ids = pair[0].id + '|' + pair[1].id;
+            return '<label class="events-surrogacy-choice events-surrogacy-choice--couple">'
+                + '<input type="checkbox" data-surrogacy-select="couple" data-swap-couple="' + _esc(ids) + '">'
+                + '<span class="events-surrogacy-choice__copy"><strong>' + fullName(pair[0]) + ' + ' + fullName(pair[1]) + '</strong>'
+                + '<small>' + (age(pair[0]) < 0 ? '?' : age(pair[0])) + ' / ' + (age(pair[1]) < 0 ? '?' : age(pair[1])) + ' years</small>'
+                + pairAids(pair) + '</span></label>';
         }
-        var html='<div class="events-surrogacy-new"><div class="events-surrogacy-new__header">'+_icon('GUARDIANSHIP')+'<span>New Surrogacy Arrangement</span></div>';
-        html+='<label><input type="checkbox" data-input="show-different-sex"> Show different-sex couples</label>';
-        html+='<div class="events-surrogacy-new__columns"><section><h4>Couples</h4><div class="events-surrogacy-new__couples" data-list="same-sex">';
-        couples.filter(function(p){return gender(p[0])==='male'&&gender(p[1])==='male';}).forEach(function(p){html+=renderPair(p);});
-        couples.filter(function(p){return gender(p[0])==='female'&&gender(p[1])==='female';}).forEach(function(p){html+=renderPair(p);});
-        html+='</div><button type="button" data-action="create-surrogacy-swap">Create reciprocal surrogacy with selected couples</button><div class="events-surrogacy-new__couples" data-list="different-sex" hidden>';
-        couples.filter(function(p){return gender(p[0])!==gender(p[1]);}).forEach(function(p){html+=renderPair(p);});
-        html+='</div></section><section><h4>Singles</h4>';
-        var singles=characters.filter(function(c){return (c.age==null||c.age>=13) && !couples.some(function(p){return p[0].id===c.id||p[1].id===c.id;});});
-        singles.sort(function(a,b){
-            var gm=gender(a)==='male'?0:gender(a)==='female'?1:2, gn=gender(b)==='male'?0:gender(b)==='female'?1:2;
-            return gm-gn || age(b)-age(a);
-        }).forEach(function(c){
-            var aids=[], locId=window.getCurrentLocationId(c), place=locId&&window.getPlaceById(locId), loc=place&&place.displayName;
-            if(loc) aids.push('<small class="events-surrogacy-aid">'+_icon('HOME')+' Location: '+_esc(String(loc))+'</small>');
-            html+='<button type="button" data-action="new-surrogacy-single" data-id="'+_esc(c.id)+'">'+_esc((c.name||'')+' '+(c.surname||'')+' ('+(c.age==null?'?':c.age)+')')+(aids.length?'<span class="events-surrogacy-aids">'+aids.join('')+'</span>':'')+'</button>';
+        function renderSingle(c) {
+            var locId=window.getCurrentLocationId(c), place=locId&&window.getPlaceById(locId), loc=place&&place.displayName;
+            return '<label class="events-surrogacy-choice events-surrogacy-choice--single">'
+                + '<input type="checkbox" data-surrogacy-select="single" data-id="' + _esc(c.id) + '">'
+                + '<span class="events-surrogacy-choice__copy"><strong>' + fullName(c) + '</strong>'
+                + '<small>' + (age(c) < 0 ? 'Age unknown' : age(c) + ' years') + (loc ? ' · ' + _esc(String(loc)) : '') + '</small></span></label>';
+        }
+        var femaleCouples = couples.filter(function(p){return gender(p[0])==='female'&&gender(p[1])==='female';});
+        var maleCouples = couples.filter(function(p){return gender(p[0])==='male'&&gender(p[1])==='male';});
+        var singles = characters.filter(function(c){return !partnered[c.id] && (c.age==null || c.age>=13);});
+        singles.sort(function(a,b){var ga=gender(a)==='female'?0:gender(a)==='male'?1:2,gb=gender(b)==='female'?0:gender(b)==='male'?1:2;return ga-gb||age(b)-age(a);});
+        var femaleSingles = singles.filter(function(c){return gender(c)==='female';});
+        var maleSingles = singles.filter(function(c){return gender(c)==='male';});
+        function renderGroup(title, className, rows, renderer) {
+            var html = '<section class="events-surrogacy-pick-column ' + className + '"><header><h4>' + title + '</h4><span>' + rows.length + '</span></header><div class="events-surrogacy-pick-list">';
+            if (!rows.length) html += '<p class="events-surrogacy-pick-empty">No eligible people listed.</p>';
+            rows.forEach(function(item){ html += renderer(item); });
+            return html + '</div></section>';
+        }
+        return '<div class="events-surrogacy-new">'
+            + '<div class="events-surrogacy-new__header">' + _icon('GUARDIANSHIP') + '<span>New Surrogacy Arrangement</span></div>'
+            + '<p class="events-surrogacy-new__hint">Select a couple or individual. Select one female couple and one male couple for the existing reciprocal arrangement.</p>'
+            + '<div class="events-surrogacy-pick-grid events-surrogacy-pick-grid--couples">'
+            + renderGroup('Female same-sex couples','events-surrogacy-pick-column--female',femaleCouples,renderPair)
+            + renderGroup('Male same-sex couples','events-surrogacy-pick-column--male',maleCouples,renderPair)
+            + '</div><div class="events-surrogacy-pick-grid events-surrogacy-pick-grid--singles">'
+            + renderGroup('Single females','events-surrogacy-pick-column--female',femaleSingles,renderSingle)
+            + renderGroup('Single males','events-surrogacy-pick-column--male',maleSingles,renderSingle)
+            + '</div><div class="events-surrogacy-match-bar" data-surrogacy-match-bar hidden>'
+            + '<span class="events-surrogacy-match-bar__summary" data-surrogacy-selection-summary>Nothing selected</span>'
+            + '<button type="button" data-action="match-surrogacy-selection" disabled>Match</button>'
+            + '<button type="button" class="events-surrogacy-match-bar__clear" data-action="clear-surrogacy-selection">Unselect</button>'
+            + '</div></div>';
+    }
+
+    function _selectedSurrogacyChoices(container) {
+        return Array.prototype.slice.call(container.querySelectorAll('[data-surrogacy-select]:checked'));
+    }
+
+    function _updateSurrogacySelectionBar(container) {
+        var bar = container.querySelector('[data-surrogacy-match-bar]');
+        if (!bar) return;
+        var selected = _selectedSurrogacyChoices(container);
+        var summary = bar.querySelector('[data-surrogacy-selection-summary]');
+        var match = bar.querySelector('[data-action="match-surrogacy-selection"]');
+        var chars = _livingCharacters() || [];
+        var labels = selected.map(function(el) {
+            if (el.getAttribute('data-surrogacy-select') === 'couple') {
+                return (el.getAttribute('data-swap-couple') || '').split('|').map(function(id) {
+                    var c = chars.find(function(x){return String(x.id)===String(id);});
+                    return c ? ((c.name || '') + ' ' + (c.surname || '')).trim() : id;
+                }).join(' + ');
+            }
+            var c = chars.find(function(x){return String(x.id)===String(el.getAttribute('data-id'));});
+            return c ? ((c.name || '') + ' ' + (c.surname || '')).trim() : 'Individual';
         });
-        html+='</section></div></div>'; return html;
+        bar.hidden = selected.length === 0;
+        if (summary) summary.textContent = labels.join(' · ') || 'Nothing selected';
+        if (match) match.disabled = selected.length === 0 || selected.length > 2;
     }
 
     function _wireNewArrangementBlock(container) {
-        var toggle = container.querySelector('[data-input="show-different-sex"]');
-        if (toggle) toggle.addEventListener('change', function() {
-            var list = container.querySelector('[data-list="different-sex"]');
-            if (list) list.hidden = !toggle.checked;
+        container.addEventListener('change', function(event) {
+            if (event.target && event.target.matches('[data-surrogacy-select]')) _updateSurrogacySelectionBar(container);
         });
     }
 
@@ -836,9 +877,13 @@
             var action = actionEl.getAttribute('data-action');
 
             if (action === 'new-surrogacy') { e.preventDefault(); _handleNewArrangement(container); return; }
-            if (action === 'new-surrogacy-single') { e.preventDefault(); _openArrangementFor(actionEl.getAttribute('data-id'), null); return; }
-            if (action === 'choose-surrogacy-couple') { e.preventDefault(); var ids=(actionEl.getAttribute('data-ids')||'').split('|'); _openArrangementFor(ids[0], ids[1]||null); return; }
-            if (action === 'create-surrogacy-swap') { e.preventDefault(); _createSelectedSwap(container); return; }
+            if (action === 'match-surrogacy-selection') { e.preventDefault(); _handleSurrogacySelection(container); return; }
+            if (action === 'clear-surrogacy-selection') {
+                e.preventDefault();
+                Array.prototype.forEach.call(container.querySelectorAll('[data-surrogacy-select]:checked'), function(input){ input.checked = false; });
+                _updateSurrogacySelectionBar(container);
+                return;
+            }
 
             if (action === 'complete-surrogacy') {
                 e.preventDefault();
@@ -914,7 +959,7 @@
     // =========================================================================
 
     function _createSelectedSwap(container) {
-        var selected = Array.prototype.slice.call(container.querySelectorAll('[data-swap-couple]:checked'));
+        var selected = Array.prototype.slice.call(container.querySelectorAll('[data-surrogacy-select="couple"]:checked'));
         if (selected.length !== 2) { _toast('Select exactly two couples for a reciprocal surrogacy.', 'error'); return; }
         var pairs = selected.map(function(el){ return el.getAttribute('data-swap-couple').split('|'); });
         var chars = _livingCharacters() || [];
@@ -963,11 +1008,40 @@
         _toast('Reciprocal surrogacy arrangements created.', 'success'); _refresh();
     }
 
-    function _openArrangementFor(parentId, partnerId) {
+    function _handleSurrogacySelection(container) {
+        var selected = _selectedSurrogacyChoices(container);
+        if (!selected.length || selected.length > 2) { _toast('Select one or two entries.', 'error'); return; }
+        var couples = selected.filter(function(el){return el.getAttribute('data-surrogacy-select')==='couple';});
+        var singles = selected.filter(function(el){return el.getAttribute('data-surrogacy-select')==='single';});
+        if (couples.length === 2 && singles.length === 0) { _createSelectedSwap(container); return; }
+        if (couples.length === 2) { _toast('Choose one couple, one individual, two individuals, or one female and one male couple.', 'error'); return; }
+        var chars = _livingCharacters() || [];
+        function get(id) { return chars.find(function(c){return String(c.id)===String(id);}) || null; }
+        if (couples.length === 1) {
+            var ids = (couples[0].getAttribute('data-swap-couple') || '').split('|');
+            var initial = {};
+            if (singles.length === 1) {
+                var extra = get(singles[0].getAttribute('data-id'));
+                if (extra && String(extra.gender || '').toLowerCase() === 'female') initial.surrogateId = extra.id;
+                else if (extra && String(extra.gender || '').toLowerCase() === 'male') initial.spermDonorId = extra.id;
+            }
+            _openArrangementFor(ids[0], ids[1] || null, initial);
+            return;
+        }
+        if (singles.length === 1) { _openArrangementFor(singles[0].getAttribute('data-id'), null); return; }
+        if (singles.length === 2) {
+            var first = get(singles[0].getAttribute('data-id'));
+            var second = get(singles[1].getAttribute('data-id'));
+            if (!first || !second) { _toast('A selected person is no longer available.', 'error'); return; }
+            _openArrangementFor(first.id, second.id);
+        }
+    }
+
+    function _openArrangementFor(parentId, partnerId, initialSelections) {
         if (!parentId || typeof window.openSurrogacyArrangementModal !== 'function') {
             _toast('Surrogacy arrangement modal is unavailable.', 'error'); return;
         }
-        var result = window.openSurrogacyArrangementModal(parentId, function(){_refresh();}, partnerId);
+        var result = window.openSurrogacyArrangementModal(parentId, function(){_refresh();}, partnerId, initialSelections);
         if (!result || result.success !== true) _toast(result && result.reason || 'Could not open surrogacy arrangement modal.', 'error');
     }
 
