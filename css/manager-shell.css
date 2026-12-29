@@ -724,3 +724,17 @@ html body .topbar--two-row .topbar-row--tools .tb-btn svg {
     height: 1.05rem;
   }
 }
+
+
+/* Theme picker icon: all managers use the same visible, stroked palette glyph. */
+html body .topbar--two-row .theme-toggle__btn svg {
+  display: block;
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
+}
