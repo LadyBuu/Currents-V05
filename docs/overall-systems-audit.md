@@ -305,3 +305,8 @@ Remaining high-value work is unchanged in principle: finish the cross-domain tra
 ## CI verification update — 2026-12-29
 
 GitHub Actions run [52605805119](https://github.com/LadyBuu/Currents-V05/actions/runs/52605805119) passed both jobs on commit `3092872872d9dd2b9294d4b40ec879069d370059`: Node regression tests and the complete Chromium browser-storage suite. The earlier Data Manager smoke failures recorded under CI-01 did not reproduce. No timeout increase or production workaround was used. The CI-01 blocker has been removed from the active backlog; broader Character Manager workflow verification and domain-specific CRUD coverage remain separate open work.
+
+
+## Character-picker consistency update — 2026-12-29
+
+A consistency pass now uses shared `CharacterPickerKit` identity markers in Matchmaker Romance and household/residence staff candidate rows. Residence owner character selection and rank/role assignment already route through the shared character selector. Domain-specific filters and staff eligibility indicators remain owned by their respective workflows rather than being flattened into a generic selector. Regression coverage was added; full Node and Chromium verification is running in workflow [52607439614](https://github.com/LadyBuu/Currents-V05/actions/runs/52607439614).
