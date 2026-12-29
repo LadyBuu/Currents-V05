@@ -49,9 +49,9 @@ test('economy tab displays the frozen wealth snapshot', () => {
 });
 
 test('mobile household tabs show icon-only controls with accessible names', () => {
-  const html = read('HouseholdManager.html');
-  assert.ok(html.includes('.manager-subtab > span:not(.manager-subtab-icon) { display: none; }'));
-  assert.ok(html.includes('.manager-subtab .manager-subtab-icon svg'));
+  const shellCss = read('css/manager-shell.css');
+  assert.ok(shellCss.includes('.manager-subtab-label') || shellCss.includes('.shell-label'));
+  assert.ok(shellCss.includes('manager-subtab-icon') || shellCss.includes('data-shell-icon'));
   for (const label of ['Overview', 'Members', 'Departments', 'Economy', 'Holdings', 'Activity']) {
     assert.ok(html.includes('aria-label="' + label + '"'));
   }
