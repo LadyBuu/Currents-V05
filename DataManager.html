@@ -26,42 +26,21 @@
 <div class="data-manager-app">
 
     <!-- TOPBAR -->
-    <div class="topbar">
-        <a id="dashboardBtn" class="tb-btn" href="index.html">← Dashboard</a>
-        <span class="title">Data Manager</span>
-        <span class="spacer"></span>
+    <div class="topbar topbar--two-row">
+<div class="topbar-row topbar-row--common">
 
-        <label for="yearInput">Year</label>
-        <input type="number" class="year-input" id="yearInput" value="1250" />
-        <button class="tb-btn" id="setYearBtn">Set</button>
-        <button class="tb-btn" id="importBtn" aria-label="Import full data" title="Import full world data"><span aria-hidden="true">⤒</span></button>
-        <button class="tb-btn" id="exportBtn" aria-label="Export full data" title="Export full world data"><span aria-hidden="true">⤓</span></button>
-        <input type="file" id="fileInput" accept=".json"  />
-
-        <!-- Theme Toggle -->
-        <div class="theme-toggle" role="group" aria-label="Theme">
-            <button class="tb-btn theme-toggle__btn" id="themeBtn" aria-label="Choose theme" title="Choose theme" type="button" aria-haspopup="menu" aria-expanded="false">
-                <span aria-hidden="true">◐</span>
-                <span id="themeName">Dark</span>
-            </button>
-            <ul class="theme-toggle__menu" id="themeMenu" role="menu" hidden></ul>
-        </div>
-    </div>
+<a id="dashboardBtn" class="tb-btn topbar-dashboard" href="index.html" aria-label="Back to dashboard" title="Back to dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg><span>Dashboard</span></a>
+<div class="title">Data</div><div class="topbar-row-spacer"></div>
+<div class="year-input"><label for="yearInput">Year</label><input type="number" id="yearInput" min="1" step="1"><button class="tb-btn" id="setYearBtn" type="button">Set</button></div>
+<div class="theme-toggle" role="group" aria-label="Theme"><button class="tb-btn theme-toggle__btn" id="themeBtn" aria-label="Choose theme" title="Choose theme" type="button" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18V3Z"/></svg><span id="themeName" hidden>Dark</span></button><ul class="theme-toggle__menu" id="themeMenu" role="menu" hidden></ul></div>
+</div><div class="topbar-row topbar-row--tools"><div class="topbar-tool-actions"><button id="importBtn" class="tb-btn " type="button" aria-label="World data import" title="World data import"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span>World data import</span></button><button id="exportBtn" class="tb-btn primary" type="button" aria-label="World data export" title="World data export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m-5 5 5-5 5 5M4 7V3h16v4"/></svg><span>World data export</span></button></div></div></div>
 
     <!-- PANEL TABS -->
     <div class="panel-tabs" id="panelTabs">
-        <button class="tab-btn active" data-tab="locationtypes">
-            <span class="tab-icon" id="icon-locationtypes"></span> Location Types
-        </button>
-        <button class="tab-btn" data-tab="governmenttypes">
-            <span class="tab-icon" id="icon-governmenttypes"></span> Government Types
-        </button>
-        <button class="tab-btn" data-tab="ranks">
-            <span class="tab-icon" id="icon-ranks"></span> Ranks
-        </button>
-        <button class="tab-btn" data-tab="categories">
-            <span class="tab-icon" id="icon-categories"></span> Categories
-        </button>
+        <button class="manager-subtab active" role="tab" type="button" data-tab="locationtypes" aria-selected="true"><span class="manager-subtab-icon" id="icon-locationtypes" aria-hidden="true"></span><span class="manager-subtab-label">Location Types</span></button>
+        <button class="manager-subtab" role="tab" type="button" data-tab="governmenttypes" aria-selected="false"><span class="manager-subtab-icon" id="icon-governmenttypes" aria-hidden="true"></span><span class="manager-subtab-label">Government Types</span></button>
+        <button class="manager-subtab" role="tab" type="button" data-tab="ranks" aria-selected="false"><span class="manager-subtab-icon" id="icon-ranks" aria-hidden="true"></span><span class="manager-subtab-label">Ranks</span></button>
+        <button class="manager-subtab" role="tab" type="button" data-tab="categories" aria-selected="false"><span class="manager-subtab-icon" id="icon-categories" aria-hidden="true"></span><span class="manager-subtab-label">Categories</span></button>
     </div>
 
     <!-- TAB CONTENT -->
