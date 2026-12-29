@@ -20,7 +20,8 @@ test('Religion Manager inline CSS has balanced blocks', () => {
 
 test('Religion Manager mobile navigation is a working drawer with scrollable tabs', () => {
   assert.match(shellCss, /burger-menu/);
-  assert.match(css, /\.sidebar\.visible\s*\{[^}]*transform:\s*translateX\(0\)/s);
+  assert.match(shellCss, /\.app-layout\s*>\s*\.sidebar\.visible/);
+  assert.match(shellCss, /\.app-layout\s*>\s*\.sidebar\s*\{[^}]*position:\s*fixed/s);
   assert.ok(shellCss.includes('overflow-x: auto'));
   assert.ok(shellCss.includes('.manager-subtabs'));
   assert.match(html, /id="sidebarOverlay"/);
