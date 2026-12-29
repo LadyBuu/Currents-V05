@@ -236,9 +236,9 @@
     function _renderSidebar() {
         var list = document.getElementById('settlementList');
         if (!list) return;
-        var locationUI = window.LocationUIList;
+        var locationUI = window.LocationUI;
         if (!locationUI || typeof locationUI.renderLocationList !== 'function') {
-            list.innerHTML = '<div class="st-error">The shared Location list is unavailable. Check LocationUIList load order.</div>';
+            list.innerHTML = '<div class="st-error">The shared Location list is unavailable. Check LocationUI load order.</div>';
             return;
         }
         var selectedId = _requireUIState().getSelectedLocationId();
