@@ -366,79 +366,48 @@
     // =========================================================================
 
     /**
-     * Resolve a country id to pull a random name from.
-     *
-     * Source 'country': the character's birth country, resolved by
-     *   walking up from `birthplaceId` via `getPlaceById` until a
-     *   country-scope place is found.
-     *
-     * Source 'culture': the character's declared culture (via
-     *   `summary.cultureId`), then the culture's first associated
-     *   location (CultureQueries.getCultureById(id).locations[0]), then
-     *   walk that location up to a country. Falls back to the birth
-     *   country if anything in the chain is missing.
-     *
-     * Returns a country place id or null.
+     * Resolve the CULTURE id used by the name subsystem. Name lists are
+     * keyed by culture IDs, never country/place IDs.
      */
-    function _resolveRandomCountryId(characterId, summary) {
+    function _resolveRandomCultureId(characterId, summary) {
         var source = _getRandomSource();
+        var CQ = window.CultureQueries;
+        if (!CQ) return null;
 
-        // Always resolve the birth country (fallback and default).
-        var birthCountryId = _resolveBirthCountryId(summary.birthplaceId);
-
-        if (source !== 'culture') return birthCountryId;
-
-        // Culture source.
-        if (!_hasId(summary.cultureId)) return birthCountryId;
-        if (typeof window.CultureQueries === 'undefined'
-            || !window.CultureQueries
-            || typeof window.CultureQueries.getCultureById !== 'function') {
-            return birthCountryId;
-        }
-
-        var culture = null;
-        try { culture = window.CultureQueries.getCultureById(summary.cultureId); }
-        catch (e) { culture = null; }
-        if (!culture) return birthCountryId;
-
-        var locations = Array.isArray(culture.locations) ? culture.locations : [];
-        if (locations.length === 0) return birthCountryId;
-
-        var firstLocId = locations[0];
-        var countryId = _resolveBirthCountryId(firstLocId);
-        return countryId || birthCountryId;
-    }
-
-    function _resolveBirthCountryId(birthplaceId) {
-        if (!_hasId(birthplaceId)) return null;
-        if (typeof window.getPlaceById !== 'function') return birthplaceId;
-
-        var current = null;
-        try { current = window.getPlaceById(birthplaceId); }
-        catch (e) { current = null; }
-        if (!current) return birthplaceId;
-
-        // Walk up looking for a country. The scope check uses
-        // getPlaceScope if available; otherwise this is a heuristic and
-        // we return the topmost place we can reach.
-        var top = current;
-        var guard = 0;
-        while (current && current.parentId && guard < 100) {
-            guard++;
-            var parent = null;
-            try { parent = window.getPlaceById(current.parentId); }
-            catch (e) { parent = null; }
-            if (!parent) break;
-            top = parent;
-            if (typeof window.getPlaceScope === 'function') {
+        if (source === 'culture') {
+            if (_hasId(summary.cultureId)) return summary.cultureId;
+            if (typeof CQ.getCultureForCharacter === 'function') {
                 try {
-                    if (window.getPlaceScope(parent) === 'country') return parent.id;
-                } catch (e) { /* fall through */ }
+                    var characterCulture = CQ.getCultureForCharacter(characterId);
+                    if (characterCulture && _hasId(characterCulture.id)) return characterCulture.id;
+                } catch (e) { /* continue to location fallback */ }
             }
-            current = parent;
         }
-        // No country scope available; return the topmost place id.
-        return top && top.id ? top.id : birthplaceId;
+
+        // Country mode means the primary culture of the birth country,
+        // not passing the country ID directly to the name subsystem.
+        var birthCountryId = _resolveBirthCountryId(summary.birthplaceId);
+        if (typeof CQ.getPrimaryCultureForLocation === 'function') {
+            var locations = [];
+            if (_hasId(birthCountryId)) locations.push(birthCountryId);
+            if (_hasId(summary.birthplaceId) && summary.birthplaceId !== birthCountryId) {
+                locations.push(summary.birthplaceId);
+            }
+            for (var i = 0; i < locations.length; i++) {
+                try {
+                    var culture = CQ.getPrimaryCultureForLocation(locations[i]);
+                    if (culture && _hasId(culture.id)) return culture.id;
+                } catch (e) { /* try the next location */ }
+            }
+        }
+
+        if (source === 'culture' && typeof CQ.getCultureForCharacter === 'function') {
+            try {
+                var resolved = CQ.getCultureForCharacter(characterId);
+                if (resolved && _hasId(resolved.id)) return resolved.id;
+            } catch (e) { /* no resolvable culture */ }
+        }
+        return null;
     }
 
     function _placeholderName(gender) {
@@ -448,30 +417,40 @@
     }
 
     function _randomFirstName(characterId, summary) {
-        var countryId = _resolveRandomCountryId(characterId, summary);
+        var cultureId = _resolveRandomCultureId(characterId, summary);
         var gender = summary.gender || 'unknown';
+        var name = null;
 
-        if (_hasId(countryId)
-            && typeof window.getRandomNameFromCountry === 'function') {
-            var n = null;
-            try { n = window.getRandomNameFromCountry(countryId, gender); }
-            catch (e) { n = null; }
-            if (typeof n === 'string' && n.length > 0) return n;
+        if (_hasId(cultureId)) {
+            if (window.NameQueries && typeof window.NameQueries.getRandomName === 'function') {
+                try { name = window.NameQueries.getRandomName(cultureId, gender); }
+                catch (e) { name = null; }
+            }
+            if (!name && typeof window.getRandomNameFromCountry === 'function') {
+                try { name = window.getRandomNameFromCountry(cultureId, gender); }
+                catch (e) { name = null; }
+            }
         }
-        return _placeholderName(gender);
+        return typeof name === 'string' && name.length > 0
+            ? name
+            : _placeholderName(gender);
     }
 
     function _randomSurname(characterId, summary) {
-        var countryId = _resolveRandomCountryId(characterId, summary);
-        if (!_hasId(countryId)) return '';
-        if (typeof window.getRandomSurnameFromCountry !== 'function') return '';
+        var cultureId = _resolveRandomCultureId(characterId, summary);
+        if (!_hasId(cultureId)) return '';
 
-        var s = null;
-        try { s = window.getRandomSurnameFromCountry(countryId); }
-        catch (e) { s = null; }
-        if (typeof s !== 'string') return '';
-        if (s === 'Unknown' || s === 'Unnamed') return '';
-        return s;
+        var surname = null;
+        if (window.NameQueries && typeof window.NameQueries.getRandomSurname === 'function') {
+            try { surname = window.NameQueries.getRandomSurname(cultureId); }
+            catch (e) { surname = null; }
+        }
+        if (!surname && typeof window.getRandomSurnameFromCountry === 'function') {
+            try { surname = window.getRandomSurnameFromCountry(cultureId); }
+            catch (e) { surname = null; }
+        }
+        if (typeof surname !== 'string' || surname === 'Unknown' || surname === 'Unnamed') return '';
+        return surname;
     }
 
     function _randomEpithet() {
