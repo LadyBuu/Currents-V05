@@ -12,8 +12,8 @@ const friendshipTab = fs.readFileSync(path.join(root, 'js/tabs/character-friends
 const relationshipModal = fs.readFileSync(path.join(root, 'js/relationships/modals-relationship.js'), 'utf8');
 const jealousyCommands = fs.readFileSync(path.join(root, 'js/relationships/jealousy-commands.js'), 'utf8');
 const affairCommands = fs.readFileSync(path.join(root, 'js/relationships/affair-commands.js'), 'utf8');
-const readme = fs.readFileSync(path.join(root, 'js/relationships/README.md'), 'utf8');
-const legacyDocs = fs.readFileSync(path.join(root, 'js/relationships/relationship-docs.txt'), 'utf8');
+const readme = fs.readFileSync(path.join(root, 'docs/modules/relationships/README.md'), 'utf8');
+const legacyDocs = fs.readFileSync(path.join(root, 'docs/modules/relationships/relationship-docs.txt'), 'utf8');
 
 test('Romance and Friendship participant selection use the shared character selector', () => {
     assert.match(romanceTab, /window\.openCharacterSelector\(\{/);
