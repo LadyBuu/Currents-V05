@@ -242,7 +242,21 @@
             return;
         }
         var selectedId = _requireUIState().getSelectedLocationId();
-        locationUI.renderLocationList(list, {
+        try {
+            // The settlement sidebar deliberately reuses the canonical Location
+            // tree. Ensure its state has been hydrated on this page before asking
+            // the shared renderer to build the tree.
+            if (window.LocationBootstrap && typeof window.LocationBootstrap.init === 'function') {
+                window.LocationBootstrap.init();
+            }
+            if (!window.LocationViewModels || typeof window.LocationViewModels.buildLocationTree !== 'function') {
+                throw new Error('LocationViewModels.buildLocationTree is unavailable.');
+            }
+            var locationTree = window.LocationViewModels.buildLocationTree({});
+            if (!Array.isArray(locationTree)) {
+                throw new Error('The shared location tree did not return an array.');
+            }
+            locationUI.renderLocationList(list, {
             selectedId: selectedId,
             onSelect: function (locationId) {
                 var settlement = _requireQueries().getSettlementData(locationId);
@@ -265,7 +279,15 @@
                 _renderSidebar();
                 _requireTabManager().renderActive(SCOPE);
             }
-        });
+            });
+            if (locationTree.length === 0) {
+                list.innerHTML = '<div class="st-empty">No locations are available. Add locations in Location Manager first.</div>';
+            }
+        } catch (renderError) {
+            console.error('Settlement Manager: shared location list failed to load.', renderError);
+            list.innerHTML = '<div class="st-error">Could not load the shared location list: ' +
+                _esc(renderError.message || 'Unknown location error') + '</div>';
+        }
     }
 
     function _toast(message, type) {
