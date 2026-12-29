@@ -61,6 +61,26 @@ body{display:flex;flex-direction:column;background:var(--bg);color:var(--text);f
 .events-adoption-column h4 { margin:0; color:var(--accent); font-size:0.7rem; }
 .events-adoption-candidate { display:flex; flex-direction:column; gap:0.2rem; text-align:left; padding:0.5rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg); color:var(--text); cursor:pointer; }
 .events-adoption-candidate.is-selected { border-color:var(--accent); background:var(--bg3); }
+.events-adoption-children-filter {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .45rem;
+    margin: 0 0 .65rem;
+    color: var(--text);
+    font-size: .78rem;
+    font-weight: 600;
+}
+.events-adoption-children-filter select {
+    min-width: 9rem;
+    max-width: 100%;
+    padding: .4rem .55rem;
+    border: 1px solid var(--border);
+    border-radius: .45rem;
+    background: var(--bg2);
+    color: var(--text);
+    font: inherit;
+}
 .events-adoption-candidate__title { display:flex; align-items:center; justify-content:space-between; gap:0.45rem; }
 .events-adoption-couple-children { display:inline-flex; align-items:center; gap:0.2rem; flex:0 0 auto; color:var(--accent); font-size:0.58rem; font-weight:600; }
 .events-adoption-couple-children svg { width:0.85rem; height:0.85rem; }
