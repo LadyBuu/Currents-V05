@@ -24,7 +24,7 @@ APIs: `calculateNetWorth(scope, options)`, `getCharacterNetWorth(id, options)`, 
 
 Household calculations read current membership through `HouseholdQueries.getHouseholdMembers(householdId, {referenceYear})`. Staff, missing characters, people who had not yet joined, and people already deceased in the requested year are excluded. Former members are not included in a current household calculation. Family calculations require an explicit household ID list and deduplicate people who appear in multiple selected households.
 
-The summary exposes householdCash, memberCash, memberBankBalances, personalLiquidWealth, householdDebt, memberDebt, householdOwnedAssetValue, memberOwnedAssetValue, householdOwnedPropertyValue, memberOwnedPropertyValue, householdEnterpriseEquity, memberEnterpriseEquity, totalAssets, totalLiabilities, netWorth and excludedOtherCurrencies. Currency values are not silently converted. Enterprise valuation is treated as equity value after enterprise debt, so debt must not be subtracted a second time from shareholder equity. Do not also create a generic household asset for a residence or enterprise share that is already represented by its canonical ResidenceSystem or Industry record; duplicate asset IDs are ignored, but separate IDs cannot be reliably identified as the same real-world holding.
+All monetary values in the application use the single currency `G`. The shared contract and formatter live in `js/core/currency.js`; new records and calculations reject other currency codes. The summary exposes householdCash, memberCash, memberBankBalances, personalLiquidWealth, householdDebt, memberDebt, householdOwnedAssetValue, memberOwnedAssetValue, householdOwnedPropertyValue, memberOwnedPropertyValue, householdEnterpriseEquity, memberEnterpriseEquity, totalAssets, totalLiabilities, netWorth and excludedOtherCurrencies. Currency values are not converted. Enterprise valuation is treated as equity value after enterprise debt, so debt must not be subtracted a second time from shareholder equity. Do not also create a generic household asset for a residence or enterprise share that is already represented by its canonical ResidenceSystem or Industry record; duplicate asset IDs are ignored, but separate IDs cannot be reliably identified as the same real-world holding.
 
 ## HouseholdEconomy integration
 
@@ -50,7 +50,7 @@ Canonical top-level collections in `masterData.data`:
 - `recurringPayments`: payment instructions and next-due state.
 - `financialTransfers`: paid and failed transfer occurrences, including one-off transfers.
 
-A recurring payment contains an ID, payer and recipient types/IDs (`character` or `household`), amount, three-letter currency, frequency (`weekly`, `monthly`, `annual`), start date, optional end date, next due date, category and status (`active`, `paused`, `completed`, `failed`). Optional fields include source/destination character bank account IDs, description and notes. Household balances are held in `households[].wealth`; no household bank-account system is implied.
+A recurring payment contains an ID, payer and recipient types/IDs (`character` or `household`), amount in G, frequency (`weekly`, `monthly`, `annual`), start date, optional end date, next due date, category and status (`active`, `paused`, `completed`, `failed`). Optional fields include source/destination character bank account IDs, description and notes. Household balances are held in `households[].wealth`; no household bank-account system is implied.
 
 A transfer occurrence stores its ID, optional recurring payment ID and occurrence key, payer and recipient, amount/currency, paid date/year, source/destination account IDs, category, description, status (`paid` or `failed`), failure reason, reversal links and timestamp.
 
@@ -121,3 +121,8 @@ The shared styles are in `css/economy-management.css` and use theme tokens with 
 Settlement employment queries count active self-employed characters when their employment record's `workLocationId` is inside the settlement's location hierarchy. An Enterprise is not required. A character is counted once per settlement even if they have multiple active self-employment records there, and an existing enterprise worker takes precedence to prevent duplicate person headcounts.
 
 Self-employed people contribute to the private-employment count and total employed headcount. Their recorded earnings are not added to employee `totalWages`; average employee wage uses the wage-earning employee count rather than the combined employed headcount. A future labour-income measure may report self-employed earnings separately. The current Settlement integration does not yet aggregate the other non-enterprise employment sources listed in the employment audit.
+
+
+## Currency contract and legacy data
+
+`G` is the only supported currency. Currency inputs are fixed/read-only in the Character and recurring-payment UI, and the shared formatter renders `G` without locale-specific currency symbols. Storage schema v7 migrates persisted currency-bearing records to `G`, preserving the numeric amount exactly and retaining the previous code in `legacyCurrency`. This is a safe denomination relabel, not an exchange-rate conversion. Never infer or apply an exchange rate during import, migration or reporting.
