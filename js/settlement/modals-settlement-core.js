@@ -476,7 +476,7 @@
             return;
         }
         _confirm(
-            'Build "' + feature.name + '" for ' + feature.cost + ' gold? ' +
+            'Build "' + feature.name + '" for ' + feature.cost + ' G? ' +
             'Building may create debt if the settlement cannot afford it.',
             'Build Feature',
             function () {
@@ -498,7 +498,7 @@
             return;
         }
         _confirm(
-            'Remove "' + feature.name + '"? Full cost (' + feature.cost + ' gold) is refunded.',
+            'Remove "' + feature.name + '"? Full cost (' + feature.cost + ' G) is refunded.',
             'Remove Feature',
             function () {
                 var result = _getFeatureCommands().removeFeature(locationId, featureId);
