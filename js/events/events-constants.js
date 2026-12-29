@@ -293,7 +293,8 @@
     //   - search           matches man name, woman name, or either surname
     //   - fertileOnly      woman is inside the fertility window
     //                      (ChildrenRules.FERTILITY_CONSTANTS)
-    //   - hasCapacityOnly  estimated remaining children > 0
+    //   - expected-child figures are informational estimates, never eligibility
+    //     limits. Existing children do not reduce a couple's ability to have more.
     //   - childlessOnly    couple has zero existing biological children
     //
     // Sorting reorders the man cards themselves:
