@@ -25,3 +25,26 @@ test('parents sit above children, couples level, friends nearby, no overlaps', (
         if (a < b && y(a) === y(b)) assert.ok(Math.abs(pos.get(a).x - pos.get(b).x) >= TreeLayout.COL - 1, a + ' overlaps ' + b);
     }));
 });
+
+
+test('children of the same two parents are kept together as a sibling group', () => {
+    const ids = ['parent-a', 'parent-b', 'child-1', 'child-2', 'child-3', 'other-parent', 'cousin'];
+    const parent = (parentId, childId) => ({ parentId, childId, status: 'ongoing' });
+    const rel = (type, participantA, participantB) => ({ type, participantA, participantB, status: 'ongoing' });
+    const g = KinGraph.build({
+        characters: ids.map((id) => ({ id, name: id })),
+        parentChildEdges: [
+            parent('parent-a', 'child-1'), parent('parent-b', 'child-1'),
+            parent('parent-a', 'child-2'), parent('parent-b', 'child-2'),
+            parent('parent-a', 'child-3'), parent('parent-b', 'child-3'),
+            parent('other-parent', 'cousin'), parent('parent-a', 'cousin')
+        ],
+        relationships: [rel('committed', 'parent-a', 'parent-b')]
+    });
+    const { pos } = TreeLayout.layout(g, ids, g.links);
+    const siblingXs = ['child-1', 'child-2', 'child-3'].map((id) => pos.get(id).x).sort((a, b) => a - b);
+    assert.ok(siblingXs[2] - siblingXs[0] <= TreeLayout.COL * 2,
+        'siblings should occupy a compact, adjacent section of their generation');
+    assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/tree/tree-page.js'), 'utf8'),
+        /drawSharedFamilyBranches/);
+});
