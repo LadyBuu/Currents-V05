@@ -136,13 +136,19 @@ test('Settlement Manager burger opens and closes its mobile sidebar', async (t) 
 
     const settlementButton = page.locator('#settlementList .location-tree-item[data-node-id="locality-a"]');
     await settlementButton.waitFor({ timeout: 5000 });
-    const hierarchyLabel = await settlementButton.textContent();
-    let previousIndex = -1;
-    for (const part of ['Aster', 'North Reach', 'Grey County', 'Springfield', 'Mill Compound']) {
-        const index = hierarchyLabel.indexOf(part);
-        assert.ok(index > previousIndex, 'location hierarchy should render root-to-leaf: ' + hierarchyLabel);
-        previousIndex = index;
-    }
+    const hierarchy = await page.evaluate(() => {
+        const ids = ['world-a', 'land-a', 'region-a', 'district-a', 'town-a', 'locality-a'];
+        return ids.map(id => {
+            const node = document.querySelector('#settlementList .location-tree-node[data-node-id="' + id + '"]');
+            if (!node) return { id, parent: null, name: null };
+            const parent = node.parentElement && node.parentElement.closest('.location-tree-node');
+            const item = node.querySelector(':scope > .location-tree-item');
+            return { id, parent: parent ? parent.dataset.nodeId : null, name: item ? item.textContent.trim() : null };
+        });
+    });
+    assert.deepEqual(hierarchy.map(item => item.id), ['world-a', 'land-a', 'region-a', 'district-a', 'town-a', 'locality-a']);
+    assert.deepEqual(hierarchy.map(item => item.parent), [null, 'world-a', 'land-a', 'region-a', 'district-a', 'town-a']);
+    assert.deepEqual(hierarchy.map(item => item.name), ['Aster', 'North Reach', 'Grey County', 'Springfield', 'Mill Compound', 'Mill Compound Locality 0']);
 
     await settlementButton.click();
     assert.equal(await sidebar.evaluate(el => el.classList.contains('visible')), false);
