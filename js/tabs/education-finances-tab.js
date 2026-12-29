@@ -850,7 +850,7 @@
             queryError = 'EducationQueries is not available.';
         } else {
             try {
-                institutions = Q.getInstitutions({ location: locationId });
+                institutions = (typeof Q.getInstitutionsInRegion === 'function' ? Q.getInstitutionsInRegion(locationId, true) : Q.getInstitutions({ location: locationId }));
                 if (!Array.isArray(institutions)) institutions = [];
             } catch (e) {
                 queryError = e && e.message ? e.message : 'Institution query failed.';
