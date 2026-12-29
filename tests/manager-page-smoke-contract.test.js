@@ -97,5 +97,19 @@ test('standard manager mobile drawers use the shared shell positioning contract'
             stylesheet + ' must not own the shared mobile drawer open state'
         );
     }
+
+    const drawerStylesheets = [
+        ...managerStylesheets,
+        'government-manager.css',
+        'settlement-manager.css',
+        'location-manager.css'
+    ];
+    for (const stylesheet of drawerStylesheets) {
+        const pageCss = fs.readFileSync(path.join(root, 'css', stylesheet), 'utf8');
+        assert.doesNotMatch(pageCss, /\.sidebar-overlay\s*\{[^}]*display:\s*none/s,
+            stylesheet + ' must not own shared drawer backdrop visibility');
+        assert.doesNotMatch(pageCss, /\.sidebar-overlay\.active\s*\{[^}]*position:\s*fixed/s,
+            stylesheet + ' must not own shared drawer backdrop positioning');
+    }
 });
 
