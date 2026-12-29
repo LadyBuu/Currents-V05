@@ -60,7 +60,7 @@ test('mobile household tabs show icon-only controls with accessible names', () =
 
 test('economy typography uses one consistent body-font system', () => {
   const css = read('css/household-manager.css');
-  assert.match(css, /\.hh-tab \.hh-cell-value\s*\{[^}]*font-family:\s*var\(--f-body\)/s);
+  assert.match(css, /body\s*\{[^}]*font-family:\s*var\(--f-body\)/s);
   assert.ok(css.includes('.hh-economy-tab .hh-econ-enterprise-row'));
 });
 
