@@ -6,6 +6,8 @@ function setup(options = {}) {
   const enterprises = options.enterprises || [];
   const characters = options.characters || [];
   const histories = options.histories || {};
+  const serviceRelationships = options.serviceRelationships || [];
+  const employerHouseholds = options.employerHouseholds || {};
   global.window = {
     SettlementQueries: { getSettlementData() { return { id: 'town' }; } },
     getLocationPopulationCount() { return 100; },
@@ -34,6 +36,15 @@ function setup(options = {}) {
     CharacterState: { getAllCharacters() { return characters.map(id => ({ id })); } },
     CharacterCommands: {
       getEmploymentHistory(id) { return (histories[id] || []).map(record => ({ ...record })); }
+    },
+    RelationshipQueries: {
+      getByType(type, filters) {
+        return serviceRelationships.filter(record => record.type === type
+          && (!filters || filters.activeOnly !== true || record.status === 'ongoing'));
+      }
+    },
+    HouseholdQueries: {
+      getCharacterHousehold(id) { return employerHouseholds[id] || null; }
     }
   };
   delete require.cache[require.resolve('../js/settlement/settlement-employment-queries.js')];
@@ -131,4 +142,71 @@ test('enterprise wage totals respect individual worker wage overrides', () => {
   assert.equal(result.totalEmployed, 3);
   assert.equal(result.totalWages, 335);
   assert.equal(result.averageWage, 112);
+});
+
+
+test('active household servants count as employed in their employer household settlement', () => {
+  const Q = setup({
+    serviceRelationships: [{
+      id: 'service-1',
+      type: 'service',
+      status: 'ongoing',
+      participantA: 'employer',
+      participantB: 'servant',
+      startYear: 2020,
+      endYear: null,
+      metadata: { wage: 25 }
+    }],
+    employerHouseholds: { employer: { id: 'household-1', locationId: 'district' } }
+  });
+  const result = Q.getEmployment('town');
+  assert.equal(result.totalEmployed, 1);
+  assert.equal(result.privateEmployed, 1);
+  assert.equal(result.householdEmployees, 1);
+  assert.equal(result.totalWages, 0);
+  assert.equal(result.wageEmploymentCount, 0);
+});
+
+test('future, ended and out-of-settlement household service relationships are excluded', () => {
+  const Q = setup({
+    serviceRelationships: [
+      { id: 'future', type: 'service', status: 'ongoing', participantA: 'e1', participantB: 's1', startYear: 2026, endYear: null },
+      { id: 'ended', type: 'service', status: 'ended', participantA: 'e2', participantB: 's2', startYear: 2020, endYear: 2024 },
+      { id: 'remote', type: 'service', status: 'ongoing', participantA: 'e3', participantB: 's3', startYear: 2020, endYear: null }
+    ],
+    employerHouseholds: {
+      e1: { locationId: 'district' },
+      e2: { locationId: 'district' },
+      e3: { locationId: 'elsewhere' }
+    }
+  });
+  const result = Q.getEmployment('town');
+  assert.equal(result.householdEmployees, 0);
+  assert.equal(result.totalEmployed, 0);
+});
+
+test('household servants already counted in enterprise employment are not double-counted', () => {
+  const Q = setup({
+    enterprises: [{
+      id: 'estate-workshop',
+      locationId: 'town',
+      workerList: ['servant'],
+      wages: 100
+    }],
+    serviceRelationships: [{
+      id: 'service-duplicate',
+      type: 'service',
+      status: 'ongoing',
+      participantA: 'employer',
+      participantB: 'servant',
+      startYear: 2020,
+      endYear: null,
+      metadata: { wage: 25 }
+    }],
+    employerHouseholds: { employer: { locationId: 'district' } }
+  });
+  const result = Q.getEmployment('town');
+  assert.equal(result.totalEmployed, 1);
+  assert.equal(result.householdEmployees, 0);
+  assert.equal(result.totalWages, 100);
 });
