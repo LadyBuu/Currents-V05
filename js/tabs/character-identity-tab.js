@@ -366,6 +366,7 @@
 
     function _resolveRandomCultureId(characterId, summary, source) {
         summary = summary || {};
+        if (summary.cultureChosen) return summary.cultureId;
         source = source === 'country' ? 'country' : 'culture';
         var CQ = window.CultureQueries;
         if (!CQ) return null;
@@ -1574,17 +1575,37 @@
     // 15. ACTION IMPLEMENTATIONS — NAME & TITLE RANDOM
     // =========================================================================
 
+    // The Culture and Gender dropdowns count as soon as they are changed,
+    // not only after the character is saved.
+    function _withFormChoices(container, summary) {
+        var out = {};
+        Object.keys(summary || {}).forEach(function(key) { out[key] = summary[key]; });
+        ['cultureId', 'gender'].forEach(function(field) {
+            var select = container.querySelector('select[data-field="' + field + '"]');
+            if (select && select.value && (!summary || select.value !== summary[field])) {
+                out[field] = select.value;
+                if (field === 'cultureId') out.cultureChosen = true;
+            }
+        });
+        return out;
+    }
+
     function _onRandomFirstName(container, characterId, summary) {
         var input = container.querySelector('input[data-field="firstName"]');
         if (!input) return;
-        input.value = _randomFirstName(characterId, summary, _getRandomSource(container));
+        var choices = _withFormChoices(container, summary);
+        var source = _getRandomSource(container);
+        input.value = _randomFirstName(characterId, choices, source);
+        if (!_resolveRandomCultureId(characterId, choices, source)) {
+            _toast('No culture found, so this is a placeholder. Pick one in the Culture box.', 'info');
+        }
         input.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
     function _onRandomSurname(container, characterId, summary) {
         var input = container.querySelector('input[data-field="surname"]');
         if (!input) return;
-        input.value = _randomSurname(characterId, summary, _getRandomSource(container));
+        input.value = _randomSurname(characterId, _withFormChoices(container, summary), _getRandomSource(container));
         input.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
