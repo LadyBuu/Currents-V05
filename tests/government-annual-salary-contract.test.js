@@ -41,7 +41,7 @@ test('Government salary budget UI distinguishes annual requirements from disburs
     const modal = read('js/government/modals-government-economy.js');
     assert.ok(modal.includes("vm.summary.totalSalaryRequirement + ' G/year"));
     assert.ok(modal.includes("r.totalSalaryRequirement + ' G/year"));
-    assert.match(modal, /\\? vm\\.totalSalaryRequirement : 0\\) \\+ ' G\\/year'/);
+    assert.ok(modal.includes("? vm.totalSalaryRequirement : 0) + ' G/year"));
     assert.match(modal, /not proof that salaries have been disbursed/);
 });
 
