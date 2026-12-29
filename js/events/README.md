@@ -66,11 +66,25 @@ visibility only; it does not prevent a birth from being recorded.
 - `js/character/modals-children-birth.js`: batch and surprise birth workflows.
 
 
-Newborn naming: `ChildrenCommands.recordBirth` uses the mother's
-`cultureId`, falling back to the father's when the mother has none. It
-uses `NameQueries.getRandomName(cultureId, gender)` and
-`getRandomSurname(cultureId)` when that culture has configured name
-lists. Explicit names or surnames supplied by the caller take priority;
-missing name-list data falls back to the existing generic name and
-maternal surname. The child's `cultureId` is set to the resolved naming
-culture.
+### Newborn culture, names and religion
+
+For an ordinary birth, the child inherits the mother's `cultureId`.
+If the mother has no culture, the father's culture is used. The resolved
+culture is stored on the child and is used to generate a gender-appropriate
+first name and a random cultural surname through
+`NameQueries.getRandomName(cultureId, gender)` and
+`getRandomSurname(cultureId)`. If no usable name list exists, the
+existing generic-name and maternal-surname fallbacks remain.
+
+Religion follows the same maternal-first rule: inherit the mother's
+`religionId`, falling back to the father's when the mother has none.
+The religion is assigned through the religion command layer so the child's
+religious history is recorded, rather than merely copying a field.
+
+For surrogacy, cultural identity and religion come from the intended
+parent(s), not automatically from the surrogate. The primary intended
+parent is checked first, then the intended partner. The surrogate still
+supplies the gestational/birthplace context and is not treated as the
+child's cultural or religious parent unless separately designated as an
+intended parent. Surrogacy newborn names are generated from the resolved
+intended-parent culture in the same way as ordinary births.
