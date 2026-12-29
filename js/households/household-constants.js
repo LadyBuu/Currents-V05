@@ -318,8 +318,8 @@
     //
     // Keyed by UPPERCASE name, with a lowercase `id` for record storage.
     // `isDomestic` distinguishes live-in staff from retainers and mercenaries.
-    // `baseWage` is a suggested starting wage; the actual wage is stored on
-    // the service relationship's metadata.
+    // `baseWage` is a suggested starting wage in annual G; the actual
+    // annual wage is stored on the service relationship's metadata.
     //
     // The `id` values are the canonical service-type ids and MUST match what
     // household-servant.js stores on a relationship's metadata.serviceTypeId.
