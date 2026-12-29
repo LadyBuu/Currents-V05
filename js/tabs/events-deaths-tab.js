@@ -417,40 +417,12 @@
             'data-input="search" placeholder="Search by name..." ' +
             'value="' + _esc(filters.search || '') + '">';
 
-        // Cascading location selectors: each level lists children of the
-        // selection above it. The final selected location scopes the roster.
-        var lq = window.LocationQueries;
-        var locationChain = [];
-        if (lq && typeof lq.getPlaceHierarchy === 'function' && filters.locationId) {
-            try { locationChain = lq.getPlaceHierarchy(filters.locationId) || []; }
-            catch (e) { locationChain = []; }
-        }
-        var locationOptions = [];
-        if (lq && typeof lq.getRootPlaces === 'function') {
-            try { locationOptions = lq.getRootPlaces({ includeDeprecated: false }) || []; }
-            catch (e) { locationOptions = []; }
-        }
-        var selectedAtLevel = null;
-        var level = 0;
-        while (locationOptions.length) {
-            var selectedPlace = locationChain[level] || null;
-            html += '<select class="ev-deaths-input events-filters__select" data-input="location-level" data-level="' + level + '">';
-            html += '<option value="">All ' + (level === 0 ? 'locations' : 'sub-locations') + '</option>';
-            var foundSelected = false;
-            for (var li = 0; li < locationOptions.length; li++) {
-                var place = locationOptions[li];
-                if (!place || !place.id) continue;
-                var placeName = place.displayName || place.name || place.id;
-                var isSelected = !!selectedPlace && selectedPlace.id === place.id;
-                if (isSelected) foundSelected = true;
-                html += '<option value="' + _esc(place.id) + '"' + (isSelected ? ' selected' : '') + '>' + _esc(placeName) + '</option>';
-            }
-            html += '</select>';
-            if (!foundSelected || !selectedPlace || !lq || typeof lq.getPlaceChildren !== 'function') break;
-            try { locationOptions = lq.getPlaceChildren(selectedPlace.id, false) || []; }
-            catch (e) { locationOptions = []; }
-            level++;
-        }
+        // One parent-first selector keeps the full hierarchy visible.
+        var locationOptions = typeof window.buildLocationDropdown === 'function'
+            ? window.buildLocationDropdown(filters.locationId || '', null, true)
+            : '<option value="">All locations</option>';
+        html += '<select class="ev-deaths-input events-filters__select" data-input="locationId" aria-label="Filter deaths by location">' +
+            locationOptions + '</select>';
 
         // Row 2: filter selects
         html += '<select class="ev-deaths-input events-filters__select" data-input="status">' +
