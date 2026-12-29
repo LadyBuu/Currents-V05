@@ -97,7 +97,7 @@ h4 { margin: 0 0 .4rem; color: var(--dim); text-transform: capitalize; }
 #matchmakerApp .mm-genders { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; grid-auto-flow:row; align-items:start; }
 #matchmakerApp .mm-genders > .mm-gender-group--male { grid-column:1 !important; grid-row:1; }
 #matchmakerApp .mm-genders > .mm-gender-group--female { grid-column:2 !important; grid-row:1; }
-#matchmakerApp .mm-genders > .mm-gender-group:not(.mm-gender-group--male):not(.mm-gender-group--female) { grid-column:auto; }
+#matchmakerApp .mm-genders > .mm-gender-group--other { grid-column:1 / -1; grid-row:auto; }
 /* Make the document itself the scroll container, not nested panels. */
 html, body {
   height: auto;
