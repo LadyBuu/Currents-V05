@@ -275,7 +275,7 @@ The result is clamped to 0–100 and rounded. If the subtree has no counted popu
 
 A dominant religion exists only when the largest religion has a strictly greater count than the unaffiliated group. If unaffiliated residents tie or outnumber the largest religion, there is no dominant religion. State religion is independent of both calculations.
 
-## 5. How to change common settings
+## 6. How to change common settings
 
 These are the supported Manager workflows. Use the selected Settlement first, then the tab/action shown.
 
@@ -311,7 +311,7 @@ Some fields and command APIs exist without a corresponding editable control in t
 
 For these API-managed settings, use the relevant domain command rather than editing `masterData.data.settlementData` directly. Check the command's current signature and validation result before integrating a new UI.
 
-## 6. Important distinctions and common surprises
+## 7. Important distinctions and common surprises
 
 - **Calculated income is not automatically collected.** The financial report estimates income; annual settlement processing currently applies debt interest only.
 - **Budget allocation is not spending.** Allocation fields describe planned budgets. `educationSpending`, `infrastructureSpending`, and `militarySpending` are the current spending values used in expense and crime calculations.
@@ -323,7 +323,7 @@ For these API-managed settings, use the relevant domain command rather than edit
 - **Subtree aggregates can overlap in legacy saves.** Do not add all Settlement population totals together.
 - **Missing data is not always zero.** Several complete calculations return unavailable when required inputs are missing. Check the detailed query result instead of treating a missing figure as a zero.
 
-## 7. Safe editing and troubleshooting
+## 8. Safe editing and troubleshooting
 
 Prefer the Manager and domain commands. Manual JSON edits bypass validation, coordinated cleanup, index rebuilds, and transaction rollback.
 
@@ -338,7 +338,7 @@ If a value looks wrong:
 
 The annual processor's history is not a cash-flow ledger. It currently records annual debt interest and the before/after debt and wealth snapshots. Do not use it as evidence that taxes or expenses were actually transferred.
 
-## 8. Source of truth
+## 9. Source of truth
 
 Implementation details and exact current definitions live in:
 
