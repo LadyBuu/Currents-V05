@@ -594,6 +594,18 @@
             }
         }
 
+        // Existing Education institutions receive their physical School
+        // feature once per location. The feature command applies the normal
+        // construction cost and debt financing rules.
+        if (window.EducationCommands &&
+            typeof window.EducationCommands.reconcileSettlementSchools === 'function') {
+            var schoolSync = window.EducationCommands.reconcileSettlementSchools();
+            if (schoolSync && schoolSync.failures && schoolSync.failures.length &&
+                typeof console !== 'undefined' && console.warn) {
+                console.warn('Settlement school reconciliation had failures:', schoolSync.failures);
+            }
+        }
+
         var strip = document.getElementById('settlementTabStrip');
         var containerRoot = strip ? strip.parentNode : document.body;
 
