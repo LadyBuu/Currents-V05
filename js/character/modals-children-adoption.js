@@ -701,12 +701,17 @@
             : null;
         if (!mother) return null;
 
-        var locationId = mother.birthplaceId || mother.currentLocationId || null;
+        var locationId = mother.birthplaceId || null;
         var LQ = window.LocationQueries;
         var moves = LQ && typeof LQ.getMoveHistory === 'function'
             ? LQ.getMoveHistory(motherId)
             : (Array.isArray(mother.moves) ? mother.moves : []);
         if (!Array.isArray(moves)) moves = [];
+        // If no birthplace or movement history exists, the current location
+        // is the only available evidence that the mother never moved.
+        if (!locationId && moves.length === 0) {
+            locationId = mother.currentLocationId || null;
+        }
 
         var latestYear = -Infinity;
         for (var i = 0; i < moves.length; i++) {
