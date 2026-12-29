@@ -84,7 +84,7 @@ This is a source-level inventory of the current manager/domain model, not proof 
 3. **EMP-AGG-01:** build a read-only Settlement employment projection over canonical domain records:
    - enterprise workers, preserving per-worker wage overrides;
    - Government appointments with explicit salary and payment-period semantics;
-   - household service relationships, counting each servant once by employer household location; service wage metadata must not be annualised until its payment period is explicit;
+   - household service relationships, counting each servant once by employer household location and including annual G wages in job-level payroll;
    - Education teacher and headmaster appointments once salary policy is defined;
    - any other confirmed employer-linked role records.
 4. **ROLE-JOB-AUDIT-01:** this inventory is complete for the reviewed source domains. Revisit only when a new manager introduces a staff/appointment model or implementation exposes a previously uninspected source.
