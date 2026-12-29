@@ -356,63 +356,154 @@
         if (window.innerWidth <= 768) _closeSidebar();
     }
 
-    function _setupSidebar() {
-        var container = document.getElementById(ID_SIDEBAR);
-        if (!container) return;
+    var _educationTreeExpanded = {};
+    var _educationTreeShowAll = false;
+    var _educationTreeSearch = '';
 
-        if (window.LocationUI && typeof window.LocationUI.renderLocationList === 'function') {
-            try {
-                window.LocationUI.renderLocationList(ID_SIDEBAR, {
-                    selectedId: _requireUIState().getSelectedLocationId(),
-                    onSelect: function (placeOrId) {
-                        var id = (typeof placeOrId === 'string')
-                            ? placeOrId
-                            : (placeOrId && placeOrId.id ? placeOrId.id : null);
-                        if (id) _selectLocation(id);
-                    }
-                });
-                return;
-            } catch (e) {
-                if (typeof console !== 'undefined' && console.error) {
-                    console.error(
-                        'education-manager-bootstrap: renderLocationList threw:', e
-                    );
-                }
-            }
+    function _schoolMatches(inst, term) {
+        if (!term) return true;
+        term = term.toLowerCase();
+        return String(inst.name || '').toLowerCase().indexOf(term) !== -1 ||
+            String(inst.description || '').toLowerCase().indexOf(term) !== -1 ||
+            String(inst.typeName || inst.type || '').toLowerCase().indexOf(term) !== -1;
+    }
+
+    function _treeNodeHasSchools(node, schoolsByLocation, term) {
+        var own = schoolsByLocation[node.id] || [];
+        for (var i = 0; i < own.length; i++) {
+            if (_schoolMatches(own[i], term)) return true;
+        }
+        for (var j = 0; j < (node.children || []).length; j++) {
+            if (_treeNodeHasSchools(node.children[j], schoolsByLocation, term)) return true;
+        }
+        return false;
+    }
+
+    function _renderEducationTreeNode(node, schoolsByLocation, selectedId, term, showAll) {
+        var ownSchools = schoolsByLocation[node.id] || [];
+        var matchingSchools = [];
+        for (var i = 0; i < ownSchools.length; i++) {
+            if (_schoolMatches(ownSchools[i], term)) matchingSchools.push(ownSchools[i]);
         }
 
-        var places = (typeof window.getPlaces === 'function') ? window.getPlaces() : [];
-        if (!Array.isArray(places) || places.length === 0) {
-            container.innerHTML = '<div class="empty-state">No locations found</div>';
+        var children = [];
+        for (var j = 0; j < (node.children || []).length; j++) {
+            var child = node.children[j];
+            if (showAll || _treeNodeHasSchools(child, schoolsByLocation, term)) children.push(child);
+        }
+
+        var placeMatches = !term || String(node.name || '').toLowerCase().indexOf(term) !== -1;
+        if (!showAll && !placeMatches && matchingSchools.length === 0 && children.length === 0) return '';
+
+        var hasChildren = children.length > 0 || matchingSchools.length > 0;
+        var expanded = !!term || _educationTreeExpanded[node.id] === true;
+        var html = '<div class="education-tree-node" data-education-node="' + _escapeHtml(node.id) + '">';
+        html += '<div class="education-tree-place-row" style="display:flex;align-items:center;gap:.1rem;">';
+        html += '<button type="button" class="education-tree-toggle" data-education-toggle="' + _escapeHtml(node.id) + '" aria-label="' + (expanded ? 'Collapse' : 'Expand') + '" aria-expanded="' + (expanded ? 'true' : 'false') + '">' + (hasChildren ? (expanded ? _icon('CHEVRON_DOWN') : _icon('CHEVRON_RIGHT')) : '') + '</button>';
+        html += '<button type="button" class="education-tree-place' + (node.id === selectedId ? ' is-selected' : '') + '" data-education-place="' + _escapeHtml(node.id) + '">';
+        html += '<span class="education-tree-place-label">' + _escapeHtml(node.name) + '</span>';
+        if (ownSchools.length) html += '<span class="education-tree-school-type">' + ownSchools.length + '</span>';
+        html += '</button></div>';
+
+        if (hasChildren && expanded) {
+            html += '<div class="education-tree-children">';
+            for (var k = 0; k < matchingSchools.length; k++) {
+                var school = matchingSchools[k];
+                html += '<button type="button" class="education-tree-school" data-education-school="' + _escapeHtml(school.id) + '" title="' + _escapeHtml(school.name) + '">';
+                html += _icon('HOME') + '<span class="education-tree-school-name">' + _escapeHtml(school.name || 'Unnamed school') + '</span>';
+                html += '<span class="education-tree-school-type">' + _escapeHtml(school.typeName || school.type || 'School') + '</span>';
+                html += '</button>';
+            }
+            for (var m = 0; m < children.length; m++) {
+                html += _renderEducationTreeNode(children[m], schoolsByLocation, selectedId, term, showAll);
+            }
+            html += '</div>';
+        }
+        html += '</div>';
+        return html;
+    }
+
+    function _renderEducationSidebar() {
+        var container = document.getElementById(ID_SIDEBAR);
+        if (!container) return;
+        var treeApi = window.LocationViewModels;
+        var queries = _requireQueries();
+        if (!treeApi || typeof treeApi.buildLocationTree !== 'function' ||
+            typeof queries.getInstitutions !== 'function') {
+            container.innerHTML = '<div class="education-tree-empty">School and location data are unavailable.</div>';
             return;
         }
 
-        var sorted = places.slice().sort(function (a, b) {
-            return String(a.displayName || a.name || '')
-                .localeCompare(String(b.displayName || b.name || ''));
-        });
-
-        var currentId = _requireUIState().getSelectedLocationId();
-        var html = '';
-        for (var i = 0; i < sorted.length; i++) {
-            var p = sorted[i];
-            if (!p || !p.id) continue;
-            var isSelected = p.id === currentId;
-            html += '<div class="place-item' + (isSelected ? ' selected' : '') +
-                '" data-place-id="' + _escapeHtml(p.id) + '">' +
-                _escapeHtml(p.displayName || p.name || 'Unknown') +
-                '</div>';
+        var tree = treeApi.buildLocationTree({});
+        var institutions = queries.getInstitutions({});
+        var schoolsByLocation = {};
+        for (var i = 0; i < institutions.length; i++) {
+            var inst = institutions[i];
+            if (!inst || !inst.locationId) continue;
+            if (!schoolsByLocation[inst.locationId]) schoolsByLocation[inst.locationId] = [];
+            schoolsByLocation[inst.locationId].push(inst);
         }
-        container.innerHTML = html;
+        var selectedId = _requireUIState().getSelectedLocationId();
+        var html = '';
+        for (var j = 0; j < tree.length; j++) {
+            if (_educationTreeShowAll || _treeNodeHasSchools(tree[j], schoolsByLocation, _educationTreeSearch)) {
+                html += _renderEducationTreeNode(tree[j], schoolsByLocation, selectedId, _educationTreeSearch, _educationTreeShowAll);
+            }
+        }
+        container.innerHTML = html || '<div class="education-tree-empty">' +
+            (_educationTreeSearch ? 'No matching schools or places.' : 'No schools have been added yet.') +
+            '</div>';
+    }
 
-        var rows = container.querySelectorAll('.place-item');
-        for (var j = 0; j < rows.length; j++) {
-            (function (row) {
-                row.addEventListener('click', function () {
-                    var id = row.getAttribute('data-place-id');
-                    if (id) _selectLocation(id);
-                });
-            })(rows[j]);
+    function _setupSidebar() {
+        var container = document.getElementById(ID_SIDEBAR);
+        if (!container) return;
+        _renderEducationSidebar();
+
+        var search = document.getElementById('educationTreeSearch');
+        if (search && !search._educationTreeBound) {
+            search._educationTreeBound = true;
+            search.addEventListener('input', function () {
+                _educationTreeSearch = String(search.value || '').trim().toLowerCase();
+                _renderEducationSidebar();
+            });
+        }
+        var showAll = document.getElementById('educationTreeShowAll');
+        if (showAll && !showAll._educationTreeBound) {
+            showAll._educationTreeBound = true;
+            showAll.addEventListener('change', function () {
+                _educationTreeShowAll = showAll.checked === true;
+                _renderEducationSidebar();
+            });
+        }
+        if (!container._educationTreeBound) {
+            container._educationTreeBound = true;
+            container.addEventListener('click', function (event) {
+                var toggle = event.target.closest && event.target.closest('[data-education-toggle]');
+                if (toggle) {
+                    var toggleId = toggle.getAttribute('data-education-toggle');
+                    _educationTreeExpanded[toggleId] = !_educationTreeExpanded[toggleId];
+                    _renderEducationSidebar();
+                    return;
+                }
+                var place = event.target.closest && event.target.closest('[data-education-place]');
+                if (place) {
+                    _selectLocation(place.getAttribute('data-education-place'));
+                    return;
+                }
+                var school = event.target.closest && event.target.closest('[data-education-school]');
+                if (school) {
+                    var schoolId = school.getAttribute('data-education-school');
+                    if (typeof window.openInstitutionDetailsModal === 'function') {
+                        window.openInstitutionDetailsModal(schoolId, function () {
+                            _setupSidebar();
+                            window.TabManager.renderActive(SCOPE);
+                        });
+                    } else {
+                        _toast('School details are not available.', 'error');
+                    }
+                }
+            });
         }
     }
 
