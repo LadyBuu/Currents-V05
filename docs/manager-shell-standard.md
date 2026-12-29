@@ -54,3 +54,7 @@ Do not create a second tab bar, add page-specific active underlines, or override
 - Individual manager stylesheets: manager-specific content and components only.
 
 Load `manager-shell.css` after page-specific stylesheets so the shared shell remains authoritative. Avoid duplicate selectors, inline styles, hard-coded theme colours and unnecessary `!important` declarations. Any exception must be documented with a concrete reason.
+
+## Settlement Manager implementation notes
+
+Settlement Manager uses the shared Location tree renderer exposed as `window.LocationUI.renderLocationList` from `js/location/location-ui-list.js`. Do not reference `LocationUIList`: that global is not part of the Location module's public API. The Settlement sidebar passes empty location filters explicitly so transient filters from another Location view cannot hide the hierarchy. Settlement-specific tab and modal content styling belongs in `css/settlement-manager.css`; the shared shell remains owned by `css/manager-shell.css`. Detail, role and education modal views must retain responsive styling in the Settlement stylesheet.
