@@ -389,6 +389,9 @@
     }
     html body .topbar > *, html body .matchmaker-topbar > * { flex: 0 0 auto; margin: 0; order: 0 !important; }
     html body .topbar .burger-menu, html body .matchmaker-topbar .burger-menu { display: inline-flex; }
+    html body .topbar .year-input, html body .matchmaker-topbar .year-input { padding: .125rem .375rem; }
+    html body .topbar .year-input label, html body .matchmaker-topbar .year-input label { display: none; }
+    html body .topbar .year-input input, html body .matchmaker-topbar .year-input input { width: 3.25rem; font-size: .65rem; }
     html body .topbar > .spacer, html body .matchmaker-topbar > .spacer { display: none; }
     html body .topbar > #dashboardBtn, html body .matchmaker-topbar > #dashboardBtn {
         width: 2.125rem; padding-inline: .35rem; overflow: hidden; font-size: 0;
