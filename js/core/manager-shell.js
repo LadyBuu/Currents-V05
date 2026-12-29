@@ -14,7 +14,15 @@
     var TAB_ICONS = {
         details: 'BOOK', hierarchy: 'FAMILY_TREE', population: 'PERSON', movement: 'TIMELINE',
         leadership: 'CROWN', 'data-audit': 'DIAGNOSTICS', 'data-wipe': 'TRASH',
-        romance: 'HEART', friendship: 'FRIENDSHIP', polygamy: 'MARRIAGE'
+        romance: 'HEART', friendship: 'FRIENDSHIP', polygamy: 'MARRIAGE',
+        overview: 'HOME', economy: 'RANK', features: 'STAR_4', roles: 'ROLES',
+        industry: 'GEAR', residence: 'HOUSEHOLD', education: 'BOOK',
+        religion: 'STAR_4', crime: 'SHIELD', history: 'TIMELINE'
+    };
+    var ICON_ALIASES = {
+        house: 'HOME', wallet: 'RANK', sparkles: 'STAR_4', users: 'ROLES',
+        factory: 'GEAR', 'graduation-cap': 'BOOK', church: 'STAR_4',
+        'shield-alert': 'SHIELD', history: 'TIMELINE'
     };
 
     function arrangeBar(bar) {
@@ -67,7 +75,8 @@
                     button.insertBefore(icon, button.firstChild);
                 }
                 var icons = window.Icons || {};
-                icon.innerHTML = icons[wanted] || icons[String(wanted).toUpperCase()] || icons.CIRCLE_DOT || '•';
+                var iconKey = ICON_ALIASES[wanted] || String(wanted || '').replace(/[\s-]+/g, '_').toUpperCase();
+                icon.innerHTML = icons[wanted] || icons[iconKey] || icons.CIRCLE_DOT || '•';
             }
             Array.prototype.forEach.call(button.children, function (child) {
                 if (child === icon || child.contains(icon)) child.setAttribute('data-shell-icon', '');
