@@ -1020,7 +1020,7 @@
             align-items: center;
             padding: 0.0625rem 0.5rem;
             border-radius: 0.625rem;
-            background: var(--warning-soft, rgba(200, 112, 64, 0.12));
+            background: var(--warning-soft);
             color: var(--warning);
             font-family: var(--f-body);
             font-size: 0.6rem;
