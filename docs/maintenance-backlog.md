@@ -9,6 +9,11 @@ This is the active backlog only. Completed work and superseded reports have been
 
 ## P1 — Cross-domain correctness and annual workflows
 
+### EDU-02 — Character education history and graduation literacy
+- **Status:** Implemented
+- **Work:** Record withdrawals in each character's education history as well as the institution history. On graduation, raise literacy to at least 15 percentage points per completed institution, capped at 100%, and set the existing literate flag at the 30% threshold. Do not award literacy for withdrawals.
+- **Acceptance:** The Character Skills tab displays withdrawn schools with year and reason; graduation progression is derived from completed education records and cannot be double-awarded.
+
 ### EDU-01 — Graduation transaction boundary
 
 - **Status:** Open.
