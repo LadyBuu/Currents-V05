@@ -1556,3 +1556,150 @@ display:block
 @media (min-width: 520px) {
     .hh-sidebar-filter-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+
+/* Household Manager refinement: compact shared statistics and consistent
+   Holdings typography. Keep numbers readable without letting the stat strip
+   consume the height of every tab. */
+.hh-tab .hh-econ-grid {
+    gap: 0.35rem;
+    margin: 0.35rem 0 0.65rem;
+}
+
+.hh-tab .hh-cell-stat {
+    min-height: 0;
+    padding: 0.38rem 0.5rem;
+    gap: 0.08rem;
+    border-radius: calc(var(--radius) * 0.85);
+}
+
+.hh-tab .hh-cell-stat .hh-cell-label {
+    font-family: var(--f-body);
+    font-size: 0.58rem;
+    line-height: 1.2;
+    letter-spacing: 0.035em;
+    font-weight: 600;
+}
+
+.hh-tab .hh-cell-stat .hh-cell-value {
+    font-family: var(--f-body);
+    font-size: 0.82rem;
+    line-height: 1.2;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.hh-economy-tab .hh-econ-grid {
+    gap: 0.35rem;
+}
+
+.hh-economy-tab .hh-cell-stat {
+    min-height: 0;
+    padding: 0.42rem 0.55rem;
+    gap: 0.1rem;
+}
+
+.hh-economy-tab .hh-cell-stat .hh-cell-value {
+    font-size: 0.88rem;
+}
+
+.hh-members-section-current .hh-members-search {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0.1rem 0 0.35rem;
+}
+
+.hh-members-search .hh-filter-search {
+    flex: 1 1 14rem;
+    min-width: 0;
+    max-width: 28rem;
+}
+
+.hh-members-search .hh-btn {
+    flex: 0 0 auto;
+}
+
+.hh-tab .hh-holding-section {
+    gap: 0.4rem;
+}
+
+.hh-tab .hh-holding-section > .hh-section-header {
+    margin-top: 0.35rem;
+}
+
+.hh-tab .hh-holding-section-meta {
+    font-family: var(--f-body);
+    font-size: 0.72rem;
+    line-height: 1.35;
+    font-weight: 500;
+}
+
+.hh-tab .hh-holding-card {
+    padding: 0.65rem 0.75rem;
+    gap: 0.35rem;
+}
+
+.hh-tab .hh-holding-title {
+    font-family: var(--f-body);
+    font-size: 0.88rem;
+    font-weight: 650;
+    line-height: 1.35;
+    gap: 0.4rem;
+}
+
+.hh-tab .hh-holding-type,
+.hh-tab .hh-holding-status,
+.hh-tab .hh-holding-meta,
+.hh-tab .hh-holding-meta-dim {
+    font-family: var(--f-body);
+    font-size: 0.73rem;
+    line-height: 1.4;
+    font-weight: 400;
+}
+
+.hh-tab .hh-holding-meta {
+    gap: 0.35rem 0.8rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.hh-tab .hh-holding-badge {
+    font-family: var(--f-body);
+    font-size: 0.65rem;
+    font-weight: 600;
+}
+
+.hh-tab .hh-holding-actions {
+    font-family: var(--f-body);
+    font-size: 0.75rem;
+}
+
+.hh-tab .hh-holding-card input,
+.hh-tab .hh-holding-card select,
+.hh-tab .hh-holding-card textarea {
+    font-family: var(--f-body);
+    font-size: 0.78rem;
+    line-height: 1.35;
+}
+
+.hh-tab .hh-holding-card h4,
+.hh-tab .hh-holding-card h5 {
+    font-family: var(--f-body);
+    font-size: 0.85rem;
+    line-height: 1.35;
+    font-weight: 650;
+}
+
+@media (max-width: 600px) {
+    .hh-members-section-current .hh-members-search {
+        align-items: stretch;
+    }
+
+    .hh-members-search .hh-filter-search {
+        max-width: none;
+    }
+
+    .hh-tab .hh-cell-stat {
+        padding: 0.35rem 0.4rem;
+    }
+}
+
