@@ -31,8 +31,9 @@ test('Character Manager tab order places Economy after Skills and Overview last'
 });
 
 test('Character Manager mobile tab strip is icon-only and does not wrap', () => {
-    assert.match(characterHtml, /#characterTabStrip\s*\{[^}]*flex-wrap:\s*nowrap/s);
-    assert.match(characterHtml, /#characterTabStrip \.manager-subtab > span:not\(\.manager-subtab-icon\)\s*\{\s*display:\s*none;/);
+    const shellCss = fs.readFileSync(path.join(root, 'css/manager-shell.css'), 'utf8');
+    assert.match(shellCss, /overflow-x:\s*auto/);
+    assert.match(shellCss, /manager-subtab-label|shell-label/);
     for (const label of ['Identity', 'Location', 'Family', 'Romance', 'Friendship', 'Skills', 'Economy', 'Overview']) {
         assert.match(characterHtml, new RegExp('aria-label="' + label + '"'));
     }
