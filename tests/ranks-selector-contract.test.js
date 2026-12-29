@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '..');
 const modals = fs.readFileSync(path.join(root, 'js/ranks/modals-rank.js'), 'utf8');
 const manager = fs.readFileSync(path.join(root, 'js/tabs/rank-manager-tab.js'), 'utf8');
 const dataManager = fs.readFileSync(path.join(root, 'DataManager.html'), 'utf8');
-const readme = fs.readFileSync(path.join(root, 'js/ranks/README.md'), 'utf8');
+const readme = fs.readFileSync(path.join(root, 'docs/modules/ranks/README.md'), 'utf8');
 
 test('rank assignment delegates character browsing to the shared selector', () => {
     const start = modals.indexOf('function openAssignRankModal(options)');
