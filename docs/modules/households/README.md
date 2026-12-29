@@ -415,3 +415,8 @@ Do not create a generic household asset for a residence or enterprise share that
 ## Household Manager navigation icons
 
 The six manager tabs are declared in `HouseholdManager.html` with `data-icon` keys on their `.manager-subtab-icon` spans. The page bootstrap must render those keys through the shared `window.getIcon()` helper from `js/core/icons.js` before syncing the active tab. If a new tab is added, use an existing key from `Icons` and add its ID to the tab roster in `js/tabs/household-manager-bootstrap.js`; do not insert emoji or hand-authored SVG into the page.
+
+
+## Shared character-picker presentation
+
+Character selection is provided by `js/selectors/modals-char-selector.js` and `CharacterPickerKit`. Residence owner character selection uses that shared selector directly. Household and residence staff candidate lists use the shared `HouseholdModals.renderStaffCandidates()` renderer; those rows now also call `CharacterPickerKit.badges()` so gender and deceased markers match the other character-selection surfaces. The staff renderer remains responsible for role eligibility, skill indicators, age, and selection state. These are staff-position-specific details and are not replaced by generic picker filters.
