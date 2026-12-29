@@ -1097,9 +1097,9 @@
                 var path = hierarchy.map(function(part) {
                     return part.displayName || part.name || part.id;
                 }).join(' › ');
-                return '<div class="religion-location-association-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)">' +
-                    '<div><strong>' + _escapeHtml(name) + '</strong>' +
-                    '<div style="font-size:.75em;color:var(--text-muted)">' + _escapeHtml(typeName) +
+                return '<div class="religion-location-association-row">' +
+                    '<div class="religion-location-association-copy"><strong>' + _escapeHtml(name) + '</strong>' +
+                    '<div class="religion-location-association-meta">' + _escapeHtml(typeName) +
                     (path ? ' · ' + _escapeHtml(path) : '') + '</div></div>' +
                     '<button type="button" class="btn danger remove-religion-location-btn" data-location-id="' +
                     _escapeHtml(id) + '">Remove</button></div>';
@@ -1121,8 +1121,8 @@
             '<select id="religionAssociateLocation" class="religion-inline-7">' +
             _getReligionLocationOptions(null) + '</select></div>' +
             '<button type="button" class="btn primary" id="addReligionLocationBtn">Associate location and descendants</button>' +
-            '<div style="margin-top:14px"><strong>Current associations</strong>' +
-            '<div style="max-height:300px;overflow:auto;margin-top:6px">' + renderRows(religion) + '</div></div>' +
+            '<div class="religion-location-association-section"><strong>Current associations</strong>' +
+            '<div class="religion-location-association-scroll">' + renderRows(religion) + '</div></div>' +
             '</div>';
 
         return _openModal({
