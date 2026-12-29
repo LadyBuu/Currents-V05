@@ -14,13 +14,13 @@ test('Education Manager nests schools in the location hierarchy', () => {
     const readme = read('js/education/README.md');
 
     assert.match(html, /id="educationTreeSearch"/);
-    assert.match(html, /id="educationTreeShowAll"/);
+    assert.doesNotMatch(html, /educationTreeShowAll/);
     assert.match(bootstrap, /LocationViewModels/);
     assert.match(bootstrap, /buildLocationTree\(\{\}\)/);
     assert.match(bootstrap, /data-education-school/);
     assert.match(bootstrap, /openInstitutionDetailsModal/);
     assert.match(bootstrap, /_treeNodeHasSchools/);
-    assert.match(bootstrap, /_educationTreeShowAll/);
+    assert.doesNotMatch(bootstrap, /_educationTreeShowAll/);
     assert.match(institutions, /getInstitutionsInRegion/);
     assert.match(institutions, /true\)/);
     assert.match(readme, /Schools remain stored as normal educational institution records/);
