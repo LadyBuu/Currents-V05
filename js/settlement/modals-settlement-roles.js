@@ -253,8 +253,8 @@
                         content += '<span class="roles-view__name">' +
                             _escapeHtml(catLabel) + '</span>';
                         content += '<span class="roles-view__bar">' +
-                            '<span class="roles-view__bar-fill" style="width:' +
-                            pct + '%"></span></span>';
+                            '<progress class="roles-view__bar-fill" max="100" value="' +
+                            pct + '" aria-label="Category share"></progress></span>';
                         content += '<span class="roles-view__count">' +
                             _fmtNumber(catCount) + '</span>';
                         content += '</li>';
@@ -285,8 +285,8 @@
                     content += '<span class="roles-view__name">' +
                         _escapeHtml(roleName) + '</span>';
                     content += '<span class="roles-view__bar">' +
-                        '<span class="roles-view__bar-fill" style="width:' +
-                        share + '%"></span></span>';
+                        '<progress class="roles-view__bar-fill" max="100" value="' +
+                        share + '" aria-label="Role share"></progress></span>';
                     content += '<span class="roles-view__count">' +
                         _fmtNumber(roleCount) + ' (' + _escapeHtml(String(share)) + '%)' +
                         '</span>';
@@ -497,8 +497,8 @@
                     content += '<span class="education-view__name">' +
                         _escapeHtml(level.name) + '</span>';
                     content += '<span class="education-view__bar">' +
-                        '<span class="education-view__bar-fill" style="width:' +
-                        pct + '%"></span></span>';
+                        '<progress class="education-view__bar-fill" max="100" value="' +
+                        pct + '" aria-label="Education level share"></progress></span>';
                     content += '<span class="education-view__count">' +
                         _fmtNumber(count) + '</span>';
                     content += '</li>';
