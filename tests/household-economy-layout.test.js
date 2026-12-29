@@ -35,10 +35,10 @@ test('household economy is organized into distinct financial panels', () => {
 });
 
 test('household economy layout has responsive spacing and usable mobile actions', () => {
-  const html = read('HouseholdManager.html');
-  assert.ok(html.includes('.hh-economy-tab .hh-cell-stat'));
-  assert.ok(html.includes('.hh-economy-tab .hh-econ-actions'));
-  assert.ok(html.includes('grid-template-columns: repeat(2,minmax(0,1fr))'));
-  assert.ok(html.includes('@media(max-width: 600px)'));
-  assert.ok(html.includes('@media(max-width: 380px)'));
+  const css = read('css/household-manager.css');
+  assert.ok(css.includes('.hh-economy-tab .hh-cell-stat'));
+  assert.ok(css.includes('.hh-economy-tab .hh-econ-actions'));
+  assert.ok(css.includes('grid-template-columns: repeat(2,minmax(0,1fr))'));
+  assert.ok(css.includes('@media(max-width: 600px)') || css.includes('@media (max-width: 600px)'));
+  assert.ok(css.includes('@media(max-width: 380px)') || css.includes('@media (max-width: 380px)'));
 });
