@@ -10,6 +10,8 @@ Character Manager is the reference implementation for the visual structure share
 
 ## Reference header and tabs
 
+The exact shared replication contract, including the two-row topbar order, icon requirements, responsive behaviour and tab markup, is documented in [Manager Shell Standard](manager-shell-standard.md). Character Manager is the source example for that contract.
+
 The header title is **Characters**. The theme control is icon-only; its accessible label and tooltip report the current theme. Keep the action controls inside `.topbar-actions` so the mobile header can scroll them without displacing the menu, dashboard link or title.
 
 The top tabs use `.manager-subtabs`, `.manager-subtab`, `.manager-subtab-icon` and `.manager-subtab-label`. Keep the icon and label as separate elements. On narrow screens the shared shell presents the tabs as an icon-only horizontal rail.
