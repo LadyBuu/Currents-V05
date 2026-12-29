@@ -294,8 +294,23 @@
         }
 
         try {
-            var list = Q.getInstitutions(query);
-            return { ok: true, institutions: Array.isArray(list) ? list : [] };
+            // A selected place represents its whole region: include schools
+            // located in descendant settlements as well as the selected place.
+            var list = (typeof Q.getInstitutionsInRegion === 'function')
+                ? Q.getInstitutionsInRegion(locationId, true)
+                : Q.getInstitutions(query);
+            if (!Array.isArray(list)) list = [];
+            if (filters.ownershipType && filters.ownershipType !== 'all') {
+                list = list.filter(function (inst) { return inst.ownershipType === filters.ownershipType; });
+            }
+            if (filters.search && filters.search.trim()) {
+                var needle = filters.search.trim().toLowerCase();
+                list = list.filter(function (inst) {
+                    return String(inst.name || '').toLowerCase().indexOf(needle) !== -1 ||
+                        String(inst.description || '').toLowerCase().indexOf(needle) !== -1;
+                });
+            }
+            return { ok: true, institutions: list };
         } catch (e) {
             return {
                 ok: false,
