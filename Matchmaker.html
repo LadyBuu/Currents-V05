@@ -279,7 +279,7 @@ main { font-size:.78rem; }
 .tab-button,.tab-btn{min-height:2.625rem;padding:.5rem .625rem;font-size:.72rem}
 }
 </style>
-</head><body><nav class="matchmaker-topbar" aria-label="Matchmaker controls">
+<link rel="stylesheet" href="css/matchmaker-romance.css"></head><body><nav class="matchmaker-topbar" aria-label="Matchmaker controls">
 <a id="dashboardBtn" class="tb-btn" href="index.html">← Dashboard</a><span class="brand">Matchmaker</span><span class="spacer"></span>
 <div class="year-input"><label for="yearInput">Year</label><input type="number" id="yearInput" min="1" step="1"><button class="tb-btn" id="setYearBtn" type="button">Set</button></div>
 <input type="file" id="fileInput" accept=".json,application/json" hidden>
@@ -487,6 +487,7 @@ if (typeof window.initializeStorage === "function") {
 <script src="js/selectors/modals-household-selector.js"></script>
 <script src="js/character/character-ui-state.js"></script>
 <script src="js/character/character-view-models.js"></script>
+<script src="js/tabs/matchmaker-romance.js"></script>
 <script src="js/tabs/matchmaker-tabs.js"></script>
 <script>
 (function () {

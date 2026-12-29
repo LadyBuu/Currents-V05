@@ -554,6 +554,7 @@
             '</style>' +
             // --- END CSS FIX ---
 
+            (context.introHtml || '') +
             '<div style="background:var(--bg3);padding:12px;border-radius:8px;margin-bottom:16px;">' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
                     '<div>' +
@@ -660,7 +661,7 @@
                 '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes (optional)</label>' +
                 '<input type="text" id="relNotes" ' +
                     'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);" ' +
-                    'placeholder="e.g., how they met...">' +
+                    'value="' + _esc(context.notes || '') + '" placeholder="e.g., how they met...">' +
             '</div>';
 
         _openModal({
