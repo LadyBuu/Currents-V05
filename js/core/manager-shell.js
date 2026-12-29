@@ -16,13 +16,14 @@
         leadership: 'CROWN', 'data-audit': 'DIAGNOSTICS', 'data-wipe': 'TRASH',
         romance: 'HEART', friendship: 'FRIENDSHIP', polygamy: 'MARRIAGE',
         overview: 'HOME', economy: 'RANK', features: 'STAR_4', roles: 'ROLES',
+        locationtypes: 'LOCATION', governmenttypes: 'SOVEREIGN', ranks: 'RANK', categories: 'RANK_ASSIGNMENT',
         industry: 'GEAR', residence: 'HOUSEHOLD', education: 'BOOK',
         religion: 'STAR_4', crime: 'SHIELD', history: 'TIMELINE'
     };
     var ICON_ALIASES = {
         house: 'HOME', wallet: 'RANK', sparkles: 'STAR_4', users: 'ROLES',
         factory: 'GEAR', 'graduation-cap': 'BOOK', church: 'STAR_4',
-        'shield-alert': 'SHIELD', history: 'TIMELINE'
+        'shield-alert': 'SHIELD', history: 'TIMELINE', COIN: 'RANK'
     };
 
     function arrangeBar(bar) {
