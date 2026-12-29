@@ -166,3 +166,8 @@ A `null` rules value is valid and means no custom surname rule is configured; do
 - Do not mutate objects returned by `NameQueries`; they are snapshots.
 - Do not silently convert missing culture data into a random name from another culture.
 - Legacy functions whose names contain “Country” are compatibility aliases only. New code must use culture-named APIs. Legacy location-keyed data is a compatibility-read concern, not a supported write format.
+
+
+### Newborn surname selection
+
+The Names tab's **Surname Rules** card is the newborn surname policy editor. For the **Family surname (inherited)** rule, choose Father, Mother or Both parents. The rule is applied to both available parents, so a rule stored on the mother's culture can deliberately select the father's surname. When no rule is configured, newborns inherit the mother's existing surname, falling back to the father's. Newborn generation does not randomly take a surname from the culture pool unless the culture's rule type is explicitly set to Random surname from pool.
