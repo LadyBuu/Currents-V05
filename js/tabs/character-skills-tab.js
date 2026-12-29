@@ -115,6 +115,7 @@
     var SECTIONS = [
         { key: 'literacy',      label: 'Literacy',           icon: 'BOOK' },
         { key: 'professions',   label: 'Professions',        icon: 'ROLES' },
+        { key: 'employment',   label: 'Employment',         icon: 'BRIEFCASE' },
         { key: 'education',     label: 'Education',          icon: 'EDUCATION' },
         { key: 'progress',      label: 'Subject Progress',   icon: 'CHART' },
         { key: 'apprenticeship',label: 'Apprenticeship',     icon: 'TEACHER' },
@@ -416,8 +417,259 @@
         return html;
     }
 
+
     // =========================================================================
-    // 6. EDUCATION SECTION
+    // 6. EMPLOYMENT SECTION
+    // =========================================================================
+
+    function _employmentTypeLabel(type) {
+        var labels = {
+            self_employed: 'Self-employed',
+            full_time: 'Full-time',
+            part_time: 'Part-time',
+            casual: 'Casual',
+            seasonal: 'Seasonal',
+            contract: 'Contract',
+            internship: 'Internship',
+            apprenticeship: 'Apprenticeship',
+            unspecified: 'Unspecified'
+        };
+        return labels[type] || type || 'Unspecified';
+    }
+
+    function _employmentLocationName(locationId) {
+        if (!_hasId(locationId)) return '';
+        var LQ = window.LocationQueries;
+        var place = LQ && typeof LQ.getPlace === 'function'
+            ? LQ.getPlace(locationId) : null;
+        return place ? (place.displayName || place.name || locationId) : locationId;
+    }
+
+    function _employmentRowHtml(record) {
+        var selfEmployed = record.employmentType === 'self_employed';
+        var title = record.roleName || record.roleId || (selfEmployed ? 'Independent work' : 'Employment');
+        var employer = selfEmployed
+            ? 'Self-employed'
+            : (record.employerName || record.employerId || 'Employer not named');
+        var status = record.endDate
+            ? 'Ended ' + record.endDate
+            : 'Active';
+        var pay = record.salary === null || record.salary === undefined
+            ? 'Income/pay not recorded'
+            : String(record.salary) + ' ' + (record.currency || 'EUR') +
+                (record.paymentFrequency ? ' / ' + record.paymentFrequency : '');
+        var location = record.workLocationId
+            ? _employmentLocationName(record.workLocationId) : '';
+        return '' +
+            '<div class="character-tab-rank-row" data-employment-id="' + _esc(record.id) + '">' +
+                '<div class="character-tab-rank-main">' +
+                    '<span class="character-tab-rank-name">' + _esc(title) + '</span>' +
+                    '<span class="character-tab-note">' + _esc(_employmentTypeLabel(record.employmentType)) +
+                        ' · ' + _esc(status) + '</span>' +
+                    '<span class="character-tab-note">' + _esc(employer) + '</span>' +
+                    (location ? '<span class="character-tab-note">Work location: ' + _esc(location) + '</span>' : '') +
+                    '<span class="character-tab-note">' + _esc(pay) + '</span>' +
+                    '<span class="character-tab-note">From ' + _esc(record.startDate) + '</span>' +
+                '</div>' +
+                '<div class="character-tab-rank-actions">' +
+                    (!record.endDate
+                        ? '<button type="button" class="character-tab-btn-small" data-action="end-employment" data-employment-id="' + _esc(record.id) + '">End</button>'
+                        : '') +
+                    '<button type="button" class="character-tab-btn-small danger" data-action="remove-employment" data-employment-id="' + _esc(record.id) + '">Remove</button>' +
+                '</div>' +
+            '</div>';
+    }
+
+    function _bodyEmployment() {
+        var CC = _commands();
+        if (!CC || typeof CC.getEmploymentHistory !== 'function') {
+            return _unavailable('Employment history commands are not loaded.');
+        }
+        var records = CC.getEmploymentHistory(
+            window.CharacterManagerBootstrap && window.CharacterManagerBootstrap.getActiveCharacterId
+                ? window.CharacterManagerBootstrap.getActiveCharacterId() : null
+        );
+        if (!Array.isArray(records)) records = [];
+        var html = '';
+        if (records.length === 0) {
+            html += _empty('No employment history recorded.');
+        } else {
+            for (var i = 0; i < records.length; i++) {
+                html += _employmentRowHtml(records[i]);
+            }
+        }
+        html += '<div class="character-tab-actions">' +
+            '<button type="button" class="character-tab-btn" data-action="add-employment">+ Add Employment</button>' +
+            '</div>' +
+            _note('Self-employed work is recorded here without an employer. A work location is required so Settlement can count the person in the correct place. Recorded self-employed income is kept separate from employee wages.');
+        return html;
+    }
+
+    function _employmentLocationOptionsHtml(selectedId) {
+        var LQ = window.LocationQueries;
+        if (!LQ || typeof LQ.getAllPlaces !== 'function') return '';
+        var places = LQ.getAllPlaces({ includeDeprecated: false }) || [];
+        places.sort(function (a, b) {
+            return String(a.displayName || a.name || a.id).localeCompare(String(b.displayName || b.name || b.id));
+        });
+        var html = '<option value="">Select work location</option>';
+        for (var i = 0; i < places.length; i++) {
+            var place = places[i];
+            if (!place || !_hasId(place.id)) continue;
+            var name = place.displayName || place.name || place.id;
+            html += '<option value="' + _esc(place.id) + '"' +
+                (place.id === selectedId ? ' selected' : '') + '>' +
+                _esc(name) + '</option>';
+        }
+        return html;
+    }
+
+    function _employmentTypeOptionsHtml() {
+        var types = [
+            ['full_time', 'Full-time'],
+            ['part_time', 'Part-time'],
+            ['casual', 'Casual'],
+            ['seasonal', 'Seasonal'],
+            ['contract', 'Contract'],
+            ['self_employed', 'Self-employed'],
+            ['internship', 'Internship'],
+            ['apprenticeship', 'Apprenticeship'],
+            ['unspecified', 'Unspecified']
+        ];
+        return types.map(function (item) {
+            return '<option value="' + item[0] + '">' + item[1] + '</option>';
+        }).join('');
+    }
+
+    function _onAddEmployment(characterId) {
+        var CC = _commands();
+        if (!CC || typeof CC.addEmploymentRecord !== 'function') {
+            _toast('Employment commands are not available.', 'error'); return;
+        }
+        if (typeof window.openModal !== 'function') {
+            _toast('Modal system is not loaded.', 'error'); return;
+        }
+        var locationOptions = _employmentLocationOptionsHtml(null);
+        if (!locationOptions) {
+            _toast('Location data is not available. A work location is required for self-employment.', 'error');
+            return;
+        }
+        var year = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : new Date().getFullYear();
+        var content = '' +
+            '<div class="character-tab-field"><label class="character-tab-field__label">Employment type</label>' +
+                '<select id="skills-employment-type" class="character-tab-input">' + _employmentTypeOptionsHtml() + '</select></div>' +
+            '<div class="character-tab-field"><label class="character-tab-field__label">Role / work description</label>' +
+                '<input id="skills-employment-role" class="character-tab-input" type="text" placeholder="e.g. Carpenter, physician, tutor"></div>' +
+            '<div class="character-tab-field"><label class="character-tab-field__label">Employer name (not required for self-employment)</label>' +
+                '<input id="skills-employment-employer" class="character-tab-input" type="text"></div>' +
+            '<div class="character-tab-field"><label class="character-tab-field__label">Work location (required for self-employment)</label>' +
+                '<select id="skills-employment-location" class="character-tab-input">' + locationOptions + '</select></div>' +
+            '<div class="character-tab-field"><label class="character-tab-field__label">Start date</label>' +
+                '<input id="skills-employment-start" class="character-tab-input" type="date" value="' + _esc(String(year) + '-01-01') + '"></div>' +
+            '<div class="character-tab-field"><label class="character-tab-field__label">Recorded income / pay (optional)</label>' +
+                '<input id="skills-employment-salary" class="character-tab-input" type="number" min="0" step="0.01"></div>' +
+            '<div class="character-tab-field"><label class="character-tab-field__label">Payment frequency</label>' +
+                '<select id="skills-employment-frequency" class="character-tab-input">' +
+                    '<option value="">Unknown / not recorded</option><option value="hourly">Hourly</option>' +
+                    '<option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="annual">Annual</option>' +
+                '</select></div>' +
+            '<div class="character-tab-field"><label class="character-tab-field__label">Hours per week (required for hourly pay)</label>' +
+                '<input id="skills-employment-hours" class="character-tab-input" type="number" min="0.1" max="168" step="0.1"></div>' +
+            '<div class="character-tab-field"><label class="character-tab-field__label">Currency</label>' +
+                '<input id="skills-employment-currency" class="character-tab-input" type="text" maxlength="3" value="EUR"></div>' +
+            '<div class="character-tab-field"><label class="character-tab-field__label">Notes</label>' +
+                '<textarea id="skills-employment-notes" class="character-tab-input" rows="2"></textarea></div>';
+
+        window.openModal({
+            titleHtml: 'Add Employment',
+            contentHtml: content,
+            confirmText: 'Save Employment',
+            cancelText: 'Cancel',
+            onConfirm: function (modalEl) {
+                var type = modalEl.querySelector('#skills-employment-type').value;
+                var employerName = modalEl.querySelector('#skills-employment-employer').value.trim();
+                var workLocationId = modalEl.querySelector('#skills-employment-location').value || null;
+                var startDate = modalEl.querySelector('#skills-employment-start').value;
+                var salaryRaw = modalEl.querySelector('#skills-employment-salary').value;
+                var frequency = modalEl.querySelector('#skills-employment-frequency').value || null;
+                var hoursRaw = modalEl.querySelector('#skills-employment-hours').value;
+                var salary = salaryRaw === '' ? null : Number(salaryRaw);
+                var hours = hoursRaw === '' ? null : Number(hoursRaw);
+                if (type === 'self_employed' && !workLocationId) {
+                    _toast('Select where the self-employed work takes place.', 'error'); return false;
+                }
+                if (type !== 'self_employed' && !employerName) {
+                    _toast('Enter an employer name for this employment record.', 'error'); return false;
+                }
+                if (!startDate) {
+                    _toast('Enter a valid employment start date.', 'error'); return false;
+                }
+                var record = {
+                    id: 'employment-' + characterId + '-' + Date.now(),
+                    employmentType: type,
+                    employerId: null,
+                    employerName: type === 'self_employed' ? null : employerName,
+                    workLocationId: workLocationId,
+                    roleName: modalEl.querySelector('#skills-employment-role').value.trim() || null,
+                    startDate: startDate,
+                    endDate: null,
+                    salary: salary,
+                    currency: (modalEl.querySelector('#skills-employment-currency').value || 'EUR').trim().toUpperCase(),
+                    paymentFrequency: frequency,
+                    hoursPerWeek: hours,
+                    notes: modalEl.querySelector('#skills-employment-notes').value || ''
+                };
+                var result = CC.addEmploymentRecord(characterId, record);
+                if (!result || result.success !== true) {
+                    _toast('Could not add employment: ' + (result && result.reason ? result.reason : 'unknown error'), 'error');
+                    return false;
+                }
+                _persistAndWarn('Employment record added.');
+                _refresh();
+            }
+        });
+    }
+
+    function _onEndEmployment(characterId, btn) {
+        var CC = _commands();
+        var id = btn.getAttribute('data-employment-id');
+        if (!CC || typeof CC.endEmploymentRecord !== 'function' || !_hasId(id)) {
+            _toast('Employment end command is unavailable.', 'error'); return;
+        }
+        var year = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : new Date().getFullYear();
+        var result = CC.endEmploymentRecord(characterId, id, String(year) + '-12-31');
+        if (!result || result.success !== true) {
+            _toast('Could not end employment: ' + (result && result.reason ? result.reason : 'unknown error'), 'error');
+            return;
+        }
+        _persistAndWarn('Employment record ended.');
+        _refresh();
+    }
+
+    function _onRemoveEmployment(characterId, btn) {
+        var CC = _commands();
+        var id = btn.getAttribute('data-employment-id');
+        if (!CC || typeof CC.removeEmploymentRecord !== 'function' || !_hasId(id)) {
+            _toast('Employment removal command is unavailable.', 'error'); return;
+        }
+        var remove = function () {
+            var result = CC.removeEmploymentRecord(characterId, id);
+            if (!result || result.success !== true) {
+                _toast('Could not remove employment: ' + (result && result.reason ? result.reason : 'unknown error'), 'error');
+                return;
+            }
+            _persistAndWarn('Employment record removed.');
+            _refresh();
+        };
+        if (typeof window.confirmDialog === 'function') {
+            window.confirmDialog('Remove this employment record permanently?', 'Remove Employment', remove);
+        } else if (window.confirm && window.confirm('Remove this employment record permanently?')) {
+            remove();
+        }
+    }
+
+    // =========================================================================
+    // 7. EDUCATION SECTION
     // =========================================================================
 
     function _educationRowHtml(e) {
@@ -725,10 +977,11 @@
         var body = '';
         body += _sectionHtml(SECTIONS[0], _bodyLiteracy(model));
         body += _sectionHtml(SECTIONS[1], _bodyProfessions(model));
-        body += _sectionHtml(SECTIONS[2], _bodyEducation(model));
-        body += _sectionHtml(SECTIONS[3], _bodySubjectProgress(model));
-        body += _sectionHtml(SECTIONS[4], _bodyApprenticeship(model));
-        body += _sectionHtml(SECTIONS[5], _bodyTraits(model));
+        body += _sectionHtml(SECTIONS[2], _bodyEmployment(context.characterId));
+        body += _sectionHtml(SECTIONS[3], _bodyEducation(model));
+        body += _sectionHtml(SECTIONS[4], _bodySubjectProgress(model));
+        body += _sectionHtml(SECTIONS[5], _bodyApprenticeship(model));
+        body += _sectionHtml(SECTIONS[6], _bodyTraits(model));
 
         container.innerHTML = body;
         // The pane survives tab switches while its children are replaced.
@@ -811,6 +1064,12 @@
                 _onSetLiteracyLevel(container, characterId); return;
             case 'add-profession':
                 _onAddProfession(characterId); return;
+            case 'add-employment':
+                _onAddEmployment(characterId); return;
+            case 'end-employment':
+                _onEndEmployment(characterId, btn); return;
+            case 'remove-employment':
+                _onRemoveEmployment(characterId, btn); return;
             case 'remove-profession':
                 _onRemoveProfession(characterId, btn); return;
             case 'set-primary':
