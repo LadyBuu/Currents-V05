@@ -57,8 +57,66 @@
 
     function _getLocationIdsForSettlement(locationId) {
         var ids = _getLocationQueries().getAllSubLocationIds(locationId);
-        if (ids && ids.length > 0) return ids;
-        return [locationId];
+        var result = Array.isArray(ids) ? ids.slice() : [];
+        if (result.indexOf(locationId) === -1) result.unshift(locationId);
+        return result;
+    }
+
+    function _getCurrentYear() {
+        if (typeof window.getCurrentYear !== 'function') return null;
+        var year = window.getCurrentYear();
+        return Number.isInteger(year) && Number.isFinite(year) ? year : null;
+    }
+
+    function _isActiveEmploymentRecord(record, year) {
+        if (!record || typeof record.startDate !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(record.startDate)) return false;
+        var startYear = Number(record.startDate.slice(0, 4));
+        if (startYear > year) return false;
+        if (record.endDate) {
+            if (typeof record.endDate !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(record.endDate)) return false;
+            if (Number(record.endDate.slice(0, 4)) < year) return false;
+        }
+        return true;
+    }
+
+    function _getEnterpriseWorkerIds(locationIds) {
+        var industry = _getIndustryQueries();
+        var ids = Object.create(null);
+        if (!industry || typeof industry.getEnterprisesByLocation !== 'function') return ids;
+        for (var i = 0; i < locationIds.length; i++) {
+            var enterprises = industry.getEnterprisesByLocation(locationIds[i]) || [];
+            for (var j = 0; j < enterprises.length; j++) {
+                var workers = enterprises[j] && Array.isArray(enterprises[j].workerList)
+                    ? enterprises[j].workerList : [];
+                for (var k = 0; k < workers.length; k++) ids[workers[k]] = true;
+            }
+        }
+        return ids;
+    }
+
+    function _getSelfEmployedWorkers(locationIds, year, existingWorkerIds) {
+        var commands = window.CharacterCommands;
+        var state = window.CharacterState;
+        var result = Object.create(null);
+        if (year === null || !state || typeof state.getAllCharacters !== 'function'
+            || !commands || typeof commands.getEmploymentHistory !== 'function') return result;
+        var locations = Object.create(null);
+        for (var i = 0; i < locationIds.length; i++) locations[locationIds[i]] = true;
+        var characters = state.getAllCharacters() || [];
+        for (var j = 0; j < characters.length; j++) {
+            var character = characters[j];
+            if (!character || !character.id || existingWorkerIds[character.id]) continue;
+            var history = commands.getEmploymentHistory(character.id) || [];
+            for (var k = 0; k < history.length; k++) {
+                var record = history[k];
+                if (!record || record.employmentType !== 'self_employed'
+                    || !locations[record.workLocationId]
+                    || !_isActiveEmploymentRecord(record, year)) continue;
+                result[character.id] = true;
+                break;
+            }
+        }
+        return result;
     }
 
     function _getSettlementEnterprises(locationId) {
@@ -104,6 +162,10 @@
         var workingAgePopulation = Math.max(0, Math.floor(population * WORKING_AGE_FRACTION));
 
         var enterprises = _getSettlementEnterprises(locationId);
+        var locationIds = _getLocationIdsForSettlement(locationId);
+        var enterpriseWorkerIds = _getEnterpriseWorkerIds(locationIds);
+        var selfEmployedWorkers = _getSelfEmployedWorkers(locationIds, _getCurrentYear(), enterpriseWorkerIds);
+        var selfEmployedCount = Object.keys(selfEmployedWorkers).length;
 
         var stateEmployed = 0;
         var publicEmployed = 0;
@@ -135,7 +197,14 @@
             totalWages += workerCount * wages;
         }
 
+        // Self-employed people count as privately employed, but their
+        // business earnings are not employee wages and are not added to
+        // totalWages. Enterprise workers take precedence to prevent the
+        // same person being counted twice in the settlement headcount.
+        privateEmployed += selfEmployedCount;
+
         var totalEmployed = stateEmployed + publicEmployed + privateEmployed;
+        var wageEmploymentCount = Math.max(0, totalEmployed - selfEmployedCount);
         var unemployed = Math.max(0, workingAgePopulation - totalEmployed);
 
         var employmentRate = workingAgePopulation > 0
@@ -144,8 +213,8 @@
 
         if (employmentRate > 100) employmentRate = 100;
 
-        var averageWage = totalEmployed > 0
-            ? Math.round(totalWages / totalEmployed)
+        var averageWage = wageEmploymentCount > 0
+            ? Math.round(totalWages / wageEmploymentCount)
             : 0;
 
         return {
@@ -154,6 +223,8 @@
             stateEmployed: stateEmployed,
             publicEmployed: publicEmployed,
             privateEmployed: privateEmployed,
+            selfEmployed: selfEmployedCount,
+            wageEmploymentCount: wageEmploymentCount,
             unemployed: unemployed,
             employmentRate: employmentRate,
             averageWage: averageWage,
