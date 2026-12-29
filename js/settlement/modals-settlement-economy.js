@@ -295,7 +295,14 @@
                     return false;
                 }
 
-                var result = commands.setBudgetAllocation(locationId, update);
+                var result;
+                try {
+                    result = commands.setBudgetAllocation(locationId, update);
+                } catch (error) {
+                    _toast('Could not save budget allocations: ' +
+                        (error && error.message ? error.message : 'Persistence failed.'), 'error');
+                    return false;
+                }
                 if (result && result.success) {
                     _toast(result.noop
                         ? 'No allocation changes to save.'
