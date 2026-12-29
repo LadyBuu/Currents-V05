@@ -1,5 +1,6 @@
 .topbar {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 100;
   flex-shrink: 0;
   background: var(--bg2);
@@ -252,7 +253,7 @@
   min-height: 2.75rem;
 }
 
-.manager-subtab::after, .shell-tabs > button::after {
+.manager-subtab::after, .shell-tabs > button::after, .shell-tabs > button.tab-button::after, .shell-tabs > button.tab-btn::after {
   content: '';
   position: absolute;
   left: 0;
@@ -264,17 +265,17 @@
   transition: background-color 0.15s ease;
 }
 
-.manager-subtab:hover, .shell-tabs > button:hover {
+.manager-subtab:hover, .shell-tabs > button:hover, .shell-tabs > button.tab-button:hover, .shell-tabs > button.tab-btn:hover {
   color: var(--accent-light);
   background: var(--accent-dim);
 }
 
-.manager-subtab:hover::after, .shell-tabs > button:hover::after {
+.manager-subtab:hover::after, .shell-tabs > button:hover::after, .shell-tabs > button.tab-button:hover::after, .shell-tabs > button.tab-btn:hover::after {
   background: var(--accent);
   opacity: 0.35;
 }
 
-.manager-subtab.active, .shell-tabs > button.active {
+.manager-subtab.active, .shell-tabs > button.active, .shell-tabs > button.tab-button.active, .shell-tabs > button.tab-btn.active, .shell-tabs > button[aria-selected="true"] {
   color: var(--accent);
   background: var(--bg2);
   border-color: var(--border);
@@ -282,7 +283,7 @@
   font-weight: 600;
 }
 
-.manager-subtab.active::after, .shell-tabs > button.active::after {
+.manager-subtab.active::after, .shell-tabs > button.active::after, .shell-tabs > button.tab-button[aria-selected="true"]::after, .shell-tabs > button.tab-btn[aria-selected="true"]::after {
   background: var(--accent);
   opacity: 1;
 }
