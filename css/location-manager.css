@@ -918,3 +918,10 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+.location-manager-error {
+  color: var(--danger-lt);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--bg2);
+}
