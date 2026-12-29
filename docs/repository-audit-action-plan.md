@@ -46,7 +46,7 @@ Both confirmed Settlement manual-configuration gaps from the whole-app audit are
 
 The allocation editor preserves the domain contract: partial updates, finite non-negative amounts, and current-year stamping only when a value changes. It does not impose a percentage total or treasury cap that the rules do not define. Allocation targets remain distinct from actual spending; the current annual Settlement processor does not automatically disburse them.
 
-Regression tests were added in `tests/settlement-government-editor.test.js` and `tests/settlement-budget-allocation-editor.test.js`. This is source and Node regression coverage, not a claim that every save/reload path has received a populated-world browser test.
+Regression tests were added in `tests/settlement-government-editor.test.js` and `tests/settlement-budget-allocation-editor.test.js`. A populated-page Playwright test now exercises allocation editing, save/reload persistence, and separation from actual spending in `tests/browser/settlement-manager.test.js`. The latest CI run must pass before treating that browser path as verified.
 
 ## Purpose
 
