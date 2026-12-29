@@ -144,6 +144,23 @@ test('every manager uses the shared two-row header and usable icon-only mobile t
             }, drawerId);
             assert.equal(await overlay.evaluate(element => element.classList.contains('active')), true, name + ' overlay did not open');
             assert.equal(await toggle.getAttribute('aria-expanded'), 'true', name + ' menu toggle did not expose expanded state');
+            const mobileGeometry = await drawer.evaluate(element => {
+                const rect = element.getBoundingClientRect();
+                const style = getComputedStyle(element);
+                const backdrop = getComputedStyle(document.getElementById('sidebarOverlay'));
+                return {
+                    position: style.position, width: rect.width, left: rect.left,
+                    zIndex: style.zIndex, backdropPosition: backdrop.position,
+                    backdropZIndex: backdrop.zIndex
+                };
+            });
+            assert.equal(mobileGeometry.position, 'fixed', name + ' drawer must be viewport-fixed on mobile');
+            assert.ok(mobileGeometry.width > 0 && mobileGeometry.width <= 280.5,
+                name + ' drawer width is outside the shared mobile limit: ' + JSON.stringify(mobileGeometry));
+            assert.ok(Math.abs(mobileGeometry.left) <= 1, name + ' drawer is not aligned to the viewport edge');
+            assert.equal(mobileGeometry.zIndex, '1000', name + ' drawer stacking order changed');
+            assert.equal(mobileGeometry.backdropPosition, 'fixed', name + ' backdrop must be viewport-fixed');
+            assert.equal(mobileGeometry.backdropZIndex, '999', name + ' backdrop stacking order changed');
 
             await overlay.click({ position: { x: 320, y: 360 } });
             await page.waitForFunction(id => {
@@ -152,6 +169,27 @@ test('every manager uses the shared two-row header and usable icon-only mobile t
             }, drawerId);
             assert.equal(await overlay.evaluate(element => element.classList.contains('active')), false, name + ' overlay did not close');
             assert.equal(await toggle.getAttribute('aria-expanded'), 'false', name + ' menu toggle did not reset expanded state');
+
+            await page.setViewportSize({ width: 768, height: 740 });
+            await toggle.click();
+            await page.waitForFunction(id => {
+                const element = document.getElementById(id);
+                return element && element.classList.contains('visible')
+                    && getComputedStyle(element).transform === 'matrix(1, 0, 0, 1, 0, 0)';
+            }, drawerId);
+            const boundaryWidth = await drawer.evaluate(element => element.getBoundingClientRect().width);
+            assert.ok(boundaryWidth > 0 && boundaryWidth <= 280.5,
+                name + ' drawer width failed at the 768px mobile breakpoint: ' + boundaryWidth);
+            await overlay.click({ position: { x: 700, y: 360 } });
+            await page.waitForFunction(id => {
+                const element = document.getElementById(id);
+                return element && !element.classList.contains('visible');
+            }, drawerId);
+
+            await page.setViewportSize({ width: 1024, height: 740 });
+            const desktopPosition = await drawer.evaluate(element => getComputedStyle(element).position);
+            assert.notEqual(desktopPosition, 'fixed', name + ' drawer should return to normal layout on desktop');
+            await page.setViewportSize({ width: 360, height: 740 });
         }
 
         assert.deepEqual(errors, [], name + ' uncaught errors: ' + errors.join(' | '));
