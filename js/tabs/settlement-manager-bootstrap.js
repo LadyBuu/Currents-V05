@@ -405,18 +405,6 @@
             });
         }
 
-        var refreshBtn = document.getElementById('refreshBtn');
-        if (refreshBtn) {
-            refreshBtn.addEventListener('click', function () {
-                if (window.SettlementState
-                    && typeof window.SettlementState.rebuildIndexes === 'function') {
-                    try { window.SettlementState.rebuildIndexes(); } catch (e) {}
-                }
-                _renderSidebar();
-                _requireTabManager().renderActive(SCOPE);
-            });
-        }
-
         var exportBtn = document.getElementById('exportBtn');
         if (exportBtn) {
             exportBtn.addEventListener('click', function () {
