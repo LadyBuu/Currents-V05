@@ -44,3 +44,17 @@ test('Death rows explain child counts and no longer print the youngest child bir
     assert.match(list, /events-row__family-label/);
     assert.doesNotMatch(list, /events-row__youngest-child-year/);
 });
+
+// Adoption placement regressions: couple ordering, focus retention, per-parent roles and names.
+const adoptionTab = fs.readFileSync(path.join(root, 'js/tabs/events-adoption-tab.js'), 'utf8');
+const adoptionModal = fs.readFileSync(path.join(root, 'js/character/modals-children-adoption.js'), 'utf8');
+const adoptionVm = fs.readFileSync(path.join(root, 'js/events/events-view-models.js'), 'utf8');
+const eventsCss = fs.readFileSync(path.join(root, 'css/events.css'), 'utf8');
+assert.match(adoptionTab, /pair\.childrenCount = Object\.keys\(childIds\)\.length/);
+assert.match(adoptionTab, /if \(a\.childrenCount !== b\.childrenCount\) return a\.childrenCount - b\.childrenCount/);
+assert.match(adoptionTab, /_pendingWorkspaceFocus = \{ action: 'select-adopters'/);
+assert.match(adoptionTab, /candidate\.focus\(\{ preventScroll: true \}\)/);
+assert.match(adoptionModal, /adoption-role-'\+index/);
+assert.match(adoptionModal, /var parentRole=roles\[i\]/);
+assert.match(adoptionVm, /_resolveAdoptionCharacter\(record\.adopterId\)/);
+assert.match(eventsCss, /events-adoption-candidate__title \{ min-width:0/);
