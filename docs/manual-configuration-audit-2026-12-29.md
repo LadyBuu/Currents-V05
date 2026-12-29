@@ -8,38 +8,34 @@
 
 The managers are substantially more complete than a surface scan of their HTML suggests: most domain forms are generated dynamically by modal and tab modules. A tab's small number of literal HTML controls is not evidence that the domain lacks editors.
 
-The clearest confirmed manual-configuration gaps are in **Settlement Manager**:
+The 2026-12-29 source audit found two missing manual editors in Settlement Manager. Both have since been implemented:
 
-1. A settlement's government type can be changed through `SettlementGovernmentCommands.setGovernmentType()`, but no Settlement Manager control invokes it. The Data Manager's Government Types tab edits the vocabulary, not the government assigned to a settlement.
-2. Budget allocation fields can be changed through `SettlementFiscalCommands.setBudgetAllocation()`, but the visible Budget modal is read-only and the Spending modal is also explicitly read-only. The Economy tab's tax-rate editor does not expose the four allocation fields.
+- Government type is now editable in Settlement Overview through the canonical government definitions and government command.
+- Budget allocations are now editable in Economy through the fiscal command and a dedicated allocation form.
 
-Several earlier claims about Settlement Manager need correcting:
-- Civil laws are not missing: the Government Manager's Civil Laws tab calls `SettlementLawCommands` to add, edit and remove them.
-- State religion and religious-law policy are editable in Settlement Manager's Religion tab.
-- Tax rates are editable in the Economy tab.
-- Justice severity and watch settings are editable in the Justice modal.
-- The budget summary and spending display are read-only, but that does not make all fiscal policy read-only: tax policy is editable. The distinct budget-allocation inputs are the missing editor.
+The Budget modal remains a calculated read-only summary. The Spending modal remains a read-only view of actual spending. These are not allocation editors. Civil laws, state religion, religious-law policy, tax rates, justice severity and watch settings already had their own editor surfaces.
 
 ## Confirmed manual editor gaps
 
-### SET-01 — Settlement government type editor (implemented 2026-12-29)
+### SET-01 — Settlement government type editor
 
-**Status:** Implemented in Settlement Overview.
+<badge>Implemented</badge> **Completed 2026-12-29.**
 
-**Implementation:** `js/tabs/settlement-overview-tab.js` now renders a government-type selector from the canonical `SettlementGovernmentDefinitions` catalogue and saves through `SettlementGovernmentCommands.setGovernmentType()`. The command remains authoritative for validation and government-change consequences. In particular, theocracy is rejected unless the settlement has a valid active state religion. The editor uses page-local responsive styling in `css/settlement-manager.css`.
+`js/tabs/settlement-overview-tab.js` renders the selector from `SettlementGovernmentDefinitions` and saves through `SettlementGovernmentCommands.setGovernmentType()`. Command validation and government-change consequences remain authoritative. Theocracy requires a valid active state religion. Responsive styling is in `css/settlement-manager.css`.
 
-**Verification:** Added `tests/settlement-government-editor.test.js` to cover the Overview control, command integration, theocracy requirement and responsive styling. CI execution is pending.
+Regression coverage: `tests/settlement-government-editor.test.js`.
 
-### SET-02 — Settlement budget allocation has no editor
+### SET-02 — Settlement budget allocation editor
 
-**Evidence**
-- `js/settlement/settlement-fiscal-commands.js` exports `setBudgetAllocation(locationId, allocation)`; the command validates and stores the normalized allocation fields and records `budgetAllocationYear`.
-- The Settlement record includes separate allocation inputs: `educationBudget`, `governmentSalaryBudget`, `infrastructureBudget` and `militaryBudget`.
-- `js/settlement/modals-settlement-core.js` implements `openBudgetModal()` as a read-only calculated summary.
-- `js/settlement/modals-settlement-economy.js` explicitly implements `openSpendingModal()` as read-only. Its comment says spending is set through the annual budget flow.
-- The reviewed Settlement UI does not call `setBudgetAllocation()`.
+<badge>Implemented</badge> **Completed 2026-12-29.**
 
-**Missing UI:** an allocation editor exposing the four allocation inputs, their units/validation rules, total or balance constraints, current allocation year, and a preview of the resulting allocation. Keep allocation policy distinct from actual spending and calculated annual expenses.
+`js/tabs/settlement-economy-tab.js` displays the four saved allocation targets and opens `openBudgetAllocationModal()` in `js/settlement/modals-settlement-economy.js`. The form edits `educationBudget`, `governmentSalaryBudget`, `infrastructureBudget` and `militaryBudget` through `SettlementFiscalCommands.setBudgetAllocation()`.
+
+The form supports partial updates: blank inputs remain unchanged. Supplied values must be finite and non-negative. The current rules define no percentage split, maximum or treasury-balance cap. The preview sums known current/proposed amounts and marks partial configuration; a changed save stamps `budgetAllocationYear`.
+
+**Important limitation:** these fields are stored allocation targets. The current annual Settlement processor applies debt interest only; it does not automatically transfer these targets into actual spending fields. Actual `educationSpending`, `infrastructureSpending` and `militarySpending` remain separate inputs used by expense and crime calculations. The editor does not pretend otherwise.
+
+Regression coverage: `tests/settlement-budget-allocation-editor.test.js` covers the UI contract, rules, command commit/year stamping and responsive styling.
 
 **Priority:** High. The command and stored fields already exist, but users have no supported way to configure them.
 
@@ -111,11 +107,10 @@ The dashboard in `index.html` marks **Bulk Importer** as Coming soon. Its descri
 
 ## Recommended implementation order
 
-1. Add the Settlement budget-allocation editor, with command-level and real-page save/reload tests.
-2. Design the Education multi-award pathway model before adding more degree UI.
-3. Close the annual processing and Education transaction boundaries.
-4. Finish Character Manager workflow verification and backdated disaster historical-state handling.
-5. Complete legacy/imported-world diagnostics fixtures, EventLog retention decision, interoperability round-trip and shared-shell CSS cleanup.
+1. Design the Education multi-award pathway model before adding more degree UI.
+2. Close the annual processing and Education transaction boundaries.
+3. Finish Character Manager workflow verification and backdated disaster historical-state handling.
+4. Complete legacy/imported-world diagnostics fixtures, EventLog retention decision, interoperability round-trip and shared-shell CSS cleanup.
 
 ## Newly identified planned role capabilities — 2026-12-29
 
