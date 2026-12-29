@@ -148,3 +148,15 @@ suggestions. Dismissing a suggestion now immediately fills the open batch
 with the next highest-ranked eligible pair. Friendship matchmaking checks the
 canonical active-friendship query, so existing friends are not suggested again.
 Romance matchmaking uses the canonical active-romance pair query.
+
+
+Floating selection controls
+---------------------------
+
+The selected-character action bar is moved to document.body after each
+Matchmaker render. This keeps its fixed positioning independent of the app
+root and any ancestor overflow or containing-block styles. Its actions are
+handled by a document-level delegated click listener because the bar sits
+outside the Matchmaker root. It appears whenever one or more characters are
+selected in the romance or friendship tab, and is hidden when selection is
+cleared or the user switches to polygamy.
