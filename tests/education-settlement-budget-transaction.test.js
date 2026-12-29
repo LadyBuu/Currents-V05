@@ -63,7 +63,11 @@ function loadEducationCommands(options = {}) {
             }
         },
         CharacterCommands: {
-            completeEducationGraduation() { return { success: true }; }
+            completeEducationGraduation() { return { success: true }; },
+            // Keep these transaction-focused tests isolated from the separate
+            // literacy progression side effect added to graduation.
+            getEducationRecords() { return [{ graduated: true }]; },
+            getSubjectProgress() { return { level: 15 }; }
         },
         EducationState: {
             isHydrated: () => true,
