@@ -1047,7 +1047,7 @@
         }
 
         _log('economy', 'government_salary_paid',
-            'Salary ' + salary + ' gold paid to household "' + household.name +
+            'Salary ' + salary + ' G paid to household "' + household.name +
             '" for ' + pos.name, []);
 
         return { paid: true, amount: salary, householdId: household.id };
