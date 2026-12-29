@@ -28,6 +28,6 @@ test('Surprise Me keeps compatibility rules active inside each location tier', (
 
 test('Surprise Me location priority is documented', () => {
     assert.match(readme, /Surprise Me location priority/);
-    assert.match(readme, /Unknown or disconnected locations are a last-resort tier/);
+    assert.match(readme, /Unknown or disconnected locations are a\\s+last-resort tier/);
     assert.match(legacyDocs, /Surprise Me location priority/);
 });
