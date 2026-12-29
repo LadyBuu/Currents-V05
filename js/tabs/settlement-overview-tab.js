@@ -289,7 +289,7 @@
             options = '<option value="">Government types unavailable</option>';
         }
         return '<div class="st-section">' +
-            '<div class="st-section__title">' + icon('LANDMARK') +
+            '<div class="st-section__title">' + icon('SOVEREIGN') +
             ' Government</div>' +
             '<div class="st-government-editor">' +
             '<div class="st-filters__field">' +
