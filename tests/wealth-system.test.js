@@ -113,15 +113,14 @@ test('family calculations require explicit households and count shared members o
     assert.equal(W.getFamilyNetWorth([]).success, false);
 });
 
-test('assets in a different currency are disclosed rather than silently converted', () => {
+test('asset creation rejects non-G currencies', () => {
     const W = setup();
     assert.equal(W.createAsset({
         name: 'Foreign Bonds', type: 'bond', ownerType: 'character', ownerId: 'alice',
-        estimatedValue: 500, currency: 'G', acquiredYear: 2019
-    }).success, true);
+        estimatedValue: 500, currency: 'GBP', acquiredYear: 2019
+    }).success, false);
     const result = W.getCharacterNetWorth('alice');
-    assert.equal(result.summary.investmentWealth, 0);
-    assert.equal(result.summary.excludedOtherCurrencies.length, 1);
+    assert.equal(result.summary.excludedOtherCurrencies.length, 0);
 });
 
 test('personal debt reduces character and consolidated household net worth', () => {
@@ -135,9 +134,9 @@ test('personal debt reduces character and consolidated household net worth', () 
     assert.equal(household.summary.netWorth, 3855);
 });
 
-test('enterprise equity in another currency is excluded instead of misreported', () => {
+test('legacy enterprise equity with a non-G code is excluded rather than misreported', () => {
     const W = setup();
-    window.IndustryQueries.getAllEnterprises()[0].valuationCurrency = 'G';
+    window.IndustryQueries.getAllEnterprises()[0].valuationCurrency = 'GBP';
     const result = W.getHouseholdNetWorth('hh1');
     assert.equal(result.summary.businessHoldings, 0);
     assert.equal(result.summary.excludedOtherCurrencies.length, 1);
