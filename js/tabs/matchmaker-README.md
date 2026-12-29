@@ -9,9 +9,13 @@ The Romance tab includes characters aged **12 and older**. The Under 18 filter r
 
 The Romance tab's age groups are:
 - Under 18: 12–17
-- 18–35
-- 36–50
-- 51+
+- 18–24
+- 25–34
+- 35–44
+- 45–54
+- 55–64
+- 65–74
+- 75+
 
 The age-group checkboxes filter the visible character list. Leaving every age group unchecked retains the existing behaviour of showing every eligible age. The numeric minimum-age field also starts at 12, so users can narrow the range without accidentally making younger children eligible.
 
@@ -21,10 +25,13 @@ Surprise Me uses the same candidate pool and continues to exclude deceased chara
 
 Friendship and polygamy use the shared age-range filter in `Matchmaker.html`:
 - Under 18
-- 18–25
-- 26–35
-- 36–50
-- 51+
+- 18–24
+- 25–34
+- 35–44
+- 45–54
+- 55–64
+- 65–74
+- 75+
 - Unknown
 
 The shared filter is not the Romance tab's filter. Romance renders its own age controls because it has additional numeric and relationship-status filters.
@@ -32,3 +39,8 @@ The shared filter is not the Romance tab's filter. Romance renders its own age c
 ## Selection controls
 
 Romance uses its own two-person selection bar. Friendship uses the shared floating Match / Unselect all bar. Polygamy uses its rank-eligible and single-character selectors rather than the multi-select floating bar.
+
+
+## Surprise Me
+
+Surprise Me considers unpartnered eligible characters. Opposite-sex pairs retain the normal age-gap weighting; same-sex male/male and female/female pairs are also eligible but receive a substantially lower selection probability (12% of the equivalent age-gap chance). A visible warning is shown on any same-sex suggestion. The feature does not treat same-sex matches as impossible.
