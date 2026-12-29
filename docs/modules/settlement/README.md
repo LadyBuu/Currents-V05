@@ -1,6 +1,6 @@
 # Settlement Manager
 
-This is the practical maintenance guide for the Settlement domain and its Manager UI. The deeper `settlement-docs.txt` remains the detailed dependency and load-order reference; use this README for day-to-day development and safe save-file editing.
+This is the practical maintenance guide for the Settlement domain and its Manager UI. The deeper `docs/modules/settlement/settlement-docs.txt` remains the detailed dependency and load-order reference; use this README for day-to-day development and safe save-file editing.
 
 ## What Settlement owns
 
@@ -40,7 +40,7 @@ Settlement queries combine those domains to calculate settlement-scoped views. D
 | `settlement-*-tab.js` in `js/tabs/` | Individual Manager tab renderers. |
 | `settlement-tab-helpers.js` | Shared escaping, formatting, empty-state, toast and refresh helpers for the tab renderers. |
 
-The page shell and script load order live in `SettlementManager.html`. The detailed module inventory, dependency graph and load-order notes are in `settlement-docs.txt`.
+The page shell and script load order live in `SettlementManager.html`. The detailed module inventory, dependency graph and load-order notes are in `docs/modules/settlement/settlement-docs.txt`.
 
 ## Canonical data
 
@@ -294,11 +294,11 @@ The settlement-specific Node regressions currently include settlement law/crime 
 
 ## User-facing operation and calculation guide
 
-The practical guide for using the Settlement Manager is now maintained at [docs/settlement-manager-guide.md](../../docs/settlement-manager-guide.md). It documents each tab, where to change common settings, which settings remain API-managed, and the current formulas for income, expenses, efficiency, debt ratio, crime rate, prosperity, religious unity, and rank upgrades.
+The practical guide for using the Settlement Manager is now maintained at [docs/settlement-manager-guide.md](../../settlement-manager-guide.md). It documents each tab, where to change common settings, which settings remain API-managed, and the current formulas for income, expenses, efficiency, debt ratio, crime rate, prosperity, religious unity, and rank upgrades.
 
 Keep the two documents aligned:
 - This README is the developer/maintenance entry point and canonical data safety guide.
 - The user guide explains how to operate the current Manager and interpret its numbers.
-- `settlement-docs.txt` remains the detailed architecture, dependency, and load-order contract.
+- `docs/modules/settlement/settlement-docs.txt` remains the detailed architecture, dependency, and load-order contract.
 
 When changing a formula, threshold, default, setting workflow, or UI capability, update the user guide in the same change. In particular, preserve the distinction between calculated financial estimates and actual annual treasury transactions: annual processing currently applies debt interest only.
