@@ -12,7 +12,7 @@ const html = read('CultureManager.html');
 const bootstrap = read('js/culture/culture-manager-bootstrap.js');
 
 test('Culture Manager has unique static IDs and matching tab buttons/panes', () => {
-    const ids = Array.from(html.matchAll(/\\bid="([^"]+)"/g), match => match[1]);
+    const ids = Array.from(html.matchAll(/\bid="([^"]+)"/g), match => match[1]);
     assert.equal(ids.length, new Set(ids).size, 'static HTML IDs must be unique');
 
     const buttonIds = Array.from(
@@ -29,7 +29,7 @@ test('Culture Manager has unique static IDs and matching tab buttons/panes', () 
 
 test('All five Culture editor tabs load after the editor registry and register once', () => {
     const scriptPaths = Array.from(
-        html.matchAll(/<script\\b[^>]*src="([^"]+)"/g),
+        html.matchAll(/<script\b[^>]*src="([^"]+)"/g),
         match => match[1]
     );
     const editorIndex = scriptPaths.indexOf('js/tabs/culture-editor-tab.js');
@@ -71,9 +71,9 @@ test('Culture commands expose update and persistence, and sidebar search include
     const queries = read('js/culture/culture-queries.js');
     const list = read('js/culture/culture-ui-list.js');
 
-    assert.match(commands, /updateCulture:\\s*updateCulture/);
-    assert.match(commands, /persist:\\s*persist/);
-    assert.match(queries, /getPrimaryCultureForLocation:\\s*getPrimaryCultureForLocation/);
+    assert.match(commands, /updateCulture:\s*updateCulture/);
+    assert.match(commands, /persist:\s*persist/);
+    assert.match(queries, /getPrimaryCultureForLocation:\s*getPrimaryCultureForLocation/);
     assert.match(list, /options\.search/);
     assert.match(list, /row\.locations/);
     assert.match(list, /row\.religions/);
