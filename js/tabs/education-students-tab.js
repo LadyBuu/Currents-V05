@@ -308,7 +308,7 @@
 
         var institutions;
         try {
-            institutions = Q.getInstitutions({ location: locationId });
+            institutions = (typeof Q.getInstitutionsInRegion === 'function' ? Q.getInstitutionsInRegion(locationId, true) : Q.getInstitutions({ location: locationId }));
         } catch (e) {
             return {
                 ok: false,
