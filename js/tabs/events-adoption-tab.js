@@ -529,10 +529,11 @@
             return ba-aa || String(a.name||'').localeCompare(String(b.name||''));
         });
         var child = characters.find(function(c){return c.id===_creationSelection.childId;}) || null;
-        var couples = _couples(characters);
+        var prospective = characters.filter(function(c){return c.id !== _creationSelection.childId;});
+        var couples = _couples(prospective);
         var coupledIds = {};
         couples.forEach(function(pair){pair.forEach(function(p){coupledIds[p.id]=true;});});
-        var singles = characters.filter(function(c){return !coupledIds[c.id];});
+        var singles = prospective.filter(function(c){return !coupledIds[c.id];});
         singles.sort(function(a,b){return (Number(b.age)||-1)-(Number(a.age)||-1);});
         var html = '<section class="events-adoption-new"><div class="events-adoption-new__header">'+_icon('ADOPTION_LEGAL')+'<span>New placement</span></div><div class="events-adoption-columns">';
         html += '<div class="events-adoption-column events-adoption-column--orphans"><h4>People without parents ('+eligible.length+')</h4><div class="events-adoption-scroll">';
