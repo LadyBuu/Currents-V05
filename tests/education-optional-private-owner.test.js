@@ -34,7 +34,7 @@ test('ownerless private-school profits are recorded without a household transfer
 });
 
 test('education README documents tuition, rent and optional-owner finance behaviour', () => {
-    const readme = read('js/education/README.md');
+    const readme = read('docs/modules/education/README.md');
     assert.match(readme, /Ownerless private institutions are valid/);
     assert.match(readme, /immediately subtracts the amount from that household's wealth/);
     assert.match(readme, /processAnnualEconomy\(\)/);
