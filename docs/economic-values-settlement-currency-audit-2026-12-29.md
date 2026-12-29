@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-29  
 **Repository:** `LadyBuu/Currents-V05`, branch `main`  
-**Status:** G currency implementation complete and regression-verified; annual salary and configurable-cost implementation remain open.  
+**Status:** G currency implementation complete and regression-verified; Industry unnamed payroll summary defect fixed with regression coverage. Annual salary semantics and configurable-cost implementation remain open.  
 **Policy decisions supplied by the user:**
 - All salaries and wage amounts are annual values. The application does not expose a month-based simulation/payroll calendar, so salary fields must not silently mean hourly, weekly or monthly amounts.
 - All currencies are standardised to the single currency code `G`. Currency conversion and mixed-currency simulation are out of scope unless explicitly reintroduced.
@@ -89,7 +89,7 @@ The shared utility is loaded after core formatting in the active manager pages t
 
 - `js/industry/industry-economics.js` defines worker wages as annual payroll and also accepts `otherPayroll`, which is added to total wages.
 - The annual profit calculation subtracts `enterprise.expenses` and total wages from income.
-- The wider Industry summary path must be checked to ensure `otherPayroll` is represented consistently and that all income/expense/payroll fields use annual G semantics.
+- The wider Industry summary path omitted `otherPayroll` from `_calculateTotalWages`, even though `IndustryEconomics.calculateTotalWages` includes it. This made enterprise summaries and their `annualProfit` overstate profit whenever unnamed payroll existed. **Fixed:** `js/industry/industry-queries.js` now includes validated non-negative `otherPayroll` in `totalWages`, and regression tests cover both correct aggregation and invalid values.
 - The current model does not establish whether every enterprise expense is entered as an annual amount or calculated from a configurable rate.
 
 **Required direction:** Document and enforce annual units for income, expenses, payroll and profit. Reconcile summary calculations with `otherPayroll`. Classify enterprise expenses as user-entered annual costs, recurring contracts, or calculated operating costs; only the last category should be replaced by scalable formulas.
@@ -129,7 +129,7 @@ The shared utility is loaded after core formatting in the active manager pages t
 
 - `js/tabs/education-finances-tab.js` reads institution `costPerStudent`, income, expenses and funding values and formats currency in the UI.
 - The finance tab displays tuition with an annual label. The source models and commands still need a field-by-field unit audit to confirm that every stored income/expense is annual G.
-- `js/education/education-annual.js` allocates the settlement's education budget to institutions; it does not itself establish a universal salary for teachers. The flat 15-per-teacher operating-cost allowance is documented in the employment backlog as a non-salary expense, but its exact active calculation call site was not identified in this pass. Trace it before changing it.
+- `js/education/education-commands.js` contains the active calculations: public-school funding uses institution-type-specific per-student amounts (2, 5, 8, 10, 12, 15, 20 or 25) multiplied by student count and a prosperity modifier; private-school annual expenses include 15 per teacher, 2 per student for maintenance, and an additional 1 per student for specialised schools. These are institutional operating/funding assumptions, not teacher wages. The funding amounts are transferred from settlement wealth and recorded by year. The private-school expense calculation feeds profit history. All values need explicit annual semantics and a configurable/scalable cost policy before changing the defaults.
 
 ## Settlement audit scope
 
@@ -163,7 +163,7 @@ The audit must distinguish user-entered amounts from hardcoded universal assumpt
 4. Audit Industry, Government, Household, Character, Education and other managers for annual salary/payroll semantics and expense units.
 5. Implement annual salary semantics with legacy compatibility/migration and tests.
 6. Implement configurable/scalable operating-cost rules, beginning with Education and Settlement feature maintenance.
-7. Reconcile payroll/expense summaries and add cross-domain regression tests.
+7. **Completed in this pass:** Reconciled the Industry enterprise summary with the authoritative annual payroll calculation by including `otherPayroll`; added regression coverage. Continue the remaining source-level unit and summary audit across the other managers.
 8. Update subsystem documentation and run full Node and Chromium CI.
 
 ## Completion standard
