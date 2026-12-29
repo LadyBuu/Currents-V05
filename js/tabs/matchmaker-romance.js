@@ -123,9 +123,12 @@
         return '<button type="button" class="rm-row" data-rm="pick" data-id="' + esc(c.id) +
             '" aria-pressed="' + selected.has(c.id) + '">' +
             '<span class="rm-row-name">' + (rankText ? '<small class="rm-rank">' + esc(rankText) + '</small> ' : '') +
-            mark + '<strong>' + esc(fullName(c)) + '</strong>' + (c.isDeceased ? ' †' : '') +
+            mark + '<strong>' + esc(fullName(c)) + '</strong>' +
             (h.past.length ? ' <span class="rm-badge" title="Past relationships">📜 ' + h.past.length + '</span>' : '') +
-            '</span><small>' + age(c) + ' years · born ' + esc(c.birthYear) + ' · ' + genderSign(c) + ' · ' + status +
+            '</span><small>' + age(c) + ' years · born ' + esc(c.birthYear) + ' · ' +
+            (window.CharacterPickerKit
+                ? window.CharacterPickerKit.badges(c.id, null)
+                : genderSign(c)) + ' · ' + status +
             (last ? ' · last ended ' + esc(last) : '') + '</small></button>';
     }
 
