@@ -444,7 +444,7 @@
             btn('tax-rates', 'Fiscal Policy', 'GEAR', true) +
             btn('spending', 'Spending', 'COIN') +
             btn('budget', 'Budget', 'COIN') +
-            btn('budget-allocation', 'Budget Allocations', 'SLIDERS') +
+            btn('budget-allocation', 'Budget Allocations', 'GEAR') +
             btn('justice', 'Justice', 'SHIELD') +
             btn('debt', 'Debt', 'COIN') +
             btn('report', 'Report', 'CIRCLE_DOT') +
