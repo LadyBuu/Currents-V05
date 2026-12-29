@@ -494,7 +494,7 @@
     function _renderRecordPanel(role) {
         var baseSalary = typeof role.baseSalary === 'number' ? role.baseSalary : 0;
         var salaryLabel = baseSalary > 0
-            ? baseSalary + ' gold / year'
+            ? 'G' + baseSalary + ' / year'
             : '0 (unpaid)';
 
         var literacyLabel = role.requiresLiteracy
