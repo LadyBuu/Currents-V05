@@ -492,7 +492,7 @@
         }
 
         var content =
-            '<div class="religion-form" class="religion-inline-1">' +
+            '<div class="religion-form religion-inline-1">' +
 
             '<div class="religion-inline-2">' +
             '<div class="form-group">' +
@@ -530,17 +530,17 @@
             '</div>' +
 
             '<div class="religion-inline-2">' +
-            '<div class="form-group" class="religion-inline-8">' +
+            '<div class="form-group religion-inline-8">' +
             '<input type="checkbox" id="religionOrganized" class="religion-inline-9">' +
             '<label class="religion-inline-10">Organized Religion (has hierarchy/clergy)</label>' +
             '</div>' +
-            '<div class="form-group" class="religion-inline-8">' +
+            '<div class="form-group religion-inline-8">' +
             '<input type="checkbox" id="religionAllowsConversion" checked class="religion-inline-9">' +
             '<label class="religion-inline-10">Allows Conversion</label>' +
             '</div>' +
             '</div>' +
 
-            '<div class="form-group" class="religion-inline-8">' +
+            '<div class="form-group religion-inline-8">' +
             '<input type="checkbox" id="religionProselytizes" class="religion-inline-9">' +
             '<label class="religion-inline-10">Proselytizes (actively seeks converts)</label>' +
             '</div>' +
@@ -627,7 +627,7 @@
         var isDeprecated = religion.isDeprecated || false;
 
         var content =
-            '<div class="religion-form" class="religion-inline-1">' +
+            '<div class="religion-form religion-inline-1">' +
 
             (isDeprecated ? '<div class="religion-inline-11">This religion is deprecated. Edit is limited.</div>' : '') +
 
@@ -667,17 +667,17 @@
             '</div>' +
 
             '<div class="religion-inline-2">' +
-            '<div class="form-group" class="religion-inline-8">' +
+            '<div class="form-group religion-inline-8">' +
             '<input type="checkbox" id="religionOrganized" ' + (religion.isOrganized ? 'checked' : '') + ' class="religion-inline-9">' +
             '<label class="religion-inline-10">Organized Religion</label>' +
             '</div>' +
-            '<div class="form-group" class="religion-inline-8">' +
+            '<div class="form-group religion-inline-8">' +
             '<input type="checkbox" id="religionAllowsConversion" ' + (religion.allowsConversion ? 'checked' : '') + ' class="religion-inline-9">' +
             '<label class="religion-inline-10">Allows Conversion</label>' +
             '</div>' +
             '</div>' +
 
-            '<div class="form-group" class="religion-inline-8">' +
+            '<div class="form-group religion-inline-8">' +
             '<input type="checkbox" id="religionProselytizes" ' + (religion.proselytizes ? 'checked' : '') + ' class="religion-inline-9">' +
             '<label class="religion-inline-10">Proselytizes</label>' +
             '</div>' +
@@ -917,16 +917,16 @@
 
         if (!isDeprecated) {
             content +=
-                '<button class="btn edit-religion-btn" data-religion-id="' + religionId + '" class="religion-inline-28">Edit Religion</button>' +
-                '<button class="btn set-leader-btn" data-religion-id="' + religionId + '" class="religion-inline-28">Set Leader</button>' +
-                '<button class="btn add-god-btn" data-religion-id="' + religionId + '" class="religion-inline-28">Add God</button>' +
-                '<button class="btn add-law-btn" data-religion-id="' + religionId + '" class="religion-inline-28">Add Law</button>' +
-                '<button class="btn create-place-btn" data-religion-id="' + religionId + '" class="religion-inline-28">Create Place of Worship</button>';
+                '<button class="btn edit-religion-btn religion-inline-28" data-religion-id="' + religionId + '">Edit Religion</button>' +
+                '<button class="btn set-leader-btn religion-inline-28" data-religion-id="' + religionId + '">Set Leader</button>' +
+                '<button class="btn add-god-btn religion-inline-28" data-religion-id="' + religionId + '">Add God</button>' +
+                '<button class="btn add-law-btn religion-inline-28" data-religion-id="' + religionId + '">Add Law</button>' +
+                '<button class="btn create-place-btn religion-inline-28" data-religion-id="' + religionId + '">Create Place of Worship</button>';
         }
 
         content +=
-            '<button class="btn deprecate-religion-btn" data-religion-id="' + religionId + '" class="religion-inline-28">' + (isDeprecated ? 'Reactivate' : 'Deprecate') + '</button>' +
-            '<button class="btn delete-religion-btn" data-religion-id="' + religionId + '" class="religion-inline-29">Delete</button>' +
+            '<button class="btn deprecate-religion-btn religion-inline-28" data-religion-id="' + religionId + '">' + (isDeprecated ? 'Reactivate' : 'Deprecate') + '</button>' +
+            '<button class="btn delete-religion-btn religion-inline-29" data-religion-id="' + religionId + '">Delete</button>' +
             '</div>' +
 
             (gods.length > 0 ? '<div class="religion-inline-30"><div class="religion-inline-31">Gods:</div><ul class="religion-inline-32">' +
@@ -1186,7 +1186,7 @@
         var content =
             '<div class="religion-inline-1">' +
             '<p class="religion-inline-35">Current Leader: <strong>' + _escapeHtml(currentName) + '</strong></p>' +
-            '<button id="selectLeaderBtn" class="btn" class="religion-inline-36">Select Character</button>' +
+            '<button id="selectLeaderBtn" class="btn religion-inline-36">Select Character</button>' +
             '<div id="selectedLeaderDisplay" class="religion-inline-37">No character selected</div>' +
             '<div class="form-group">' +
             '<label class="religion-inline-3">Title</label>' +
@@ -1788,7 +1788,7 @@
             '</div>' +
 
             '<div class="religion-inline-2">' +
-            '<div class="form-group" class="religion-inline-8">' +
+            '<div class="form-group religion-inline-8">' +
             '<input type="checkbox" id="lawEnforced" class="religion-inline-9">' +
             '<label class="religion-inline-10">Is Enforced</label>' +
             '</div>' +
@@ -2002,7 +2002,7 @@
             '</div>' +
 
             '<div class="religion-inline-2">' +
-            '<div class="form-group" class="religion-inline-8">' +
+            '<div class="form-group religion-inline-8">' +
             '<input type="checkbox" id="lawEnforced" ' + (currentEnforced ? 'checked' : '') + ' class="religion-inline-9">' +
             '<label class="religion-inline-10">Is Enforced</label>' +
             '</div>' +
@@ -2187,7 +2187,7 @@
             '</div>' +
             '</div>' +
 
-            '<div class="form-group" class="religion-inline-8">' +
+            '<div class="form-group religion-inline-8">' +
             '<input type="checkbox" id="placeProducesIncome" checked class="religion-inline-9">' +
             '<label class="religion-inline-10">Produces Income (Collects Tithes)</label>' +
             '</div>' +
@@ -2317,7 +2317,7 @@
             '</div>' +
             '</div>' +
 
-            '<div class="form-group" class="religion-inline-8">' +
+            '<div class="form-group religion-inline-8">' +
             '<input type="checkbox" id="placeProducesIncome" ' + (place.producesIncome !== false ? 'checked' : '') + ' class="religion-inline-9">' +
             '<label class="religion-inline-10">Produces Income (Collects Tithes)</label>' +
             '</div>' +
