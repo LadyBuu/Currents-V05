@@ -518,7 +518,12 @@
 
         var ensured = factory.ensureSettlement(String(locationId));
         if (!ensured || ensured.success !== true) {
-            return { success: false, reason: 'No eligible settlement exists at this school location.', settlementResult: ensured || null };
+            return {
+                success: true,
+                skipped: true,
+                reason: 'No eligible settlement exists at this school location; the institution was saved without a settlement feature.',
+                settlementResult: ensured || null
+            };
         }
 
         var existing = featureQueries.getSettlementFeatures(String(locationId));
