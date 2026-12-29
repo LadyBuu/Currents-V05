@@ -45,6 +45,7 @@
             if (!keyed && op.type !== 'insert' && (typeof op.id !== 'string' || !op.id.trim())) throw new Error('Operation ' + n + ' needs a non-empty record ID.');
             if ((op.type === 'update' || op.type === 'update-keyed') && (!op.changes || typeof op.changes !== 'object' || Array.isArray(op.changes) || !Object.keys(op.changes).length)) throw new Error('Update operation ' + n + ' needs a non-empty changes object.');
             if (op.type === 'insert' && (!op.record || typeof op.record !== 'object' || Array.isArray(op.record) || typeof op.record.id !== 'string' || !op.record.id.trim())) throw new Error('Insert operation ' + n + ' needs a record object with a string ID.');
+            if (op.type === 'insert-keyed' && (!op.record || typeof op.record !== 'object' || Array.isArray(op.record))) throw new Error('Keyed insert operation ' + n + ' needs a record object.');
             if (op.type === 'update' && Object.prototype.hasOwnProperty.call(op.changes, 'id')) throw new Error('Record IDs cannot be changed by an update.');
             if ((op.type === 'update' || op.type === 'update-keyed') && Object.prototype.hasOwnProperty.call(op.changes, '__proto__')) throw new Error('The "__proto__" field cannot be patched.');
             if (op.expected !== undefined && (!op.expected || typeof op.expected !== 'object' || Array.isArray(op.expected))) throw new Error('Expected values must be an object.');
