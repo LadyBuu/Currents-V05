@@ -129,5 +129,7 @@ test('Character Skills tab exposes dated employment and employer-free self-emplo
   assert.match(skills, /data-action="remove-employment"/);
   assert.match(skills, /self_employed.*Self-employed/);
   assert.match(skills, /work location is required/i);
+  assert.match(skills, /getRootPlaces/);
+  assert.match(skills, /getPlacesByParent/);
   assert.match(skills, /CC\.addEmploymentRecord/);
 });
