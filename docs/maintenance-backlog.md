@@ -164,3 +164,10 @@ This is the active backlog only. Completed work and superseded reports have been
 3. Distinguish source inspection, Node tests, Chromium tests and real-world data verification.
 4. Do not close a task because a file, function, tab ID or renderer exists. Verify the actual user workflow.
 5. Update the [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md) when a missing editor is implemented or a new one is found.
+
+
+## Character and settlement UI follow-ups
+
+- Character Location tab move editing should read records through the canonical CharacterQueries.getMoveHistory accessor, matching the tab's chronological index contract.
+- Character Manager sidebar filters require dedicated page styling; shared manager-shell styles only cover the search field and list, not the filter toggle, selects or checkbox.
+- Settlement Residents tab: show living characters currently located anywhere in the selected settlement subtree, with searchable names and their specific current sub-location. Do not infer residency from household membership or employment.
