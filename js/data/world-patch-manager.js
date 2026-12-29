@@ -1,0 +1,252 @@
+/* World Patch Manager
+ * Applies small, ID-addressed patches to a locally selected world export.
+ * The original file and patch never leave the browser.
+ */
+(function () {
+    'use strict';
+    var state = { original: null, originalName: '', patch: null, preview: null };
+    var root = document.getElementById('world-patch-manager');
+    if (!root) return;
+
+    var originalInput = root.querySelector('#wpm-original-file');
+    var patchInput = root.querySelector('#wpm-patch-file');
+    var patchText = root.querySelector('#wpm-patch-text');
+    var originalStatus = root.querySelector('#wpm-original-status');
+    var patchStatus = root.querySelector('#wpm-patch-status');
+    var preview = root.querySelector('#wpm-preview');
+    var applyButton = root.querySelector('#wpm-apply');
+    var fileName = root.querySelector('#wpm-output-name');
+
+    function clone(value) { return JSON.parse(JSON.stringify(value)); }
+    function stableStringify(value) {
+        if (value === null || typeof value !== 'object') return JSON.stringify(value);
+        if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
+        return '{' + Object.keys(value).sort().map(function (key) {
+            return JSON.stringify(key) + ':' + stableStringify(value[key]);
+        }).join(',') + '}';
+    }
+    function getWorldData(world) {
+        if (!world || typeof world !== 'object' || Array.isArray(world)) throw new Error('The original file must contain a JSON object.');
+        if (world.data && typeof world.data === 'object' && !Array.isArray(world.data)) return world.data;
+        throw new Error('The original file does not have the expected world export structure (missing data object).');
+    }
+    function parsePatch(input) {
+        var parsed = typeof input === 'string' ? JSON.parse(input) : input;
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Patch must be a JSON object.');
+        if (parsed.format !== 'currents-patch' || parsed.version !== 1) throw new Error('Unsupported patch format. Expected format "currents-patch", version 1.');
+        if (!Array.isArray(parsed.operations) || !parsed.operations.length) throw new Error('Patch must contain at least one operation.');
+        parsed.operations.forEach(function (op, index) {
+            var n = index + 1;
+            if (!op || typeof op !== 'object' || Array.isArray(op)) throw new Error('Operation ' + n + ' must be an object.');
+            if (['update', 'insert', 'delete'].indexOf(op.type) === -1) throw new Error('Operation ' + n + ' has unsupported type "' + op.type + '".');
+            if (typeof op.collection !== 'string' || !/^[A-Za-z][A-Za-z0-9_]*$/.test(op.collection)) throw new Error('Operation ' + n + ' has an invalid collection name.');
+            if (op.type !== 'insert' && (typeof op.id !== 'string' || !op.id.trim())) throw new Error('Operation ' + n + ' needs a non-empty record ID.');
+            if (op.type === 'update' && (!op.changes || typeof op.changes !== 'object' || Array.isArray(op.changes) || !Object.keys(op.changes).length)) throw new Error('Update operation ' + n + ' needs a non-empty changes object.');
+            if (op.type === 'insert' && (!op.record || typeof op.record !== 'object' || Array.isArray(op.record) || typeof op.record.id !== 'string' || !op.record.id.trim())) throw new Error('Insert operation ' + n + ' needs a record object with a string ID.');
+            if (op.type === 'update' && Object.prototype.hasOwnProperty.call(op.changes, 'id')) throw new Error('Record IDs cannot be changed by an update.');
+            if (op.expected !== undefined && (!op.expected || typeof op.expected !== 'object' || Array.isArray(op.expected))) throw new Error('Expected values must be an object.');
+            if (op.type === 'delete' && op.confirm !== true) throw new Error('Delete operation ' + n + ' must include "confirm": true.');
+        });
+        return parsed;
+    }
+    function findById(collection, id) {
+        var found = -1;
+        for (var i = 0; i < collection.length; i++) {
+            if (collection[i] && String(collection[i].id) === id) {
+                if (found !== -1) throw new Error('Duplicate ID "' + id + '" already exists in the target collection.');
+                found = i;
+            }
+        }
+        return found;
+    }
+    function checkExpected(record, expected, label) {
+        if (!expected) return;
+        Object.keys(expected).forEach(function (key) {
+            if (stableStringify(record[key]) !== stableStringify(expected[key])) {
+                throw new Error(label + ' conflict on "' + key + '": expected ' + JSON.stringify(expected[key]) + ', found ' + JSON.stringify(record[key]) + '.');
+            }
+        });
+    }
+    function validateUniqueIds(data) {
+        Object.keys(data).forEach(function (name) {
+            if (!Array.isArray(data[name])) return;
+            var seen = Object.create(null);
+            data[name].forEach(function (record, index) {
+                if (!record || typeof record !== 'object' || Array.isArray(record) || record.id === undefined || record.id === null || record.id === '') return;
+                var id = String(record.id);
+                if (seen[id] !== undefined) throw new Error('Duplicate ID "' + id + '" in collection "' + name + '" (records ' + seen[id] + ' and ' + (index + 1) + ').');
+                seen[id] = index + 1;
+            });
+        });
+    }
+    function applyPatch(original, patchInput) {
+        var patch = parsePatch(patchInput);
+        var output = clone(original);
+        var data = getWorldData(output);
+        var beforeData = getWorldData(original);
+        validateUniqueIds(beforeData);
+        var changes = [];
+        patch.operations.forEach(function (op, index) {
+            var collection = data[op.collection];
+            if (!Array.isArray(collection)) throw new Error('Operation ' + (index + 1) + ': "' + op.collection + '" is not an existing array collection.');
+            if (op.type === 'insert') {
+                var newId = String(op.record.id);
+                if (findById(collection, newId) !== -1) throw new Error('Cannot insert "' + newId + '": that ID already exists in "' + op.collection + '".');
+                collection.push(clone(op.record));
+                changes.push({ operation: 'Insert', collection: op.collection, id: newId, fields: Object.keys(op.record) });
+                return;
+            }
+            var position = findById(collection, op.id);
+            if (position === -1) throw new Error('Operation ' + (index + 1) + ': record "' + op.id + '" was not found in "' + op.collection + '".');
+            var record = collection[position];
+            checkExpected(record, op.expected, op.collection + '/' + op.id);
+            if (op.type === 'delete') {
+                collection.splice(position, 1);
+                changes.push({ operation: 'Delete', collection: op.collection, id: op.id, fields: [] });
+                return;
+            }
+            var fields = Object.keys(op.changes);
+            fields.forEach(function (field) { record[field] = clone(op.changes[field]); });
+            changes.push({ operation: 'Update', collection: op.collection, id: op.id, fields: fields });
+        });
+        validateUniqueIds(data);
+        return { output: output, changes: changes, beforeData: beforeData, afterData: data };
+    }
+    function buildReport(result) {
+        var before = result.beforeData, after = result.afterData;
+        var names = Object.keys(before);
+        Object.keys(after).forEach(function (name) { if (names.indexOf(name) === -1) names.push(name); });
+        return {
+            changes: result.changes,
+            counts: names.filter(function (name) { return Array.isArray(before[name]) || Array.isArray(after[name]); }).map(function (name) {
+                return { name: name, before: Array.isArray(before[name]) ? before[name].length : 0, after: Array.isArray(after[name]) ? after[name].length : 0 };
+            })
+        };
+    }
+    function setStatus(element, message, isError) {
+        element.textContent = message;
+        element.classList.toggle('is-error', !!isError);
+        element.classList.toggle('is-ready', !isError);
+    }
+    function renderPreview() {
+        preview.textContent = '';
+        applyButton.disabled = true;
+        state.preview = null;
+        if (!state.original || !state.patch) return;
+        try {
+            var result = applyPatch(state.original, state.patch);
+            var report = buildReport(result);
+            state.preview = result.output;
+            var heading = document.createElement('p');
+            heading.className = 'wpm-result-success';
+            heading.textContent = 'Patch is valid. ' + report.changes.length + ' operation(s) can be applied.';
+            preview.appendChild(heading);
+            var changeTitle = document.createElement('h3');
+            changeTitle.textContent = 'Changes';
+            preview.appendChild(changeTitle);
+            var list = document.createElement('ul');
+            list.className = 'wpm-change-list';
+            report.changes.forEach(function (change) {
+                var item = document.createElement('li');
+                item.textContent = change.operation + ' ' + change.collection + ' / ' + change.id + (change.fields.length ? ' · ' + change.fields.join(', ') : '');
+                list.appendChild(item);
+            });
+            preview.appendChild(list);
+            var countTitle = document.createElement('h3');
+            countTitle.textContent = 'Collection counts';
+            preview.appendChild(countTitle);
+            var table = document.createElement('table');
+            table.className = 'wpm-count-table';
+            var body = document.createElement('tbody');
+            report.counts.forEach(function (count) {
+                var row = document.createElement('tr');
+                [count.name, String(count.before), String(count.after)].forEach(function (value) {
+                    var cell = document.createElement('td');
+                    cell.textContent = value;
+                    row.appendChild(cell);
+                });
+                body.appendChild(row);
+            });
+            table.appendChild(body);
+            preview.appendChild(table);
+            applyButton.disabled = false;
+        } catch (error) {
+            var message = document.createElement('p');
+            message.className = 'wpm-result-error';
+            message.textContent = 'Patch cannot be applied: ' + error.message;
+            preview.appendChild(message);
+        }
+    }
+    originalInput.addEventListener('change', function () {
+        var file = this.files && this.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+            try {
+                var parsed = JSON.parse(String(reader.result || ''));
+                getWorldData(parsed);
+                validateUniqueIds(getWorldData(parsed));
+                state.original = parsed;
+                state.originalName = file.name;
+                setStatus(originalStatus, file.name + ' loaded · ' + file.size.toLocaleString() + ' bytes', false);
+                renderPreview();
+            } catch (error) {
+                state.original = null;
+                state.originalName = '';
+                setStatus(originalStatus, error.message, true);
+                renderPreview();
+            }
+        };
+        reader.onerror = function () { setStatus(originalStatus, 'Could not read the selected file.', true); };
+        reader.readAsText(file);
+        this.value = '';
+    });
+    function loadPatchText(text, label) {
+        try {
+            state.patch = parsePatch(text);
+            setStatus(patchStatus, label + ' loaded · ' + state.patch.operations.length + ' operation(s)', false);
+        } catch (error) {
+            state.patch = null;
+            setStatus(patchStatus, error.message, true);
+        }
+        renderPreview();
+    }
+    patchText.addEventListener('input', function () {
+        if (!this.value.trim()) {
+            state.patch = null;
+            setStatus(patchStatus, 'Paste a Currents patch here, or upload a patch file.', false);
+            renderPreview();
+            return;
+        }
+        loadPatchText(this.value, 'Pasted patch');
+    });
+    patchInput.addEventListener('change', function () {
+        var file = this.files && this.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+            patchText.value = String(reader.result || '');
+            loadPatchText(patchText.value, file.name);
+        };
+        reader.onerror = function () { setStatus(patchStatus, 'Could not read the patch file.', true); };
+        reader.readAsText(file);
+        this.value = '';
+    });
+    applyButton.addEventListener('click', function () {
+        if (!state.preview) return;
+        try {
+            var blob = new Blob([JSON.stringify(state.preview, null, 2)], { type: 'application/json' });
+            var url = URL.createObjectURL(blob);
+            var anchor = document.createElement('a');
+            anchor.href = url;
+            var baseName = state.originalName.replace(/\.json$/i, '') || 'world-export';
+            anchor.download = (fileName.value.trim() || baseName + '-patched').replace(/\.json$/i, '') + '.json';
+            anchor.click();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+            setStatus(root.querySelector('#wpm-export-status'), 'Patched export generated. Your original file was not modified.', false);
+        } catch (error) {
+            setStatus(root.querySelector('#wpm-export-status'), 'Export failed: ' + error.message, true);
+        }
+    });
+    window.WorldPatchManager = { parsePatch: parsePatch, applyPatch: applyPatch, validateUniqueIds: validateUniqueIds };
+})();
