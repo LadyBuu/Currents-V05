@@ -266,17 +266,17 @@ test('multi-year processing pays each year using the ownership recorded for that
 test('enterprise valuation stores equity value and an auditable valuation history', () => {
     const { commands, records } = loadCommandHarness();
     const first = commands.setEnterpriseValuation('enterprise-1', 7000000, {
-        year: 42, method: 'independent appraisal', currency: 'EUR', notes: 'Equity value after debt'
+        year: 42, method: 'independent appraisal', currency: 'G', notes: 'Equity value after debt'
     });
     assert.equal(first.success, true);
     assert.equal(records[0].estimatedValue, 7000000);
-    assert.equal(records[0].valuationCurrency, 'EUR');
+    assert.equal(records[0].valuationCurrency, 'G');
     assert.equal(records[0].valuationMethod, 'independent appraisal');
     assert.equal(records[0].valuationHistory[0].basis, 'equity');
     assert.equal(records[0].valuationHistory[0].previousValue, null);
 
     const second = commands.setEnterpriseValuation('enterprise-1', 6500000, {
-        year: 43, method: 'updated appraisal', currency: 'EUR'
+        year: 43, method: 'updated appraisal', currency: 'G'
     });
     assert.equal(second.success, true);
     assert.equal(records[0].valuationHistory.length, 2);
