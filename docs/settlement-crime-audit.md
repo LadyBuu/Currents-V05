@@ -154,3 +154,45 @@ documentation reconciliation. The nested-location fallback, partial-result
 signalling, incident/vendetta scope labelling, and current regression tests
 remain to be verified against representative data.
 ================================================================================
+
+
+================================================================================
+SETTLEMENT CALCULATION AND USER-GUIDE CROSS-REFERENCE — 2026-12-29
+================================================================================
+
+The current user-facing Settlement Manager guide is:
+  docs/settlement-manager-guide.md
+
+It documents the live calculation rules for prosperity, crime rate, religious
+unity, financial income/expenses, efficiency, debt ratio, rank upgrades, and
+the user workflows for changing rates, spending, justice/watch, debt, features,
+specialization, religion policy, education, and residences.
+
+Important interpretation notes for this audit:
+
+- Settlement crime rate is a derived rate (baseline 0.05, modified by
+  settlement inputs, then clamped to 0.01–0.8). It is not a crime incident
+  count and a legacy stored crimeRate value is ignored.
+- The Settlement Crime tab's incident list is scoped to the selected Location
+  only. Its vendetta aggregation can include households in descendant
+  Locations. Do not describe those lists as having identical scope.
+- Crime rate uses the stored baseProsperity input to avoid a circular
+  dependency. Calculated prosperity separately reads the crime rate.
+- Justice severity multiplies the intermediate crime rate by
+  1 - (crimeFactor × 0.3); current factors are defined in
+  SettlementGovernmentDefinitions.
+- Prosperity, religious unity, employment, and other Settlement statistics
+  are subtree aggregates where their query contracts specify. Legacy
+  overlapping Settlement records can therefore produce overlapping totals.
+- The financial report is a read-only estimate. Annual settlement processing
+  currently applies debt interest only; it does not collect the estimated
+  taxes, pay the estimated expenses, or apply surplus to treasury wealth.
+
+This addendum does not change the incident or vendetta scope decisions above.
+For exact implementation details, consult the source query modules and the
+Settlement subsystem reference. If source formulas change, update the
+user-facing guide and subsystem documentation in the same commit.
+
+================================================================================
+END OF SETTLEMENT GUIDE CROSS-REFERENCE
+================================================================================
