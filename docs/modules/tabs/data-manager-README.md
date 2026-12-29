@@ -26,3 +26,12 @@ or append CSS to the document head. Add their component selectors to
 
 Shared controls such as buttons and empty states remain in `common.css`.
 Do not duplicate those shared rules in the Data Manager stylesheet.
+
+
+## World Patch tab
+
+The World Patch tab applies a versioned `currents-patch` JSON document to a locally selected world export. Processing stays in the browser: the source export is copied before changes are applied, and the original file is not modified or uploaded.
+
+It supports ID-addressed array records (`update`, `insert`, `delete`) and key-addressed records in object collections (`update-keyed`, `insert-keyed`, `delete-keyed`). The latter is required for `data.settlementData`, which is keyed by location ID rather than stored as an array.
+
+See the [World Patch Manager guide](../../world-patch-manager.md) for the complete schema, examples, validation rules and workflow.
