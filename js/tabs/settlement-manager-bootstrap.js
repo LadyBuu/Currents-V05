@@ -600,12 +600,23 @@
 
         // Hydrate the shared Location subsystem before settlement generation.
         // Settlement records and the sidebar both depend on the canonical location tree.
-        if (window.LocationBootstrap && typeof window.LocationBootstrap.init === 'function') {
+        try {
+            if (!window.LocationBootstrap || typeof window.LocationBootstrap.init !== 'function') {
+                throw new Error('LocationBootstrap is unavailable.');
+            }
             var locationInit = window.LocationBootstrap.init();
             if (locationInit && locationInit.success === false) {
-                throw new Error('Settlement Manager could not initialise the shared Location subsystem.');
+                throw new Error('LocationBootstrap did not initialise successfully.');
             }
             _locationBootstrapEnsured = true;
+        } catch (locationInitError) {
+            console.error('Settlement Manager: shared Location subsystem failed to initialise.', locationInitError);
+            var locationList = document.getElementById('settlementList');
+            if (locationList) {
+                locationList.innerHTML = '<div class="st-error">Could not initialise the shared location list: ' +
+                    _esc(locationInitError.message || 'Unknown location error') + '</div>';
+            }
+            return;
         }
 
         // Rebuild canonical indexes against current data.
