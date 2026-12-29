@@ -448,6 +448,18 @@
         return place ? (place.displayName || place.name || locationId) : locationId;
     }
 
+    function _annualEmploymentSalary(record) {
+        var salary = Number(record.salary);
+        if (!Number.isFinite(salary) || salary < 0) return null;
+        if (record.paymentFrequency === 'hourly') {
+            var hours = Number(record.hoursPerWeek);
+            return Number.isFinite(hours) && hours > 0 ? salary * hours * 52 : null;
+        }
+        if (record.paymentFrequency === 'weekly') return salary * 52;
+        if (record.paymentFrequency === 'monthly') return salary * 12;
+        return salary;
+    }
+
     function _employmentRowHtml(record) {
         var selfEmployed = record.employmentType === 'self_employed';
         var title = record.roleName || record.roleId || (selfEmployed ? 'Independent work' : 'Employment');
@@ -457,10 +469,11 @@
         var status = record.endDate
             ? 'Ended ' + record.endDate
             : 'Active';
-        var pay = record.salary === null || record.salary === undefined
+        var annualSalary = record.salary === null || record.salary === undefined
+            ? null : _annualEmploymentSalary(record);
+        var pay = annualSalary === null
             ? 'Income/pay not recorded'
-            : String(record.salary) + ' ' + (record.currency || 'EUR') +
-                (record.paymentFrequency ? ' / ' + record.paymentFrequency : '');
+            : String(Math.round((annualSalary + Number.EPSILON) * 100) / 100) + ' G/year';
         var location = record.workLocationId
             ? _employmentLocationName(record.workLocationId) : '';
         return '' +
@@ -587,17 +600,10 @@
                 '<select id="skills-employment-location" class="character-tab-input">' + locationOptions + '</select></div>' +
             '<div class="character-tab-field"><label class="character-tab-field__label">Start date</label>' +
                 '<input id="skills-employment-start" class="character-tab-input" type="date" value="' + _esc(String(year) + '-01-01') + '"></div>' +
-            '<div class="character-tab-field"><label class="character-tab-field__label">Recorded income / pay (optional)</label>' +
+            '<div class="character-tab-field"><label class="character-tab-field__label">Annual salary / income (optional, G per year)</label>' +
                 '<input id="skills-employment-salary" class="character-tab-input" type="number" min="0" step="0.01"></div>' +
-            '<div class="character-tab-field"><label class="character-tab-field__label">Payment frequency</label>' +
-                '<select id="skills-employment-frequency" class="character-tab-input">' +
-                    '<option value="">Unknown / not recorded</option><option value="hourly">Hourly</option>' +
-                    '<option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="annual">Annual</option>' +
-                '</select></div>' +
-            '<div class="character-tab-field"><label class="character-tab-field__label">Hours per week (required for hourly pay)</label>' +
-                '<input id="skills-employment-hours" class="character-tab-input" type="number" min="0.1" max="168" step="0.1"></div>' +
             '<div class="character-tab-field"><label class="character-tab-field__label">Currency</label>' +
-                '<input id="skills-employment-currency" class="character-tab-input" type="text" maxlength="3" value="EUR"></div>' +
+                '<input id="skills-employment-currency" class="character-tab-input" type="text" value="G" readonly></div>' +
             '<div class="character-tab-field"><label class="character-tab-field__label">Notes</label>' +
                 '<textarea id="skills-employment-notes" class="character-tab-input" rows="2"></textarea></div>';
 
@@ -612,10 +618,7 @@
                 var workLocationId = modalEl.querySelector('#skills-employment-location').value || null;
                 var startDate = modalEl.querySelector('#skills-employment-start').value;
                 var salaryRaw = modalEl.querySelector('#skills-employment-salary').value;
-                var frequency = modalEl.querySelector('#skills-employment-frequency').value || null;
-                var hoursRaw = modalEl.querySelector('#skills-employment-hours').value;
                 var salary = salaryRaw === '' ? null : Number(salaryRaw);
-                var hours = hoursRaw === '' ? null : Number(hoursRaw);
                 if (type === 'self_employed' && !workLocationId) {
                     _toast('Select where the self-employed work takes place.', 'error'); return false;
                 }
@@ -635,9 +638,7 @@
                     startDate: startDate,
                     endDate: null,
                     salary: salary,
-                    currency: (modalEl.querySelector('#skills-employment-currency').value || 'EUR').trim().toUpperCase(),
-                    paymentFrequency: frequency,
-                    hoursPerWeek: hours,
+                    currency: 'G',
                     notes: modalEl.querySelector('#skills-employment-notes').value || ''
                 };
                 var result = CC.addEmploymentRecord(characterId, record);
