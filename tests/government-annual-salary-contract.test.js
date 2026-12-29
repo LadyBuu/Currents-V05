@@ -28,6 +28,13 @@ test('Government salary credit is an explicit one-time annual transfer, not recu
     assert.match(payment, /salaryPeriod:\s*'annual'/);
     assert.equal(payment.includes('RecurringPayment'), false,
         'the helper must not silently become a recurring payment scheduler');
+
+    const assignStart = commands.indexOf('function assignCharacterToPosition(');
+    const assignEnd = commands.indexOf('function endAssignment(', assignStart);
+    assert.ok(assignStart >= 0 && assignEnd > assignStart,
+        'assignment command must remain identifiable');
+    assert.equal(commands.slice(assignStart, assignEnd).includes('paySalaryForAssignment'), false,
+        'creating an appointment must not silently disburse a full annual salary');
 });
 
 test('Government salary budget UI distinguishes annual requirements from disbursements', () => {
