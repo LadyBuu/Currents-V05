@@ -354,8 +354,12 @@
         var currentYear = _getCurrentYear();
         var masterAge = _ageOf(master);
         var candidateAge = _ageOf(candidate);
+        var masterLocationId = _getCurrentLocation(master);
+        var candidateLocationId = _getCurrentLocation(candidate);
         var masterLocationName = _locationNameFor(master);
         var candidateLocationName = _locationNameFor(candidate);
+        var locationsDiffer = !!masterLocationId && !!candidateLocationId &&
+            masterLocationId !== candidateLocationId;
 
         var teachable = Q.getTeachableSkills(master.id);
         var skillOptions = '';
@@ -391,6 +395,17 @@
                 '</div>' +
               '</div>' +
             '</div>' +
+            (locationsDiffer
+                ? '<div class="form-group" style="margin-bottom:12px;padding:10px;background:var(--bg3);border-radius:8px;">' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:6px;">Relocation</label>' +
+                    '<p style="font-size:0.65rem;color:var(--dim);margin:0 0 8px;">The master and apprentice are in different locations. Choose whether either should relocate, or keep their current locations.</p>' +
+                    '<select id="appRelocation" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;">' +
+                      '<option value="none">No relocation</option>' +
+                      '<option value="apprentice">Move apprentice to ' + _escapeHtml(masterLocationName) + '</option>' +
+                      '<option value="master">Move master to ' + _escapeHtml(candidateLocationName) + '</option>' +
+                    '</select>' +
+                  '</div>'
+                : '') +
 
             '<div class="form-group" style="margin-bottom:12px;">' +
               '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Profession to Learn</label>' +
@@ -438,6 +453,8 @@
                 }
 
                 var notes = modalEl.querySelector('#appNotes').value;
+                var relocation = modalEl.querySelector('#appRelocation');
+                var relocationChoice = relocation ? relocation.value : 'none';
 
                 var result = C.createApprenticeship({
                     masterId: master.id,
@@ -449,7 +466,34 @@
                 });
 
                 if (result.success) {
-                    _persistAndWarn('Apprenticeship created');
+                    _persistAndWarn(null);
+                    if (relocationChoice !== 'none') {
+                        var locationCommands = window.LocationCommands;
+                        var movingCharacter = relocationChoice === 'apprentice' ? candidate : master;
+                        var destinationId = relocationChoice === 'apprentice' ? masterLocationId : candidateLocationId;
+                        if (!locationCommands || typeof locationCommands.recordMove !== 'function') {
+                            _showToast('Apprenticeship created, but relocation is unavailable because Location Manager commands are not loaded.', 'warning');
+                        } else {
+                            var moveResult = locationCommands.recordMove(movingCharacter.id, destinationId, {
+                                year: startYear,
+                                note: 'Relocated for apprenticeship'
+                            });
+                            if (moveResult && moveResult.success === true) {
+                                var movePersist = typeof locationCommands.persist === 'function'
+                                    ? locationCommands.persist() : { success: false, reason: 'Location persistence is unavailable.' };
+                                if (!movePersist || movePersist.success !== true) {
+                                    _showToast('Apprenticeship created and relocation recorded in memory, but the relocation could not be saved.', 'warning');
+                                } else {
+                                    _showToast('Apprenticeship created and ' + _displayName(movingCharacter) + ' relocated.', 'success');
+                                }
+                            } else {
+                                _showToast('Apprenticeship created, but relocation failed: ' +
+                                    (moveResult && (moveResult.reason || moveResult.code) || 'unknown error'), 'warning');
+                            }
+                        }
+                    } else {
+                        _showToast('Apprenticeship created', 'success');
+                    }
                     _closeTopModal();
                     if (typeof onSuccess === 'function') onSuccess(result.data);
                     return true;
