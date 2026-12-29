@@ -480,15 +480,38 @@
             gender = _roll() < 0.5 ? 'male' : 'female';
         }
 
+        // Newborns inherit their naming culture from the mother, falling
+        // back to the father when the mother has no culture assigned.
+        // Explicit names/surnames supplied by a caller always take priority.
+        var fatherForCulture = _hasId(fatherId) ? _getCharacter(fatherId) : null;
+        var cultureId = _hasId(mother.cultureId)
+            ? mother.cultureId
+            : (fatherForCulture && _hasId(fatherForCulture.cultureId)
+                ? fatherForCulture.cultureId
+                : null);
+        var generatedName = null;
+        var generatedSurname = null;
+        if (_hasId(cultureId) && window.NameQueries) {
+            if (typeof window.NameQueries.getRandomName === 'function') {
+                try { generatedName = window.NameQueries.getRandomName(cultureId, gender); }
+                catch (e) { generatedName = null; }
+            }
+            if (typeof window.NameQueries.getRandomSurname === 'function') {
+                try { generatedSurname = window.NameQueries.getRandomSurname(cultureId); }
+                catch (e) { generatedSurname = null; }
+            }
+        }
+
         var surname = typeof options.surname === 'string'
             ? options.surname
-            : (mother.surname || '');
+            : (generatedSurname || mother.surname || '');
 
         var childData = {
             name: typeof options.name === 'string' && options.name.trim().length > 0
                 ? options.name
-                : 'Newborn',
+                : (generatedName || 'Newborn'),
             surname: surname,
+            cultureId: cultureId,
             gender: gender,
             birthYear: birthYear,
             birthplaceId: _hasId(options.birthplaceId)
