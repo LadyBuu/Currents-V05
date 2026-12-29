@@ -32,7 +32,7 @@ test('annual salary is calculated from monthly, weekly, annual and hourly pay fr
 
 
 test('new employment salary values are annual G amounts without a frequency field', () => {
-  const E = setup({ celeste: [job('annual-direct', 36000, null, '2019-01-01')] });
+  const E = setup({ celeste: [job('annual-direct', 36000, null, '2019-01-01', null, { status: 'active' })] });
   const result = E.calculateAnnualIncome('celeste', 2019);
   assert.equal(result.success, true);
   assert.equal(result.amount, 36000);
