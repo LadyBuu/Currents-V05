@@ -327,3 +327,8 @@ The complete Node and Chromium suites now pass together on `main` commit `309287
 ## Character-picker consistency pass — 2026-12-29
 
 UI-02 is complete. Matchmaker Romance rows and the shared staff-candidate renderer used by household and residence staff assignment now use `CharacterPickerKit` identity markers. Residence character-owner selection, rank assignment and role assignment already use the shared selector. Domain-specific staff role/skill indicators and Matchmaker age/relationship/location rules remain local by design. Regression tests cover the shared marker calls and owner selector integration. GitHub Actions run [52607439614](https://github.com/LadyBuu/Currents-V05/actions/runs/52607439614) passed both Node and Chromium browser-storage jobs.
+
+
+## Shared manager-shell CSS reconciliation — 2026-12-29
+
+The ownership inventory confirmed that every audited manager page loads `css/manager-shell.css` after `css/common.css`. The shell stylesheet owns the modern topbar, toolbar button, responsive tab-rail and two-row header presentation, but Data Manager still carried an older complete `.topbar` and `.panel-tabs` implementation in `css/data-manager.css`. Those duplicate blocks have been removed; Data Manager retains its page frame and content styles. `common.css` is not being stripped wholesale because it remains the compatibility baseline for pages that do not load the manager shell. Local sidebar rules are still mixed between true manager-specific presentation and duplicated structure, so those need a controlled per-manager pass. The CSS cleanup commit is `74066d7105578cc63dc23912ab84989a7c072c07`; its Node/Chromium workflow is pending. UI-01 remains open until all shared component ownership and responsive manager behaviour are verified.
