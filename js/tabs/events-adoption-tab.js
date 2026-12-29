@@ -98,10 +98,7 @@
  *   - icons.js getIcon          REQUIRED (via EventsUIList at load)
  *   - ui.js showToast       OPTIONAL (silent if absent)
  *   - UIState               REQUIRED (filters persistence)
- *   - CharacterQueries      OPTIONAL (only used to populate the
- *                           inline New Adoption pickers; if absent,
- *                           the picker block renders an unavailable
- *                           hint and the Create button is disabled)
+ *   - CharacterQueries      REQUIRED by the new-placement workspace
  *   - window.openCreateAdoptionModal OPTIONAL (toast if absent)
  *   - window.openEditAdoptionModal   OPTIONAL (toast if absent)
  *   - window.openEndAdoptionModal    OPTIONAL (toast if absent)
