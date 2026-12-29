@@ -233,8 +233,6 @@
     // 6. SIDEBAR
     // =========================================================================
 
-    var _locationBootstrapEnsured = false;
-
     function _renderSidebar() {
         var list = document.getElementById('settlementList');
         if (!list) return;
@@ -608,7 +606,6 @@
             if (locationInit && locationInit.success === false) {
                 throw new Error('LocationBootstrap did not initialise successfully.');
             }
-            _locationBootstrapEnsured = true;
         } catch (locationInitError) {
             console.error('Settlement Manager: shared Location subsystem failed to initialise.', locationInitError);
             var locationList = document.getElementById('settlementList');
