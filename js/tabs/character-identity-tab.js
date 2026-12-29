@@ -405,9 +405,11 @@
         return 'Emery';
     }
 
-    function _randomFirstName(characterId, summary) {
-        var cultureId = _resolveRandomCultureId(characterId, summary);
-        var gender = summary.gender || 'unknown';
+    function _randomFirstName(characterId, summary, source) {
+        var cultureId = _resolveRandomCultureId(characterId, summary, source);
+        var rawGender = String((summary && summary.gender) || 'unknown').toLowerCase();
+        var gender = rawGender === 'male' || rawGender === 'm' ? 'male'
+            : rawGender === 'female' || rawGender === 'f' ? 'female' : 'all';
         var name = null;
 
         if (_hasId(cultureId)) {
@@ -425,8 +427,8 @@
             : _placeholderName(gender);
     }
 
-    function _randomSurname(characterId, summary) {
-        var cultureId = _resolveRandomCultureId(characterId, summary);
+    function _randomSurname(characterId, summary, source) {
+        var cultureId = _resolveRandomCultureId(characterId, summary, source);
         if (!_hasId(cultureId)) return '';
 
         var surname = null;
