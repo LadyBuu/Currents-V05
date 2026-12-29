@@ -44,3 +44,24 @@ The following source checks passed:
 ## Verification limits
 
 This was a source-level audit, not a live browser click-through. I could verify the wiring and modal code paths, but not execute every action against a real world dataset, confirm browser modal interactions, or inspect rendered layouts at mobile and desktop sizes. Those require running the app in a browser with representative Government, settlement, department, position and character data.
+
+
+## Follow-up audit: styling and tab registration
+
+The previous stylesheet extraction was incomplete. Although the legacy inline styles had been converted to numbered utility classes, those classes retained many extremely small font sizes and the page stylesheet did not provide a coherent component layer for the actual Details, History and Civil Laws markup. This made the manager appear largely unstyled and left important text difficult to read.
+
+Follow-up changes:
+- Added a Government component styling layer scoped to `#panelContent`, with consistent body typography, readable form controls, cards, statistics, section headers, badges, action rows, modal form fields and responsive layouts.
+- Replaced the tiny utility-class typography within the content panel with readable defaults while preserving subdued metadata treatment.
+- Added component styling for Details, History, Civil Laws, department/position/assignment cards and empty states.
+- Added an early script-error capture listener before the five Government tab modules load.
+- Expanded the bootstrap's missing-renderer error panel to show captured script exceptions, missing tab IDs and the list of registered tabs. This replaces the generic "tab not loaded" message with evidence of the actual failed script/dependency when the page is opened.
+
+## Follow-up static checks
+
+- The HTML installs the error listener before the first Government tab script.
+- The bootstrap reads captured errors and reports the missing and registered tab IDs.
+- The stylesheet contains component-level styling for Details, History and Civil Laws, plus responsive rules and a styled registration-error panel.
+- The five expected tab IDs and their matching script registrations remain unchanged.
+
+These changes improve the diagnosis path, but the actual browser-side exception still needs to be observed in the running page. No browser runtime or live world data was available in this audit, so the five tab registrations have not been claimed as runtime-verified.
