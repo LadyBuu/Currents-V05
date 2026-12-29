@@ -188,7 +188,7 @@
         // Intended partner
         content += '<div class="character-modal__form-field">'
                  + '<label class="character-modal__form-label">Intended Partner</label>'
-                 + '<div style="display:flex; gap:8px; align-items:center;">'
+                 + '<div class="character-modal__inline-row">'
                  + '<button type="button" class="btn" data-action="select-partner">'
                  + 'Select Partner</button>'
                  + '<span id="surro-partner-name">' + _esc(selectedPartnerId ? _fullName(_readSummary(selectedPartnerId)) : 'None') + '</span>'
