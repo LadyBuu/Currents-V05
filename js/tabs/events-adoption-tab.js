@@ -543,7 +543,7 @@
         var showAllLocations = filters.showAllLocations === true;
         var locationName = (context && context.locationName) ? context.locationName : '';
         var collapsed = filters.collapsed === true;
-        var collapseIconName = collapsed ? 'TRIANGLE_DOWN' : 'TRIANGLE_UP';
+        var collapseIconName = collapsed ? 'CHEVRON_DOWN' : 'CHEVRON_UP';
 
         var html = '';
         html += '<div class="events-filters events-filters--adoption">';
