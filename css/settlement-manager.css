@@ -1033,7 +1033,7 @@ body {
 
   .topbar-actions {
     gap: .375rem;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }
 
   .topbar-actions>.spacer {
