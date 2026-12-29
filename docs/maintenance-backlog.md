@@ -125,12 +125,15 @@ This is the active backlog only. Completed work and superseded reports have been
 
 ## Verification blocker
 
-### CI-01 — Browser-storage regression workflow currently failing
+### CI-01 — Browser regression suite has unrelated Data Manager smoke failures
 
-- **Status:** Open; Node job passes, browser-storage job fails.
-- **Evidence:** Workflow [52594949859](https://github.com/LadyBuu/Currents-V05/actions/runs/52594949859) on commit `233bc74de95174a234d7e93b1f84e9204bce6b47`: Node regression job passed; browser-storage regression job failed; Pages deployment passed in [52594948691](https://github.com/LadyBuu/Currents-V05/actions/runs/52594948691).
-- **Work:** Retrieve the browser job log and identify the failing test before attributing the failure to any recent code change. Re-run after correction.
-- **Acceptance:** Both Node and Chromium jobs pass on the same commit.
+- **Status:** Open. Node regression passes. The Settlement budget-allocation browser test passes, but the complete Chromium suite still fails in two Data Manager smoke tests.
+- **Evidence:** Workflow [52601128515](https://github.com/LadyBuu/Currents-V05/actions/runs/52601128515) on commit `4d95ef5d4247a9ebb6e4d3202916779539800d70`: Node job passed; Chromium suite reported 50/52 passing. The two failures are in `tests/browser/data-wipe-browser.test.js`:
+  - The priority-manager tab smoke test waits for an expected tab count, but DataManager renders five tabs and the test times out waiting for a different count.
+  - The priority-manager save/reload smoke test times out waiting for DataManager readiness.
+  The new Settlement allocation browser test passed in the same run.
+- **Work:** Reconcile the DataManager tab expectation with the actual intended tab catalogue, then diagnose the readiness timeout. Do not weaken the tests by blindly extending timeouts. Re-run the complete Chromium suite.
+- **Acceptance:** All browser tests pass on the same commit as the passing Node suite.
 
 ## Backlog rules
 
