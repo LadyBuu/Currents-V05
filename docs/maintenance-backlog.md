@@ -56,6 +56,25 @@ This is the active backlog only. Completed work and superseded reports have been
 - **Work:** Complete the field-by-field participant audit for remaining transaction call sites. Record every canonical owner, closure-backed state, notification, persistence boundary, snapshot/restore contract and compensation path.
 - **Acceptance:** Each multi-domain mutation has an explicit transaction contract and failure-injection coverage. Existing local transaction fixes do not count as completion of the full inventory.
 
+## P2 — General institution employment and role eligibility
+
+### ROLE-EMP-01 — Institution-linked role employment
+
+- **Status:** Planned feature; architecture required before implementation.
+- **User need:** Support roles such as priests assigned to a specific church, with employment, wages and a clear separation from the religion's overall leader. The same mechanism should support other institutions and places of work.
+- **Current state:** Role definitions have base salary and character profession assignments have salary participation/overrides. Religion places of worship separately store head-clergy and clergy character references. These systems are not connected by a general employer/assignment relationship; the clergy list does not create a role assignment or paid employment.
+- **Work:** Design a reusable institution-employment model. A role may optionally reference a religion or other qualifying organisation/category and declare its assignment target type. A character's held role should support a distinct employer/institution reference (for example, a place-of-worship ID), employment dates/status and wage handling through existing salary infrastructure. Do not reuse the profession's education/institution reference, which records where the profession was learned. Keep institution employment separate from organisation-wide leadership.
+- **Acceptance:** A character can hold a religion-associated role, be assigned to a particular place of worship, and receive wages through the normal economy; the religion's leader remains a separate relationship. The design supports non-religious institutions without priest-specific code, validates employer references, and handles reassignment/termination without orphaned employment records.
+
+### ROLE-ELIG-01 — Role-level exclusion from automated matchmaking
+
+- **Status:** Planned feature; approved behaviour.
+- **User need:** Some roles (for example, a celibate priesthood) should prevent their holders from being selected by automated romance systems without preventing user-authored relationships.
+- **Work:** Add a role-level boolean such as excludeFromAutomatedMatchmaking (UI label: **Exclude from automated matchmaking**). Centralise eligibility evaluation so Matchmaker candidate discovery, surprise matches and every automatic partner-generation path exclude a character if any currently held role has this flag. Treat the restriction as active only while the character holds the relevant role.
+- **Explicit boundary:** Do not block or hide characters from user-directed romance/relationship creation in Character Manager. Do not invalidate existing relationships, and do not automatically end romances or marriages when the role is acquired. The flag must not be enforced as a blanket relationship-command validation rule.
+- **Acceptance:** Automated candidate lists and generation consistently exclude affected characters; characters become eligible again when no held role carries the restriction; manually directed romance remains available. Add tests for multiple roles, role acquisition/removal, Matchmaker, surprise matches and manual Character Manager actions.
+- **Future extensibility:** Keep this as an automated-eligibility policy, separate from employment. Do not conflate romantic matching with marriage generation, reproduction or pregnancy; those may require independent policy settings if requested later.
+
 ## P2 — Domain modelling and historical correctness
 
 ### EDU-03 — Mandatory multi-award degree pathways
