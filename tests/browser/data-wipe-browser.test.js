@@ -671,7 +671,7 @@ test('priority manager pages boot and every declared tab activates its pane', as
         { page: 'SettlementManager.html', root: '#settlementTabStrip', tabs: ['overview', 'economy', 'features', 'roles', 'industry', 'residence', 'education', 'religion', 'crime', 'history'] },
         { page: 'EducationManager.html', root: '#educationTabStrip', tabs: ['overview', 'institutions', 'students', 'finances', 'analytics', 'apprenticeships', 'history'] },
         { page: 'RoleManager.html', root: '#panelSubtabs', tabs: ['details', 'characters', 'apprenticeships', 'analytics', 'assignments', 'categories'] },
-        { page: 'DataManager.html', root: '.data-manager-app', tabs: ['locationtypes', 'governmenttypes', 'ranks', 'categories'] }
+        { page: 'DataManager.html', root: '.data-manager-app', tabs: ['locationtypes', 'governmenttypes', 'ranks', 'categories', 'worldpatch'] }
     ];
 
     const { server, url } = await startFixtureServer();
@@ -773,7 +773,7 @@ test('priority managers persist and reload canonical world state through the rea
         { page: 'SettlementManager.html', root: '#settlementTabStrip', count: 10 },
         { page: 'EducationManager.html', root: '#educationTabStrip', count: 7 },
         { page: 'RoleManager.html', root: '#panelSubtabs', count: 6 },
-        { page: 'DataManager.html', root: '.data-manager-app', count: 4 }
+        { page: 'DataManager.html', root: '.data-manager-app', count: 5 }
     ];
 
     const { server, url } = await startFixtureServer();
