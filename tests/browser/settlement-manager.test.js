@@ -169,3 +169,75 @@ test('Settlement Manager burger opens and closes its mobile sidebar', async (t) 
     });
     assert.deepEqual(errors, []);
 });
+
+
+test('Settlement budget allocations can be edited and persist without changing actual spending', async (t) => {
+    const context = await browser.newContext({ viewport: { width: 900, height: 900 } });
+    t.after(() => context.close());
+    await context.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort());
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+
+    await page.goto(base + 'SettlementManager.html');
+    await page.evaluate(() => {
+        const data = window.masterData.data;
+        data.locationTypes = [
+            { id: 'type-town', displayName: 'Town', priority: 4 }
+        ];
+        data.places = [
+            { id: 'town-budget-test', displayName: 'Budget Test Town', typeId: 'type-town', parentId: null }
+        ];
+        window.LocationState.hydrateFromMasterData();
+        const created = window.SettlementFactory.createSettlement('town-budget-test');
+        if (!created.success) throw new Error('Could not create settlement fixture: ' + created.code);
+        const seeded = window.SettlementFiscalCommands.setBudgetAllocation('town-budget-test', {
+            educationBudget: 10,
+            governmentSalaryBudget: 20,
+            infrastructureBudget: 30,
+            militaryBudget: 40
+        });
+        if (!seeded.success) throw new Error('Could not seed allocation fixture: ' + seeded.code);
+        const settlement = window.SettlementQueries.getSettlementData('town-budget-test');
+        settlement.educationSpending = 7;
+        settlement.infrastructureSpending = 8;
+        settlement.militarySpending = 9;
+        // Seed actual spending through the canonical record only in this test fixture.
+        window.masterData.data.settlementData['town-budget-test'].educationSpending = 7;
+        window.masterData.data.settlementData['town-budget-test'].infrastructureSpending = 8;
+        window.masterData.data.settlementData['town-budget-test'].militarySpending = 9;
+        if (window.saveMasterData() !== true) throw new Error('Could not persist settlement fixture.');
+        window.SettlementUIState.setSelectedLocationId('town-budget-test');
+        window.SettlementUIState.setActiveTabId('economy');
+        window.SettlementManagerBootstrap.refresh();
+    });
+
+    await page.locator('[data-action="budget-allocation"]').waitFor();
+    await page.locator('[data-action="budget-allocation"]').click();
+    const modal = page.locator('.modal-container');
+    await modal.locator('input[name="educationBudget"]').fill('125.5');
+    await modal.locator('.modal-footer .confirm-btn').click();
+
+    const saved = await page.evaluate(() => ({
+        allocation: window.SettlementQueries.getBudgetAllocation('town-budget-test'),
+        spending: window.SettlementQueries.getSettlementData('town-budget-test')
+    }));
+    assert.equal(saved.allocation.educationBudget, 125.5);
+    assert.equal(saved.allocation.governmentSalaryBudget, 20);
+    assert.equal(saved.allocation.infrastructureBudget, 30);
+    assert.equal(saved.allocation.militaryBudget, 40);
+    assert.equal(saved.spending.educationSpending, 7);
+    assert.equal(saved.spending.infrastructureSpending, 8);
+    assert.equal(saved.spending.militarySpending, 9);
+    assert.deepEqual(errors, []);
+
+    await page.reload();
+    const persisted = await page.evaluate(() => ({
+        allocation: window.SettlementQueries.getBudgetAllocation('town-budget-test'),
+        selected: window.SettlementUIState.getSelectedLocationId()
+    }));
+    assert.equal(persisted.selected, 'town-budget-test');
+    assert.equal(persisted.allocation.educationBudget, 125.5);
+    assert.equal(persisted.allocation.budgetAllocationYear, window.getCurrentYear());
+    await context.close();
+});
