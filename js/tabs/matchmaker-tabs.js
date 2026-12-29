@@ -146,7 +146,13 @@
     if (hadLocationTree) {
       Array.prototype.forEach.call(root.querySelectorAll('details[data-location-id]'), function (item) {
         var id = item.getAttribute('data-location-id');
-        if (Object.prototype.hasOwnProperty.call(openLocations, id)) item.open = openLocations[id];
+        if (hadLocationTree && Object.prototype.hasOwnProperty.call(openLocations, id)) {
+          item.open = openLocations[id];
+        } else {
+          // Force first-load and newly rendered location trees open; browsers may
+          // restore native <details> state from an earlier page visit.
+          item.open = true;
+        }
       });
       window.scrollTo(window.scrollX || 0, previousScrollY);
     }
