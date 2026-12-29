@@ -115,9 +115,15 @@ test('Settlement Manager burger opens and closes its mobile sidebar', async (t) 
     assert.equal(await page.locator('#settlementList .location-tree-item[data-node-id="region-only"]').count(), 1);
     assert.equal(await page.locator('#settlementList .location-tree-item[data-node-id="district-only"]').count(), 1);
     assert.equal(await page.locator('#settlementList .location-tree-item[data-node-id="town-only"]').count(), 1);
-    assert.equal(await page.locator('#settlementList .location-tree-item[data-node-id="region-a"]').count(), 0);
-    assert.equal(await page.locator('#settlementList .location-tree-item[data-node-id="district-a"]').count(), 0);
-    assert.equal(await page.locator('#settlementList .location-tree-item[data-node-id="town-a"]').count(), 0);
+    // The shared Location tree keeps ancestor and non-settlement locations visible
+    // for navigation, but only eligible leaf locations receive settlement records.
+    for (const id of ['region-a', 'district-a', 'town-a']) {
+        assert.equal(await page.locator('#settlementList .location-tree-item[data-node-id="' + id + '"]').count(), 1);
+    }
+    const settlementEligibility = await page.evaluate(() =>
+        ['region-a', 'district-a', 'town-a'].map(id => window.SettlementQueries.hasSettlement(id))
+    );
+    assert.deepEqual(settlementEligibility, [false, false, false]);
 
     await toggle.click();
     await page.click('#addSettlementBtn');
