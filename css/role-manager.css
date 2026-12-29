@@ -99,17 +99,7 @@ padding: 1rem;
 
 }
 
-.sidebar-overlay {
-display: none;
-}
 
-.sidebar-overlay.active {
-display: block;
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: var(--overlay, rgba(0, 0, 0, 0.6));
-            z-index: 999;
-}
 
 /* Shared manager topbar baseline */
 
