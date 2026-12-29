@@ -414,9 +414,7 @@
             var s = suggestions[i];
             html += '<button type="button" class="suggestion-btn" '
                  + 'data-suggestion="' + _esc(s) + '" '
-                 + 'style="padding: 4px 8px; font-size: 0.6rem; '
-                 + 'background: var(--bg3); border: 1px solid var(--border); '
-                 + 'border-radius: 4px; cursor: pointer;">'
+                 + '>'
                  + _esc(s)
                  + '</button>';
         }
@@ -641,7 +639,7 @@
                  + '<input type="text" id="death-detail" class="character-modal__form-input" '
                  + 'value="' + _esc(randomDetail) + '" autocomplete="off">'
                  + '<div id="death-detail-suggestions" '
-                 + 'style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;"></div>'
+                 + 'class="character-modal__suggestions"></div>'
                  + '</div>';
 
         content += '<div class="character-modal__grid">';
@@ -666,10 +664,7 @@
 
         content += '</div>';
 
-        content += '<div id="death-childbed-note" style="display:none; '
-                 + 'padding:8px; background: rgba(200,112,64,0.15); '
-                 + 'border:1px solid var(--warn); border-radius:6px; '
-                 + 'font-size:0.65rem;">'
+        content += '<div id="death-childbed-note" class="character-modal__childbed-note" hidden>'
                  + 'Childbed fever is recorded through a pregnancy attempt. '
                  + 'You will be asked to select the father (optional), then '
                  + 'taken to the pregnancy attempt modal. The death will be '
@@ -718,11 +713,11 @@
                     }
 
                     if (isChildbedSelected()) {
-                        detailSection.style.display = 'none';
-                        childbedNote.style.display = '';
+                        detailSection.hidden = true;
+                        childbedNote.hidden = false;
                     } else {
-                        detailSection.style.display = '';
-                        childbedNote.style.display = 'none';
+                        detailSection.hidden = false;
+                        childbedNote.hidden = true;
                         var suggestions = selectedCat ? selectedCat.suggestions : [];
                         _renderSuggestions(suggestionsContainer, detailInput, suggestions);
                         var first = _pickRandom(suggestions);
