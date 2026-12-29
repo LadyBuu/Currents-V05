@@ -162,6 +162,53 @@ main { font-size:.78rem; }
   #matchmakerApp .mm-location > summary { padding:.5rem .55rem; }
   #matchmakerApp .mm-location > summary small { max-width:42%; }
 }
+
+/* Explicit parent/child nesting and readable inner spacing. */
+#matchmakerApp .mm-location-content {
+  display:flex;
+  flex-direction:column;
+  gap:.55rem;
+  padding:.75rem .85rem .85rem;
+  min-width:0;
+}
+#matchmakerApp .mm-location-own {
+  min-width:0;
+  padding:.35rem;
+  border:1px solid var(--border-light);
+  border-radius:var(--radius);
+  background:var(--bg);
+}
+#matchmakerApp .mm-location-children {
+  display:flex;
+  flex-direction:column;
+  gap:.5rem;
+  min-width:0;
+  margin-left:.35rem;
+  padding:.15rem 0 .15rem .75rem;
+  border-left:2px solid var(--border);
+}
+#matchmakerApp .mm-location-children > .mm-location {
+  margin:.1rem 0;
+  width:100%;
+  min-width:0;
+}
+#matchmakerApp .mm-gender-group {
+  padding:.5rem .6rem;
+}
+#matchmakerApp .mm-person {
+  padding:.5rem .55rem;
+}
+#matchmakerApp .mm-person > span {
+  display:block;
+  min-width:0;
+  padding:.05rem 0;
+}
+@media(max-width:600px) {
+  #matchmakerApp .mm-location-content { padding:.55rem; }
+  #matchmakerApp .mm-location-children { margin-left:.1rem; padding-left:.5rem; }
+  #matchmakerApp .mm-gender-group { padding:.4rem; }
+  #matchmakerApp .mm-person { padding:.45rem; }
+}
 </style><style id="manager-shell-overrides">
 .matchmaker-topbar{box-sizing:border-box;width:100%;display:flex;align-items:center;gap:.625rem;flex-wrap:wrap;min-height:3rem;padding:.5rem 1rem;background:var(--bg2);border-bottom:1px solid var(--border);position:relative;z-index:100}
 .matchmaker-topbar .brand{color:var(--accent);font-family:var(--f-display);font-size:.9rem;font-weight:600;white-space:nowrap}.matchmaker-topbar .spacer{flex:1 1 1rem;min-width:.5rem}
