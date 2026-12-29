@@ -64,3 +64,13 @@ visibility only; it does not prevent a birth from being recorded.
 - `js/character/children-commands.js`: commands that record births and
   pregnancy attempts.
 - `js/character/modals-children-birth.js`: batch and surprise birth workflows.
+
+
+Newborn naming: `ChildrenCommands.recordBirth` uses the mother's
+`cultureId`, falling back to the father's when the mother has none. It
+uses `NameQueries.getRandomName(cultureId, gender)` and
+`getRandomSurname(cultureId)` when that culture has configured name
+lists. Explicit names or surnames supplied by the caller take priority;
+missing name-list data falls back to the existing generic name and
+maternal surname. The child's `cultureId` is set to the resolved naming
+culture.
