@@ -572,7 +572,9 @@
             _toast('Location data is not available. A work location is required for self-employment.', 'error');
             return;
         }
-        var year = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null;
+        var year = null;
+        try { year = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null; }
+        catch (e) { year = null; }
         if (!Number.isInteger(year)) year = new Date().getFullYear();
         var content = '' +
             '<div class="character-tab-field"><label class="character-tab-field__label">Employment type</label>' +
