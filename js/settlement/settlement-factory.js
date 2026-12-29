@@ -394,10 +394,50 @@
         };
     }
 
+    /**
+     * Creates settlement records for every active, eligible, most-specific
+     * location. Existing records are left untouched. Ineligible ancestors
+     * are skipped because their more-local descendants own the settlement
+     * context.
+     */
+    function ensureAllSettlements(overrides) {
+        var locations = window.LocationQueries;
+        if (!locations || typeof locations.getAllPlaces !== 'function') {
+            return { success: false, created: 0, existing: 0, skipped: 0, failures: [{ code: 'LOCATION_QUERIES_UNAVAILABLE' }] };
+        }
+        var places;
+        try { places = locations.getAllPlaces({ includeDeprecated: false }) || []; }
+        catch (error) {
+            return { success: false, created: 0, existing: 0, skipped: 0, failures: [{ code: 'LOCATION_ENUMERATION_FAILED', message: error.message || String(error) }] };
+        }
+        var summary = { success: true, created: 0, existing: 0, skipped: 0, failures: [] };
+        for (var i = 0; i < places.length; i++) {
+            var place = places[i];
+            if (!place || !place.id) { summary.skipped++; continue; }
+            var priority = locations.getLocationTypePriority(place.typeId);
+            if (typeof priority !== 'number' || priority < 2 || priority > 5) {
+                summary.skipped++;
+                continue;
+            }
+            var result = ensureSettlement(String(place.id), overrides);
+            if (result.success) {
+                if (result.created) summary.created++;
+                else summary.existing++;
+            } else if (result.code === 'LOCATION_HAS_MORE_SPECIFIC_DESCENDANT') {
+                summary.skipped++;
+            } else {
+                summary.failures.push({ locationId: place.id, code: result.code, details: result.details || {} });
+            }
+        }
+        summary.success = summary.failures.length === 0;
+        return summary;
+    }
+
     window.SettlementFactory = Object.freeze({
         getDefaultSettlement: getDefaultSettlement,
         createSettlement: createSettlement,
-        ensureSettlement: ensureSettlement
+        ensureSettlement: ensureSettlement,
+        ensureAllSettlements: ensureAllSettlements
     });
 
 })();
