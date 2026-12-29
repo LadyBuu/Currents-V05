@@ -245,16 +245,6 @@
         }
         var selectedId = _requireUIState().getSelectedLocationId();
         try {
-            // The settlement sidebar deliberately reuses the canonical Location
-            // tree. Ensure its state has been hydrated on this page before asking
-            // the shared renderer to build the tree.
-            if (!_locationBootstrapEnsured && window.LocationBootstrap && typeof window.LocationBootstrap.init === 'function') {
-                var locationInit = window.LocationBootstrap.init();
-                if (locationInit && locationInit.success === false) {
-                    throw new Error('LocationBootstrap did not initialise successfully.');
-                }
-                _locationBootstrapEnsured = true;
-            }
             if (!window.LocationViewModels || typeof window.LocationViewModels.buildLocationTree !== 'function') {
                 throw new Error('LocationViewModels.buildLocationTree is unavailable.');
             }
@@ -606,6 +596,16 @@
                 );
             }
             return;
+        }
+
+        // Hydrate the shared Location subsystem before settlement generation.
+        // Settlement records and the sidebar both depend on the canonical location tree.
+        if (window.LocationBootstrap && typeof window.LocationBootstrap.init === 'function') {
+            var locationInit = window.LocationBootstrap.init();
+            if (locationInit && locationInit.success === false) {
+                throw new Error('Settlement Manager could not initialise the shared Location subsystem.');
+            }
+            _locationBootstrapEnsured = true;
         }
 
         // Rebuild canonical indexes against current data.
