@@ -721,6 +721,11 @@
             'data-action="edit-adoption" data-adoption-id="' + _esc(vm.id) + '" ' +
             'aria-label="Edit adoption">' +
             _icon('EDIT') + '<span>Edit</span></button>';
+        actionsHtml +=
+            '<button type="button" class="events-adoption-row__action events-adoption-row__action--birth-parents" ' +
+            'data-action="set-birth-parents" data-adoption-id="' + _esc(vm.id) + '" ' +
+            'aria-label="Set biological parents">' +
+            _icon('USERS') + '<span>Bio parents</span></button>';
 
         return '<div class="events-adoption-row" ' +
             'data-adoption-id="' + _esc(vm.id) + '" ' +
