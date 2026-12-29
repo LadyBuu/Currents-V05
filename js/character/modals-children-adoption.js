@@ -267,9 +267,8 @@
                             }
                         }
 
-                        html += '<div class="character-tab-history__row" '
-                            + 'data-character-id="' + _esc(s.id) + '" '
-                            + 'class="character-modal__interactive-row">'
+                        html += '<div class="character-tab-history__row character-modal__interactive-row" '
+                            + 'data-character-id="' + _esc(s.id) + '">';
                             + '<div class="character-tab-history__main character-modal__inline-row">'
                             + window.CharacterPickerKit.badges(s.id, window.CharacterPickerKit.anchor())
                             + '<span class="character-tab-history__value">' + _esc(name || s.id) + '</span>'
@@ -594,8 +593,8 @@
                 var name = ((m.name || '') + ' ' + (m.surname || '')).trim();
                 var age = _computeAge(m.birthYear, m.isDeceased, m.deathYear);
                 var ageText = (age !== null) ? age + 'y' : '?y';
-                html += '<div class="character-tab-history__row" '
-                    + 'data-character-id="' + _esc(m.id) + '" class="character-modal__interactive-row">'
+                html += '<div class="character-tab-history__row character-modal__interactive-row" '
+                    + 'data-character-id="' + _esc(m.id) + '">';
                     + '<div class="character-tab-history__main character-modal__inline-row">'
                     + window.CharacterPickerKit.badges(m.id, window.CharacterPickerKit.anchor())
                     + '<span class="character-tab-history__value">' + _esc(name || m.id) + '</span>'
