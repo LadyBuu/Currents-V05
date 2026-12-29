@@ -303,3 +303,19 @@ For selector behaviour, inspect:
 - `js/location/location-hierarchy.js`
 
 This document describes the current implementation and its ownership boundaries. The command validators and executable source remain authoritative.
+
+## Planned extension: institution employment and automated eligibility
+
+The following capabilities are approved for design but are **not implemented yet**. Do not treat the current role or clergy fields as providing them.
+
+### Institution-linked employment
+
+A role may eventually be associated with a religion or another organisation, while an individual character holding that role is assigned to a specific institution/place of work. For example, a Priest role associated with Catholicism could be held by a character employed at St Mary's Church. The church assignment should support wages through the existing salary system. The religion's overall leader (for example, the Pope) remains a separate leadership relationship and is not the employer or a substitute for an individual institution assignment.
+
+The existing institutionId on a character profession must not be repurposed: it represents where the profession was learned. The current place-of-worship headClergyId and clergy fields are character references, not full role/employment assignments. Design a general employer/institution reference that can support non-religious institutions too, with validated references and employment lifecycle/history.
+
+### Exclusion from automated matchmaking
+
+Add a role-level **Exclude from automated matchmaking** setting. When a character holds any role with this setting enabled, exclude them from Matchmaker candidates, surprise matches and all automatic partner-generation flows. The restriction applies only while the role is held. It must not block user-directed romance or relationship creation in Character Manager, invalidate existing relationships, or automatically end relationships when the role is acquired. Keep this policy separate from possible future rules for automated marriage or reproduction.
+
+See [Maintenance Backlog](../../maintenance-backlog.md) (ROLE-EMP-01 and ROLE-ELIG-01) for implementation scope and acceptance criteria.
