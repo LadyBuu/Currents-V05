@@ -556,7 +556,7 @@
         var weighted = [];
         for (var i = 0; i < religions.length; i++) {
             var religion = religions[i];
-            if (!religion || !_hasId(religion.id)) continue;
+            if (!religion || !_hasId(religion.id) || religion.isDeprecated === true) continue;
 
             var count = 0;
             if (typeof window.ReligionQueries.getFollowerCount === 'function') {
