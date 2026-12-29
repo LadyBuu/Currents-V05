@@ -132,8 +132,11 @@ test('Settlement Manager burger opens and closes its mobile sidebar', async (t) 
     await page.evaluate(() => window.SettlementManagerBootstrap.refresh());
     await toggle.click();
     assert.equal(await sidebar.evaluate(el => el.classList.contains('visible')), true);
+    await page.locator('#settlementList').evaluate(el => { el.scrollTop = 0; });
     for (const id of ['country-a', 'region-a', 'district-a', 'town-a']) {
-        await page.locator('#settlementList [data-toggle-id="' + id + '"]').click({ force: true });
+        const treeToggle = page.locator('#settlementList [data-toggle-id="' + id + '"]');
+        await treeToggle.evaluate(button => button.click());
+        assert.equal(await treeToggle.getAttribute('aria-label'), 'Collapse', id + ' should expand');
     }
 
     const settlementButton = page.locator('#settlementList .location-tree-item[data-node-id="locality-a"]');
