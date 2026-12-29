@@ -30,6 +30,15 @@ test('annual salary is calculated from monthly, weekly, annual and hourly pay fr
   assert.equal(E.calculateAnnualIncome('daniel', 2019).amount, 46800);
 });
 
+
+test('new employment salary values are annual G amounts without a frequency field', () => {
+  const E = setup({ celeste: [job('annual-direct', 36000, null, '2019-01-01')] });
+  const result = E.calculateAnnualIncome('celeste', 2019);
+  assert.equal(result.success, true);
+  assert.equal(result.amount, 36000);
+  assert.equal(E.validateIntegrity().valid, true);
+});
+
 test('employment dates limit annual income to the active part of the year', () => {
   const E = setup({ celeste: [job('ended', 1200, 'monthly', '2019-01-01', '2019-06-30')] });
   const result = E.calculateAnnualIncome('celeste', 2019);
@@ -131,6 +140,10 @@ test('Character Skills tab exposes dated employment and employer-free self-emplo
   assert.match(skills, /data-action="remove-employment"/);
   assert.match(skills, /self_employed.*Self-employed/);
   assert.match(skills, /work location is required/i);
+  assert.match(skills, /Annual salary \/ income \(optional, G per year\)/);
+  assert.match(skills, /currency: 'G'/);
+  assert.doesNotMatch(skills, /skills-employment-frequency/);
+  assert.doesNotMatch(skills, /skills-employment-hours/);
   assert.match(skills, /getRootPlaces/);
   assert.match(skills, /getPlacesByParent/);
   assert.match(skills, /CC\.addEmploymentRecord/);
