@@ -65,6 +65,8 @@ test('standard manager mobile drawers use the shared shell positioning contract'
     assert.match(shellCss, /\.app-layout\s*>\s*\.sidebar\.visible,[\s\S]*?transform:\s*translateX\(0\)/s);
     assert.match(shellCss, /\.world-app\s*>\s*#characterSidebar/);
     assert.match(shellCss, /prefers-reduced-motion:\s*reduce/);
+    assert.match(shellCss, /html body \.sidebar-overlay\s*\{\s*display:\s*none/);
+    assert.match(shellCss, /html body \.sidebar-overlay\.active\s*\{[^}]*display:\s*block[^}]*position:\s*fixed[^}]*inset:\s*0[^}]*z-index:\s*999/s);
 
     const familyTreeHtml = fs.readFileSync(path.join(root, 'FamilyTree.html'), 'utf8');
     assert.doesNotMatch(familyTreeHtml, /\.locations-sidebar\s*\{[^}]*position:\s*fixed/s,
