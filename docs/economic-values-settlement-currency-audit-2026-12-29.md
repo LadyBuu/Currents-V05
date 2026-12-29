@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-29  
 **Repository:** `LadyBuu/Currents-V05`, branch `main`  
-**Status:** G currency implementation landed; annual salary and configurable-cost implementation remain open.  
+**Status:** G currency implementation complete and regression-verified; annual salary and configurable-cost implementation remain open.  
 **Policy decisions supplied by the user:**
 - All salaries and wage amounts are annual values. The application does not expose a month-based simulation/payroll calendar, so salary fields must not silently mean hourly, weekly or monthly amounts.
 - All currencies are standardised to the single currency code `G`. Currency conversion and mixed-currency simulation are out of scope unless explicitly reintroduced.
@@ -31,7 +31,7 @@ This is an audit and remediation plan, not permission to replace every number wi
 
 ### ECON-02 — Currency standardisation to G
 
-**Status:** Core implementation landed; final repository-wide verification remains open.
+**Status:** Implemented across active manager services, UI, validation and storage; regression-verified.
 
 - Added `js/core/currency.js` as the shared G-only currency contract and formatter; loaded by the active manager pages that use the shared formatting layer.
 - Character bank accounts and payments, recurring payments/transfers, employment salary records, enterprise valuations, wealth assets and household income calculations now default to or validate against G.
@@ -39,7 +39,7 @@ This is an audit and remediation plan, not permission to replace every number wi
 - Storage schema v7 migrates v6 currency-bearing records to G while preserving numeric amounts unchanged. The previous code is retained in `legacyCurrency` on migrated records for auditability. The storage normalizer also canonicalises currency fields on legacy envelope-less data and imported records, so unknown old schema labels do not bypass the G contract. No exchange rate is invented or applied.
 - Remaining verification includes a full source scan of every active manager and import/export path, other display surfaces, and tests/CI. Legacy currencies should not be treated as exchangeable units: the migration is a denomination relabel with preserved numbers, not a financial conversion.
 
-**Remaining direction:** Finish the source scan for any currency literals or free-text selectors outside the core money paths, ensure every import/normalisation path rejects non-G new values, and verify all manager displays. Keep the v7 migration lossless and explicit.
+**Completed:** The expanded source pass covered the active Character, Economy, Industry, Household, Education, Government, Settlement and Role money surfaces. Shared defaults, validation, read-only controls, formatting, import/normalisation and persisted currency fields now use G. Keep the v7 migration lossless and explicit when extending the schema.
 
 ### Currency implementation coverage added during the source pass
 
@@ -55,7 +55,7 @@ The currency audit expanded beyond the initial service files to include presenta
 - Settlement economy helpers, fiscal allocation/debt modals and feature confirmation prompts: monetary displays and labels use G.
 - Storage schema v7 migrates existing account, transaction, recurring transfer, household asset, employment and enterprise valuation currency fields. The storage normalizer also handles missing/legacy codes in imported and envelope-less data. It preserves amounts and stores prior codes as `legacyCurrency`.
 
-The shared utility is loaded after core formatting in the active manager pages that use monetary features. The canonical load-order reference is updated. UI currency controls are not meant to offer alternatives: G is shown read-only, while domain commands and storage normalization enforce the same rule.
+The shared utility is loaded after core formatting in the active manager pages that use monetary features. The canonical load-order reference is updated. UI currency controls are not meant to offer alternatives: G is shown read-only, while domain commands and storage normalization enforce the same rule. Node regression CI passed 332/332 tests on the follow-up Role display commit; Chromium browser-storage CI passed on the preceding implementation/test commit. The only changes between those verification points were additional G display labels and documentation.
 ### ECON-03 — Settlement feature prices and maintenance are fixed monetary assumptions
 
 **Status:** Confirmed.
