@@ -291,3 +291,14 @@ The settlement-specific Node regressions currently include settlement law/crime 
 ## Shared manager chrome
 
 `SettlementManager.html` loads `css/settlement-manager.css` for settlement-specific components, followed by `css/manager-shell.css`. The shared stylesheet owns the top bar, action grouping, year and theme controls, tab strip, tab buttons, icon sizing, and mobile behaviour used across managers. Do not duplicate those selectors in the Settlement stylesheet. Keep tab markup on the shared `manager-subtabs` / `manager-subtab` contract; legacy `panel-tabs` and `tab-strip` variants are normalised by `js/core/manager-shell.js`.
+
+## User-facing operation and calculation guide
+
+The practical guide for using the Settlement Manager is now maintained at [docs/settlement-manager-guide.md](../../docs/settlement-manager-guide.md). It documents each tab, where to change common settings, which settings remain API-managed, and the current formulas for income, expenses, efficiency, debt ratio, crime rate, prosperity, religious unity, and rank upgrades.
+
+Keep the two documents aligned:
+- This README is the developer/maintenance entry point and canonical data safety guide.
+- The user guide explains how to operate the current Manager and interpret its numbers.
+- `settlement-docs.txt` remains the detailed architecture, dependency, and load-order contract.
+
+When changing a formula, threshold, default, setting workflow, or UI capability, update the user guide in the same change. In particular, preserve the distinction between calculated financial estimates and actual annual treasury transactions: annual processing currently applies debt interest only.
