@@ -818,6 +818,14 @@
                 return;
             }
 
+            if (action === 'set-birth-parents') {
+                e.preventDefault();
+                e.stopPropagation();
+                var parentRecordId = actionEl.getAttribute('data-adoption-id');
+                if (parentRecordId) _openBirthParents(parentRecordId);
+                return;
+            }
+
             if (action === 'end-adoption') {
                 e.preventDefault();
                 e.stopPropagation();
@@ -887,6 +895,33 @@
                 (result && result.reason ? result.reason : 'unknown'),
                 'error'
             );
+        }
+    }
+
+    function _openBirthParents(adoptionId) {
+        var ChQ = window.ChildrenQueries;
+        var FQ = window.FamilyQueries;
+        if (typeof window.openSetBirthParentsModal !== 'function' || !ChQ || !FQ) {
+            _toast('Biological parent editor is unavailable.','error');
+            return;
+        }
+        var record = ChQ.getAdoptionRecord(adoptionId);
+        if (!record || !record.childId) {
+            _toast('Could not find the adopted child for this record.','error');
+            return;
+        }
+        var parents = FQ.getParentsByRole(record.childId) || {};
+        var fathers = Array.isArray(parents.fathers) ? parents.fathers : [];
+        var mothers = Array.isArray(parents.mothers) ? parents.mothers : [];
+        var result = window.openSetBirthParentsModal(
+            record.childId,
+            fathers.length ? fathers[0].parentId : null,
+            mothers.length ? mothers[0].parentId : null,
+            function() { _refresh(); }
+        );
+        if (!result || result.success !== true) {
+            _toast('Could not open biological parent editor: ' +
+                (result && result.reason ? result.reason : 'unknown'),'error');
         }
     }
 
