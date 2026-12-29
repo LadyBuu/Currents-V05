@@ -35,9 +35,14 @@ Typography and layout
 ---------------------
 
 Matchmaker's main content typography is reduced to align with the other
-manager pages. Location panels use progressively nested surfaces and
-indentation to make parent/child relationships visually clear. The gender
-pools remain side by side where space permits and adapt to narrow screens.
+manager pages. Each parent location's content has two explicit regions:
+characters belonging directly to that place, and a dedicated child-location
+wrapper containing recursively rendered child details. This ensures child
+containers are DOM descendants of their parent, rather than merely appearing
+visually adjacent to it. The child wrapper has a visible inset, left hierarchy
+rule, and spacing; character groups and labels have their own internal padding
+so text does not sit against container borders. These spacing rules also adapt
+to narrow screens. The gender pools remain side by side where space permits.
 
 Polygamy
 --------
