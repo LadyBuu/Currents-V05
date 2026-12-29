@@ -14,7 +14,7 @@ function setup() {
     ];
     const enterprises = [{
         id: 'enterprise1', name: 'Example Company', estimatedValue: 2000,
-        valuationCurrency: 'EUR', debt: 900,
+        valuationCurrency: 'G', debt: 900,
         shareholders: [
             { holderType: 'household', holderId: 'hh1', shares: 40 },
             { holderType: 'character', holderId: 'alice', shares: 10 },
@@ -29,7 +29,7 @@ function setup() {
     global.window = {
         masterData: { data: {
             characters, households, enterprises, residences,
-            characterBankAccounts: [{ id: 'bank1', characterId: 'alice', currency: 'EUR', balance: 50, status: 'open' }]
+            characterBankAccounts: [{ id: 'bank1', characterId: 'alice', currency: 'G', balance: 50, status: 'open' }]
         } },
         CharacterState: { getCharacter(id) { return characters.find(c => c.id === id) || null; } },
         HouseholdQueries: {
@@ -58,7 +58,7 @@ test('asset lifecycle records acquisition, valuation, transfer and disposal hist
     const created = W.createAsset({
         name: 'Investment Portfolio', type: 'investment_portfolio',
         ownerType: 'character', ownerId: 'alice', estimatedValue: 1000,
-        incomeAnnual: 25, currency: 'EUR', acquiredYear: 1980
+        incomeAnnual: 25, currency: 'G', acquiredYear: 1980
     });
     assert.equal(created.success, true);
     assert.equal(created.asset.acquisitionHistory.length, 1);
@@ -76,11 +76,11 @@ test('character and household net worth consolidate assets, property and equity 
     const W = setup();
     assert.equal(W.createAsset({
         name: 'Household Portfolio', type: 'investment_portfolio', ownerType: 'household',
-        ownerId: 'hh1', estimatedValue: 200, currency: 'EUR', acquiredYear: 1980
+        ownerId: 'hh1', estimatedValue: 200, currency: 'G', acquiredYear: 1980
     }).success, true);
     assert.equal(W.createAsset({
         name: 'Alice Heirloom', type: 'valuable_possession', ownerType: 'character',
-        ownerId: 'alice', estimatedValue: 25, currency: 'EUR', acquiredYear: 2000
+        ownerId: 'alice', estimatedValue: 25, currency: 'G', acquiredYear: 2000
     }).success, true);
 
     const household = W.getHouseholdNetWorth('hh1');
@@ -117,7 +117,7 @@ test('assets in a different currency are disclosed rather than silently converte
     const W = setup();
     assert.equal(W.createAsset({
         name: 'Foreign Bonds', type: 'bond', ownerType: 'character', ownerId: 'alice',
-        estimatedValue: 500, currency: 'GBP', acquiredYear: 2019
+        estimatedValue: 500, currency: 'G', acquiredYear: 2019
     }).success, true);
     const result = W.getCharacterNetWorth('alice');
     assert.equal(result.summary.investmentWealth, 0);
@@ -137,7 +137,7 @@ test('personal debt reduces character and consolidated household net worth', () 
 
 test('enterprise equity in another currency is excluded instead of misreported', () => {
     const W = setup();
-    window.IndustryQueries.getAllEnterprises()[0].valuationCurrency = 'GBP';
+    window.IndustryQueries.getAllEnterprises()[0].valuationCurrency = 'G';
     const result = W.getHouseholdNetWorth('hh1');
     assert.equal(result.summary.businessHoldings, 0);
     assert.equal(result.summary.excludedOtherCurrencies.length, 1);
@@ -223,7 +223,7 @@ test('duplicate asset IDs are counted once in consolidated net worth', () => {
         ownerType: 'household',
         ownerId: 'hh1',
         estimatedValue: 750,
-        currency: 'EUR',
+        currency: 'G',
         acquiredYear: 2019
     });
     assert.equal(created.success, true);
