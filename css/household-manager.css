@@ -842,10 +842,7 @@ flex-direction: row;
 width: 100%; min-width: 0; flex: 1 1 100%;
   }
 
-  .sidebar-overlay.active {
-display: block; position: fixed; inset: 0;
-                background: var(--overlay, rgba(0,0,0,.58)); z-index: 999;
-  }
+  
 
   .tab-content-wrapper {
 padding: .85rem;
@@ -861,14 +858,7 @@ grid-template-columns: 1fr;
 
 }
 
-.sidebar-overlay {
-display: none;
-}
 
-.sidebar-overlay.active {
-display: block; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-            background: var(--overlay, rgba(0, 0, 0, 0.6)); z-index: 999;
-}
 
 /* Household economy tab: clearer financial panels and mobile controls */
 .hh-economy-tab {
@@ -1903,3 +1893,6 @@ display:block
     font-size: .8rem;
     overflow-wrap: anywhere;
 }
+
+
+.sidebar-overlay { --sidebar-overlay-background: var(--overlay, rgba(0,0,0,.58)); }
