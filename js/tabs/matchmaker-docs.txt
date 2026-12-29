@@ -160,3 +160,25 @@ handled by a document-level delegated click listener because the bar sits
 outside the Matchmaker root. It appears whenever one or more characters are
 selected in the romance or friendship tab, and is hidden when selection is
 cleared or the user switches to polygamy.
+
+
+Filtering and rendering hardening
+---------------------------------
+
+Age filtering uses the canonical world-time age calculation. Before calling
+that service, Matchmaker normalises valid integer year strings from imported
+character records to numbers. The time service deliberately rejects strings,
+so without this boundary normalisation imported characters could all be
+classified as "Unknown" and appear unaffected by the expected age buckets.
+
+The age filter is applied consistently to the visible character pools in all
+three tabs, including the polygamy comparison pools, and to newly generated
+romance/friendship suggestions. Changing a filter invalidates the displayed
+suggestion batch and its candidate pool so suggestions cannot survive a
+candidate-set change.
+
+The floating selection bar is removed before each render and then moved to
+document.body after the app markup is rebuilt. This prevents stale duplicate
+bars and avoids fixed-position behaviour being affected by the Matchmaker
+root's layout. Its actions are handled through document-level delegation;
+ordinary Matchmaker actions remain scoped to the app root.
