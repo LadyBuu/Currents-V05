@@ -244,7 +244,7 @@
         var summaryError = null;
         var healthError = null;
 
-        try { summary = queries.getLocationEducationSummary(locationId, false); }
+        try { summary = queries.getLocationEducationSummary(locationId, true); }
         catch (e) {
             summaryError = e && e.message ? e.message : 'unknown error';
         }
