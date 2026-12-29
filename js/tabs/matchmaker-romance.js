@@ -130,34 +130,74 @@
     }
 
     function placesHtml() {
-        var places = {};
+        var peopleByPlace = {};
         eligibleCharacters().forEach(function (c) {
             var h = history(c);
             if (!matches(c, h)) return;
             var id = placeId(c);
-            var group = places[id] || (places[id] = { male: [], female: [], other: [] });
-            group[c.gender === 'male' ? 'male' : c.gender === 'female' ? 'female' : 'other'].push({ c: c, h: h });
+            var group = peopleByPlace[id] || (peopleByPlace[id] = { male: [], female: [], other: [] });
+            var gender = String(c.gender || '').toLowerCase();
+            group[gender === 'male' ? 'male' : gender === 'female' ? 'female' : 'other'].push({ c: c, h: h });
         });
-        var ids = Object.keys(places).sort(function (a, b) { return placeName(a).localeCompare(placeName(b)); });
-        if (!ids.length) return '<p class="rm-empty">No characters match filters</p>';
 
         function column(title, list) {
             list.sort(function (x, y) { return Number(x.c.birthYear) - Number(y.c.birthYear); });
-            return '<div class="rm-column"><h4>' + title + ' (' + list.length + ')</h4>' +
-                (list.map(function (e) { return rowHtml(e.c, e.h); }).join('') || '<p class="rm-empty">None</p>') +
-                '</div>';
-        }
-        return ids.map(function (id) {
-            var g = places[id];
-            var open = !closedPlaces[id];
-            return '<section class="rm-place mm-location">' +
-                '<button type="button" class="rm-place-head" data-rm="place" data-id="' + esc(id) +
-                '" aria-expanded="' + open + '"><h3>' + esc(placeName(id)) + '</h3><span>♂ ' + g.male.length +
-                ' ♀ ' + g.female.length + '</span><span>' + (open ? '▼' : '▶') + '</span></button>' +
-                (open ? '<div class="rm-columns">' + column('♂ Male', g.male) + column('♀ Female', g.female) +
-                    (g.other.length ? column('⚥ Other', g.other) : '') + '</div>' : '') +
+            return '<section class="rm-column"><h4>' + title + ' (' + list.length + ')</h4>' +
+                (list.map(function (entry) { return rowHtml(entry.c, entry.h); }).join('') || '<p class="rm-empty">None</p>') +
                 '</section>';
-        }).join('');
+        }
+
+        function peopleHtml(id) {
+            var group = peopleByPlace[id];
+            if (!group) return '';
+            return '<div class="rm-columns">' + column('♂ Male', group.male) +
+                column('♀ Female', group.female) +
+                (group.other.length ? column('⚥ Other', group.other) : '') + '</div>';
+        }
+
+        var tree = window.LocationViewModels && typeof LocationViewModels.buildLocationTree === 'function'
+            ? LocationViewModels.buildLocationTree({}) : [];
+        function hasPeople(node) {
+            if (peopleByPlace[node.id]) return true;
+            return (node.children || []).some(hasPeople);
+        }
+        function descendantCount(node) {
+            var count = (peopleByPlace[node.id] ? peopleByPlace[node.id].male.length +
+                peopleByPlace[node.id].female.length + peopleByPlace[node.id].other.length : 0);
+            (node.children || []).forEach(function (child) { count += descendantCount(child); });
+            return count;
+        }
+        function renderNode(node, depth) {
+            if (!hasPeople(node)) return '';
+            var group = peopleByPlace[node.id];
+            var ownCount = group ? group.male.length + group.female.length + group.other.length : 0;
+            var total = descendantCount(node);
+            var children = (node.children || []).map(renderNode).join('');
+            var open = !Object.prototype.hasOwnProperty.call(closedPlaces, node.id) || !closedPlaces[node.id];
+            return '<section class="rm-place mm-location mm-location--level-' + Math.min(depth + 1, 5) + '">' +
+                '<button type="button" class="rm-place-head" data-rm="place" data-id="' + esc(node.id) +
+                '" aria-expanded="' + open + '"><span class="rm-place-title"><strong>' + esc(node.name) +
+                '</strong><small>' + esc(node.typeName || 'Location') + '</small></span>' +
+                '<span class="rm-place-count">' + total + ' people' + (ownCount && children ? ' · ' + ownCount + ' here' : '') + '</span>' +
+                '<span class="rm-place-chevron">' + (open ? '▼' : '▶') + '</span></button>' +
+                (open ? '<div class="rm-place-content">' + (group ? '<div class="rm-location-own">' +
+                    peopleHtml(node.id) + '</div>' : '') + (children ? '<div class="rm-location-children">' +
+                    children + '</div>' : '') + '</div>' : '') + '</section>';
+        }
+
+        var html = tree.map(function (node) { return renderNode(node, 0); }).join('');
+        var unknown = peopleByPlace.unknown;
+        if (unknown) {
+            var unknownCount = unknown.male.length + unknown.female.length + unknown.other.length;
+            var openUnknown = !Object.prototype.hasOwnProperty.call(closedPlaces, 'unknown') || !closedPlaces.unknown;
+            html += '<section class="rm-place mm-location mm-location--unknown"><button type="button" class="rm-place-head" data-rm="place" data-id="unknown" aria-expanded="' + openUnknown + '">' +
+                '<span class="rm-place-title"><strong>Location unknown</strong><small>Unassigned location</small></span>' +
+                '<span class="rm-place-count">' + unknownCount + ' people</span><span class="rm-place-chevron">' +
+                (openUnknown ? '▼' : '▶') + '</span></button>' +
+                (openUnknown ? '<div class="rm-place-content">' + peopleHtml('unknown') + '</div>' : '') +
+                '</section>';
+        }
+        return html || '<p class="rm-empty">No characters match filters</p>';
     }
 
     function check(key, label, on) {
