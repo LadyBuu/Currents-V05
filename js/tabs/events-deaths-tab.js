@@ -671,7 +671,7 @@
 
                 input.addEventListener(eventName, function() {
                     if (input.type === 'checkbox') {
-                        commit({ showAllLocations: input.checked === true });
+                        commit({ showAllLocations: input.checked === true, locationId: input.checked === true ? null : _state.locationId });
                         return;
                     }
                     if (key === 'location-level') {
