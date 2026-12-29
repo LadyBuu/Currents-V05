@@ -14,8 +14,9 @@
  * Renders every surrogacy arrangement record in the world, grouped
  * by status (Active → Completed → Cancelled), sorted within each
  * group by the caller-selected sort key. Provides filter controls,
- * a surrogacy-specific stats bar, a prominent "New Arrangement"
- * action, and per-row Complete / Cancel actions on active records.
+ * a surrogacy-specific stats bar, a grouped participant picker with
+ * floating Match / Unselect controls, and per-row Complete / Cancel
+ * actions on active records.
  *
  * RENDERER CONTRACT (from EventsManagerBootstrap):
  *   fn(container, context)
@@ -33,8 +34,9 @@
  *   EventsUIList.renderSurrogacyTabBody / renderOptionList
  *                   .renderChildCircles
  *   UIState.getFilters / setFilters
- *   CharacterQueries.getAllCharacters  (for the New Arrangement
- *                                       intended-parent picker)
+ *   CharacterQueries.getAllCharacters
+ *   RomanceQueries.getActiveRomanticRelationships
+ *   ChildrenCommands.recordSwapSurrogacy
  *   window.openSurrogacyArrangementModal(intendedParentId, onSuccess)
  *   window.openCompleteSurrogacyModal(arrangementId, onSuccess)
  *   window.openCancelSurrogacyModal(arrangementId, onSuccess)
@@ -48,18 +50,18 @@
  *   collapsed        boolean (filters collapsed)
  *
  * ACTION SET:
- *   Top of tab:  New Arrangement (primary action)
- *   Active:      Complete, Cancel  (per-row, both prominent)
+ *   Participant picker: four groups with a floating Match / Unselect bar.
+ *   Active:      Complete, Cancel (per-row)
  *   Completed:   none (terminal state)
  *   Cancelled:   none (terminal state)
  *
  * THE WRITE FLOW:
- *   "New Arrangement" opens openSurrogacyArrangementModal with the
- *   selected intended parent. The modal owns the wizard (surrogate,
- *   partner, donors, type, child count, birth year). On success,
- *   ChildrenCommands.recordSurrogacyArrangement creates the
- *   arrangement AND the children (if the birth year is <= the
- *   current year) in a single transaction.
+ *   Match routes the selected couple or individuals into the existing
+ *   arrangement modal. A female-couple / male-couple pair uses the
+ *   reciprocal ChildrenCommands flow and records both arrangements.
+ *   The modal owns surrogate, partner, donor, type, child count and
+ *   birth-year confirmation. Arrangement commands create children when
+ *   the configured birth year is current or earlier.
  *
  *   "Complete" opens openCompleteSurrogacyModal. That modal only
  *   flips the status to 'completed' and sets actualBirthYear -- it
