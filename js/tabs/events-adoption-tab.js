@@ -778,8 +778,6 @@
             (function(input) {
                 var key = input.getAttribute('data-input');
                 if (!key) return;
-                // The new-adoption pickers are wired by
-                // _wireNewAdoptionBlock, not by this loop.
                 if (key === 'new-child-id' || key === 'new-adopter-id') return;
 
                 // Search input: debounced.
