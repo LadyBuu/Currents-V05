@@ -1480,7 +1480,7 @@
         var hours = input.hoursPerWeek === null || input.hoursPerWeek === undefined || input.hoursPerWeek === ''
             ? null : Number(input.hoursPerWeek);
         var endDate = input.endDate || null;
-        var cur = String(input.currency || (salary === null ? 'EUR' : '')).trim().toUpperCase();
+        var cur = String(input.currency || (salary === null ? 'G' : '')).trim().toUpperCase();
         if (!input.id || typeof input.id !== 'string') return { error: 'Employment record ID is required.' };
         if (!_isISOEmploymentDate(input.startDate)) return { error: 'Employment startDate must use YYYY-MM-DD.' };
         if (endDate !== null && (!_isISOEmploymentDate(endDate) || endDate < input.startDate)) {
@@ -1495,7 +1495,7 @@
         if (salary !== null && (!Number.isFinite(salary) || salary < 0)) return { error: 'Employment salary must be a non-negative number or null.' };
         if (hours !== null && (!Number.isFinite(hours) || hours <= 0 || hours > 168)) return { error: 'hoursPerWeek must be greater than zero and no more than 168.' };
         if (salary !== null && frequency === 'hourly' && hours === null) return { error: 'Hourly employment requires hoursPerWeek to calculate annual income.' };
-        if (!/^[A-Z]{3}$/.test(cur)) return { error: 'Employment currency must be a three-letter code.' };
+        if (cur !== 'G') return { error: 'Only G is supported for employment salary.' };
         var employerId = input.employerId ? String(input.employerId) : null;
         var employerName = String(input.employerName || '').trim();
         var workLocationId = input.workLocationId ? String(input.workLocationId) : null;
