@@ -52,8 +52,7 @@
  *      End button that always errors would be misleading)
  *
  * CREATE FLOW:
- *   The inline New Adoption block has two <select> pickers (child,
- *   adopter) and a Create button. Both pickers are populated from
+ *   The inline New Adoption block selects a child and one or two prospective parents. Both pickers are populated from
  *   CharacterQueries.getAllCharacters, filtered to living characters
  *   (the modals-character adoption modal requires living
  *   participants). On submit, the tab calls openCreateAdoptionModal
@@ -403,6 +402,7 @@
 
     var _creationSelection = { childId: '', adopterIds: [] };
     var _pendingWorkspaceScroll = null;
+    var _pendingWorkspaceFocus = null;
 
     function _captureWorkspaceScroll(container) {
         var columns = container ? container.querySelectorAll('.events-adoption-scroll') : [];
@@ -413,6 +413,19 @@
     }
 
     function _restoreWorkspaceScroll(container) {
+        var focus = _pendingWorkspaceFocus;
+        _pendingWorkspaceFocus = null;
+        if (focus && container) {
+            var candidates = container.querySelectorAll('[data-action]');
+            for (var fi = 0; fi < candidates.length; fi++) {
+                var candidate = candidates[fi];
+                if (candidate.getAttribute('data-action') === focus.action &&
+                    (candidate.getAttribute('data-id') || candidate.getAttribute('data-ids') || '') === focus.value) {
+                    try { candidate.focus({ preventScroll: true }); } catch (e) { candidate.focus(); }
+                    break;
+                }
+            }
+        }
         var saved = _pendingWorkspaceScroll;
         if (!saved || !container) return;
         _pendingWorkspaceScroll = null;
@@ -485,14 +498,20 @@
                 pair.isDifferentSex = (String(c.gender || '').toLowerCase() === 'male' && String(other.gender || '').toLowerCase() === 'female') ||
                     (String(c.gender || '').toLowerCase() === 'female' && String(other.gender || '').toLowerCase() === 'male');
                 var FQ = window.FamilyQueries;
-                pair.hasChildren = !!(FQ && typeof FQ.getChildIds === 'function' &&
-                    pair.some(function(person) { return (FQ.getChildIds(person.id) || []).length > 0; }));
+                var childIds = {};
+                if (FQ && typeof FQ.getChildIds === 'function') {
+                    pair.forEach(function(person) {
+                        (FQ.getChildIds(person.id) || []).forEach(function(childId) { childIds[childId] = true; });
+                    });
+                }
+                pair.childrenCount = Object.keys(childIds).length;
+                pair.hasChildren = pair.childrenCount > 0;
                 pair.oldestAge = Math.max(Number(c.age) || -1, Number(other.age) || -1);
                 out.push(pair);
             });
         });
         out.sort(function(a,b) {
-            if (a.isDifferentSex !== b.isDifferentSex) return a.isDifferentSex ? -1 : 1;
+            if (a.childrenCount !== b.childrenCount) return a.childrenCount - b.childrenCount;
             return b.oldestAge - a.oldestAge;
         });
         return out;
@@ -509,8 +528,8 @@
     }
     function _candidateCard(label, ids, child, people, hasChildren, startYear, kind) {
         var shared = child && people.length && people.every(function(p){return child.locationId && p.locationId === child.locationId;});
-        var familyIndicator = hasChildren
-            ? '<span class="events-adoption-couple-children" title="This couple already has children" aria-label="Already has children">'+_icon('FAMILY_TREE')+'<span>Has children</span></span>'
+        var familyIndicator = kind === 'couple'
+            ? '<span class="events-adoption-couple-children" title="Children shared or recorded for either partner">'+_icon('FAMILY_TREE')+'<span>'+String((people && people.length) ? (function(){ var FQ=window.FamilyQueries, ids={}; if(FQ&&typeof FQ.getChildIds==='function') people.forEach(function(p){(FQ.getChildIds(p.id)||[]).forEach(function(id){ids[id]=true;});}); return Object.keys(ids).length; })() : 0)+' children</span></span>'
             : '';
         var kin = child ? people.map(function(p){return _kinshipLabel(child.id,p.id);}).filter(Boolean) : [];
         var aids = [];
@@ -868,6 +887,7 @@
                 // Child and adopter picks are independent. Changing the child
                 // must not silently discard the selected parent(s).
                 _captureWorkspaceScroll(container);
+                _pendingWorkspaceFocus = { action: 'select-adoptee', value: actionEl.getAttribute('data-id') || '' };
                 _creationSelection.childId = actionEl.getAttribute('data-id') || '';
                 _refresh();
                 return;
@@ -875,6 +895,7 @@
             if (action === 'select-adopters') {
                 e.preventDefault();
                 _captureWorkspaceScroll(container);
+                _pendingWorkspaceFocus = { action: 'select-adopters', value: actionEl.getAttribute('data-ids') || '' };
                 var ids = (actionEl.getAttribute('data-ids') || '').split('|').filter(Boolean);
                 _creationSelection.adopterIds = ids.join('|') === _creationSelection.adopterIds.join('|') ? [] : ids;
                 _refresh();
