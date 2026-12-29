@@ -8,6 +8,7 @@
   var suggestions = { romance: [], friendship: [], polygamy: [] };
   var selected = { romance: new Set(), friendship: new Set() };
   var selectedPolygamy = { eligible: null, single: null };
+  var hasRendered = false;
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function chars() {
     var all = window.CharacterQueries && CharacterQueries.getAllCharacters ? CharacterQueries.getAllCharacters() : [];
@@ -138,7 +139,7 @@
       openLocations[item.getAttribute('data-location-id')] = item.open;
     });
     var previousScrollY = window.scrollY || window.pageYOffset || 0;
-    var hadLocationTree = root.querySelector('details[data-location-id]') !== null;
+    var hadLocationTree = hasRendered && root.querySelector('details[data-location-id]') !== null;
     root.innerHTML='<nav class="mm-tabs">'+tabs.map(function(t){return '<button data-tab="'+t+'" class="'+(active===t?'active':'')+'">'+t.charAt(0).toUpperCase()+t.slice(1)+'</button>';}).join('')+'</nav><div class="mm-pane">'+(active==='romance'?'<div class="mm-actions"><button data-action="suggest-romance">Matchmaking: suggest 5</button><button data-action="late-spring">Late Spring: widowed</button><button data-action="match-romance">Match selected</button></div>'+selectedKinshipHtml('romance')+'<div class="mm-suggestions">'+suggestionHtml('romance')+'</div>'+grouped(list.filter(function(c){return !(window.RomanceQueries&&RomanceQueries.getRomanticRelationships&&RomanceQueries.getRomanticRelationships(c.id,{activeOnly:true}).length);}), 'romance') : active==='friendship'?'<div class="mm-actions"><button data-action="suggest-friendship">Suggest friends</button><button data-action="match-friendship">Create friendship(s)</button></div>'+selectedKinshipHtml('friendship')+'<div class="mm-suggestions">'+suggestionHtml('friendship')+'</div>'+grouped(list,'friendship') :polygamyHtml(list)+polygamyKinshipHtml())+'</div>';
     if (hadLocationTree) {
       Array.prototype.forEach.call(root.querySelectorAll('details[data-location-id]'), function (item) {
@@ -147,6 +148,7 @@
       });
       window.scrollTo(window.scrollX || 0, previousScrollY);
     }
+    hasRendered = true;
   }
   function suggestionHtml(kind){return (suggestions[kind]||[]).map(function(s,i){var gap=s.a._age==null||s.b._age==null?'Unknown':Math.abs(s.a._age-s.b._age)+' years';return '<div class="mm-suggestion"><span><strong>'+esc(name(s.a))+'</strong> <small>'+esc(s.a._age==null?'Age unknown':s.a._age)+' · '+esc(locName(s.a._loc))+' · '+esc(s.a.gender||'Gender unknown')+'</small> + <strong>'+esc(name(s.b))+'</strong> <small>'+esc(s.b._age==null?'Age unknown':s.b._age)+' · '+esc(locName(s.b._loc))+' · '+esc(s.b.gender||'Gender unknown')+'</small><small>Age gap: '+esc(gap)+' · '+(s.a._loc===s.b._loc?'Same location':'Different locations')+'</small>'+kinshipNote(s.a,s.b)+'</span><button data-accept="'+kind+'" data-index="'+i+'">Accept</button><button data-deny="'+kind+'" data-index="'+i+'">Dismiss</button></div>';}).join('');}
   function score(a,b){var gap=Math.abs((a._age||0)-(b._age||0));return (a._loc===b._loc?100:0)-gap+(a.gender!==b.gender?8:0)-priorEnded(a).length*2-priorEnded(b).length*2;}
