@@ -196,42 +196,94 @@
         while (matches.length < maxMatches && attempts < maxAttempts) {
             attempts++;
 
-            var a = _pickCandidate(singles, used, nextRoll, null);
-            if (!a) return _finalize(matches);
+            // Build all currently viable pairs, then select from the closest
+            // shared location tier. This makes geography a priority rather
+            // than merely a descriptive flag on an otherwise random match.
+            var pairs = [];
+            for (var x = 0; x < singles.length; x++) {
+                var a = singles[x];
+                if (used[a.id]) continue;
+                for (var y = x + 1; y < singles.length; y++) {
+                    var b = singles[y];
+                    if (used[b.id]) continue;
 
-            var b = _pickCandidate(singles, used, nextRoll, a.id);
-            if (!b) return _finalize(matches);
+                    var ageGap = Math.abs(a.age - b.age);
+                    if (!MR.passesAgeGap({ ageGap: ageGap, maxAgeGap: maxAgeGap })) continue;
+                    if (!MR.passesGenderPreference({
+                        subjectGender: a.gender,
+                        candidateGender: b.gender,
+                        preference: preference
+                    })) continue;
 
-            var ageGap = Math.abs(a.age - b.age);
+                    var distance = _locationDistance(a.locationId, b.locationId);
+                    var chance = MR.acceptanceChance({ ageGap: ageGap, maxAgeGap: maxAgeGap });
+                    pairs.push({
+                        a: a,
+                        b: b,
+                        ageGap: ageGap,
+                        distance: distance,
+                        chance: chance
+                    });
+                }
+            }
 
-            if (!MR.passesAgeGap({ ageGap: ageGap, maxAgeGap: maxAgeGap })) continue;
+            if (!pairs.length) break;
 
-            if (!MR.passesGenderPreference({
-                subjectGender: a.gender,
-                candidateGender: b.gender,
-                preference: preference
-            })) continue;
+            // Unknown or disconnected locations are deliberately last.
+            var bestDistance = Infinity;
+            pairs.forEach(function (pair) {
+                if (pair.distance !== null && pair.distance < bestDistance) {
+                    bestDistance = pair.distance;
+                }
+            });
+            var tier = pairs.filter(function (pair) {
+                return bestDistance === Infinity
+                    ? pair.distance === null
+                    : pair.distance === bestDistance;
+            });
 
-            var chance = MR.acceptanceChance({ ageGap: ageGap, maxAgeGap: maxAgeGap });
+            var pickRoll = nextRoll();
+            if (pickRoll === null) return _finalize(matches);
+            var chosen = tier[Math.min(tier.length - 1, Math.floor(pickRoll * tier.length))];
             var acceptRoll = nextRoll();
             if (acceptRoll === null) return _finalize(matches);
-            if (acceptRoll > chance) continue;
+            if (acceptRoll > chosen.chance) continue;
 
-            used[a.id] = true;
-            used[b.id] = true;
+            used[chosen.a.id] = true;
+            used[chosen.b.id] = true;
             matches.push({
-                a: a.id,
-                b: b.id,
-                ageA: a.age,
-                ageB: b.age,
-                ageGap: ageGap,
-                sameLocation: !!a.locationId && a.locationId === b.locationId,
-                locationA: a.location,
-                locationB: b.location
+                a: chosen.a.id,
+                b: chosen.b.id,
+                ageA: chosen.a.age,
+                ageB: chosen.b.age,
+                ageGap: chosen.ageGap,
+                sameLocation: !!chosen.a.locationId && chosen.a.locationId === chosen.b.locationId,
+                locationA: chosen.a.location,
+                locationB: chosen.b.location,
+                locationDistance: chosen.distance
             });
         }
 
         return _finalize(matches);
+    }
+
+    function _locationDistance(locationA, locationB) {
+        if (!locationA || !locationB) return null;
+        if (locationA === locationB) return 0;
+        if (window.LocationHierarchy &&
+            typeof window.LocationHierarchy.getHierarchyDistance === 'function') {
+            return window.LocationHierarchy.getHierarchyDistance(locationA, locationB);
+        }
+        if (window.LocationQueries &&
+            typeof window.LocationQueries.findLowestCommonAncestor === 'function') {
+            var lca = window.LocationQueries.findLowestCommonAncestor(locationA, locationB);
+            if (!lca) return null;
+            var chainA = window.LocationQueries.getPlaceHierarchy(locationA) || [];
+            var chainB = window.LocationQueries.getPlaceHierarchy(locationB) || [];
+            var chainLca = window.LocationQueries.getPlaceHierarchy(lca.id) || [];
+            return (chainA.length - chainLca.length) + (chainB.length - chainLca.length);
+        }
+        return null;
     }
 
     function _pickCandidate(singles, used, nextRoll, excludeId) {
