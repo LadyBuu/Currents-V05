@@ -374,6 +374,22 @@
 <!-- ================================================================
      BLOCK 23 — GOVERNMENT TABS (self-register with TabManager)
      ================================================================ -->
+<script>
+    // Capture tab script exceptions and resource failures before the tab
+    // modules execute, so the bootstrap can show the actual cause instead
+    // of the unhelpful generic "tab not loaded" message.
+    window.__governmentTabScriptErrors = [];
+    window.addEventListener('error', function (event) {
+        var target = event && event.target;
+        var isScriptResource = target && target.tagName === 'SCRIPT';
+        var filename = event && event.filename ? event.filename : (isScriptResource ? target.src : '');
+        if (!isScriptResource && !/government-(details|departments|history|civil-laws|economy)-tab\.js/.test(filename)) return;
+        window.__governmentTabScriptErrors.push({
+            file: filename || 'government tab script',
+            message: event && event.message ? event.message : (isScriptResource ? 'Script failed to load' : 'Script execution failed')
+        });
+    }, true);
+</script>
 <script src="js/tabs/government-details-tab.js"></script>
 <script src="js/tabs/government-departments-tab.js"></script>
 <script src="js/tabs/government-history-tab.js"></script>
