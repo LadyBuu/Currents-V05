@@ -203,7 +203,7 @@
                 rowsHtml +=
                     '<div class="gov-inline-66">' +
                     '<span>' + _escapeHtml(r.departmentName) + '</span>' +
-                    '<span>' + r.filledPositions + '/' + r.totalPositions + ' filled · ' + r.totalSalaryRequirement + ' G</span>' +
+                    '<span>' + r.filledPositions + '/' + r.totalPositions + ' filled · ' + r.totalSalaryRequirement + ' G/year</span>' +
                     '</div>';
             }
         }
