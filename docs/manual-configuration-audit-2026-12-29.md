@@ -35,7 +35,7 @@ The form supports partial updates: blank inputs remain unchanged. Supplied value
 
 **Important limitation:** these fields are stored allocation targets. The current annual Settlement processor applies debt interest only; it does not automatically transfer these targets into actual spending fields. Actual `educationSpending`, `infrastructureSpending` and `militarySpending` remain separate inputs used by expense and crime calculations. The editor does not pretend otherwise.
 
-Regression coverage: `tests/settlement-budget-allocation-editor.test.js` covers the UI contract, rules, command commit/year stamping and responsive styling.
+Regression coverage: `tests/settlement-budget-allocation-editor.test.js` covers the UI contract, rules, command commit/year stamping and responsive styling. `tests/browser/settlement-manager.test.js` now exercises the real Economy tab, edits an allocation, verifies actual spending remains unchanged, and checks persistence after reload. The browser run is pending.
 
 **Priority:** High. The command and stored fields already exist, but users have no supported way to configure them.
 
