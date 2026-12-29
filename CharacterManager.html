@@ -25,7 +25,7 @@
 
 <div class="topbar topbar--two-row">
     <div class="topbar-row topbar-row--common">
-        <button id="menuToggle" class="burger-menu" type="button" aria-label="Toggle menu">
+        <button id="menuToggle" class="burger-menu" type="button" aria-label="Toggle menu" aria-controls="characterSidebar" aria-expanded="false">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M3 6h18M3 12h18M3 18h18"/>
             </svg>
@@ -1219,10 +1219,12 @@
             e.stopPropagation();
             sidebar.classList.add('visible');
             overlay.classList.add('active');
+            burgerBtn.setAttribute('aria-expanded', 'true');
         });
         overlay.addEventListener('click', function () {
             sidebar.classList.remove('visible');
             overlay.classList.remove('active');
+            burgerBtn.setAttribute('aria-expanded', 'false');
         });
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape'
