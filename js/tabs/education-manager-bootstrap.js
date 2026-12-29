@@ -12,7 +12,7 @@
  *   - TabManager.configure('education', ...) — the scope config
  *   - TabManager.init() — the document-level click handler
  *   - The tab strip DOM helpers (button + pane active-class sync)
- *   - The sidebar wiring (LocationUI.renderLocationList → activate)
+ *   - The Location Manager-style location tree, extended with institution leaves
  *   - The topbar (import / export / refresh / year control)
  *   - The initial load sequence: storage hydrate → masterData →
  *     EducationState.hydrateFromMasterData → TabManager.configure →
