@@ -31,7 +31,8 @@ function setup(options = {}) {
     }
   };
   delete require.cache[require.resolve('../js/settlement/settlement-employment-queries.js')];
-  return require('../js/settlement/settlement-employment-queries.js');
+  require('../js/settlement/settlement-employment-queries.js');
+  return global.window.SettlementEmploymentQueries;
 }
 
 function selfEmployment(id, workLocationId, startDate = '2020-01-01', endDate = null) {
