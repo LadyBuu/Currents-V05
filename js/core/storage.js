@@ -623,6 +623,54 @@
             migrated = true;
         }
 
+
+        // v6 -> v7: all monetary records now use G. Amounts are deliberately
+        // preserved exactly because no exchange-rate history exists. The
+        // former code is retained as legacyCurrency for auditability.
+        if (version === 6 && window.STORAGE_SCHEMA_VERSION >= 7) {
+            function migrateCurrencyRecord(record, field) {
+                if (!record || typeof record !== 'object') return;
+                var oldCode = record[field];
+                if (oldCode == null || String(oldCode).trim() === '') {
+                    record[field] = 'G';
+                    return;
+                }
+                oldCode = String(oldCode).trim().toUpperCase();
+                if (oldCode !== 'G') record.legacyCurrency = oldCode;
+                record[field] = 'G';
+            }
+            ['characterBankAccounts', 'characterFinancialTransactions',
+                'recurringPayments', 'financialTransfers', 'householdAssets']
+                .forEach(function (key) {
+                    var records = envelope.data[key];
+                    if (Array.isArray(records)) records.forEach(function (record) {
+                        migrateCurrencyRecord(record, 'currency');
+                    });
+                });
+            if (Array.isArray(envelope.data.enterprises)) {
+                envelope.data.enterprises.forEach(function (enterprise) {
+                    migrateCurrencyRecord(enterprise, 'valuationCurrency');
+                    if (Array.isArray(enterprise && enterprise.valuationHistory)) {
+                        enterprise.valuationHistory.forEach(function (entry) {
+                            migrateCurrencyRecord(entry, 'currency');
+                        });
+                    }
+                });
+            }
+            if (Array.isArray(envelope.data.characters)) {
+                envelope.data.characters.forEach(function (character) {
+                    if (Array.isArray(character && character.employmentHistory)) {
+                        character.employmentHistory.forEach(function (record) {
+                            if (record && record.salary != null) migrateCurrencyRecord(record, 'currency');
+                        });
+                    }
+                });
+            }
+            envelope.schemaVersion = 7;
+            version = 7;
+            migrated = true;
+        }
+
         if (version !== window.STORAGE_SCHEMA_VERSION) {
             throw new Error(
                 'storage.js: no migration path from schema version ' + originalVersion +
