@@ -235,10 +235,11 @@ test('Settlement budget allocations can be edited and persist without changing a
     await page.reload();
     const persisted = await page.evaluate(() => ({
         allocation: window.SettlementQueries.getBudgetAllocation('town-budget-test'),
-        selected: window.SettlementUIState.getSelectedLocationId()
+        selected: window.SettlementUIState.getSelectedLocationId(),
+        currentYear: window.getCurrentYear()
     }));
     assert.equal(persisted.selected, 'town-budget-test');
     assert.equal(persisted.allocation.educationBudget, 125.5);
-    assert.equal(persisted.allocation.budgetAllocationYear, window.getCurrentYear());
+    assert.equal(persisted.allocation.budgetAllocationYear, persisted.currentYear);
     await context.close();
 });
