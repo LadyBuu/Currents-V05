@@ -33,8 +33,7 @@
         catch (e) { return new Date().getFullYear(); }
     }
     function currency(v) {
-        var c = String(v || 'EUR').trim().toUpperCase();
-        return /^[A-Z]{3}$/.test(c) ? c : null;
+        return w.Currency ? w.Currency.normalize(v) : (String(v || 'G').trim().toUpperCase() === 'G' ? 'G' : null);
     }
     function finite(v) { return typeof v === 'number' && Number.isFinite(v); }
     function round(v) { return Math.round((v + Number.EPSILON) * 100) / 100; }
@@ -96,7 +95,7 @@
         if (!ownerValid(ownerType, ownerId, ownerName)) return fail('The asset owner reference is invalid.');
         if (!finite(value) || value < 0) return fail('Estimated value must be a non-negative finite number.');
         if (!finite(income) || income < 0) return fail('Annual income must be a non-negative finite number.');
-        if (!cur) return fail('Currency must be a three-letter code.');
+        if (!cur) return fail('Only G is supported.');
         if (acquiredYear === null) return fail('Acquisition year must be a valid integer year.');
         var records = list(ASSETS);
         var assetId = String(input.id || id('asset'));
@@ -235,7 +234,7 @@
         if (type !== 'character' && type !== 'household' && type !== 'family') return fail('Scope must be character, household or family.');
         if (type === 'character' && !character(idValue)) return fail('Character not found.', 'NOT_FOUND');
         for (var hi = 0; hi < householdIds.length; hi++) if (!household(householdIds[hi])) return fail('Household not found: ' + householdIds[hi], 'NOT_FOUND');
-        var cur = currency(options.currency || 'EUR');
+        var cur = currency(options.currency || 'G');
         if (!cur) return fail('Currency must be a three-letter code.');
         var referenceYear = year(options.year == null ? currentYear() : options.year);
         if (referenceYear === null) return fail('Calculation year must be a valid integer year.');
