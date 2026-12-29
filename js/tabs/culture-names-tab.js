@@ -193,20 +193,33 @@
             || !window.masterData || !window.masterData.data) return false;
         var lists = window.masterData.data.nameLists;
         if (!lists || typeof lists !== 'object') return false;
-        if (Object.prototype.hasOwnProperty.call(lists, culture.id)) return false;
+        var current = lists[culture.id];
+        var currentHasData = !!(current && typeof current === 'object' &&
+            ((Array.isArray(current.male) && current.male.length) ||
+             (Array.isArray(current.female) && current.female.length) ||
+             (Array.isArray(current.surnames) && current.surnames.length)));
 
         var candidates = [];
-        [culture.name, culture.displayName].forEach(function (value) {
-            if (typeof value !== 'string' || !value.trim()) return;
-            var key = value.trim();
-            if (key !== culture.id && Object.prototype.hasOwnProperty.call(lists, key)
-                && candidates.indexOf(key) === -1) candidates.push(key);
+        Object.keys(lists).forEach(function (key) {
+            if (key === culture.id) return;
+            var matchesCulture = key === culture.name || key === culture.displayName;
+            if (!matchesCulture && window.CultureQueries &&
+                typeof window.CultureQueries.getPrimaryCultureForLocation === 'function') {
+                try {
+                    var resolved = window.CultureQueries.getPrimaryCultureForLocation(key);
+                    matchesCulture = !!(resolved && resolved.id === culture.id);
+                } catch (e) { matchesCulture = false; }
+            }
+            if (matchesCulture && candidates.indexOf(key) === -1) candidates.push(key);
         });
         if (candidates.length !== 1) return false;
         var legacyKey = candidates[0];
         var legacyList = lists[legacyKey];
         if (!legacyList || typeof legacyList !== 'object' || Array.isArray(legacyList)) return false;
 
+        // A populated canonical list wins. An empty shell created by an
+        // earlier Culture Names render must not hide the old country list.
+        if (currentHasData) return false;
         lists[culture.id] = legacyList;
         delete lists[legacyKey];
         _markNameDataDirty(culture.id);
