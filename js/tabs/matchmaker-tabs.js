@@ -118,7 +118,10 @@
       return '<details class="mm-location mm-location--level-' + Math.min(depth + 1, 5) + '">' +
         '<summary><span class="mm-location-name">' + esc(node.name) + '</span>' +
         '<small>' + esc(node.typeName || 'Location') + ' · ' + descendantCount + ' character' + (descendantCount === 1 ? '' : 's') + '</small></summary>' +
-        '<div class="mm-location-content">' + (own ? '<div class="mm-genders">' + own + '</div>' : '') + children + '</div></details>';
+        '<div class="mm-location-content">' +
+          (own ? '<div class="mm-location-own"><div class="mm-genders">' + own + '</div></div>' : '') +
+          (children ? '<div class="mm-location-children">' + children + '</div>' : '') +
+        '</div></details>';
     }
     var html = tree.map(function (node) { return renderNode(node, 0); }).join('');
     var unknown = characterGroups('unknown');
