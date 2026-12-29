@@ -71,23 +71,26 @@
  *   "Cancel" opens openCancelSurrogacyModal. Flips status to
  *   'cancelled'; children are never touched.
  *
- * CREATE FLOW — INLINE PICKER, NOT A NULL-ARG MODAL:
- *   openSurrogacyArrangementModal REQUIRES an intendedParentId. It
- *   does not accept null. This tab therefore shows a small picker
- *   above the list: a single <select> of living characters,
- *   followed by a "New Arrangement" button. On submit, the tab
- *   calls openSurrogacyArrangementModal with the selected id.
+ * CREATE FLOW — GROUPED PARTICIPANT PICKER:
+ *   The picker separates female same-sex couples, male same-sex couples,
+ *   single females and single males. Users can select up to two entries and
+ *   confirm through the floating Match / Unselect bar.
  *
- *   This is intentionally simpler than the adoption tab's two-
- *   picker bar: the adoption modal needs child + adopter (two
- *   roles), but the surrogacy modal only needs intended parent +
- *   surrogate, and the surrogate is picked INSIDE the wizard. So
- *   only the intended parent needs an inline picker here.
+ *   - One female couple plus one male couple uses the existing reciprocal
+ *     arrangement command and creates both arrangements.
+ *   - One couple opens the ordinary arrangement modal with both intended
+ *     parents preselected.
+ *   - One couple plus one individual preselects a female individual as the
+ *     surrogate or a male individual as the sperm donor.
+ *   - One individual opens a single-parent arrangement; two individuals
+ *     open the modal with the second person as intended partner.
+ *   The modal remains responsible for confirming the arrangement details.
  *
  * DELEGATED EVENTS:
  *   One click listener on the tab container (attached once via
  *   container.__eventsSurrogacyWired).
- *     data-action="new-surrogacy"
+ *     data-action="match-surrogacy-selection"
+ *     data-action="clear-surrogacy-selection"
  *     data-action="complete-surrogacy"  data-surrogacy-id=<id>
  *     data-action="cancel-surrogacy"    data-surrogacy-id=<id>
  *     data-action="open-character"      data-character-id=<id>
@@ -118,10 +121,10 @@
  *   - icons.js getIcon          REQUIRED (via EventsUIList at load)
  *   - ui.js showToast       OPTIONAL (silent if absent)
  *   - UIState               REQUIRED (filters persistence)
- *   - CharacterQueries      OPTIONAL (only used to populate the
- *                           New Arrangement picker; if absent, the
- *                           picker block renders a disabled hint
- *                           and the button is disabled)
+ *   - CharacterQueries      REQUIRED for the participant groups
+ *   - RomanceQueries         OPTIONAL for couple grouping
+ *   - FamilyQueries          OPTIONAL for kinship hints
+ *   - ChildrenCommands       REQUIRED for reciprocal matching
  *   - window.openSurrogacyArrangementModal OPTIONAL (toast if absent)
  *   - window.openCompleteSurrogacyModal    OPTIONAL (toast if absent)
  *   - window.openCancelSurrogacyModal      OPTIONAL (toast if absent)
@@ -133,6 +136,14 @@
  * TIME CONTRACT: uses window.getCurrentYear (no fallback).
  * ICON POLICY: no emojis, no Unicode glyphs. Icons via EventsUIList.icon.
  * =============================================================================
+ *
+ *   Current participant-selection refactor:
+ *     - Replaced the single intended-parent select with four grouped
+ *       participant columns and a floating selection bar.
+ *     - Preserved the existing reciprocal female-couple / male-couple
+ *       arrangement command and passed selected individual donors or
+ *       surrogates into the existing modal as initial selections.
+ *     - Selection listeners are delegated once per tab container.
  *
  * REFACTOR HISTORY:
  *   Initial revision (Phase 3C).
@@ -824,10 +835,6 @@
             (function(input) {
                 var key = input.getAttribute('data-input');
                 if (!key) return;
-                // The new-arrangement picker is wired by
-                // _wireNewArrangementBlock, not by this loop.
-                if (key === 'new-intended-parent-id') return;
-
                 // Search input: debounced.
                 if (input.type === 'search') {
                     var timer = null;
@@ -880,7 +887,6 @@
 
             var action = actionEl.getAttribute('data-action');
 
-            if (action === 'new-surrogacy') { e.preventDefault(); _handleNewArrangement(container); return; }
             if (action === 'match-surrogacy-selection') { e.preventDefault(); _handleSurrogacySelection(container); return; }
             if (action === 'clear-surrogacy-selection') {
                 e.preventDefault();
@@ -1052,41 +1058,6 @@
         }
         var result = window.openSurrogacyArrangementModal(parentId, function(){_refresh();}, partnerId, initialSelections);
         if (!result || result.success !== true) _toast(result && result.reason || 'Could not open surrogacy arrangement modal.', 'error');
-    }
-
-    function _handleNewArrangement(container) {
-        var selectEl = container.querySelector(
-            '[data-input="new-intended-parent-id"]'
-        );
-        var intendedParentId = selectEl ? selectEl.value : '';
-
-        if (!intendedParentId) {
-            _toast('Please select an intended parent.', 'error');
-            return;
-        }
-
-        if (typeof window.openSurrogacyArrangementModal !== 'function') {
-            if (typeof console !== 'undefined' && console.error) {
-                console.error(
-                    '[events-surrogacy-tab] openSurrogacyArrangementModal ' +
-                    'is not loaded; load modals-children-surrogacy.js.'
-                );
-            }
-            _toast(
-                'New arrangement is unavailable: the surrogacy modal is not loaded.',
-                'error'
-            );
-            return;
-        }
-
-        var result = window.openSurrogacyArrangementModal(intendedParentId, function() { _refresh(); });
-        if (!result || result.success !== true) {
-            _toast(
-                'Could not open surrogacy arrangement modal: ' +
-                (result && result.reason ? result.reason : 'unknown'),
-                'error'
-            );
-        }
     }
 
     function _openCompleteSurrogacy(arrangementId) {
