@@ -99,7 +99,7 @@
                     (h.source === 'override' ? ' (override)' : '') +
                     (h.reason ? ' — ' + _escapeHtml(h.reason) : '') +
                     '</span>' +
-                    '<span class="gov-dynamic-color ' + (h.isCurrent ? 'gov-status-current' : 'gov-status-muted') + '">' + h.salary + ' G</span>' +
+                    '<span class="gov-dynamic-color ' + (h.isCurrent ? 'gov-status-current' : 'gov-status-muted') + '">' + h.salary + ' G/year</span>' +
                     '</div>';
             }
         }
@@ -217,7 +217,7 @@
             '<div class="gov-inline-33">' +
             '<div class="gov-inline-34">' +
             '<div class="gov-inline-6">Total Salary Requirement</div>' +
-            '<div class="gov-inline-58">' + vm.summary.totalSalaryRequirement + ' G</div>' +
+            '<div class="gov-inline-58">' + vm.summary.totalSalaryRequirement + ' G/year</div>' +
             '</div>' +
             '<div class="gov-inline-34">' +
             '<div class="gov-inline-6">Filled Positions</div>' +
@@ -235,7 +235,7 @@
             '</div>' +
             '</div>' +
             '<div class="gov-inline-8">' +
-            infoIcon + ' Total salary requirement is what Settlement needs to allocate to cover all filled positions.' +
+            infoIcon + ' Total annual salary requirement in G for all currently filled positions. This is a budget requirement, not proof that salaries have been disbursed.' +
             '</div>' +
             '</div>';
 
