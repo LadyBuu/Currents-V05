@@ -11,7 +11,7 @@ test('Education Manager nests schools in the location hierarchy', () => {
     const html = read('EducationManager.html');
     const bootstrap = read('js/tabs/education-manager-bootstrap.js');
     const institutions = read('js/tabs/education-institutions-tab.js');
-    const readme = read('js/education/README.md');
+    const readme = read('docs/modules/education/README.md');
 
     assert.match(html, /id="educationTreeSearch"/);
     assert.doesNotMatch(html, /educationTreeShowAll/);
