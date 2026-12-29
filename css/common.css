@@ -2157,7 +2157,7 @@ svg {
 .pick-mark { display: inline-block; margin-right: 0.35rem; font-size: 0.85rem; }
 .pick-kin { font-size: 0.65rem; padding: 0.05rem 0.35rem; border: 1px solid var(--border); border-radius: 999px; color: var(--accent); }
 .pick-dead { color: var(--dim); }
-.pick-check, .selector-container .filter-checkbox { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 0.3rem; margin: 0; }
-.pick-check input, .selector-container .filter-checkbox input { width: auto !important; margin: 0; }
+.modal-body .pick-check, .modal-body .selector-container .filter-checkbox { display: inline-flex; flex-direction: row; align-items: center; gap: 0.3rem; margin: 0; }
+.modal-body .pick-check input, .modal-body .selector-container .filter-checkbox input { width: auto; margin: 0; }
 .modal-footer .confirm-btn:empty { display: none; }
 .character-modal__parent-row .btn { border: 1px solid var(--border); background: var(--bg2); border-radius: 6px; padding: 0.35rem 0.7rem; font-size: 0.72rem; cursor: pointer; }
