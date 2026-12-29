@@ -495,13 +495,16 @@
 
         var html = '<option value="">— None —</option>';
         var currentIncluded = false;
+        var seenIds = Object.create(null);
         for (var i = 0; i < cultures.length; i++) {
             var c = cultures[i];
-            if (!c || !_hasId(c.id)) continue;
+            if (!c || !_hasId(c.id) || seenIds[c.id]) continue;
+            seenIds[c.id] = true;
             var selected = (c.id === currentId) ? ' selected' : '';
             if (c.id === currentId) currentIncluded = true;
-            var name = (typeof c.name === 'string' && c.name.length > 0)
-                ? c.name : c.id;
+            var name = (typeof c.displayName === 'string' && c.displayName.trim())
+                ? c.displayName.trim()
+                : ((typeof c.name === 'string' && c.name.trim()) ? c.name.trim() : c.id);
             html += '<option value="' + _esc(c.id) + '"' + selected + '>' +
                 _esc(name) + '</option>';
         }
