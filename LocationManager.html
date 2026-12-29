@@ -19,31 +19,23 @@
 </head>
 <body>
 
-<div class="topbar">
-    <button id="menuToggle" class="burger-menu" type="button" aria-label="Toggle location navigation" aria-controls="locationsSidebar" aria-expanded="false">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M3 6h18M3 12h18M3 18h18"/>
-        </svg>
-    </button>
-    <a id="dashboardBtn" class="tb-btn" href="index.html">← Dashboard</a>
-    <div class="title" id="locationManagerTitle"></div>
-    <div class="spacer"></div>
-    <div class="year-input">
-        <label for="yearInput">Year</label>
-        <input type="number" id="yearInput" min="1" step="1">
-        <button id="setYearBtn" class="tb-btn" type="button">Set</button>
+<div class="topbar topbar--two-row">
+    <div class="topbar-row topbar-row--common">
+        <button id="menuToggle" class="burger-menu" type="button" aria-label="Toggle location navigation" aria-controls="locationsSidebar" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+        <a id="dashboardBtn" class="tb-btn topbar-dashboard" href="index.html" aria-label="Back to dashboard" title="Back to dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg></a>
+        <div class="title" id="locationManagerTitle">Locations</div>
+        <div class="topbar-row-spacer"></div>
+        <div class="year-input"><label for="yearInput">Year</label><input type="number" id="yearInput" min="1" step="1"><button id="setYearBtn" class="tb-btn" type="button">Set</button></div>
+        <div class="theme-toggle" role="group" aria-label="Theme"><button class="tb-btn theme-toggle__btn" id="themeBtn" aria-label="Choose theme" title="Choose theme" type="button" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18V3Z"/><path d="M12 3a9 9 0 0 1 0 18"/></svg><span id="themeName" hidden>Dark</span></button><ul class="theme-toggle__menu" id="themeMenu" role="menu" hidden></ul></div>
     </div>
-    <button id="addPlaceBtn" class="tb-btn primary" type="button"></button>
-    <button id="importBtn" aria-label="Import full data" title="Import full world data" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
-    <button id="exportBtn" aria-label="Export full data" title="Export full world data" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
+    <div class="topbar-row topbar-row--tools">
+        <div class="topbar-tool-actions">
+            <button id="importBtn" class="tb-btn" type="button" aria-label="Import world data" title="Import world data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span>World data import</span></button>
+            <button id="exportBtn" class="tb-btn" type="button" aria-label="Export world data" title="Export world data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 17v4h16v-4"/></svg><span>World data export</span></button>
+            <button id="addPlaceBtn" class="tb-btn primary" type="button" aria-label="Add location" title="Add location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add location</span></button>
+        </div>
+    </div>
     <input type="file" id="fileInput" accept=".json" hidden />
-    <div class="theme-toggle" role="group" aria-label="Theme">
-        <button class="tb-btn theme-toggle__btn" id="themeBtn" aria-label="Choose theme" title="Choose theme" type="button" aria-haspopup="menu" aria-expanded="false">
-            <span aria-hidden="true">◐</span>
-            <span id="themeName">Dark</span>
-        </button>
-        <ul class="theme-toggle__menu" id="themeMenu" role="menu" hidden></ul>
-    </div>
 </div>
 
 <div class="world-app">
