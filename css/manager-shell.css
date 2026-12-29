@@ -726,15 +726,37 @@ html body .topbar--two-row .topbar-row--tools .tb-btn svg {
 }
 
 
-/* Theme picker icon: all managers use the same visible, stroked palette glyph. */
-html body .topbar--two-row .theme-toggle__btn svg {
-  display: block;
-  width: 1.05rem;
-  height: 1.05rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  flex: 0 0 auto;
+/* Canonical theme picker icon. Keep this rule authoritative across every manager,
+   including pages with legacy .topbar .tb-btn svg rules in common.css. */
+html body .topbar--two-row .theme-toggle__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  min-width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  gap: 0;
+}
+html body .topbar--two-row .theme-toggle__btn > svg {
+  display: block !important;
+  width: 1.05rem !important;
+  height: 1.05rem !important;
+  min-width: 1.05rem;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.8 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+  flex: 0 0 1.05rem;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+html body .topbar--two-row .theme-toggle__btn > svg path {
+  fill: none !important;
+  stroke: currentColor !important;
+}
+html body .topbar--two-row .theme-toggle__btn > svg circle {
+  fill: currentColor !important;
+  stroke: none !important;
 }
