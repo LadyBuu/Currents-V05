@@ -96,10 +96,7 @@
                 }
 
                 html +=
-                    '<div class="department-item" data-dept-id="' + _attr(d.id) + '" style="' +
-                    'background:' + (d.isSelected ? 'rgba(var(--accent-rgb),0.12)' : 'var(--bg3)') + ';' +
-                    'border:1px solid ' + (d.isSelected ? 'var(--accent)' : 'var(--border)') + ';' +
-                    'border-radius:6px;padding:10px 14px;margin-bottom:6px;cursor:pointer;transition:all 0.1s;">' +
+                    '<div class="department-item" data-dept-id="' + _attr(d.id) + '" data-selected="' + (d.isSelected ? 'true' : 'false') + '">' +
                     '<div class="gov-inline-87">' +
                     '<div class="gov-inline-88">' +
                     '<div class="gov-inline-89">' +
@@ -201,11 +198,7 @@
                 }
 
                 html +=
-                    '<div class="position-item" data-pos-id="' + _attr(p.id) + '" data-dept-id="' + _attr(p.departmentId) + '" data-selected="' + (p.isSelected ? 'true' : 'false') + '" style="' +
-                    'background:' + (p.isSelected ? 'rgba(var(--accent-rgb),0.12)' : 'var(--bg3)') + ';' +
-                    'border:1px solid ' + (p.isSelected ? 'var(--accent)' : 'var(--border)') + ';' +
-                    'border-left:3px solid ' + (p.hasRoleRequirement ? 'var(--accent)' : 'var(--border)') + ';' +
-                    'border-radius:4px;padding:8px 12px;margin-bottom:4px;cursor:pointer;transition:all 0.1s;">' +
+                    '<div class="position-item" data-pos-id="' + _attr(p.id) + '" data-dept-id="' + _attr(p.departmentId) + '" data-selected="' + (p.isSelected ? 'true' : 'false') + '" data-role-required="' + (p.hasRoleRequirement ? 'true' : 'false') + '">' +
                     '<div class="gov-inline-101">' +
                     '<div>' +
                     '<span class="gov-inline-19">' + personIcon + ' ' + _escapeHtml(p.name) + '</span>' +
@@ -295,10 +288,7 @@
                 }
 
                 html +=
-                    '<div class="assignment-item" data-assign-id="' + _attr(a.id) + '" data-active="' + (a.isActive ? 'true' : 'false') + '" data-selected="' + (a.isSelected ? 'true' : 'false') + '" style="' +
-                    'background:' + (a.isSelected ? 'rgba(var(--accent-rgb),0.12)' : (a.isActive ? 'rgba(74,158,106,0.08)' : 'var(--bg3)')) + ';' +
-                    'border-left:3px solid ' + (a.isActive ? 'var(--success)' : 'var(--dim)') + ';' +
-                    'padding:6px 12px;margin-bottom:4px;cursor:pointer;transition:all 0.1s;">' +
+                    '<div class="assignment-item" data-assign-id="' + _attr(a.id) + '" data-active="' + (a.isActive ? 'true' : 'false') + '" data-selected="' + (a.isSelected ? 'true' : 'false') + '">' +
                     '<div class="gov-inline-101">' +
                     '<div>' +
                     '<span class="gov-inline-105">' + personIcon + ' ' + _escapeHtml(a.characterName) + '</span>' +
@@ -453,10 +443,7 @@
         for (var i = 0; i < items.length; i++) {
             var c = items[i];
             html +=
-                '<label class="candidate-item" data-char-id="' + _attr(c.characterId) + '" style="' +
-                'display:flex;align-items:center;gap:8px;' +
-                'background:var(--bg3);border:1px solid var(--border);border-radius:4px;' +
-                'padding:6px 10px;margin-bottom:4px;cursor:pointer;transition:all 0.1s;">' +
+                '<label class="candidate-item" data-char-id="' + _attr(c.characterId) + '">' +
                 '<input type="checkbox" class="candidate-checkbox" value="' + _attr(c.characterId) + '" class="gov-inline-112">' +
                 '<div class="gov-inline-88">' +
                 '<div class="gov-inline-101">' +
