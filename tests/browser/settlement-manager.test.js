@@ -129,10 +129,10 @@ test('Settlement Manager burger opens and closes its mobile sidebar', async (t) 
     // locations. There is intentionally no manual Add Settlement workflow.
     await page.evaluate(() => window.SettlementFactory.ensureAllSettlements());
     assert.equal(await page.evaluate(() => window.SettlementQueries.hasSettlement('locality-a')), true);
-    await page.evaluate(() => {
-        window.SettlementManagerBootstrap.refresh();
-        window.LocationUI.expandAll('settlementList');
-    });
+    await page.evaluate(() => window.SettlementManagerBootstrap.refresh());
+    for (const id of ['world-a', 'land-a', 'region-a', 'district-a', 'town-a']) {
+        await page.locator('#settlementList [data-toggle-id="' + id + '"]').click();
+    }
 
     const settlementButton = page.locator('#settlementList .location-tree-item[data-node-id="locality-a"]');
     await settlementButton.waitFor({ timeout: 5000 });
