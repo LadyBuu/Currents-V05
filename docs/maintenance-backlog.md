@@ -1,20 +1,11 @@
 # Maintenance Backlog
 
-**Last reconciled:** 2026-12-29  
+**Last reconciled:** 2026-12-29 (after Settlement editor implementation)  
 **Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
 
 This is the active backlog only. Completed work and superseded reports have been removed rather than left mixed in with current tasks. Historical implementation evidence remains in the relevant audit documents and GitHub commits.
-
-## P1 — Missing manual configuration controls
-
-### SET-02 — Settlement budget allocation editor
-
-- **Status:** Confirmed missing.
-- **Evidence:** `SettlementFiscalCommands.setBudgetAllocation()` exists for education, government salary, infrastructure and military allocation fields. The Budget and Spending modals are read-only; the Settlement UI has no call to the allocation command.
-- **Work:** Add a dedicated allocation editor. Keep allocation policy separate from actual spending and calculated annual expenses. Show units, constraints, totals and the allocation year.
-- **Acceptance:** Users can edit all four allocation fields; invalid totals/values are rejected by domain validation; save/reload preserves the allocation.
 
 ## P1 — Cross-domain correctness and annual workflows
 
