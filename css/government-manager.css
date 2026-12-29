@@ -71,20 +71,6 @@
 
         @media (max-width: 768px) {
             .world-app { flex-direction: row; }
-            .locations-sidebar {
-                position: fixed;
-                top: 0;
-                bottom: 0;
-                left: 0;
-                height: 100dvh;
-                width: 85%;
-                max-width: 280px;
-                z-index: 1000;
-                transform: translateX(-105%);
-                transition: transform 0.25s ease;
-                box-shadow: var(--shadow);
-            }
-            .locations-sidebar.visible { transform: translateX(0); }
         }
 
 .gov-inline-1 { display:inline-flex; align-items:center; vertical-align:middle; }
