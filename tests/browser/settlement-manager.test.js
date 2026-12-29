@@ -212,8 +212,9 @@ test('Settlement budget allocations can be edited and persist without changing a
         window.SettlementManagerBootstrap.refresh();
     });
 
-    await page.locator('[data-action="budget-allocation"]').waitFor();
-    await page.locator('[data-action="budget-allocation"]').click();
+    const editAllocations = page.getByRole('button', { name: 'Edit allocations', exact: true });
+    await editAllocations.waitFor();
+    await editAllocations.click();
     const modal = page.locator('.modal-container');
     await modal.locator('input[name="educationBudget"]').fill('125.5');
     await modal.locator('.modal-footer .confirm-btn').click();
