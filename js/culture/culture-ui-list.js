@@ -146,8 +146,24 @@
             if (!rows[i]) continue;
             html.push(_renderRow(rows[i], escapeHtml));
         }
-        html.push('</div>');
-        container.innerHTML = html.join('');
+        var term = typeof options.search === 'string' ? options.search.trim().toLowerCase() : '';
+        if (term) {
+            rows = rows.filter(function (row) {
+                var fields = [row.label, row.description];
+                (row.locations || []).forEach(function (item) { fields.push(item.name || item.label || item); });
+                (row.religions || []).forEach(function (item) { fields.push(item.name || item.label || item); });
+                return fields.some(function (value) {
+                    return String(value || '').toLowerCase().indexOf(term) !== -1;
+                });
+            });
+        }
+        if (term && rows.length === 0) {
+            container.innerHTML = '<div class="culture-list culture-list--empty">' +
+                escapeHtml('No cultures match your search') + '</div>';
+        } else {
+            html.push('</div>');
+            container.innerHTML = html.join('');
+        }
 
         // Update the callback for the delegated listener. One listener per
         // container, always pointing at the most recent onSelect.
@@ -166,6 +182,20 @@
                 if (!id) return;
                 var cb = container.__cultureOnSelect;
                 if (typeof cb !== 'function') return;
+                var culture = queries.getCultureById(id);
+                if (culture) cb(culture);
+            });
+            container.addEventListener('keydown', function(e) {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                var target = e.target;
+                var row = target && target.closest
+                    ? target.closest('[data-culture-id]')
+                    : null;
+                if (!row || !container.contains(row)) return;
+                e.preventDefault();
+                var id = row.getAttribute('data-culture-id');
+                var cb = container.__cultureOnSelect;
+                if (!id || typeof cb !== 'function') return;
                 var culture = queries.getCultureById(id);
                 if (culture) cb(culture);
             });
