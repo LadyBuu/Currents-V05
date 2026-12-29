@@ -1,6 +1,6 @@
 # Economy: consolidated wealth, transfers and employment
 
-This directory contains reporting and transfer services that span the character and household domains. These services do not merge ownership records. They calculate consolidated views and move balances only through explicit transfer commands.
+The reporting and transfer services in `js/economy/` span the character and household domains. This guide is kept centrally under `docs/modules/economy/`. These services do not merge ownership records. They calculate consolidated views and move balances only through explicit transfer commands.
 
 ## Ownership model
 
