@@ -800,8 +800,10 @@
                     if (typeof window.saveMasterData === 'function' && !window.saveMasterData()) {
                         window.alert('Save failed after import.'); return;
                     }
-                    if (window.ReligionBootstrap) window.ReligionBootstrap.init();
+                    // Match normal startup: locations must be hydrated before
+                    // religion indexes and worship-place references are rebuilt.
                     if (window.LocationBootstrap) window.LocationBootstrap.init();
+                    if (window.ReligionBootstrap) window.ReligionBootstrap.init();
 
                     selectedReligionId = null;
                     if (editReligionBtn)   editReligionBtn.disabled   = true;
