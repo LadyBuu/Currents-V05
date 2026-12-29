@@ -35,7 +35,7 @@
  *   a CIRCLE fallback (see location-ui-list.js for the reasoning).
  *
  * CSS POLICY:
- *   No inline styles, no hardcoded colours. Uses the classes already
+ *   No inline styles or injected styles. Uses the classes defined in css/data-manager.css.
  *   provided by common.css plus a small set of structural classes
  *   injected once on first render. Every colour is a themes.css token.
  * =============================================================================
@@ -377,62 +377,6 @@
     // Structural layout only. Every colour references a themes.css
     // token. No literal colour, radius, or shadow values.
 
-    var STYLE_ID = 'gtm-tab-styles';
-
-    function _injectStyles() {
-        if (document.getElementById(STYLE_ID)) return;
-        var style = document.createElement('style');
-        style.id = STYLE_ID;
-        style.textContent = [
-            '.gtm-toolbar {',
-            '  display: flex; align-items: center; justify-content: space-between;',
-            '  gap: 12px; margin-bottom: 12px; padding-bottom: 8px;',
-            '  border-bottom: 1px solid var(--border);',
-            '  flex-wrap: wrap;',
-            '}',
-            '.gtm-toolbar-info { font-size: 0.7rem; color: var(--dim); }',
-            '.gtm-count { font-weight: 600; color: var(--accent); }',
-            '.gtm-table {',
-            '  width: 100%; border-collapse: collapse;',
-            '  font-size: 0.75rem;',
-            '}',
-            '.gtm-table thead th {',
-            '  text-align: left; font-family: var(--f-display);',
-            '  font-size: 0.6rem; text-transform: uppercase;',
-            '  letter-spacing: 0.06em; color: var(--dim);',
-            '  padding: 6px 8px; border-bottom: 1px solid var(--border);',
-            '  font-weight: 500;',
-            '}',
-            '.gtm-table tbody td {',
-            '  padding: 8px; border-bottom: 1px solid var(--border-light);',
-            '  vertical-align: middle; color: var(--text);',
-            '}',
-            '.gtm-table tbody tr:hover { background: var(--bg3); }',
-            '.gtm-col-icon { width: 48px; text-align: center; }',
-            '.gtm-col-num { width: 80px; text-align: center; }',
-            '.gtm-col-actions { width: 180px; text-align: right; white-space: nowrap; }',
-            '.gtm-icon { display: inline-flex; width: 20px; height: 20px;',
-            '  align-items: center; justify-content: center; color: var(--accent); }',
-            '.gtm-icon svg { width: 18px; height: 18px; }',
-            '.gtm-icon-fallback { font-family: var(--f-mono); font-size: 0.7rem;',
-            '  color: var(--dim); }',
-            '.gtm-name { font-weight: 500; color: var(--fg); }',
-            '.gtm-desc { color: var(--fg-2); max-width: 320px;',
-            '  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
-            '.gtm-ranks { color: var(--fg-2); max-width: 220px;',
-            '  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
-            '.gtm-dim { color: var(--tmut); }',
-            '.gtm-col-actions .btn { margin-left: 4px; }',
-            '.gtm-col-actions .btn svg { width: 12px; height: 12px; }',
-            '.gtm-danger { color: var(--danger-lt); border-color: var(--danger-lt); }',
-            '.gtm-danger:hover {',
-            '  background: var(--danger-soft); border-color: var(--danger);',
-            '  color: var(--danger-lt);',
-            '}'
-        ].join('\n');
-        document.head.appendChild(style);
-    }
-
     // =========================================================================
     // 7. PUBLIC API
     // =========================================================================
@@ -440,11 +384,5 @@
     window.GovernmentTypeManager = {
         renderTypeList: renderTypeList
     };
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', _injectStyles);
-    } else {
-        _injectStyles();
-    }
 
 })();
