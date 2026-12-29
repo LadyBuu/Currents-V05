@@ -418,7 +418,7 @@
                 '</div>';
         }
         if (reason === 'no-container') {
-            return '<div class="empty-state" style="color:var(--danger-lt);">' +
+            return '<div class="empty-state gov-startup-error">' +
                 'Missing pane for tab "' + _esc(tabId) + '". ' +
                 'The tab strip and pane container are out of sync.' +
                 '</div>';
@@ -606,11 +606,27 @@
         var refreshBtn = document.getElementById('refreshBtn');
         if (refreshBtn) {
             refreshBtn.addEventListener('click', function () {
-                if (typeof window.loadMasterData === 'function') {
-                    window.loadMasterData();
+                if (typeof window.loadMasterData !== 'function') {
+                    _toast('Refresh unavailable: storage loader is missing.', 'error');
+                    return;
+                }
+                var result;
+                try {
+                    result = window.loadMasterData();
+                } catch (error) {
+                    _toast('Refresh failed: ' +
+                        (error && error.message ? error.message : 'unknown error'), 'error');
+                    return;
+                }
+                if (!result || result.ok !== true) {
+                    _toast('Refresh failed: ' +
+                        (result && (result.message || result.error)
+                            ? (result.message || result.error)
+                            : 'world data could not be loaded'), 'error');
+                    return;
                 }
                 _reinitAll();
-                _toast('Refreshed', 'success');
+                _toast('Government data refreshed.', 'success');
             });
         }
 
@@ -943,7 +959,7 @@
             var storagePanel = document.getElementById('panelContent');
             if (storagePanel) {
                 storagePanel.innerHTML =
-                    '<div class="empty-state" style="color:var(--danger-lt);">' +
+                    '<div class="empty-state gov-startup-error">' +
                     _esc(storageMessage) +
                     '</div>';
             }
@@ -970,7 +986,7 @@
             var panel = document.getElementById('panelContent');
             if (panel) {
                 panel.innerHTML =
-                    '<div class="empty-state" style="color:var(--danger-lt);">' +
+                    '<div class="empty-state gov-startup-error">' +
                     'Government Manager failed to start: ' +
                     _esc(depErr.message || 'missing dependency') +
                     '</div>';
@@ -990,7 +1006,7 @@
             var bootstrapPanel = document.getElementById('panelContent');
             if (bootstrapPanel) {
                 bootstrapPanel.innerHTML =
-                    '<div class="empty-state" style="color:var(--danger-lt);">' +
+                    '<div class="empty-state gov-startup-error">' +
                     _esc(bootstrapError.message) +
                     '</div>';
             }
@@ -1008,7 +1024,7 @@
             var domainPanel = document.getElementById('panelContent');
             if (domainPanel) {
                 domainPanel.innerHTML =
-                    '<div class="empty-state" style="color:var(--danger-lt);">' +
+                    '<div class="empty-state gov-startup-error">' +
                     'Government Manager could not initialise government data: ' +
                     _esc(domainError.message || 'domain initialisation error') +
                     '</div>';
