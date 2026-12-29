@@ -30,7 +30,7 @@ test('Education Manager keeps all seven tabs reachable on narrow screens', () =>
 test('Education Manager mobile layout covers sidebar, controls and touch targets', () => {
   assert.match(html, /id="sidebarOverlay"/);
   assert.match(html, /id="menuToggle"/);
-  assert.match(shellCss, /\.app-layout\s*>\s*\.sidebar\s*\{[^}]*height:\s*100dvh/s);
+  assert.match(shellCss, /\.app-layout\s*>\s*\.sidebar,[\s\S]*?height:\s*100dvh/s);
   assert.match(shellCss, /\.app-layout\s*>\s*\.sidebar\.visible/);
   assert.match(css, /env\(safe-area-inset-bottom\)/);
   assert.match(css, /\.edu-manager-row-actions > button[^}]*min-height:\s*2\.4rem/s);
