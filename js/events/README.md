@@ -88,3 +88,23 @@ supplies the gestational/birthplace context and is not treated as the
 child's cultural or religious parent unless separately designated as an
 intended parent. Surrogacy newborn names are generated from the resolved
 intended-parent culture in the same way as ordinary births.
+
+
+## Adoption records: biological parent correction
+
+Each adoption/guardianship/foster-care row now has a **Bio parents** action.
+It opens the existing Set Birth Parents workflow for the adoptee, prefilled
+with the currently recorded biological father and mother. Either parent can
+be selected or cleared, and the change is saved through the normal
+FamilyCommands parent-edge operations. This is a record-correction shortcut;
+it does not change the adoption/guardianship/foster-care relationship or its
+metadata.
+
+## Events Hub presentation
+
+The page shell in `EventsManager.html` now applies a shared visual layer
+across the Events Hub facets: consistent compact typography, theme-token
+colours, form controls, filter surfaces, statistics, grouped records,
+row spacing, focus states and responsive spacing. Individual tabs retain
+their domain-specific layouts and controls, while sharing the same visual
+rhythm. The mobile layout reduces padding and lets action groups wrap.
