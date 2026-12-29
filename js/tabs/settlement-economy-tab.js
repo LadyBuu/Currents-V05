@@ -19,12 +19,12 @@
  *
  * FISCAL SEMANTICS:
  *   Tax rate, trade tariff, and industry tax rate are canonical policy
- *   fields edited via SettlementFiscalCommands.updateFiscalPolicy (called
- *   by the tax modal). Budgets are policy fields edited via
- *   SettlementFiscalCommands.setBudgetAllocation. Spending is written by
- *   the annual budget-decision flow — this tab displays it read-only.
- *   Debt and wealth are independent balances (§18); repayment goes
- *   through the debt modal only.
+ *   fields edited via SettlementFiscalCommands.updateFiscalPolicy. The
+ *   four budget allocation targets are stored separately and edited via
+ *   SettlementFiscalCommands.setBudgetAllocation; the current annual
+ *   processor does not automatically disburse them. Actual spending fields
+ *   are displayed read-only and feed expense/crime calculations. Debt and
+ *   wealth are independent balances (§18); repayment uses the debt modal.
  *
  * ACTION DELEGATION:
  *   Every mutating button opens a modal. No action on this tab calls a
