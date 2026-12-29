@@ -607,10 +607,27 @@
         var refreshBtn = document.getElementById(ID_REFRESH_BTN);
         if (refreshBtn) {
             refreshBtn.addEventListener('click', function () {
-                if (typeof window.loadMasterData === 'function') {
-                    window.loadMasterData();
+                if (typeof window.loadMasterData !== 'function') {
+                    _toast('Refresh failed: storage reload is not available.', 'error');
+                    return;
                 }
-                _hydrateEducationState();
+                var loadResult;
+                try {
+                    loadResult = window.loadMasterData();
+                } catch (loadError) {
+                    _toast('Refresh failed: ' +
+                        (loadError && loadError.message ? loadError.message : 'unknown storage error'), 'error');
+                    return;
+                }
+                if (!loadResult || loadResult.ok !== true) {
+                    var reason = loadResult && (loadResult.message || loadResult.error);
+                    _toast('Refresh failed: ' + (reason || 'stored world data could not be loaded.'), 'error');
+                    return;
+                }
+                if (!_hydrateEducationState()) {
+                    _toast('Refresh failed: education data could not be reloaded.', 'error');
+                    return;
+                }
                 _setupSidebar();
                 window.TabManager.renderActive(SCOPE);
                 _toast('Refreshed', 'success');
