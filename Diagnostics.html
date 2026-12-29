@@ -440,7 +440,7 @@ display:block
         menu.addEventListener('click',function(e){var b=e.target.closest('[data-theme-id]');if(!b)return;apply(b.dataset.themeId);menu.hidden=true;btn.setAttribute('aria-expanded','false');});
         document.addEventListener('click',function(e){if(!menu.hidden&&!menu.contains(e.target)&&e.target!==btn){menu.hidden=true;btn.setAttribute('aria-expanded','false');}});
         var saved=null;try{saved=localStorage.getItem(key);}catch(e){};apply(saved||((window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark'));
-        var tabStrip=document.querySelector('.tab-strip');
+        var tabStrip=document.querySelector('.manager-subtabs');
         function activateDiagnosticsTab(button){
             if(!button)return;
             var audit=button.dataset.tab==='data-audit';
