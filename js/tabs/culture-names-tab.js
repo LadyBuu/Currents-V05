@@ -213,6 +213,31 @@
         return true;
     }
 
+    function _resolveLegacyNameListKey(culture) {
+        if (!culture || typeof culture.id !== 'string' || !culture.id
+            || !window.masterData || !window.masterData.data) return false;
+        var lists = window.masterData.data.nameLists;
+        if (!lists || typeof lists !== 'object') return false;
+        if (Object.prototype.hasOwnProperty.call(lists, culture.id)) return false;
+
+        var candidates = [];
+        [culture.name, culture.displayName].forEach(function (value) {
+            if (typeof value !== 'string' || !value.trim()) return;
+            var key = value.trim();
+            if (key !== culture.id && Object.prototype.hasOwnProperty.call(lists, key)
+                && candidates.indexOf(key) === -1) candidates.push(key);
+        });
+        if (candidates.length !== 1) return false;
+        var legacyKey = candidates[0];
+        var legacyList = lists[legacyKey];
+        if (!legacyList || typeof legacyList !== 'object' || Array.isArray(legacyList)) return false;
+
+        lists[culture.id] = legacyList;
+        delete lists[legacyKey];
+        _markNameDataDirty(culture.id);
+        return true;
+    }
+
     function _ensureNameList(cultureId) {
         if (typeof cultureId !== 'string' || cultureId.length === 0) return false;
         if (!window.masterData || !window.masterData.data) return false;
@@ -284,6 +309,11 @@
             return;
         }
 
+        // Canonical storage is keyed by culture.id. Older/imported
+        // datasets sometimes retained a name/display-name key from before
+        // the culture-key migration. Adopt that list once, rather than
+        // creating a fresh empty list and hiding the names users already have.
+        _resolveLegacyNameListKey(culture);
         // Canonical storage is keyed by culture.id. Older/imported
         // datasets sometimes retained a name/display-name key from before
         // the culture-key migration. Adopt that list once, rather than
