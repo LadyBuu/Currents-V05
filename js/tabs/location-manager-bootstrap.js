@@ -405,10 +405,7 @@
         if (editBtn) editBtn.innerHTML = _iconWithText('EDIT', ' Edit');
         var deleteBtn = document.getElementById('deletePlaceBtn');
         if (deleteBtn) deleteBtn.innerHTML = _iconWithText('TRASH', ' Delete');
-        var importBtn = document.getElementById('importBtn');
-        if (importBtn) importBtn.innerHTML = '⤒ Import';
-        var exportBtn = document.getElementById('exportBtn');
-        if (exportBtn) exportBtn.innerHTML = '⤓ Export';
+        // Import/export keep their canonical inline SVGs from the shared shell.
         var refreshBtn = document.getElementById('refreshBtn');
         if (refreshBtn) refreshBtn.innerHTML = _iconWithText('REFRESH', ' Refresh');
     }
