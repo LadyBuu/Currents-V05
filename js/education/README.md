@@ -621,7 +621,7 @@ The Education Manager sidebar is a location hierarchy with institutions nested u
 - By default, the tree shows only places that contain an institution or are ancestors of a place that contains one.
 - **Show all places** reveals the full location hierarchy, including places without schools. This is useful when creating an institution and choosing its location.
 - The search field matches place names and institution names/descriptions/types. Matching schools remain nested under their real location, with their ancestor path visible.
-- Selecting a place scopes the Institutions tab to that place and all descendant places. Selecting a school opens its existing institution details view.
+- Selecting a place scopes the Overview summary, Institutions, Students, Finances, and History tabs to that place and all descendant places. Selecting a school opens its existing institution details view.
 - Schools remain stored as normal educational institution records. The tree is a presentation of the existing `locationId` relationship; it does not duplicate or move institution data.
 
 When editing institution JSON manually, keep `locationId` set to the ID of an existing place. `locationName` is display metadata; the location ID is the relationship used to place the school in the tree.
