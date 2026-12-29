@@ -516,26 +516,34 @@
             return { success: true, skipped: true, reason: 'Settlement integration is not loaded on this page.' };
         }
 
-        var ensured = factory.ensureSettlement(String(locationId));
-        if (!ensured || ensured.success !== true) {
+        try {
+            var ensured = factory.ensureSettlement(String(locationId));
+            if (!ensured || ensured.success !== true) {
+                return {
+                    success: true,
+                    skipped: true,
+                    reason: 'No eligible settlement exists at this school location; the institution was saved without a settlement feature.',
+                    settlementResult: ensured || null
+                };
+            }
+
+            var existing = featureQueries.getSettlementFeatures(String(locationId));
+            if (Array.isArray(existing) && existing.some(function(feature){ return feature && feature.id === 'school'; })) {
+                return { success: true, alreadyPresent: true, settlementCreated: ensured.created === true };
+            }
+
+            var built = featureCommands.buildFeature(String(locationId), 'school');
+            if (!built || built.success !== true) {
+                return { success: false, reason: 'Could not add the School feature to the settlement.', featureResult: built || null };
+            }
+            return { success: true, built: true, featureResult: built, settlementCreated: ensured.created === true };
+        } catch (error) {
             return {
-                success: true,
-                skipped: true,
-                reason: 'No eligible settlement exists at this school location; the institution was saved without a settlement feature.',
-                settlementResult: ensured || null
+                success: false,
+                reason: 'Settlement school integration failed: ' +
+                    (error && error.message ? error.message : String(error))
             };
         }
-
-        var existing = featureQueries.getSettlementFeatures(String(locationId));
-        if (Array.isArray(existing) && existing.some(function(feature){ return feature && feature.id === 'school'; })) {
-            return { success: true, alreadyPresent: true, settlementCreated: ensured.created === true };
-        }
-
-        var built = featureCommands.buildFeature(String(locationId), 'school');
-        if (!built || built.success !== true) {
-            return { success: false, reason: 'Could not add the School feature to the settlement.', featureResult: built || null };
-        }
-        return { success: true, built: true, featureResult: built, settlementCreated: ensured.created === true };
     }
 
     /**
@@ -548,7 +556,11 @@
         if (!queries || typeof queries.getInstitutions !== 'function') {
             return { success: false, processed: 0, created: 0, failures: [{ reason: 'EducationQueries.getInstitutions is unavailable.' }] };
         }
-        var institutions = queries.getInstitutions() || [];
+        var institutions;
+        try { institutions = queries.getInstitutions() || []; }
+        catch (queryError) {
+            return { success: false, processed: 0, created: 0, failures: [{ reason: queryError.message || String(queryError) }] };
+        }
         var seenLocations = Object.create(null);
         var summary = { success: true, processed: 0, created: 0, existing: 0, skipped: 0, failures: [] };
         for (var i = 0; i < institutions.length; i++) {
@@ -561,7 +573,11 @@
             if (seenLocations[locationId]) continue;
             seenLocations[locationId] = true;
             summary.processed++;
-            var result = _ensureSettlementSchoolFeature(locationId);
+            var result;
+            try { result = _ensureSettlementSchoolFeature(locationId); }
+            catch (syncError) {
+                result = { success: false, reason: syncError.message || String(syncError) };
+            }
             if (!result.success) {
                 summary.failures.push({ locationId: locationId, institutionId: institution.id || null, reason: result.reason, result: result });
             } else if (result.built) {
