@@ -9,8 +9,8 @@
 (function () {
     'use strict';
 
-    var MIN_AGE = 0;
-    var AGE_GROUPS = [['gUnder18', 'Under 18', 0, 17], ['g18', '18–35', 18, 35], ['g36', '36–50', 36, 50], ['g51', '51+', 51, Infinity]];
+    var MIN_AGE = 12;
+    var AGE_GROUPS = [['gUnder18', 'Under 18', 12, 17], ['g18', '18–35', 18, 35], ['g36', '36–50', 36, 50], ['g51', '51+', 51, Infinity]];
 
     var filters = {
         search: '', showAll: false, widowed: false, deceased: false, partnered: false,
