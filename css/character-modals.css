@@ -87,6 +87,7 @@
 .character-modal__flex-input { flex: 1; min-width: 0; }
 .character-modal__nowrap { white-space: nowrap; }
 .character-modal__inline-check { display: flex; align-items: center; gap: .5rem; }
+.modal-body .character-modal__inline-check { flex-direction: row; align-items: center; gap: .5rem; }
 .character-modal__suggestions { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .5rem; }
 .suggestion-btn { padding: .25rem .5rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg3); color: var(--text); font-size: .65rem; cursor: pointer; }
 .suggestion-btn:hover { border-color: var(--accent); background: var(--accent-dim); color: var(--accent-light); }
