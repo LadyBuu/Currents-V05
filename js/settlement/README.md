@@ -150,6 +150,7 @@ Creation APIs:
 SettlementFactory.getDefaultSettlement(locationId, overrides)
 SettlementFactory.createSettlement(locationId, overrides)
 SettlementFactory.ensureSettlement(locationId, overrides)
+SettlementFactory.ensureAllSettlements(overrides)
 ```
 
 Use the specific command APIs for edits. Examples include:
@@ -245,9 +246,9 @@ A place is **eligible** for a settlement record only when all of the following a
 4. No settlement record already exists for that Location ID.
 5. The factory can build a valid default record. The current world year, lowest settlement rank and base prosperity definition must be available. Any supplied overrides must also be valid (for example, an existing rank or role ID and a valid founded year).
 
-Eligibility is not creation. **A location with residents, population, households, residences, businesses, schools or places of worship does not automatically become a settlement.** The Settlement Manager's existing-settlement list reads only `masterData.data.settlementData` through `SettlementQueries.getAllSettlements()`. The separate **Create** dialog scans Location records for eligible leaf-most places, but it writes nothing until the user explicitly selects a place and confirms.
+Eligibility and creation are separate concerns, but creation is automatic. **Settlement Manager calls `SettlementFactory.ensureAllSettlements()` at startup and after Location data changes.** It scans the shared Location hierarchy and creates records for every active, eligible, most-specific place. Existing records are preserved. A place with a more-local eligible descendant is skipped, so a parent and its child do not both receive automatically generated records in the same branch.
 
-This explains the common “I have location data but the Settlement Manager is empty” situation: the places may exist, but no settlement records have been created yet. Use the **Create** button in the Settlement Manager sidebar. Its picker lists only unregistered, most-specific places, ordered from the most local priority downward. A priority 2 or 3 place is valid when no more local descendant exists. Country-level roots remain ineligible. A parent is not offered when a more specific place exists below it, preventing duplicate settlement records across the same branch.
+The Settlement Manager sidebar now renders the shared `LocationUIList` tree rather than maintaining a second settlement-only list. Selecting a location opens its settlement context when a record exists; an ineligible location explains that a more-specific eligible location must be selected. No manual Create dialog or separate location picker is required.
 
 ### Validation checklist
 
