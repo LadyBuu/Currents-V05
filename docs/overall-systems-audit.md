@@ -310,3 +310,8 @@ GitHub Actions run [52605805119](https://github.com/LadyBuu/Currents-V05/actions
 ## Character-picker consistency update — 2026-12-29
 
 A consistency pass now uses shared `CharacterPickerKit` identity markers in Matchmaker Romance and household/residence staff candidate rows. Residence owner character selection and rank/role assignment already route through the shared character selector. Domain-specific filters and staff eligibility indicators remain owned by their respective workflows rather than being flattened into a generic selector. Regression coverage was added; full Node and Chromium verification is running in workflow [52607439614](https://github.com/LadyBuu/Currents-V05/actions/runs/52607439614).
+
+
+## Shared manager-shell CSS reconciliation — 2026-12-29
+
+UI-01 remains open. `manager-shell.css` is the canonical owner of the modern topbar, toolbar button, responsive tab-rail and two-row header. The first duplicate cleanup removed Data Manager's local topbar and panel-tab baselines. `common.css` remains a compatibility layer for pages that do not load the manager shell; local sidebar/layout duplication still requires a scoped pass. See [Repository Audit and Remediation Plan](repository-audit-action-plan.md) and [Maintenance Backlog](maintenance-backlog.md) for implementation and verification status.
