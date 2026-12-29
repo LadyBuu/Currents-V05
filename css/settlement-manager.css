@@ -756,3 +756,278 @@ body {
   background: var(--accent);
 }
 
+/* Settlement modal content ------------------------------------------------- */
+/* These views are rendered inside the shared modal shell, so their layout
+   belongs to the Settlement stylesheet rather than the global modal chrome. */
+.st-muted {
+  color: var(--dim);
+}
+
+.st-section__scope {
+  color: var(--dim);
+  font-size: .7rem;
+  font-weight: 400;
+}
+
+.settlement-details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.settlement-details__row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.settlement-details__field {
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--bg3);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+}
+
+.settlement-details__label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--dim);
+  font-size: .65rem;
+  line-height: 1.35;
+}
+
+.settlement-details__value {
+  display: block;
+  color: var(--text);
+  font-size: .85rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.settlement-details__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-light);
+}
+
+.roles-view,
+.education-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  color: var(--text);
+}
+
+.roles-view__empty,
+.education-view__empty {
+  padding: 18px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--dim);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.roles-view__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--accent-light);
+  font-size: .78rem;
+  font-weight: 600;
+}
+
+.roles-view__section,
+.education-view__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.roles-view__section h3,
+.education-view__section h3 {
+  margin: 0;
+  color: var(--accent-light);
+  font-family: var(--f-display);
+  font-size: .82rem;
+  font-weight: 600;
+}
+
+.roles-view__list,
+.education-view__list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roles-view__item,
+.education-view__item {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1fr) minmax(5rem, 1.2fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 7px 9px;
+  background: var(--bg3);
+  border-radius: calc(var(--radius) - 2px);
+}
+
+.roles-view__name,
+.education-view__name {
+  min-width: 0;
+  color: var(--text);
+  font-size: .75rem;
+  overflow-wrap: anywhere;
+}
+
+.roles-view__bar,
+.education-view__bar {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: .55rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bg4);
+}
+
+.roles-view__bar-fill,
+.education-view__bar-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  appearance: none;
+  accent-color: var(--accent);
+  background: transparent;
+}
+
+.roles-view__bar-fill::-webkit-progress-bar,
+.education-view__bar-fill::-webkit-progress-bar {
+  background: var(--bg4);
+  border-radius: 999px;
+}
+
+.roles-view__bar-fill::-webkit-progress-value,
+.education-view__bar-fill::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.roles-view__bar-fill::-moz-progress-bar,
+.education-view__bar-fill::-moz-progress-bar {
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.roles-view__count,
+.education-view__count {
+  color: var(--text);
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.education-view__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.education-view__stat {
+  min-width: 0;
+  padding: 12px;
+  background: var(--bg3);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.education-view__label {
+  color: var(--dim);
+  font-size: .65rem;
+  line-height: 1.35;
+}
+
+.education-view__value {
+  margin-top: 5px;
+  color: var(--accent-light);
+  font-size: 1rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.education-view__field {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.education-view__field:last-child {
+  border-bottom: 0;
+}
+
+.education-view__field-label,
+.education-view__meta {
+  color: var(--dim);
+  font-size: .68rem;
+}
+
+.education-view__field-value {
+  color: var(--text);
+  font-size: .75rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+@media (max-width: 600px) {
+  .settlement-details__row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .roles-view__item,
+  .education-view__item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 10px;
+  }
+
+  .roles-view__bar,
+  .education-view__bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .roles-view__count,
+  .education-view__count {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .education-view__stats {
+    grid-template-columns: 1fr;
+  }
+}
