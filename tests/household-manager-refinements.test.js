@@ -51,3 +51,18 @@ test('Holdings uses the shared readable type scale', () => {
     assert.match(css, /\.hh-tab \.hh-holding-meta\s*\{[^}]*font-size:\s*0\.73rem/s);
     assert.match(css, /\.hh-tab \.hh-holding-card input,[\s\S]*?font-family:\s*var\(--f-body\)/);
 });
+
+test('Members typography uses readable body-font sizing', () => {
+    assert.match(css, /\.hh-member-name\s*\{[^}]*font-family:\s*var\(--f-body\)/s);
+    assert.match(css, /\.hh-member-badge\s*\{[^}]*font-family:\s*var\(--f-body\)/s);
+    assert.match(css, /\.hh-members-search\s*\{[^}]*display:\s*flex/s);
+    assert.match(css, /\.hh-member-row\s*\{[^}]*align-items:\s*flex-start/s);
+});
+
+test('Holdings wider family net worth has structured responsive results', () => {
+    const holdings = read('js/tabs/household-holdings-tab.js');
+    assert.match(holdings, /hh-net-worth-section/);
+    assert.match(holdings, /hh-family-result-grid/);
+    assert.match(css, /\.hh-net-worth-breakdown\s*\{[^}]*display:\s*grid/s);
+    assert.match(css, /\.hh-family-result-grid\s*\{[^}]*display:\s*grid/s);
+});
