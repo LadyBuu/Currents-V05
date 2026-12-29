@@ -636,3 +636,55 @@ html body .topbar--two-row input[type="file"] {
     right: .5rem;
   }
 }
+
+
+/* Compact icon actions on narrow screens. Labels remain available to assistive
+   technology through each button's aria-label/title, not as visible button text. */
+html body .topbar--two-row .topbar-row--tools .tb-btn svg {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 768px) {
+  html body .topbar--two-row .topbar-row--tools {
+    justify-content: flex-start;
+    gap: .35rem;
+  }
+  html body .topbar--two-row .topbar-tool-actions {
+    gap: .35rem;
+  }
+  html body .topbar--two-row .topbar-row--tools .tb-btn {
+    flex: 0 0 2.15rem;
+    width: 2.15rem;
+    min-width: 2.15rem;
+    height: 2.15rem;
+    min-height: 2.15rem;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+    border-radius: var(--radius);
+    font-size: 0;
+    line-height: 0;
+  }
+  html body .topbar--two-row .topbar-row--tools .tb-btn > span {
+    display: none !important;
+  }
+  html body .topbar--two-row .topbar-row--tools .tb-btn svg {
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+  html body .topbar--two-row .topbar-tool-spacer {
+    display: none;
+  }
+  html body .topbar--two-row .topbar-row--tools .save-status,
+  html body .topbar--two-row .topbar-row--tools .save-retry {
+    display: none;
+  }
+}
