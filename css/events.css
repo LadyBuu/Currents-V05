@@ -344,6 +344,9 @@
 .events-adoption-column h4 { margin:0; color:var(--accent); font-size:0.7rem; }
 .events-adoption-candidate { display:flex; flex-direction:column; gap:0.2rem; text-align:left; padding:0.5rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg); color:var(--text); cursor:pointer; }
 .events-adoption-candidate.is-selected { border-color:var(--accent); background:var(--bg3); }
+.events-adoption-candidate__title { display:flex; align-items:center; justify-content:space-between; gap:0.45rem; }
+.events-adoption-couple-children { display:inline-flex; align-items:center; gap:0.2rem; flex:0 0 auto; color:var(--accent); font-size:0.58rem; font-weight:600; }
+.events-adoption-couple-children svg { width:0.85rem; height:0.85rem; }
 .events-adoption-candidate small { color:var(--dim); font-size:0.6rem; }
 .events-adoption-aid { font-size:0.58rem; color:var(--accent); }
 .events-adoption-show-singles { font-size:0.65rem; color:var(--text); }
