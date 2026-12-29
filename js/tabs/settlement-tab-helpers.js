@@ -17,7 +17,7 @@
  * no-matches). Every tab that renders a list uses it.
  *
  * NO CSS. No tab file emits inline style="..." attributes. Every tab
- * emits class names; the manager's <style> block defines them.
+ * emits class names; css/settlement-manager.css defines them.
  *
  * DEPENDENCIES:
  *   - formatting.js (escapeHtml) — REQUIRED, throws on call if missing
