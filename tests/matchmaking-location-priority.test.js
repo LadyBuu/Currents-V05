@@ -11,23 +11,23 @@ const readme = fs.readFileSync(path.join(root, 'docs/modules/tabs/matchmaker-REA
 const legacyDocs = fs.readFileSync(path.join(root, 'docs/modules/tabs/matchmaker-docs.txt'), 'utf8');
 
 test('Surprise Me selects the closest compatible location tier first', () => {
-    assert.match(source, /function _locationDistance\\(locationA, locationB\\)/);
-    assert.match(source, /LocationHierarchy\\.getHierarchyDistance\\(locationA, locationB\\)/);
+    assert.match(source, /function _locationDistance\(locationA, locationB\)/);
+    assert.match(source, /LocationHierarchy\.getHierarchyDistance\(locationA, locationB\)/);
     assert.match(source, /var bestDistance = Infinity/);
-    assert.match(source, /pair\\.distance === bestDistance/);
-    assert.match(source, /sameLocation: !!chosen\\.a\\.locationId && chosen\\.a\\.locationId === chosen\\.b\\.locationId/);
+    assert.match(source, /pair\.distance === bestDistance/);
+    assert.match(source, /sameLocation: !!chosen\.a\.locationId && chosen\.a\.locationId === chosen\.b\.locationId/);
 });
 
 test('Surprise Me keeps compatibility rules active inside each location tier', () => {
-    assert.match(source, /MR\\.passesAgeGap\\(\\{ ageGap: ageGap, maxAgeGap: maxAgeGap \\}\\)/);
-    assert.match(source, /MR\\.passesGenderPreference\\(/);
-    assert.match(source, /MR\\.acceptanceChance\\(\\{ ageGap: ageGap, maxAgeGap: maxAgeGap \\}\\)/);
-    assert.match(source, /used\\[chosen\\.a\\.id\\] = true/);
-    assert.match(source, /used\\[chosen\\.b\\.id\\] = true/);
+    assert.match(source, /MR\.passesAgeGap\(\{ ageGap: ageGap, maxAgeGap: maxAgeGap \}\)/);
+    assert.match(source, /MR\.passesGenderPreference\(/);
+    assert.match(source, /MR\.acceptanceChance\(\{ ageGap: ageGap, maxAgeGap: maxAgeGap \}\)/);
+    assert.match(source, /used\[chosen\.a\.id\] = true/);
+    assert.match(source, /used\[chosen\.b\.id\] = true/);
 });
 
 test('Surprise Me location priority is documented', () => {
     assert.match(readme, /Surprise Me location priority/);
-    assert.match(readme, /Unknown or disconnected locations are a\\s+last-resort tier/);
+    assert.match(readme, /Unknown or disconnected locations are a\s+last-resort tier/);
     assert.match(legacyDocs, /Surprise Me location priority/);
 });
