@@ -473,6 +473,42 @@
         });
     }
 
+    /**
+     * Annual G payroll for active household service relationships.
+     * Household staff roster entries without a service wage contract are
+     * appointments only and do not create an assumed expense.
+     */
+    function calculateAnnualStaffWages(householdId, year) {
+        if (!_isFiniteNumber(year)) return 0;
+        var relationships = window.RelationshipQueries;
+        var householdQueries = window.HouseholdQueries;
+        if (!relationships || typeof relationships.getByType !== 'function'
+            || !householdQueries || typeof householdQueries.getCharacterHousehold !== 'function') {
+            return 0;
+        }
+
+        var records = relationships.getByType('service', { activeOnly: true }) || [];
+        var total = 0;
+        for (var i = 0; i < records.length; i++) {
+            var relationship = records[i];
+            if (!relationship || relationship.type !== 'service'
+                || relationship.status !== 'ongoing'
+                || typeof relationship.startYear !== 'number'
+                || relationship.startYear > year
+                || (relationship.endYear !== null && relationship.endYear !== undefined
+                    && relationship.endYear < year)) continue;
+
+            var employerHousehold = householdQueries.getCharacterHousehold(
+                relationship.participantA
+            );
+            if (!employerHousehold || employerHousehold.id !== householdId) continue;
+
+            var wage = relationship.metadata && relationship.metadata.wage;
+            if (_isFiniteNumber(wage) && wage > 0) total += wage;
+        }
+        return total;
+    }
+
     function calculateAnnualExpenses(householdId, options) {
         var year = _effectiveYear(options);
         if (year === null) return 0;
@@ -494,14 +530,10 @@
             }
         }
 
-        // Staff wages: flat per staff member. (Domain policy; the per-
-        // member figure is a placeholder until wage tracking moves to
-        // household.economy.staffWages.)
-        if (Array.isArray(record.members)) {
-            for (var j = 0; j < record.members.length; j++) {
-                if (record.members[j].type === 'staff') expenses += 8;
-            }
-        }
+        // Staff payroll comes from canonical service contracts. Staff
+        // roster/position entries without an explicit wage are not paid
+        // employment and must not create an assumed expense.
+        expenses += calculateAnnualStaffWages(householdId, year);
 
         // Enterprise loss.
         var ent = calculateEnterpriseNet(householdId);
@@ -2015,6 +2047,7 @@
         calculateAnnualIncome: calculateAnnualIncome,
         calculateMemberEmploymentIncome: calculateMemberEmploymentIncome,
         calculateAnnualIncomeBreakdown: calculateAnnualIncomeBreakdown,
+        calculateAnnualStaffWages: calculateAnnualStaffWages,
         calculateAnnualExpenses: calculateAnnualExpenses,
         computeNetAnnualChange: computeNetAnnualChange,
         isBankrupt: isBankrupt,
