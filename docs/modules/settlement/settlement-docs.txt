@@ -569,7 +569,8 @@ rules module.
       window.getCurrentYear (setBudgetAllocation only).
     Consumed by:
       [call] modals-settlement-economy.js
-             (openTaxRateModal calls updateFiscalPolicy).
+             (openTaxRateModal calls updateFiscalPolicy;
+              openBudgetAllocationModal calls setBudgetAllocation).
 
   js/settlement/settlement-government-commands.js
     Owns window.SettlementGovernmentCommands
@@ -2406,4 +2407,58 @@ cash-flow command is implemented and tested.
 
 ================================================================================
 END OF CURRENT USER WORKFLOW ADDENDUM
+================================================================================
+
+
+================================================================================
+ADDENDUM — 2026-12-29 BUDGET ALLOCATION EDITOR
+================================================================================
+
+The Settlement Economy tab now exposes the four stored budget allocation
+targets through a dedicated Budget Allocations section and modal:
+
+  js/tabs/settlement-economy-tab.js
+    Reads SettlementQueries.getBudgetAllocation(locationId), displays
+    the four values, last configured year, and a known-value total.
+    Its budget-allocation action opens
+    SettlementEconomyModals.openBudgetAllocationModal(locationId).
+
+  js/settlement/modals-settlement-economy.js
+    openBudgetAllocationModal reads a defensive allocation snapshot,
+    renders the four amount inputs, previews the sum of known/current
+    values, and calls SettlementFiscalCommands.setBudgetAllocation.
+    Blank inputs are omitted from the update and therefore preserve the
+    current field. The form rejects non-finite and negative amounts.
+    It does not invent a total cap or percentage constraint.
+
+  js/settlement/settlement-fiscal-rules.js
+    validateBudgetAllocation is the authoritative validator. It permits
+    partial updates and finite non-negative numbers. There is no
+    percentage-sum, maximum amount, or treasury-balance rule.
+
+  js/settlement/settlement-fiscal-commands.js
+    setBudgetAllocation stamps budgetAllocationYear on a changed save.
+    A no-op save does not rewrite the year.
+
+IMPORTANT SEMANTIC BOUNDARY:
+  educationBudget, governmentSalaryBudget, infrastructureBudget and
+  militaryBudget are stored allocation targets. They are NOT the actual
+  spending fields. SettlementEconomyQueries calculates expenses from
+  educationSpending, infrastructureSpending and militarySpending (plus
+  maintenance, wages and governmentSalaryExpense). The current
+  settlement-annual-processor.js applies debt interest only; it does not
+  automatically distribute allocation targets or copy them into actual
+  spending. The editor makes the stored targets configurable; it does
+  not implement annual disbursement.
+
+Regression coverage:
+  tests/settlement-budget-allocation-editor.test.js
+    - Economy tab and modal integration contract
+    - all four allocation fields
+    - partial non-negative validation and invalid input rejection
+    - command commit and allocation-year stamping
+    - responsive form styling
+
+================================================================================
+END ADDENDUM
 ================================================================================
