@@ -19,7 +19,7 @@ The Budget modal remains a calculated read-only summary. The Spending modal rema
 
 ### SET-01 — Settlement government type editor
 
-<badge>Implemented</badge> **Completed 2026-12-29.**
+**Implemented:** Completed 2026-12-29.
 
 `js/tabs/settlement-overview-tab.js` renders the selector from `SettlementGovernmentDefinitions` and saves through `SettlementGovernmentCommands.setGovernmentType()`. Command validation and government-change consequences remain authoritative. Theocracy requires a valid active state religion. Responsive styling is in `css/settlement-manager.css`.
 
