@@ -143,7 +143,8 @@
             text-transform: uppercase;
             transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
         }
-        .topbar-btn--danger { border-color: var(--danger-lt); color: var(--danger-lt); }\n        .topbar-btn--danger:hover { border-color: var(--danger); background: var(--danger-soft); color: var(--danger-lt); }\n        .topbar-btn:hover {
+        .topbar-btn--danger { border-color: var(--danger-lt); color: var(--danger-lt); }
+        .topbar-btn--danger:hover { border-color: var(--danger); background: var(--danger-soft); color: var(--danger-lt); }\n        .topbar-btn:hover {
             border-color: var(--accent);
             background: var(--accent-dim);
             color: var(--accent-light);
@@ -603,7 +604,11 @@
         <div class="sub">chronicle · dynasty · ledger</div>
 
         <div class="topbar-controls">
-            <button class="topbar-btn topbar-btn--danger" id="newProjectBtn" type="button" title="Erase the current world and start with an empty project">\n                <span class="icon-symbol" aria-hidden="true">＋</span>\n                New project\n            </button>\n            <button class="topbar-btn" id="settingsBtn" type="button" aria-haspopup="dialog" aria-expanded="false">
+            <button class="topbar-btn topbar-btn--danger" id="newProjectBtn" type="button" title="Erase the current world and start with an empty project">
+                <span class="icon-symbol" aria-hidden="true">＋</span>
+                New project
+            </button>
+            <button class="topbar-btn" id="settingsBtn" type="button" aria-haspopup="dialog" aria-expanded="false">
                 <span class="icon-symbol" data-icon="GEAR" aria-hidden="true"></span>
                 Settings
             </button>
@@ -1079,7 +1084,8 @@
     }
 
     function attachSettingsHandlers() {
-        var newProjectBtn  = document.getElementById('newProjectBtn');\n        var settingsBtn    = document.getElementById('settingsBtn');
+        var newProjectBtn  = document.getElementById('newProjectBtn');
+        var settingsBtn    = document.getElementById('settingsBtn');
         var settingsClose  = document.getElementById('settingsClose');
         var settingsBack   = document.getElementById('settingsBackdrop');
         var compactEl      = document.getElementById('settingCompactGrid');
@@ -1087,7 +1093,22 @@
         var clearRecentBtn = document.getElementById('settingClearRecent');
         var clearUIBtn     = document.getElementById('settingClearUI');
 
-        if (newProjectBtn) {\n            newProjectBtn.addEventListener('click', function () {\n                if (typeof window.resetMasterData !== 'function') {\n                    window.alert('Storage is not ready. No data has been changed.');\n                    return;\n                }\n                var accepted = window.confirm('START A NEW PROJECT?\\n\\nThis permanently replaces the current world with an empty project. Characters, locations, cultures, name lists, relationships, finances, history and all other saved world data will be erased. This cannot be undone.\\n\\nExport a backup first if you may need this world later.');\n                if (!accepted) return;\n                var phrase = window.prompt('Type START NEW PROJECT to confirm the permanent reset:');\n                if (phrase !== 'START NEW PROJECT') {\n                    if (phrase !== null) window.alert('Confirmation did not match. Nothing was changed.');\n                    return;\n                }\n                var result;\n                try { result = window.resetMasterData(); } catch (error) { result = { ok: false, error: error && error.message ? error.message : String(error) }; }\n                if (!result || result.ok !== true) {\n                    window.alert('The new project could not be created. Your existing data has been preserved.\\n\\n' + (result && result.error ? result.error : 'Unknown storage error'));\n                    return;\n                }\n                removeLS(KEY_RECENT_TOOLS);\n                window.location.reload();\n            });\n        }\n\n        if (settingsBtn)   settingsBtn.addEventListener('click', openSettings);
+        if (newProjectBtn) {
+            newProjectBtn.addEventListener('click', function () {
+                if (typeof window.resetMasterData !== 'function') {\n                    window.alert('Storage is not ready. No data has been changed.');\n                    return;
+                }
+                var accepted = window.confirm('START A NEW PROJECT?\\n\\nThis permanently replaces the current world with an empty project. Characters, locations, cultures, name lists, relationships, finances, history and all other saved world data will be erased. This cannot be undone.\\n\\nExport a backup first if you may need this world later.');\n                if (!accepted) return;
+                var phrase = window.prompt('Type START NEW PROJECT to confirm the permanent reset:');\n                if (phrase !== 'START NEW PROJECT') {\n                    if (phrase !== null) window.alert('Confirmation did not match. Nothing was changed.');\n                    return;
+                }
+                var result;\n                try { result = window.resetMasterData(); } catch (error) { result = { ok: false, error: error && error.message ? error.message : String(error) }; }
+                if (!result || result.ok !== true) {\n                    window.alert('The new project could not be created. Your existing data has been preserved.\\n\\n' + (result && result.error ? result.error : 'Unknown storage error'));\n                    return;
+                }
+                removeLS(KEY_RECENT_TOOLS);
+                window.location.reload();
+            });
+        }
+
+        if (settingsBtn)   settingsBtn.addEventListener('click', openSettings);
         if (settingsClose) settingsClose.addEventListener('click', closeSettings);
         if (settingsBack)  settingsBack.addEventListener('click', closeSettings);
 
