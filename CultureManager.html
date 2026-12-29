@@ -993,9 +993,10 @@
         /* ---- Sidebar row (fallback when CultureUI is absent) ---- */
         .culture-list { display: flex; flex-direction: column; gap: 0.125rem; }
         .culture-row {
-            display: flex;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
             align-items: center;
-            gap: 0.5rem;
+            gap: 0.3rem 0.5rem;
             padding: 0.5rem 0.625rem;
             border-radius: var(--radius);
             cursor: pointer;
