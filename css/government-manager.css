@@ -3,7 +3,6 @@
  * Shared responsive topbar and tab-rail behaviour comes from
  * manager-shell.css, loaded after this stylesheet.
  */
-.theme-toggle__btn #themeName { display: none !important; }
     .tb-btn[aria-label="Import"], .tb-btn[aria-label="Export"], .tb-btn[aria-label="Refresh"] { min-width: 36px; padding-inline: 8px; }
 
 /* ============================================================
