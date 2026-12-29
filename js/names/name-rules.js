@@ -506,34 +506,38 @@
      * @param {Object|null} father
      * @param {string|null} cultureId - fallback culture
      */
-    function determineNewbornSurname(mother, father, cultureId) {
-        var parentRuleResult = _tryParentCultureRules(mother, 'mother');
-        if (parentRuleResult) return parentRuleResult;
+    function determineNewbornSurname(mother, father, cultureId, childGender) {
+        // The culture's surname rule is authoritative for family births.
+        // Apply it to BOTH parents: a rule stored on the mother's culture
+        // may explicitly select the father's surname (and vice versa).
+        var cultureIds = [];
+        if (_isNonEmptyString(cultureId)) cultureIds.push(cultureId);
+        if (mother && _isNonEmptyString(mother.cultureId)
+            && cultureIds.indexOf(mother.cultureId) === -1) cultureIds.push(mother.cultureId);
+        if (father && _isNonEmptyString(father.cultureId)
+            && cultureIds.indexOf(father.cultureId) === -1) cultureIds.push(father.cultureId);
 
-        parentRuleResult = _tryParentCultureRules(father, 'father');
-        if (parentRuleResult) return parentRuleResult;
-
-        if (_isNonEmptyString(cultureId)) {
-            var randomSurname = window.NameQueries.getRandomSurname(cultureId);
-            if (randomSurname) {
+        for (var i = 0; i < cultureIds.length; i++) {
+            var rules = window.NameQueries.getCultureSurnameRules(cultureIds[i]);
+            if (!rules || !rules.type) continue;
+            var generated = generateSurnameFromRules(
+                mother || null,
+                father || null,
+                childGender || 'unknown',
+                rules
+            );
+            if (generated) {
                 return {
-                    surname: randomSurname,
-                    surnameSource: 'culture',
-                    surnameRules: null,
-                    cultureId: cultureId
+                    surname: generated,
+                    surnameSource: 'culture_rules',
+                    surnameRules: rules,
+                    cultureId: cultureIds[i]
                 };
             }
         }
 
-        if (father && _isNonEmptyString(father.surname)) {
-            return {
-                surname: father.surname,
-                surnameSource: 'father',
-                surnameRules: null,
-                cultureId: _isNonEmptyString(cultureId) ? cultureId : null
-            };
-        }
-
+        // No configured rule: inherit a parent's existing surname.
+        // Do not silently roll a random surname from the culture pool.
         if (mother && _isNonEmptyString(mother.surname)) {
             return {
                 surname: mother.surname,
@@ -542,7 +546,14 @@
                 cultureId: _isNonEmptyString(cultureId) ? cultureId : null
             };
         }
-
+        if (father && _isNonEmptyString(father.surname)) {
+            return {
+                surname: father.surname,
+                surnameSource: 'father',
+                surnameRules: null,
+                cultureId: _isNonEmptyString(cultureId) ? cultureId : null
+            };
+        }
         return null;
     }
 
