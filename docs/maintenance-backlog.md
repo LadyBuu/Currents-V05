@@ -1,6 +1,6 @@
 # Maintenance Backlog
 
-**Last reconciled:** 2026-12-29 (after Settlement editor implementation)  
+**Last reconciled:** 2026-12-29 (after CI-01 verification)  
 **Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
@@ -122,18 +122,6 @@ This is the active backlog only. Completed work and superseded reports have been
 - **Status:** Cannot repair safely without the affected world export.
 - **Reported reference:** Department `govdept_1793726612099_zrwc3r9h` references missing location `place_1793720585683_27cg89lg`.
 - **Work:** Inspect the actual exported world, determine whether the location was deleted or its ID changed, repair the record consistently, and retain an integrity check to prevent recurrence.
-
-## Verification blocker
-
-### CI-01 — Browser regression suite has unrelated Data Manager smoke failures
-
-- **Status:** Open. Node regression passes. The Settlement budget-allocation browser test passes, but the complete Chromium suite still fails in two Data Manager smoke tests.
-- **Evidence:** Workflow [52601128515](https://github.com/LadyBuu/Currents-V05/actions/runs/52601128515) on commit `4d95ef5d4247a9ebb6e4d3202916779539800d70`: Node job passed; Chromium suite reported 50/52 passing. The two failures are in `tests/browser/data-wipe-browser.test.js`:
-  - The priority-manager tab smoke test waits for an expected tab count, but DataManager renders five tabs and the test times out waiting for a different count.
-  - The priority-manager save/reload smoke test times out waiting for DataManager readiness.
-  The new Settlement allocation browser test passed in the same run.
-- **Work:** Reconcile the DataManager tab expectation with the actual intended tab catalogue, then diagnose the readiness timeout. Do not weaken the tests by blindly extending timeouts. Re-run the complete Chromium suite.
-- **Acceptance:** All browser tests pass on the same commit as the passing Node suite.
 
 ## Backlog rules
 
