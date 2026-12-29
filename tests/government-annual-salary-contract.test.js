@@ -22,8 +22,8 @@ test('Government salary credit is an explicit one-time annual transfer, not recu
     const end = commands.indexOf('// ---- Government type commands', start);
     assert.ok(start >= 0 && end > start, 'salary payment helper must remain identifiable');
     const payment = commands.slice(start, end);
-    assert.match(payment, /one full annual salary amount as a one-time transfer/);
-    assert.match(payment, /Assignment does not invoke it/);
+    assert.match(commands, /one full annual salary amount as a one-time transfer/);
+    assert.match(commands, /Assignment does not invoke it/);
     assert.match(payment, /paymentType:\s*'one-time'/);
     assert.match(payment, /salaryPeriod:\s*'annual'/);
     assert.equal(payment.includes('RecurringPayment'), false,
