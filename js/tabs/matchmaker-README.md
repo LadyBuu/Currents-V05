@@ -44,3 +44,8 @@ Romance uses its own two-person selection bar. Friendship uses the shared floati
 ## Surprise Me
 
 Surprise Me considers unpartnered eligible characters. Opposite-sex pairs retain the normal age-gap weighting; same-sex male/male and female/female pairs are also eligible but receive a substantially lower selection probability (12% of the equivalent age-gap chance). A visible warning is shown on any same-sex suggestion. The feature does not treat same-sex matches as impossible.
+
+
+## Styling
+
+Matchmaker presentation is consolidated in `css/matchmaker.css`, loaded after `css/matchmaker-romance.css`. `Matchmaker.html` intentionally contains no page-level inline style blocks. Keep page-specific selectors scoped to Matchmaker; the shared `css/manager-shell.css` is loaded afterwards and should only handle the shared responsive header/tab shell. Avoid reintroducing duplicate inline overrides or page-wide generic selectors. The visual treatment is compact and deliberately boxy: thin borders, small type, restrained spacing, and nested location panels rather than large rounded cards. The Romance tab retains its original filter and location-list structure while sharing the same visual tokens.
