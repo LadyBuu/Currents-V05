@@ -2,11 +2,11 @@
 
 **Date:** 2026-12-29  
 **Repository:** `LadyBuu/Currents-V05`, branch `main`  
-**Status:** Source-level audit complete. No employment implementation changes were made as part of this audit.
+**Status:** Source-level audit complete; subsequent implementation now fixes enterprise wage-override aggregation and adds its regression coverage.
 
 ## Executive finding
 
-Settlement employment statistics are not yet a complete census of work in the world. The query aggregates enterprise workers and now also counts active self-employed people by work location. Several other domains maintain genuine employment or appointment records, but they are not projected into Settlement employment. The enterprise aggregation still does not use the per-worker wage total already calculated by the Industry domain.
+Settlement employment statistics are not yet a complete census of work in the world. The query aggregates enterprise workers and now also counts active self-employed people by work location. Several other domains maintain genuine employment or appointment records, but they are not projected into Settlement employment. The enterprise aggregation now consumes the per-worker wage total already calculated by the Industry domain, including individual wage overrides.
 
 The audit distinguishes four things that must not be conflated:
 
@@ -21,7 +21,7 @@ No wage should be inferred merely because a role, office or appointment exists.
 
 | Domain / manager | Canonical records found | Employment classification | Current Settlement coverage | Finding |
 |---|---|---|---|---|
-| Industry / enterprises | Enterprise `workerList`, `workerWages`, employment history, active worker count | **Confirmed paid employment** | Included, but wage aggregation is incomplete | Existing source of truth. Settlement uses `workerCount * enterprise.wages`, which ignores individual wage overrides and differs from Industry's `totalWages` calculation. |
+| Industry / enterprises | Enterprise `workerList`, `workerWages`, employment history, active worker count | **Confirmed paid employment** | Included, with per-worker wage aggregation | Existing source of truth. Settlement now consumes Industry's `totalWages` calculation, preserving individual wage overrides. |
 | Government | Department position assignments with start/end years; position salary tiers and overrides | **Employment/appointment, pay status varies by position** | Not included in worker counts or wage totals | Real institution-linked appointments exist. Salary is calculated per position. `paySalaryForAssignment` credits the character's household when invoked, but this is a separate operation and does not create a dated recurring payroll record. |
 | Household service | Ongoing service relationship between employer and servant, service type, start year, contract term and wage; wage adjustments and termination | **Confirmed paid employment when wage is positive; unpaid service possible at zero wage** | Not included | Strongest non-enterprise employment source. The relationship is canonical; household membership of type `staff` is a supporting roster entry and must not be counted again. The wage amount has no explicit payment-frequency field, so its period must be defined before annual wage totals can be calculated safely. |
 | Household staff positions | Household staff position definitions and dated character assignments | **Appointment/staff duty; pay not modelled on the position assignment** | Not included | Position assignment records do not define a wage. Adding a required profession explicitly creates it with salary disabled and zero base salary. Do not count as paid work without a separate pay rule. |
@@ -96,5 +96,5 @@ This is a source-level inventory of the current manager/domain model, not proof 
 - Source inspection identified that `self_employed` was already an allowed employment type but could not be saved without an employer. CharacterCommands now allows employer-free self-employment when a work location is supplied. The employment integrity validator checks that contract, and annual-income projections retain the work location. Settlement now counts active self-employed people by work location, deduplicates them against enterprise worker rosters, and keeps their earnings separate from employee wages. Character Manager → Skills → Employment now supports adding, ending and removing dated employment records, including self-employment without an employer.
 - No payroll disbursement behaviour was changed.
 - No tests were run because this audit changed documentation only.
-- The confirmed enterprise wage-override aggregation defect should receive a regression test when EMP-AGG-01 is implemented.
+- The enterprise wage-override aggregation defect is fixed and covered by a regression test. The new test is part of the Settlement employment regression suite.
 - Domain owners remain responsible for their canonical records. Settlement must consume projections and must not mutate contracts or appointments.
