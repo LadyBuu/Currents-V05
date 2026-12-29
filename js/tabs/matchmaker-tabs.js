@@ -90,7 +90,9 @@
         (groups[character.gender || 'unknown'] || (groups[character.gender || 'unknown'] = [])).push(character);
       });
       return Object.keys(groups).sort().map(function (gender) {
-        return '<section class="mm-gender-group"><h5>' + esc(gender) + '</h5>' +
+        var genderKey = String(gender).toLowerCase();
+        var genderClass = genderKey === 'male' ? ' mm-gender-group--male' : genderKey === 'female' ? ' mm-gender-group--female' : '';
+        return '<section class="mm-gender-group' + genderClass + '"><h5>' + esc(gender) + '</h5>' +
           groups[gender].map(function (character) {
             var ended = priorEnded(character);
             return '<label class="mm-person"><input type="checkbox" data-select="' + kind + '" value="' + esc(character.id) + '" ' +
