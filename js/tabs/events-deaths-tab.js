@@ -254,14 +254,17 @@
             ? filters.search.trim().toLowerCase()
             : '';
                 var gender = filters.gender || 'all';
+        var status = filters.status || 'all';
+        var cause = filters.cause || 'all';
 
         var filtered = [];
         for (var i = 0; i < characters.length; i++) {
             var c = characters[i];
             if (!c) continue;
 
-            // This tab is for selecting living characters to kill.
-            if (c.isDeceased === true) continue;
+            if (status === 'living' && c.isDeceased === true) continue;
+            if (status === 'deceased' && c.isDeceased !== true) continue;
+            if (cause !== 'all' && (!c.isDeceased || String(c.deathCause || 'unknown') !== cause)) continue;
 
             // Gender
             if (gender !== 'all' && c.gender !== gender) continue;
@@ -347,6 +350,8 @@
         if (!C || !vm) return '';
 
         var genderOpts = vm.toGenderFilterOptions(filters.gender);
+        var statusOpts = C.DEATH_STATUS_FILTERS.map(function(o){return {id:o.id,label:o.label,selected:o.id===filters.status};});
+        var causeOpts = C.DEATH_CAUSE_FILTERS.map(function(o){return {id:o.id,label:o.label,selected:o.id===filters.cause};});
         var sortOpts   = vm.toSortOptions
             ? vm.toSortOptions(filters.sortBy)
             : [];
@@ -448,6 +453,10 @@
         }
 
         // Row 2: filter selects
+        html += '<select class="ev-deaths-input events-filters__select" data-input="status">' +
+            optionHtml(statusOpts) + '</select>';
+        html += '<select class="ev-deaths-input events-filters__select" data-input="cause">' +
+            optionHtml(causeOpts) + '</select>';
         html += '<select class="ev-deaths-input events-filters__select" data-input="gender">' +
             optionHtml(genderOpts) + '</select>';
         html += '<select class="ev-deaths-input events-filters__select" data-input="sortBy">' +
