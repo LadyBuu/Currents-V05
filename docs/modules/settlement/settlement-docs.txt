@@ -2462,6 +2462,7 @@ Regression coverage:
     - actual Economy tab interaction
     - save/reload persistence
     - actual spending fields remain unchanged when allocation targets change
+    - passed in workflow 52601128515 (the full browser suite still has separate Data Manager failures)
 
 ================================================================================
 END ADDENDUM
