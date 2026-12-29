@@ -86,3 +86,24 @@ test('Culture subsystem bootstrap verifies dependencies and hydrates canonical d
     assert.match(source, /_verifyCrossDomain\(\)/);
     assert.match(source, /CultureState\.hydrateFromMasterData\(\)/);
 });
+
+test('Culture Manager import rehydrates shared domains before Culture and reports failures', () => {
+    const source = read('js/culture/culture-manager-bootstrap.js');
+    const importStart = source.indexOf('function _onImportFileChange');
+    const importEnd = source.indexOf('function _onRefreshClick', importStart);
+    const importHandler = source.slice(importStart, importEnd);
+
+    assert.match(importHandler, /var bootstrapFailures = _runDomainBootstraps\(\)/);
+    assert.match(importHandler, /Import saved, but some managers failed to reload/);
+    assert.match(importHandler, /Import failed:/);
+
+    const helperStart = source.indexOf('function _runDomainBootstraps');
+    const helperEnd = source.indexOf('// 17. INIT', helperStart);
+    const helper = source.slice(helperStart, helperEnd);
+    assert.ok(helper.indexOf("['Rank', window.RankBootstrap]") <
+        helper.indexOf("['Religion', window.ReligionBootstrap]"));
+    assert.ok(helper.indexOf("['Religion', window.ReligionBootstrap]") <
+        helper.indexOf("['Location', window.LocationBootstrap]"));
+    assert.ok(helper.indexOf("['Location', window.LocationBootstrap]") <
+        helper.indexOf("['Culture', window.CultureBootstrap]"));
+});
