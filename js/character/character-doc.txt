@@ -1672,3 +1672,17 @@ its implementation was changed.
 The random generator resolves culture IDs from the location's primary culture and uses that same ID for names and appearance. The Character Identity culture picker deduplicates culture records by ID and displays `displayName` first, then `name`, then the ID as a last resort. This prevents duplicate-looking entries and avoids exposing a raw ID when a display label exists.
 
 Random religion selection excludes deprecated religions before weighting candidates. A generated character represents someone who already exists in the current simulation year, so the initial religion assignment is recorded in the current year, not the character's birth year. Assigning a faith at birth could fail when the faith was founded after the generated character was born.
+
+
+## Character Manager styling
+
+The Character Manager's page-specific styles live in `css/character-manager.css`.
+The small `css/economy-management.css` file remains separate because it owns
+the recurring-transfer and employment modal components used by the manager.
+Shared theme tokens come from `css/themes.css`, common controls from
+`css/common.css`, and the responsive topbar/tab rail from
+`css/manager-shell.css`. The shared shell stylesheet is loaded after the
+page stylesheet in the document head so it owns responsive shell behaviour.
+Keep character-tab, character-row, friendship, romance and family presentation
+rules in `character-manager.css`; do not reintroduce inline style blocks or
+a second page-level shell override block.
