@@ -92,13 +92,16 @@ intended-parent culture in the same way as ordinary births.
 
 ## Adoption records: biological parent correction
 
-Each adoption/guardianship/foster-care row now has a **Bio parents** action.
-It opens the existing Set Birth Parents workflow for the adoptee, prefilled
-with the currently recorded biological father and mother. Either parent can
-be selected or cleared, and the change is saved through the normal
-FamilyCommands parent-edge operations. This is a record-correction shortcut;
-it does not change the adoption/guardianship/foster-care relationship or its
-metadata.
+Each adoption/guardianship/foster-care row has a **Bio parents** action. It opens
+the Set Birth Parents workflow for the adoptee, prefilled with recorded
+biological parents. The adoption groups are independently collapsible and
+remember their state per location. People without recorded parents are shown
+in separate male and female columns (with an additional Other / unknown
+column when needed) in the new-placement picker.
+
+When biological parents are assigned, the child's birthplace is refreshed from
+the mother's location at the child's birth year when a historical location can
+be resolved. This is separate from the child's current residence.
 
 ## Events Hub presentation
 
