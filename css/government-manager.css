@@ -342,3 +342,25 @@
 .law-severity--minor { color: var(--dim); }
 .law-severity--major { color: var(--warn); }
 .law-severity--mortal { color: var(--danger); }
+
+@media (max-width: 560px) {
+  .gov-inline-33,
+  .gov-inline-37 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gov-inline-45,
+  .gov-inline-57,
+  .gov-inline-87,
+  .gov-inline-101 {
+    align-items: flex-start;
+  }
+  .gov-inline-48,
+  .gov-inline-59,
+  .gov-inline-94,
+  .gov-list-status {
+    text-align: left;
+  }
+  .gov-inline-94 {
+    flex-wrap: wrap;
+  }
+}
