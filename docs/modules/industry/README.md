@@ -437,3 +437,8 @@ When shareholder records exist, they are authoritative for equity distribution. 
 Assets held inside an enterprise may be recorded with `ownerType: "enterprise"` in `householdAssets` for separate asset-level records, but they are not added again to shareholder net worth. They are presumed to be reflected in the enterprise equity valuation. Do not also create a personal asset for a shareholding already present in `shareholders`.
 
 See [Character Economy and Consolidated Wealth](../character/economy-README.md) for the cross-domain calculation, ownership and double-counting rules.
+
+
+## Currency
+
+Enterprise financial amounts and equity valuations are denominated in the application's sole supported currency, `G`. `valuationCurrency` and valuation-history currency fields are persisted as `G`; the valuation editor displays a fixed, read-only G value. Storage schema v7 migrates legacy currency codes while preserving numeric values and retaining the former code in `legacyCurrency`. No exchange-rate conversion is performed.
