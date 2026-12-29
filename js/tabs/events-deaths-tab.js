@@ -646,13 +646,8 @@
                         commit({ showAllLocations: input.checked === true, locationId: input.checked === true ? null : _state.locationId });
                         return;
                     }
-                    if (key === 'location-level') {
+                    if (key === 'locationId') {
                         var selectedLocationId = input.value || null;
-                        var level = parseInt(input.getAttribute('data-level'), 10);
-                        if (!selectedLocationId && level > 0) {
-                            var prior = container.querySelector('[data-input="location-level"][data-level="' + (level - 1) + '"]');
-                            selectedLocationId = prior && prior.value ? prior.value : null;
-                        }
                         commit({ locationId: selectedLocationId, showAllLocations: !selectedLocationId });
                         return;
                     }
