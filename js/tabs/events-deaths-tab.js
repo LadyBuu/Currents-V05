@@ -550,7 +550,8 @@
         // If showAllLocations is true, we fetch the roster with a
         // null locationId (all locations). If false, we fetch with
         // the sidebar's locationId.
-        var effectiveLocationId = _state.showAllLocations ? null : (_state.locationId || locationId);
+        // Deaths opens as a world-wide roster. Only the explicit filter selector scopes it; the sidebar never hides characters on initial load.
+        var effectiveLocationId = _state.locationId || null;
         var roster = q.getCharacterRoster(effectiveLocationId);
         var statsBar = _resolveStatsBar({
             locationId: effectiveLocationId,
