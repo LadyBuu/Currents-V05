@@ -10,7 +10,7 @@
     'use strict';
 
     var MIN_AGE = 12;
-    var AGE_GROUPS = [['gUnder18', 'Under 18', 12, 17], ['g18', '18–35', 18, 35], ['g36', '36–50', 36, 50], ['g51', '51+', 51, Infinity]];
+    var AGE_GROUPS = [['gUnder18', 'Under 18', 12, 17], ['g18_24', '18–24', 18, 24], ['g25_34', '25–34', 25, 34], ['g35_44', '35–44', 35, 44], ['g45_54', '45–54', 45, 54], ['g55_64', '55–64', 55, 64], ['g65_74', '65–74', 65, 74], ['g75plus', '75+', 75, Infinity]];
 
     var filters = {
         search: '', showAll: false, widowed: false, deceased: false, partnered: false,
@@ -208,28 +208,35 @@
 
     // ------------------------------------------------------- surprise matches
 
-    /** Men and women without a partner, at most ten years apart, close ages favoured. */
+    /** Opposite-sex suggestions are preferred; same-sex suggestions remain possible at a lower rate. */
     function surpriseMatches(limit) {
         var singles = eligibleCharacters().filter(function (c) {
             return !c.isDeceased && history(c).status !== 'partnered';
         });
         var used = new Set();
         var found = [];
-        for (var attempt = 0; attempt < limit * 60 && found.length < limit; attempt++) {
-            var men = singles.filter(function (c) { return c.gender === 'male' && !used.has(c.id); });
-            var women = singles.filter(function (c) { return c.gender === 'female' && !used.has(c.id); });
-            if (!men.length || !women.length) break;
-            var a = window.pickRandom(men);
-            var b = window.pickRandom(women);
+        function genderKey(c) {
+            return String(c.gender || '').trim().toLowerCase();
+        }
+        for (var attempt = 0; attempt < limit * 120 && found.length < limit; attempt++) {
+            var available = singles.filter(function (c) { return !used.has(c.id); });
+            if (available.length < 2) break;
+            var a = window.pickRandom(available);
+            var partners = available.filter(function (c) { return c.id !== a.id; });
+            var b = window.pickRandom(partners);
             var gap = Math.abs(age(a) - age(b));
-            var chance = gap <= 2 ? 1 : gap <= 5 ? 0.3 : gap <= 10 ? 0.1 : 0;
+            var ageChance = gap <= 2 ? 1 : gap <= 5 ? 0.3 : gap <= 10 ? 0.1 : 0;
+            if (!ageChance) continue;
+            var sameSex = genderKey(a) && genderKey(a) === genderKey(b) &&
+                (genderKey(a) === 'male' || genderKey(a) === 'female');
+            var chance = ageChance * (sameSex ? 0.12 : 1);
             if (Math.random() >= chance) continue;
             used.add(a.id);
             used.add(b.id);
-            found.push([a, b]);
+            found.push({ pair: [a, b], sameSex: sameSex });
         }
         return found.sort(function (x, y) {
-            return Math.abs(age(x[0]) - age(x[1])) - Math.abs(age(y[0]) - age(y[1]));
+            return Math.abs(age(x.pair[0]) - age(x.pair[1])) - Math.abs(age(y.pair[0]) - age(y.pair[1]));
         });
     }
 
@@ -246,8 +253,8 @@
         var found = surpriseMatches(5);
         if (!found.length) { window.showToast('No compatible matches found', 'error'); return; }
         var cards = found.map(function (pair, i) {
-            var a = pair[0];
-            var b = pair[1];
+            var a = pair.pair[0];
+            var b = pair.pair[1];
             var here = placeId(a) === placeId(b);
             var related = kinship(a, b);
             return '<div class="rm-card" data-index="' + i + '"><div>' +
@@ -257,6 +264,7 @@
                 '<small>' + gapNote(a, b) + '<br>' + esc(a.name) + ': ' + esc(placeName(placeId(a))) + ' · ' +
                 esc(b.name) + ': ' + esc(placeName(placeId(b))) + '<br>' +
                 (here ? 'Same location' : 'Different locations') + '</small>' +
+                (pair.sameSex ? '<small class="rm-tone-warn">Same-sex match: less likely to be suggested. This is a lower-probability option, not an exclusion.</small>' : '') +
                 (related ? '<small class="rm-tone-danger">' + esc(related) + '</small>' : '') +
                 '<button type="button" class="btn primary" data-accept="' + i + '">Accept Match</button></div>';
         }).join('');
@@ -282,7 +290,7 @@
     // ------------------------------------------------------------ late spring
 
     function widowedPair() {
-        var widowed = adults().filter(function (c) {
+        var widowed = eligibleCharacters().filter(function (c) {
             var h = history(c);
             return !c.isDeceased && h.widowedFrom && h.status !== 'partnered';
         });
