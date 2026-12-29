@@ -21,7 +21,8 @@ test('Household Manager mobile navigation stays horizontally scrollable', () => 
   assert.ok(shellCss.includes('overflow-x: auto'));
   assert.ok(shellCss.includes('.manager-subtabs'));
   assert.ok(shellCss.includes('.manager-subtab'));
-  assert.match(css, /\.sidebar\.visible\s*\{[^}]*transform:\s*translateX\(0\)/s);
+  assert.match(shellCss, /\.app-layout\s*>\s*\.sidebar\.visible/);
+  assert.match(shellCss, /\.app-layout\s*>\s*\.sidebar\s*\{[^}]*position:\s*fixed/s);
 });
 
 test('Household Manager mobile layout covers every main tab family', () => {
