@@ -36,8 +36,8 @@ test('Religion Manager search filters the sidebar without replacing the search c
     const html = read('ReligionManager.html');
     assert.match(html, /religionSearchInput\.addEventListener\('input'/);
     assert.match(html, /religionSearchTerm\.toLowerCase\(\)/);
-    assert.match(html, /religion\.description/);
-    assert.match(html, /religion\.locations/);
+    assert.match(html, /row\.description/);
+    assert.match(html, /row\.locationNames/);
     assert.match(html, /emptyMessage: religionSearchTerm/);
 });
 
