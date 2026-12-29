@@ -1,0 +1,98 @@
+# Job and Role Employment Audit
+
+**Date:** 2026-12-29  
+**Repository:** `LadyBuu/Currents-V05`, branch `main`  
+**Status:** Source-level audit complete. No employment implementation changes were made as part of this audit.
+
+## Executive finding
+
+Settlement employment statistics are not a complete census of work in the world. The current query aggregates enterprise workers only. Several other domains maintain genuine employment or appointment records, but they are not projected into Settlement employment. In addition, the enterprise aggregation does not currently use the per-worker wage total already calculated by the Industry domain.
+
+The audit distinguishes four things that must not be conflated:
+
+1. **Employment:** a person works for an identifiable employer, with active/ended dates or status.
+2. **Appointment or office:** a person holds a position. It may be paid employment, unpaid public service, honorary office or leadership.
+3. **Profession or role:** a character has an occupation/skill identity. This is not, by itself, proof of a current job or employer.
+4. **Training relationship:** an apprenticeship or teaching relationship. It is not automatically paid employment.
+
+No wage should be inferred merely because a role, office or appointment exists.
+
+## Domain inventory
+
+| Domain / manager | Canonical records found | Employment classification | Current Settlement coverage | Finding |
+|---|---|---|---|---|
+| Industry / enterprises | Enterprise `workerList`, `workerWages`, employment history, active worker count | **Confirmed paid employment** | Included, but wage aggregation is incomplete | Existing source of truth. Settlement uses `workerCount * enterprise.wages`, which ignores individual wage overrides and differs from Industry's `totalWages` calculation. |
+| Government | Department position assignments with start/end years; position salary tiers and overrides | **Employment/appointment, pay status varies by position** | Not included in worker counts or wage totals | Real institution-linked appointments exist. Salary is calculated per position. `paySalaryForAssignment` credits the character's household when invoked, but this is a separate operation and does not create a dated recurring payroll record. |
+| Household service | Ongoing service relationship between employer and servant, service type, start year, contract term and wage; wage adjustments and termination | **Confirmed paid employment when wage is positive; unpaid service possible at zero wage** | Not included | Strongest non-enterprise employment source. The relationship is canonical; household membership of type `staff` is a supporting roster entry and must not be counted again. |
+| Household staff positions | Household staff position definitions and dated character assignments | **Appointment/staff duty; pay not modelled on the position assignment** | Not included | Position assignment records do not define a wage. Adding a required profession explicitly creates it with salary disabled and zero base salary. Do not count as paid work without a separate pay rule. |
+| Education | Institution teacher roster (`inst.teachers`) with subject and hired year; headmaster appointment with start year and history | **Confirmed institutional appointments; pay status unspecified** | Not included | Teacher and headmaster records are real work appointments, but neither carries individual salary/payroll fields. The flat operating-cost allowance of 15 per teacher is an institutional cost, not a teacher wage. |
+| Religion | Place-of-worship head-clergy and clergy character references | **Religious office/leadership; employment status unknown** | Not included | These are references, not dated employment contracts. They do not establish employer-specific role assignments or wages. Needs a policy decision and the institution-linked role model before paid clergy can be counted. |
+| Roles / professions | Role definitions with base salary; character profession records with base/custom salary, salary history and `paysSalary` | **Occupation/role metadata, not necessarily a job** | Not included directly | A character can hold a profession without an employer or current appointment. Salary metadata must not be treated as an active job by itself. Profession provenance's `institutionId` records where a profession was learned, not who employs the character. |
+| Character employment history | Character-level records with employer ID/name, role, start/end dates, type, salary, currency and payment frequency | **Generic employment record** | Not included | This is a useful general employment representation, but the inspected manager workflows do not consistently create or maintain it when their own appointments are made. It must not be merged blindly with domain records or the same job will be counted twice. |
+| Apprenticeship | Master/apprentice relationship by role, ongoing/completed/terminated lifecycle and skill progression | **Training relationship** | Not included | No wage/payroll field was found in the apprenticeship relationship contract. Exclude from employment by default; allow a separate paid apprenticeship contract only if explicitly modelled later. |
+| Settlement | Enterprise-based worker and wage aggregate | **Read-only economic projection** | It is the current destination | `SettlementEmploymentQueries.getEmployment()` is enterprise-only. It has no cross-domain source adapters or person-level deduplication. |
+
+## Important implementation details
+
+### Industry
+
+Industry is the only inspected domain with a complete worker-level employment lifecycle: add worker, assign wage, update wage, remove worker and preserve employment history. `IndustryQueries.getEnterpriseSummary()` calculates `totalWages` by resolving each worker's override before falling back to the enterprise base wage.
+
+However, `SettlementEmploymentQueries.getEmployment()` currently reads the enterprise's `workerCount` and base `wages`, then multiplies them. It does not consume `totalWages`. Consequently, settlements can report incorrect wage totals and average wages when workers have individual wage overrides. This is a confirmed defect in the existing included source, not merely a future integration gap.
+
+### Government
+
+Government assignments are dated and can be ended. Position salary is calculated from priority, location/prosperity, experience and salary overrides. The payment helper credits the assigned character's household, but assignment and payment are separate operations. The inspected payment helper does not establish a recurring payroll ledger or a durable employee-level wage period. Government salary expenditure stored on Settlement is also separate from individual employment aggregation.
+
+The employment design must distinguish:
+- filled positions from paid employees;
+- salary requirement/budget from actual salary paid;
+- one-time assignment payment from recurring payroll;
+- active appointments from historical ended assignments.
+
+### Household
+
+The service relationship is the canonical paid-service record. Its metadata includes wage and contract details, and the domain supports wage adjustment, promotion and termination. A related household `staff` member record may be created for roster display. That roster entry is not a second job.
+
+Household staff-position assignments are a separate feature. They currently record who holds a position and when, but the position assignment itself does not contain wage terms. The default profession added for such an assignment explicitly has `paysSalary: false`.
+
+Household economy also has a flat expense of 8 per staff member. This is a placeholder expense rule, not evidence of an actual individual wage and must not be counted as payroll.
+
+### Education
+
+Teacher hire/fire records and headmaster appointment/term history are institution-specific. Teachers have no salary field in their roster records. Headmasters likewise have no salary field in the appointment record. Education operating-cost calculations include 15 per teacher, but that is not an individual payroll record. Education needs an explicit salary policy before these appointments can contribute to wage totals.
+
+### Roles and religion
+
+Role base salaries are defaults attached to role definitions. Character profession records copy salary settings and have a `paysSalary` flag, but assigning a profession is not necessarily hiring someone. There is no general employer/institution reference on the profession assignment. Religion's clergy references do not bridge that gap.
+
+The existing ROLE-EMP-01 model is therefore still necessary. It should connect a held role to a specific employer/institution without reusing the education/provenance institution reference.
+
+## Other domains reviewed
+
+- **Apprenticeship:** ongoing master/apprentice relationships represent training and skill progression. No wage contract was found; exclude by default.
+- **Character:** generic employment history exists and can represent jobs from any domain, but it is not the canonical record for the inspected manager-specific appointments.
+- **Settlement:** employment and wage totals are sourced from enterprise summaries only.
+- **Culture, Religion, Government, Education, Household, Role, Industry and Settlement manager source files:** reviewed for explicit staff rosters, appointments, employment records and wage settings. No additional confirmed paid-employment source was identified in the inspected Culture domain. Religion clergy remains a classification gap, not confirmed paid employment.
+
+This is a source-level inventory of the current manager/domain model, not proof that every possible custom role or user-authored employment-history record is automatically represented.
+
+## Required implementation path
+
+1. **ROLE-EMP-01:** implement employer-linked role appointments for institutions and organisations, including employment dates/status and explicit paid/unpaid semantics. This is needed for clergy and other institution-specific roles, and to make Government's appointment/pay model reusable.
+2. **EMP-AGG-01:** build a read-only Settlement employment projection over canonical domain records:
+   - enterprise workers, preserving per-worker wage overrides;
+   - Government appointments with explicit salary and payment-period semantics;
+   - household service relationships, counting each canonical relationship once;
+   - Education teacher and headmaster appointments once salary policy is defined;
+   - any other confirmed employer-linked role records.
+3. **ROLE-JOB-AUDIT-01:** this inventory is complete for the reviewed source domains. Revisit only when a new manager introduces a staff/appointment model or implementation exposes a previously uninspected source.
+4. Add person-level deduplication for employment rate/headcount while preserving job-level payroll totals for people with multiple concurrent jobs.
+5. Keep unpaid, honorary, voluntary and training relationships separate from paid employment. Report appointments separately where useful rather than inventing wages.
+
+## Acceptance and verification boundary
+
+- Source inspection only; no runtime behaviour or payroll disbursement was changed.
+- No tests were run because this audit changed documentation only.
+- The confirmed enterprise wage-override aggregation defect should receive a regression test when EMP-AGG-01 is implemented.
+- Domain owners remain responsible for their canonical records. Settlement must consume projections and must not mutate contracts or appointments.
