@@ -591,6 +591,19 @@ html body .topbar--two-row input[type="file"] {
     gap: .2rem;
     padding: .125rem .3rem;
   }
+  html body .topbar--two-row .topbar-row--common .year-input {
+    flex: 0 0 max-content;
+    min-width: max-content;
+    white-space: nowrap;
+  }
+  html body .topbar--two-row .topbar-row--common .year-input #setYearBtn {
+    flex: 0 0 auto;
+  }
+  html body .topbar--two-row .topbar-row--common .theme-toggle {
+    flex: 0 0 2.1rem;
+    width: 2.1rem;
+    min-width: 2.1rem;
+  }
   html body .topbar--two-row .year-input label {
     display: none;
   }
