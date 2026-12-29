@@ -205,7 +205,7 @@
   outline: none;
 }
 
-.manager-subtabs {
+.manager-subtabs, .shell-tabs {
   position: sticky;
   top: 0;
   display: flex;
@@ -227,7 +227,7 @@
   -webkit-overflow-scrolling: touch;
 }
 
-.manager-subtab {
+.manager-subtab, .shell-tabs > button, .shell-tabs > button.tab-button, .shell-tabs > button.tab-btn {
   flex: 0 0 auto;
   min-width: 0;
   justify-content: center;
@@ -252,7 +252,7 @@
   min-height: 2.75rem;
 }
 
-.manager-subtab::after {
+.manager-subtab::after, .shell-tabs > button::after {
   content: '';
   position: absolute;
   left: 0;
@@ -264,17 +264,17 @@
   transition: background-color 0.15s ease;
 }
 
-.manager-subtab:hover {
+.manager-subtab:hover, .shell-tabs > button:hover {
   color: var(--accent-light);
   background: var(--accent-dim);
 }
 
-.manager-subtab:hover::after {
+.manager-subtab:hover::after, .shell-tabs > button:hover::after {
   background: var(--accent);
   opacity: 0.35;
 }
 
-.manager-subtab.active {
+.manager-subtab.active, .shell-tabs > button.active {
   color: var(--accent);
   background: var(--bg2);
   border-color: var(--border);
@@ -282,12 +282,12 @@
   font-weight: 600;
 }
 
-.manager-subtab.active::after {
+.manager-subtab.active::after, .shell-tabs > button.active::after {
   background: var(--accent);
   opacity: 1;
 }
 
-.manager-subtab-icon {
+.manager-subtab-icon, .shell-tabs > button [data-shell-icon] {
   display: inline-flex;
   width: 16px;
   height: 16px;
@@ -298,17 +298,17 @@
   opacity: 0.9;
 }
 
-.manager-subtab-icon svg {
+.manager-subtab-icon svg, .shell-tabs > button [data-shell-icon] svg {
   width: 100%;
   height: 100%;
   fill: currentColor;
 }
 
-.manager-subtab-label {
+.manager-subtab-label, .shell-tabs > button .shell-label {
   display: inline;
 }
 
-.manager-subtab-icon:empty {
+.manager-subtab-icon:empty, .shell-tabs > button [data-shell-icon]:empty {
   display: none;
 }
 
