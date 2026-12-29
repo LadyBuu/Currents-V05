@@ -23,259 +23,89 @@
     <link rel="stylesheet" href="css/common.css">
 
     <style>
-        /* ============================================================
+/* ============================================================
            MANAGER SHELL — NO SIDEBAR
            ============================================================
            Same visual language as the sidebar manager shell, but the
            main panel occupies the full viewport width. Tabs at the
            top, content below, everything scrolls inside the content
            pane rather than the page. */
+/* ---- App shell ---- */
+html, body {
+height: 100%; margin: 0; overflow: hidden;
+}
 
-        /* ---- App shell ---- */
-        html, body { height: 100%; margin: 0; overflow: hidden; }
-        body { display: flex; flex-direction: column; }
-        .topbar { position: relative; z-index: 100; flex-shrink: 0; }
+body {
+display: flex; flex-direction: column;
+}
 
-        .world-app {
-            display: flex;
+.world-app {
+display: flex;
             flex-direction: column;
             flex: 1;
             min-height: 0;
             overflow: hidden;
-        }
+}
 
-        .main-panel {
-            display: flex;
+.main-panel {
+display: flex;
             flex-direction: column;
             flex: 1;
             min-width: 0;
             min-height: 0;
             overflow: hidden;
-        }
+}
 
-        .tab-content-wrapper {
-            flex: 1;
+.tab-content-wrapper {
+flex: 1;
             min-height: 0;
             overflow-y: auto;
             overflow-x: hidden;
             padding: 20px 24px;
-        }
+}
 
-        /* ---- Topbar buttons ---- */
-        .tb-btn {
-            display: inline-flex; align-items: center; gap: 5px;
-            padding: 6px 14px; background: var(--bg2);
-            border: 1px solid var(--border); border-radius: var(--radius);
-            color: var(--text); font-family: var(--f-body); font-size: 0.7rem;
-            font-weight: 500; cursor: pointer; line-height: 1.2;
-            flex-shrink: 0;
-            transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
-        }
-        .tb-btn:hover { border-color: var(--accent); background: var(--accent-dim); color: var(--accent-light); }
-        .tb-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-        .tb-btn.primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
-
-        /* ---- Year input (topbar) ----
+/* ---- Topbar buttons ---- */
+/* ---- Year input (topbar) ----
            flex-shrink: 0 on the group and every child so the control
            never collapses into the Import button. */
-        .year-input {
-            display: inline-flex; align-items: center; gap: 5px;
-            padding: 3px 10px; background: var(--bg);
-            border: 1px solid var(--border); border-radius: var(--radius);
-            font-family: var(--f-body); font-size: 0.7rem; line-height: 1.2;
-            flex-shrink: 0;
-            flex-grow: 0;
-            min-width: max-content;
-            max-width: 260px;
-            margin-right: 6px;
-        }
-        .year-input label {
-            font-family: var(--f-display); font-size: 0.55rem;
-            letter-spacing: 0.06em; text-transform: uppercase;
-            color: var(--dim); white-space: nowrap;
-            flex-shrink: 0;
-        }
-        .year-input input {
-            width: 64px; min-width: 52px;
-            padding: 3px 6px;
-            background: transparent; border: 1px solid var(--border);
-            border-radius: calc(var(--radius) - 1px); color: var(--text);
-            font-family: var(--f-mono); font-size: 0.7rem; text-align: right;
-            flex-shrink: 0;
-        }
-        .year-input input:focus {
-            outline: none; border-color: var(--accent);
-            box-shadow: 0 0 0 2px var(--accent-soft);
-        }
-        .year-input input::-webkit-outer-spin-button,
-        .year-input input::-webkit-inner-spin-button {
-            -webkit-appearance: none; margin: 0;
-        }
-        .year-input input[type=number] { -moz-appearance: textfield; }
-        .year-input .set-btn {
-            background: var(--bg3);
-            border: 1px solid var(--border);
-            border-radius: calc(var(--radius) - 1px);
-            padding: 3px 10px;
-            font-size: 0.65rem;
-            font-weight: 500;
-            color: var(--text);
-            cursor: pointer;
-            flex-shrink: 0;
-            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-        }
-        .year-input .set-btn:hover {
-            background: var(--accent-dim);
-            border-color: var(--accent);
-            color: var(--accent-light);
-        }
-
-        /* ---- Theme toggle ---- */
-        .theme-toggle { position: relative; display: inline-flex; flex-shrink: 0; }
-        .theme-toggle__btn { gap: 6px; }
-        .theme-toggle__menu {
-            position: absolute; top: calc(100% + 4px); right: 0; z-index: 9999;
-            min-width: 160px; max-height: 60vh; padding: 4px; margin: 0;
-            list-style: none; background: var(--surface);
-            border: 1px solid var(--line); border-radius: var(--radius);
-            box-shadow: var(--shadow); overflow-y: auto;
-        }
-        .theme-toggle__menu[hidden] { display: none; }
-        .theme-toggle__menu button {
-            display: block; width: 100%; padding: 6px 12px; text-align: left;
-            background: transparent; border: none; color: var(--text);
-            font-family: var(--f-body); font-size: 0.7rem;
-            border-radius: calc(var(--radius) - 2px); cursor: pointer;
-            transition: background-color 0.15s ease;
-        }
-        .theme-toggle__menu button:hover,
-        .theme-toggle__menu button:focus-visible {
-            background: var(--accent-dim); color: var(--accent-light); outline: none;
-        }
-
-        /* ---- Sub-tab strip ---- */
-        .manager-subtabs {
-            position: sticky; top: 0;
-            display: flex; align-items: stretch;
-            gap: 4px;
-            padding: 8px 4px 0;
-            margin: -20px -24px 20px;
-            padding-left: 24px;
-            padding-right: 24px;
-            background: var(--bg);
-            border-bottom: 1px solid var(--border);
-            flex-wrap: wrap;
-            z-index: 10;
-        }
-
-        .manager-subtab {
-            position: relative;
-            display: inline-flex; align-items: center; gap: 8px;
-            padding: 12px 18px 11px;
-            background: transparent;
-            border: 1px solid transparent;
-            border-bottom: none;
-            border-radius: 6px 6px 0 0;
-            color: var(--dim);
-            font-family: var(--f-display);
-            font-size: 0.78rem;
-            font-weight: 500;
-            letter-spacing: 0.06em;
-            line-height: 1.15;
-            white-space: nowrap;
-            cursor: pointer;
-            transition: color 0.15s ease, background-color 0.15s ease;
-        }
-        .manager-subtab::after {
-            content: '';
-            position: absolute; left: 0; right: 0; bottom: -1px;
-            height: 2px;
-            background: transparent;
-            border-radius: 2px 2px 0 0;
-            transition: background-color 0.15s ease;
-        }
-        .manager-subtab:hover {
-            color: var(--accent-light);
-            background: var(--accent-dim);
-        }
-        .manager-subtab:hover::after {
-            background: var(--accent);
-            opacity: 0.35;
-        }
-        .manager-subtab.active {
-            color: var(--accent);
-            background: var(--bg2);
-            border-color: var(--border);
-            border-bottom-color: transparent;
-            font-weight: 600;
-        }
-        .manager-subtab.active::after {
-            background: var(--accent);
-            opacity: 1;
-        }
-
-        .manager-subtab-icon {
-            display: inline-flex;
-            width: 16px; height: 16px;
-            align-items: center; justify-content: center;
-            color: currentColor;
-            flex-shrink: 0;
-            opacity: 0.9;
-        }
-        .manager-subtab-icon svg {
-            width: 100%; height: 100%;
-            fill: currentColor;
-        }
-
-        .manager-subpanel {
-            min-height: 200px;
+/* ---- Theme toggle ---- */
+/* ---- Sub-tab strip ---- */
+.manager-subpanel {
+min-height: 200px;
             padding-top: 4px;
-        }
+}
 
-        /* ---- Empty / loading states ---- */
-        .empty-state {
-            padding: 60px 24px;
+/* ---- Empty / loading states ---- */
+.empty-state {
+padding: 60px 24px;
             text-align: center;
             color: var(--dim);
             font-size: 0.9rem;
             line-height: 1.6;
-        }
-        .loading {
-            padding: 24px;
+}
+
+.loading {
+padding: 24px;
             text-align: center;
             color: var(--tmut);
             font-size: 0.85rem;
             animation: pulse 1.5s ease-in-out infinite;
-        }
-        @keyframes pulse {
+}
+
+@keyframes pulse{
             0%, 100% { opacity: 0.6; }
             50% { opacity: 1; }
         }
+/* ---- Mobile ---- */
+@media (max-width: 768px) {
+  .tab-content-wrapper {
+padding: 16px;
+  }
 
-        /* ---- Mobile ---- */
-        @media (max-width: 768px) {
-            .tab-content-wrapper { padding: 16px; }
-            .manager-subtabs {
-                margin: -16px -16px 16px;
-                padding-left: 16px;
-                padding-right: 16px;
-            }
-            .manager-subtab {
-                flex: 1 1 auto;
-                min-width: 0;
-                padding: 10px 14px;
-                font-size: 0.72rem;
-            }
-            .year-input label { display: none; }
-            .year-input input { width: 52px; min-width: 44px; }
-        }
-    
-        /* Shared manager topbar baseline */
-        .topbar { background: var(--bg2); padding: 0.5rem 1rem; display: flex; align-items: center; gap: 0.625rem; border-bottom: 1px solid var(--border); min-height: 3rem; flex-wrap: wrap; position: relative; z-index: 100; flex-shrink: 0; }
-        @media (max-width: 700px) { .topbar { padding: 0.375rem 0.625rem; gap: 0.375rem; min-height: 2.625rem; } }
-    .theme-toggle__btn #themeName { display: none !important; }
-    .tb-btn[aria-label="Import"], .tb-btn[aria-label="Export"], .tb-btn[aria-label="Refresh"] { min-width: 36px; padding-inline: 8px; }
-    </style>
+}
+
+/* Shared manager topbar baseline */
+</style>
     <link rel="stylesheet" href="css/manager-shell.css">
 </head>
 <body>
