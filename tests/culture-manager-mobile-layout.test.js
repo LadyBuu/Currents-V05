@@ -45,7 +45,8 @@ test('Culture Manager mobile sidebar and content layouts have responsive rules',
   assert.match(html, /id="sidebarOverlay"/);
   assert.match(html, /id="menuToggle"/);
   assert.match(css, /@media \(max-width:\s*768px\)/);
-  assert.match(css, /\.sidebar\.visible\s*\{[^}]*transform:\s*translateX\(0\)/s);
+  assert.match(shellCss, /\.app-layout\s*>\s*\.sidebar\.visible/);
+  assert.match(shellCss, /\.app-layout\s*>\s*\.sidebar\s*\{[^}]*position:\s*fixed/s);
   assert.match(css, /\.ct-appearance__grid\s*\{\s*grid-template-columns:\s*1fr/s);
   assert.match(css, /\.ct-mythology__list-grid\s*\{\s*grid-template-columns:\s*1fr/s);
 });
