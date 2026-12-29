@@ -234,7 +234,7 @@
             '  text-transform: uppercase; letter-spacing: 0.06em;',
             '}',
             '.rtab-kv {',
-            '  display: grid; grid-template-columns: minmax(7rem, 0.8fr) minmax(0, 2fr);'
+            '  display: grid; grid-template-columns: minmax(7rem, 0.8fr) minmax(0, 2fr);',
             '  gap: 0.3125rem 0.875rem; font-size: 0.72rem;',
             '}',
             '.rtab-kv__key { color: var(--dim); min-width: 0; overflow-wrap: anywhere; }',
