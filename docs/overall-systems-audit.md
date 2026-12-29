@@ -29,7 +29,7 @@ The two confirmed manual-configuration gaps identified by the 2026-12-29 source 
 
 Allocation targets remain separate from actual spending. The current annual Settlement processor applies debt interest only and does not automatically disburse these targets. This limitation is explicitly documented rather than hidden behind a misleading "annual budget" label.
 
-See [Settlement Manager guide](settlement-manager-guide.md), [Settlement subsystem README](modules/settlement/README.md), and [Maintenance Backlog](maintenance-backlog.md). Node regression coverage is in `tests/settlement-budget-allocation-editor.test.js` and `tests/settlement-government-editor.test.js`.
+See [Settlement Manager guide](settlement-manager-guide.md), [Settlement subsystem README](modules/settlement/README.md), and [Maintenance Backlog](maintenance-backlog.md). Node regression coverage is in `tests/settlement-budget-allocation-editor.test.js` and `tests/settlement-government-editor.test.js`. The populated-page budget allocation test passed in workflow [52601128515](https://github.com/LadyBuu/Currents-V05/actions/runs/52601128515); the full browser suite remains red on two unrelated Data Manager smoke tests tracked in the maintenance backlog.
 
 ## Executive summary
 
