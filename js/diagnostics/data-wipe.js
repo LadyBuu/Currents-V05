@@ -428,7 +428,13 @@
                 '<div class="wipe-meta"><span>Records / links in scope</span><span class="wipe-count">' + count + '</span></div>' +
                 '<button class="wipe-button" type="button" data-wipe="' + config.id + '"' + (count === 0 ? ' disabled' : '') + '>Delete all ' + escapeHtml(config.label.toLowerCase()) + '</button>' +
                 '</article>';
-        }).join('');
+        }).join('') +
+            '<article class="wipe-card wipe-card--project-reset" data-wipe-card="project-reset">' +
+                '<h2>Start a new project</h2>' +
+                '<p>Replaces the entire current world with a fresh, empty default project. This clears every domain, relationship, name list, custom definition and current-year setting. It does not delete the application or its built-in code.</p>' +
+                '<div class="wipe-meta"><span>Entire project</span><span class="wipe-count">ALL DATA</span></div>' +
+                '<button class="wipe-button" type="button" data-wipe="project-reset">Wipe all data and start new project</button>' +
+            '</article>';
     }
 
     function escapeHtml(value) {
@@ -440,11 +446,13 @@
     function openConfirm(config) {
         currentConfig = config;
         document.getElementById('wipeModalTitle').textContent = 'Delete all ' + config.label.toLowerCase() + '?';
-        var modalDescription = config.id === 'households'
+        var modalDescription = config.id === 'project-reset'
+            ? 'This replaces the entire saved world with the application’s default empty project. Characters, places, cultures, country and culture name lists, relationships, finances, history, custom definitions and the current world year are all reset. This cannot be undone. Export a full backup first if there is anything you may want later.'
+            : (config.id === 'households'
             ? 'This permanently deletes household records and clears their live cross-domain links. Historical membership and residence records are retained. The wipe is blocked if a school is still household-owned or an unresolved vendetta still depends on a household.'
             : (config.id === 'characters'
                 ? 'This removes all characters and clears live household, education, industry, government and relationship links. Graduate/headmaster history and historical event records remain. The wipe is blocked if a private school is character-owned.'
-                : 'This will permanently remove ' + countFor(config) + ' record(s) across the collections listed below. This action cannot be undone.');
+                : 'This will permanently remove ' + countFor(config) + ' record(s) across the collections listed below. This action cannot be undone.'));
         document.getElementById('wipeModalDescription').textContent = modalDescription;
         document.getElementById('wipeModalScope').textContent = scopeSummary(config);
         document.getElementById('wipePhrase').textContent = config.phrase;
@@ -811,6 +819,17 @@
     }
 
     function wipe(config) {
+        if (config.id === 'project-reset') {
+            if (typeof window.resetMasterData !== 'function') {
+                throw new Error('The storage reset service is unavailable. Nothing was changed.');
+            }
+            var resetResult = window.resetMasterData();
+            if (!resetResult || resetResult.ok !== true) {
+                throw new Error('Project reset failed: ' + (resetResult && resetResult.error ? resetResult.error : 'unknown storage error'));
+            }
+            status.textContent = 'New project created. All world data has been reset to the default empty state.';
+            return true;
+        }
         var data = getData();
         var deletedIds = new Set();
 
@@ -912,7 +931,7 @@
                 console.warn('[diagnostics] Wipe saved, but update notification failed:', eventError);
             }
 
-            status.textContent = config.label + ' wiped and saved successfully.';
+            if (config.id !== 'project-reset') status.textContent = config.label + ' wiped and saved successfully.';
             return true;
         } catch (error) {
             var rollbackErrors = [];
@@ -1000,7 +1019,9 @@
     grid.addEventListener('click', function (event) {
         var button = event.target.closest('[data-wipe]');
         if (!button || button.disabled) return;
-        var config = CONFIG.find(function (item) { return item.id === button.dataset.wipe; });
+        var config = button.dataset.wipe === 'project-reset'
+            ? { id: 'project-reset', label: 'Entire project', phrase: 'START NEW PROJECT', fields: {} }
+            : CONFIG.find(function (item) { return item.id === button.dataset.wipe; });
         if (config) openConfirm(config);
     });
 
