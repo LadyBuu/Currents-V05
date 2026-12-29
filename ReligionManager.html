@@ -45,6 +45,7 @@
 <div class="app-layout">
     <div class="sidebar" id="religionSidebar">
         <div class="sidebar-header"><h3 id="sidebarTitle">Religions</h3></div>
+        <div class="sidebar-search"><input type="search" id="religionSearchInput" placeholder="Search religions…" aria-label="Search religions" autocomplete="off"></div>
         <div class="sidebar-list" id="religionListContainer">
             <div class="loading">Loading religions…</div>
         </div>
@@ -362,6 +363,8 @@
     'use strict';
 
     var religionContainer = document.getElementById('religionListContainer');
+    var religionSearchInput = document.getElementById('religionSearchInput');
+    var religionSearchTerm = '';
     var sidebar           = document.getElementById('religionSidebar');
     var sidebarOverlay    = document.getElementById('sidebarOverlay');
     var menuToggle        = document.getElementById('menuToggle');
@@ -530,6 +533,22 @@
             return;
         }
 
+        if (religionSearchTerm) {
+            var term = religionSearchTerm.toLowerCase();
+            religions = religions.filter(function (religion) {
+                var leader = religion.leader || {};
+                var fields = [religion.name, religion.displayName, religion.description,
+                    religion.trait, leader.title, leader.characterId];
+                (religion.locations || []).forEach(function (id) {
+                    var place = typeof window.getPlaceById === 'function' ? window.getPlaceById(id) : null;
+                    fields.push(place && (place.displayName || place.name) || id);
+                });
+                return fields.some(function (value) {
+                    return String(value || '').toLowerCase().indexOf(term) !== -1;
+                });
+            });
+        }
+
         var rows;
         try {
             rows = VM.buildReligionRows(religions);
@@ -542,6 +561,7 @@
 
         try {
             Render.renderReligionList(religionContainer, rows, {
+                emptyMessage: religionSearchTerm ? 'No religions match your search.' : 'No religions found',
                 selectedId: selectedReligionId,
                 showStats: true,
                 showActions: true
@@ -561,6 +581,13 @@
                 onEdit:   function (id) { openEditReligion(id); }
             });
         }
+    }
+
+    if (religionSearchInput) {
+        religionSearchInput.addEventListener('input', function () {
+            religionSearchTerm = religionSearchInput.value || '';
+            renderReligionList();
+        });
     }
 
     function pickInitialSelection() {
