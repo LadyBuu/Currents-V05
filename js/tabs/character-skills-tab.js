@@ -115,7 +115,7 @@
     var SECTIONS = [
         { key: 'literacy',      label: 'Literacy',           icon: 'BOOK' },
         { key: 'professions',   label: 'Professions',        icon: 'ROLES' },
-        { key: 'employment',   label: 'Employment',         icon: 'BRIEFCASE' },
+        { key: 'employment',   label: 'Employment',         icon: 'ROLES' },
         { key: 'education',     label: 'Education',          icon: 'EDUCATION' },
         { key: 'progress',      label: 'Subject Progress',   icon: 'CHART' },
         { key: 'apprenticeship',label: 'Apprenticeship',     icon: 'TEACHER' },
@@ -480,15 +480,12 @@
             '</div>';
     }
 
-    function _bodyEmployment() {
+    function _bodyEmployment(characterId) {
         var CC = _commands();
         if (!CC || typeof CC.getEmploymentHistory !== 'function') {
             return _unavailable('Employment history commands are not loaded.');
         }
-        var records = CC.getEmploymentHistory(
-            window.CharacterManagerBootstrap && window.CharacterManagerBootstrap.getActiveCharacterId
-                ? window.CharacterManagerBootstrap.getActiveCharacterId() : null
-        );
+        var records = CC.getEmploymentHistory(characterId);
         if (!Array.isArray(records)) records = [];
         var html = '';
         if (records.length === 0) {
@@ -554,7 +551,8 @@
             _toast('Location data is not available. A work location is required for self-employment.', 'error');
             return;
         }
-        var year = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : new Date().getFullYear();
+        var year = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null;
+        if (!Number.isInteger(year)) year = new Date().getFullYear();
         var content = '' +
             '<div class="character-tab-field"><label class="character-tab-field__label">Employment type</label>' +
                 '<select id="skills-employment-type" class="character-tab-input">' + _employmentTypeOptionsHtml() + '</select></div>' +
@@ -636,7 +634,8 @@
         if (!CC || typeof CC.endEmploymentRecord !== 'function' || !_hasId(id)) {
             _toast('Employment end command is unavailable.', 'error'); return;
         }
-        var year = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : new Date().getFullYear();
+        var year = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null;
+        if (!Number.isInteger(year)) year = new Date().getFullYear();
         var result = CC.endEmploymentRecord(characterId, id, String(year) + '-12-31');
         if (!result || result.success !== true) {
             _toast('Could not end employment: ' + (result && result.reason ? result.reason : 'unknown error'), 'error');
