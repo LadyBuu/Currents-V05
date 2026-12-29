@@ -1097,7 +1097,8 @@
         if (newProjectBtn) {
             newProjectBtn.addEventListener('click', function () {
                 if (typeof window.resetMasterData !== 'function') {
-                    window.alert('Storage is not ready. No data has been changed.');\n                    return;
+                    window.alert('Storage is not ready. No data has been changed.');
+                    return;
                 }
                 var accepted = window.confirm('START A NEW PROJECT?\\n\\nThis permanently replaces the current world with an empty project. Characters, locations, cultures, name lists, relationships, finances, history and all other saved world data will be erased. This cannot be undone.\\n\\nExport a backup first if you may need this world later.');\n                if (!accepted) return;
                 var phrase = window.prompt('Type START NEW PROJECT to confirm the permanent reset:');\n                if (phrase !== 'START NEW PROJECT') {\n                    if (phrase !== null) window.alert('Confirmation did not match. Nothing was changed.');\n                    return;
