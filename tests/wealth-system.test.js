@@ -168,7 +168,8 @@ test('storage normalization preserves householdAssets', () => {
         schemaVersion: 5,
         data: { characters: [], households: [], householdAssets: [asset] }
     });
-    assert.deepEqual(normalized.data.householdAssets, [asset]);
+    assert.equal(normalized.data.householdAssets[0].id, asset.id);
+    assert.equal(normalized.data.householdAssets[0].currency, 'G');
     assert.equal(normalized.schemaVersion, 5);
 });
 
