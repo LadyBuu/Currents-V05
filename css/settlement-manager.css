@@ -1030,6 +1030,10 @@ body {
 }
 
 @media (max-width: 600px) {
+  .modal-body .budget-allocation-form__summary {
+    flex-direction: column;
+  }
+
   .settlement-details__row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1175,6 +1179,30 @@ body {
   gap: 12px;
   min-width: 0;
 }
+.modal-body .budget-allocation-form__summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--bg3);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: .75rem;
+}
+
+.modal-body .budget-allocation-form__summary span,
+.modal-body .budget-allocation-form__note {
+  color: var(--dim);
+  font-size: .68rem;
+}
+
+.modal-body .budget-allocation-form__note {
+  margin: 10px 0 0;
+  line-height: 1.5;
+}
+
 .modal-body .fiscal-form__row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(100px, 1.1fr) auto;
