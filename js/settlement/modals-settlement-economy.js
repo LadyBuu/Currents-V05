@@ -249,7 +249,7 @@
                 (typeof value === 'number' && isFinite(value)
                     ? ' value="' + value + '"' : '') +
                 ' placeholder="Unchanged">' +
-                '<span class="fiscal-form__range">Gold</span>' +
+                '<span class="fiscal-form__range">G</span>' +
                 '</div>';
         }
         content += '<div class="budget-allocation-form__summary">' +
@@ -350,7 +350,7 @@
             var preview = container.querySelector('[data-allocation-total]');
             if (preview) {
                 preview.textContent = 'Allocation total: ' +
-                    _fmtNumber(total) + ' gold' +
+                    'G' + _fmtNumber(total) +
                     (count < fields.length ? ' (partial configuration)' : '');
             }
         }
@@ -541,7 +541,7 @@
 
         if (typeof view.projectedAnnualInterest === 'number' && view.projectedAnnualInterest > 0) {
             content += '<div class="debt-view__interest">' +
-                'Projected annual interest: ' + _escapeHtml(view.projectedAnnualInterest) + ' gold' +
+                'Projected annual interest: ' + 'G' + _escapeHtml(view.projectedAnnualInterest) +
                 '</div>';
         }
 
@@ -616,12 +616,12 @@
                     return false;
                 }
                 _confirm(
-                    'Repay ' + amount + ' gold?',
+                    'Repay G' + amount + '?',
                     'Confirm Repayment',
                     function () {
                         var result = _getDebtCommands().repayDebt(locationId, amount);
                         if (result.success) {
-                            _toast('Repaid ' + result.appliedAmount + ' gold.', 'success');
+                            _toast('Repaid G' + result.appliedAmount + '.', 'success');
                             _closeTopModal();
                         } else {
                             _toast('Repayment failed: ' + result.code, 'error');
@@ -679,7 +679,7 @@
                 }
                 var result = _getDebtCommands().borrow(locationId, amount);
                 if (result.success) {
-                    _toast('Borrowed ' + amount + ' gold.', 'success');
+                    _toast('Borrowed G' + amount + '.', 'success');
                     return true;
                 }
                 _toast('Borrow failed: ' + result.code, 'error');
