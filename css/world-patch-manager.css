@@ -1,0 +1,24 @@
+/* World Patch Manager */
+.wpm-shell { max-width: 1040px; margin: 0 auto; display: grid; gap: 16px; }
+.wpm-intro { color: var(--fg-2); max-width: 76ch; line-height: 1.55; }
+.wpm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.wpm-card, .wpm-review { min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-lg, 10px); background: var(--bg2); }
+.wpm-card h2, .wpm-review h2 { margin: 0 0 8px; color: var(--fg); font: 600 1rem var(--f-display); }
+.wpm-card p { color: var(--fg-2); font-size: .82rem; line-height: 1.5; }
+.wpm-file-label { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; color: var(--text); font-size: .8rem; }
+.wpm-file-label:hover { border-color: var(--accent); background: var(--accent-dim); }
+.wpm-file-label input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.wpm-status { min-height: 1.4em; margin: 10px 0 0; color: var(--dim); overflow-wrap: anywhere; font-size: .76rem; }
+.wpm-status.is-ready, .wpm-result-success { color: var(--success, #39865c); }
+.wpm-status.is-error, .wpm-result-error { color: var(--danger, #c44); }
+.wpm-textarea { display: block; width: 100%; min-height: 190px; resize: vertical; margin-top: 10px; padding: 11px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); font: .76rem/1.5 var(--f-mono); }
+.wpm-textarea:focus, .wpm-output-name:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wpm-review h3 { margin: 16px 0 6px; font-size: .8rem; color: var(--fg-2); }
+.wpm-change-list { display: grid; gap: 5px; margin: 0; padding-left: 20px; font: .74rem/1.45 var(--f-mono); overflow-wrap: anywhere; }
+.wpm-count-table { width: 100%; border-collapse: collapse; font-size: .75rem; }
+.wpm-count-table td { padding: 5px 8px; border-bottom: 1px solid var(--border-light); }
+.wpm-count-table td:not(:first-child) { text-align: right; font-family: var(--f-mono); }
+.wpm-export-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.wpm-output-name { min-width: 180px; flex: 1; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); }
+#wpm-apply:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 680px) { .wpm-grid { grid-template-columns: 1fr; } .wpm-card, .wpm-review { padding: 12px; } .wpm-export-row { align-items: stretch; flex-direction: column; } .wpm-output-name { width: 100%; } .wpm-export-row .btn { width: 100%; justify-content: center; } }
