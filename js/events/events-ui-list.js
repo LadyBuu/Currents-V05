@@ -670,9 +670,9 @@
             'aria-hidden="true">' +
             _icon(genderIconName) +
             '</span>';
-        html += '<span class="events-adoption-row__name">' +
-            _esc(displayName) +
-            '</span>';
+        html += '<strong class="events-adoption-row__name">' +
+            _esc(displayName || 'Name unavailable') +
+            '</strong>';
         if (ageLabel && ageLabel !== 'Unknown') {
             html += '<span class="events-adoption-row__age">(' +
                 _esc(ageLabel) + ')</span>';
