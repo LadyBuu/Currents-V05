@@ -227,6 +227,23 @@ body {
   gap: 8px;
 }
 
+.st-government-editor {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.st-government-editor .st-filters__field {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.st-government-editor .st-filters__select {
+  min-height: 32px;
+  font-size: .7rem;
+}
+
 .st-section__empty {
   text-align: center;
   padding: 16px;
@@ -582,6 +599,14 @@ body {
 
   .st-filters {
     grid-template-columns: 1fr;
+  }
+
+  .st-government-editor {
+    align-items: stretch;
+  }
+
+  .st-government-editor .st-btn {
+    justify-content: center;
   }
 
   .st-header {
