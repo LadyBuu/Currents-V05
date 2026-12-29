@@ -1011,7 +1011,7 @@
                 </div>
                 <section class="enterprise-detail-section">
                     <div class="enterprise-section-head"><div class="enterprise-section-title">Equity valuation</div><button id="setEnterpriseValuationBtn" class="btn primary enterprise-action" type="button">Set valuation</button></div>
-                    <div class="enterprise-detail-value">${enterprise.estimatedValue == null ? 'Not valued' : _escapeHtml(String(enterprise.estimatedValue) + ' ' + (enterprise.valuationCurrency || 'EUR'))}</div>
+                    <div class="enterprise-detail-value">${enterprise.estimatedValue == null ? 'Not valued' : _escapeHtml(String(enterprise.estimatedValue) + ' ' + 'G')}</div>
                     <div class="enterprise-detail-sub">Equity value after enterprise debt · ${_escapeHtml(enterprise.valuationMethod || 'No method recorded')} · Year ${_escapeHtml(String(enterprise.valuationYear == null ? '—' : enterprise.valuationYear))}</div>
                     <div style="margin-top:9px"><div class="enterprise-detail-label">Valuation history</div>${valuationHistoryRows}</div>
                 </section>
@@ -1182,7 +1182,7 @@
         var modal = _openModal({
             titleHtml: 'Set enterprise equity valuation',
             contentHtml: '<div class="form-group"><label class="form-label">Estimated equity value</label><input id="enterpriseEquityValue" class="form-input" type="number" min="0" step="0.01" value="' + _escapeHtml(enterprise.estimatedValue == null ? '' : String(enterprise.estimatedValue)) + '" required></div>' +
-                '<div class="form-group"><label class="form-label">Currency</label><input id="enterpriseValuationCurrency" class="form-input" maxlength="3" readonly aria-readonly="true" value="' + 'G' + '" required></div>' +
+                '<div class="form-group"><label class="form-label">Currency</label><input id="enterpriseValuationCurrency" class="form-input" maxlength="3" readonly aria-readonly="true" value="'G'" required></div>' +
                 '<div class="form-group"><label class="form-label">Valuation method</label><input id="enterpriseValuationMethod" class="form-input" value="' + _escapeHtml(enterprise.valuationMethod || 'manual') + '" required></div>' +
                 '<div class="form-group"><label class="form-label">Valuation year</label><input id="enterpriseValuationYear" class="form-input" type="number" step="1" value="' + _escapeHtml(String(window.getCurrentYear())) + '" required></div>' +
                 '<div class="form-hint">This is equity value after enterprise debt. It is separate from enterprise cash, debt, revenue and annual profit.</div>',
