@@ -1212,3 +1212,83 @@
 
 
 .sidebar-overlay { --sidebar-overlay-background: var(--modal-overlay); }
+
+
+/* Character sidebar filters: these controls are page-owned, not covered
+   by the shared manager-shell search and list rules. */
+.character-filters__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    flex: 0 0 auto;
+    padding: 0.55rem 0.75rem;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg3);
+    color: var(--accent);
+    font-family: var(--f-display);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-align: left;
+    cursor: pointer;
+}
+.character-filters__toggle:hover { background: var(--accent-dim); }
+.character-filters__toggle-icon {
+    color: var(--dim);
+    transition: transform 0.18s ease;
+}
+.character-filters__toggle[aria-expanded="false"] .character-filters__toggle-icon {
+    transform: rotate(-90deg);
+}
+.character-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
+    flex: 0 0 auto;
+    padding: 0.625rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+}
+.character-filters[hidden] { display: none; }
+.character-filters select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 0.42rem 1.8rem 0.42rem 0.55rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--f-body);
+    font-size: 0.68rem;
+}
+.character-filters select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.character-filters label {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+    padding: 0.2rem 0.1rem;
+    color: var(--dim);
+    font-size: 0.66rem;
+    cursor: pointer;
+}
+.character-filters input[type="checkbox"] {
+    flex: 0 0 auto;
+    accent-color: var(--accent);
+}
+@media (min-width: 520px) {
+    .character-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .character-filters select:first-child,
+    .character-filters select:nth-child(2),
+    .character-filters select:nth-child(3),
+    .character-filters label { grid-column: 1 / -1; }
+}
