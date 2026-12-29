@@ -255,6 +255,22 @@
         var excludedId = config.excludePlaceId ||
             levels.getAttribute('data-exclude-place-id') || '';
         var selectedId = config.selectedId || '';
+        var populationCounts = Object.create(null);
+        function populationLabel(placeId) {
+            if (!LQ || typeof LQ.getPopulationCount !== 'function') return '';
+            if (!Object.prototype.hasOwnProperty.call(populationCounts, placeId)) {
+                try {
+                    var count = LQ.getPopulationCount(placeId);
+                    populationCounts[placeId] = typeof count === 'number' && isFinite(count)
+                        ? count : null;
+                } catch (e) {
+                    populationCounts[placeId] = null;
+                }
+            }
+            return populationCounts[placeId] === null
+                ? ''
+                : ' (' + populationCounts[placeId] + ' people currently there)';
+        }
         function name(place) {
             return String(place.displayName || place.name || place.id);
         }
@@ -292,7 +308,9 @@
                 option.value = place.id;
                 var placeType = typeof LQ.getLocationTypeName === 'function'
                     ? LQ.getLocationTypeName(place.typeId) : null;
-                option.textContent = name(place) + (placeType ? ' (' + placeType + ')' : '');
+                option.textContent = name(place) +
+                    (placeType ? ' (' + placeType + ')' : '') +
+                    populationLabel(place.id);
                 select.appendChild(option);
             });
             if (selectedValue) select.value = selectedValue;
