@@ -151,12 +151,12 @@
             /* ---- Layout ---- */
             '.rtab { display: flex; flex-direction: column; gap: 1rem; }',
             '.rtab__hero {',
-            '  display: flex; justify-content: space-between; align-items: flex-start;',
+            '  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;',
             '  gap: 0.75rem; padding: 0.875rem 1rem;',
             '  background: var(--bg2); border: 1px solid var(--border);',
             '  border-radius: var(--radius);',
             '}',
-            '.rtab__hero-identity { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }',
+            '.rtab__hero-identity { display: flex; align-items: center; gap: 0.75rem; flex: 1 1 15rem; min-width: 0; }',
             '.rtab__hero-icon {',
             '  display: inline-flex; width: 2.25rem; height: 2.25rem;',
             '  align-items: center; justify-content: center;',
@@ -166,14 +166,14 @@
             '.rtab__hero-title {',
             '  font-family: var(--f-display); font-size: 1.1rem; font-weight: 600;',
             '  color: var(--accent-light); line-height: 1.2;',
-            '  overflow: hidden; text-overflow: ellipsis;',
+            '  min-width: 0; overflow-wrap: anywhere; white-space: normal;',
             '}',
             '.rtab__hero-meta {',
             '  font-size: 0.65rem; color: var(--dim);',
             '  display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.125rem;',
             '}',
-            '.rtab__hero-meta span { white-space: nowrap; }',
-            '.rtab__hero-actions { display: flex; gap: 0.375rem; flex-wrap: wrap; flex-shrink: 0; }',
+            '.rtab__hero-meta span { white-space: normal; }',
+            '.rtab__hero-actions { display: flex; flex: 1 1 100%; min-width: 0; gap: 0.375rem; flex-wrap: wrap; justify-content: flex-start; padding-top: 0.25rem; }',
 
             /* ---- Buttons ---- */
             '.rtab-btn {',
@@ -224,7 +224,7 @@
             '  border-radius: var(--radius); padding: 0.875rem 1rem;',
             '}',
             '.rtab-panel__header {',
-            '  display: flex; justify-content: space-between; align-items: center;',
+            '  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;',
             '  gap: 0.5rem; margin-bottom: 0.625rem;',
             '  padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);',
             '}',
@@ -237,8 +237,8 @@
             '  display: grid; grid-template-columns: max-content 1fr;',
             '  gap: 0.3125rem 0.875rem; font-size: 0.72rem;',
             '}',
-            '.rtab-kv__key { color: var(--dim); }',
-            '.rtab-kv__val { color: var(--text); }',
+            '.rtab-kv__key { color: var(--dim); min-width: 0; overflow-wrap: anywhere; }',
+            '.rtab-kv__val { color: var(--text); min-width: 0; overflow-wrap: anywhere; }',
 
             /* ---- Chips ---- */
             '.rtab-chipset {',
@@ -285,6 +285,17 @@
             '  color: var(--danger-lt); font-size: 0.8rem;',
             '}',
 
+            /* ---- Responsive detail layout ---- */
+            '@media (max-width: 640px) {',
+            '  .rtab__hero { padding: 0.75rem; }',
+            '  .rtab__hero-identity { flex-basis: 100%; }',
+            '  .rtab__hero-actions { flex-basis: 100%; }',
+            '  .rtab__hero-actions .rtab-btn { flex: 1 1 auto; justify-content: center; }',
+            '  .rtab__stats { grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); }',
+            '  .rtab-kv { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }',
+            '  .rtab-kv__key { margin-top: 0.4rem; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.04em; }',
+            '}',
+            
             /* ---- Category name as link ---- */
             '.rtab-link {',
             '  background: transparent; border: none; padding: 0;',
