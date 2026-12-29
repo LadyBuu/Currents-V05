@@ -2247,43 +2247,68 @@ with a defined owner and validation contract. Do not reuse either field or
 reintroduce duplicate storage.
 
 ================================================================================
-PART 9 — SETTLEMENT LOCATION ELIGIBILITY
+PART 9 — SETTLEMENT LOCATION ELIGIBILITY AND AUTOMATIC CREATION
 ================================================================================
 
-A Settlement may be attached only to an inhabited location node:
+A Settlement may be attached to an active Location node with a Location Type
+priority from 2 through 5, provided that no non-deprecated descendant has a
+higher (more local) priority.
+
+  - Priority 2: region / district.
+  - Priority 3: county / duchy.
   - Priority 4: town / village.
   - Priority 5: locality / compound.
+  - Priority 1: country-level root; not eligible.
 
-Priorities 1–3 (country, region / district, county / duchy) are
-administrative containers and are not valid Settlement hosts. Eligibility
-is based on the numeric priority of the assigned Location Type, not its
-display name. Custom Location Types at priority 4 or 5 are eligible.
+The most-specific rule means that a parent is skipped while a more-local
+eligible descendant exists below it. A branch receives its automatic
+Settlement record at the deepest eligible node in that branch. Existing
+legacy records are not deleted by this process.
 
-Enforcement:
-  - SettlementFactory.createSettlement validates the location before
+Enforcement and lifecycle:
+
+  - SettlementFactory.createSettlement validates host eligibility before
     creating a record.
-  - SettlementFactory.ensureSettlement validates before returning an
-    existing record as valid; it does not silently bless a legacy record
-    attached to an ineligible location.
-  - Missing LocationQueries validation dependencies fail closed.
-  - LocationCommands.updatePlace refuses to change the type of a location
-    with a Settlement to priority 1–3.
-  - LocationCommands.updateLocationType refuses to move a type used by
-    one or more Settlements to priority 1–3.
+  - SettlementFactory.ensureSettlement is idempotent and preserves an
+    existing record.
+  - SettlementFactory.ensureAllSettlements scans
+    LocationQueries.getAllPlaces({ includeDeprecated: false }) and ensures
+    every eligible most-specific place. It reports created, existing,
+    skipped and failed records separately.
+  - SettlementManagerBootstrap runs ensureAllSettlements at startup and
+    after placeCreated, placeUpdated, placeDeleted and masterDataUpdated
+    events. The operation is safe to repeat.
+  - The Settlement Manager sidebar renders LocationUIList's shared
+    hierarchical location tree. It does not maintain a separate flat
+    settlement picker or require manual settlement creation.
   - Location deletion continues to remove associated Settlement records
     through the existing coordinated cleanup path.
+  - Location type changes remain subject to the existing Settlement host
+    validation. A record cannot be moved to an ineligible priority.
 
-This rule is independent of Settlement Rank. A Hamlet, Village, Town,
-City or Metropolis rank describes the settlement's population/status tier;
-it does not determine which geographical Location Types may host a
-Settlement. A priority-5 locality can therefore host a Settlement record
-and have its own Settlement Rank.
+Settlement rank is independent of Location priority. A Hamlet, Village, Town,
+City or Metropolis rank describes the Settlement's population/status tier;
+it does not determine which geographical Location Types may host a Settlement.
 
-Existing legacy records attached to priorities 1–3 are not automatically
-deleted or migrated. They remain readable, but ensureSettlement reports
-them as ineligible and Location type changes cannot create additional
-invalid records. Change the Location Type to an eligible priority or remove the record
-through the normal Settlement lifecycle before relying on it as valid.
+EDUCATION INFRASTRUCTURE INTEGRATION
+
+Education institutions remain owned by EducationState. Settlement owns the
+physical school-infrastructure feature and its construction finance.
+
+When EducationCommands creates an institution and Settlement integration is
+loaded, it ensures the location's Settlement record and creates the canonical
+'school' feature if one is not already present. The feature is built through
+SettlementFeatureCommands.buildFeature, so its cost is debited from settlement
+wealth or financed into totalDebt using the normal feature purchase rules.
+The feature is unique per location and represents that location's school
+infrastructure; multiple Education institutions at one location attach to the
+same feature rather than duplicating its construction cost.
+
+SettlementManager startup runs EducationCommands.reconcileSettlementSchools
+after automatic Settlement creation. This idempotently adds the school feature
+for existing active institutions. Institutions at locations that cannot host
+a Settlement remain valid Education records, but cannot create a Settlement
+feature because there is no eligible settlement treasury to charge.
 
 ================================================================================
 SETTLEMENT POPULATION AND SUBTREE AGGREGATION
@@ -2295,12 +2320,12 @@ intentional: a settlement view describes the full inhabited area beneath
 its host node, not only characters whose current location is exactly the
 host node.
 
-Because both priority-4 and priority-5 locations may host Settlements, a
-parent Settlement and a child Settlement can overlap. Their reported
-subtree populations and other subtree aggregates are therefore not
-additive. Do not sum every Settlement record to calculate world
-population. Use the Location population query once at the intended
-non-overlapping scope for world totals.
+Automatically generated records do not overlap within a branch because the
+factory selects the most-specific eligible location. Legacy records may still
+overlap if they predate this rule or were imported. Their reported subtree
+populations and other subtree aggregates are therefore not additive. Do not
+sum every Settlement record to calculate world population. Use the Location
+population query once at the intended non-overlapping scope for world totals.
 
 This is an aggregation rule, not duplicate character assignment: each
 character still has one resolved current location.
