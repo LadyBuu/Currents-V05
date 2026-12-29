@@ -17,7 +17,7 @@ The Name subsystem manages culture-specific given-name and surname pools, cultur
 
 ## Data model
 
-Name data is stored in `masterData.data.nameLists`, keyed by **culture ID**, not country ID or location ID.
+The canonical key is the **culture ID** in `masterData.data.nameLists`. Older saves may still contain country/location-keyed entries. `NameQueries` resolves a legacy location key through `CultureQueries.getPrimaryCultureForLocation`, so callers still receive a culture-keyed result. The Culture Names editor migrates an unambiguous legacy entry to the culture ID before creating an empty list.
 
 ```js
 masterData.data.nameLists = {
@@ -100,7 +100,8 @@ A name list is initialised to empty arrays and `rules: null` when a newly create
 The Character Manager Identity tab uses the character's assigned/resolved
 culture by default. Its optional birth-country mode resolves the primary
 culture through the birthplace hierarchy. Both modes pass a culture ID to
-`NameQueries`; a country or place ID is never used as a name-list key.
+`NameQueries`. Older country-keyed pools are resolved to their primary culture,
+rather than treating the country ID as a culture ID.
 The source checkbox is read at the moment the Random action is clicked and
 its preference is persisted independently of the character's saved fields.
 
@@ -159,9 +160,9 @@ A `null` rules value is valid and means no custom surname rule is configured; do
 
 ## Important boundaries
 
-- Do not use country IDs as keys in `nameLists`.
+- Do not create new country/location-keyed entries in `nameLists`. Legacy location-keyed entries are read through the culture resolver and migrated only when one location entry maps unambiguously to one culture.
 - Do not derive a character's culture from an arbitrary place name or a manually flattened location string.
 - Do not write name-list or surname-history data directly from UI code. Use `NameCommands`.
 - Do not mutate objects returned by `NameQueries`; they are snapshots.
 - Do not silently convert missing culture data into a random name from another culture.
-- Legacy functions whose names contain “Country” are compatibility aliases only. New code must use culture-named APIs.
+- Legacy functions whose names contain “Country” are compatibility aliases only. New code must use culture-named APIs. Legacy location-keyed data is a compatibility-read concern, not a supported write format.
