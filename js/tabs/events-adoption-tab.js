@@ -949,9 +949,8 @@
             contentHtml: content,
             confirmText: 'Continue',
             cancelText: 'Cancel',
-            onConfirm: function() {
-                var modal = this;
-                var select = document.querySelector('#events-match-type');
+            onConfirm: function(matchModal) {
+                var select = matchModal && matchModal.querySelector('#events-match-type');
                 var type = select ? select.value : 'legal';
                 var done = function() {
                     _creationSelection.childId = '';
@@ -969,7 +968,7 @@
                         });
                         if (!fatherId || !motherId) {
                             _toast('A biological parent pair needs one recorded father and one recorded mother. Same-sex or unknown-gender pairs need to be assigned through the full Birth Parents editor.','error');
-                            return;
+                            return false;
                         }
                     } else {
                         var single = _characterQueries().getCharacterSummary(adopterIds[0]);
@@ -977,14 +976,14 @@
                         if (gender === 'male') fatherId = adopterIds[0];
                         else if (gender === 'female') motherId = adopterIds[0];
                     }
-                    if (typeof window.openSetBirthParentsModal !== 'function') { _toast('Birth Parents editor is unavailable.','error'); return; }
+                    if (typeof window.openSetBirthParentsModal !== 'function') { _toast('Birth Parents editor is unavailable.','error'); return false; }
                     var result = window.openSetBirthParentsModal(childId, fatherId, motherId, done);
-                    if (!result || result.success !== true) _toast('Could not open Birth Parents editor: '+(result && result.reason ? result.reason : 'unknown'),'error');
+                    if (!result || result.success !== true) { _toast('Could not open Birth Parents editor: '+(result && result.reason ? result.reason : 'unknown'),'error'); return false; }
                     return;
                 }
-                if (typeof window.openCreateAdoptionModal !== 'function') { _toast('Adoption placement editor is unavailable.','error'); return; }
+                if (typeof window.openCreateAdoptionModal !== 'function') { _toast('Adoption placement editor is unavailable.','error'); return false; }
                 var result = window.openCreateAdoptionModal(childId, adopterIds, done, type);
-                if (!result || result.success !== true) _toast('Could not open placement editor: '+(result && result.reason ? result.reason : 'unknown'),'error');
+                if (!result || result.success !== true) { _toast('Could not open placement editor: '+(result && result.reason ? result.reason : 'unknown'),'error'); return false; }
             }
         });
     }
