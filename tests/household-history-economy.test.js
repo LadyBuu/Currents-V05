@@ -49,6 +49,7 @@ test('economy tab displays the frozen wealth snapshot', () => {
 });
 
 test('mobile household tabs show icon-only controls with accessible names', () => {
+  const html = read('HouseholdManager.html');
   const shellCss = read('css/manager-shell.css');
   assert.ok(shellCss.includes('.manager-subtab-label') || shellCss.includes('.shell-label'));
   assert.ok(shellCss.includes('manager-subtab-icon') || shellCss.includes('data-shell-icon'));
@@ -59,7 +60,7 @@ test('mobile household tabs show icon-only controls with accessible names', () =
 
 test('economy typography uses one consistent body-font system', () => {
   const css = read('css/household-manager.css');
-  assert.match(css, /\.hh-economy-tab \.hh-cell-value\s*\{[^}]*font-family:\s*var\(--f-body\)/s);
+  assert.match(css, /\.hh-tab \.hh-cell-value\s*\{[^}]*font-family:\s*var\(--f-body\)/s);
   assert.ok(css.includes('.hh-economy-tab .hh-econ-enterprise-row'));
 });
 
