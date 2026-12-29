@@ -105,7 +105,6 @@ test('recurring payment manager creates a character-to-character schedule withou
     await form.locator('[name="payerId"]').selectOption(ids.payerId);
     await form.locator('[name="recipientId"]').selectOption(ids.recipientId);
     await form.locator('[name="amount"]').fill('125');
-    await form.locator('[name="currency"]').fill('EUR');
     await form.locator('[name="startDate"]').fill('2026-01-01');
     await form.locator('[name="nextDueDate"]').fill('2026-01-01');
     await form.getByRole('button', { name: 'Create schedule' }).click();
@@ -116,7 +115,7 @@ test('recurring payment manager creates a character-to-character schedule withou
     })[0], ids);
     assert.ok(schedule);
     assert.equal(schedule.amount, 125);
-    assert.equal(schedule.currency, 'EUR');
+    assert.equal(schedule.currency, 'G');
     assert.equal(schedule.frequency, 'monthly');
     assert.equal(schedule.status, 'active');
     assert.equal(await page.evaluate(() => (window.masterData.data.financialTransfers || []).length), before,
