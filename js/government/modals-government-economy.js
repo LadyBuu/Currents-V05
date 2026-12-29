@@ -99,7 +99,7 @@
                     (h.source === 'override' ? ' (override)' : '') +
                     (h.reason ? ' — ' + _escapeHtml(h.reason) : '') +
                     '</span>' +
-                    '<span class="gov-dynamic-color ' + (h.isCurrent ? 'gov-status-current' : 'gov-status-muted') + '">' + h.salary + ' gold</span>' +
+                    '<span class="gov-dynamic-color ' + (h.isCurrent ? 'gov-status-current' : 'gov-status-muted') + '">' + h.salary + ' G</span>' +
                     '</div>';
             }
         }
@@ -113,7 +113,7 @@
             '<div class="gov-inline-57">' +
             '<div>' +
             '<div class="gov-inline-6">Current Salary</div>' +
-            '<div class="gov-inline-58">' + vm.currentSalary + ' gold/year</div>' +
+            '<div class="gov-inline-58">' + vm.currentSalary + ' G/year</div>' +
             '</div>' +
             '<div class="gov-inline-59">' +
             '<div class="gov-inline-6">Tier</div>' +
@@ -163,7 +163,7 @@
                             return;
                         }
                         _commitAndPersist();
-                        _toast('Salary override applied: ' + newSalary + ' gold/year', 'success');
+                        _toast('Salary override applied: ' + newSalary + ' G/year', 'success');
                         _closeTopModal();
                         if (onSuccess) onSuccess(result.data);
                         // Reopen with fresh data.
@@ -203,7 +203,7 @@
                 rowsHtml +=
                     '<div class="gov-inline-66">' +
                     '<span>' + _escapeHtml(r.departmentName) + '</span>' +
-                    '<span>' + r.filledPositions + '/' + r.totalPositions + ' filled · ' + r.totalSalaryRequirement + ' gold</span>' +
+                    '<span>' + r.filledPositions + '/' + r.totalPositions + ' filled · ' + r.totalSalaryRequirement + ' G</span>' +
                     '</div>';
             }
         }
@@ -217,7 +217,7 @@
             '<div class="gov-inline-33">' +
             '<div class="gov-inline-34">' +
             '<div class="gov-inline-6">Total Salary Requirement</div>' +
-            '<div class="gov-inline-58">' + vm.summary.totalSalaryRequirement + ' gold</div>' +
+            '<div class="gov-inline-58">' + vm.summary.totalSalaryRequirement + ' G</div>' +
             '</div>' +
             '<div class="gov-inline-34">' +
             '<div class="gov-inline-6">Filled Positions</div>' +
@@ -275,7 +275,7 @@
             '<div class="gov-inline-33">' +
             '<div class="gov-inline-34">' +
             '<div class="gov-inline-6">Tax Revenue</div>' +
-            '<div class="gov-inline-36">' + vm.taxRevenue + ' gold</div>' +
+            '<div class="gov-inline-36">' + vm.taxRevenue + ' G</div>' +
             '</div>' +
             '<div class="gov-inline-34">' +
             '<div class="gov-inline-6">Enterprises</div>' +
@@ -378,11 +378,11 @@
             '<div class="gov-inline-68">' +
             '<div class="gov-inline-74">' +
             '<div class="gov-inline-6">Total Salary Requirement</div>' +
-            '<div class="gov-inline-75">' + (vm.totalSalaryRequirement != null ? vm.totalSalaryRequirement : 0) + ' gold</div>' +
+            '<div class="gov-inline-75">' + (vm.totalSalaryRequirement != null ? vm.totalSalaryRequirement : 0) + ' G</div>' +
             '</div>' +
             '<div class="gov-inline-74">' +
             '<div class="gov-inline-6">Industry Tax Revenue</div>' +
-            '<div class="gov-inline-76">' + vm.taxRevenue + ' gold</div>' +
+            '<div class="gov-inline-76">' + vm.taxRevenue + ' G</div>' +
             '</div>' +
             '</div>' +
             sufficiencyHtml +
