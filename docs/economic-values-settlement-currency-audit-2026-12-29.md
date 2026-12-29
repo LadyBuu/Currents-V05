@@ -87,6 +87,33 @@ This is an audit and remediation plan, not permission to replace every number wi
 
 **Required direction:** Preserve schedule frequency where it describes when a transfer occurs. Do not confuse it with the unit of a salary field. Standardise all payment/transfer currency validation and defaults to G, and audit account/party currency migration.
 
+## Additional Settlement source findings from the expanded pass
+
+### Feature costs are consumed directly without contextual calculation
+
+- `js/settlement/settlement-feature-commands.js` charges the definition's `feature.cost` directly and uses it for refunds.
+- `js/settlement/settlement-feature-queries.js` sums the definition's fixed `cost` and `maintenance` values directly.
+- This confirms that the catalogue values are active economic inputs, not merely descriptive UI examples. A future configurable/scalable model must preserve saved feature ownership and define how historic costs and current maintenance are represented.
+
+### Settlement fiscal and annual processing boundaries
+
+- `js/settlement/settlement-fiscal-definitions.js` owns the tax-rate, trade-tariff and industry-tax-rate definitions/ranges. These are percentages/rates, not G amounts.
+- `js/settlement/settlement-fiscal-rules.js` validates those rates and budget allocation amounts.
+- `js/settlement/settlement-finance-definitions.js` centralises annual debt interest at a fixed fraction of 0.05 and a separate prosperity/financial score formula. The interest rate is already centralised, but remains a universal fixed model assumption.
+- `js/settlement/settlement-annual-processor.js` currently applies annual debt interest only. Its documentation explicitly says income/expense settlement and budget expenditure are not currently processed by the annual pipeline. The existence of budget allocations and calculated spending views must not be mistaken for an annual disbursement system.
+- `js/settlement/settlement-economy-queries.js` calculates tax, trade and industry income and aggregates maintenance, wages, spending and government salaries for expense views. These outputs are calculations, not proof that the annual processor debits every category.
+
+### Crime and public-order financial assumptions
+
+- `js/settlement/settlement-crime-queries.js` contains fixed crime-rate bounds and multiple thresholds/modifiers, including effects from prosperity, tax rates, watch size, unemployment, military spending, religious unity and justice severity.
+- These are mostly non-monetary coefficients or thresholds, but the military-spending and tax-rate effects depend on monetary/rate inputs. They should be centralised, documented and checked for scale sensitivity. Do not convert crime-rate coefficients into currency or operating expenses.
+
+### Education finance UI
+
+- `js/tabs/education-finances-tab.js` reads institution `costPerStudent`, income, expenses and funding values and formats currency in the UI.
+- The finance tab displays tuition with an annual label. The source models and commands still need a field-by-field unit audit to confirm that every stored income/expense is annual G.
+- `js/education/education-annual.js` allocates the settlement's education budget to institutions; it does not itself establish a universal salary for teachers. The flat 15-per-teacher operating-cost allowance is documented in the employment backlog as a non-salary expense, but its exact active calculation call site was not identified in this pass. Trace it before changing it.
+
 ## Settlement audit scope
 
 Settlement requires a dedicated pass across all tabs and domain modules, not just the economy query. At minimum inspect:
