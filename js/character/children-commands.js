@@ -956,7 +956,7 @@
 
     /**
      * Runs recordPregnancyAttempt over a range of years, one attempt per
-     * year, until maxChildren is reached or the range ends.
+     * year, until the year range ends or an explicitly supplied maxChildren is reached.
      *
      * COMMIT SEMANTICS: This is a BATCH wrapper. Each internal attempt
      * commits independently, so the batch produces N commits and N
@@ -972,7 +972,7 @@
      * @param {Object} [options]
      * @param {number} [options.startYear]
      * @param {number} [options.endYear]
-     * @param {number} [options.maxChildren]   default 8
+     * @param {number} [options.maxChildren]   optional explicit batch limit
      * @param {number} [options.minSpacing]    default 2
      * @param {number} [options.maxSpacing]    default 3
      * @param {Object} [options.attemptOptions] passed to each attempt
@@ -1003,10 +1003,13 @@
             return _fail('endYear must not be before startYear.');
         }
 
+        // No implicit family-size cap. A caller may still request an
+        // explicit batch limit for a deliberately bounded simulation.
         var maxChildren = typeof options.maxChildren === 'number'
+            && Number.isFinite(options.maxChildren)
             && options.maxChildren > 0
             ? Math.floor(options.maxChildren)
-            : 8;
+            : Infinity;
         var minSpacing = typeof options.minSpacing === 'number'
             && options.minSpacing >= 1
             ? Math.floor(options.minSpacing)
