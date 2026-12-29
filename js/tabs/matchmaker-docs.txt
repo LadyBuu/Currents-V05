@@ -76,3 +76,15 @@ column and female in the right column. The grid retains both columns when only
 one of those groups exists, so a lone female group does not jump to the left
 and a lone male group does not shift to the right. Other/unknown gender groups
 use normal grid placement.
+
+
+Suggestion rotation
+-------------------
+
+Romance and friendship suggestion batches are ranked by compatibility, but a
+pair dismissed by the user is recorded for the current Matchmaker page session
+and excluded from later batches. Re-running Suggest therefore advances to the
+next eligible pairs instead of presenting the same dismissed five repeatedly.
+The exclusion is session-scoped and resets when the page is reloaded. If no
+other eligible pairs remain, the panel explains that no new suggestions are
+available rather than silently recycling dismissed pairs.
