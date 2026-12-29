@@ -373,6 +373,8 @@
         var deleteBtn = document.getElementById('deletePlaceBtn');
         if (editBtn) editBtn.disabled = false;
         if (deleteBtn) deleteBtn.disabled = false;
+        var populateBtn = document.getElementById('populateLocationBtn');
+        if (populateBtn) populateBtn.disabled = false;
 
         try {
             if (window.LocationUIState && typeof window.LocationUIState.setSelectedLocationId === 'function') {
@@ -479,6 +481,23 @@
                 if (newId) _selectLocation(newId);
             });
         };
+
+        var populateBtn = document.getElementById('populateLocationBtn');
+        if (populateBtn) {
+            populateBtn.disabled = !_currentPlaceId;
+            populateBtn.onclick = function () {
+                if (!_currentPlaceId) {
+                    _toast('Select a location before populating it.', 'warning');
+                    return;
+                }
+                if (!window.LocationPopulationGenerator ||
+                    typeof window.LocationPopulationGenerator.openPopulateLocationModal !== 'function') {
+                    _toast('Location population generator is not loaded.', 'error');
+                    return;
+                }
+                window.LocationPopulationGenerator.openPopulateLocationModal(_currentPlaceId);
+            };
+        }
 
         var editBtn = document.getElementById('editPlaceBtn');
         if (editBtn) editBtn.onclick = function () {
