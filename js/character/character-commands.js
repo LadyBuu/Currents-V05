@@ -1490,11 +1490,12 @@
             return { error: 'Unsupported employmentType.' };
         }
         if (frequency !== null && ['hourly', 'weekly', 'monthly', 'annual'].indexOf(frequency) === -1) return { error: 'paymentFrequency must be hourly, weekly, monthly or annual.' };
-        if (salary !== null && frequency === null) return { error: 'paymentFrequency is required when a salary is recorded.' };
+        // New salary values are annual G amounts. paymentFrequency and
+        // hoursPerWeek are accepted only to preserve/edit legacy records.
         
         if (salary !== null && (!Number.isFinite(salary) || salary < 0)) return { error: 'Employment salary must be a non-negative number or null.' };
         if (hours !== null && (!Number.isFinite(hours) || hours <= 0 || hours > 168)) return { error: 'hoursPerWeek must be greater than zero and no more than 168.' };
-        if (salary !== null && frequency === 'hourly' && hours === null) return { error: 'Hourly employment requires hoursPerWeek to calculate annual income.' };
+        if (salary !== null && frequency === 'hourly' && hours === null) return { error: 'Legacy hourly employment requires hoursPerWeek to calculate annual income.' };
         if (cur !== 'G') return { error: 'Only G is supported for employment salary.' };
         var employerId = input.employerId ? String(input.employerId) : null;
         var employerName = String(input.employerName || '').trim();
