@@ -13,7 +13,7 @@ test('manager sidebars expose text search for every primary entity list', () => 
         ['CharacterManager.html', 'characterSearchInput'],
         ['CultureManager.html', 'cultureListSearch'],
         ['EducationManager.html', 'educationTreeSearch'],
-        ['HouseholdManager.html', 'household-search'],
+        ['js/tabs/household-manager-bootstrap.js', 'household-search'],
         ['ReligionManager.html', 'religionSearchInput'],
         ['RoleManager.html', 'roleSearchInput'],
         ['FamilyTree.html', 'peopleSearch']
