@@ -6,7 +6,7 @@
 
 ## Executive finding
 
-Settlement employment statistics are not a complete census of work in the world. The current query aggregates enterprise workers only. Several other domains maintain genuine employment or appointment records, but they are not projected into Settlement employment. In addition, the enterprise aggregation does not currently use the per-worker wage total already calculated by the Industry domain.
+Settlement employment statistics are not yet a complete census of work in the world. The query aggregates enterprise workers and now also counts active self-employed people by work location. Several other domains maintain genuine employment or appointment records, but they are not projected into Settlement employment. The enterprise aggregation still does not use the per-worker wage total already calculated by the Industry domain.
 
 The audit distinguishes four things that must not be conflated:
 
@@ -30,7 +30,7 @@ No wage should be inferred merely because a role, office or appointment exists.
 | Roles / professions | Role definitions with base salary; character profession records with base/custom salary, salary history and `paysSalary` | **Occupation/role metadata, not necessarily a job** | Not included directly | A character can hold a profession without an employer or current appointment. Salary metadata must not be treated as an active job by itself. Profession provenance's `institutionId` records where a profession was learned, not who employs the character. |
 | Character employment history | Character-level records with employer ID/name, role, start/end dates, type, salary, currency and payment frequency | **Generic employment record, including self-employment type** | Not included | The existing schema already accepts `employmentType: self_employed`, but incorrectly requires an employer ID/name. The record also lacks a work-location field, so independent work cannot be allocated to a settlement. This is being corrected by allowing employer-free self-employment with an explicit `workLocationId`. It must not be merged blindly with domain records or the same job will be counted twice. |
 | Apprenticeship | Master/apprentice relationship by role, ongoing/completed/terminated lifecycle and skill progression | **Training relationship** | Not included | No wage/payroll field was found in the apprenticeship relationship contract. Exclude from employment by default; allow a separate paid apprenticeship contract only if explicitly modelled later. |
-| Settlement | Enterprise-based worker and wage aggregate | **Read-only economic projection** | It is the current destination | `SettlementEmploymentQueries.getEmployment()` is enterprise-only. It has no cross-domain source adapters or person-level deduplication. |
+| Settlement | Enterprise worker/wage aggregate plus self-employed Character employment-history records | **Read-only economic projection** | Enterprise workers and self-employed headcount included; other domains omitted | `SettlementEmploymentQueries.getEmployment()` counts active self-employment by `workLocationId`, includes it in private employment, and avoids double-counting people already on enterprise worker rosters. Self-employed earnings are excluded from employee wage totals. Government, household service, education and institution-linked roles remain omitted. |
 
 ## Important implementation details
 
@@ -38,7 +38,7 @@ No wage should be inferred merely because a role, office or appointment exists.
 
 Industry is the only inspected domain with a complete worker-level employment lifecycle: add worker, assign wage, update wage, remove worker and preserve employment history. `IndustryQueries.getEnterpriseSummary()` calculates `totalWages` by resolving each worker's override before falling back to the enterprise base wage.
 
-However, `SettlementEmploymentQueries.getEmployment()` currently reads the enterprise's `workerCount` and base `wages`, then multiplies them. It does not consume `totalWages`. Consequently, settlements can report incorrect wage totals and average wages when workers have individual wage overrides. This is a confirmed defect in the existing included source, not merely a future integration gap.
+However, `SettlementEmploymentQueries.getEmployment()` still reads the enterprise's `workerCount` and base `wages`, then multiplies them. It does not consume `totalWages`. Consequently, settlements can report incorrect wage totals and average wages when workers have individual wage overrides. This is a confirmed defect in the existing included source, not merely a future integration gap. Active self-employed people are now counted separately by workLocationId; their earnings are not treated as employee wages.
 
 ### Government
 
@@ -93,7 +93,7 @@ This is a source-level inventory of the current manager/domain model, not proof 
 
 ## Acceptance and verification boundary
 
-- Source inspection identified that `self_employed` was already an allowed employment type but could not be saved without an employer. The CharacterCommands normaliser now allows employer-free self-employment when a work location is supplied. The employment integrity validator checks that contract, and annual-income projections retain the work location. Settlement aggregation and user-interface entry remain outstanding.
+- Source inspection identified that `self_employed` was already an allowed employment type but could not be saved without an employer. CharacterCommands now allows employer-free self-employment when a work location is supplied. The employment integrity validator checks that contract, and annual-income projections retain the work location. Settlement now counts active self-employed people by work location, deduplicates them against enterprise worker rosters, and keeps their earnings separate from employee wages. A dedicated Character Manager entry/edit interface remains outstanding.
 - No payroll disbursement behaviour was changed.
 - No tests were run because this audit changed documentation only.
 - The confirmed enterprise wage-override aggregation defect should receive a regression test when EMP-AGG-01 is implemented.
