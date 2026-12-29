@@ -758,7 +758,11 @@
             window.masterData.data.currentYear = val;
         }
         if (typeof window.markDataDirty === 'function') window.markDataDirty();
-        if (typeof window.saveMasterData === 'function') window.saveMasterData();
+        if (typeof window.saveMasterData === 'function' &&
+            window.saveMasterData() === false) {
+            window.alert('Year changed in memory, but saving it failed.');
+            return;
+        }
         renderActiveTab();
     });
 
@@ -814,7 +818,7 @@
                     pickInitialSelection();
                     window.alert('Import complete.');
                 } catch (err) {
-                    window.alert('Invalid JSON: ' + err.message);
+                    window.alert('Import failed: ' + err.message);
                 }
             };
             reader.onerror = function () { window.alert('Failed to read file.'); };
