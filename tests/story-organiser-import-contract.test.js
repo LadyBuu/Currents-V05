@@ -97,11 +97,11 @@ test('Story import refreshes character indexes and flushes durable storage', () 
 
 test('relationship modal suggests a random start year in the shared 15–30 age window', () => {
   const source = fs.readFileSync('js/relationships/modals-relationship.js', 'utf8');
-  assert.match(source, /function _suggestRelationshipStartYear\\(char1, char2, currentYear\\)/);
-  assert.match(source, /character\\.birthYear \\+ 15/);
-  assert.match(source, /character\\.birthYear \\+ 30/);
-  assert.match(source, /Math\\.floor\\(Math\\.random\\(\\) \\* \\(upper - lower \\+ 1\\)\\)/);
+  assert.match(source, /function _suggestRelationshipStartYear\(char1, char2, currentYear\)/);
+  assert.match(source, /character\.birthYear \+ 15/);
+  assert.match(source, /character\.birthYear \+ 30/);
+  assert.match(source, /Math\.floor\(Math\.random\(\) \* \(upper - lower \+ 1\)\)/);
   assert.match(source, /suggestedStartYear/);
-  assert.match(source, /upper = Math\\.min\\(upper, character\\.deathYear\\)/);
+  assert.match(source, /upper = Math\.min\(upper, character\.deathYear\)/);
   assert.match(source, /knownBirthYears === 0 \|\| lower > upper\) return currentYear/);
 });
