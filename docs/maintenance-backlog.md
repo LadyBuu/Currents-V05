@@ -166,8 +166,8 @@ This is the active backlog only. Completed work and superseded reports have been
 5. Update the [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md) when a missing editor is implemented or a new one is found.
 
 
-## Character and settlement UI follow-ups
+## Character and settlement UI fixes
 
-- Character Location tab move editing should read records through the canonical CharacterQueries.getMoveHistory accessor, matching the tab's chronological index contract.
-- Character Manager sidebar filters require dedicated page styling; shared manager-shell styles only cover the search field and list, not the filter toggle, selects or checkbox.
-- Settlement Residents tab: show living characters currently located anywhere in the selected settlement subtree, with searchable names and their specific current sub-location. Do not infer residency from household membership or employment.
+- **Completed:** Character Location move editing now reads the canonical chronological records through CharacterQueries.getMoveHistory, matching the index contract used by the tab.
+- **Completed:** Character Manager sidebar filter toggle, location/gender/role/status selects and checkbox now have dedicated theme-aware styling and responsive layout.
+- **Completed:** Settlement Manager has a Residents tab listing living characters currently located in the selected settlement subtree, with name/location/gender search and a sub-location filter. Residency is based on resolved current location, not household membership or employment.
