@@ -402,7 +402,10 @@
      */
     function ensureAllSettlements(overrides) {
         var locations = window.LocationQueries;
-        if (!locations || typeof locations.getAllPlaces !== 'function') {
+        if (!locations || typeof locations.getAllPlaces !== 'function' ||
+            typeof locations.getLocationTypePriority !== 'function' ||
+            typeof locations.getPlaceChildren !== 'function' ||
+            typeof locations.getPlace !== 'function') {
             return { success: false, created: 0, existing: 0, skipped: 0, failures: [{ code: 'LOCATION_QUERIES_UNAVAILABLE' }] };
         }
         var places;
