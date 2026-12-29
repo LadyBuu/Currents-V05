@@ -1181,10 +1181,6 @@
            ============================================================ */
         @media (max-width: 768px) {
             /* Shared manager shell owns responsive topbar and tab-rail rules. */
-            .topbar .burger-menu { display: inline-flex; }
-            .year-input { padding: 0.125rem 0.375rem; }
-            .year-input label { display: none; }
-            .year-input input { width: 3.25rem; font-size: 0.65rem; }
             .app-layout { flex-direction: column; }
             .sidebar {
                 position: fixed;
