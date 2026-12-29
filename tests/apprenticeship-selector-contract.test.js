@@ -19,7 +19,7 @@ const educationTab = fs.readFileSync(
     'utf8'
 );
 const readme = fs.readFileSync(
-    path.join(root, 'js/apprenticeship/README.md'),
+    path.join(root, 'docs/modules/apprenticeship/README.md'),
     'utf8'
 );
 
