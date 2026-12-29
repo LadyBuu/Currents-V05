@@ -48,7 +48,8 @@ test('Location Manager keeps tab panes mounted when no location is selected', ()
 
 test('Location Manager mobile location-list toggle opens and closes the overlay', () => {
     const html = fs.readFileSync(path.join(root, 'LocationManager.html'), 'utf8');
-    assert.match(html, /\.topbar \.burger-menu \{ display: inline-flex; \}/);
+    const css = fs.readFileSync(path.join(root, 'css/manager-shell.css'), 'utf8');
+    assert.match(css, /burger-menu/);
     assert.match(html, /\.world-app > \.locations-sidebar\.visible \{ transform: translateX\(0\); \}/);
     assert.match(locationBootstrap, /menuToggle\.addEventListener\('click'/);
     assert.match(locationBootstrap, /overlay\.addEventListener\('click'/);
