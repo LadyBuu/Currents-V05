@@ -278,7 +278,7 @@
                     var button = e.target.closest('[data-accept]');
                     if (!button) return;
                     var pair = found[Number(button.getAttribute('data-accept'))];
-                    createRelationship(pair[0], pair[1], null, function () {
+                    createRelationship(pair.pair[0], pair.pair[1], null, function () {
                         var card = button.closest('.rm-card');
                         if (card) card.remove();
                     });
