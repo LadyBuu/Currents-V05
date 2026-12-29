@@ -39,8 +39,6 @@
  *
  * FILTERS (persisted per location via UIState):
  *   search           string
- *   type             'all' | 'legal' | 'guardianship' | 'foster'
- *   status           'all' | 'active' | 'ended' | 'dissolved'
  *   sortBy           'year' | 'childName' | 'adopterName'
  *   showAllLocations boolean (default true)
  *   collapsed        boolean (filters collapsed)
@@ -114,7 +112,7 @@
  *       CharacterQueries.getAllCharacters) is used INSTEAD of
  *       delegating picker selection to the modal, because
  *       openCreateAdoptionModal requires both ids.
- *     - Filters (search, type, status, sortBy) persist per-location
+ *     - Filters (search, sortBy, location scope) persist per-location
  *       via UIState (key: 'events-adoption:<locationId|all>').
  *     - Filters reset on location change via _lastPanelId.
  *     - Adapter-specific stats bar (Total / Active / Ended / Legal /
@@ -201,8 +199,6 @@
         }
         return {
             search: '',
-            type: 'all',
-            status: 'all',
             sortBy: 'year',
             locationId: null,
             showAllLocations: true,
@@ -236,7 +232,7 @@
     // 5. FILTER APPLICATION
     // =========================================================================
     //
-    // Applies the type / status / search filters to the records.
+    // Applies the visible search filter to the records.
     // Returns the filtered records (still sorted by the query layer
     // for stability; the grouping step does its own sorting within
     // each group).
@@ -1138,8 +1134,6 @@
         var defaults = _defaultFilters();
         _state = {
             search: defaults.search,
-            type: defaults.type,
-            status: defaults.status,
             sortBy: defaults.sortBy,
             showAllLocations: _state.showAllLocations,
             collapsed: _state.collapsed
