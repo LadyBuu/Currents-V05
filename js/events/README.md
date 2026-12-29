@@ -93,6 +93,9 @@ the Set Birth Parents workflow for the adoptee, prefilled with recorded
 biological parents. The adoption groups are independently collapsible and
 remember their state per location. The new-placement picker uses an age-sorted
 orphan list and a separate prospective-parent list, rather than gender columns.
+The selected child and selected adopter(s) are independent: changing either
+column preserves the selection in the other, and the floating Match / Unselect
+bar reflects the current pair of choices.
 
 When biological parents are assigned, the child's birthplace is refreshed from
 the mother's location at the child's birth year when a historical location can
