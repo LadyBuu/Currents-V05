@@ -117,3 +117,21 @@ canonical Male and Female groups. Male remains in column one and Female in
 column two. Other or unrecognised values occupy a separate full-width row,
 rather than accidentally appearing in whichever gender column happens to be
 empty.
+
+
+Age filters and floating selection actions
+------------------------------------------
+
+The age-range filter strip sits directly below the Matchmaker top bar. All
+ranges are enabled by default. Users can independently include or exclude
+under 18, 18–25, 26–35, 36–50, 51+, and unknown-age characters. Filters apply
+to the Romance and Friendship location pools and to newly generated suggestion
+batches. Changing a filter clears the currently displayed suggestion batch so
+that stale suggestions do not remain visible after the candidate pool changes.
+Existing selections are retained when their characters are temporarily hidden.
+
+A fixed bottom action bar appears whenever one or more characters are selected
+in Romance or Friendship. It shows the selection count, offers Match when the
+selection count is valid (exactly two for Romance, at least two for Friendship),
+and includes Unselect all. The bar is rendered as part of the Matchmaker pane,
+so it remains visible while scrolling the location hierarchy.
