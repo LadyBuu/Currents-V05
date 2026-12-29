@@ -13,7 +13,7 @@ body{display:flex;flex-direction:column;background:var(--bg);color:var(--text);f
 .year-input label{font-size:.58rem;color:var(--dim);text-transform:uppercase}
 .year-input input{width:3.8rem;padding:.2rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg2);color:var(--text);font:.68rem var(--f-mono)}
 .theme-toggle{position:relative;display:inline-flex}
-.theme-toggle__menu{position:absolute;top:calc(100% + .25rem);right:0;z-index:9999;min-width:9rem;max-height:60vh;overflow:auto;margin:0;padding:.25rem;list-style:none;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.theme-toggle__menu{position:absolute;top:calc(100% + .25rem);right:0;z-index:9999;min-width:9rem;max-height:60vh;overflow:auto;margin:0;padding:.25rem;list-style:none;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
 .theme-toggle__menu[hidden]{display:none}
 .theme-toggle__menu button{width:100%;padding:.4rem .55rem;border:0;border-radius:var(--radius);background:transparent;color:var(--text);text-align:left;font:.68rem var(--f-body)}
 .app-layout{display:flex;flex:1;min-height:0;overflow:hidden}
