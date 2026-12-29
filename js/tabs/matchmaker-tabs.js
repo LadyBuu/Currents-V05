@@ -145,6 +145,7 @@
   root.addEventListener('click',function(e){
     var tab=e.target.closest('[data-tab]');if(tab){active=tab.dataset.tab;render();return;}
     var action=e.target.closest('[data-action]');if(action){var a=action.dataset.action,list=chars();
+      if(a==='clear-selection'){if(selected[active])selected[active].clear();render();return;}
       if(a==='suggest-romance') suggestions.romance=makeSuggestions('romance',list.filter(function(c){return !(RomanceQueries&&RomanceQueries.getRomanticRelationships(c.id,{activeOnly:true}).length);}),5);
       if(a==='late-spring'){var widowed=list.filter(function(c){return relationshipRecords(c.id).some(function(r){return r.status==='widowed';});});suggestions.romance=makeSuggestions('romance',widowed,5);}
       if(a==='suggest-friendship')suggestions.friendship=makeSuggestions('friendship',list,5);
