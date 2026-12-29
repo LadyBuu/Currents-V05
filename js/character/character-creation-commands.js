@@ -332,8 +332,11 @@
                 characterId,
                 data.religionId,
                 {
-                    year: _isMissing(data.birthYear) ? window.getCurrentYear() : data.birthYear,
-                    reason: 'birth',
+                    // Generated characters already exist in the current
+                    // simulation year. Their selected faith is a current
+                    // affiliation, not necessarily one that existed at birth.
+                    year: window.getCurrentYear(),
+                    reason: 'generation',
                     notes: ''
                 }
             );
