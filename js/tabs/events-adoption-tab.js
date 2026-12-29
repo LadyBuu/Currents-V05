@@ -210,7 +210,8 @@
             sortBy: 'year',
             locationId: null,
             showAllLocations: true,
-            collapsed: false
+            collapsed: false,
+            collapsedGroups: {}
         };
     }
 
@@ -479,10 +480,21 @@
         if (!Array.isArray(characters)) return '<div class="events-adoption-new">Character picker unavailable.</div>';
         var eligible = characters.filter(function(c){return !_parentsFor(c);});
         var child = characters.find(function(c){return c.id===_creationSelection.childId;}) || null;
+        var eligibleByGender = {
+            male: eligible.filter(function(c){return String(c.gender || '').toLowerCase() === 'male';}),
+            female: eligible.filter(function(c){return String(c.gender || '').toLowerCase() === 'female';}),
+            other: eligible.filter(function(c){return ['male','female'].indexOf(String(c.gender || '').toLowerCase()) === -1;})
+        };
         var couples = _couples(characters), html = '<section class="events-adoption-new"><div class="events-adoption-new__header">'+_icon('ADOPTION_LEGAL')+'<span>New placement</span></div><div class="events-adoption-columns">';
-        html += '<div class="events-adoption-column"><h4>People with no parents</h4>';
-        html += eligible.map(function(c){return '<button type="button" class="events-adoption-candidate'+(c.id===_creationSelection.childId?' is-selected':'')+'" data-action="select-adoptee" data-id="'+_esc(c.id)+'"><strong>'+_esc(_personName(c))+'</strong><small>'+_esc((c.age == null?'Age unknown':c.age+' years')+' · '+_personLocation(c))+'</small></button>';}).join('') || '<p>No eligible adoptees.</p>';
-        html += '</div><div class="events-adoption-column"><h4>All romantic couples</h4>';
+        html += '<div class="events-adoption-column"><h4>People with no parents</h4><div class="events-adoption-gender-columns">';
+        ['male','female','other'].forEach(function(gender){
+            if (gender === 'other' && eligibleByGender.other.length === 0) return;
+            var label = gender === 'male' ? 'Male' : gender === 'female' ? 'Female' : 'Other / unknown';
+            html += '<div class="events-adoption-gender-column"><h5>'+label+' ('+eligibleByGender[gender].length+')</h5>';
+            html += eligibleByGender[gender].map(function(c){return '<button type="button" class="events-adoption-candidate'+(c.id===_creationSelection.childId?' is-selected':'')+'" data-action="select-adoptee" data-id="'+_esc(c.id)+'"><strong>'+_esc(_personName(c))+'</strong><small>'+_esc((c.age == null?'Age unknown':c.age+' years')+' · '+_personLocation(c))+'</small></button>';}).join('') || '<p class="events-adoption-empty">None</p>';
+            html += '</div>';
+        });
+        html += '</div></div><div class="events-adoption-column"><h4>All romantic couples</h4>';
         html += '<label class="events-adoption-show-singles"><input type="checkbox" data-input="show-singles"'+(_creationSelection.showSingles?' checked':'')+'> Show single people</label>';
         html += couples.map(function(pair){return _candidateCard(_personName(pair[0])+' + '+_personName(pair[1]),pair.map(function(p){return p.id;}),child,pair);}).join('') || '<p>No romantic couples found.</p>';
         if (_creationSelection.showSingles) html += '<h4>Single adopters</h4>'+characters.filter(function(c){return !couples.some(function(pair){return pair.some(function(p){return p.id===c.id;});});}).map(function(c){return _candidateCard(_personName(c),[c.id],child,[c]);}).join('');
@@ -670,6 +682,7 @@
         var bodyHtml = U.renderAdoptionTabBody({
             statsBar: statsBar,
             typeGroups: typeGroups,
+            collapsedGroups: _state.collapsedGroups || {},
             emptyState: emptyState,
             emptyStateOptions: emptyStateOptions
         });
@@ -843,6 +856,16 @@
             if (action === 'clear-filters') {
                 e.preventDefault();
                 _clearFilters(locationId);
+                return;
+            }
+
+            if (action === 'toggle-adoption-group') {
+                e.preventDefault();
+                var groupType = actionEl.getAttribute('data-type');
+                if (!_state.collapsedGroups || typeof _state.collapsedGroups !== 'object') _state.collapsedGroups = {};
+                _state.collapsedGroups[groupType] = _state.collapsedGroups[groupType] !== true;
+                _writeFilters(_panelId(locationId), _state);
+                _refresh();
                 return;
             }
 
