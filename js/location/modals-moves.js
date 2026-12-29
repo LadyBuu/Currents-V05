@@ -707,8 +707,20 @@
             return;
         }
 
-        var moves = Array.isArray(character.moves) ? character.moves : [];
-        if (moveIndex >= moves.length) {
+        // Use the canonical location-domain accessor so the modal reads the
+        // same chronological move sequence and index contract as the tab.
+        var moves = [];
+        if (window.CharacterQueries &&
+            typeof window.CharacterQueries.getMoveHistory === 'function') {
+            try {
+                moves = window.CharacterQueries.getMoveHistory(characterId) || [];
+            } catch (moveReadError) {
+                moves = [];
+            }
+        } else {
+            moves = Array.isArray(character.moves) ? character.moves : [];
+        }
+        if (!Array.isArray(moves) || moveIndex >= moves.length) {
             _toast('Move index out of range', 'error');
             return;
         }
