@@ -642,6 +642,7 @@
         }
     
     
+        @media (max-width: 768px) {
             .tab-content-wrapper {
                 padding: 0.75rem;
             }
