@@ -98,3 +98,26 @@ transaction contract. See `docs/integrity-diagnostics-contract.md`.
 
 
 The maintenance scheduler in `js/core/maintenance.js` is read-only. It records a successful audit report but does not call legacy immediate-mutation repair functions. Repairs require a future previewable, transactional workflow.
+
+
+FULL PROJECT RESET — START NEW PROJECT
+--------------------------------------
+
+The Data Wipe panel includes a separate “Start a new project” operation.
+It delegates to the storage layer's resetMasterData() API rather than trying
+to empty a hand-maintained list of domain collections. The storage reset
+installs createDefaultMasterData(), clears closure-backed RelationshipState,
+persists the new default envelope, invalidates accessor caches and dispatches
+the normal masterDataUpdated notification.
+
+The confirmation phrase is START NEW PROJECT. The operation resets every
+world-data domain represented by the current storage schema, including
+characters, places, cultures, nameLists, finances, relationships, histories,
+custom definitions and currentYear. It preserves the application code and
+built-in schema/default definitions. A full JSON export should be taken
+before use because the reset is destructive and cannot be undone through
+the application.
+
+This path intentionally uses the central storage reset API. Do not duplicate
+the default schema in Diagnostics: doing so would become stale as domains are
+added to storage-schema.js.
