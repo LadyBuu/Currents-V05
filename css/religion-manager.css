@@ -1072,14 +1072,6 @@ justify-content: center;
   }
 
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .sidebar {
-transition: none;
-  }
-
-}
-
 /* Canonical manager chrome: match Character Manager dimensions and spacing. */
 
 /* Shared manager shell: one consistent header and a single-row tab rail. */
