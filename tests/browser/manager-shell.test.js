@@ -85,6 +85,20 @@ test('every manager uses the shared two-row header and usable icon-only mobile t
             return out;
         });
         assert.deepEqual(problems, [], name);
+
+        // Exercise the common toolbar actions, not just their presence.
+        await page.locator('#themeBtn').click();
+        await page.locator('#themeMenu [data-theme-id]').first().click();
+        assert.equal(await page.locator('#themeBtn').getAttribute('aria-expanded'), 'false', name + ' theme menu should close after selection');
+
+        await page.locator('#yearInput').fill('777');
+        await page.locator('#setYearBtn').click();
+        await page.waitForFunction(() => window.masterData && window.masterData.data && Number(window.masterData.data.currentYear) === 777);
+
+        const refresh = page.locator('#refreshBtn');
+        if (await refresh.count() && await refresh.isVisible()) {
+            await refresh.click();
+        }
         assert.deepEqual(errors, [], name + ' uncaught errors: ' + errors.join(' | '));
     }
 });
