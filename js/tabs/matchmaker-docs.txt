@@ -1,0 +1,48 @@
+MATCHMAKER UI NOTES
+===================
+
+Location grouping
+-----------------
+
+The Romance and Friendship character pools use the canonical location tree
+from LocationViewModels.buildLocationTree(). The Matchmaker does not invent
+a separate country/region/county hierarchy and does not infer levels from
+location names.
+
+Every rendered location is a native collapsible details/summary container.
+Containers are nested recursively according to each place's parentId:
+
+- Root places (normally countries) are the outer containers.
+- Their direct children (normally regions) are nested inside them.
+- Further descendants (districts, towns, localities, and custom location
+  types) continue nesting at their actual depth.
+- Characters appear inside the container for their resolved current place,
+  grouped by gender.
+- Places with no eligible characters anywhere below them are omitted.
+- Characters whose current place cannot be resolved appear in a separate
+  Location unknown container.
+
+Each location summary shows its type and the number of eligible characters
+within that location and all descendants. The nested hierarchy is not limited
+to three levels: it follows the actual Location tree, including custom types.
+
+The panels use native details/summary behaviour, so opening and closing a
+country or parent location does not require separate JavaScript state.
+Character selection remains delegated to the existing Matchmaker checkbox
+selection state and is preserved when the tree is rerendered.
+
+Typography and layout
+---------------------
+
+Matchmaker's main content typography is reduced to align with the other
+manager pages. Location panels use progressively nested surfaces and
+indentation to make parent/child relationships visually clear. The gender
+pools remain side by side where space permits and adapt to narrow screens.
+
+Polygamy
+--------
+
+The Polygamy tab continues to use its two comparison pools (ranks permitting
+multiple spouses and singles). Its candidates are not grouped by location
+because the purpose of that view is rank/spouse eligibility rather than
+location-based matching.
