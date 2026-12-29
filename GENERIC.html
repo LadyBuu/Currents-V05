@@ -120,27 +120,6 @@ padding: 16px;
 </div><div class="topbar-row topbar-row--tools"><div class="topbar-tool-actions"><button id="importBtn" class="tb-btn " type="button" aria-label="World data import" title="World data import"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span>World data import</span></button><button id="exportBtn" class="tb-btn primary" type="button" aria-label="World data export" title="World data export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m-5 5 5-5 5 5M4 7V3h16v4"/></svg><span>World data export</span></button><button id="refreshBtn" class="tb-btn " type="button" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5 9a7 7 0 0 1 13-3l2 6M4 12l2 6a7 7 0 0 0 12 0"/></svg><span>Refresh</span></button></div></div></div>
 
 <div class="world-app">
-
-    <div class="year-input">
-        <label for="yearInput">Year</label>
-        <input type="number" id="yearInput" min="1" step="1">
-        <button id="setYearBtn" class="set-btn" type="button">Set</button>
-    </div>
-
-    <button id="importBtn" aria-label="Import" title="Import" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
-    <button id="exportBtn" aria-label="Export" title="Export" class="tb-btn primary" type="button"><span aria-hidden="true">⤓</span></button>
-    <button id="refreshBtn" aria-label="Refresh" title="Refresh" class="tb-btn" type="button"><span aria-hidden="true">↻</span></button>
-
-    <div class="theme-toggle" role="group" aria-label="Theme">
-        <button class="tb-btn theme-toggle__btn" id="themeBtn" aria-label="Choose theme" title="Choose theme" type="button" aria-haspopup="menu" aria-expanded="false">
-            <span aria-hidden="true">◐</span>
-            <span id="themeName">Dark</span>
-        </button>
-        <ul class="theme-toggle__menu" id="themeMenu" role="menu" hidden></ul>
-    </div>
-</div>
-
-<div class="world-app">
     <div class="main-panel">
         <div class="tab-content-wrapper" id="panelContent">
             <div class="empty-state" id="emptyStateText">Loading...</div>
