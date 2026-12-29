@@ -100,3 +100,20 @@ states are restored only when a previous tree exists in the current page
 session. Male and female groups are assigned explicit grid columns with
 high-specificity rules: male column 1, female column 2, regardless of which
 group is present. Other gender groups use automatic placement.
+
+
+Corrected initial expansion and gender normalisation
+----------------------------------------------------
+
+The initial expansion pass now runs on every render. Previously, the pass
+setting details elements open was itself inside a condition that only became
+true after a location tree already existed. That meant the first render never
+received the explicit DOM-state assignment, despite the markup carrying an
+open attribute.
+
+Gender grouping now trims and normalises common legacy values (including
+capitalisation, surrounding whitespace, M/F, and man/woman variants) into
+canonical Male and Female groups. Male remains in column one and Female in
+column two. Other or unrecognised values occupy a separate full-width row,
+rather than accidentally appearing in whichever gender column happens to be
+empty.
