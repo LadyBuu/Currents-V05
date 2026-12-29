@@ -33,7 +33,7 @@
  *   render a text label. Never falls back to Icons.CIRCLE.
  *
  * CSS POLICY:
- *   No inline styles, no hardcoded colours. Uses the classes already
+ *   No inline styles or injected styles. Uses the classes defined in css/data-manager.css.
  *   provided by common.css plus a small set of structural classes
  *   injected once on first render. Every colour is a themes.css token.
  *
@@ -603,97 +603,6 @@
     // Structural layout only. Every colour references a themes.css
     // token. No literal colour, radius, or shadow values.
 
-    var STYLE_ID = 'rtm-tab-styles';
-
-    function _injectStyles() {
-        if (document.getElementById(STYLE_ID)) return;
-        var style = document.createElement('style');
-        style.id = STYLE_ID;
-        style.textContent = [
-            '.rtm-toolbar {',
-            '  display: flex; align-items: center; justify-content: space-between;',
-            '  gap: 12px; margin-bottom: 12px; padding-bottom: 8px;',
-            '  border-bottom: 1px solid var(--border);',
-            '  flex-wrap: wrap;',
-            '}',
-            '.rtm-toolbar-info { font-size: 0.7rem; color: var(--dim); }',
-            '.rtm-toolbar-actions { display: flex; gap: 6px; flex-wrap: wrap; }',
-            '.rtm-count { font-weight: 600; color: var(--accent); }',
-            '.rtm-table {',
-            '  width: 100%; border-collapse: collapse;',
-            '  font-size: 0.75rem;',
-            '}',
-            '.rtm-table thead th {',
-            '  text-align: left; font-family: var(--f-display);',
-            '  font-size: 0.6rem; text-transform: uppercase;',
-            '  letter-spacing: 0.06em; color: var(--dim);',
-            '  padding: 6px 8px; border-bottom: 1px solid var(--border);',
-            '  font-weight: 500;',
-            '}',
-            '.rtm-table tbody td {',
-            '  padding: 8px; border-bottom: 1px solid var(--border-light);',
-            '  vertical-align: middle; color: var(--text);',
-            '}',
-            '.rtm-table tbody tr:hover { background: var(--bg3); }',
-            '.rtm-col-sym { width: 56px; text-align: center; }',
-            '.rtm-col-level { width: 120px; }',
-            '.rtm-col-num { width: 80px; text-align: center; }',
-            '.rtm-col-actions { width: 240px; text-align: right; white-space: nowrap; }',
-            '.rtm-symbol { font-family: var(--f-mono); font-size: 1rem;',
-            '  color: var(--accent); }',
-            '.rtm-name { font-weight: 500; color: var(--fg); }',
-            '.rtm-inherit { max-width: 240px; overflow: hidden;',
-            '  text-overflow: ellipsis; white-space: nowrap; }',
-            '.rtm-dim { color: var(--tmut); }',
-            '.rtm-col-actions .btn { margin-left: 4px; }',
-            '.rtm-col-actions .btn svg { width: 12px; height: 12px; }',
-            '.rtm-danger { color: var(--danger-lt); border-color: var(--danger-lt); }',
-            '.rtm-danger:hover {',
-            '  background: var(--danger-soft); border-color: var(--danger);',
-            '  color: var(--danger-lt);',
-            '}',
-            '.rtm-warn { color: var(--warning, var(--st-draft));',
-            '  border-color: var(--warning, var(--st-draft)); }',
-            '.rtm-warn:hover {',
-            '  background: var(--warning-soft, transparent);',
-            '  border-color: var(--warning, var(--st-draft));',
-            '}',
-            '.rtm-issues { max-height: 520px; overflow-y: auto; }',
-            '.rtm-issues-toolbar {',
-            '  display: flex; align-items: center; justify-content: space-between;',
-            '  gap: 12px; padding-bottom: 8px; margin-bottom: 8px;',
-            '  border-bottom: 1px solid var(--border); flex-wrap: wrap;',
-            '}',
-            '.rtm-issues-summary { font-size: 0.65rem; }',
-            '.rtm-issues-actions { display: flex; gap: 6px; }',
-            '.rtm-issues-hint { font-size: 0.55rem; color: var(--dim);',
-            '  margin-bottom: 8px; }',
-            '.rtm-issue-item { display: flex; gap: 10px; padding: 8px;',
-            '  border-bottom: 1px solid var(--border-light); align-items: flex-start; }',
-            '.rtm-issue-cb { margin-top: 3px; }',
-            '.rtm-no-check { width: 13px; text-align: center; color: var(--tmut);',
-            '  margin-top: 2px; }',
-            '.rtm-issue-content { flex: 1; min-width: 0; }',
-            '.rtm-issue-title { font-weight: 500; font-size: 0.7rem;',
-            '  margin-bottom: 2px; }',
-            '.rtm-issue-msg { font-size: 0.65rem; color: var(--fg-2);',
-            '  margin-bottom: 2px; }',
-            '.rtm-issue-meta { font-size: 0.55rem; color: var(--dim); }',
-            '.rtm-issue-fix { font-size: 0.55rem; color: var(--accent);',
-            '  margin-top: 2px; }',
-            '.rtm-issue-nofix { font-size: 0.55rem; color: var(--danger-lt);',
-            '  margin-top: 2px; }',
-            '.rtm-sev { font-size: 0.5rem; padding: 1px 6px; border-radius: 10px;',
-            '  font-family: var(--f-display); letter-spacing: 0.04em; }',
-            '.rtm-sev-error { color: var(--danger-lt);',
-            '  background: var(--danger-soft); }',
-            '.rtm-sev-warn { color: var(--warning, var(--st-draft));',
-            '  background: var(--warning-soft, transparent); }',
-            '.rtm-sev-info { color: var(--accent); background: var(--accent-dim); }'
-        ].join('\n');
-        document.head.appendChild(style);
-    }
-
     // =========================================================================
     // 8. PUBLIC API
     // =========================================================================
@@ -702,11 +611,5 @@
         renderRankList: renderRankList,
         openIssuesModal: _openIssuesModal
     };
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', _injectStyles);
-    } else {
-        _injectStyles();
-    }
 
 })();
