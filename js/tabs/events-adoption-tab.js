@@ -400,7 +400,7 @@
     // "unavailable" hint and the Create button is disabled. That is
     // a legitimate reduced-harness state, not an error.
 
-    var _creationSelection = { childId: '', adopterIds: [] };
+    var _creationSelection = { childId: '', adopterIds: [], childrenFilter: 'all' };
     var _pendingWorkspaceScroll = null;
     var _pendingWorkspaceFocus = null;
 
@@ -477,11 +477,11 @@
     }
     function _couples(characters) {
         var RQ = window.RomanceQueries, seen = {}, out = [];
-        if (!RQ || typeof RQ.getActiveRomanticRelationships !== 'function') return out;
+        if (!RQ || (typeof RQ.getRomanticRelationships !== 'function' && typeof RQ.getActiveRomanticRelationships !== 'function')) return out;
         var byId = {};
         characters.forEach(function(c) { byId[c.id] = c; });
         characters.forEach(function(c) {
-            (RQ.getActiveRomanticRelationships(c.id) || []).forEach(function(rel) {
+            (typeof RQ.getRomanticRelationships === 'function' ? RQ.getRomanticRelationships(c.id) : RQ.getActiveRomanticRelationships(c.id) || []).forEach(function(rel) {
                 var id = rel.partnerId;
                 if (!id || id === c.id || !byId[id]) return;
                 var key = [c.id,id].sort().join('|');
@@ -491,9 +491,11 @@
                 var pair = [c, other];
                 pair.startYear = typeof rel.startYear === 'number' ? rel.startYear : null;
                 pair.forEach(function(person) {
-                    var history = RQ.getActiveRomanticRelationships(person.id) || [];
-                    var matching = history.find(function(item) { return item.partnerId === (person.id === c.id ? other.id : c.id); });
-                    if (matching && typeof matching.startYear === 'number') pair.startYear = matching.startYear;
+                    var history = typeof RQ.getRomanticRelationships === 'function'
+                        ? RQ.getRomanticRelationships(person.id) : RQ.getActiveRomanticRelationships(person.id) || [];
+                    var matching = history.filter(function(item) { return item.partnerId === (person.id === c.id ? other.id : c.id); });
+                    matching.sort(function(a, b) { return (Number(b.startYear) || -1) - (Number(a.startYear) || -1); });
+                    if (matching.length && typeof matching[0].startYear === 'number') pair.startYear = matching[0].startYear;
                 });
                 pair.isDifferentSex = (String(c.gender || '').toLowerCase() === 'male' && String(other.gender || '').toLowerCase() === 'female') ||
                     (String(c.gender || '').toLowerCase() === 'female' && String(other.gender || '').toLowerCase() === 'male');
@@ -567,6 +569,14 @@
         var child = characters.find(function(c){return c.id===_creationSelection.childId;}) || null;
         var prospective = characters.filter(function(c){return c.id !== _creationSelection.childId;});
         var couples = _couples(prospective);
+        var childFilter = _creationSelection.childrenFilter || 'all';
+        var matchingCouples = couples.filter(function(pair) {
+            if (childFilter === 'none') return pair.childrenCount === 0;
+            if (childFilter === 'one') return pair.childrenCount === 1;
+            if (childFilter === 'two') return pair.childrenCount === 2;
+            if (childFilter === 'three-plus') return pair.childrenCount >= 3;
+            return true;
+        });
         var coupledIds = {};
         couples.forEach(function(pair){pair.forEach(function(p){coupledIds[p.id]=true;});});
         var singles = prospective.filter(function(c){return !coupledIds[c.id];});
@@ -577,8 +587,9 @@
             return '<button type="button" class="events-adoption-candidate events-adoption-orphan'+(person.id===_creationSelection.childId?' is-selected':'')+'" data-action="select-adoptee" data-id="'+_esc(person.id)+'"><strong>'+_genderSymbol(person)+' '+_esc(_personName(person))+'</strong><small>'+_esc(person.age == null?'Age unknown':person.age+' years')+' · '+_esc(_personLocation(person))+'</small></button>';
         }).join('') || '<p class="events-adoption-empty">No people without recorded parents.</p>';
         html += '</div></div><div class="events-adoption-column events-adoption-column--prospects"><h4>Prospective couples and singles</h4><div class="events-adoption-scroll">';
-        var different = couples.filter(function(pair){return pair.isDifferentSex;});
-        var same = couples.filter(function(pair){return !pair.isDifferentSex;});
+        html += '<label class="events-adoption-children-filter">Children <select class="ev-adoption-input" data-input="couple-children"><option value="all"'+(childFilter==='all'?' selected':'')+'>Any number</option><option value="none"'+(childFilter==='none'?' selected':'')+'>No children</option><option value="one"'+(childFilter==='one'?' selected':'')+'>1 child</option><option value="two"'+(childFilter==='two'?' selected':'')+'>2 children</option><option value="three-plus"'+(childFilter==='three-plus'?' selected':'')+'>3+ children</option></select></label>';
+        var different = matchingCouples.filter(function(pair){return pair.isDifferentSex;});
+        var same = matchingCouples.filter(function(pair){return !pair.isDifferentSex;});
         html += '<h5>Different-sex couples ('+different.length+')</h5>';
         html += different.map(function(pair){return _candidateCard(_genderSymbol(pair[0])+' '+_personName(pair[0])+' + '+_genderSymbol(pair[1])+' '+_personName(pair[1]),pair.map(function(p){return p.id;}),child,pair,pair.hasChildren,pair.startYear,'couple');}).join('') || '<p class="events-adoption-empty">None</p>';
         html += '<h5>Same-sex / other couples ('+same.length+')</h5>';
@@ -598,8 +609,6 @@
         var U = _ui();
         if (!C || !VM || !U) return '';
 
-        var typeOpts = VM.toAdoptionTypeFilterOptions(filters.type);
-        var statusOpts = VM.toAdoptionStatusFilterOptions(filters.status);
         var sortOpts = VM.toAdoptionSortOptions(filters.sortBy);
 
         var showAllLocations = filters.showAllLocations === true;
@@ -652,10 +661,6 @@
             'data-input="search" placeholder="Search by name…" ' +
             'value="' + _esc(filters.search || '') + '">';
 
-        html += '<select class="ev-adoption-input events-filters__select" data-input="type">' +
-            U.renderOptionList(typeOpts) + '</select>';
-        html += '<select class="ev-adoption-input events-filters__select" data-input="status">' +
-            U.renderOptionList(statusOpts) + '</select>';
         html += '<select class="ev-adoption-input events-filters__select" data-input="sortBy">' +
             U.renderOptionList(sortOpts) + '</select>';
 
@@ -845,6 +850,11 @@
 
                 if (input.tagName === 'SELECT') {
                     input.addEventListener('change', function() {
+                        if (key === 'couple-children') {
+                            _creationSelection.childrenFilter = input.value || 'all';
+                            _refresh();
+                            return;
+                        }
                         if (key === 'location-level') {
                             var selectedLocationId = input.value || null;
                             var level = parseInt(input.getAttribute('data-level'), 10);
@@ -989,6 +999,7 @@
             '<div class="events-adoption-confirm__parties"><div class="events-adoption-confirm__party"><span>Child</span><strong>' + _esc(_personName(selectedChild)) + '</strong></div>' +
             '<div class="events-adoption-confirm__party"><span>Parent' + (selectedParents.length === 1 ? '' : 's') + '</span><strong>' + _esc(parentNames) + '</strong></div></div>' +
             '<label class="character-modal__form-field events-adoption-confirm__field"><span class="events-adoption-confirm__label">Placement type</span><select id="events-match-type" class="character-modal__form-input events-adoption-confirm__select"><option value="legal">Legal adoption</option><option value="bio">Biological parent match (back-register)</option><option value="foster">Foster care</option><option value="guardianship">Guardianship</option></select><small>This determines how parentage and the child’s family record are updated.</small></label></div>';
+        _captureWorkspaceScroll(container);
         window.openModal({
             title: 'Match child and parent(s)',
             contentHtml: content,
@@ -998,6 +1009,7 @@
                 var select = matchModal && matchModal.querySelector('#events-match-type');
                 var type = select ? select.value : 'legal';
                 var done = function() {
+                    _captureWorkspaceScroll(container);
                     _creationSelection.childId = '';
                     _creationSelection.adopterIds = [];
                     _refresh();
