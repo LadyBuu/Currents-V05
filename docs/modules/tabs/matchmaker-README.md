@@ -53,3 +53,18 @@ Matchmaker page styling lives in `css/matchmaker.css`; the Romance-specific lega
 The compact layout is intentional, but containers must remain theme-aware. Use the shared theme variables (especially `--radius`, `--shadow`, `--surface`, `--bg2`, `--bg3`, `--border` and `--accent`) rather than hard-coded visual values so each theme can change the container shape, depth and palette.
 
 Romance and Friendship display the geographic hierarchy as nested, collapsible containers. Characters are grouped at their actual location; parent containers remain visible when they contain people in descendant locations, and their counts include everyone below them. Romance uses the same country/region/district/county-style hierarchy rather than flattening every character into a single-level location list. Containers start expanded on first render, and a user's collapsed/expanded choices persist while the list is refreshed. Male and female columns retain fixed left/right positions, even when one side has no entries.
+
+
+Surprise Me location priority
+-----------------------------
+
+Surprise Me now prioritises geographic proximity before choosing a pair. It
+first considers compatible candidates in the exact same current location
+(hierarchy distance 0). If no unused compatible pair remains there, it moves
+out one level at a time: candidates in sibling locations sharing the nearest
+parent are preferred before candidates whose nearest shared ancestor is
+higher in the location tree. The canonical location hierarchy distance is
+used, so custom location types and deeper-than-standard hierarchies work
+without relying on location names. Unknown or disconnected locations are a
+last-resort tier. Age-gap and gender-preference rules still apply within every
+tier, and accepted pairs are removed from the remaining candidate pool.
