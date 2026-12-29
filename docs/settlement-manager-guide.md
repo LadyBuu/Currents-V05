@@ -2,7 +2,7 @@
 
 This guide explains what a Settlement represents, how the Manager creates and edits one, what each tab reads or changes, and how the main calculated values are produced. It describes the current implementation in Currents-V05, not an aspirational simulation design.
 
-For implementation ownership, dependencies, load order, and API contracts, see [the subsystem reference](../js/settlement/settlement-docs.txt) and [the maintenance README](../js/settlement/README.md).
+For implementation ownership, dependencies, load order, and API contracts, see [the subsystem reference](modules/settlement/settlement-docs.txt) and [the maintenance README](modules/settlement/README.md).
 
 ## 1. What a Settlement represents
 
