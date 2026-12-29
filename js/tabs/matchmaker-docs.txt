@@ -26,10 +26,12 @@ Each location summary shows its type and the number of eligible characters
 within that location and all descendants. The nested hierarchy is not limited
 to three levels: it follows the actual Location tree, including custom types.
 
-The panels use native details/summary behaviour, so opening and closing a
-country or parent location does not require separate JavaScript state.
-Character selection remains delegated to the existing Matchmaker checkbox
-selection state and is preserved when the tree is rerendered.
+The panels use native details/summary behaviour and start expanded on the
+first load. Their open/closed state is keyed by location ID and restored after
+an interface refresh, so selecting a character does not collapse the hierarchy.
+The page scroll position is also preserved across these refreshes. Character
+selection remains delegated to the Matchmaker checkbox selection state and is
+preserved when the tree is rerendered.
 
 Typography and layout
 ---------------------
