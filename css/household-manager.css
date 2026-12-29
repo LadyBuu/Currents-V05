@@ -1510,3 +1510,49 @@ display:block
   white-space: nowrap;
   border: 0;
 }
+
+
+/* Household sidebar filters */
+.hh-sidebar-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.65rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+}
+.hh-sidebar-filters input[type="search"],
+.hh-sidebar-filters select {
+    width: 100%;
+    min-width: 0;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.7rem;
+}
+.hh-sidebar-filter-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+}
+.hh-sidebar-homeless {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--text);
+    font-size: 0.68rem;
+    cursor: pointer;
+}
+.hh-sidebar-homeless input { accent-color: var(--accent); }
+.hh-sidebar-filter-count {
+    color: var(--dim);
+    font-family: var(--f-mono);
+    font-size: 0.58rem;
+    text-align: right;
+}
+@media (min-width: 520px) {
+    .hh-sidebar-filter-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
