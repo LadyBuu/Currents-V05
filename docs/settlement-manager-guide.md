@@ -48,10 +48,11 @@ The summary combines current rank, population, prosperity, wealth/debt, and key 
 - **Budget / Employment / State Enterprises:** inspect the corresponding calculated summaries. The Budget modal is read-only.
 
 ### Economy
-The Economy tab contains fiscal rates, budget/spending, justice, debt, financial reporting, and efficiency.
+The Economy tab contains fiscal rates, budget allocations, actual spending, justice, debt, financial reporting, and efficiency.
 
 - **Tax Rates:** set the general tax rate, trade tariff, and industry tax rate.
-- **Spending:** inspect the current military, infrastructure, and education spending values. The Spending modal is read-only; these values are set by the annual budget flow. They are not the same thing as the four budget-allocation fields.
+- **Budget Allocations:** edit the four stored allocation targets (education, government salaries, infrastructure, and military) in gold amounts. Blank fields are left unchanged. Values must be finite and non-negative; there is no percentage split, maximum, or enforced treasury-balance cap. The form previews the known total and records the year of the last changed save.
+- **Spending:** inspect the current military, infrastructure, and education spending values. The Spending modal is read-only. These actual spending fields are separate from the allocation targets.
 - **Justice:** set justice severity and manage the watch (whether it exists and its size).
 - **Debt:** borrow or repay treasury debt.
 - **Financial Report:** inspect the current income, expense, and surplus calculation.
@@ -105,15 +106,14 @@ Justice Settings opens the same justice/watch settings available from Economy.
 ### History
 History displays settlement lifecycle and finance-related records, including annual debt processing, feature/demolition history, and other recorded events where available. It is not a complete replay of every external domain's history.
 
-## 4. Configuration controls that are not currently exposed
+## 4. Configuration controls and command ownership
 
-The source has write commands for several settlement settings that do not yet have a normal editor:
+The main manual Settlement settings identified in the 2026-12-29 audit now have user-facing editors:
 
-- **Government type:** `SettlementGovernmentCommands.setGovernmentType()` exists, but Settlement Manager has no selector for assigning a type to the selected settlement. Data Manager's Government Types tab edits the available definitions, not the settlement's chosen type.
-- **Budget allocation:** `SettlementFiscalCommands.setBudgetAllocation()` exists for the four allocation fields (`educationBudget`, `governmentSalaryBudget`, `infrastructureBudget`, `militaryBudget`), but there is no editor. The Budget modal is a calculated read-only summary. The Spending modal is also read-only and displays actual spending, which is set by the annual budget flow.
-- **Direct rank override:** `SettlementRankCommands.setSettlementRank()` exists, while the UI exposes only the normal eligibility-based Upgrade action. Whether an administrator should be able to override rank directly is a product decision; it is not presented as a normal user setting at present.
+- **Government type:** Overview → Government. The selector uses `SettlementGovernmentDefinitions` and saves through `SettlementGovernmentCommands.setGovernmentType()`. Theocracy requires an active official state religion.
+- **Budget allocation:** Economy → Budget Allocations. The form edits `educationBudget`, `governmentSalaryBudget`, `infrastructureBudget` and `militaryBudget` through `SettlementFiscalCommands.setBudgetAllocation()`.
 
-Civil laws, state religion, religious-law policy, tax rates, justice severity and watch settings do have editor controls. Do not treat those as missing.
+The Budget modal remains a read-only calculated financial summary. The Spending modal remains a read-only view of actual spending. Do not confuse either with the separate saved allocation targets. Civil laws, state religion, religious-law policy, tax rates, justice severity and watch settings also have their own editor workflows.
 
 ## 5. How the main calculations work
 
@@ -281,8 +281,9 @@ These are the supported Manager workflows. Use the selected Settlement first, th
 
 | What you want to change | Where to go | What to do |
 |---|---|---|
-| General tax, trade tariff, industry tax | Economy → Tax Rates | Edit the three percentage inputs and save. Respect the 0–50%, 0–30%, and 0–30% limits. |
-| Military, infrastructure, education spending | Economy → Spending | Set the spending amounts and save. These amounts feed the expense and crime calculations. |
+| General tax, trade tariff, industry tax | Economy → Fiscal Policy | Edit the three percentage inputs and save. Respect the 0–50%, 0–30%, and 0–30% limits. |
+| Education, government salary, infrastructure, military allocations | Economy → Budget Allocations | Enter one or more non-negative gold amounts and save. Blank fields remain unchanged; the form shows the known allocation total and last configured year. |
+| Actual military, infrastructure, education spending | Economy → Spending | Inspect the stored spending values. This modal is read-only; allocations do not automatically become spending in the current annual settlement processor. |
 | Justice severity | Economy → Justice, or Crime → Justice Settings | Choose Lenient, Medium, Harsh, or Extreme and save. This changes the calculated crime-rate multiplier, not crime history. |
 | Establish or resize the watch | Economy → Justice | Enable the watch and set a positive watch size. The crime reduction is capped at 0.30. |
 | Borrow money | Economy → Debt | Choose Borrow, enter a positive amount, and confirm. Debt increases; this is not income from enterprises. |
@@ -300,16 +301,11 @@ These are the supported Manager workflows. Use the selected Settlement first, th
 | View jobs and wages | Economy → Employment, or Overview → Employment | Open the employment details. The values are derived from residents and employment records. |
 | Inspect financial calculations | Economy → Financial Report / Efficiency | Review the income, expense, surplus, debt ratio, and efficiency breakdown. |
 
-### Settings that are currently domain/API-managed
+### Allocation semantics and current limitations
 
-Some fields and command APIs exist without a corresponding editable control in the current Settlement Manager UI. Do not mistake the presence of a stored field for a visible form.
+The four allocation fields are stored policy targets, not the spending values consumed by the current expense calculations. The current annual Settlement processor applies debt interest only; it does not automatically distribute these allocations or copy them into `educationSpending`, `infrastructureSpending` or `militarySpending`. The editor therefore makes the saved targets configurable and visible without pretending that the annual simulation already spends them.
 
-- Government type is validated and changed through `SettlementGovernmentCommands.setGovernmentType(locationId, type)`. The accepted types are none, monarchy, republic, theocracy, tribal, and feudal. Theocracy requires an active state religion. This command is not currently exposed as a general government-type selector in the Settlement tabs.
-- Budget allocation fields (`educationBudget`, `governmentSalaryBudget`, `infrastructureBudget`, `militaryBudget`) are validated by `SettlementFiscalCommands.setBudgetAllocation`. The current Economy Budget modal is a financial summary; do not assume the allocation fields and actual spending fields are interchangeable.
-- Civil law records are managed through `SettlementLawCommands.addCivilLaw`, `updateCivilLaw`, and related law commands. The Settlement tab currently exposes the religious-law policy, not a complete civil-law editor.
-- Rank can be set directly through `SettlementRankCommands.setSettlementRank` for controlled administrative workflows, but the normal user-facing action is the validated one-tier Upgrade flow.
-
-For these API-managed settings, use the relevant domain command rather than editing `masterData.data.settlementData` directly. Check the command's current signature and validation result before integrating a new UI.
+The allocation command accepts partial updates. Each supplied field must be a finite number greater than or equal to zero. There is no percentage total, maximum allocation or treasury-balance constraint in the current rules. A changed save stamps `budgetAllocationYear` with the current world year; a no-op save does not rewrite the year. Use the domain command rather than editing `masterData.data.settlementData` directly.
 
 ## 7. Important distinctions and common surprises
 
