@@ -94,8 +94,10 @@ h4 { margin: 0 0 .4rem; color: var(--dim); text-transform: capitalize; }
 }
 #matchmakerApp .mm-genders > * { min-width: 0; }
 /* Keep male in the left column and female in the right, even when one side is empty. */
-#matchmakerApp .mm-gender-group--male { grid-column: 1; }
-#matchmakerApp .mm-gender-group--female { grid-column: 2; }
+#matchmakerApp .mm-genders { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; grid-auto-flow:row; align-items:start; }
+#matchmakerApp .mm-genders > .mm-gender-group--male { grid-column:1 !important; grid-row:1; }
+#matchmakerApp .mm-genders > .mm-gender-group--female { grid-column:2 !important; grid-row:1; }
+#matchmakerApp .mm-genders > .mm-gender-group:not(.mm-gender-group--male):not(.mm-gender-group--female) { grid-column:auto; }
 /* Make the document itself the scroll container, not nested panels. */
 html, body {
   height: auto;
