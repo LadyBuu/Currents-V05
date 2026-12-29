@@ -1648,3 +1648,10 @@ rollback, data schema, or user-visible behaviour, update this document in the
 same change. Distinguish source inspection, automated test execution, and
 browser/runtime verification. Do not mark a finding resolved solely because
 its implementation was changed.
+
+
+## Random character generation: culture and religion consistency
+
+The random generator resolves culture IDs from the location's primary culture and uses that same ID for names and appearance. The Character Identity culture picker deduplicates culture records by ID and displays `displayName` first, then `name`, then the ID as a last resort. This prevents duplicate-looking entries and avoids exposing a raw ID when a display label exists.
+
+Random religion selection excludes deprecated religions before weighting candidates. A generated character represents someone who already exists in the current simulation year, so the initial religion assignment is recorded in the current year, not the character's birth year. Assigning a faith at birth could fail when the faith was founded after the generated character was born.
