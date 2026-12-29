@@ -1,6 +1,6 @@
 # Education subsystem guide
 
-This README is the practical guide to the Education Manager code in this directory. It explains the module boundaries, where education data lives, how the main workflows change it, and how to edit a save JSON file without breaking the relationships between records.
+This README is the practical guide to the Education Manager code in `js/education/`. The guide is kept centrally under `docs/modules/education/`. It explains the module boundaries, where education data lives, how the main workflows change it, and how to edit a save JSON file without breaking the relationships between records.
 
 > **Important:** education data is not stored in one self-contained object. Institution records live in masterData.data.educationalInstitutions, while each character's education history is also stored on that character in character.education. Some operations update both sides. Editing only one side can create records that look correct in one screen and disappear or behave incorrectly elsewhere.
 
