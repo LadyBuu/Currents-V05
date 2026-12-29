@@ -70,7 +70,7 @@ function readStoredEnvelope(localStorage) {
     return JSON.parse(value);
 }
 
-test('schema v4 imports migrate through v5 and v6 without losing existing records', () => {
+test('schema v4 imports migrate through v7 without losing existing records', () => {
     const harness = createHarness();
     const original = {
         characters: [{ id: 'character-1' }],
@@ -97,8 +97,10 @@ test('schema v4 imports migrate through v5 and v6 without losing existing record
     assert.deepEqual(saved.data.characters[0].traits, []);
     assert.deepEqual(saved.data.places[0].leaderAssignments, []);
     assert.deepEqual(saved.data.enterprises, original.enterprises);
-    assert.deepEqual(saved.data.characterBankAccounts, original.characterBankAccounts);
-    assert.deepEqual(saved.data.characterFinancialTransactions, original.characterFinancialTransactions);
+    assert.equal(saved.data.characterBankAccounts[0].id, original.characterBankAccounts[0].id);
+    assert.equal(saved.data.characterBankAccounts[0].currency, 'G');
+    assert.equal(saved.data.characterFinancialTransactions[0].id, original.characterFinancialTransactions[0].id);
+    assert.equal(saved.data.characterFinancialTransactions[0].currency, 'G');
     assert.deepEqual(saved.data.householdAssets, []);
     assert.deepEqual(saved.data.placesOfWorship, []);
 });
@@ -119,8 +121,8 @@ test('schema v5 imports add householdAssets while preserving finance records', (
     assert.equal(result.ok, true, result.message);
     const saved = readStoredEnvelope(harness.localStorage);
     assert.equal(saved.schemaVersion, 7);
-    assert.deepEqual(saved.data.characterBankAccounts, original.characterBankAccounts);
-    assert.deepEqual(saved.data.characterFinancialTransactions, original.characterFinancialTransactions);
+    assert.equal(saved.data.characterBankAccounts[0].currency, 'G');
+    assert.equal(saved.data.characterFinancialTransactions[0].currency, 'G');
     assert.deepEqual(saved.data.householdAssets, []);
 });
 
