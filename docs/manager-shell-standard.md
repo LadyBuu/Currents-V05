@@ -1,0 +1,56 @@
+# Manager shell standard
+
+Character Manager is the visual reference for the shared manager header and top tabs. New managers and existing manager pages must replicate this structure rather than inventing another header variant.
+
+## Two-row topbar
+
+Use one `.topbar.topbar--two-row` containing exactly two direct row wrappers:
+
+1. `.topbar-row.topbar-row--common`: shared navigation and context controls, in this order:
+   - menu toggle where the manager has a mobile sidebar;
+   - back-to-dashboard link with a left-arrow icon;
+   - tool title;
+   - flexible spacer;
+   - year control;
+   - icon-only theme picker.
+2. `.topbar-row.topbar-row--tools`: manager-specific actions, in this order:
+   - primary data import;
+   - primary data export;
+   - Story Organiser import, using an import arrow plus book icon;
+   - Story Organiser export, using an export arrow plus book icon;
+   - the manager's add/create action;
+   - the manager's random/generate action, using a die icon when the action is random generation.
+
+Keep page-specific actions in the second row. Do not mix them into the common row, and do not add another spacer or action cluster that changes this order. Save status and retry controls may sit in the second row after the import/export cluster and before the primary create actions.
+
+Use the shared classes `.topbar-row-spacer`, `.topbar-tool-actions` and `.topbar-tool-spacer` for alignment. Use inline SVG icons with `currentColor`; do not use emoji or text glyphs as substitutes for interface icons. Icon-only controls must have an accessible `aria-label` and a useful `title`.
+
+On desktop, both rows are visible and the second row is separated by a subtle top border. On mobile, retain the two rows: the common row stays compact and fully visible, while the tool row scrolls horizontally if its actions do not fit. Do not collapse the two rows into one horizontally scrolling strip. The theme menu must not be clipped by the tool row.
+
+The shared implementation lives in `css/manager-shell.css`. Keep common geometry, spacing, responsive behaviour, buttons, theme picker and shared row layout there. A manager stylesheet may style its own action button variant, but must not redefine the common row structure or shared topbar controls.
+
+## Top tabs
+
+Use the same tab structure in every manager:
+
+```html
+<div class="manager-subtabs" role="tablist">
+  <button class="manager-subtab" type="button" role="tab"
+          aria-selected="true" data-tab="example">
+    <span class="manager-subtab-icon" data-icon="EXAMPLE_ICON" aria-hidden="true"></span>
+    <span class="manager-subtab-label">Example</span>
+  </button>
+</div>
+```
+
+Use `.manager-subtabs`, `.manager-subtab`, `.manager-subtab-icon` and `.manager-subtab-label`. Keep icon and label in separate spans. Use the existing icon registry and a valid icon key. Maintain the tab semantics and update `aria-selected` alongside the active class. On mobile, the shared shell turns the tabs into a single horizontally scrollable icon rail; preserve accessible labels and titles even when visible text is hidden.
+
+Do not create a second tab bar, add page-specific active underlines, or override the shared tab sizing and responsive rules.
+
+## Stylesheet ownership
+
+- `css/themes.css`: theme palettes and semantic tokens.
+- `css/manager-shell.css`: shared topbar, two-row layout, shared controls, theme picker and top tabs.
+- Individual manager stylesheets: manager-specific content and components only.
+
+Load `manager-shell.css` after page-specific stylesheets so the shared shell remains authoritative. Avoid duplicate selectors, inline styles, hard-coded theme colours and unnecessary `!important` declarations. Any exception must be documented with a concrete reason.
