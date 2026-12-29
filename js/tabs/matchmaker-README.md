@@ -46,6 +46,10 @@ Romance uses its own two-person selection bar. Friendship uses the shared floati
 Surprise Me considers unpartnered eligible characters. Opposite-sex pairs retain the normal age-gap weighting; same-sex male/male and female/female pairs are also eligible but receive a substantially lower selection probability (12% of the equivalent age-gap chance). A visible warning is shown on any same-sex suggestion. The feature does not treat same-sex matches as impossible.
 
 
-## Styling
+## Styling and location hierarchy
 
-Matchmaker presentation is consolidated in `css/matchmaker.css`, loaded after `css/matchmaker-romance.css`. `Matchmaker.html` intentionally contains no page-level inline style blocks. Keep page-specific selectors scoped to Matchmaker; the shared `css/manager-shell.css` is loaded afterwards and should only handle the shared responsive header/tab shell. Avoid reintroducing duplicate inline overrides or page-wide generic selectors. The visual treatment is compact and deliberately boxy: thin borders, small type, restrained spacing, and nested location panels rather than large rounded cards. The Romance tab retains its original filter and location-list structure while sharing the same visual tokens.
+Matchmaker page styling lives in `css/matchmaker.css`; the Romance-specific legacy stylesheet remains loaded before it for any rules not yet consolidated. `Matchmaker.html` has no page-level inline style blocks. Keep page selectors scoped to Matchmaker and let `manager-shell.css` handle only the shared header/tab shell.
+
+The compact layout is intentional, but containers must remain theme-aware. Use the shared theme variables (especially `--radius`, `--shadow`, `--surface`, `--bg2`, `--bg3`, `--border` and `--accent`) rather than hard-coded visual values so each theme can change the container shape, depth and palette.
+
+Romance and Friendship display the geographic hierarchy as nested, collapsible containers. Characters are grouped at their actual location; parent containers remain visible when they contain people in descendant locations, and their counts include everyone below them. Romance uses the same country/region/district/county-style hierarchy rather than flattening every character into a single-level location list. Containers start expanded on first render, and a user's collapsed/expanded choices persist while the list is refreshed. Male and female columns retain fixed left/right positions, even when one side has no entries.
