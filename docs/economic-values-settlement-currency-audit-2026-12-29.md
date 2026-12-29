@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-29  
 **Repository:** `LadyBuu/Currents-V05`, branch `main`  
-**Status:** G currency implementation complete and regression-verified; Industry unnamed payroll summary defect fixed with regression coverage. Annual salary semantics and configurable-cost implementation remain open.  
+**Status:** G currency implementation complete and regression-verified; Industry unnamed payroll summary defect fixed with regression coverage; new Character employment records now use annual G salary values with legacy-frequency compatibility. Remaining salary sources and configurable-cost implementation remain open.  
 **Policy decisions supplied by the user:**
 - All salaries and wage amounts are annual values. The application does not expose a month-based simulation/payroll calendar, so salary fields must not silently mean hourly, weekly or monthly amounts.
 - All currencies are standardised to the single currency code `G`. Currency conversion and mixed-currency simulation are out of scope unless explicitly reintroduced.
@@ -21,8 +21,7 @@ This is an audit and remediation plan, not permission to replace every number wi
 
 **Status:** Confirmed; implementation required.
 
-- `js/economy/employment-history.js` annualises hourly, weekly, monthly and annual salaries. Hourly records additionally require `hoursPerWeek`.
-- Integrity validation requires a valid `paymentFrequency` for salary-bearing employment records and validates hourly hours.
+- New Character employment records now store salary directly as an annual G amount; the Character Skills form labels the field G/year and no longer asks for payment frequency or hours per week. `EmploymentHistory` treats records without a legacy frequency as annual. Existing frequency-bearing records retain their historical hourly/weekly/monthly annualisation for compatibility, including the hourly `hoursPerWeek` requirement; the UI displays their annualised equivalent. A later migration can preserve the original pay terms as audit metadata, but must not reinterpret old values silently.
 - Government salary calculations in `js/government/government-economy.js` produce salary amounts from position tiers, prosperity, experience and overrides, but the public result does not state an explicit pay period.
 - Industry documents its wage aggregate as annual payroll in `js/industry/industry-economics.js`.
 - Household service wage metadata and role salary metadata need to be treated as annual under the new shared policy.
@@ -161,7 +160,7 @@ The audit must distinguish user-entered amounts from hardcoded universal assumpt
 2. Complete Settlement monetary-value and coefficient audit across all tabs and calculations.
 3. Trace the Education teacher allowance and all school/institution operating expenses to their source calculations.
 4. Audit Industry, Government, Household, Character, Education and other managers for annual salary/payroll semantics and expense units.
-5. Implement annual salary semantics with legacy compatibility/migration and tests.
+5. **Partially implemented:** New Character employment records use annual G values without frequency fields; legacy frequency-bearing records remain readable and are annualised compatibly. Extend the same explicit annual contract to every other salary/expense source, then decide whether a storage migration is warranted for legacy employment records.
 6. Implement configurable/scalable operating-cost rules, beginning with Education and Settlement feature maintenance.
 7. **Completed in this pass:** Reconciled the Industry enterprise summary with the authoritative annual payroll calculation by including `otherPayroll`; added regression coverage. Continue the remaining source-level unit and summary audit across the other managers.
 8. Update subsystem documentation and run full Node and Chromium CI.
