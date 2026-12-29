@@ -68,3 +68,15 @@ test('Annual relationship commands use the canonical current-year accessor requi
     assert.doesNotMatch(jealousyCommands, /getCurrentYearSafe/);
     assert.doesNotMatch(affairCommands, /getCurrentYearSafe/);
 });
+
+test('Move choices show destination populations across relationship, education and location modals', () => {
+    const educationModal = fs.readFileSync(path.join(root, 'js/education/modals-education.js'), 'utf8');
+    const locationMoves = fs.readFileSync(path.join(root, 'js/location/modals-moves.js'), 'utf8');
+    assert.match(relationshipModal, /_getLocationPopulationCountLabel\(loc2\)/);
+    assert.match(relationshipModal, /_getLocationPopulationCountLabel\(loc1\)/);
+    assert.match(relationshipModal, /getPopulationCount\(locationId\)/);
+    assert.match(educationModal, /getPopulationCount\(s\.locationId\)/);
+    assert.match(educationModal, /schoolPopulationLabel/);
+    assert.match(locationMoves, /populationLabel\(place\.id\)/);
+    assert.match(locationMoves, /people currently there/);
+});
