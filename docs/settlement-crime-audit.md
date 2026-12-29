@@ -7,8 +7,8 @@ Scope: Settlement Manager integration and the Crime/Vendetta subsystem in
 Currents-V05. This is a source review, not a browser-driven runtime test.
 
 Existing subsystem documentation:
-  - js/settlement/settlement-docs.txt
-  - js/crime/crime-docs.txt
+  - modules/settlement/settlement-docs.txt
+  - modules/crime/crime-docs.txt
 
 This addendum records the focused integration review and findings. It does
 not replace either subsystem document.
