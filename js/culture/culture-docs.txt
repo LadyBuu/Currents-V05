@@ -1846,3 +1846,8 @@ the view-model rows before rendering and keeps the existing delegated selection
 listener. Culture rows support both pointer activation and Enter/Space keyboard
 activation. The manager bootstrap owns the search input state and re-renders
 the sidebar as the query changes.
+
+
+## Culture Names tab: legacy name-list recovery
+
+Canonical name lists live at `masterData.data.nameLists[culture.id]`. When the Names tab opens, it first checks the canonical culture ID. If no canonical list exists, it checks the culture's legacy `name` and `displayName` keys. A single unambiguous legacy list is moved to the canonical ID key and the legacy key is removed; ambiguous or malformed data is left untouched. Only after this recovery does the tab create an empty list. This prevents existing imported/legacy name data from being hidden by a newly created empty list.
