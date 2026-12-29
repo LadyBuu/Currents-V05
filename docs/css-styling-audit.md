@@ -52,8 +52,9 @@ Household, Location, and Religion instead place page-specific rules in external 
 
 **Recommended fix:** standardise ownership without turning every page into one giant global stylesheet:
 - `themes.css`: theme tokens, theme art direction, typography tokens.
-- `common.css`: genuinely shared app shell, buttons, forms, modals, tabs, cards, and utilities.
-- Each manager HTML: its own shell/layout and manager-specific component rules.
+- `manager-shell.css`: canonical shared manager topbar, toolbar, tab rail, workspace base layout and responsive drawer/backdrop structure for pages that load the manager shell.
+- `common.css`: compatibility baseline plus shared primitives for pages that do not load the manager shell; do not strip it wholesale.
+- Each manager stylesheet: domain-specific components and explicit layout exceptions only.
 - Tab JavaScript: semantic classes and state attributes only.
 
 Keep domain-specific selectors scoped to their manager so one page cannot accidentally restyle another.
@@ -66,7 +67,7 @@ The same topbar baseline is repeated near the end of the Household, Location, an
 
 These layers make the final appearance depend on source order and specificity rather than a clear component contract. They also make small changes expensive because the same component has several owners.
 
-**Recommended fix:** define the shared topbar, sidebar, content pane, sub-tab strip, and toolbar button once in `common.css`. Keep only genuinely different page layout rules local. Remove duplicate baseline blocks rather than adding more overrides.
+**Current remediation:** the canonical owner is `css/manager-shell.css`, not `common.css`. The shared topbar, toolbar, tab rail, two-row header, workspace base layout, mobile drawer positioning/open state, drawer backdrop structure and reduced-motion handling have been consolidated there. Standard manager drawers, the Government/Settlement/Location location-tree drawer, Family Tree and the generic sidebar template now use the shared contract. Page-specific backdrop shades are expressed through a CSS custom property. `common.css` remains a compatibility baseline for pages that do not load the manager shell. Remaining work is responsive/theme/browser verification and a final legacy-page ownership sweep.
 
 ### P2 — JavaScript still owns too much presentation
 
@@ -135,7 +136,7 @@ These modules call `_ensureStyles()`, but the functions are empty. Their styles 
 
 1. **Unify typography and theme loading.** Ensure all active pages load the same font families and the same theme stylesheet.
 2. **Remove Government theme duplication.** Give Government the same shared stylesheet stack as the other managers.
-3. **Consolidate the app shell.** Establish one topbar/sidebar/content/sub-tab implementation in `common.css`, then remove copied baselines.
+3. **Consolidate the app shell.** Keep the canonical topbar/sidebar/content/sub-tab implementation in `manager-shell.css`; preserve `common.css` compatibility styles for non-shell pages and remove copied manager-specific baselines.
 4. **Standardise page-style ownership.** Move page-specific styles into each page's style block, retaining only genuinely shared rules in common CSS.
 5. **Replace generated numbered classes.** Start with Government and Religion.
 6. **Migrate high-volume inline styles out of JavaScript.** Start with Residence and Education modals, then work through the tab modules.
@@ -155,3 +156,10 @@ No visual or browser tests were run. The next implementation pass should include
 This document has been reconciled with the repository-wide remediation plan, but its individual selector counts, duplicated-rule locations, font-loading claims, generated-class counts, and page-specific observations have **not** been re-scanned against the current branch in this documentation pass. Treat them as historical findings pending a fresh CSS inventory and browser visual checks. No stylesheet or presentation code was changed as part of this documentation update.
 
 The next CSS pass must verify active HTML entry points and stylesheet links from the current tree, then test desktop/mobile widths, supported themes, modals, overflow, focus states, and long-content layouts. Do not implement broad CSS extraction before the data-safety and runtime phases are stable.
+
+
+## UI-01 implementation update — 2026-12-29
+
+The shared manager-shell pass has now centralised mobile drawer positioning, open-state transforms, width constraints, safe-area/overscroll behaviour, reduced-motion handling and backdrop visibility/positioning in `css/manager-shell.css`. The shared contract covers Character, Culture, Education, Household, Religion and Role managers, the Government/Settlement/Location location-tree drawer, Family Tree and the generic sidebar template. Duplicate mobile drawer positioning/open-state rules were removed from the six standard manager stylesheets and from the Family Tree and generic template inline styles. Duplicate backdrop structure was removed from all those managers/templates; per-page backdrop shades remain as `--sidebar-overlay-background` custom properties where they differ. Workspace direction, content layouts, overlays' visual shade and domain-specific responsive refinements remain page-owned.
+
+Node contract tests now enforce shared drawer and backdrop ownership. The Chromium manager-shell test exercises mobile drawer opening and backdrop dismissal across the manager pages, including Family Tree. A complete visual comparison across themes, focus states and representative mobile sizes has not yet been accepted; UI-01 remains open until the latest CI and browser checks pass. This update records source ownership changes, not a claim that every visual state has been screenshot-verified.
