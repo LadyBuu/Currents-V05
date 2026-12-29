@@ -392,7 +392,7 @@
 
     function _setupTopbarText() {
         var title = document.getElementById('locationManagerTitle');
-        if (title) title.innerHTML = _iconWithText('LOCATION', ' LOCATION MANAGER');
+        if (title) title.textContent = 'Locations';
 
         var sidebarTitle = document.getElementById('sidebarTitle');
         if (sidebarTitle) sidebarTitle.innerHTML = _iconWithText('LOCATION', ' LOCATIONS');
