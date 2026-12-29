@@ -12,7 +12,6 @@ The clearest confirmed manual-configuration gaps are in **Settlement Manager**:
 
 1. A settlement's government type can be changed through `SettlementGovernmentCommands.setGovernmentType()`, but no Settlement Manager control invokes it. The Data Manager's Government Types tab edits the vocabulary, not the government assigned to a settlement.
 2. Budget allocation fields can be changed through `SettlementFiscalCommands.setBudgetAllocation()`, but the visible Budget modal is read-only and the Spending modal is also explicitly read-only. The Economy tab's tax-rate editor does not expose the four allocation fields.
-3. Direct settlement-rank assignment exists through `SettlementRankCommands.setSettlementRank()`, but the Overview exposes only the eligibility-based one-step Upgrade action. Whether direct rank override should be a normal user control is a product decision, not an automatic conclusion.
 
 Several earlier claims about Settlement Manager need correcting:
 - Civil laws are not missing: the Government Manager's Civil Laws tab calls `SettlementLawCommands` to add, edit and remove them.
@@ -44,15 +43,6 @@ Several earlier claims about Settlement Manager need correcting:
 
 **Priority:** High. The command and stored fields already exist, but users have no supported way to configure them.
 
-### SET-03 — Direct settlement-rank override is API-only (decision required)
-
-**Evidence**
-- `SettlementRankCommands.setSettlementRank()` validates and commits an explicit rank ID.
-- Settlement Overview exposes only `upgradeSettlementRank()`, which advances one eligible tier at a time.
-- No direct rank selector or override modal was found in the reviewed Settlement UI.
-
-**Decision:** decide whether rank is intended to be entirely progression-managed or whether administrators need to correct/import exceptional worlds manually. If direct overrides are intended, add an explicitly labelled override action with a required reason and a clear distinction from the normal eligibility-based Upgrade action. Until that decision is made, this is a candidate gap, not a confirmed defect.
-
 ## Other systems reviewed
 
 The following are source-level reviews of current managers, tabs, command exports and modal entry points. They did not reveal another comparably clear case of a user-facing, manually maintained core field with a write command but no editor. This is not a claim that every form has received exhaustive browser CRUD verification.
@@ -67,7 +57,7 @@ The following are source-level reviews of current managers, tabs, command export
 | Education | Institutions, students, finances, analytics, apprenticeships and history; institution and degree-programme workflows | Most programme and institution configuration exists. A qualification-model limitation is recorded separately below. |
 | Household and residence | Household details, members, departments, economy, holdings and activity; residence occupancy, ownership, rental, staff and recurring-payment workflows | Broad editing surface exists, including the newer recurring-payment and employment-history controls. |
 | Industry | Enterprise details, type, ownership, workers, leadership, shareholders and financial workflows | Broad editing surface exists. |
-| Roles and ranks | Role/category CRUD, assignment, specialisation, apprenticeship and rank-definition management | Core catalogues and assignment workflows have editor surfaces. Settlement's separate direct rank override remains a decision item. |
+| Roles and ranks | Role/category CRUD, assignment, specialisation, apprenticeship and rank-definition management | Core catalogues and assignment workflows have editor surfaces. |
 | Relationships | Romance, friendship, affairs, rivalry, jealousy and professional relationship command families with character/event entry points | No additional missing core editor confirmed. Relationship command coverage still needs workflow verification. |
 | Events and disasters | Deaths, births, adoption, surrogacy, disasters, crime, social and educational facets | Manual disaster casualty input and location filters are already implemented. Historical-state handling remains incomplete (see below). |
 | Data Manager and diagnostics | Location types, government types, ranks, categories, world patching, integrity report and destructive data tools | Reference catalogues and maintenance controls exist. A dashboard Bulk Importer is explicitly marked Coming soon; see planned work below. |
