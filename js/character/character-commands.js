@@ -1498,12 +1498,19 @@
         if (!/^[A-Z]{3}$/.test(cur)) return { error: 'Employment currency must be a three-letter code.' };
         var employerId = input.employerId ? String(input.employerId) : null;
         var employerName = String(input.employerName || '').trim();
-        if (!employerId && !employerName) return { error: 'Provide an employerId or employerName.' };
+        var workLocationId = input.workLocationId ? String(input.workLocationId) : null;
+        if (employmentType === 'self_employed') {
+            if (employerId || employerName) return { error: 'Self-employed records cannot have an employer; use a work location instead.' };
+            if (!workLocationId) return { error: 'Self-employed employment requires a workLocationId.' };
+        } else if (!employerId && !employerName) {
+            return { error: 'Provide an employerId or employerName.' };
+        }
         return { record: {
             id: input.id,
             characterId: input.characterId || null,
             employerId: employerId,
             employerName: employerName || null,
+            workLocationId: workLocationId,
             roleId: input.roleId ? String(input.roleId) : null,
             roleName: String(input.roleName || '').trim() || null,
             startDate: input.startDate,
@@ -1556,7 +1563,7 @@
         var history = Array.isArray(character.employmentHistory) ? character.employmentHistory.slice() : [];
         var index = history.findIndex(function(record) { return record && record.id === employmentId; });
         if (index === -1) return _fail('Employment record not found.');
-        var allowed = ['employerId', 'employerName', 'roleId', 'roleName', 'startDate', 'endDate', 'employmentType', 'salary', 'currency', 'paymentFrequency', 'hoursPerWeek', 'notes'];
+        var allowed = ['employerId', 'employerName', 'workLocationId', 'roleId', 'roleName', 'startDate', 'endDate', 'employmentType', 'salary', 'currency', 'paymentFrequency', 'hoursPerWeek', 'notes'];
         var unsupported = Object.keys(updates).filter(function(key) { return allowed.indexOf(key) === -1; });
         if (unsupported.length) return _fail('Unsupported employment field(s): ' + unsupported.join(', '));
         var candidate = Object.assign({}, history[index], updates, { id: employmentId, characterId: characterId, createdAt: history[index].createdAt });
