@@ -39,8 +39,8 @@ test('Government salary credit is an explicit one-time annual transfer, not recu
 
 test('Government salary budget UI distinguishes annual requirements from disbursements', () => {
     const modal = read('js/government/modals-government-economy.js');
-    assert.match(modal, /totalSalaryRequirement \+ ' G\/year'/);
-    assert.match(modal, /r\.totalSalaryRequirement \+ ' G\/year'/);
+    assert.ok(modal.includes("vm.summary.totalSalaryRequirement + ' G/year"));
+    assert.ok(modal.includes("r.totalSalaryRequirement + ' G/year"));
     assert.match(modal, /not proof that salaries have been disbursed/);
 });
 
