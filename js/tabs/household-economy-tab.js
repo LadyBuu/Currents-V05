@@ -310,7 +310,7 @@
                 '<section class="hh-econ-panel hh-econ-cashflow">' +
                     '<div class="hh-econ-panel-heading">Annual cash flow</div>' +
                     _renderIncomeExpenseRow(d) +
-                    T.statCell('Member Employment (Personal)', d.memberEmploymentIncome + 'g') +
+                    T.statCell('Member Employment (Personal)', d.memberEmploymentIncome + 'G') +
                     _renderMemberEmploymentBreakdown(d) +
                     '<div class="hh-econ-ownership-note">Member salaries are reported separately and are not added to household cash unless transferred to the household.</div>' +
                 '</section>' +
