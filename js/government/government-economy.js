@@ -25,6 +25,8 @@
     function _now() { return window.getCurrentYearSafe(); }
 
     // ---- Salary calculation (pure) -------------------------------------------
+    // Every returned salary and salary override is an annual G amount. The
+    // specialised position formula remains unchanged; only its unit is explicit.
     // positionFacts: { priority, salaryOverrides }
     // context:       { prosperity, experienceYears, currentYear }
 
