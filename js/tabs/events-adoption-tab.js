@@ -480,6 +480,11 @@
         characters.forEach(function(c) { byId[c.id] = c; });
         characters.forEach(function(c) {
             (typeof RQ.getRomanticRelationships === 'function' ? RQ.getRomanticRelationships(c.id) : RQ.getActiveRomanticRelationships(c.id) || []).forEach(function(rel) {
+                // Adoption candidates are couples, not every pair who ever
+                // had a romantic encounter. Casual dating and one-night
+                // stands are explicitly excluded; committed relationships
+                // remain eligible, including historical committed records.
+                if (rel.isCommitted !== true) return;
                 var id = rel.partnerId;
                 if (!id || id === c.id || !byId[id]) return;
                 var key = [c.id,id].sort().join('|');
