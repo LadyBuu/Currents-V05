@@ -102,9 +102,16 @@ metadata.
 
 ## Events Hub presentation
 
-The page shell in `EventsManager.html` now applies a shared visual layer
-across the Events Hub facets: consistent compact typography, theme-token
-colours, form controls, filter surfaces, statistics, grouped records,
-row spacing, focus states and responsive spacing. Individual tabs retain
-their domain-specific layouts and controls, while sharing the same visual
-rhythm. The mobile layout reduces padding and lets action groups wrap.
+The Events Hub visual system is maintained in `css/events.css`, loaded after
+the shared theme and common styles. `EventsManager.html` contains no inline
+style blocks. The stylesheet consolidates the former page-level CSS and
+tab-rail refinements in one place; the shared `css/manager-shell.css` is
+loaded afterwards and remains responsible for the shared responsive topbar
+and tab shell.
+
+Individual tab modules contain markup and behaviour, not injected style
+blocks. Keep page-specific selectors in `events.css`, use theme tokens for
+colours, borders, radii and shadows, and avoid adding new inline overrides.
+Responsive declarations that intentionally refine a base selector should
+remain grouped with the relevant component or breakpoint rather than being
+scattered into another style block.
