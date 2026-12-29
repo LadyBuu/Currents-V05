@@ -38,15 +38,17 @@
         parsed.operations.forEach(function (op, index) {
             var n = index + 1;
             if (!op || typeof op !== 'object' || Array.isArray(op)) throw new Error('Operation ' + n + ' must be an object.');
-            if (['update', 'insert', 'delete'].indexOf(op.type) === -1) throw new Error('Operation ' + n + ' has unsupported type "' + op.type + '".');
+            if (['update', 'insert', 'delete', 'update-keyed', 'insert-keyed', 'delete-keyed'].indexOf(op.type) === -1) throw new Error('Operation ' + n + ' has unsupported type "' + op.type + '".');
             if (typeof op.collection !== 'string' || !/^[A-Za-z][A-Za-z0-9_]*$/.test(op.collection)) throw new Error('Operation ' + n + ' has an invalid collection name.');
-            if (op.type !== 'insert' && (typeof op.id !== 'string' || !op.id.trim())) throw new Error('Operation ' + n + ' needs a non-empty record ID.');
-            if (op.type === 'update' && (!op.changes || typeof op.changes !== 'object' || Array.isArray(op.changes) || !Object.keys(op.changes).length)) throw new Error('Update operation ' + n + ' needs a non-empty changes object.');
+            var keyed = op.type.indexOf('-keyed') !== -1;
+            if (keyed && (typeof op.key !== 'string' || !op.key.trim() || ['__proto__', 'prototype', 'constructor'].indexOf(op.key) !== -1)) throw new Error('Keyed operation ' + n + ' needs a safe, non-empty object key.');
+            if (!keyed && op.type !== 'insert' && (typeof op.id !== 'string' || !op.id.trim())) throw new Error('Operation ' + n + ' needs a non-empty record ID.');
+            if ((op.type === 'update' || op.type === 'update-keyed') && (!op.changes || typeof op.changes !== 'object' || Array.isArray(op.changes) || !Object.keys(op.changes).length)) throw new Error('Update operation ' + n + ' needs a non-empty changes object.');
             if (op.type === 'insert' && (!op.record || typeof op.record !== 'object' || Array.isArray(op.record) || typeof op.record.id !== 'string' || !op.record.id.trim())) throw new Error('Insert operation ' + n + ' needs a record object with a string ID.');
             if (op.type === 'update' && Object.prototype.hasOwnProperty.call(op.changes, 'id')) throw new Error('Record IDs cannot be changed by an update.');
-            if (op.type === 'update' && Object.prototype.hasOwnProperty.call(op.changes, '__proto__')) throw new Error('The "__proto__" field cannot be patched.');
+            if ((op.type === 'update' || op.type === 'update-keyed') && Object.prototype.hasOwnProperty.call(op.changes, '__proto__')) throw new Error('The "__proto__" field cannot be patched.');
             if (op.expected !== undefined && (!op.expected || typeof op.expected !== 'object' || Array.isArray(op.expected))) throw new Error('Expected values must be an object.');
-            if (op.type === 'delete' && op.confirm !== true) throw new Error('Delete operation ' + n + ' must include "confirm": true.');
+            if ((op.type === 'delete' || op.type === 'delete-keyed') && op.confirm !== true) throw new Error('Delete operation ' + n + ' must include "confirm": true.');
         });
         return parsed;
     }
@@ -89,6 +91,26 @@
         var changes = [];
         patch.operations.forEach(function (op, index) {
             var collection = data[op.collection];
+            var keyed = op.type.indexOf('-keyed') !== -1;
+            if (keyed) {
+                if (!collection || typeof collection !== 'object' || Array.isArray(collection)) throw new Error('Operation ' + (index + 1) + ': "' + op.collection + '" is not an existing keyed-object collection.');
+                var exists = Object.prototype.hasOwnProperty.call(collection, op.key);
+                if (op.type === 'insert-keyed') {
+                    if (exists) throw new Error('Cannot insert key "' + op.key + '": that key already exists in "' + op.collection + '".');
+                    collection[op.key] = clone(op.record);
+                    changes.push({ operation: 'Insert keyed record', collection: op.collection, id: op.key, fields: Object.keys(op.record) });
+                    return;
+                }
+                if (!exists) throw new Error('Operation ' + (index + 1) + ': key "' + op.key + '" was not found in "' + op.collection + '".');
+                var keyedRecord = collection[op.key];
+                if (!keyedRecord || typeof keyedRecord !== 'object' || Array.isArray(keyedRecord)) throw new Error('Key "' + op.key + '" in "' + op.collection + '" is not a record object.');
+                checkExpected(keyedRecord, op.expected, op.collection + '/' + op.key);
+                if (op.type === 'delete-keyed') { delete collection[op.key]; changes.push({ operation: 'Delete keyed record', collection: op.collection, id: op.key, fields: [] }); return; }
+                var keyedFields = Object.keys(op.changes);
+                keyedFields.forEach(function (field) { keyedRecord[field] = clone(op.changes[field]); });
+                changes.push({ operation: 'Update keyed record', collection: op.collection, id: op.key, fields: keyedFields });
+                return;
+            }
             if (!Array.isArray(collection)) throw new Error('Operation ' + (index + 1) + ': "' + op.collection + '" is not an existing array collection.');
             if (op.type === 'insert') {
                 var newId = String(op.record.id);
@@ -101,11 +123,7 @@
             if (position === -1) throw new Error('Operation ' + (index + 1) + ': record "' + op.id + '" was not found in "' + op.collection + '".');
             var record = collection[position];
             checkExpected(record, op.expected, op.collection + '/' + op.id);
-            if (op.type === 'delete') {
-                collection.splice(position, 1);
-                changes.push({ operation: 'Delete', collection: op.collection, id: op.id, fields: [] });
-                return;
-            }
+            if (op.type === 'delete') { collection.splice(position, 1); changes.push({ operation: 'Delete', collection: op.collection, id: op.id, fields: [] }); return; }
             var fields = Object.keys(op.changes);
             fields.forEach(function (field) { record[field] = clone(op.changes[field]); });
             changes.push({ operation: 'Update', collection: op.collection, id: op.id, fields: fields });
@@ -119,8 +137,8 @@
         Object.keys(after).forEach(function (name) { if (names.indexOf(name) === -1) names.push(name); });
         return {
             changes: result.changes,
-            counts: names.filter(function (name) { return Array.isArray(before[name]) || Array.isArray(after[name]); }).map(function (name) {
-                return { name: name, before: Array.isArray(before[name]) ? before[name].length : 0, after: Array.isArray(after[name]) ? after[name].length : 0 };
+            counts: names.filter(function (name) { return Array.isArray(before[name]) || Array.isArray(after[name]) || (before[name] && typeof before[name] === 'object') || (after[name] && typeof after[name] === 'object'); }).map(function (name) {
+                return { name: name, before: Array.isArray(before[name]) ? before[name].length : (before[name] && typeof before[name] === 'object' ? Object.keys(before[name]).length : 0), after: Array.isArray(after[name]) ? after[name].length : (after[name] && typeof after[name] === 'object' ? Object.keys(after[name]).length : 0) };
             })
         };
     }
