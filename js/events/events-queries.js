@@ -1031,9 +1031,11 @@
             }
 
             if (locationIdSet !== null) {
-                var childLoc = child && _hasId(child.locationId)
-                    ? child.locationId : null;
-                if (!childLoc || locationIdSet[childLoc] !== true) continue;
+                // Character summaries can carry a stale/legacy locationId.
+                // Match the same effective current-location resolver used by
+                // the other Event Hub facets (move history, then birthplace).
+                var childLoc = child ? _residenceIdOf(child) : null;
+                if (!_hasId(childLoc) || locationIdSet[childLoc] !== true) continue;
             }
 
             records.push({
