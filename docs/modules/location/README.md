@@ -1,6 +1,6 @@
 # Location Module
 
-This directory contains the Location domain used by Location Manager and by other domains that attach records to places. Location owns geographical places, location types, hierarchy rules, movement orchestration, leadership history, and the Location Manager UI.
+The Location domain lives in `js/location/` and is used by Location Manager and other domains that attach records to places. This guide is kept centrally under `docs/modules/location/`. Location owns geographical places, location types, hierarchy rules, movement orchestration, leadership history, and the Location Manager UI.
 
 This README describes the current implementation. The older `location-docs.txt` remains available as a deeper dependency/load-order reference, but this file is the practical guide for maintaining the module and editing its JSON data.
 
