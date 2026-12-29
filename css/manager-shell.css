@@ -164,7 +164,7 @@
   gap: 6px;
 }
 
-.theme-toggle__menu {
+.theme-toggle__menu, .matchmaker-topbar .theme-toggle__menu {
   position: absolute;
   top: calc(100% + 4px);
   right: 0;
@@ -181,11 +181,11 @@
   overflow-y: auto;
 }
 
-.theme-toggle__menu[hidden] {
+.theme-toggle__menu[hidden], .matchmaker-topbar .theme-toggle__menu[hidden] {
   display: none;
 }
 
-.theme-toggle__menu button {
+.theme-toggle__menu button, .matchmaker-topbar .theme-toggle__menu button {
   display: block;
   width: 100%;
   padding: 6px 12px;
@@ -200,7 +200,7 @@
   transition: background-color 0.15s ease;
 }
 
-.theme-toggle__menu button:hover, .theme-toggle__menu button:focus-visible {
+.theme-toggle__menu button:hover, .theme-toggle__menu button:focus-visible, .matchmaker-topbar .theme-toggle__menu button:hover, .matchmaker-topbar .theme-toggle__menu button:focus-visible {
   background: var(--accent-dim);
   color: var(--accent-light);
   outline: none;
