@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-29  
 **Repository:** `LadyBuu/Currents-V05`, branch `main`  
-**Status:** Currency implementation in progress; annual salary and configurable-cost implementation remain open.  
+**Status:** G currency implementation landed; annual salary and configurable-cost implementation remain open.  
 **Policy decisions supplied by the user:**
 - All salaries and wage amounts are annual values. The application does not expose a month-based simulation/payroll calendar, so salary fields must not silently mean hourly, weekly or monthly amounts.
 - All currencies are standardised to the single currency code `G`. Currency conversion and mixed-currency simulation are out of scope unless explicitly reintroduced.
@@ -11,7 +11,7 @@
 
 ## Executive findings
 
-The repository currently mixes annual monetary amounts, payment-frequency-dependent salaries, currency-selectable records, fixed scenario prices and fixed operating-cost assumptions. Settlement contains a particularly visible concentration of hardcoded monetary values and economic coefficients.
+The initial audit found a mixture of annual monetary amounts, payment-frequency-dependent salaries, currency-selectable records, fixed scenario prices and fixed operating-cost assumptions. Currency handling has since been standardised to G; salary-period semantics and configurable operating-cost assumptions remain open. Settlement contains a particularly visible concentration of hardcoded monetary values and economic coefficients.
 
 This is an audit and remediation plan, not permission to replace every number with a percentage. A fixed amount entered by a user as a contract, transaction, price or scenario-specific asset value is legitimate data. A universal hardcoded operating expense presented as suitable for every era and settlement is not.
 
@@ -99,7 +99,7 @@ The shared utility is loaded after core formatting in the active manager pages t
 **Status:** Confirmed distinction; currency work required.
 
 - `js/economy/recurring-payments.js` supports weekly, monthly and annual payment schedules with actual due dates. These are payment execution frequencies, not salary units.
-- Currency defaults to EUR and accepts arbitrary three-letter codes.
+- Currency is now fixed to G and validated by the shared currency contract.
 - The file explicitly treats transfers as movement of existing balances, not income or profit.
 
 **Required direction:** Preserve schedule frequency where it describes when a transfer occurs. Do not confuse it with the unit of a salary field. Standardise all payment/transfer currency validation and defaults to G, and audit account/party currency migration.
