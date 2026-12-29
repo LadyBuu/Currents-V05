@@ -55,6 +55,10 @@
         if (record.paymentFrequency === 'weekly') return salary * 52;
         if (record.paymentFrequency === 'monthly') return salary * 12;
         if (record.paymentFrequency === 'annual') return salary;
+        // New records store annual G directly and therefore have no
+        // paymentFrequency. Frequency-bearing records are legacy data and
+        // retain their historical annualisation behaviour.
+        if (record.paymentFrequency == null || record.paymentFrequency === '') return salary;
         return null;
     }
     function calculateAnnualIncome(characterId, year, options) {
@@ -133,11 +137,11 @@
                 if (record && record.endDate && (!validDate(record.endDate) || record.endDate < record.startDate)) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid endDate.');
                 if (record && ['unspecified', 'full_time', 'part_time', 'casual', 'seasonal', 'contract', 'self_employed', 'internship', 'apprenticeship'].indexOf(record.employmentType) === -1) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid employmentType.');
                 if (record && record.paymentFrequency != null && ['hourly', 'weekly', 'monthly', 'annual'].indexOf(record.paymentFrequency) === -1) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid paymentFrequency.');
-                if (record && record.salary !== null && record.salary !== undefined && ['hourly', 'weekly', 'monthly', 'annual'].indexOf(record.paymentFrequency) === -1) errors.push('Character ' + projected.id + ' employment ' + record.id + ' needs a pay frequency for its salary.');
+                if (record && record.salary !== null && record.salary !== undefined && record.paymentFrequency != null && ['hourly', 'weekly', 'monthly', 'annual'].indexOf(record.paymentFrequency) === -1) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid legacy paymentFrequency.');
                 if (record && record.salary !== null && record.salary !== undefined && (!Number.isFinite(Number(record.salary)) || Number(record.salary) < 0)) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid salary.');
                 if (record && record.salary !== null && record.salary !== undefined && String(record.currency || '').trim().toUpperCase() !== 'G') errors.push('Character ' + projected.id + ' employment ' + record.id + ' must use G.');
                 
-                if (record && record.salary !== null && record.salary !== undefined && record.paymentFrequency === 'hourly' && !(Number(record.hoursPerWeek) > 0)) errors.push('Character ' + projected.id + ' employment ' + record.id + ' needs hoursPerWeek for hourly pay.');
+                if (record && record.salary !== null && record.salary !== undefined && record.paymentFrequency === 'hourly' && !(Number(record.hoursPerWeek) > 0)) errors.push('Character ' + projected.id + ' employment ' + record.id + ' needs hoursPerWeek for legacy hourly pay.');
                 if (record && record.employmentType === 'self_employed') {
                     if (record.employerId || String(record.employerName || '').trim()) errors.push('Character ' + projected.id + ' self-employed record ' + record.id + ' must not specify an employer.');
                     if (!record.workLocationId || !String(record.workLocationId).trim()) errors.push('Character ' + projected.id + ' self-employed record ' + record.id + ' needs a workLocationId.');
