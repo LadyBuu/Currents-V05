@@ -25,7 +25,7 @@ var from=fromId?character(fromId):null,to=toId?character(toId):null;if(fromId&&!
 var fa=fromId&&input.fromAccountId?account(input.fromAccountId):null,ta=toId&&input.toAccountId?account(input.toAccountId):null;
 if(input.fromAccountId&&(!fa||fa.characterId!==fromId||fa.status==='closed'))return fail('Source account does not belong to the payer or is closed.');
 if(input.toAccountId&&(!ta||ta.characterId!==toId||ta.status==='closed'))return fail('Destination account does not belong to the recipient or is closed.');
-var cur=currency(input.currency||(fa&&fa.currency)||(ta&&ta.currency)||'G');if(!cur)return fail('Currency must be a three-letter code.');
+var cur=currency(input.currency||(fa&&fa.currency)||(ta&&ta.currency)||'G');if(!cur)return fail('Only G is supported.');
 if((fa&&fa.currency!==cur)||(ta&&ta.currency!==cur))return fail('Payment currency must match the selected account.');if((fromId&&getCurrency(fromId)!==cur)||(toId&&getCurrency(toId)!==cur))return fail('Payment currency must match the currency used by each character. Currency conversion is not supported.');
 if(fa&&ta&&fa.id===ta.id)return fail('Source and destination accounts must be different.');
 var same=!!(fromId&&toId&&fromId===toId),fromBalance=fa?Number(fa.balance)||0:cash(from),toBalance=ta?Number(ta.balance)||0:cash(to);
