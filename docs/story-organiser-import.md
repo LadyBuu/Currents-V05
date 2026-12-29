@@ -1,6 +1,6 @@
 # Story Organiser merge import and export
 
-Currents Character Manager has dedicated **Story** import and **Story export** actions. Both transfer only characters and parent-child family edges. They are separate from the full-world backup controls.
+Currents Character Manager has dedicated **Story** import and **Story export** actions. The export transfers characters, parent-child family edges and social relationship records. They are separate from the full-world backup controls.
 
 ## Import
 
@@ -10,7 +10,7 @@ Currents stores the Story character ID in the canonical character `externalIds.s
 
 ## Export
 
-Story export creates a native master-shaped envelope containing only `data.characters` and `data.parentChildEdges`, which Story's Currents adapter recognises. The ordinary Export button remains the full-world backup. Exported character IDs are Currents' stable local IDs. No places, households, cultures, religions, industries, settlements, events or other simulation domains are included.
+Story export creates a native master-shaped envelope containing `data.characters`, `data.parentChildEdges` and `data.relationships`, which Story's Currents adapter recognises. The ordinary Export button remains the full-world backup. Exported character IDs are Currents' stable local IDs. Social records preserve their relationship ID, archetype, status, participants, start/end years, attributes and metadata. No places, households, cultures, religions, industries, settlements, events or other simulation domains are included.
 
 ## Safety and limits
 
