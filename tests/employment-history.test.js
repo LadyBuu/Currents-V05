@@ -119,3 +119,15 @@ test('self-employed records cannot also declare an employer', () => {
   assert.equal(result.valid, false);
   assert.ok(result.errors.some(error => error.includes('must not specify an employer')));
 });
+
+
+test('Character Skills tab exposes dated employment and employer-free self-employment controls', () => {
+  const fs = require('node:fs');
+  const skills = fs.readFileSync(require.resolve('../js/tabs/character-skills-tab.js'), 'utf8');
+  assert.match(skills, /data-action="add-employment"/);
+  assert.match(skills, /data-action="end-employment"/);
+  assert.match(skills, /data-action="remove-employment"/);
+  assert.match(skills, /value="self_employed"/);
+  assert.match(skills, /work location is required for self-employment/i);
+  assert.match(skills, /CC\.addEmploymentRecord/);
+});
