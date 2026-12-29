@@ -155,7 +155,7 @@
      * @param {string} intendedParentId
      * @param {Function} [onSuccess]
      */
-    function openSurrogacyArrangementModal(intendedParentId, onSuccess, initialPartnerId) {
+    function openSurrogacyArrangementModal(intendedParentId, onSuccess, initialPartnerId, initialSelections) {
         var intendedParent = _readSummary(intendedParentId);
         if (!intendedParent) {
             return { success: false, reason: 'Intended parent not found.' };
@@ -168,9 +168,10 @@
 
         // Local selection state.
         var selectedPartnerId = _hasId(initialPartnerId) && initialPartnerId !== intendedParentId ? initialPartnerId : null;
-        var selectedSurrogateId = null;
-        var selectedSpermDonorId = null;
-        var selectedEggDonorId = null;
+        initialSelections = initialSelections || {};
+        var selectedSurrogateId = _hasId(initialSelections.surrogateId) ? initialSelections.surrogateId : null;
+        var selectedSpermDonorId = _hasId(initialSelections.spermDonorId) ? initialSelections.spermDonorId : null;
+        var selectedEggDonorId = _hasId(initialSelections.eggDonorId) ? initialSelections.eggDonorId : null;
 
         var content = '<div class="character-modal">';
 
@@ -202,7 +203,7 @@
                  + '<div style="display:flex; gap:8px; align-items:center;">'
                  + '<button type="button" class="btn" data-action="select-surrogate">'
                  + 'Select Surrogate</button>'
-                 + '<span id="surro-surrogate-name">None</span>'
+                 + '<span id="surro-surrogate-name">' + _esc(selectedSurrogateId ? _fullName(_readSummary(selectedSurrogateId)) : 'None') + '</span>'
                  + '<button type="button" class="btn" data-action="clear-surrogate">'
                  + 'Clear</button>'
                  + '</div>'
@@ -214,7 +215,7 @@
                  + '<div style="display:flex; gap:8px; align-items:center;">'
                  + '<button type="button" class="btn" data-action="select-sperm-donor">'
                  + 'Select Sperm Donor</button>'
-                 + '<span id="surro-sperm-name">None</span>'
+                 + '<span id="surro-sperm-name">' + _esc(selectedSpermDonorId ? _fullName(_readSummary(selectedSpermDonorId)) : 'None') + '</span>'
                  + '<button type="button" class="btn" data-action="clear-sperm-donor">'
                  + 'Clear</button>'
                  + '</div>'
@@ -226,7 +227,7 @@
                  + '<div style="display:flex; gap:8px; align-items:center;">'
                  + '<button type="button" class="btn" data-action="select-egg-donor">'
                  + 'Select Egg Donor</button>'
-                 + '<span id="surro-egg-name">None</span>'
+                 + '<span id="surro-egg-name">' + _esc(selectedEggDonorId ? _fullName(_readSummary(selectedEggDonorId)) : 'None') + '</span>'
                  + '<button type="button" class="btn" data-action="clear-egg-donor">'
                  + 'Clear</button>'
                  + '</div>'
