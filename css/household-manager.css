@@ -838,20 +838,7 @@ display: block;
 @media (max-width: 768px) {
   .app-layout {
 flex-direction: row;
-  }
-
-  .sidebar {
-position: fixed; inset: 0 auto 0 0; height: 100dvh;
-                width: min(85vw, 17.5rem); z-index: 1000;
-                transform: translateX(-105%); transition: transform 0.25s ease;
-                box-shadow: 8px 0 24px rgba(0,0,0,.22);
-  }
-
-  .sidebar.visible {
-transform: translateX(0);
-  }
-
-  .main-panel {
+  }.main-panel {
 width: 100%; min-width: 0; flex: 1 1 100%;
   }
 
