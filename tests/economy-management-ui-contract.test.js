@@ -74,8 +74,8 @@ test('economy management styles collapse forms and action rows for mobile', () =
 });
 
 test('name documentation reflects the active culture-keyed model, not retired country keys', () => {
-  const readme = read('js/names/README.md');
-  const legacy = read('js/names/name-docs.txt');
+  const readme = read('docs/modules/names/README.md');
+  const legacy = read('docs/modules/names/name-docs.txt');
   assert.match(readme, /masterData\.data\.nameLists/);
   assert.match(readme, /culture ID/);
   assert.match(readme, /openCharacterSelector/);
