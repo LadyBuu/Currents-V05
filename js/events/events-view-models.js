@@ -881,7 +881,20 @@
 
     function _adoptionDisplayName(summary) {
         if (!summary) return '';
-        return String(summary.fullName || (((summary.name || '') + ' ' + (summary.surname || '')).trim()) || '').trim();
+        return String(summary.fullName || summary.displayName || (((summary.name || summary.firstName || '') + ' ' + (summary.surname || summary.lastName || '')).trim()) || '').trim();
+    }
+
+    function _resolveAdoptionCharacter(id) {
+        if (!_hasId(id)) return null;
+        var CQ = window.CharacterQueries;
+        if (CQ && typeof CQ.getCharacterSummary === 'function') {
+            try { var summary = CQ.getCharacterSummary(id); if (summary) return summary; } catch (e) {}
+        }
+        var CS = window.CharacterState;
+        if (CS && typeof CS.getCharacter === 'function') {
+            try { return CS.getCharacter(id) || null; } catch (e) {}
+        }
+        return null;
     }
 
     function toAdoptionRow(record) {
@@ -890,15 +903,8 @@
         var child = record.child || null;
         var adopter = record.adopter || null;
         // Resolve missing hydrated summaries from canonical character state.
-        var CS = window.CharacterState;
-        if (CS && typeof CS.getCharacter === 'function') {
-            if (!child && record.childId) {
-                try { child = CS.getCharacter(record.childId) || null; } catch (e) {}
-            }
-            if (!adopter && record.adopterId) {
-                try { adopter = CS.getCharacter(record.adopterId) || null; } catch (e) {}
-            }
-        }
+        if (!child && record.childId) child = _resolveAdoptionCharacter(record.childId);
+        if (!adopter && record.adopterId) adopter = _resolveAdoptionCharacter(record.adopterId);
         var currentYear = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null;
         if (child && typeof child.age !== 'number' && typeof child.birthYear === 'number' && typeof currentYear === 'number') {
             child = Object.assign({}, child, { age: currentYear - child.birthYear });
