@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-29  
 **Repository:** `LadyBuu/Currents-V05`, branch `main`  
-**Status:** Initial source audit recorded; implementation not yet started.  
+**Status:** Currency implementation in progress; annual salary and configurable-cost implementation remain open.  
 **Policy decisions supplied by the user:**
 - All salaries and wage amounts are annual values. The application does not expose a month-based simulation/payroll calendar, so salary fields must not silently mean hourly, weekly or monthly amounts.
 - All currencies are standardised to the single currency code `G`. Currency conversion and mixed-currency simulation are out of scope unless explicitly reintroduced.
@@ -31,13 +31,15 @@ This is an audit and remediation plan, not permission to replace every number wi
 
 ### ECON-02 — Currency standardisation to G
 
-**Status:** Confirmed; repository-wide implementation and data migration required.
+**Status:** Core implementation landed; final repository-wide verification remains open.
 
-- `js/economy/employment-history.js` defaults income calculations to `EUR` and validates arbitrary three-letter currency codes.
-- `js/economy/recurring-payments.js` defaults payment and transfer currency to `EUR`, supports arbitrary three-letter codes and rejects mismatched account/party currencies rather than converting.
-- Other managers and persisted records may contain currency selectors, defaults, formatters, validation and historical currency values; the initial scan is not exhaustive.
+- Added `js/core/currency.js` as the shared G-only currency contract and formatter; loaded by the active manager pages that use the shared formatting layer.
+- Character bank accounts and payments, recurring payments/transfers, employment salary records, enterprise valuations, wealth assets and household income calculations now default to or validate against G.
+- Economy management no longer uses locale currency formatting or an editable currency code; it displays G.
+- Storage schema v7 migrates v6 currency-bearing records to G while preserving numeric amounts unchanged. The previous code is retained in `legacyCurrency` on migrated records for auditability. No exchange rate is invented or applied.
+- Remaining verification includes a full source scan of every active manager and import/export path, other display surfaces, and tests/CI. Legacy currencies should not be treated as exchangeable units: the migration is a denomination relabel with preserved numbers, not a financial conversion.
 
-**Required direction:** Use `G` as the sole supported currency code across all managers, UI, calculations, validation, defaults, imports/exports, diagnostics and documentation. Remove or disable currency selection where it implies unsupported multi-currency behaviour. Define migration for existing records with missing currency or codes such as EUR; do not merely change display labels while leaving incompatible persisted values behind. Audit currency formatting so the UI consistently displays G and does not apply locale-specific currency symbols.
+**Remaining direction:** Finish the source scan for any currency literals or free-text selectors outside the core money paths, ensure every import/normalisation path rejects non-G new values, and verify all manager displays. Keep the v7 migration lossless and explicit.
 
 ### ECON-03 — Settlement feature prices and maintenance are fixed monetary assumptions
 
@@ -140,15 +142,14 @@ The audit must distinguish user-entered amounts from hardcoded universal assumpt
 
 ## Implementation sequence
 
-1. Complete repository-wide inventory of currency fields, defaults, formatters, selectors, import/export paths and persisted data.
+1. Finish repository-wide verification of currency fields, defaults, formatters, selectors, import/export paths and persisted data; shared G contract and v6-to-v7 migration are implemented.
 2. Complete Settlement monetary-value and coefficient audit across all tabs and calculations.
 3. Trace the Education teacher allowance and all school/institution operating expenses to their source calculations.
 4. Audit Industry, Government, Household, Character, Education and other managers for annual salary/payroll semantics and expense units.
-5. Define shared G currency constants/validation/formatting and data migration.
-6. Implement annual salary semantics with legacy compatibility/migration and tests.
-7. Implement configurable/scalable operating-cost rules, beginning with Education and Settlement feature maintenance.
-8. Reconcile payroll/expense summaries and add cross-domain regression tests.
-9. Update subsystem documentation and run full Node and Chromium CI.
+5. Implement annual salary semantics with legacy compatibility/migration and tests.
+6. Implement configurable/scalable operating-cost rules, beginning with Education and Settlement feature maintenance.
+7. Reconcile payroll/expense summaries and add cross-domain regression tests.
+8. Update subsystem documentation and run full Node and Chromium CI.
 
 ## Completion standard
 
