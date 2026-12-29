@@ -881,7 +881,7 @@
 
     function _adoptionDisplayName(summary) {
         if (!summary) return '';
-        return ((summary.name || '') + ' ' + (summary.surname || '')).trim();
+        return String(summary.fullName || (((summary.name || '') + ' ' + (summary.surname || '')).trim()) || '').trim();
     }
 
     function toAdoptionRow(record) {
@@ -927,7 +927,7 @@
             sameLocation: !!(child && adopter && child.locationId && child.locationId === adopter.locationId),
 
             childId: record.childId,
-            childDisplayName: _adoptionDisplayName(child) || '(unknown child)',
+            childDisplayName: _adoptionDisplayName(child) || record.childName || record.childDisplayName || (record.childId ? 'Unknown child · ' + record.childId : '(unknown child)'),
             childAge: child && typeof child.age === 'number' ? child.age : null,
             childAgeLabel: formatAge(child ? child.age : null),
             childGender: child ? child.gender : null,
@@ -938,7 +938,7 @@
                 ? child.locationId : null,
 
             adopterId: record.adopterId,
-            adopterDisplayName: _adoptionDisplayName(adopter) || '(unknown adopter)',
+            adopterDisplayName: _adoptionDisplayName(adopter) || record.adopterName || record.adopterDisplayName || (record.adopterId ? 'Unknown adopter · ' + record.adopterId : '(unknown adopter)'),
             adopterAge: adopter && typeof adopter.age === 'number' ? adopter.age : null,
             adopterAgeLabel: formatAge(adopter ? adopter.age : null),
             adopterGender: adopter ? adopter.gender : null,
