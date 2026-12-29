@@ -1100,12 +1100,18 @@
                     window.alert('Storage is not ready. No data has been changed.');
                     return;
                 }
-                var accepted = window.confirm('START A NEW PROJECT?\\n\\nThis permanently replaces the current world with an empty project. Characters, locations, cultures, name lists, relationships, finances, history and all other saved world data will be erased. This cannot be undone.\\n\\nExport a backup first if you may need this world later.');\n                if (!accepted) return;
-                var phrase = window.prompt('Type START NEW PROJECT to confirm the permanent reset:');\n                if (phrase !== 'START NEW PROJECT') {\n                    if (phrase !== null) window.alert('Confirmation did not match. Nothing was changed.');\n                    return;
+                var accepted = window.confirm('START A NEW PROJECT?\n\nThis permanently replaces the current world with an empty project. Characters, locations, cultures, name lists, relationships, finances, history and all other saved world data will be erased. This cannot be undone.\n\nExport a backup first if you may need this world later.');
+                if (!accepted) return;
+                var phrase = window.prompt('Type START NEW PROJECT to confirm the permanent reset:');
+                if (phrase !== 'START NEW PROJECT') {
+                    if (phrase !== null) window.alert('Confirmation did not match. Nothing was changed.');
+                    return;
                 }
-                var result;\n                try { result = window.resetMasterData(); } catch (error) { result = { ok: false, error: error && error.message ? error.message : String(error) }; }
+                var result;
+                try { result = window.resetMasterData(); } catch (error) { result = { ok: false, error: error && error.message ? error.message : String(error) }; }
                 if (!result || result.ok !== true) {
-                    window.alert('The new project could not be created. Your existing data has been preserved.\\n\\n' + (result && result.error ? result.error : 'Unknown storage error'));\n                    return;
+                    window.alert('The new project could not be created. Your existing data has been preserved.\n\n' + (result && result.error ? result.error : 'Unknown storage error'));
+                    return;
                 }
                 removeLS(KEY_RECENT_TOOLS);
                 window.location.reload();
