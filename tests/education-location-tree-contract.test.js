@@ -37,3 +37,11 @@ test('Education Manager refreshes the tree after selecting a place', () => {
     const bootstrap = read('js/tabs/education-manager-bootstrap.js');
     assert.match(bootstrap, /ui\.setSelectedLocationId\(locationId\);\s*_renderEducationSidebar\(\);\s*window\.TabManager\.renderActive\(SCOPE\);/);
 });
+
+test('Education Manager refresh reports storage and hydration failures instead of claiming success', () => {
+    const bootstrap = read('js/tabs/education-manager-bootstrap.js');
+    assert.match(bootstrap, /loadResult = window\.loadMasterData\(\);/);
+    assert.match(bootstrap, /!loadResult \|\| loadResult\.ok !== true/);
+    assert.match(bootstrap, /if \(!_hydrateEducationState\(\)\)/);
+    assert.match(bootstrap, /_toast\('Refreshed', 'success'\)/);
+});
