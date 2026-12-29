@@ -61,3 +61,15 @@ test('Data Manager import control has a real file input', () => {
     const html = fs.readFileSync(path.join(root, 'DataManager.html'), 'utf8');
     assert.match(html, /id="fileInput"[^>]*type="file"|type="file"[^>]*id="fileInput"/);
 });
+
+test('Adoption workspace includes all romantic pair types, filters couples by child count, and preserves scroll after a match', () => {
+    assert.match(adoptionTab, /RQ\.getRomanticRelationships\(c\.id\)/);
+    assert.match(adoptionTab, /childrenFilter/);
+    assert.match(adoptionTab, /data-input="couple-children"/);
+    assert.match(adoptionTab, /pair\.childrenCount === 0/);
+    assert.match(adoptionTab, /pair\.childrenCount >= 3/);
+    assert.doesNotMatch(adoptionTab, /data-input="type"/);
+    assert.doesNotMatch(adoptionTab, /data-input="status"/);
+    assert.match(adoptionTab, /function done\(\) \{\s*_captureWorkspaceScroll\(container\)/);
+    assert.match(adoptionTab, /window\.scrollTo\(0, saved\.windowY\)/);
+});
