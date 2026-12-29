@@ -297,6 +297,7 @@
                         '.location-tree-children[data-parent-id="' + id + '"]'
                     );
                     var expanded = UI.isExpanded(id);
+                    toggle.setAttribute('aria-label', expanded ? 'Collapse' : 'Expand');
                     if (children) {
                         children.classList.toggle('is-expanded', expanded);
                     }
