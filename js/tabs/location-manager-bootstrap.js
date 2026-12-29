@@ -400,7 +400,13 @@
         if (sidebarTitle) sidebarTitle.innerHTML = _iconWithText('LOCATION', ' LOCATIONS');
 
         var addBtn = document.getElementById('addPlaceBtn');
-        if (addBtn) addBtn.innerHTML = _iconWithText('PLUS', ' Add Location');
+        // Keep the canonical inline SVG from LocationManager.html. Replacing
+        // it with the legacy icon-registry helper made the toolbar icon
+        // disappear on builds where the PLUS glyph was unavailable.
+        if (addBtn) {
+            var addLabel = addBtn.querySelector('span');
+            if (addLabel) addLabel.textContent = 'Add location';
+        }
         var editBtn = document.getElementById('editPlaceBtn');
         if (editBtn) editBtn.innerHTML = _iconWithText('EDIT', ' Edit');
         var deleteBtn = document.getElementById('deletePlaceBtn');
