@@ -1219,19 +1219,16 @@
             e.stopPropagation();
             sidebar.classList.add('visible');
             overlay.classList.add('active');
-            burgerBtn.setAttribute('aria-expanded', 'true');
         });
         overlay.addEventListener('click', function () {
             sidebar.classList.remove('visible');
             overlay.classList.remove('active');
-            burgerBtn.setAttribute('aria-expanded', 'false');
         });
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape'
                 && sidebar.classList.contains('visible')) {
                 sidebar.classList.remove('visible');
                 overlay.classList.remove('active');
-                burgerBtn.setAttribute('aria-expanded', 'false');
             }
         });
     }
