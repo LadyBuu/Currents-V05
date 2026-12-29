@@ -25,8 +25,9 @@
     function _now() { return window.getCurrentYearSafe(); }
 
     // ---- Salary calculation (pure) -------------------------------------------
-    // Every returned salary and salary override is an annual G amount. The
-    // specialised position formula remains unchanged; only its unit is explicit.
+    // Position salary calculations and overrides are annual G amounts. The
+    // specialised position formula remains unchanged; callers must not treat
+    // its result as a per-month, per-week or per-assignment payment.
     // positionFacts: { priority, salaryOverrides }
     // context:       { prosperity, experienceYears, currentYear }
 
@@ -135,6 +136,8 @@
         return {
             departmentId: departmentId,
             departmentName: dept.name,
+            currency: 'G',
+            salaryPeriod: 'annual',
             locationId: dept.locationId,
             totalPositions: positions.length,
             filledPositions: assignments.length,
@@ -162,6 +165,8 @@
 
         return {
             locationId: locationId,
+            currency: 'G',
+            salaryPeriod: 'annual',
             totalSalaryRequirement: Math.round(total),
             departments: details,
             departmentCount: details.length
