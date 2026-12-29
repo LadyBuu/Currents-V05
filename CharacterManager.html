@@ -1231,6 +1231,7 @@
                 && sidebar.classList.contains('visible')) {
                 sidebar.classList.remove('visible');
                 overlay.classList.remove('active');
+                burgerBtn.setAttribute('aria-expanded', 'false');
             }
         });
     }
