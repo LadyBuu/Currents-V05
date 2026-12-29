@@ -227,7 +227,7 @@
             income = HE.calculateAnnualIncome(householdId, { year: year });
             expenses = HE.calculateAnnualExpenses(householdId, { year: year });
             var employmentIncomeResult = typeof HE.calculateMemberEmploymentIncome === 'function'
-                ? HE.calculateMemberEmploymentIncome(householdId, year, { currency: 'EUR' }) : null;
+                ? HE.calculateMemberEmploymentIncome(householdId, year, { currency: 'G' }) : null;
             var memberEmploymentIncome = employmentIncomeResult && employmentIncomeResult.success === true
                 ? employmentIncomeResult.amount : 0;
             var memberEmploymentBreakdown = employmentIncomeResult && employmentIncomeResult.success === true
