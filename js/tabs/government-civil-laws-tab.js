@@ -378,8 +378,8 @@
             html += '<span class="law-domain">' + _esc(domainName) + '</span>';
         }
         if (severityName) {
-            html += '<span class="law-severity" style="color:' +
-                _esc(severityColor) + ';">' +
+            html += '<span class="law-severity law-severity--' +
+                _esc(law.severity || 'minor') + '">' +
                 _esc(severityName) + '</span>';
         }
         html += '</div>';
