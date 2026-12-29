@@ -69,7 +69,7 @@
  * DELEGATED EVENTS:
  *   One click listener on the tab container (attached once via
  *   container.__eventsAdoptionWired).
- *     data-action="new-adoption"
+ *     data-action="match-selection" / "clear-selection"
  *     data-action="edit-adoption"     data-adoption-id=<id>
  *     data-action="end-adoption"      data-adoption-id=<id>
  *     data-action="refresh"
@@ -401,7 +401,7 @@
     // "unavailable" hint and the Create button is disabled. That is
     // a legitimate reduced-harness state, not an error.
 
-    var _creationSelection = { childId: '', adopterIds: [], showSingles: false };
+    var _creationSelection = { childId: '', adopterIds: [] };
 
     function _livingCharacters() {
         var CQ = _characterQueries();
@@ -549,8 +549,6 @@
         html += '</div></div></div></section>'+_renderMatchBar(characters);
         return html;
     }
-    function _wireNewAdoptionBlock() {}
-
     // =========================================================================
     // 9. FILTER BAR
     // =========================================================================
@@ -741,7 +739,6 @@
 
         // Wire
         _wireFilterInputs(container, locationId);
-        _wireNewAdoptionBlock(container);
         _wireDelegatedHandlers(container, locationId);
     }
 
