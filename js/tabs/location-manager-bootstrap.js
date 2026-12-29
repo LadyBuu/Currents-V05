@@ -146,6 +146,17 @@
         }
     }
 
+    function _tabIcon(id) {
+        switch (id) {
+            case 'details':    return 'BOOK';
+            case 'hierarchy':  return 'FAMILY_TREE';
+            case 'population': return 'PERSON';
+            case 'movement':   return 'TIMELINE';
+            case 'leadership': return 'CROWN';
+            default:           return 'CIRCLE_DOT';
+        }
+    }
+
     function _ensureStripAndPanes() {
         var strip = document.getElementById('locationTabStrip');
         var panel = document.getElementById('panelContent');
@@ -170,8 +181,10 @@
                 var id = KNOWN_TAB_IDS[j];
                 html += '<button type="button" class="manager-subtab" ' +
                     'data-tab="' + _esc(id) + '" role="tab" ' +
+                    'aria-label="' + _esc(_tabLabel(id)) + '" title="' + _esc(_tabLabel(id)) + '" ' +
                     'aria-selected="false" tabindex="-1">' +
-                    '<span>' + _esc(_tabLabel(id)) + '</span>' +
+                    '<span class="manager-subtab-icon" data-icon="' + _esc(_tabIcon(id)) + '" aria-hidden="true"></span>' +
+                    '<span class="manager-subtab-label">' + _esc(_tabLabel(id)) + '</span>' +
                 '</button>';
             }
             strip.innerHTML = html;
