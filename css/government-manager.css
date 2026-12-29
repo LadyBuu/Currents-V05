@@ -668,3 +668,42 @@
     #panelContent :where(.gov-btn, .gh-btn, .law-btn) { min-height: 2.25rem; }
     #panelContent :where(.gh-stats-summary, .law-stats-summary) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.gov-renderer-error {
+    max-width: 58rem;
+    margin: 1rem auto;
+    padding: 1rem 1.15rem;
+    text-align: left;
+}
+.gov-renderer-error > strong {
+    display: block;
+    margin-bottom: .45rem;
+    color: var(--danger-lt);
+    font-size: 1rem;
+}
+.gov-renderer-error__missing {
+    font-weight: 650;
+    color: var(--text);
+}
+.gov-renderer-error__details {
+    margin-top: .8rem;
+    padding: .75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg3);
+    overflow-wrap: anywhere;
+}
+.gov-renderer-error__details ul {
+    margin: .45rem 0 0;
+    padding-left: 1.2rem;
+}
+.gov-renderer-error__details li {
+    margin: .3rem 0;
+    font-size: .78rem;
+}
+.gov-renderer-error__registered,
+.gov-renderer-error__hint {
+    margin-top: .7rem;
+    color: var(--dim);
+    font-size: .75rem;
+}
