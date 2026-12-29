@@ -117,7 +117,7 @@ test('household annual staff expenses use active annual service wages, not a fla
   assert.ok(helper.includes('relationship.endYear < year'));
   assert.ok(helper.includes('relationship.metadata.wage'));
   const expenseStart = economy.indexOf('function calculateAnnualExpenses');
-  const expenseEnd = economy.indexOf('function calculateMemberEmploymentIncome', expenseStart);
+  const expenseEnd = economy.indexOf('function computeNetAnnualChange', expenseStart);
   const expenses = economy.slice(expenseStart, expenseEnd);
   assert.ok(expenses.includes('calculateAnnualStaffWages(householdId, year)'));
   assert.ok(!expenses.includes('expenses += 8'));
