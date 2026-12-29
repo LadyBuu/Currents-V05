@@ -769,23 +769,7 @@ background: var(--accent-dim);
 @media (max-width: 768px) {
   .app-layout {
 min-height: 0;
-  }
-
-  .sidebar {
-position: fixed; top: 0; bottom: 0; left: 0;
-                height: 100dvh; max-height: 100dvh;
-                width: min(85vw, 17.5rem); z-index: 1000;
-                transform: translateX(-105%); transition: transform 0.25s ease;
-                box-sizing: border-box;
-                padding-bottom: env(safe-area-inset-bottom);
-                overscroll-behavior: contain;
-  }
-
-  .sidebar.visible {
-transform: translateX(0);
-  }
-
-  .main-panel {
+  }.main-panel {
 width: 100%; min-width: 0;
   }
 
