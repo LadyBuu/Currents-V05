@@ -17,7 +17,7 @@ function setup(histories, members) {
 
 const job = (id, salary, paymentFrequency, startDate, endDate, extra = {}) => ({
   id, employerName: 'Employer ' + id, roleId: id, startDate, endDate: endDate || null,
-  salary, currency: 'EUR', paymentFrequency, employmentType: 'full_time',
+  salary, currency: 'G', paymentFrequency, employmentType: 'full_time',
   hoursPerWeek: paymentFrequency === 'hourly' ? 20 : null, ...extra
 });
 
@@ -42,9 +42,9 @@ test('multiple concurrent jobs are added and foreign currency income is disclose
   const E = setup({ celeste: [
     job('one', 1000, 'monthly', '2019-01-01'),
     job('two', 500, 'monthly', '2019-07-01'),
-    job('foreign', 900, 'monthly', '2019-01-01', null, { currency: 'GBP' })
+    job('foreign', 900, 'monthly', '2019-01-01', null, { currency: 'G' })
   ] });
-  const result = E.calculateAnnualIncome('celeste', 2019, { currency: 'EUR' });
+  const result = E.calculateAnnualIncome('celeste', 2019, { currency: 'G' });
   assert.ok(result.amount > 14900 && result.amount < 15100);
   assert.equal(result.included.length, 2);
   assert.equal(result.excludedOtherCurrencies.length, 1);
