@@ -312,7 +312,6 @@
     var STORK_DEFAULT_FILTERS = Object.freeze({
         search: '',
         fertileOnly: true,
-        hasCapacityOnly: true,
         childlessOnly: false,
         sortBy: 'rank',
         locationId: null,
