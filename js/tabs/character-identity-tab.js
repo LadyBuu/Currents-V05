@@ -338,21 +338,20 @@
         ui.setCollapsed(TAB_ID, key, collapsed);
     }
 
-    function _getRandomSource() {
+    function _getRandomSource(container) {
+        if (container && typeof container.querySelector === 'function') {
+            var control = container.querySelector('input[data-field="random-source-culture"]');
+            if (control) return control.checked ? 'culture' : 'country';
+        }
         try {
             var v = window.localStorage.getItem(RANDOM_SOURCE_KEY);
-            return v === 'culture' ? 'culture' : 'country';
-        } catch (e) {
-            return 'country';
-        }
+            return v === 'country' ? 'country' : 'culture';
+        } catch (e) { return 'culture'; }
     }
 
     function _setRandomSource(src) {
         try {
-            window.localStorage.setItem(
-                RANDOM_SOURCE_KEY,
-                src === 'culture' ? 'culture' : 'country'
-            );
+            window.localStorage.setItem(RANDOM_SOURCE_KEY, src === 'country' ? 'country' : 'culture');
         } catch (e) { /* non-fatal */ }
     }
 
@@ -365,12 +364,9 @@
     // 2. RANDOM NAME RESOLUTION
     // =========================================================================
 
-    /**
-     * Resolve the CULTURE id used by the name subsystem. Name lists are
-     * keyed by culture IDs, never country/place IDs.
-     */
-    function _resolveRandomCultureId(characterId, summary) {
-        var source = _getRandomSource();
+    function _resolveRandomCultureId(characterId, summary, source) {
+        summary = summary || {};
+        source = source === 'country' ? 'country' : 'culture';
         var CQ = window.CultureQueries;
         if (!CQ) return null;
 
@@ -378,34 +374,27 @@
             if (_hasId(summary.cultureId)) return summary.cultureId;
             if (typeof CQ.getCultureForCharacter === 'function') {
                 try {
-                    var characterCulture = CQ.getCultureForCharacter(characterId);
-                    if (characterCulture && _hasId(characterCulture.id)) return characterCulture.id;
-                } catch (e) { /* continue to location fallback */ }
+                    var assigned = CQ.getCultureForCharacter(characterId);
+                    if (assigned && _hasId(assigned.id)) return assigned.id;
+                } catch (e) { /* try NameQueries resolver */ }
             }
-        }
-
-        // Country mode means the primary culture of the birth country,
-        // not passing the country ID directly to the name subsystem.
-        var birthCountryId = _resolveBirthCountryId(summary.birthplaceId);
-        if (typeof CQ.getPrimaryCultureForLocation === 'function') {
-            var locations = [];
-            if (_hasId(birthCountryId)) locations.push(birthCountryId);
-            if (_hasId(summary.birthplaceId) && summary.birthplaceId !== birthCountryId) {
-                locations.push(summary.birthplaceId);
-            }
-            for (var i = 0; i < locations.length; i++) {
+            if (window.NameQueries && typeof window.NameQueries.getCharacterCultureId === 'function') {
                 try {
-                    var culture = CQ.getPrimaryCultureForLocation(locations[i]);
-                    if (culture && _hasId(culture.id)) return culture.id;
-                } catch (e) { /* try the next location */ }
+                    var resolvedId = window.NameQueries.getCharacterCultureId(characterId);
+                    if (_hasId(resolvedId)) return resolvedId;
+                } catch (e2) { /* no resolvable culture */ }
             }
+            return null;
         }
 
-        if (source === 'culture' && typeof CQ.getCultureForCharacter === 'function') {
+        // This query already walks the complete location hierarchy. The old
+        // code called a country resolver that did not exist in this module.
+        if (_hasId(summary.birthplaceId) &&
+            typeof CQ.getPrimaryCultureForLocation === 'function') {
             try {
-                var resolved = CQ.getCultureForCharacter(characterId);
-                if (resolved && _hasId(resolved.id)) return resolved.id;
-            } catch (e) { /* no resolvable culture */ }
+                var birthplaceCulture = CQ.getPrimaryCultureForLocation(summary.birthplaceId);
+                if (birthplaceCulture && _hasId(birthplaceCulture.id)) return birthplaceCulture.id;
+            } catch (e3) { /* no birthplace culture */ }
         }
         return null;
     }
@@ -1575,14 +1564,14 @@
     function _onRandomFirstName(container, characterId, summary) {
         var input = container.querySelector('input[data-field="firstName"]');
         if (!input) return;
-        input.value = _randomFirstName(characterId, summary);
+        input.value = _randomFirstName(characterId, summary, _getRandomSource(container));
         input.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
     function _onRandomSurname(container, characterId, summary) {
         var input = container.querySelector('input[data-field="surname"]');
         if (!input) return;
-        input.value = _randomSurname(characterId, summary);
+        input.value = _randomSurname(characterId, summary, _getRandomSource(container));
         input.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
