@@ -64,7 +64,9 @@
 
     function _getCurrentYear() {
         if (typeof window.getCurrentYear !== 'function') return null;
-        var year = window.getCurrentYear();
+        var year;
+        try { year = window.getCurrentYear(); }
+        catch (e) { return null; }
         return Number.isInteger(year) && Number.isFinite(year) ? year : null;
     }
 
