@@ -163,8 +163,9 @@ test('active household servants count as employed in their employer household se
   assert.equal(result.totalEmployed, 1);
   assert.equal(result.privateEmployed, 1);
   assert.equal(result.householdEmployees, 1);
-  assert.equal(result.totalWages, 0);
-  assert.equal(result.wageEmploymentCount, 0);
+  assert.equal(result.totalWages, 25);
+  assert.equal(result.wageEmploymentCount, 1);
+  assert.equal(result.averageWage, 25);
 });
 
 test('future, ended and out-of-settlement household service relationships are excluded', () => {
@@ -208,5 +209,67 @@ test('household servants already counted in enterprise employment are not double
   const result = Q.getEmployment('town');
   assert.equal(result.totalEmployed, 1);
   assert.equal(result.householdEmployees, 0);
-  assert.equal(result.totalWages, 100);
+  // A concurrent household service job still contributes its own payroll,
+  // while the servant remains one person in the employment denominator.
+  assert.equal(result.totalWages, 125);
+  assert.equal(result.wageEmploymentCount, 1);
+  assert.equal(result.averageWage, 125);
+});
+
+test('unpaid household service counts as employment but not wage employment', () => {
+  const Q = setup({
+    serviceRelationships: [{
+      id: 'unpaid-service',
+      type: 'service',
+      status: 'ongoing',
+      participantA: 'employer',
+      participantB: 'volunteer',
+      startYear: 2020,
+      endYear: null,
+      metadata: { wage: 0 }
+    }],
+    employerHouseholds: { employer: { locationId: 'district' } }
+  });
+  const result = Q.getEmployment('town');
+  assert.equal(result.householdEmployees, 1);
+  assert.equal(result.totalEmployed, 1);
+  assert.equal(result.totalWages, 0);
+  assert.equal(result.wageEmploymentCount, 0);
+});
+
+test('multiple paid household service jobs retain job-level payroll but deduplicate the person', () => {
+  const Q = setup({
+    serviceRelationships: [
+      {
+        id: 'service-a',
+        type: 'service',
+        status: 'ongoing',
+        participantA: 'employer-a',
+        participantB: 'servant',
+        startYear: 2020,
+        endYear: null,
+        metadata: { wage: 20 }
+      },
+      {
+        id: 'service-b',
+        type: 'service',
+        status: 'ongoing',
+        participantA: 'employer-b',
+        participantB: 'servant',
+        startYear: 2021,
+        endYear: null,
+        metadata: { wage: 30 }
+      }
+    ],
+    employerHouseholds: {
+      'employer-a': { locationId: 'district' },
+      'employer-b': { locationId: 'district' }
+    }
+  });
+  const result = Q.getEmployment('town');
+  assert.equal(result.totalEmployed, 1);
+  assert.equal(result.householdEmployees, 1);
+  assert.equal(result.totalWages, 50);
+  assert.equal(result.wageEmploymentCount, 1);
+  assert.equal(result.averageWage, 50);
 });
