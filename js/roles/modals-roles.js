@@ -443,7 +443,7 @@
                 '<small style="font-size:0.55rem;color:var(--dim);">Name of an icon registered in icons.js (e.g. HAMMER, BOOK).</small>' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Base Salary (gold/year)</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Base Salary (G/year)</label>' +
                 '<input type="number" id="newRoleSalary" min="' + RC.MIN_SALARY + '" max="' + RC.MAX_SALARY + '" value="' +
                     _esc(RC.BASE_SALARY_BY_CATEGORY[firstCategory] || RC.DEFAULT_SALARY) + '" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
                 '<small style="font-size:0.55rem;color:var(--dim);">0 means no salary. Can be overridden per character.</small>' +
@@ -579,7 +579,7 @@
                 '<input type="text" id="editRoleIcon" value="' + _esc(role.icon || 'CIRCLE') + '" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Base Salary (gold/year)</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Base Salary (G/year)</label>' +
                 '<input type="number" id="editRoleSalary" min="' + RC.MIN_SALARY + '" max="' + RC.MAX_SALARY + '" value="' + _esc(role.baseSalary) + '" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
@@ -1088,7 +1088,7 @@
                 '<div style="font-size:0.65rem;color:var(--dim);margin-top:4px;">' +
                     _esc(_categoryLabel(role.category)) +
                     (role.genderRestriction !== 'both' ? ' · Restricted: ' + _esc(role.genderRestriction) : '') +
-                    ' · ' + (role.baseSalary > 0 ? 'Salary: ' + _esc(role.baseSalary) + '/yr' : 'No salary') +
+                    ' · ' + (role.baseSalary > 0 ? 'Salary: G' + _esc(role.baseSalary) + '/yr' : 'No salary') +
                 '</div>' +
             '</div>' +
             literacyNotice +
