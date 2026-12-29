@@ -341,7 +341,20 @@
                 if(!meta||meta.success!==true){FC.removeAdoption(childId,adopterIds[i],{endYear:year,reason:'placement metadata failed'});for(var k=created.length-1;k>=0;k--){FC.removeAdoption(childId,created[k],{endYear:year,reason:'placement creation rolled back'});}throw new Error(meta&&meta.reason?meta.reason:'Failed to record placement metadata.');}
                 created.push(adopterIds[i]);
             }
-            if(typeof onSuccess==='function') onSuccess(created);
+            // The placement has been committed. Close the modal even if a UI refresh callback fails.
+            // This also prevents a second click from creating duplicate parent edges.
+            if (modal.element) {
+                var confirmButton = modal.element.querySelector('.confirm-btn');
+                if (confirmButton) confirmButton.disabled = true;
+            }
+            if (typeof onSuccess === 'function') {
+                try { onSuccess(created); }
+                catch (refreshError) {
+                    if (typeof console !== 'undefined' && console.error) console.error('[adoption-modal] Placement saved, but refresh failed:', refreshError);
+                    _showToast('Placement saved, but the adoption list could not refresh. Refresh the tab to see it.', 'warning');
+                }
+            }
+            return true;
         }});
         return {success:true,modal:modal};
     }
