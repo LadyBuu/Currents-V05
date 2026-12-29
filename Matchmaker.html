@@ -5,6 +5,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/themes.css"><link rel="stylesheet" href="css/common.css"><link rel="stylesheet" href="css/matchmaker-romance.css"><link rel="stylesheet" href="css/matchmaker.css">
 
 
+    <link rel="stylesheet" href="css/manager-shell.css">
 </head><body><nav class="topbar topbar--two-row matchmaker-topbar">
 <div class="topbar-row topbar-row--common">
 
@@ -233,6 +234,5 @@ if (typeof window.initializeStorage === "function") {
  if(sw&&Array.isArray(sw.themes)&&menu){menu.innerHTML=sw.themes.map(function(id){return '<li role="none"><button type="button" role="menuitem" data-theme-id="'+id+'">'+label(id)+'</button></li>';}).join('');btn.addEventListener('click',function(){menu.hidden=!menu.hidden;btn.setAttribute('aria-expanded',String(!menu.hidden));});menu.addEventListener('click',function(e){var b=e.target.closest('[data-theme-id]');if(!b)return;sw.apply(b.getAttribute('data-theme-id'));syncTheme();menu.hidden=true;btn.setAttribute('aria-expanded','false');});document.addEventListener('click',function(e){if(!menu.hidden&&!menu.contains(e.target)&&!btn.contains(e.target)){menu.hidden=true;btn.setAttribute('aria-expanded','false');}});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!menu.hidden){menu.hidden=true;btn.setAttribute('aria-expanded','false');btn.focus();}});syncTheme();}else if(btn){btn.disabled=true;btn.title='Theme switcher unavailable';}
 })();
 </script>
-    <link rel="stylesheet" href="css/manager-shell.css">
-    <script src="js/core/manager-shell.js"></script>
+<script src="js/core/manager-shell.js"></script>
 </body></html>
