@@ -1491,7 +1491,7 @@
         }
         if (frequency !== null && ['hourly', 'weekly', 'monthly', 'annual'].indexOf(frequency) === -1) return { error: 'paymentFrequency must be hourly, weekly, monthly or annual.' };
         if (salary !== null && frequency === null) return { error: 'paymentFrequency is required when a salary is recorded.' };
-        if (salary !== null && !input.currency) return { error: 'currency is required when a salary is recorded.' };
+        
         if (salary !== null && (!Number.isFinite(salary) || salary < 0)) return { error: 'Employment salary must be a non-negative number or null.' };
         if (hours !== null && (!Number.isFinite(hours) || hours <= 0 || hours > 168)) return { error: 'hoursPerWeek must be greater than zero and no more than 168.' };
         if (salary !== null && frequency === 'hourly' && hours === null) return { error: 'Hourly employment requires hoursPerWeek to calculate annual income.' };
