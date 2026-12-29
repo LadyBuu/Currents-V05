@@ -68,13 +68,7 @@ visibility only; it does not prevent a birth from being recorded.
 
 ### Newborn culture, names and religion
 
-For an ordinary birth, the child inherits the mother's `cultureId`.
-If the mother has no culture, the father's culture is used. The resolved
-culture is stored on the child and is used to generate a gender-appropriate
-first name and a random cultural surname through
-`NameQueries.getRandomName(cultureId, gender)` and
-`getRandomSurname(cultureId)`. If no usable name list exists, the
-existing generic-name and maternal-surname fallbacks remain.
+For an ordinary birth, the child inherits the mother's culture, falling back to the father's. Culture determines the generated given name. The culture's Surname Rules setting controls family surname inheritance: Family surname can select the father, mother or both. Without a configured surname rule, the child inherits the mother's surname, falling back to the father's. A random surname is used only when the culture's rule type is explicitly set to Random surname from pool.
 
 Religion follows the same maternal-first rule: inherit the mother's
 `religionId`, falling back to the father's when the mother has none.
