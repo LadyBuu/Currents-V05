@@ -464,7 +464,7 @@
                     '</div>' +
 
                     '<div style="margin-bottom:12px;">' +
-                        '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Base Salary (gold/year)</label>' +
+                        '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Base Salary (G/year)</label>' +
                         '<input type="number" id="roleDetailSalary" value="' + _esc(role.baseSalary) + '" ' +
                                 'min="' + RC.MIN_SALARY + '" max="' + RC.MAX_SALARY + '" ' +
                                 'style="width:100%;padding:8px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
