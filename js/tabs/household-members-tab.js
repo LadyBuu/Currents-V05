@@ -268,9 +268,9 @@
                     T.sectionHeader('Current Members (' + living.length + ')') +
                     _renderFilterBar() +
                     (living.length === 0
-                        ? T.emptyState(members.length === 0
+                        ? '<div data-role="current-empty">' + T.emptyState(members.length === 0
                             ? 'No members yet.'
-                            : 'No living members match your filters.')
+                            : 'No living members match your filters.') + '</div>'
                         : '<div class="hh-member-list" data-role="current-list">' +
                             living.map(function (m) {
                                 return _renderMemberRow(m, d.year, d.departments);
@@ -280,7 +280,7 @@
                 '<div class="hh-members-section hh-members-section-former">' +
                     T.sectionHeader('Former Members (' + former.length + ')') +
                     (former.length === 0
-                        ? T.emptyState('No former members.')
+                        ? '<div data-role="former-empty">' + T.emptyState('No former members.') + '</div>'
                         : '<div class="hh-member-list hh-member-list-former" data-role="former-list">' +
                             former.map(function (m) {
                                 return _renderMemberRow(m, d.year, d.departments);
@@ -594,14 +594,14 @@
         });
         var former = _applyFilters((data.formerMembers || []).concat(deceased), data.year);
 
-        var currentListEl = container.querySelector('[data-role="current-list"]');
-        var formerListEl = container.querySelector('[data-role="former-list"]');
+        var currentListEl = container.querySelector('[data-role="current-list"], [data-role="current-empty"]');
+        var formerListEl = container.querySelector('[data-role="former-list"], [data-role="former-empty"]');
 
         // Replace the current-list section.
         var currentHtml = living.length === 0
-            ? T.emptyState(data.members.length === 0
+            ? '<div data-role="current-empty">' + T.emptyState(data.members.length === 0
                 ? 'No members yet.'
-                : 'No living members match your filters.')
+                : 'No living members match your filters.') + '</div>'
             : '<div class="hh-member-list" data-role="current-list">' +
                 living.map(function (m) {
                     return _renderMemberRow(m, data.year, data.departments);
@@ -611,7 +611,7 @@
 
         // Replace the former-list section.
         var formerHtml = former.length === 0
-            ? T.emptyState('No former members.')
+            ? '<div data-role="former-empty">' + T.emptyState('No former members.') + '</div>'
             : '<div class="hh-member-list hh-member-list-former" data-role="former-list">' +
                 former.map(function (m) {
                     return _renderMemberRow(m, data.year, data.departments);
