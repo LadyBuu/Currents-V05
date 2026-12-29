@@ -62,7 +62,7 @@ test('Location Manager mobile location-list toggle opens and closes the overlay'
 test('standard manager mobile drawers use the shared shell positioning contract', () => {
     const shellCss = fs.readFileSync(path.join(root, 'css/manager-shell.css'), 'utf8');
     assert.match(shellCss, /\.app-layout\s*>\s*\.sidebar/);
-    assert.match(shellCss, /\.app-layout\s*>\s*\.sidebar\.visible/);
+    assert.match(shellCss, /\.app-layout\s*>\s*\.sidebar\.visible,[\s\S]*?transform:\s*translateX\(0\)/s);
     assert.match(shellCss, /\.world-app\s*>\s*#characterSidebar/);
     assert.match(shellCss, /prefers-reduced-motion:\s*reduce/);
 
