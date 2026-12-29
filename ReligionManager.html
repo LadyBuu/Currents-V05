@@ -533,22 +533,6 @@
             return;
         }
 
-        if (religionSearchTerm) {
-            var term = religionSearchTerm.toLowerCase();
-            religions = religions.filter(function (religion) {
-                var leader = religion.leader || {};
-                var fields = [religion.name, religion.displayName, religion.description,
-                    religion.trait, leader.title, leader.characterId];
-                (religion.locations || []).forEach(function (id) {
-                    var place = typeof window.getPlaceById === 'function' ? window.getPlaceById(id) : null;
-                    fields.push(place && (place.displayName || place.name) || id);
-                });
-                return fields.some(function (value) {
-                    return String(value || '').toLowerCase().indexOf(term) !== -1;
-                });
-            });
-        }
-
         var rows;
         try {
             rows = VM.buildReligionRows(religions);
@@ -557,6 +541,17 @@
             religionContainer.innerHTML =
                 '<div class="ct-empty">Error preparing religion list.</div>';
             return;
+        }
+
+        if (religionSearchTerm) {
+            var term = religionSearchTerm.toLowerCase();
+            rows = rows.filter(function (row) {
+                var fields = [row.name, row.displayName, row.description, row.traitLabel,
+                    row.leaderName, row.leaderTitle].concat(row.locationNames || []);
+                return fields.some(function (value) {
+                    return String(value || '').toLowerCase().indexOf(term) !== -1;
+                });
+            });
         }
 
         try {
