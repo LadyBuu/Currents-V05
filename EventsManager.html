@@ -1878,6 +1878,32 @@
     .theme-toggle__btn #themeName { display: none !important; }
     .tb-btn[aria-label="Import"], .tb-btn[aria-label="Export"], .tb-btn[aria-label="Refresh"] { min-width: 36px; padding-inline: 8px; }
     .events-row__family-label{font-size:.65rem;color:var(--dim);margin-left:.15rem;}
+
+/* Events Hub visual reset: shared rhythm across every facet. */
+.tab-content-wrapper{padding:clamp(.75rem,2vw,1.5rem);background:var(--bg)}
+.tab-pane.active{min-width:0;color:var(--text);font-size:.78rem;line-height:1.5}
+.tab-pane.active h2,.tab-pane.active h3,.tab-pane.active h4{font-family:var(--f-display);line-height:1.25}
+.tab-pane.active button,.tab-pane.active input,.tab-pane.active select,.tab-pane.active textarea{font:inherit}
+.tab-pane.active :is(input,select,textarea){min-height:2rem;padding:.375rem .55rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text);font-size:.75rem;max-width:100%}
+.tab-pane.active :is(input,select,textarea):focus-visible,.tab-pane.active button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tab-pane.active :is(.events-filters,.events-adoption-new,.events-stats-bar,.events-stats,.events-summary,.events-panel,.events-section,.events-toolbar){border:1px solid var(--border);border-radius:calc(var(--radius) + 2px);background:var(--bg2);box-shadow:none}
+.tab-pane.active .events-filters{padding:.65rem .75rem;gap:.6rem;margin-bottom:.85rem}
+.tab-pane.active .events-filters__header{gap:.5rem;font-size:.7rem}
+.tab-pane.active :is(.events-filters__collapse,.events-filters__clear,.events-filters__refresh,.events-adoption-row__action,.events-surrogacy-row__action){min-height:1.9rem;padding:.3rem .55rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg3);color:var(--text);font-size:.68rem;font-weight:500}
+.tab-pane.active :is(.events-filters__collapse,.events-filters__clear,.events-filters__refresh,.events-adoption-row__action,.events-surrogacy-row__action):hover{border-color:var(--accent);background:var(--accent-dim);color:var(--accent-light)}
+.tab-pane.active :is(.events-stats-bar,.events-stats){display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5rem,1fr));gap:.4rem;padding:.55rem;margin:0 0 .85rem}
+.tab-pane.active :is(.events-stats-bar__cell,.events-stat){min-width:0;padding:.5rem .6rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg)}
+.tab-pane.active :is(.events-adoption-group,.events-surrogacy-group,.events-group,.events-list-group,.events-section-card){overflow:hidden;border:1px solid var(--border);border-radius:calc(var(--radius) + 2px);background:var(--bg2);box-shadow:none}
+.tab-pane.active :is(.events-adoption-group__header,.events-surrogacy-group__header,.events-group__header,.events-section__header){padding:.55rem .75rem;background:var(--bg3);border-bottom:1px solid var(--border);font-size:.67rem;letter-spacing:.045em}
+.tab-pane.active :is(.events-adoption-row,.events-surrogacy-row,.events-character-row,.events-death-row,.events-event-row){min-width:0;padding:.6rem .75rem;gap:.55rem;border-bottom:1px solid var(--border);background:transparent;font-size:.73rem}
+.tab-pane.active :is(.events-adoption-row,.events-surrogacy-row,.events-character-row,.events-death-row,.events-event-row):last-child{border-bottom:0}
+.tab-pane.active :is(.events-adoption-row,.events-surrogacy-row,.events-character-row,.events-death-row,.events-event-row):hover{background:var(--bg3)}
+.tab-pane.active :is(.events-adoption-row__name,.events-surrogacy-row__name,.events-character-row__name){font-family:var(--f-display);font-size:.78rem;font-weight:600}
+.tab-pane.active :is(.events-adoption-list,.events-surrogacy-list,.events-list,.events-deaths-list,.events-record-list){display:flex;flex-direction:column;gap:.65rem;min-width:0}
+.tab-pane.active :is(.events-empty,.events-unavailable,.empty-state){padding:1.25rem;border:1px dashed var(--border);border-radius:var(--radius);background:var(--bg2);color:var(--dim);font-size:.75rem}
+.tab-pane.active .events-adoption-row__actions{flex-wrap:wrap;justify-content:flex-end}
+.tab-pane.active .events-adoption-row__action--birth-parents{border-color:var(--accent);color:var(--accent-light)}
+@media(max-width:700px){.tab-content-wrapper{padding:.65rem}.manager-subtabs{gap:.2rem}.manager-subtab{flex:0 0 auto;padding:.55rem .65rem;font-size:.68rem}.tab-pane.active :is(.events-adoption-row,.events-surrogacy-row,.events-character-row,.events-death-row,.events-event-row){padding:.6rem}.tab-pane.active .events-adoption-row__actions{justify-content:flex-start}}
 </style>
 <style id="manager-shell-overrides">
 /* Shared manager shell: one consistent header and a single-row tab rail. */
