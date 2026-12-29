@@ -135,3 +135,16 @@ in Romance or Friendship. It shows the selection count, offers Match when the
 selection count is valid (exactly two for Romance, at least two for Friendship),
 and includes Unselect all. The bar is rendered as part of the Matchmaker pane,
 so it remains visible while scrolling the location hierarchy.
+
+
+Age-filter and suggestion corrections
+------------------------------------
+
+Age filters are synchronised from the actual checkbox state whenever the
+candidate list is evaluated, and their change handler is delegated from the
+document so it remains reliable even if the surrounding page markup changes.
+The filters apply to both visible character pools and newly generated
+suggestions. Dismissing a suggestion now immediately fills the open batch
+with the next highest-ranked eligible pair. Friendship matchmaking checks the
+canonical active-friendship query, so existing friends are not suggested again.
+Romance matchmaking uses the canonical active-romance pair query.
