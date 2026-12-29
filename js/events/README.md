@@ -25,9 +25,8 @@ surprise-birth modals in `js/character/modals-children-birth.js`.
   children.
 - Location uses the shared hierarchical location dropdown. Leave it on
   **All locations** for the whole world, or select a country/region/settlement.
-  Selecting a parent location includes its descendants. The separate
-  **Include all locations** checkbox controls whether the sidebar scope is
-  applied when no explicit dropdown location is selected.
+  Selecting a parent location includes its descendants. Each tab owns its
+  location scope; there is no manager-wide location sidebar.
 - Sort orders grouped results by rank, name or number of children.
 
 There is deliberately **no child-capacity filter**. A couple is not removed
@@ -92,9 +91,8 @@ the mother's culture but selects the father's surname.
 Each adoption/guardianship/foster-care row has a **Bio parents** action. It opens
 the Set Birth Parents workflow for the adoptee, prefilled with recorded
 biological parents. The adoption groups are independently collapsible and
-remember their state per location. People without recorded parents are shown
-in separate male and female columns (with an additional Other / unknown
-column when needed) in the new-placement picker.
+remember their state per location. The new-placement picker uses an age-sorted
+orphan list and a separate prospective-parent list, rather than gender columns.
 
 When biological parents are assigned, the child's birthplace is refreshed from
 the mother's location at the child's birth year when a historical location can
@@ -129,9 +127,8 @@ bodies use the native `hidden` attribute, which must override their grid/flex
 display declarations. Filter controls are arranged in a compact responsive
 grid, with search given the available width.
 
-The Deaths tab opens on the world-wide character roster. The sidebar's current
-location does not silently scope the list; use the explicit location filter
-inside the tab when a narrower roster is wanted. Status and cause filters are
+The Deaths tab opens on the world-wide character roster. Use its explicit
+location filter when a narrower roster is wanted. Status and cause filters are
 applied to the roster, and deceased characters remain visible with their
 deceased status rather than being silently discarded.
 
