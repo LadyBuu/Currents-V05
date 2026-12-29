@@ -8,7 +8,7 @@ The Location Manager toolbar includes **Populate**, enabled only after a locatio
 - A selected terminal location receives the entire batch.
 - The total is random within the chosen inclusive range.
 - Characters are distributed as evenly as possible, with the remainder assigned after the destination order is shuffled.
-- Each character is generated through `generateRandomCharacterData({ countryId: destination.id })`, preserving the canonical generator's location-based birthplace, culture, naming and religion behaviour.
+- Each character is generated through `generateRandomCharacterData({ countryId: destination.id })`, preserving the canonical generator's location-based birthplace, culture, naming and religion behaviour. Culture read indexes are rehydrated immediately before generation because Location Manager loads the culture domain without its UI bootstrap.
 - The complete batch is inserted through `CharacterCreationCommands.bulkCreateCharacters`, which uses the existing atomic cross-domain creation transaction and persists once.
 - A failed generation or failed batch does not report partial success. On success, the Location Manager refreshes and a per-destination count is shown.
 
