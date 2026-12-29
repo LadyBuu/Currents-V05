@@ -22,29 +22,28 @@
  *
  * NEWBORN POLICY
  * --------------
- * determineNewbornSurname walks:
- *   1. Mother's culture rules
- *   2. Father's culture rules
- *   3. Random surname from the explicit cultureId pool
- *   4. Father's surname
- *   5. Mother's surname
- *   6. null
- *
- * A rule present but invalid throws. A rule present and valid but
- * unable to produce a result falls through.
+ * determineNewbornSurname walks the child's resolved culture first,
+ * then any distinct parent cultures. Each culture's rule is applied to
+ * the complete parent pair, so a maternal-culture rule can select the
+ * father's surname and vice versa. If no rule produces a surname, the
+ * mother's surname is used, then the father's. Random pool surnames are
+ * used only when a culture explicitly configures the Random rule.
  *
  * DEPENDENCIES (REQUIRED):
  *   - name-queries.js: NameQueries
  *
  * =============================================================================
  * REFACTOR HISTORY:
- *   Current revision (culture-keyed):
- *     - _applyRandomRule reads mother's culture id, then father's.
- *     - _tryParentCountryRules renamed to _tryParentCultureRules.
- *       determineNewbornSurname's cascade is culture → culture → pool
- *       → father → mother → null.
- *     - No other behavioral change. Marriage, validation, presets, chain,
- *       patronymic, family rules all unchanged.
+ *   Current revision (parent-pair newborn policy):
+ *     - Newborn surname rules are evaluated against both parents, with
+ *       the child's resolved culture first and distinct parent cultures
+ *       as fallbacks. Family rules can therefore select either parent
+ *       regardless of which parent's culture stores the rule.
+ *     - Random surnames are only generated when the Random rule is
+ *       explicitly configured. With no usable rule, mother surname
+ *       precedes father surname.
+ *     - Marriage, validation, presets, chain, patronymic and family-rule
+ *       generation remain unchanged.
  *   Previous revision:
  *     - Header documents transitive dependency on world.js through
  *       NameQueries. (Removed — no world dependency.)
@@ -555,39 +554,6 @@
             };
         }
         return null;
-    }
-
-    /**
-     * Tries to apply the parent's culture rules to the newborn.
-     *
-     * The `parentRole` parameter ('mother' or 'father') determines which
-     * of the two positional arguments to `generateSurnameFromRules` is
-     * populated. The other is null. This matters for rules that consult
-     * a specific parent (e.g. a patronymic rule with source='father'
-     * returns null when only the mother is provided, which is correct —
-     * we don't fall back to a matronymic form silently).
-     */
-    function _tryParentCultureRules(parent, parentRole) {
-        if (!parent || !_isNonEmptyString(parent.id)) return null;
-
-        var parentCultureId = window.NameQueries.getCharacterCultureId(parent.id);
-        if (!parentCultureId) return null;
-
-        var rules = window.NameQueries.getCultureSurnameRules(parentCultureId);
-        if (!rules || !rules.type) return null;
-
-        var mother = parentRole === 'mother' ? parent : null;
-        var father = parentRole === 'father' ? parent : null;
-
-        var generated = generateSurnameFromRules(mother, father, 'unknown', rules);
-        if (!generated) return null;
-
-        return {
-            surname: generated,
-            surnameSource: 'culture_rules',
-            surnameRules: rules,
-            cultureId: parentCultureId
-        };
     }
 
     // =========================================================================
