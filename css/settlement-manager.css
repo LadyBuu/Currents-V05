@@ -141,20 +141,7 @@ body {
   fill: currentColor;
 }
 
-.sidebar-overlay {
-  display: none;
-}
 
-.sidebar-overlay.active {
-  display: block;
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0,0,0,0.8);
-  z-index: 999;
-}
 
 .st-tab {
   display: flex;
@@ -1474,3 +1461,6 @@ body {
   .modal-body .settlement-details__actions > button,
   .modal-body .debt-view__actions > button { flex: 1 1 calc(50% - 8px); }
 }
+
+
+.sidebar-overlay { --sidebar-overlay-background: rgba(0,0,0,0.8); }
