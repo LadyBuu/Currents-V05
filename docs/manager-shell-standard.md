@@ -25,7 +25,7 @@ Keep page-specific actions in the second row. Do not mix them into the common ro
 
 Use the shared classes `.topbar-row-spacer`, `.topbar-tool-actions` and `.topbar-tool-spacer` for alignment. Use inline SVG icons with `currentColor`; do not use emoji or text glyphs as substitutes for interface icons. Icon-only controls must have an accessible `aria-label` and a useful `title`.
 
-On desktop, both rows are visible and the second row is separated by a subtle top border. On mobile, retain the two rows: the common row stays compact and fully visible, while the tool row scrolls horizontally if its actions do not fit. Do not collapse the two rows into one horizontally scrolling strip. The theme menu must not be clipped by the tool row.
+On desktop, both rows are visible and the second row is separated by a subtle top border. On mobile, retain the two rows: the common row stays compact and fully visible, while the tool row scrolls horizontally if its actions do not fit. Do not collapse the two rows into one horizontally scrolling strip. The theme menu must not be clipped by the tool row. On mobile, every tool action must have an icon and its visible text label must be hidden; render compact, consistently sized square icon buttons rather than shrinking text buttons. Keep `aria-label` and `title` on every icon button. Do not leave text-only Add, Random, Import or Export actions in the mobile row. On desktop, show both icon and text label.
 
 The shared implementation lives in `css/manager-shell.css`. Keep common geometry, spacing, responsive behaviour, buttons, theme picker and shared row layout there. A manager stylesheet may style its own action button variant, but must not redefine the common row structure or shared topbar controls.
 
