@@ -666,10 +666,10 @@
                     return;
                 }
 
-                if (window.CultureBootstrap)  window.CultureBootstrap.init();
-                if (window.ReligionBootstrap) window.ReligionBootstrap.init();
-                if (window.LocationBootstrap) window.LocationBootstrap.init();
-                if (window.RankBootstrap)     window.RankBootstrap.init();
+                // Rehydrate shared domains in the same dependency order as
+                // normal startup. Culture queries and view models depend on
+                // the freshly hydrated Location and Religion indexes.
+                var bootstrapFailures = _runDomainBootstraps();
                 if (window.NamesState && window.NamesState.clearAllCaches) {
                     window.NamesState.clearAllCaches();
                 }
@@ -680,9 +680,14 @@
                 _pickInitialSelection();
                 _renderActiveTab();
                 _syncTopbarButtonState();
-                window.alert('Import complete.');
+                if (bootstrapFailures.length) {
+                    window.alert('Import saved, but some managers failed to reload:\n' +
+                        bootstrapFailures.join('\n'));
+                } else {
+                    window.alert('Import complete.');
+                }
             } catch (err) {
-                window.alert('Invalid JSON: ' + err.message);
+                window.alert('Import failed: ' + err.message);
             }
         };
         reader.readAsText(file);
@@ -883,22 +888,33 @@
     // =========================================================================
 
     function _runDomainBootstraps() {
-        if (window.RankBootstrap && typeof window.RankBootstrap.init === 'function') {
-            try { window.RankBootstrap.init(); }
-            catch (e) { console.error('[culture-manager] RankBootstrap.init:', e); }
-        }
-        if (window.ReligionBootstrap && typeof window.ReligionBootstrap.init === 'function') {
-            try { window.ReligionBootstrap.init(); }
-            catch (e) { console.error('[culture-manager] ReligionBootstrap.init:', e); }
-        }
-        if (window.LocationBootstrap && typeof window.LocationBootstrap.init === 'function') {
-            try { window.LocationBootstrap.init(); }
-            catch (e) { console.error('[culture-manager] LocationBootstrap.init:', e); }
-        }
-        if (window.CultureBootstrap && typeof window.CultureBootstrap.init === 'function') {
-            try { window.CultureBootstrap.init(); }
-            catch (e) { console.error('[culture-manager] CultureBootstrap.init:', e); }
-        }
+        var failures = [];
+        var domains = [
+            ['Rank', window.RankBootstrap],
+            ['Religion', window.ReligionBootstrap],
+            ['Location', window.LocationBootstrap],
+            ['Culture', window.CultureBootstrap]
+        ];
+
+        domains.forEach(function (entry) {
+            var name = entry[0];
+            var bootstrap = entry[1];
+            if (!bootstrap || typeof bootstrap.init !== 'function') return;
+            try {
+                var result = bootstrap.init();
+                if (result && result.success === false) {
+                    throw new Error(result.reason || 'initialisation returned failure');
+                }
+            } catch (e) {
+                var message = e && e.message ? e.message : String(e);
+                failures.push(name + ': ' + message);
+                if (typeof console !== 'undefined' && console.error) {
+                    console.error('[culture-manager] ' + name + 'Bootstrap.init:', e);
+                }
+            }
+        });
+
+        return failures;
     }
 
     // =========================================================================
