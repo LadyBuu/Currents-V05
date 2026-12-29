@@ -182,3 +182,17 @@ document.body after the app markup is rebuilt. This prevents stale duplicate
 bars and avoids fixed-position behaviour being affected by the Matchmaker
 root's layout. Its actions are handled through document-level delegation;
 ordinary Matchmaker actions remain scoped to the app root.
+
+
+Surprise Me location priority
+-----------------------------
+
+Surprise Me ranks compatible pairs by canonical location hierarchy distance.
+Exact same-location pairs (distance 0) are considered first. If none remain,
+pairs in sibling locations sharing the nearest parent are considered next,
+then pairs whose nearest shared ancestor is progressively higher. The
+LocationHierarchy distance supports arbitrary hierarchy depth and custom
+location types. Unknown or disconnected locations form the final fallback
+tier. Age-gap and gender-preference rules remain mandatory within each tier.
+Once a pair is accepted, both characters are removed from the remaining
+candidate pool for that batch.
