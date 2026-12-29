@@ -56,3 +56,8 @@ assert.match(eventsCss, /font-size:\.9rem/);
 assert.match(eventsCss, /events-adoption-candidate:focus-visible/);
 assert.match(adoptionModal, /Placement saved, but refresh failed/);
 assert.match(adoptionModal, /return true;\s*\}\}\);/);
+
+test('Data Manager import control has a real file input', () => {
+    const html = fs.readFileSync(path.join(root, 'DataManager.html'), 'utf8');
+    assert.match(html, /id="fileInput"[^>]*type="file"|type="file"[^>]*id="fileInput"/);
+});
