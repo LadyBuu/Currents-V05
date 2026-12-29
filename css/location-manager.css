@@ -49,9 +49,9 @@ body {
 }
 
 .place-list .location-tree-children, .locations-sidebar .location-tree-children {
-  margin-left: 0 !important;
-  padding-left: 16px !important;
-  border-left: 1px solid var(--border-light) !important;
+  margin-left: 0;
+  padding-left: 16px;
+  border-left: 1px solid var(--border-light);
   display: none;
 }
 
@@ -60,7 +60,7 @@ body {
 }
 
 .place-list .location-tree-children .location-tree-children, .locations-sidebar .location-tree-children .location-tree-children {
-  padding-left: 16px !important;
+  padding-left: 16px;
 }
 
 .place-list .place-item {
@@ -822,25 +822,5 @@ body {
     padding-left: 114px;
   }
 
-}
-
-.culture-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: .4rem;
-}
-
-.culture-row__desc, .culture-row__meta, .culture-row__badge, .culture-row__icon {
-  display: none!important;
-}
-
-.culture-row__main {
-  display: block;
-  min-width: 0;
-}
-
-.culture-row__title {
-  display: block;
 }
 
