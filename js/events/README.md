@@ -76,12 +76,15 @@ The religion is assigned through the religion command layer so the child's
 religious history is recorded, rather than merely copying a field.
 
 For surrogacy, cultural identity and religion come from the intended
-parent(s), not automatically from the surrogate. The primary intended
-parent is checked first, then the intended partner. The surrogate still
-supplies the gestational/birthplace context and is not treated as the
-child's cultural or religious parent unless separately designated as an
-intended parent. Surrogacy newborn names are generated from the resolved
-intended-parent culture in the same way as ordinary births.
+parent(s), not automatically from the surrogate. Surname rules are evaluated
+against the intended parents and their assigned parent roles. The surrogate
+supplies gestational/birthplace context, not the child's surname by default.
+
+To configure inheritance, open Culture Manager, edit the culture, then open
+**Names → Surname Rules**. Choose **Family surname (inherited)** and set
+**Surname Source** to Father, Mother or Both parents. The configured rule is
+applied to the actual parent pair at birth, even when the rule is stored on
+the mother's culture but selects the father's surname.
 
 
 ## Adoption records: biological parent correction
@@ -101,10 +104,10 @@ be resolved. This is separate from the child's current residence.
 
 The Events Hub visual system is maintained in `css/events.css`, loaded after
 the shared theme and common styles. `EventsManager.html` contains no inline
-style blocks. The stylesheet consolidates the former page-level CSS and
-tab-rail refinements in one place; the shared `css/manager-shell.css` is
-loaded afterwards and remains responsible for the shared responsive topbar
-and tab shell.
+style blocks. The shared `css/manager-shell.css` is loaded immediately after
+`events.css` in the document head, so its responsive header and tab-rail
+rules are applied consistently without a late stylesheet at the bottom of
+the page. Page-specific layout and tab styling remain in `events.css`.
 
 Individual tab modules contain markup and behaviour, not injected style
 blocks. Keep page-specific selectors in `events.css`, use theme tokens for
