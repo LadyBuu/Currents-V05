@@ -12,7 +12,7 @@ Reviewed `GovernmentManager.html`, the Government Manager bootstrap, all five ta
 - **Civil Laws:** add, edit, delete and refresh. Delete uses a confirmation dialog. Law severity colour now uses semantic CSS classes rather than a dynamic inline style.
 - **Economy:** edit and refresh. Editable fields are limited to those backed by canonical settlement commands; derived prosperity, crime, literacy, employment and population values remain read-only.
 
-Reviewed the Government type, department, position, assignment and economy modal modules. Modal entry points and confirm/confirmation paths were present in source. The UI list renderer's department, position and assignment buttons were checked against their delegated handlers.
+Reviewed the Government type, department, position, assignment and economy modal modules. Modal entry points and confirm/confirmation paths were present in source. The UI list renderer's department, position and assignment buttons were checked against their delegated handlers. Department, position and assignment cards also expose keyboard activation when a selection callback is provided.
 
 ## Fixes made
 
@@ -21,6 +21,7 @@ Reviewed the Government type, department, position, assignment and economy modal
 - Replaced inline startup-error colours with the `.gov-startup-error` class.
 - Replaced civil-law severity inline colour with `.law-severity--minor`, `.law-severity--major` and `.law-severity--mortal`.
 - Removed dynamic inline styles from department, position, assignment and candidate list markup and moved the presentation into `css/government-manager.css`.
+- Added keyboard activation and visible focus styling to selectable department, position and assignment cards.
 - Fixed duplicate `class` attributes on department, position, assignment and candidate controls. Browsers ignore later duplicate class attributes, which meant the extracted styling classes were silently discarded.
 - Added narrow-screen layout rules for the Government statistics grids and action rows.
 
