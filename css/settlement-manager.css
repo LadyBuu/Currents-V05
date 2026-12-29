@@ -1235,3 +1235,7 @@ body {
 .roles-view__bar-fill::-webkit-progress-bar,.education-view__bar-fill::-webkit-progress-bar{background:var(--bg3)}
 .roles-view__bar-fill::-webkit-progress-value,.education-view__bar-fill::-webkit-progress-value{background:var(--accent)}
 .roles-view__bar-fill::-moz-progress-bar,.education-view__bar-fill::-moz-progress-bar{background:var(--accent)}
+
+.topbar-actions{display:flex;align-items:center;justify-content:flex-end;gap:.625rem;flex:1 1 auto;min-width:0;flex-wrap:wrap}
+.topbar-actions>.spacer{flex:1 1 1rem;min-width:.5rem}
+@media (max-width: 768px){.topbar-actions{gap:.375rem;flex-wrap:nowrap}.topbar-actions>.spacer{display:none}}
