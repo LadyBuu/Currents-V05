@@ -88,7 +88,7 @@ test('schema v4 imports migrate through v5 and v6 without losing existing record
 
     assert.equal(result.ok, true, result.message);
     const saved = readStoredEnvelope(harness.localStorage);
-    assert.equal(saved.schemaVersion, 6);
+    assert.equal(saved.schemaVersion, 7);
     // The production normalizer adds canonical defaults to records. Compare
     // their identity and preserved source fields rather than expecting the
     // post-normalization objects to remain byte-for-byte unchanged.
@@ -118,7 +118,7 @@ test('schema v5 imports add householdAssets while preserving finance records', (
 
     assert.equal(result.ok, true, result.message);
     const saved = readStoredEnvelope(harness.localStorage);
-    assert.equal(saved.schemaVersion, 6);
+    assert.equal(saved.schemaVersion, 7);
     assert.deepEqual(saved.data.characterBankAccounts, original.characterBankAccounts);
     assert.deepEqual(saved.data.characterFinancialTransactions, original.characterFinancialTransactions);
     assert.deepEqual(saved.data.householdAssets, []);
@@ -138,6 +138,41 @@ test('schema v4 migration does not overwrite existing household assets', () => {
     assert.deepEqual(saved.data.householdAssets, assets);
 });
 
+test('schema v6 currency migration preserves amounts and records legacy codes', () => {
+    const harness = createHarness();
+    const result = harness.window.importMasterDataText(JSON.stringify({
+        schemaVersion: 6,
+        data: {
+            characters: [{ id: 'legacy-character', employmentHistory: [
+                { id: 'job-1', salary: 1200, currency: 'EUR' }
+            ] }],
+            characterBankAccounts: [{ id: 'bank-1', currency: 'EUR', balance: 42.5 }],
+            recurringPayments: [{ id: 'payment-1', currency: 'GBP', amount: 25 }],
+            financialTransfers: [{ id: 'transfer-1', currency: 'USD', amount: 10 }],
+            householdAssets: [{ id: 'asset-1', currency: 'EUR', estimatedValue: 500 }],
+            enterprises: [{ id: 'enterprise-1', valuationCurrency: 'GBP', estimatedValue: 900,
+                valuationHistory: [{ year: 1, currency: 'USD', estimatedValue: 800 }] }]
+        }
+    }));
+    assert.equal(result.ok, true, result.message);
+    const saved = readStoredEnvelope(harness.localStorage);
+    assert.equal(saved.schemaVersion, 7);
+    assert.equal(saved.data.characterBankAccounts[0].currency, 'G');
+    assert.equal(saved.data.characterBankAccounts[0].legacyCurrency, 'EUR');
+    assert.equal(saved.data.characterBankAccounts[0].balance, 42.5);
+    assert.equal(saved.data.recurringPayments[0].currency, 'G');
+    assert.equal(saved.data.recurringPayments[0].legacyCurrency, 'GBP');
+    assert.equal(saved.data.financialTransfers[0].currency, 'G');
+    assert.equal(saved.data.financialTransfers[0].legacyCurrency, 'USD');
+    assert.equal(saved.data.householdAssets[0].currency, 'G');
+    assert.equal(saved.data.characters[0].employmentHistory[0].currency, 'G');
+    assert.equal(saved.data.characters[0].employmentHistory[0].legacyCurrency, 'EUR');
+    assert.equal(saved.data.enterprises[0].valuationCurrency, 'G');
+    assert.equal(saved.data.enterprises[0].legacyCurrency, 'GBP');
+    assert.equal(saved.data.enterprises[0].valuationHistory[0].currency, 'G');
+    assert.equal(saved.data.enterprises[0].valuationHistory[0].legacyCurrency, 'USD');
+});
+
 test('unsupported schema versions remain rejected rather than relabelled', () => {
     const harness = createHarness();
     const result = harness.window.importMasterDataText(JSON.stringify({
@@ -147,6 +182,6 @@ test('unsupported schema versions remain rejected rather than relabelled', () =>
 
     assert.equal(result.ok, false);
     assert.equal(result.error, 'version');
-    assert.match(result.message, /no migration path from schema version 2 to 6/);
+    assert.match(result.message, /no migration path from schema version 2 to 7/);
     assert.equal(harness.localStorage.getItem('stillwaters_master'), null);
 });
