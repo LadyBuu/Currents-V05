@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const members = read('js/tabs/household-members-tab.js');
 const css = read('css/household-manager.css');
+const typographyCss = css.slice(css.indexOf('/* Members and holdings typography'));
 
 test('members are always sorted oldest to youngest', () => {
     assert.match(members, /return ba - aa;/);
@@ -53,16 +54,16 @@ test('Holdings uses the shared readable type scale', () => {
 });
 
 test('Members typography uses readable body-font sizing', () => {
-    assert.match(css, /\.hh-member-name\s*\{[^}]*font-family:\s*var\(--f-body\)/s);
-    assert.match(css, /\.hh-member-badge\s*\{[^}]*font-family:\s*var\(--f-body\)/s);
-    assert.match(css, /\.hh-members-search\s*\{[^}]*display:\s*flex/s);
-    assert.match(css, /\.hh-member-row\s*\{[^}]*align-items:\s*flex-start/s);
+    assert.match(typographyCss, /\.hh-member-name\s*\{[^}]*font-family:\s*var\(--f-body\)/s);
+    assert.match(typographyCss, /\.hh-member-badge\s*\{[^}]*font-family:\s*var\(--f-body\)/s);
+    assert.match(typographyCss, /\.hh-members-search\s*\{[^}]*display:\s*flex/s);
+    assert.match(typographyCss, /\.hh-member-row\s*\{[^}]*align-items:\s*flex-start/s);
 });
 
 test('Holdings wider family net worth has structured responsive results', () => {
     const holdings = read('js/tabs/household-holdings-tab.js');
     assert.match(holdings, /hh-net-worth-section/);
     assert.match(holdings, /hh-family-result-grid/);
-    assert.match(css, /\.hh-net-worth-breakdown\s*\{[^}]*display:\s*grid/s);
-    assert.match(css, /\.hh-family-result-grid\s*\{[^}]*display:\s*grid/s);
+    assert.match(typographyCss, /\.hh-net-worth-breakdown\s*\{[^}]*display:\s*grid/s);
+    assert.match(typographyCss, /\.hh-family-result-grid\s*\{[^}]*display:\s*grid/s);
 });
