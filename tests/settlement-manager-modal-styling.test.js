@@ -22,8 +22,15 @@ test('Settlement economy modal actions and forms have page-local styling', () =>
   const css = read('css/settlement-manager.css');
   const economy = read('js/settlement/modals-settlement-economy.js');
   const core = read('js/settlement/modals-settlement-core.js');
+  const tab = read('js/tabs/settlement-economy-tab.js');
 
-  assert.match(css, /\.modal-body button\[data-action\]/);
+  const tabButtons = Array.from(tab.matchAll(/<button\\b[^>]*>/g), match => match[0]);
+  assert.ok(tabButtons.length > 0, 'expected Economy tab buttons');
+  for (const button of tabButtons) {
+    assert.match(button, /class=["'][^"']*st-btn/, 'unstyled Economy tab button: ' + button);
+  }
+
+  assert.match(css, /\\.modal-body button\\[data-action\\]/);
   assert.match(css, /\.modal-body \.fiscal-form__row/);
   assert.match(css, /\.modal-body \.justice-form__group/);
   assert.match(css, /\.modal-body \.debt-view__field/);
