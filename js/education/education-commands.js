@@ -892,8 +892,10 @@
 
         var schoolFeatureResult = _ensureSettlementSchoolFeature(institution.locationId);
         if (!schoolFeatureResult.success) {
-            try { _state()._removeInstitution(institution.id); }
-            catch (rollbackError) {
+            try {
+                var removed = _state()._removeInstitution(institution.id);
+                if (removed === false) throw new Error('EducationState refused to remove the newly created institution.');
+            } catch (rollbackError) {
                 return _fail('School infrastructure could not be recorded and the institution could not be rolled back: ' +
                     (rollbackError && rollbackError.message ? rollbackError.message : 'unknown error'), {
                         institutionId: institution.id,
