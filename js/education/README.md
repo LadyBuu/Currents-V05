@@ -612,3 +612,16 @@ Enrolment-year tuition is charged by `EducationCommands.enrollStudent`. Continui
 Each active student roster record may contain `tuitionPayments[]` entries with `year`, `amount`, `householdId`, `status`, and `paidAt`. The household tuition transaction ledger also records institution, student, amount, and year. The household transaction is idempotent for a given institution/student/year, so rerunning the annual education pipeline does not debit the same tuition twice. Tuition is debited immediately through `HouseholdEconomy.trackTuitionExpense`; `tuitionExpensesHistory` is an audit ledger and must not be added again to annual expenses.
 
 Public-school tuition and institution/student waivers remain free. If a student has no financial household, the annual pipeline reports the tuition as unpaid and does not invent a payer. If a payment fails, the student remains enrolled and the result includes a tuition error; the system does not silently withdraw the student. Review `tuitionPayments` and the household's tuition transaction history when repairing payment records manually.
+
+
+## Education Manager location and school tree
+
+The Education Manager sidebar is a location hierarchy with institutions nested under the place recorded in each institution's `locationId`. It is not a separate flat school list.
+
+- By default, the tree shows only places that contain an institution or are ancestors of a place that contains one.
+- **Show all places** reveals the full location hierarchy, including places without schools. This is useful when creating an institution and choosing its location.
+- The search field matches place names and institution names/descriptions/types. Matching schools remain nested under their real location, with their ancestor path visible.
+- Selecting a place scopes the Institutions tab to that place and all descendant places. Selecting a school opens its existing institution details view.
+- Schools remain stored as normal educational institution records. The tree is a presentation of the existing `locationId` relationship; it does not duplicate or move institution data.
+
+When editing institution JSON manually, keep `locationId` set to the ID of an existing place. `locationName` is display metadata; the location ID is the relationship used to place the school in the tree.
