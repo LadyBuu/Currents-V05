@@ -336,7 +336,7 @@
             var directlyOwned = (e.ownerType === 'household' && householdSet[e.ownerId]) || (e.ownerType === 'character' && characterSet[e.ownerId]);
             var relevantInterest = totalShares > 0 ? heldShares > 0 : directlyOwned;
             if (!relevantInterest) return;
-            var enterpriseCurrency = currency(e.valuationCurrency || 'EUR');
+            var enterpriseCurrency = currency(e.valuationCurrency || 'G');
             if (enterpriseCurrency !== cur) {
                 result.excludedOtherCurrencies.push({ id: e.id, name: e.name, currency: enterpriseCurrency || 'UNKNOWN', value: equity, kind: 'enterprise_equity' });
                 return;
