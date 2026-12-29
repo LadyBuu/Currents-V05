@@ -1422,6 +1422,16 @@
         var schoolLocationName = schoolPlace
             ? (schoolPlace.displayName || schoolPlace.name || 'school location')
             : 'school location';
+        var schoolPopulationLabel = '';
+        var locationQueries = window.LocationQueries;
+        if (s.locationId && locationQueries && typeof locationQueries.getPopulationCount === 'function') {
+            try {
+                var schoolPopulation = locationQueries.getPopulationCount(s.locationId);
+                if (typeof schoolPopulation === 'number' && isFinite(schoolPopulation)) {
+                    schoolPopulationLabel = ' (' + schoolPopulation + ' people currently there)';
+                }
+            } catch (populationError) {}
+        }
 
         var tuitionInfo = _commands().calculateTuition(institutionId, year);
         var tuitionLine = tuitionInfo.success
@@ -1481,7 +1491,7 @@
             '<span><strong>Long distance</strong><br><span class="text-muted">Enrol without changing their residence or move history.</span></span></label>' +
             '<label style="display:flex;gap:7px;align-items:flex-start;font-size:0.65rem;cursor:pointer;">' +
             '<input type="radio" name="enrollLocationMode" value="move">' +
-            '<span><strong>Move</strong><br><span class="text-muted">Move them to the school location in the enrolment year.</span></span></label>' +
+            '<span><strong>Move' + _escapeHtml(schoolPopulationLabel) + '</strong><br><span class="text-muted">Move them to the school location in the enrolment year.</span></span></label>' +
             '</div>' +
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Enrollment Year</label>' +
