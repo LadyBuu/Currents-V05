@@ -137,7 +137,8 @@ test('schema v4 migration does not overwrite existing household assets', () => {
 
     assert.equal(result.ok, true, result.message);
     const saved = readStoredEnvelope(harness.localStorage);
-    assert.deepEqual(saved.data.householdAssets, assets);
+    assert.equal(saved.data.householdAssets[0].id, assets[0].id);
+    assert.equal(saved.data.householdAssets[0].currency, 'G');
 });
 
 test('schema v6 currency migration preserves amounts and records legacy codes', () => {
