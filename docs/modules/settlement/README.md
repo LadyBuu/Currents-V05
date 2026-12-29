@@ -133,7 +133,7 @@ The Economy tab exposes two separate concepts:
 
 Allocation updates are partial. Omitted/blank fields are unchanged; supplied values must be finite and non-negative. There is no percentage split, maximum, or treasury-balance cap in the current rules. A changed allocation save stamps `budgetAllocationYear` with the current world year; a no-op does not change the stamp.
 
-**Do not claim these targets are automatically spent.** The current `settlement-annual-processor.js` applies debt interest only. It does not copy allocation targets into actual spending or distribute money to Education. That annual disbursement workflow remains separate future work.
+**Do not claim these targets are automatically spent.** The current `settlement-annual-processor.js` applies debt interest only. It does not copy allocation targets into actual spending or distribute money to Education. That annual disbursement workflow remains separate future work. The save/reload UI path is covered by `tests/browser/settlement-manager.test.js` (CI verification pending).
 
 ### Mobile navigation
 
