@@ -404,11 +404,11 @@
         // Surname field with Random button
         content += '<div class="character-modal__form-field">'
                  + '<label class="character-modal__form-label" for="birth-surname">Surname (optional)</label>'
-                 + '<div style="display:flex;gap:6px;align-items:center;">'
+                 + '<div class="character-modal__inline-row">'
                  + '<input type="text" id="birth-surname" class="character-modal__form-input" '
-                 + 'style="flex:1;" placeholder="Defaults to mother\'s surname" autocomplete="off">'
+                 + 'class="character-modal__flex-input" placeholder="Defaults to mother\'s surname" autocomplete="off">'
                  + '<button type="button" id="birth-surname-random" class="btn" '
-                 + 'style="white-space:nowrap;"'
+                 + 'class="character-modal__nowrap"'
                  + (nameBtnDisabled ? ' disabled title="' + _esc(nameBtnDisabledTitle) + '"' : '')
                  + '>Random</button>'
                  + '</div>'
@@ -559,11 +559,11 @@
                  + 'The simulation proposes <strong>' + _esc(childCount) + '</strong> '
                  + (childCount === 1 ? 'child' : 'children') + '.</div>';
         content += '<table class="character-modal__table" '
-                 + 'style="width:100%; font-size:0.75rem; border-collapse:collapse;">'
+                 + '>'
                  + '<thead><tr><th>#</th>'
-                 + '<th style="text-align:left;">Year</th>'
-                 + '<th style="text-align:left;">Gender</th>'
-                 + '<th style="text-align:left;">Outcome</th></tr></thead>'
+                 + '<th>Year</th>'
+                 + '<th>Gender</th>'
+                 + '<th>Outcome</th></tr></thead>'
                  + '<tbody>' + rows + '</tbody></table>';
         content += '</div>';
 
@@ -710,26 +710,24 @@
                  + 'min="' + win_.minYear + '" max="' + win_.maxYear + '"></div>';
         content += '<div class="character-modal__form-field">'
                  + '<label class="character-modal__form-label">Mode</label>'
-                 + '<label style="display:flex; align-items:center; gap:8px;">'
+                 + '<label class="character-modal__inline-check">'
                  + '<input type="radio" name="preg-mode" value="random"' + (mode === 'random' ? ' checked' : '') + '>'
                  + '<span>Simulate (roll the dice)</span></label>'
-                 + '<label style="display:flex; align-items:center; gap:8px;">'
+                 + '<label class="character-modal__inline-check">'
                  + '<input type="radio" name="preg-mode" value="specify"' + (mode === 'specify' ? ' checked' : '') + '>'
                  + '<span>Specify outcome</span></label></div>';
 
-        var randomDisplay = mode === 'random' ? '' : 'display:none;';
-        var specifyDisplay = mode === 'specify' ? '' : 'display:none;';
 
         content += '<div id="preg-random-section"' + (mode !== 'random' ? ' hidden' : '') + '>';
         content += '<div class="character-modal__form-field">'
                  + '<label class="character-modal__form-label" for="preg-attempt">Attempt Number (for spacing context)</label>'
                  + '<input type="number" id="preg-attempt" class="character-modal__form-input" value="0" min="0"></div>';
         content += '<div class="character-modal__form-field">'
-                 + '<label style="display:flex; align-items:center; gap:8px;">'
+                 + '<label class="character-modal__inline-check">'
                  + '<input type="checkbox" id="preg-force-conception">'
                  + '<span>Force conception</span></label></div>';
         content += '<div class="character-modal__form-field">'
-                 + '<label style="display:flex; align-items:center; gap:8px;">'
+                 + '<label class="character-modal__inline-check">'
                  + '<input type="checkbox" id="preg-force-single">'
                  + '<span>Force single birth (no twins/triplets)</span></label></div>';
         content += '</div>';
@@ -755,13 +753,13 @@
                  + '<label class="character-modal__form-label" for="preg-fetus-count">Number of Children</label>'
                  + '<input type="number" id="preg-fetus-count" class="character-modal__form-input" value="1" min="1" max="3"></div>';
         content += '<div class="character-modal__form-field">'
-                 + '<label style="display:flex; align-items:center; gap:8px;">'
+                 + '<label class="character-modal__inline-check">'
                  + '<input type="checkbox" id="preg-complications">'
                  + '<span>Pregnancy had complications</span></label></div>';
         if (allowMaternalDeath) {
             var maternalDeathChecked = defaultMaternalDeath ? ' checked' : '';
             content += '<div class="character-modal__form-field">'
-                     + '<label style="display:flex; align-items:center; gap:8px;">'
+                     + '<label class="character-modal__inline-check">'
                      + '<input type="checkbox" id="preg-maternal-death"' + maternalDeathChecked + '>'
                      + '<span>Mother died in childbirth (childbed fever)</span></label></div>';
         }
