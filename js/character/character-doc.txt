@@ -1599,6 +1599,22 @@ creation-time validation alone. Nested entry-level schemas for moves and
 history arrays, and full cross-record/cross-domain validation, remain
 separate audit work.
 
+NEWBORN SURNAME INHERITANCE (UPDATED):
+- Biological births use the mother's non-empty surname first, then the
+  father's surname when the mother has none. An explicitly supplied
+  options.surname overrides both.
+- The parents' culture still determines the generated given name (mother's
+  culture first, father's culture as fallback). Culture name lists are NOT
+  consulted for a newborn's surname.
+- Surrogacy births use the primary intended parent's surname, then the
+  intended partner's surname. The gestational surrogate's surname is not
+  inherited unless that person is also an intended parent. Culture supplies
+  only the generated given name.
+- No culture surname list configuration is required for family surname
+  inheritance. A child with two parents who have different surnames follows
+  the stated primary-parent precedence; the application does not currently
+  combine surnames automatically.
+
 BIRTH FAILURE HANDLING (UPDATED):
 - Religion inheritance is checked when the Religion domain is available. A failed assignment triggers child rollback and is surfaced to the caller.
 - Child rollback checks every parent-edge removal and the CharacterState soft-delete result. A failed compensation is returned as BIRTH_ROLLBACK_FAILED with the child id and per-step failures; callers must not treat that child as cleanly removed.
