@@ -19,13 +19,13 @@ The next Phase 3 lifecycle item is the Government Manager's duplicated storage i
 
 ## Repository audit refresh — 2026-12-28
 
-The current `main` head is `52aedca66c93ca881a9cdb81cf37f7bb8032fc8c`. PR #123 is merged. Its economy management UI is loaded after the recurring-payment service on Character Manager and Household Manager; the source-derived dependency chain is recorded in [load order.txt](../load%20order.txt). The Name module's current culture-keyed model is documented in `js/names/README.md`; the former country-keyed text file is explicitly legacy.
+The current `main` head is `52aedca66c93ca881a9cdb81cf37f7bb8032fc8c`. PR #123 is merged. Its economy management UI is loaded after the recurring-payment service on Character Manager and Household Manager; the source-derived dependency chain is recorded in [reference/load-order.txt](reference/load-order.txt). The Name module's current culture-keyed model is documented in `modules/names/README.md`; the former country-keyed text file is explicitly legacy.
 
 The latest main CI run (52382285855) completed with 238/240 Node tests passing and the browser-storage job passing. The two failures were defects in test assertions/harnesses, not observed production failures:
 - `ranks-selector-contract.test.js` matched the words `saveMasterData()` in a block comment even though the executable Rank Manager code uses `RankCommands.persist()`.
 - `storage-schema-migrations.test.js` replaced the production `normalizeMasterData()` with an identity stub, then expected the normalizer to supply the default `placesOfWorship: []` collection. The test now loads the actual `storage-schema.js` before `storage.js`.
 
-The remediation branch adds these corrections and regenerates `structure.txt` from the current tracked tree. CI must pass before these test repairs are accepted. The PR also adds browser tests for employment creation and recurring-schedule creation, including reload persistence and proof that schedule creation does not execute a transfer.
+The remediation branch adds these corrections and regenerates `reference/repository-structure.txt` from the current tracked tree. CI must pass before these test repairs are accepted. The PR also adds browser tests for employment creation and recurring-schedule creation, including reload persistence and proof that schedule creation does not execute a transfer.
 
 Character Manager is no longer wholly untouched: a first pass and focused Chromium tests now cover stale character visibility, identity selection, filtered family selection, selected family-rule behaviour, and office release on death/deletion. The full audit remains incomplete: every modal submit, broader family/children flows, Culture and Matchmaker entry points, and other pages that load lifecycle/deletion commands still need review.
 
@@ -165,7 +165,7 @@ Work:
 - Maintain this plan as the phase/status source of truth.
 - Update `docs/overall-systems-audit.md` with current findings, evidence level, resolved items, and remaining limitations.
 - Reconcile `docs/maintenance-backlog.md`: remove only verified fixes, retain unresolved reports with status and reproduction details, and flag stale/unreproduced reports.
-- Recheck `docs/css-styling-audit.md`, transaction audit, domain documentation, `load order.txt`, and `structure.txt` against current source.
+- Recheck `docs/css-styling-audit.md`, transaction audit, domain documentation, `reference/load-order.txt`, and `reference/repository-structure.txt` against current source.
 - Correct contradictory statements, stale paths, outdated dependencies, and obsolete recommendations.
 - Add links between the plan, audit reports, domain contracts, and test instructions.
 
