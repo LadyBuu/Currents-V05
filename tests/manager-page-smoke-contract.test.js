@@ -52,7 +52,7 @@ test('Location Manager mobile location-list toggle opens and closes the overlay'
     const pageCss = fs.readFileSync(path.join(root, 'css/location-manager.css'), 'utf8');
     assert.match(shellCss, /burger-menu/);
     assert.match(shellCss, /\.world-app\s*>\s*#locationsSidebar,[\s\S]*?position:\s*fixed/s);
-    assert.match(shellCss, /#locationsSidebar\.visible\s*\{[^}]*transform:\s*translateX\(0\)/s);
+    assert.match(shellCss, /#locationsSidebar\.visible,[\s\S]*?transform:\s*translateX\(0\)/s);
     assert.match(locationBootstrap, /menuToggle\.addEventListener\('click'/);
     assert.match(locationBootstrap, /overlay\.addEventListener\('click'/);
     assert.match(locationBootstrap, /toggle\.setAttribute\('aria-expanded'/);
