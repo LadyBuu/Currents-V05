@@ -694,6 +694,32 @@
     // SET BIRTH PARENTS MODAL
     // =========================================================================
 
+    function _motherLocationAtBirthYear(motherId, birthYear) {
+        if (!_hasId(motherId) || typeof birthYear !== 'number') return null;
+        var mother = window.CharacterState && typeof window.CharacterState.getCharacter === 'function'
+            ? window.CharacterState.getCharacter(motherId)
+            : null;
+        if (!mother) return null;
+
+        var locationId = mother.birthplaceId || mother.currentLocationId || null;
+        var LQ = window.LocationQueries;
+        var moves = LQ && typeof LQ.getMoveHistory === 'function'
+            ? LQ.getMoveHistory(motherId)
+            : (Array.isArray(mother.moves) ? mother.moves : []);
+        if (!Array.isArray(moves)) moves = [];
+
+        var latestYear = -Infinity;
+        for (var i = 0; i < moves.length; i++) {
+            var move = moves[i];
+            if (!move || typeof move.year !== 'number' || move.year > birthYear) continue;
+            if (move.year >= latestYear && _hasId(move.locationId)) {
+                latestYear = move.year;
+                locationId = move.locationId;
+            }
+        }
+        return locationId;
+    }
+
     function openSetBirthParentsModal(childId, fatherId, motherId, onSuccess) {
         if (!_hasId(childId)) return { success: false, reason: 'childId is required.' };
 
@@ -701,6 +727,7 @@
         if (!child) return { success: false, reason: 'Child not found.' };
 
         var currentYear = window.getCurrentYear();
+        var childBirthYear = typeof child.birthYear === 'number' ? child.birthYear : null;
         var father = fatherId ? _readSummary(fatherId) : null;
         var mother = motherId ? _readSummary(motherId) : null;
 
@@ -784,7 +811,7 @@
                     if (newFatherId) {
                         var r1 = FC.setParent(childId, newFatherId, {
                             parentType: 'biological', parentRole: 'father',
-                            startYear: currentYear, allowReplace: true
+                            startYear: childBirthYear !== null ? childBirthYear : currentYear, allowReplace: true
                         });
                         if (!r1 || r1.success !== true) errors.push('Father: ' + (r1 && r1.reason ? r1.reason : 'unknown'));
                     } else if (existingFatherId) {
@@ -811,6 +838,26 @@
                 }
 
                 if (errors.length > 0) throw new Error(errors.join('; '));
+
+                // Birthplace is a historical fact: resolve the mother's
+                // location as it stood in the child's birth year, not her
+                // current address at the time this correction is made.
+                if (newMotherId && childBirthYear !== null) {
+                    var birthplaceId = _motherLocationAtBirthYear(newMotherId, childBirthYear);
+                    if (birthplaceId && birthplaceId !== child.birthplaceId) {
+                        if (!window.CharacterCommands ||
+                            typeof window.CharacterCommands.updateCharacterFields !== 'function') {
+                            throw new Error('CharacterCommands is unavailable; could not update the child birthplace.');
+                        }
+                        var birthplaceResult = window.CharacterCommands.updateCharacterFields(childId, {
+                            birthplaceId: birthplaceId
+                        });
+                        if (!birthplaceResult || birthplaceResult.success !== true) {
+                            throw new Error('Could not update birthplace: ' +
+                                (birthplaceResult && birthplaceResult.reason ? birthplaceResult.reason : 'unknown'));
+                        }
+                    }
+                }
                 if (typeof onSuccess === 'function') onSuccess();
             }
         });
