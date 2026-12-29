@@ -739,23 +739,6 @@ body {
     flex-direction: row;
   }
 
-  .world-app > .locations-sidebar {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: min(85vw, 320px);
-    height: 100dvh;
-    max-width: 320px;
-    z-index: 1000;
-    transform: translateX(-105%);
-    transition: transform 0.25s ease;
-    box-shadow: 8px 0 24px rgba(0,0,0,0.22);
-  }
-
-  .world-app > .locations-sidebar.visible {
-    transform: translateX(0);
-  }
 
   .world-app > .main-panel {
     width: 100%;
