@@ -215,8 +215,11 @@
         Object.keys(selfEmployedWorkers).forEach(function(id) { alreadyCountedWorkers[id] = true; });
         var householdServiceWorkers = _getHouseholdServiceWorkers(locationIds, currentYear, alreadyCountedWorkers);
         var householdEmployeeCount = Object.keys(householdServiceWorkers.workerIds).length;
-        var householdPaidEmployeeCount = Object.keys(householdServiceWorkers.paidWorkerIds).filter(function(id) {
-            return !alreadyCountedWorkers[id];
+        var householdPaidEmployeeCount = Object.keys(householdServiceWorkers.workerIds).filter(function(id) {
+            return householdServiceWorkers.paidWorkerIds[id];
+        }).length;
+        var paidHouseholdWorkersAlsoSelfEmployed = Object.keys(householdServiceWorkers.paidWorkerIds).filter(function(id) {
+            return !!selfEmployedWorkers[id] && !enterpriseWorkerIds[id];
         }).length;
         var householdUnpaidEmployeeCount = Math.max(0, householdEmployeeCount - householdPaidEmployeeCount);
 
@@ -268,7 +271,8 @@
         // are not employee wage earners. Paid household servants join the
         // wage denominator once per person, regardless of concurrent jobs.
         var wageEmploymentCount = Math.max(0,
-            totalEmployed - selfEmployedCount - householdUnpaidEmployeeCount);
+            totalEmployed - selfEmployedCount - householdUnpaidEmployeeCount +
+            paidHouseholdWorkersAlsoSelfEmployed);
         var unemployed = Math.max(0, workingAgePopulation - totalEmployed);
 
         var employmentRate = workingAgePopulation > 0
