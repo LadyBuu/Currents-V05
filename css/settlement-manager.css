@@ -1068,3 +1068,373 @@ body {
     justify-content: flex-start;
   }
 }
+
+ 
+/* Settlement modal polish: economy, feature and specialization workflows.
+   Keep these rules local to this manager; the shared modal shell owns chrome. */
+.modal-body .st-btn,
+.modal-body button[data-action],
+.modal-body button.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 11px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 1px);
+  background: var(--bg3);
+  color: var(--text);
+  font: 500 .72rem/1.25 var(--f-body);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .15s ease;
+}
+.modal-body .st-btn:hover,
+.modal-body button[data-action]:hover,
+.modal-body button.btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  color: var(--accent-light);
+}
+.modal-body button[data-action="demolish-feature"],
+.modal-body button[data-action="delete"],
+.modal-body button.btn.delete-religion-btn,
+.modal-body button.btn.deprecate-religion-btn {
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
+  color: var(--danger);
+}
+.modal-body button[data-action="demolish-feature"]:hover,
+.modal-body button.btn.delete-religion-btn:hover {
+  background: var(--danger);
+  color: var(--accent-fg);
+}
+.modal-body button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.modal-body button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  transform: none;
+}
+.modal-body .settlement-details__actions,
+.modal-body .debt-view__actions,
+.modal-body .debt-repay__row,
+.modal-body .feature-manager__actions,
+.modal-body .specialization-view__clear {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.modal-body .settlement-details__actions > button,
+.modal-body .debt-view__actions > button,
+.modal-body .debt-repay__row > button,
+.modal-body .feature-manager__actions > button,
+.modal-body .specialization-view__clear > button {
+  flex: 0 1 auto;
+}
+.modal-body .fiscal-form,
+.modal-body .justice-form,
+.modal-body .spending-view,
+.modal-body .debt-view,
+.modal-body .debt-repay,
+.modal-body .debt-borrow,
+.modal-body .financial-report,
+.modal-body .efficiency-view,
+.modal-body .feature-manager,
+.modal-body .specialization-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.modal-body .fiscal-form__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 1.1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  background: var(--bg2);
+}
+.modal-body .fiscal-form__label,
+.modal-body .justice-form__label {
+  color: var(--dim);
+  font-size: .72rem;
+  font-weight: 600;
+}
+.modal-body .fiscal-form__input,
+.modal-body .justice-form__input,
+.modal-body .justice-form__select,
+.modal-body .debt-repay input,
+.modal-body .debt-borrow input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 1px);
+  background: var(--bg);
+  color: var(--text);
+  font: 500 .78rem var(--f-body);
+}
+.modal-body .fiscal-form__range,
+.modal-body .debt-repay__hint,
+.modal-body .debt-borrow__hint {
+  color: var(--dim);
+  font-size: .65rem;
+  white-space: nowrap;
+}
+.modal-body .justice-form__group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  background: var(--bg2);
+}
+.modal-body .justice-form__checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: .75rem;
+}
+.modal-body .justice-form__checkbox input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+.modal-body .spending-view__note,
+.modal-body .debt-view__interest,
+.modal-body .financial-report__notice {
+  padding: 10px 12px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  background: var(--bg3);
+  color: var(--dim);
+  font-size: .7rem;
+  line-height: 1.5;
+}
+.modal-body .debt-view__row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.modal-body .debt-view__field {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  background: var(--bg2);
+}
+.modal-body .debt-view__label {
+  color: var(--dim);
+  font-size: .65rem;
+}
+.modal-body .debt-view__value {
+  margin-top: 4px;
+  color: var(--text);
+  font-size: .95rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.modal-body .financial-report__section,
+.modal-body .feature-manager__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg2);
+}
+.modal-body .financial-report__section h3,
+.modal-body .feature-manager__section h3 {
+  margin: 0;
+  color: var(--accent-light);
+  font: 600 .8rem var(--f-display);
+}
+.modal-body .financial-report__section .st-inline {
+  font-size: .72rem;
+  padding: 6px 2px;
+}
+.modal-body .financial-report__section .st-inline:last-child {
+  border-top: 1px solid var(--border);
+  border-bottom: 0;
+  color: var(--text);
+  font-weight: 700;
+}
+.modal-body .feature-manager__list,
+.modal-body .specialization-view__list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.modal-body .feature-manager__item,
+.modal-body .specialization-view__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  background: var(--bg3);
+}
+.modal-body .feature-manager__name,
+.modal-body .specialization-view__name {
+  min-width: 0;
+  color: var(--text);
+  font-size: .75rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.modal-body .feature-manager__meta,
+.modal-body .feature-manager__empty,
+.modal-body .specialization-view__current {
+  color: var(--dim);
+  font-size: .68rem;
+}
+.modal-body .specialization-view__current {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg2);
+}
+.modal-body .specialization-view__value {
+  margin-top: 4px;
+  color: var(--accent-light);
+  font-size: .9rem;
+  font-weight: 700;
+}
+.modal-body .feature-manager__empty {
+  padding: 14px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  text-align: center;
+}
+.modal-body .efficiency-view__score {
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg2);
+}
+.modal-body .efficiency-view__value {
+  color: var(--accent-light);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.modal-body .efficiency-view__band {
+  color: var(--dim);
+  font-size: .72rem;
+}
+.modal-body .efficiency-view__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--border-light);
+  font-size: .72rem;
+}
+
+/* Religion details are shared with Religion Manager, but Settlement Manager
+   does not load that manager's stylesheet. Recreate the same visual language
+   here so delegated details never fall back to unstyled text. */
+.modal-body .religion-inline-1 {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.modal-body .religion-inline-14 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg2);
+}
+.modal-body .religion-inline-15 { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.modal-body .religion-inline-16 { font-size: 1.6rem; }
+.modal-body .religion-inline-17 { color: var(--accent-light); font: 600 1rem var(--f-display); overflow-wrap: anywhere; }
+.modal-body .religion-inline-18 { color: var(--dim); font-size: .65rem; overflow-wrap: anywhere; }
+.modal-body .religion-inline-19 { display: flex; flex-wrap: wrap; gap: 5px; }
+.modal-body .religion-inline-20 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  background: var(--bg2);
+}
+.modal-body .religion-inline-21 { min-width: 0; text-align: center; }
+.modal-body .religion-inline-22 { color: var(--dim); font-size: .62rem; }
+.modal-body .religion-inline-23 { color: var(--text); font-size: 1rem; font-weight: 700; }
+.modal-body .religion-inline-24 {
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--bg3);
+  color: var(--text);
+  font-size: .75rem;
+  line-height: 1.55;
+}
+.modal-body .religion-inline-25 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  background: var(--bg2);
+  font-size: .72rem;
+}
+.modal-body .religion-inline-26 { color: var(--dim); }
+.modal-body .religion-inline-13 { color: var(--dim); font-size: .7rem; line-height: 1.5; }
+.modal-body .religion-inline-27 { display: flex; flex-wrap: wrap; gap: 7px; padding-top: 12px; border-top: 1px solid var(--border); }
+.modal-body .religion-inline-28,
+.modal-body .religion-inline-29 {
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 1px);
+  background: var(--bg3);
+  color: var(--text);
+  font: 500 .7rem var(--f-body);
+  cursor: pointer;
+}
+.modal-body .religion-inline-28:hover { border-color: var(--accent); background: var(--accent-dim); color: var(--accent-light); }
+.modal-body .religion-inline-29 { border-color: var(--danger); color: var(--danger); }
+.modal-body .religion-inline-29:hover { background: var(--danger); color: var(--accent-fg); }
+.modal-body .religion-inline-30 { margin-top: 4px; padding: 10px 12px; border: 1px solid var(--border-light); border-radius: var(--radius); background: var(--bg2); font-size: .72rem; }
+.modal-body .religion-inline-31 { margin-bottom: 5px; color: var(--accent-light); font-weight: 700; }
+.modal-body .religion-inline-32 { margin: 0; padding-left: 18px; color: var(--text); }
+.modal-body .religion-inline-33 { padding: 3px 0; overflow-wrap: anywhere; }
+.modal-body .religion-inline-34 { padding: 10px 12px; border-radius: var(--radius); background: var(--bg3); color: var(--dim); font-size: .68rem; line-height: 1.5; }
+
+@media (max-width: 600px) {
+  .modal-body .fiscal-form__row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .modal-body .fiscal-form__range { white-space: normal; }
+  .modal-body .debt-view__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .modal-body .religion-inline-20 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .modal-body .religion-inline-25 { grid-template-columns: minmax(0, 1fr); }
+  .modal-body .religion-inline-27 > button { flex: 1 1 calc(50% - 7px); }
+  .modal-body .settlement-details__actions > button,
+  .modal-body .debt-view__actions > button { flex: 1 1 calc(50% - 8px); }
+}
