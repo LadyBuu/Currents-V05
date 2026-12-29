@@ -99,7 +99,7 @@
  *
  *   Prior revisions debited the household's wealth BEFORE the
  *   character-side enrollment write. If the character-side write
- *   failed, the household was out the gold and no enrollment record
+ *   failed, the household was out the G and no enrollment record
  *   existed — the "Household wealth rollback" deferral in
  *   education-doc.txt §10.
  *
@@ -1505,7 +1505,7 @@
                 var wealth = _getHouseholdWealth(household.id);
                 if (wealth < tuitionResult.tuition) {
                     return _fail('Household cannot afford tuition (' +
-                        tuitionResult.tuition + ' gold)');
+                        tuitionResult.tuition + ' G)');
                 }
             }
         }
