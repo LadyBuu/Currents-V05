@@ -96,7 +96,7 @@
                 }
 
                 html +=
-                    '<div class="department-item" data-dept-id="' + _attr(d.id) + '" data-selected="' + (d.isSelected ? 'true' : 'false') + '">' +
+                    '<div class="department-item" role="button" tabindex="0" data-dept-id="' + _attr(d.id) + '" data-selected="' + (d.isSelected ? 'true' : 'false') + '">' +
                     '<div class="gov-inline-87">' +
                     '<div class="gov-inline-88">' +
                     '<div class="gov-inline-89">' +
@@ -135,6 +135,13 @@
                     if (items[k] && items[k].id === id) { found = items[k]; break; }
                 }
                 if (found) onSelect(found);
+            });
+            el.addEventListener('keydown', function(e) {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                var item = e.target.closest('.department-item');
+                if (!item || !el.contains(item) || e.target.closest('button')) return;
+                e.preventDefault();
+                item.click();
             });
         }
 
@@ -198,7 +205,7 @@
                 }
 
                 html +=
-                    '<div class="position-item" data-pos-id="' + _attr(p.id) + '" data-dept-id="' + _attr(p.departmentId) + '" data-selected="' + (p.isSelected ? 'true' : 'false') + '" data-role-required="' + (p.hasRoleRequirement ? 'true' : 'false') + '">' +
+                    '<div class="position-item" role="button" tabindex="0" data-pos-id="' + _attr(p.id) + '" data-dept-id="' + _attr(p.departmentId) + '" data-selected="' + (p.isSelected ? 'true' : 'false') + '" data-role-required="' + (p.hasRoleRequirement ? 'true' : 'false') + '">' +
                     '<div class="gov-inline-101">' +
                     '<div>' +
                     '<span class="gov-inline-19">' + personIcon + ' ' + _escapeHtml(p.name) + '</span>' +
@@ -230,6 +237,13 @@
                     if (items[k] && items[k].id === id) { found = items[k]; break; }
                 }
                 if (found) onSelect(found);
+            });
+            el.addEventListener('keydown', function(e) {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                var item = e.target.closest('.position-item');
+                if (!item || !el.contains(item) || e.target.closest('button')) return;
+                e.preventDefault();
+                item.click();
             });
         }
 
@@ -288,7 +302,7 @@
                 }
 
                 html +=
-                    '<div class="assignment-item" data-assign-id="' + _attr(a.id) + '" data-active="' + (a.isActive ? 'true' : 'false') + '" data-selected="' + (a.isSelected ? 'true' : 'false') + '">' +
+                    '<div class="assignment-item" role="button" tabindex="0" data-assign-id="' + _attr(a.id) + '" data-active="' + (a.isActive ? 'true' : 'false') + '" data-selected="' + (a.isSelected ? 'true' : 'false') + '">' +
                     '<div class="gov-inline-101">' +
                     '<div>' +
                     '<span class="gov-inline-105">' + personIcon + ' ' + _escapeHtml(a.characterName) + '</span>' +
@@ -320,6 +334,13 @@
                     if (items[k] && items[k].id === id) { found = items[k]; break; }
                 }
                 if (found) onSelect(found);
+            });
+            el.addEventListener('keydown', function(e) {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                var item = e.target.closest('.assignment-item');
+                if (!item || !el.contains(item) || e.target.closest('button')) return;
+                e.preventDefault();
+                item.click();
             });
         }
 
