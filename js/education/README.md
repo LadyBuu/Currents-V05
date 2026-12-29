@@ -625,3 +625,18 @@ The Education Manager sidebar is a location hierarchy with institutions nested u
 - Schools remain stored as normal educational institution records. The tree is a presentation of the existing `locationId` relationship; it does not duplicate or move institution data.
 
 When editing institution JSON manually, keep `locationId` set to the ID of an existing place. `locationName` is display metadata; the location ID is the relationship used to place the school in the tree.
+
+
+## Education Manager styling
+
+The page-specific stylesheet is `css/education-manager.css`, linked after
+`css/common.css`. It owns the Education Manager layout, tab content, school
+location tree, education cards, forms and responsive content layouts.
+`css/manager-shell.css` is loaded after it in the document head and owns the
+shared responsive topbar and tab rail. The page no longer uses inline style
+blocks or a second manager-shell override block.
+
+The seven Education tab modules render markup and behaviour only. Their
+component styles remain in `education-manager.css`; none of the modules
+injects a stylesheet. Keep new visual rules in the page stylesheet and use
+theme tokens for colours, borders, radii and shadows.
