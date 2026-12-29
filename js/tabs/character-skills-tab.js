@@ -15,6 +15,7 @@
  * WRITE SURFACE:
  *   This tab is the primary edit surface for:
  *     - Professions      (add, remove, set primary, add specialization)
+ *     - Employment      (add, end, remove dated employment records)
  *     - Literacy         (toggle isLiterate)
  *     - Traits           (add, remove — mirrors the Identity tab)
  *
@@ -35,14 +36,16 @@
  *
  * DATA SOURCES:
  *   - CharacterViewModels.buildSkillsModel(characterId)
- *     Every section of this tab is rendered from that model. The tab
- *     does NOT call CharacterCommands directly for reads.
+ *     Skills, education and apprenticeship sections use this model.
+ *   - CharacterCommands.getEmploymentHistory(characterId)
+ *     Employment section reads the character-owned dated employment records.
  *
  *   - CharacterCommands.addProfession / removeProfession /
  *     setPrimaryProfession / addProfessionSpecialization / updateProfession
  *     / setLiterate / addTrait / removeTrait / persist   — writes only
  *
  *   - window.getRoles()      — role picker source, guarded
+ *   - window.LocationQueries.getAllPlaces() — work-location picker source, guarded
  *   - window.CharacterManagerBootstrap.renderActive()
  *                            — post-write refresh
  *
