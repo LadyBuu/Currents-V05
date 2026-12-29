@@ -24,6 +24,13 @@ test('Education Manager nests schools in the location hierarchy', () => {
     assert.match(institutions, /getInstitutionsInRegion/);
     assert.match(institutions, /true\)/);
     assert.match(readme, /Schools remain stored as normal educational institution records/);
+    for (const file of [
+        'js/tabs/education-students-tab.js',
+        'js/tabs/education-finances-tab.js',
+        'js/tabs/education-history-tab.js'
+    ]) {
+        assert.match(read(file), /getInstitutionsInRegion/);
+    }
 });
 
 test('Education Manager refreshes the tree after selecting a place', () => {
