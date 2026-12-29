@@ -130,14 +130,14 @@ test('Settlement Manager burger opens and closes its mobile sidebar', async (t) 
     await page.evaluate(() => window.SettlementFactory.ensureAllSettlements());
     assert.equal(await page.evaluate(() => window.SettlementQueries.hasSettlement('locality-a')), true);
     await page.evaluate(() => window.SettlementManagerBootstrap.refresh());
-    for (const id of ['world-a', 'land-a', 'region-a', 'district-a', 'town-a']) {
+    for (const id of ['country-a', 'region-a', 'district-a', 'town-a']) {
         await page.locator('#settlementList [data-toggle-id="' + id + '"]').click();
     }
 
     const settlementButton = page.locator('#settlementList .location-tree-item[data-node-id="locality-a"]');
     await settlementButton.waitFor({ timeout: 5000 });
     const hierarchy = await page.evaluate(() => {
-        const ids = ['world-a', 'land-a', 'region-a', 'district-a', 'town-a', 'locality-a'];
+        const ids = ['country-a', 'region-a', 'district-a', 'town-a', 'locality-a'];
         return ids.map(id => {
             const node = document.querySelector('#settlementList .location-tree-node[data-node-id="' + id + '"]');
             if (!node) return { id, parent: null, name: null };
@@ -147,8 +147,8 @@ test('Settlement Manager burger opens and closes its mobile sidebar', async (t) 
         });
     });
     assert.deepEqual(hierarchy.map(item => item.id), ['world-a', 'land-a', 'region-a', 'district-a', 'town-a', 'locality-a']);
-    assert.deepEqual(hierarchy.map(item => item.parent), [null, 'world-a', 'land-a', 'region-a', 'district-a', 'town-a']);
-    assert.deepEqual(hierarchy.map(item => item.name), ['Aster', 'North Reach', 'Grey County', 'Springfield', 'Mill Compound', 'Mill Compound Locality 0']);
+    assert.deepEqual(hierarchy.map(item => item.parent), [null, 'country-a', 'region-a', 'district-a', 'town-a']);
+    assert.deepEqual(hierarchy.map(item => item.name), ['Aster', 'North Reach', 'Grey County', 'Springfield', 'Mill Compound']);
 
     await settlementButton.click();
     assert.equal(await sidebar.evaluate(el => el.classList.contains('visible')), false);
