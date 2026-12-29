@@ -16,8 +16,8 @@ function setup() {
     characters,
     households,
     characterBankAccounts: [
-      { id: 'celeste-bank', characterId: 'celeste', currency: 'EUR', balance: 1000, status: 'open' },
-      { id: 'daniel-bank', characterId: 'daniel', currency: 'EUR', balance: 0, status: 'open' }
+      { id: 'celeste-bank', characterId: 'celeste', currency: 'G', balance: 1000, status: 'open' },
+      { id: 'daniel-bank', characterId: 'daniel', currency: 'G', balance: 0, status: 'open' }
     ],
     recurringPayments: [],
     financialTransfers: [],
@@ -46,7 +46,7 @@ function setup() {
 test('one-off household-to-character transfer moves balances without creating income', () => {
   const { R, characters, households, data } = setup();
   const before = households[0].wealth + characters[0].wealth;
-  const result = R.transfer({ payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 400, currency: 'EUR', datePaid: '2019-02-01', category: 'allowance' });
+  const result = R.transfer({ payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 400, currency: 'G', datePaid: '2019-02-01', category: 'allowance' });
   assert.equal(result.success, true);
   assert.equal(households[0].wealth, 1600);
   assert.equal(characters[0].wealth, 900);
@@ -58,7 +58,7 @@ test('one-off household-to-character transfer moves balances without creating in
 
 test('one-off transfers support personal bank accounts', () => {
   const { R, data } = setup();
-  const result = R.transfer({ payerType: 'character', payerId: 'celeste', recipientType: 'character', recipientId: 'daniel', amount: 250, currency: 'EUR', datePaid: '2019-02-01', sourceAccountId: 'celeste-bank', destinationAccountId: 'daniel-bank' });
+  const result = R.transfer({ payerType: 'character', payerId: 'celeste', recipientType: 'character', recipientId: 'daniel', amount: 250, currency: 'G', datePaid: '2019-02-01', sourceAccountId: 'celeste-bank', destinationAccountId: 'daniel-bank' });
   assert.equal(result.success, true);
   assert.equal(data.characterBankAccounts[0].balance, 750);
   assert.equal(data.characterBankAccounts[1].balance, 250);
@@ -66,7 +66,7 @@ test('one-off transfers support personal bank accounts', () => {
 
 test('insufficient one-off funds create a failed ledger entry without moving balances', () => {
   const { R, households, characters, data } = setup();
-  const result = R.transfer({ payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 2500, currency: 'EUR', datePaid: '2019-02-01' });
+  const result = R.transfer({ payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 2500, currency: 'G', datePaid: '2019-02-01' });
   assert.equal(result.success, false);
   assert.equal(result.code, 'INSUFFICIENT_FUNDS');
   assert.equal(households[0].wealth, 2000);
@@ -78,7 +78,7 @@ test('insufficient one-off funds create a failed ledger entry without moving bal
 
 test('monthly recurring allowances process once per due date', () => {
   const { R, households, characters, data } = setup();
-  const created = R.createRecurringPayment({ id: 'allowance_celeste_parents', payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 400, currency: 'EUR', frequency: 'monthly', startDate: '2019-01-01', nextDueDate: '2019-02-01', category: 'allowance' });
+  const created = R.createRecurringPayment({ id: 'allowance_celeste_parents', payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 400, currency: 'G', frequency: 'monthly', startDate: '2019-01-01', nextDueDate: '2019-02-01', category: 'allowance' });
   assert.equal(created.success, true);
   const first = R.processDuePayments('2019-03-01');
   assert.equal(first.success, true);
@@ -93,7 +93,7 @@ test('monthly recurring allowances process once per due date', () => {
 
 test('recurring occurrence keys prevent a duplicate after a stale schedule pointer', () => {
   const { R, data } = setup();
-  R.createRecurringPayment({ id: 'allowance', payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 50, currency: 'EUR', frequency: 'monthly', startDate: '2019-01-01', nextDueDate: '2019-02-01' });
+  R.createRecurringPayment({ id: 'allowance', payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 50, currency: 'G', frequency: 'monthly', startDate: '2019-01-01', nextDueDate: '2019-02-01' });
   R.processDuePayments('2019-02-01');
   data.recurringPayments[0].nextDueDate = '2019-02-01';
   const recovered = R.processDuePayments('2019-02-01');
@@ -104,7 +104,7 @@ test('recurring occurrence keys prevent a duplicate after a stale schedule point
 
 test('insufficient recurring payments are recorded as failed and pause the schedule', () => {
   const { R, households, characters, data } = setup();
-  R.createRecurringPayment({ id: 'too-large', payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 2500, currency: 'EUR', frequency: 'monthly', startDate: '2019-01-01', nextDueDate: '2019-02-01' });
+  R.createRecurringPayment({ id: 'too-large', payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 2500, currency: 'G', frequency: 'monthly', startDate: '2019-01-01', nextDueDate: '2019-02-01' });
   const result = R.processDuePayments('2019-02-01');
   assert.equal(result.failed.length, 1);
   assert.equal(data.financialTransfers[0].status, 'failed');
@@ -116,7 +116,7 @@ test('insufficient recurring payments are recorded as failed and pause the sched
 
 test('a paid transfer can be reversed once with a linked counter-transfer', () => {
   const { R, households, characters, data } = setup();
-  const original = R.transfer({ payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 300, currency: 'EUR', datePaid: '2019-02-01' });
+  const original = R.transfer({ payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 300, currency: 'G', datePaid: '2019-02-01' });
   assert.equal(original.success, true);
   const reversed = R.reverseTransfer(original.transfer.id, 'Correcting a mistaken allowance');
   assert.equal(reversed.success, true);
@@ -132,7 +132,7 @@ test('a paid transfer can be reversed once with a linked counter-transfer', () =
 test('a failed persistence rolls back both balances and the transfer ledger', () => {
   const { R, households, characters, data } = setup();
   window.saveMasterData = () => false;
-  const result = R.transfer({ payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 125, currency: 'EUR', datePaid: '2019-02-01' });
+  const result = R.transfer({ payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 125, currency: 'G', datePaid: '2019-02-01' });
   assert.equal(result.success, false);
   assert.equal(households[0].wealth, 2000);
   assert.equal(characters[0].wealth, 500);
@@ -155,7 +155,7 @@ test('household annual processing invokes recurring transfers at a year-end chec
 
 test('a failed schedule can resume on the next occurrence after funds are restored', () => {
   const { R, households, characters, data } = setup();
-  R.createRecurringPayment({ id: 'recoverable', payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 2500, currency: 'EUR', frequency: 'monthly', startDate: '2019-01-01', nextDueDate: '2019-02-01' });
+  R.createRecurringPayment({ id: 'recoverable', payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 2500, currency: 'G', frequency: 'monthly', startDate: '2019-01-01', nextDueDate: '2019-02-01' });
   R.processDuePayments('2019-02-01');
   assert.equal(data.recurringPayments[0].status, 'failed');
   households[0].wealth = 3000;
@@ -171,7 +171,7 @@ test('a failed schedule can resume on the next occurrence after funds are restor
 
 test('completed schedules retain valid terminal state and transfer references', () => {
   const { R, data } = setup();
-  R.createRecurringPayment({ id: 'one-month', payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 50, currency: 'EUR', frequency: 'monthly', startDate: '2019-01-01', nextDueDate: '2019-02-01', endDate: '2019-02-01' });
+  R.createRecurringPayment({ id: 'one-month', payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 50, currency: 'G', frequency: 'monthly', startDate: '2019-01-01', nextDueDate: '2019-02-01', endDate: '2019-02-01' });
   R.processDuePayments('2019-02-01');
   assert.equal(data.recurringPayments[0].status, 'completed');
   assert.equal(data.recurringPayments[0].nextDueDate, null);
@@ -192,14 +192,14 @@ test('legacy character transfers can be reversed once through the unified ledger
     id: 'legacy-transfer', type: 'transfer',
     fromCharacterId: 'daniel', toCharacterId: 'celeste',
     fromAccountId: 'daniel-bank', toAccountId: 'celeste-bank',
-    amount: 100, currency: 'EUR', year: 2019, category: 'transfer'
+    amount: 100, currency: 'G', year: 2019, category: 'transfer'
   };
   data.characterFinancialTransactions.push(original);
   const result = R.transfer({
     payerType: 'character', payerId: 'celeste',
     recipientType: 'character', recipientId: 'daniel',
     sourceAccountId: 'celeste-bank', destinationAccountId: 'daniel-bank',
-    amount: 100, currency: 'EUR', datePaid: '2019-03-01',
+    amount: 100, currency: 'G', datePaid: '2019-03-01',
     category: 'reversal', reversalOf: original.id, legacyTransactionId: original.id
   });
   assert.equal(result.success, true);
@@ -211,7 +211,7 @@ test('legacy character transfers can be reversed once through the unified ledger
     payerType: 'character', payerId: 'celeste',
     recipientType: 'character', recipientId: 'daniel',
     sourceAccountId: 'celeste-bank', destinationAccountId: 'daniel-bank',
-    amount: 100, currency: 'EUR', datePaid: '2019-03-01',
+    amount: 100, currency: 'G', datePaid: '2019-03-01',
     category: 'reversal', reversalOf: original.id, legacyTransactionId: original.id
   });
   assert.equal(duplicate.success, false);
