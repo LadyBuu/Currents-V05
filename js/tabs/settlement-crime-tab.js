@@ -370,7 +370,7 @@
         var hostId = '__stCrimeHost_' + (++_hostCounter) + '_' + Date.now();
         var host = document.createElement('div');
         host.id = hostId;
-        host.style.display = 'none';
+        host.hidden = true;
         document.body.appendChild(host);
         try {
             renderFn(hostId, host);
