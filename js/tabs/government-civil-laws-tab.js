@@ -248,6 +248,13 @@
         return def ? def.name : (severityId || '');
     }
 
+    function _lawSeverityColor(severityId) {
+        var def = _lawSeverityDef(severityId);
+        return def && typeof def.color === 'string' && def.color
+            ? def.color
+            : 'var(--text-dim)';
+    }
+
 
 
     // =========================================================================
