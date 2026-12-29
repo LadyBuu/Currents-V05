@@ -172,6 +172,10 @@ Check the current command file for the exact argument shape and return contract 
 
 **Do not write directly to `masterData.data.settlementData` from UI code.** Do not mutate query results. Do not edit State indexes. Commands are the only normal mutation path.
 
+## Settlement Manager styling
+
+`SettlementManager.html` loads theme and shared base styles, then `css/settlement-manager.css` as its sole page stylesheet. The page has no inline style blocks and does not load the shared manager-shell override stylesheet or script. Settlement tabs and modals render classes only; keep new layout and component rules in the page stylesheet and use theme variables. For dynamic bar values, use native `progress` elements rather than inline width attributes.
+
 ## Editing save JSON manually
 
 Manual edits are possible, but they bypass command validation, cross-domain cleanup, index rebuilds and transaction rollback. Use the UI/commands whenever possible.
