@@ -208,7 +208,7 @@
         var hostId = '__stEduHost_' + (++_hostCounter) + '_' + Date.now();
         var host = document.createElement('div');
         host.id = hostId;
-        host.style.display = 'none';
+        host.hidden = true;
         document.body.appendChild(host);
         try {
             return callback(hostId, host);
