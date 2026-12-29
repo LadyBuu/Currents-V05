@@ -734,7 +734,7 @@
             '<label class="modal-field-label">Religion<select id="editInstReligion" class="modal-field">' + _buildReligionOptions(s.religionId) + '</select></label>' +
             '</div>' +
             '<div class="education-edit-grid">' +
-            '<label class="modal-field-label">Base tuition (gold/year)<input type="number" id="editInstTuitionBase" class="modal-field" min="0" max="200" value="' + currentTuition + '"></label>' +
+            '<label class="modal-field-label">Base tuition (G/year)<input type="number" id="editInstTuitionBase" class="modal-field" min="0" max="200" value="' + currentTuition + '"></label>' +
             '<label class="modal-field-label">Manual tuition override<input type="number" id="editInstTuitionOverride" class="modal-field" min="0" max="200" value="' + customTuition + '" placeholder="Calculated rate"></label>' +
             '</div>' +
             '<label class="education-inline-control"><input type="checkbox" id="editInstTuitionWaive"' + (s.waiveTuition ? ' checked' : '') + '> Waive tuition for all students</label>' +
@@ -831,7 +831,7 @@
                 var tuitionOverride = tuitionOverrideText === '' ? null : Number(tuitionOverrideText);
                 if (!Number.isFinite(tuitionBase) || tuitionBase < 0 || tuitionBase > 200 ||
                     (tuitionOverride !== null && (!Number.isFinite(tuitionOverride) || tuitionOverride < 0 || tuitionOverride > 200))) {
-                    _showToast('Tuition must be between 0 and 200 gold per year', 'error');
+                    _showToast('Tuition must be between 0 and 200 G per year', 'error');
                     return false;
                 }
                 var tuitionReason = modalEl.querySelector('#editInstTuitionReason').value.trim() || 'Institution settings updated';
@@ -1435,7 +1435,7 @@
 
         var tuitionInfo = _commands().calculateTuition(institutionId, year);
         var tuitionLine = tuitionInfo.success
-            ? (tuitionInfo.tuition === 0 ? 'Free' : tuitionInfo.tuition + ' gold/year')
+            ? (tuitionInfo.tuition === 0 ? 'Free' : tuitionInfo.tuition + ' G/year')
             : 'Not available';
 
         var degreeSelectHtml = '';
@@ -2340,7 +2340,7 @@
         var tuitionDisplay = isPublic
             ? 'Free (Public)'
             : (tuitionInfo.success
-                ? (tuitionInfo.tuition + ' gold')
+                ? (tuitionInfo.tuition + ' G')
                 : 'Unknown');
 
         var history = _commands().getTuitionHistory(institutionId, 10);
@@ -2369,7 +2369,7 @@
             (isPublic ? '' :
                 '<div>' +
                 '<div class="form-group modal-mb-12">' +
-                '<label class="modal-field-label">Base Tuition (gold/year)</label>' +
+                '<label class="modal-field-label">Base Tuition (G/year)</label>' +
                 '<input type="number" id="tuitionBase" value="' +
                 (s.baseTuition || 0) +
                 '" min="0" max="200" class="modal-field">' +
