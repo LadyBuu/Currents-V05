@@ -12,6 +12,12 @@ This is a repository-wide **static architecture and risk audit**, not a claim th
 
 No browser session, populated-world fixture, or automated test suite was run. Findings below distinguish directly observed behavior from risks requiring runtime confirmation. Existing domain documentation is substantial, but documentation is not proof of runtime correctness.
 
+## Current refresh — 2026-12-29
+
+The 2026-11-27 architecture baseline below is historical and is superseded by later implementation notes and the current [Repository Audit and Remediation Plan](repository-audit-action-plan.md). The latest whole-app source review is [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md). It confirms two missing Settlement editors (government type and budget allocation), identifies direct Settlement rank override as a product decision, and separates those gaps from Education modelling, annual processing, historical disaster and transaction issues.
+
+The active work list is maintained in [Maintenance Backlog](maintenance-backlog.md). Do not use the older dated findings below as an unqualified list of current defects.
+
 ## Executive summary
 
 The project has a deliberate layered architecture and meaningful safeguards: canonical state modules, command boundaries, explicit persistence, integrity/repair separation, a cross-domain transaction coordinator, and domain documentation. The largest system-wide risk is **referential integrity during destructive operations**: the wipe tool explicitly retains dependent records for several scopes, while the general integrity system does not cover every domain edge. A second risk is **failure recovery consistency**: some operations snapshot and restore carefully, but the diagnostics year setter does not restore in-memory state when persistence fails.
