@@ -104,3 +104,22 @@ test('member employment income is reported separately and is not household cash 
   assert.ok(tab.includes("'Member Employment (Personal)'"));
   assert.ok(tab.includes('not added to household cash unless transferred'));
 });
+
+
+test('household annual staff expenses use active annual service wages, not a flat per-member assumption', () => {
+  const economy = read('js/households/household-economy.js');
+  const helperStart = economy.indexOf('function calculateAnnualStaffWages');
+  const helperEnd = economy.indexOf('function calculateAnnualExpenses', helperStart);
+  const helper = economy.slice(helperStart, helperEnd);
+  assert.ok(helper.includes("relationships.getByType('service'"));
+  assert.ok(helper.includes('householdQueries.getCharacterHousehold'));
+  assert.ok(helper.includes('relationship.startYear > year'));
+  assert.ok(helper.includes('relationship.endYear < year'));
+  assert.ok(helper.includes('relationship.metadata.wage'));
+  const expenseStart = economy.indexOf('function calculateAnnualExpenses');
+  const expenseEnd = economy.indexOf('function calculateMemberEmploymentIncome', expenseStart);
+  const expenses = economy.slice(expenseStart, expenseEnd);
+  assert.ok(expenses.includes('calculateAnnualStaffWages(householdId, year)'));
+  assert.ok(!expenses.includes('expenses += 8'));
+  assert.ok(economy.includes('calculateAnnualStaffWages: calculateAnnualStaffWages'));
+});
