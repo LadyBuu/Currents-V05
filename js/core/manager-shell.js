@@ -86,6 +86,38 @@
         });
     }
 
+    // Keep every manager's burger button accessibility state in sync with
+    // the drawer class toggled by its existing page-specific controller.
+    function syncDrawerAccessibility() {
+        Array.prototype.forEach.call(
+            document.querySelectorAll('.burger-menu, #menuToggle'),
+            function (button) {
+                var drawerId = button.getAttribute('aria-controls');
+                var drawer = drawerId ? document.getElementById(drawerId) : null;
+                if (!drawer) {
+                    drawer = document.querySelector(
+                        '.app-layout > .sidebar, .world-app > #locationsSidebar, .world-app > #characterSidebar'
+                    );
+                }
+                if (!drawer || !drawer.id) return;
+
+                button.setAttribute('aria-controls', drawer.id);
+                var overlay = document.getElementById('sidebarOverlay');
+
+                function sync() {
+                    var isOpen = drawer.classList.contains('visible');
+                    button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                    if (overlay) overlay.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+                }
+
+                sync();
+                var observer = new MutationObserver(sync);
+                observer.observe(drawer, { attributes: true, attributeFilter: ['class'] });
+                if (overlay) observer.observe(overlay, { attributes: true, attributeFilter: ['class'] });
+            }
+        );
+    }
+
     function arrange() {
         Array.prototype.forEach.call(document.querySelectorAll(BARS), function (bar) {
             arrangeBar(bar);
@@ -94,6 +126,7 @@
             });
         });
         arrangeAllTabs();
+        syncDrawerAccessibility();
         // Matchmaker rebuilds its tab row every time it redraws.
         var app = document.getElementById('matchmakerApp');
         if (app) new MutationObserver(arrangeAllTabs).observe(app, { childList: true });
