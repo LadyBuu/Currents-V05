@@ -90,8 +90,8 @@
                 if (showActions) {
                     actionsHtml =
                         '<div class="gov-inline-84">' +
-                        '<button type="button" class="dept-edit-btn" data-dept-id="' + _attr(d.id) + '" class="gov-inline-85">' + editIcon + '</button>' +
-                        '<button type="button" class="dept-delete-btn" data-dept-id="' + _attr(d.id) + '" class="gov-inline-86">' + deleteIcon + '</button>' +
+                        '<button type="button" class="dept-edit-btn gov-inline-85" data-dept-id="' + _attr(d.id) + '"'>' + editIcon + '</button>' +
+                        '<button type="button" class="dept-delete-btn gov-inline-86" data-dept-id="' + _attr(d.id) + '"'>' + deleteIcon + '</button>' +
                         '</div>';
                 }
 
@@ -192,8 +192,8 @@
                 if (showActions) {
                     actionsHtml =
                         '<div class="gov-inline-98">' +
-                        '<button type="button" class="pos-edit-btn" data-pos-id="' + _attr(p.id) + '" data-dept-id="' + _attr(p.departmentId) + '" class="gov-inline-99">' + editIcon + '</button>' +
-                        '<button type="button" class="pos-delete-btn" data-pos-id="' + _attr(p.id) + '" data-dept-id="' + _attr(p.departmentId) + '" class="gov-inline-100">' + deleteIcon + '</button>' +
+                        '<button type="button" class="pos-edit-btn gov-inline-99" data-pos-id="' + _attr(p.id) + '" data-dept-id="' + _attr(p.departmentId) + '"'>' + editIcon + '</button>' +
+                        '<button type="button" class="pos-delete-btn gov-inline-100" data-pos-id="' + _attr(p.id) + '" data-dept-id="' + _attr(p.departmentId) + '"'>' + deleteIcon + '</button>' +
                         '</div>';
                 }
 
@@ -284,7 +284,7 @@
 
                 var endBtnHtml = '';
                 if (showEndButton && a.isActive) {
-                    endBtnHtml = '<button type="button" class="assign-end-btn" data-assign-id="' + _attr(a.id) + '" class="gov-inline-104">End</button>';
+                    endBtnHtml = '<button type="button" class="assign-end-btn gov-inline-104" data-assign-id="' + _attr(a.id) + '"'>End</button>';
                 }
 
                 html +=
@@ -444,7 +444,7 @@
             var c = items[i];
             html +=
                 '<label class="candidate-item" data-char-id="' + _attr(c.characterId) + '">' +
-                '<input type="checkbox" class="candidate-checkbox" value="' + _attr(c.characterId) + '" class="gov-inline-112">' +
+                '<input type="checkbox" class="candidate-checkbox gov-inline-112" value="' + _attr(c.characterId) + '"'>' +
                 '<div class="gov-inline-88">' +
                 '<div class="gov-inline-101">' +
                 '<span class="gov-inline-19">' + personIcon + ' ' + _escapeHtml(c.characterName) + '</span>' +
