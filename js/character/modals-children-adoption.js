@@ -816,7 +816,7 @@
                     if (newFatherId) {
                         var r1 = FC.setParent(childId, newFatherId, {
                             parentType: 'biological', parentRole: 'father',
-                            startYear: childBirthYear !== null ? childBirthYear : currentYear, allowReplace: true
+                            startYear: currentYear, allowReplace: true
                         });
                         if (!r1 || r1.success !== true) errors.push('Father: ' + (r1 && r1.reason ? r1.reason : 'unknown'));
                     } else if (existingFatherId) {
@@ -831,7 +831,7 @@
                     if (newMotherId) {
                         var r3 = FC.setParent(childId, newMotherId, {
                             parentType: 'biological', parentRole: 'mother',
-                            startYear: childBirthYear !== null ? childBirthYear : currentYear, allowReplace: true
+                            startYear: currentYear, allowReplace: true
                         });
                         if (!r3 || r3.success !== true) errors.push('Mother: ' + (r3 && r3.reason ? r3.reason : 'unknown'));
                     } else if (existingMotherId) {
