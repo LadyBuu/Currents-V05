@@ -465,7 +465,7 @@
                 '<div class="character-tab-rank-main">' +
                     '<span class="character-tab-rank-name">' + _esc(title) + '</span>' +
                     '<span class="character-tab-note">' + _esc(_employmentTypeLabel(record.employmentType)) +
-                        ' · ' + _esc(status) + '</span>' +
+                        ' &middot; ' + _esc(status) + '</span>' +
                     '<span class="character-tab-note">' + _esc(employer) + '</span>' +
                     (location ? '<span class="character-tab-note">Work location: ' + _esc(location) + '</span>' : '') +
                     '<span class="character-tab-note">' + _esc(pay) + '</span>' +
