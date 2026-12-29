@@ -146,7 +146,7 @@ test('Settlement Manager burger opens and closes its mobile sidebar', async (t) 
             return { id, parent: parent ? parent.dataset.nodeId : null, name: item ? item.textContent.trim() : null };
         });
     });
-    assert.deepEqual(hierarchy.map(item => item.id), ['world-a', 'land-a', 'region-a', 'district-a', 'town-a', 'locality-a']);
+    assert.deepEqual(hierarchy.map(item => item.id), ['country-a', 'region-a', 'district-a', 'town-a', 'locality-a']);
     assert.deepEqual(hierarchy.map(item => item.parent), [null, 'country-a', 'region-a', 'district-a', 'town-a']);
     assert.deepEqual(hierarchy.map(item => item.name), ['Aster', 'North Reach', 'Grey County', 'Springfield', 'Mill Compound']);
 
