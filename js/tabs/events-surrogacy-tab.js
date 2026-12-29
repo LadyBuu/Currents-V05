@@ -614,8 +614,12 @@
     }
 
     function _wireNewArrangementBlock(container) {
+        if (container.__surrogacySelectionBound) return;
+        container.__surrogacySelectionBound = true;
         container.addEventListener('change', function(event) {
-            if (event.target && event.target.matches('[data-surrogacy-select]')) _updateSurrogacySelectionBar(container);
+            if (event.target && event.target.matches('[data-surrogacy-select]')) {
+                _updateSurrogacySelectionBar(container);
+            }
         });
     }
 
