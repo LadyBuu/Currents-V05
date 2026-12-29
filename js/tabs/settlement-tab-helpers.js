@@ -6,7 +6,7 @@
  *
  * Shared helpers for every settlement-*-tab.js renderer.
  *
- * Centralizes: escapeHtml (strict), icon lookup, toast, number/gold/
+ * Centralizes: escapeHtml (strict), icon lookup, toast, number/G currency/
  * percent/text formatting, three-way empty-state, and requestRefresh.
  *
  * PLAYBOOK §6 RULE 9: _esc throws if formatting.js is missing. A silent
