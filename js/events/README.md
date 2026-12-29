@@ -115,3 +115,22 @@ colours, borders, radii and shadows, and avoid adding new inline overrides.
 Responsive declarations that intentionally refine a base selector should
 remain grouped with the relevant component or breakpoint rather than being
 scattered into another style block.
+
+### Events Hub styling and roster behaviour
+
+The Events Hub stylesheet has been rebuilt as a single page stylesheet.
+`css/events.css` owns the compact page layout, filter controls and facet
+presentation. `css/manager-shell.css` is loaded afterwards and is reserved for
+shared responsive shell behaviour. Tab modules must not inject CSS or append
+late override blocks.
+
+The shared `[hidden]` rule is intentional: filter bodies and adoption group
+bodies use the native `hidden` attribute, which must override their grid/flex
+display declarations. Filter controls are arranged in a compact responsive
+grid, with search given the available width.
+
+The Deaths tab opens on the world-wide character roster. The sidebar's current
+location does not silently scope the list; use the explicit location filter
+inside the tab when a narrower roster is wanted. Status and cause filters are
+applied to the roster, and deceased characters remain visible with their
+deceased status rather than being silently discarded.
