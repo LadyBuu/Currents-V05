@@ -23,10 +23,12 @@ test('former members remain in a separate section after current members', () => 
 });
 
 test('member search is rendered inside the current members section', () => {
-    const section = members.indexOf('hh-members-section-current');
-    const search = members.indexOf('hh-members-search');
-    const former = members.indexOf('hh-members-section-former');
-    assert.ok(section >= 0 && search > section && search < former);
+    const bodyStart = members.indexOf('function _renderBody');
+    const bodyEnd = members.indexOf('function _renderHeader', bodyStart);
+    const body = members.slice(bodyStart, bodyEnd);
+    assert.ok(body.indexOf('hh-members-section-current') >= 0);
+    assert.ok(body.indexOf('_renderFilterBar()') > body.indexOf('hh-members-section-current'));
+    assert.ok(body.indexOf('_renderFilterBar()') < body.indexOf('hh-members-section-former'));
     assert.match(members, /data-role="search"/);
     assert.doesNotMatch(members, /data-role="sort"/);
 });
