@@ -42,35 +42,12 @@
 
         /* Topbar controls */
 
-        .year-input {
-            display: inline-flex; align-items: center; gap: 5px;
-            padding: 3px 10px; background: var(--bg);
-            border: 1px solid var(--border); border-radius: var(--radius);
-            font-family: var(--f-body); font-size: 0.7rem; line-height: 1.2;
-            flex-shrink: 0; flex-grow: 0;
-            min-width: max-content; max-width: 260px;
-            margin-right: 6px;
-        }
-        .theme-toggle__btn { gap: 6px; }
-        .theme-toggle__menu {
-            position: absolute; top: calc(100% + 4px); right: 0; z-index: 9999;
-            min-width: 160px; max-height: 60vh; padding: 4px; margin: 0;
-            list-style: none; background: var(--surface);
-            border: 1px solid var(--line); border-radius: var(--radius);
-            box-shadow: var(--shadow); overflow-y: auto;
-        }
-        .theme-toggle__menu[hidden] { display: none; }
-        .theme-toggle__menu button {
-            display: block; width: 100%; padding: 6px 12px; text-align: left;
-            background: transparent; border: none; color: var(--text);
-            font-family: var(--f-body); font-size: 0.7rem;
-            border-radius: calc(var(--radius) - 2px); cursor: pointer;
-            transition: background-color 0.15s ease;
-        }
-        .theme-toggle__menu button:hover,
-        .theme-toggle__menu button:focus-visible {
-            background: var(--accent-dim); color: var(--accent-light); outline: none;
-        }
+        
+        
+        
+        
+        
+        
 
         .sidebar-overlay { display: none; }
         .sidebar-overlay.active {
