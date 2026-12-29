@@ -47,7 +47,21 @@
   function chars() {
     var all = window.CharacterQueries && CharacterQueries.getAllCharacters ? CharacterQueries.getAllCharacters() : [];
     return all.filter(function(c){ return c && !c.isDeceased && !c.isDeleted; }).map(function(c){
-      c._age = typeof calculateAge === 'function' ? calculateAge(c.birthYear, !!c.isDeceased, c.deathYear, getCurrentYear()) : null;
+      // Imported JSON may contain year fields as numeric strings. The
+      // canonical time service intentionally rejects strings, so normalise
+      // valid integer strings at this boundary before calculating age.
+      function yearValue(value) {
+        if (typeof value === 'string' && value.trim() !== '') {
+          var parsed = Number(value.trim());
+          return Number.isInteger(parsed) ? parsed : value;
+        }
+        return value;
+      }
+      var birthYear = yearValue(c.birthYear);
+      var deathYear = yearValue(c.deathYear);
+      c._age = typeof calculateAge === 'function'
+        ? calculateAge(birthYear, false, deathYear, getCurrentYear())
+        : null;
       c._loc = (window.getCurrentLocationId && getCurrentLocationId(c)) || 'unknown';
       return c;
     });
@@ -239,7 +253,7 @@
         return;
       }
     }
-    var tab=target.closest('[data-tab]');if(tab){active=tab.dataset.tab;render();return;}
+    var tab=target.closest('#matchmakerApp [data-tab]');if(tab){active=tab.dataset.tab;render();return;}
     var action=target.closest('#matchmakerApp [data-action]');if(action){var a=action.dataset.action,list=chars();
       if(a==='clear-selection'){if(selected[active])selected[active].clear();render();return;}
       if(a==='floating-match'){var fk=active,fids=Array.from(selected[fk]);if((fk==='romance'&&fids.length!==2)||(fk==='friendship'&&fids.length<2))return;for(var fi=0;fi<fids.length-1;fi++)openPair(CharacterQueries.getCharacter(fids[fi]),CharacterQueries.getCharacter(fids[fi+1]),fk);selected[fk].clear();render();return;}
