@@ -238,6 +238,25 @@
         );
     }
 
+    function _suggestRelationshipStartYear(char1, char2, currentYear) {
+        var lower = 1;
+        var upper = currentYear;
+        var knownBirthYears = 0;
+        [char1, char2].forEach(function (character) {
+            if (!character || typeof character.birthYear !== 'number' ||
+                !isFinite(character.birthYear)) return;
+            knownBirthYears++;
+            lower = Math.max(lower, character.birthYear + 15);
+            upper = Math.min(upper, character.birthYear + 30);
+            if (character.isDeceased === true &&
+                typeof character.deathYear === 'number' && isFinite(character.deathYear)) {
+                upper = Math.min(upper, character.deathYear);
+            }
+        });
+        if (knownBirthYears === 0 || lower > upper) return currentYear;
+        return lower + Math.floor(Math.random() * (upper - lower + 1));
+    }
+
     /**
      * Resolves the character's current place id, or null.
      */
@@ -537,6 +556,7 @@
         }
 
         var currentYear = _getCurrentYear();
+        var suggestedStartYear = _suggestRelationshipStartYear(char1, char2, currentYear);
         var age1 = _age(char1);
         var age2 = _age(char2);
         var loc1 = _getCurrentLocationOrNull(char1);
@@ -661,7 +681,7 @@
 
             '<div style="margin-bottom:12px;">' +
                 '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Start Year</label>' +
-                '<input type="number" id="relStartYear" value="' + currentYear + '" ' +
+                '<input type="number" id="relStartYear" value="' + suggestedStartYear + '" ' +
                     'min="1" max="' + (currentYear + 10) + '" ' +
                     'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
                 '<div id="relStartAgePreview" style="margin-top:7px;padding:8px 10px;background:var(--bg2);border-radius:6px;font-size:0.7rem;color:var(--text);">' +
