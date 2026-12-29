@@ -1703,3 +1703,253 @@ display:block
     }
 }
 
+
+
+/* Members and holdings typography: keep both tabs on the same readable type scale. */
+.hh-members-section,
+.hh-members-section .hh-section-title,
+.hh-members-search,
+.hh-members-search input,
+.hh-member-row,
+.hh-member-row button,
+.hh-holding-section,
+.hh-holding-section h4,
+.hh-holding-card,
+.hh-family-wealth-picker {
+    font-family: var(--f-body);
+}
+.hh-members-search {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    width: 100%;
+    padding: .6rem .7rem;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+.hh-members-search .hh-filter-search {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    font: inherit;
+    font-size: .82rem;
+    line-height: 1.4;
+}
+.hh-members-search .hh-btn {
+    flex: 0 0 auto;
+    font: inherit;
+    font-size: .75rem;
+}
+.hh-member-row {
+    align-items: flex-start;
+    gap: .75rem;
+    padding: .65rem .8rem;
+    line-height: 1.45;
+}
+.hh-member-info {
+    gap: .35rem .65rem;
+    align-content: center;
+}
+.hh-member-name {
+    font-family: var(--f-body);
+    font-size: .88rem;
+    line-height: 1.35;
+    font-weight: 650;
+}
+.hh-member-gender,
+.hh-member-age,
+.hh-member-joined,
+.hh-member-status-living,
+.hh-member-status-deceased,
+.hh-member-status-former,
+.hh-member-role,
+.hh-member-dept {
+    font-family: var(--f-body);
+    font-size: .72rem;
+    line-height: 1.4;
+}
+.hh-member-badge {
+    font-family: var(--f-body);
+    font-size: .68rem;
+    line-height: 1.35;
+    padding: .16rem .45rem;
+}
+.hh-member-actions {
+    align-self: center;
+}
+.hh-holding-section > h4 {
+    margin: 0;
+    color: var(--accent-light);
+    font-size: .88rem;
+    font-weight: 700;
+    line-height: 1.4;
+}
+.hh-holding-card {
+    gap: .5rem;
+    padding: .8rem .9rem;
+    line-height: 1.5;
+}
+.hh-holding-title {
+    font-family: var(--f-body);
+    font-size: .9rem;
+    font-weight: 650;
+    line-height: 1.4;
+}
+.hh-holding-type,
+.hh-holding-status,
+.hh-holding-badge,
+.hh-holding-meta,
+.hh-holding-meta-dim {
+    font-family: var(--f-body);
+    font-size: .74rem;
+    line-height: 1.45;
+}
+.hh-holding-meta {
+    gap: .4rem .9rem;
+}
+.hh-holding-actions .hh-btn,
+.hh-holding-actions .hh-icon-btn {
+    font-family: var(--f-body);
+}
+.hh-family-wealth-picker {
+    padding: .85rem .95rem;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: .82rem;
+    line-height: 1.5;
+}
+.hh-family-wealth-picker summary {
+    cursor: pointer;
+    color: var(--accent-light);
+    font-weight: 700;
+    font-size: .86rem;
+    padding: .15rem 0;
+}
+.hh-family-wealth-picker form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: .5rem;
+    margin-top: .8rem;
+}
+.hh-family-wealth-picker label {
+    display: flex;
+    align-items: flex-start;
+    gap: .5rem;
+    min-width: 0;
+    padding: .55rem .65rem;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: .78rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+.hh-family-wealth-picker label input {
+    flex: 0 0 auto;
+    margin: .15rem 0 0;
+    accent-color: var(--accent);
+}
+.hh-family-wealth-picker form > .hh-btn {
+    justify-self: start;
+}
+.hh-family-wealth-picker [data-family-result] {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: .75rem;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: var(--f-body);
+    font-size: .8rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+.hh-family-wealth-picker [data-family-result] strong {
+    display: block;
+    margin-bottom: .35rem;
+    color: var(--accent-light);
+    font-size: .95rem;
+}
+@media (max-width: 600px) {
+    .hh-member-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: .45rem;
+    }
+    .hh-member-actions {
+        align-self: flex-end;
+    }
+    .hh-members-search {
+        align-items: stretch;
+    }
+    .hh-members-search .hh-filter-search {
+        font-size: 16px;
+    }
+    .hh-holding-header {
+        align-items: flex-start;
+    }
+    .hh-family-wealth-picker form > .hh-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+.hh-net-worth-breakdown {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: .55rem;
+}
+.hh-net-worth-breakdown > span {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    min-width: 0;
+    padding: .6rem .7rem;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+.hh-net-worth-breakdown > strong {
+    grid-column: 1 / -1;
+    padding: .75rem;
+    background: var(--accent-dim);
+    border-radius: var(--radius);
+    color: var(--accent-light);
+    font-size: .88rem;
+}
+.hh-net-worth-breakdown > span small {
+    color: var(--dim);
+    font-size: .68rem;
+}
+.hh-net-worth-breakdown > span b {
+    color: var(--text);
+    font-size: .82rem;
+    overflow-wrap: anywhere;
+}
+.hh-family-result-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: .45rem;
+    margin-top: .6rem;
+}
+.hh-family-result-grid > span {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    min-width: 0;
+    padding: .55rem .65rem;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+.hh-family-result-grid small {
+    color: var(--dim);
+    font-size: .68rem;
+}
+.hh-family-result-grid b {
+    font-size: .8rem;
+    overflow-wrap: anywhere;
+}
