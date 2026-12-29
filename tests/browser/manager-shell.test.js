@@ -114,6 +114,45 @@ test('every manager uses the shared two-row header and usable icon-only mobile t
         if (await refresh.count() && await refresh.isVisible()) {
             await refresh.click();
         }
+
+        const drawerIds = {
+            'CharacterManager.html': 'characterSidebar',
+            'CultureManager.html': 'cultureSidebar',
+            'EducationManager.html': 'locationsSidebar',
+            'GovernmentManager.html': 'locationsSidebar',
+            'HouseholdManager.html': 'householdSidebar',
+            'LocationManager.html': 'locationsSidebar',
+            'ReligionManager.html': 'religionSidebar',
+            'RoleManager.html': 'roleSidebar',
+            'SettlementManager.html': 'locationsSidebar'
+        };
+        const drawerId = drawerIds[name];
+        if (drawerId) {
+            const toggle = page.locator('#menuToggle');
+            const drawer = page.locator('#' + drawerId);
+            const overlay = page.locator('#sidebarOverlay');
+            assert.equal(await toggle.count(), 1, name + ' menu toggle missing');
+            assert.equal(await drawer.count(), 1, name + ' drawer missing');
+            assert.equal(await overlay.count(), 1, name + ' drawer overlay missing');
+
+            await toggle.click();
+            await page.waitForFunction(id => {
+                const element = document.getElementById(id);
+                return element && element.classList.contains('visible')
+                    && getComputedStyle(element).transform === 'matrix(1, 0, 0, 1, 0, 0)';
+            }, drawerId);
+            assert.equal(await overlay.evaluate(element => element.classList.contains('active')), true, name + ' overlay did not open');
+            assert.equal(await toggle.getAttribute('aria-expanded'), 'true', name + ' menu toggle did not expose expanded state');
+
+            await overlay.click({ position: { x: 320, y: 360 } });
+            await page.waitForFunction(id => {
+                const element = document.getElementById(id);
+                return element && !element.classList.contains('visible');
+            }, drawerId);
+            assert.equal(await overlay.evaluate(element => element.classList.contains('active')), false, name + ' overlay did not close');
+            assert.equal(await toggle.getAttribute('aria-expanded'), 'false', name + ' menu toggle did not reset expanded state');
+        }
+
         assert.deepEqual(errors, [], name + ' uncaught errors: ' + errors.join(' | '));
     }
 });
