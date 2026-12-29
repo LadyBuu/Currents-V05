@@ -43,3 +43,13 @@ test('Government salary budget UI distinguishes annual requirements from disburs
     assert.match(modal, /r\.totalSalaryRequirement \+ ' G\/year'/);
     assert.match(modal, /not proof that salaries have been disbursed/);
 });
+
+test('Government salary overrides do not take effect before their recorded year', () => {
+    const economy = read('js/government/government-economy.js');
+    const start = economy.indexOf('function _pickLatestOverride(');
+    const end = economy.indexOf('function calculatePositionSalary(', start);
+    assert.ok(start >= 0 && end > start, 'salary override selector must remain identifiable');
+    const selector = economy.slice(start, end);
+    assert.match(selector, /o\.year != null && currentYear != null && o\.year > currentYear\) continue/);
+    assert.match(selector, /o\.year >= best\.year/);
+});
