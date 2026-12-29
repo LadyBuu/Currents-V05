@@ -500,6 +500,15 @@
     html body :is(#characterSidebar, #householdSidebar, #locationsSidebar, #cultureSidebar, #religionSidebar, #roleSidebar) {
         width: min(85vw, 17.5rem); min-width: 0; max-width: 17.5rem; padding: 10px; box-sizing: border-box;
     }
+    /* Location-tree drawers share one mobile positioning contract across
+       Government, Settlement and Location managers. Their flex layout and
+       overlay presentation remain page-specific. */
+    html body .world-app > #locationsSidebar {
+        position: fixed; top: 0; bottom: 0; left: 0; height: 100dvh;
+        z-index: 1000; transform: translateX(-105%);
+        transition: transform .25s ease; box-shadow: var(--shadow);
+    }
+    html body .world-app > #locationsSidebar.visible { transform: translateX(0); }
     html body :is(#characterSidebar, #householdSidebar, #locationsSidebar, #cultureSidebar, #religionSidebar, #roleSidebar) .sidebar-header {
         margin: 0; padding: 12px 16px; background: var(--bg3); border-bottom: 1px solid var(--border);
     }
