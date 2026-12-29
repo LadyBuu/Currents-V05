@@ -437,38 +437,46 @@
         if (!FQ || typeof FQ.hasAnyParent !== 'function') return true;
         return FQ.hasAnyParent(c.id) !== false;
     }
+    function _genderSymbol(person) {
+        var gender = String(person && person.gender || '').toLowerCase();
+        return gender === 'male' ? '♂' : gender === 'female' ? '♀' : '⚥';
+    }
+    function _ageAtBirth(parent, child) {
+        if (!parent || !child || typeof parent.birthYear !== 'number' || typeof child.birthYear !== 'number') return null;
+        return child.birthYear - parent.birthYear;
+    }
     function _couples(characters) {
         var RQ = window.RomanceQueries, seen = {}, out = [];
         if (!RQ || typeof RQ.getActiveRomanticRelationships !== 'function') return out;
+        var byId = {};
+        characters.forEach(function(c) { byId[c.id] = c; });
         characters.forEach(function(c) {
-            (RQ.getActiveRomanticRelationships(c.id) || []).forEach(function(p) {
-                var id = p.partnerId;
-                if (!id || id === c.id || !characters.some(function(x){return x.id===id;})) return;
+            (RQ.getActiveRomanticRelationships(c.id) || []).forEach(function(rel) {
+                var id = rel.partnerId;
+                if (!id || id === c.id || !byId[id]) return;
                 var key = [c.id,id].sort().join('|');
                 if (seen[key]) return;
                 seen[key] = true;
-                var other = characters.find(function(x){return x.id===id;});
-                out.push([c,other]);
+                var other = byId[id];
+                var pair = [c, other];
+                pair.startYear = typeof rel.startYear === 'number' ? rel.startYear : null;
+                pair.forEach(function(person) {
+                    var history = RQ.getActiveRomanticRelationships(person.id) || [];
+                    var matching = history.find(function(item) { return item.partnerId === (person.id === c.id ? other.id : c.id); });
+                    if (matching && typeof matching.startYear === 'number') pair.startYear = matching.startYear;
+                });
+                pair.isDifferentSex = (String(c.gender || '').toLowerCase() === 'male' && String(other.gender || '').toLowerCase() === 'female') ||
+                    (String(c.gender || '').toLowerCase() === 'female' && String(other.gender || '').toLowerCase() === 'male');
+                var FQ = window.FamilyQueries;
+                pair.hasChildren = !!(FQ && typeof FQ.getChildIds === 'function' &&
+                    pair.some(function(person) { return (FQ.getChildIds(person.id) || []).length > 0; }));
+                pair.oldestAge = Math.max(Number(c.age) || -1, Number(other.age) || -1);
+                out.push(pair);
             });
         });
-        out.forEach(function(pair){
-            pair.sort(function(a,b){
-                var ga=String(a.gender||'').toLowerCase()==='male'?0:String(a.gender||'').toLowerCase()==='female'?1:2;
-                var gb=String(b.gender||'').toLowerCase()==='male'?0:String(b.gender||'').toLowerCase()==='female'?1:2;
-                return ga-gb || (typeof b.age==='number'?b.age:-1)-(typeof a.age==='number'?a.age:-1);
-            });
-            var FQ = window.FamilyQueries;
-            pair.hasChildren = !!(FQ && typeof FQ.getChildIds === 'function'
-                && pair.some(function(person) {
-                    var childIds = FQ.getChildIds(person.id);
-                    return Array.isArray(childIds) && childIds.length > 0;
-                }));
-        });
-        // Couples without children are the most immediately useful
-        // adoption candidates, so keep them at the top of the list.
-        out.sort(function(a,b){
-            if (a.hasChildren !== b.hasChildren) return a.hasChildren ? 1 : -1;
-            return Math.max(b[0].age||-1,b[1].age||-1)-Math.max(a[0].age||-1,a[1].age||-1);
+        out.sort(function(a,b) {
+            if (a.isDifferentSex !== b.isDifferentSex) return a.isDifferentSex ? -1 : 1;
+            return b.oldestAge - a.oldestAge;
         });
         return out;
     }
@@ -482,49 +490,68 @@
         if (type === 'cousin') return (k.degree || 1) + ' degree cousin' + (k.removed ? ', removed ' + k.removed : '');
         return type;
     }
-    function _candidateCard(label, ids, child, people, hasChildren) {
+    function _candidateCard(label, ids, child, people, hasChildren, startYear, kind) {
         var shared = child && people.length && people.every(function(p){return child.locationId && p.locationId === child.locationId;});
         var familyIndicator = hasChildren
             ? '<span class="events-adoption-couple-children" title="This couple already has children" aria-label="Already has children">'+_icon('FAMILY_TREE')+'<span>Has children</span></span>'
             : '';
         var kin = child ? people.map(function(p){return _kinshipLabel(child.id,p.id);}).filter(Boolean) : [];
         var aids = [];
-        if (shared) aids.push('<span class="events-adoption-aid">⌂ Same location</span>');
+        if (typeof startYear === 'number') aids.push('<span class="events-adoption-aid">Relationship since '+_esc(startYear)+'</span>');
+        if (child) {
+            people.forEach(function(p) {
+                var ageAtBirth = _ageAtBirth(p, child);
+                if (ageAtBirth !== null) aids.push('<span class="events-adoption-aid">'+_esc(_personName(p))+' was '+_esc(ageAtBirth)+' when child was born</span>');
+            });
+        }
+        if (shared) aids.push('<span class="events-adoption-aid">Same location</span>');
         if (kin.length) aids.push('<span class="events-adoption-aid">Family: '+_esc(kin.join(' / '))+'</span>');
         if (child && people.some(function(p){return typeof p.age==='number'&&typeof child.age==='number'&&(p.age-child.age<13);})) aids.push('<span class="events-adoption-aid events-adoption-age-warning">Age gap under 13 years</span>');
-        if (child && people.some(function(p){return typeof p.age==='number'&&typeof child.age==='number'&&p.age<child.age;})) aids.push('<span class="events-adoption-aid events-adoption-age-warning">Adoptee older than adopter</span>');
-        return '<button type="button" class="events-adoption-candidate'+(ids.join('|')===_creationSelection.adopterIds.join('|')?' is-selected':'')+'" data-action="select-adopters" data-ids="'+_esc(ids.join('|'))+'"><strong class="events-adoption-candidate__title">'+_esc(label)+familyIndicator+'</strong><small>'+people.map(function(p){return _esc((p.age == null?'Age unknown':p.age+' years')+' · '+_personLocation(p));}).join('<br>')+'</small>'+aids.join('')+'</button>';
+        return '<button type="button" class="events-adoption-candidate'+(ids.join('|')===_creationSelection.adopterIds.join('|')?' is-selected':'')+'" data-action="select-adopters" data-ids="'+_esc(ids.join('|'))+'" data-kind="'+_esc(kind||'')+'"><strong class="events-adoption-candidate__title">'+_esc(label)+familyIndicator+'</strong><small>'+people.map(function(p){return _esc((p.age == null?'Age unknown':p.age+' years')+' · '+_personLocation(p));}).join('<br>')+'</small>'+aids.map(function(x){return x;}).join('')+'</button>';
+    }
+    function _renderMatchBar(characters) {
+        var child = characters.find(function(c){return c.id===_creationSelection.childId;}) || null;
+        var adopters = _creationSelection.adopterIds.map(function(id){return characters.find(function(c){return c.id===id;});}).filter(Boolean);
+        if (!child && !adopters.length) return '';
+        var summary = [];
+        if (child) summary.push('Child: '+_personName(child));
+        if (adopters.length) summary.push('Parent(s): '+adopters.map(_personName).join(' + '));
+        var ready = !!child && adopters.length > 0 && adopters.length <= 2;
+        return '<div class="events-adoption-match-bar"><span class="events-adoption-match-bar__summary">'+_esc(summary.join(' · '))+'</span><button type="button" data-action="match-selection"'+(ready?'':' disabled')+'>Match</button><button type="button" class="events-adoption-match-bar__clear" data-action="clear-selection">Unselect</button></div>';
     }
     function _renderNewAdoptionBlock() {
         var characters = _livingCharacters();
         if (!Array.isArray(characters)) return '<div class="events-adoption-new">Character picker unavailable.</div>';
         var eligible = characters.filter(function(c){return !_parentsFor(c);});
-        var child = characters.find(function(c){return c.id===_creationSelection.childId;}) || null;
-        var eligibleByGender = {
-            male: eligible.filter(function(c){return String(c.gender || '').toLowerCase() === 'male';}),
-            female: eligible.filter(function(c){return String(c.gender || '').toLowerCase() === 'female';}),
-            other: eligible.filter(function(c){return ['male','female'].indexOf(String(c.gender || '').toLowerCase()) === -1;})
-        };
-        var couples = _couples(characters), html = '<section class="events-adoption-new"><div class="events-adoption-new__header">'+_icon('ADOPTION_LEGAL')+'<span>New placement</span></div><div class="events-adoption-columns">';
-        html += '<div class="events-adoption-column"><h4>People with no parents</h4><div class="events-adoption-gender-columns">';
-        ['male','female','other'].forEach(function(gender){
-            if (gender === 'other' && eligibleByGender.other.length === 0) return;
-            var label = gender === 'male' ? 'Male' : gender === 'female' ? 'Female' : 'Other / unknown';
-            html += '<div class="events-adoption-gender-column"><h5>'+label+' ('+eligibleByGender[gender].length+')</h5>';
-            html += eligibleByGender[gender].map(function(c){return '<button type="button" class="events-adoption-candidate'+(c.id===_creationSelection.childId?' is-selected':'')+'" data-action="select-adoptee" data-id="'+_esc(c.id)+'"><strong>'+_esc(_personName(c))+'</strong><small>'+_esc((c.age == null?'Age unknown':c.age+' years')+' · '+_personLocation(c))+'</small></button>';}).join('') || '<p class="events-adoption-empty">None</p>';
-            html += '</div>';
+        eligible.sort(function(a,b) {
+            var aa = typeof a.age === 'number' ? a.age : -1;
+            var ba = typeof b.age === 'number' ? b.age : -1;
+            return ba-aa || String(a.name||'').localeCompare(String(b.name||''));
         });
-        html += '</div></div><div class="events-adoption-column"><h4>All romantic couples</h4>';
-        html += '<label class="events-adoption-show-singles"><input type="checkbox" data-input="show-singles"'+(_creationSelection.showSingles?' checked':'')+'> Show single people</label>';
-        html += couples.map(function(pair){return _candidateCard(_personName(pair[0])+' + '+_personName(pair[1]),pair.map(function(p){return p.id;}),child,pair,pair.hasChildren);}).join('') || '<p>No romantic couples found.</p>';
-        if (_creationSelection.showSingles) html += '<h4>Single adopters</h4>'+characters.filter(function(c){return !couples.some(function(pair){return pair.some(function(p){return p.id===c.id;});});}).map(function(c){return _candidateCard(_personName(c),[c.id],child,[c]);}).join('');
-        html += '</div></div><div class="events-adoption-create-controls"><label>Placement type <select data-input="placement-type"><option value="legal">Adoption</option><option value="foster">Foster care</option><option value="guardianship">Guardianship</option></select></label><button type="button" class="events-adoption-new__create" data-action="new-adoption"'+(!_creationSelection.childId||!_creationSelection.adopterIds.length?' disabled':'')+'>'+_icon('CHECK_SIMPLE')+'<span>Create placement</span></button></div></section>';
+        var child = characters.find(function(c){return c.id===_creationSelection.childId;}) || null;
+        var couples = _couples(characters);
+        var coupledIds = {};
+        couples.forEach(function(pair){pair.forEach(function(p){coupledIds[p.id]=true;});});
+        var singles = characters.filter(function(c){return !coupledIds[c.id];});
+        singles.sort(function(a,b){return (Number(b.age)||-1)-(Number(a.age)||-1);});
+        var html = '<section class="events-adoption-new"><div class="events-adoption-new__header">'+_icon('ADOPTION_LEGAL')+'<span>New placement</span></div><div class="events-adoption-columns">';
+        html += '<div class="events-adoption-column events-adoption-column--orphans"><h4>People without parents ('+eligible.length+')</h4><div class="events-adoption-scroll">';
+        html += eligible.map(function(person) {
+            return '<button type="button" class="events-adoption-candidate events-adoption-orphan'+(person.id===_creationSelection.childId?' is-selected':'')+'" data-action="select-adoptee" data-id="'+_esc(person.id)+'"><strong>'+_genderSymbol(person)+' '+_esc(_personName(person))+'</strong><small>'+_esc(person.age == null?'Age unknown':person.age+' years')+' · '+_esc(_personLocation(person))+'</small></button>';
+        }).join('') || '<p class="events-adoption-empty">No people without recorded parents.</p>';
+        html += '</div></div><div class="events-adoption-column events-adoption-column--prospects"><h4>Prospective couples and singles</h4><div class="events-adoption-scroll">';
+        var different = couples.filter(function(pair){return pair.isDifferentSex;});
+        var same = couples.filter(function(pair){return !pair.isDifferentSex;});
+        html += '<h5>Different-sex couples ('+different.length+')</h5>';
+        html += different.map(function(pair){return _candidateCard(_genderSymbol(pair[0])+' '+_personName(pair[0])+' + '+_genderSymbol(pair[1])+' '+_personName(pair[1]),pair.map(function(p){return p.id;}),child,pair,pair.hasChildren,pair.startYear,'couple');}).join('') || '<p class="events-adoption-empty">None</p>';
+        html += '<h5>Same-sex / other couples ('+same.length+')</h5>';
+        html += same.map(function(pair){return _candidateCard(_genderSymbol(pair[0])+' '+_personName(pair[0])+' + '+_genderSymbol(pair[1])+' '+_personName(pair[1]),pair.map(function(p){return p.id;}),child,pair,pair.hasChildren,pair.startYear,'couple');}).join('') || '<p class="events-adoption-empty">None</p>';
+        html += '<h5>Singles ('+singles.length+')</h5>';
+        html += singles.map(function(person){return _candidateCard(_genderSymbol(person)+' '+_personName(person),[person.id],child,[person],false,null,'single');}).join('') || '<p class="events-adoption-empty">None</p>';
+        html += '</div></div></div></section>'+_renderMatchBar(characters);
         return html;
     }
-    function _wireNewAdoptionBlock(container) {
-        var checkbox = container.querySelector('[data-input="show-singles"]');
-        if (checkbox) checkbox.addEventListener('change',function(){_creationSelection.showSingles=checkbox.checked;_refresh();});
-    }
+    function _wireNewAdoptionBlock() {}
 
     // =========================================================================
     // 9. FILTER BAR
@@ -837,9 +864,16 @@
                 return;
             }
 
-            if (action === 'new-adoption') {
+            if (action === 'match-selection') {
                 e.preventDefault();
-                _handleNewAdoption(container);
+                _handleMatchSelection(container);
+                return;
+            }
+            if (action === 'clear-selection') {
+                e.preventDefault();
+                _creationSelection.childId = '';
+                _creationSelection.adopterIds = [];
+                _refresh();
                 return;
             }
 
@@ -903,16 +937,56 @@
     // 13. ACTION HANDLERS
     // =========================================================================
 
-    function _handleNewAdoption(container) {
+    function _handleMatchSelection(container) {
         var childId = _creationSelection.childId;
-        var adopterIds = _creationSelection.adopterIds || [];
-        var typeEl = container.querySelector('[data-input="placement-type"]');
-        var type = typeEl ? typeEl.value : 'legal';
-        if (!childId || !adopterIds.length) { _toast('Select an adoptee and adopter(s).','error'); return; }
-        if (adopterIds.indexOf(childId)!==-1) { _toast('A character cannot adopt themselves.','error'); return; }
-        if (typeof window.openCreateAdoptionModal !== 'function') { _toast('Adoption modal is unavailable.','error'); return; }
-        var result = window.openCreateAdoptionModal(childId, adopterIds, function(){_creationSelection={childId:'',adopterIds:[],showSingles:_creationSelection.showSingles};_refresh();}, type);
-        if (!result || result.success !== true) _toast('Could not open placement modal: '+(result&&result.reason?result.reason:'unknown'),'error');
+        var adopterIds = (_creationSelection.adopterIds || []).slice();
+        if (!childId || !adopterIds.length) { _toast('Select a child and one or two prospective parents.','error'); return; }
+        if (adopterIds.indexOf(childId)!==-1) { _toast('A person cannot be their own parent.','error'); return; }
+        if (typeof window.openModal !== 'function') { _toast('Matching dialog is unavailable.','error'); return; }
+        var content = '<div class="character-modal"><p>Choose what this match represents.</p><label class="character-modal__form-field">Placement type<select id="events-match-type" class="character-modal__form-input"><option value="legal">Legal adoption</option><option value="bio">Biological parent match (back-register)</option><option value="foster">Foster care</option><option value="guardianship">Guardianship</option></select></label></div>';
+        window.openModal({
+            title: 'Match child and parent(s)',
+            contentHtml: content,
+            confirmText: 'Continue',
+            cancelText: 'Cancel',
+            onConfirm: function() {
+                var modal = this;
+                var select = document.querySelector('#events-match-type');
+                var type = select ? select.value : 'legal';
+                var done = function() {
+                    _creationSelection.childId = '';
+                    _creationSelection.adopterIds = [];
+                    _refresh();
+                };
+                if (type === 'bio') {
+                    var fatherId = null, motherId = null;
+                    if (adopterIds.length === 2) {
+                        adopterIds.forEach(function(id) {
+                            var person = _characterQueries().getCharacterSummary(id);
+                            var gender = String(person && person.gender || '').toLowerCase();
+                            if (gender === 'male') fatherId = id;
+                            if (gender === 'female') motherId = id;
+                        });
+                        if (!fatherId || !motherId) {
+                            _toast('A biological parent pair needs one recorded father and one recorded mother. Same-sex or unknown-gender pairs need to be assigned through the full Birth Parents editor.','error');
+                            return;
+                        }
+                    } else {
+                        var single = _characterQueries().getCharacterSummary(adopterIds[0]);
+                        var gender = String(single && single.gender || '').toLowerCase();
+                        if (gender === 'male') fatherId = adopterIds[0];
+                        else if (gender === 'female') motherId = adopterIds[0];
+                    }
+                    if (typeof window.openSetBirthParentsModal !== 'function') { _toast('Birth Parents editor is unavailable.','error'); return; }
+                    var result = window.openSetBirthParentsModal(childId, fatherId, motherId, done);
+                    if (!result || result.success !== true) _toast('Could not open Birth Parents editor: '+(result && result.reason ? result.reason : 'unknown'),'error');
+                    return;
+                }
+                if (typeof window.openCreateAdoptionModal !== 'function') { _toast('Adoption placement editor is unavailable.','error'); return; }
+                var result = window.openCreateAdoptionModal(childId, adopterIds, done, type);
+                if (!result || result.success !== true) _toast('Could not open placement editor: '+(result && result.reason ? result.reason : 'unknown'),'error');
+            }
+        });
     }
 
     function _openEditAdoption(adoptionId) {
