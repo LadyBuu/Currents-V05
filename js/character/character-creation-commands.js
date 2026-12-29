@@ -336,7 +336,7 @@
                     // simulation year. Their selected faith is a current
                     // affiliation, not necessarily one that existed at birth.
                     year: window.getCurrentYear(),
-                    reason: 'generation',
+                    reason: 'personal',
                     notes: ''
                 }
             );
