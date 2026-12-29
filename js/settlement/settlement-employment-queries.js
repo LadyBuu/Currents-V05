@@ -121,6 +121,31 @@
         return result;
     }
 
+    function _getHouseholdServiceWorkers(locationIds, year, existingWorkerIds) {
+        var relationships = window.RelationshipQueries;
+        var households = window.HouseholdQueries;
+        var result = Object.create(null);
+        if (year === null || !relationships || typeof relationships.getByType !== 'function'
+            || !households || typeof households.getCharacterHousehold !== 'function') return result;
+
+        var locations = Object.create(null);
+        for (var i = 0; i < locationIds.length; i++) locations[locationIds[i]] = true;
+        var records = relationships.getByType('service', { activeOnly: true }) || [];
+        for (var j = 0; j < records.length; j++) {
+            var record = records[j];
+            if (!record || record.status !== 'ongoing'
+                || typeof record.startYear !== 'number' || record.startYear > year
+                || (record.endYear !== null && record.endYear !== undefined && record.endYear < year)) continue;
+
+            var servantId = record.participantB;
+            if (!servantId || existingWorkerIds[servantId]) continue;
+            var employerHousehold = households.getCharacterHousehold(record.participantA);
+            if (!employerHousehold || !locations[employerHousehold.locationId]) continue;
+            result[servantId] = true;
+        }
+        return result;
+    }
+
     function _getSettlementEnterprises(locationId) {
         var locationIds = _getLocationIdsForSettlement(locationId);
         var industryQueries = _getIndustryQueries();
@@ -166,8 +191,14 @@
         var enterprises = _getSettlementEnterprises(locationId);
         var locationIds = _getLocationIdsForSettlement(locationId);
         var enterpriseWorkerIds = _getEnterpriseWorkerIds(locationIds);
-        var selfEmployedWorkers = _getSelfEmployedWorkers(locationIds, _getCurrentYear(), enterpriseWorkerIds);
+        var currentYear = _getCurrentYear();
+        var selfEmployedWorkers = _getSelfEmployedWorkers(locationIds, currentYear, enterpriseWorkerIds);
         var selfEmployedCount = Object.keys(selfEmployedWorkers).length;
+        var alreadyCountedWorkers = Object.create(null);
+        Object.keys(enterpriseWorkerIds).forEach(function(id) { alreadyCountedWorkers[id] = true; });
+        Object.keys(selfEmployedWorkers).forEach(function(id) { alreadyCountedWorkers[id] = true; });
+        var householdServiceWorkers = _getHouseholdServiceWorkers(locationIds, currentYear, alreadyCountedWorkers);
+        var householdEmployeeCount = Object.keys(householdServiceWorkers).length;
 
         var stateEmployed = 0;
         var publicEmployed = 0;
@@ -209,10 +240,10 @@
         // business earnings are not employee wages and are not added to
         // totalWages. Enterprise workers take precedence to prevent the
         // same person being counted twice in the settlement headcount.
-        privateEmployed += selfEmployedCount;
+        privateEmployed += selfEmployedCount + householdEmployeeCount;
 
         var totalEmployed = stateEmployed + publicEmployed + privateEmployed;
-        var wageEmploymentCount = Math.max(0, totalEmployed - selfEmployedCount);
+        var wageEmploymentCount = Math.max(0, totalEmployed - selfEmployedCount - householdEmployeeCount);
         var unemployed = Math.max(0, workingAgePopulation - totalEmployed);
 
         var employmentRate = workingAgePopulation > 0
@@ -232,6 +263,7 @@
             publicEmployed: publicEmployed,
             privateEmployed: privateEmployed,
             selfEmployed: selfEmployedCount,
+            householdEmployees: householdEmployeeCount,
             wageEmploymentCount: wageEmploymentCount,
             unemployed: unemployed,
             employmentRate: employmentRate,
