@@ -68,3 +68,8 @@ used, so custom location types and deeper-than-standard hierarchies work
 without relying on location names. Unknown or disconnected locations are a
 last-resort tier. Age-gap and gender-preference rules still apply within every
 tier, and accepted pairs are removed from the remaining candidate pool.
+
+
+## Shared character identity markers
+
+The Romance candidate rows use `CharacterPickerKit.badges()` for the same gender and deceased markers shown in the shared character selector. This keeps identity indicators consistent without replacing Matchmaker's own age, relationship-history, location grouping or two-person selection behaviour. The shared selector remains responsible for its own contextual filters; Matchmaker retains its dedicated list filters because its candidate grouping and relationship-status rules differ.
