@@ -2359,3 +2359,51 @@ rollback, data schema, or user-visible behaviour, update this document in the
 same change. Distinguish source inspection, automated test execution, and
 browser/runtime verification. Do not mark a finding resolved solely because
 its implementation was changed.
+
+================================================================================
+CURRENT USER WORKFLOWS AND CALCULATION REFERENCE
+================================================================================
+
+The user-facing operational guide is maintained separately at:
+  docs/settlement-manager-guide.md
+
+That guide is part of the Settlement documentation set and must be updated
+alongside this subsystem reference whenever a user-visible workflow, formula,
+threshold, or setting changes. It covers:
+
+  - What each Manager tab reads and edits.
+  - Automatic Settlement creation and the most-specific Location rule.
+  - Location-subtree scope and the non-additivity of overlapping legacy
+    Settlement aggregates.
+  - Rank thresholds and upgrade eligibility.
+  - Tax, trade, industry, state-enterprise, and public-enterprise income.
+  - Maintenance, wage, spending, government salary, expenses, and surplus.
+  - Efficiency and debt-ratio calculations.
+  - Annual debt interest and the fact that annual processing does not
+    currently collect estimated income or pay calculated expenses.
+  - Crime-rate modifiers and justice severity.
+  - Prosperity modifiers, religious unity, and dominant religion.
+  - UI instructions for fiscal rates, spending, justice/watch, debt,
+    features, specialization, rank upgrades, religion policy, institutions,
+    residences, and employment.
+  - Settings that have command/API support but no general UI editor.
+
+Documentation precedence:
+  - Source definitions/rules/queries/commands are authoritative for current
+    behaviour and numeric values.
+  - This file is the detailed technical architecture and load-order reference.
+  - docs/settlement-manager-guide.md is the practical user workflow and
+    calculation explanation.
+  - js/settlement/README.md is the maintenance and safe-data-editing entry
+    point.
+
+A calculated number is not necessarily a transaction. In particular,
+SettlementEconomyQueries produces read-only financial estimates. The current
+SettlementAnnualProcessor applies debt interest and records annual history;
+it does not automatically collect taxes, pay expenses, or transfer surplus
+into treasury wealth. Keep this limitation explicit until an actual annual
+cash-flow command is implemented and tested.
+
+================================================================================
+END OF CURRENT USER WORKFLOW ADDENDUM
+================================================================================
