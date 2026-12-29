@@ -6,6 +6,7 @@
   var tabs = ['romance', 'friendship', 'polygamy'];
   var active = 'romance';
   var suggestions = { romance: [], friendship: [], polygamy: [] };
+  var suggestionPools = { romance: [], friendship: [] };
   // Keep dismissed pairs out of subsequent suggestion batches for this page session.
   var dismissedPairs = { romance: new Set(), friendship: new Set() };
   var selected = { romance: new Set(), friendship: new Set() };
@@ -90,8 +91,8 @@
   }
   function eligiblePair(a,b,kind) {
     if(a.id===b.id) return false;
-    if(kind==='friendship') return !(window.FriendshipQueries&&FriendshipQueries.getBetween&&FriendshipQueries.getBetween(a.id,b.id,{activeOnly:true}).length);
-    return !(window.RomanceQueries&&RomanceQueries.getRomanticRelationships&&RomanceQueries.getRomanticRelationships(a.id,{activeOnly:true}).some(function(r){return r.partnerId===b.id;}));
+    if(kind==='friendship') return !(window.FriendshipQueries && typeof FriendshipQueries.getActiveFriendshipBetween === 'function' && FriendshipQueries.getActiveFriendshipBetween(a.id,b.id));
+    return !(window.RomanceQueries && typeof RomanceQueries.hasActiveRomanticBetween === 'function' && RomanceQueries.hasActiveRomanticBetween(a.id,b.id));
   }
   function openPair(a,b,kind){
     if(typeof window.openRelationshipModal!=='function') return;
@@ -189,7 +190,8 @@
   function suggestionHtml(kind){var list=suggestions[kind]||[];if(!list.length)return '<p class="mm-no-suggestions">No new suggestions available. Dismissed pairs are not repeated during this session.</p>';return list.map(function(s,i){var gap=s.a._age==null||s.b._age==null?'Unknown':Math.abs(s.a._age-s.b._age)+' years';return '<div class="mm-suggestion"><span><strong>'+esc(name(s.a))+'</strong> <small>'+esc(s.a._age==null?'Age unknown':s.a._age)+' · '+esc(locName(s.a._loc))+' · '+esc(s.a.gender||'Gender unknown')+'</small> + <strong>'+esc(name(s.b))+'</strong> <small>'+esc(s.b._age==null?'Age unknown':s.b._age)+' · '+esc(locName(s.b._loc))+' · '+esc(s.b.gender||'Gender unknown')+'</small><small>Age gap: '+esc(gap)+' · '+(s.a._loc===s.b._loc?'Same location':'Different locations')+'</small>'+kinshipNote(s.a,s.b)+'</span><button data-accept="'+kind+'" data-index="'+i+'">Accept</button><button data-deny="'+kind+'" data-index="'+i+'">Dismiss</button></div>';}).join('');}
   function score(a,b){var gap=Math.abs((a._age||0)-(b._age||0));return (a._loc===b._loc?100:0)-gap+(a.gender!==b.gender?8:0)-priorEnded(a).length*2-priorEnded(b).length*2;}
   function pairKey(a,b){return [String(a.id),String(b.id)].sort().join('::');}
-  function makeSuggestions(kind, candidates, count){var pairs=[];for(var i=0;i<candidates.length;i++)for(var j=i+1;j<candidates.length;j++){var a=candidates[i],b=candidates[j];if(dismissedPairs[kind]&&dismissedPairs[kind].has(pairKey(a,b)))continue;if(eligiblePair(a,b,kind))pairs.push({a:a,b:b,score:score(a,b)});}pairs.sort(function(x,y){return y.score-x.score;});return pairs.slice(0,count);}
+  function makeSuggestions(kind, candidates, count){var pairs=[], present={};(suggestions[kind]||[]).forEach(function(s){present[pairKey(s.a,s.b)]=true;});for(var i=0;i<candidates.length;i++)for(var j=i+1;j<candidates.length;j++){var a=candidates[i],b=candidates[j],key=pairKey(a,b);if(present[key]||(dismissedPairs[kind]&&dismissedPairs[kind].has(key)))continue;if(eligiblePair(a,b,kind))pairs.push({a:a,b:b,score:score(a,b)});}pairs.sort(function(x,y){return y.score-x.score;});return pairs.slice(0,count);}
+  function refillSuggestions(kind){var remaining=Math.max(0,5-(suggestions[kind]||[]).length);if(!remaining)return;suggestions[kind]=suggestions[kind].concat(makeSuggestions(kind,suggestionPools[kind]||[],remaining));}
   function polygamyHtml(list){
     var ranks=window.RankQueries&&RankQueries.getAllRanks?RankQueries.getAllRanks():[];
     var allowed={};ranks.forEach(function(r){if(r.allowsMultipleSpouses)allowed[r.id]=r;});
@@ -202,15 +204,15 @@
     var action=e.target.closest('[data-action]');if(action){var a=action.dataset.action,list=chars();
       if(a==='clear-selection'){if(selected[active])selected[active].clear();render();return;}
       if(a==='floating-match'){var fk=active,fids=Array.from(selected[fk]);if((fk==='romance'&&fids.length!==2)||(fk==='friendship'&&fids.length<2))return;for(var fi=0;fi<fids.length-1;fi++)openPair(CharacterQueries.getCharacter(fids[fi]),CharacterQueries.getCharacter(fids[fi+1]),fk);selected[fk].clear();render();return;}
-      if(a==='suggest-romance') suggestions.romance=makeSuggestions('romance',filtered(list.filter(function(c){return !(RomanceQueries&&RomanceQueries.getRomanticRelationships(c.id,{activeOnly:true}).length);})),5);
-      if(a==='late-spring'){var widowed=list.filter(function(c){return relationshipRecords(c.id).some(function(r){return r.status==='widowed';});});suggestions.romance=makeSuggestions('romance',filtered(widowed),5);}
-      if(a==='suggest-friendship')suggestions.friendship=makeSuggestions('friendship',filtered(list),5);
+      if(a==='suggest-romance'){suggestionPools.romance=filtered(list.filter(function(c){return !(window.RomanceQueries&&RomanceQueries.getRomanticRelationships&&RomanceQueries.getRomanticRelationships(c.id,{activeOnly:true}).length);}));suggestions.romance=[];suggestions.romance=makeSuggestions('romance',suggestionPools.romance,5);}
+      if(a==='late-spring'){var widowed=list.filter(function(c){return relationshipRecords(c.id).some(function(r){return r.status==='widowed';});});suggestionPools.romance=filtered(widowed);suggestions.romance=[];suggestions.romance=makeSuggestions('romance',suggestionPools.romance,5);}
+      if(a==='suggest-friendship'){suggestionPools.friendship=filtered(list);suggestions.friendship=[];suggestions.friendship=makeSuggestions('friendship',suggestionPools.friendship,5);}
       if(a==='match-romance'||a==='match-friendship'){var k=a==='match-romance'?'romance':'friendship',ids=Array.from(selected[k]);if(k==='romance'&&ids.length!==2){alert('Select exactly two characters.');return;}if(k==='friendship'&&ids.length<2){alert('Select at least two characters.');return;}for(var i=0;i<ids.length-1;i++)openPair(CharacterQueries.getCharacter(ids[i]),CharacterQueries.getCharacter(ids[i+1]),k);selected[k].clear();}
       if(a==='match-polygamy'){var x=root.querySelector('[name="mm-poly-a"]:checked'),y=root.querySelector('[name="mm-poly-b"]:checked');if(x&&y)openPair(CharacterQueries.getCharacter(x.value),CharacterQueries.getCharacter(y.value),'romance');}
       render();return;
     }
     var accept=e.target.closest('[data-accept]');if(accept){var k=accept.dataset.accept,s=suggestions[k].splice(+accept.dataset.index,1)[0];if(s)openPair(s.a,s.b,k);render();return;}
-    var deny=e.target.closest('[data-deny]');if(deny){var kind=deny.dataset.deny;var dismissed=suggestions[kind].splice(+deny.dataset.index,1)[0];if(dismissed&&dismissedPairs[kind])dismissedPairs[kind].add(pairKey(dismissed.a,dismissed.b));render();}
+    var deny=e.target.closest('[data-deny]');if(deny){var kind=deny.dataset.deny;var dismissed=suggestions[kind].splice(+deny.dataset.index,1)[0];if(dismissed&&dismissedPairs[kind])dismissedPairs[kind].add(pairKey(dismissed.a,dismissed.b));refillSuggestions(kind);render();}
   });
   var ageFilterRoot = document.getElementById('matchmakerAgeFilters');
   if (ageFilterRoot) ageFilterRoot.addEventListener('change', function(e) {
@@ -219,6 +221,8 @@
     ageRanges[input.dataset.ageRange] = input.checked;
     suggestions.romance = [];
     suggestions.friendship = [];
+    suggestionPools.romance = [];
+    suggestionPools.friendship = [];
     render();
   });
   root.addEventListener('change',function(e){var el=e.target;if(el.dataset.select){var k=el.dataset.select;if(el.checked)selected[k].add(el.value);else selected[k].delete(el.value);render();return;}if(el.name==='mm-poly-a'){selectedPolygamy.eligible=el.value;render();return;}if(el.name==='mm-poly-b'){selectedPolygamy.single=el.value;render();}});
