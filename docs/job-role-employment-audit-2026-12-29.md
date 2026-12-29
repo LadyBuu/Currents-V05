@@ -28,7 +28,7 @@ No wage should be inferred merely because a role, office or appointment exists.
 | Education | Institution teacher roster (`inst.teachers`) with subject and hired year; headmaster appointment with start year and history | **Confirmed institutional appointments; pay status unspecified** | Not included | Teacher and headmaster records are real work appointments, but neither carries individual salary/payroll fields. The flat operating-cost allowance of 15 per teacher is an institutional cost, not a teacher wage. |
 | Religion | Place-of-worship head-clergy and clergy character references | **Religious office/leadership; employment status unknown** | Not included | These are references, not dated employment contracts. They do not establish employer-specific role assignments or wages. Needs a policy decision and the institution-linked role model before paid clergy can be counted. |
 | Roles / professions | Role definitions with base salary; character profession records with base/custom salary, salary history and `paysSalary` | **Occupation/role metadata, not necessarily a job** | Not included directly | A character can hold a profession without an employer or current appointment. Salary metadata must not be treated as an active job by itself. Profession provenance's `institutionId` records where a profession was learned, not who employs the character. |
-| Character employment history | Character-level records with employer ID/name, role, start/end dates, type, salary, currency and payment frequency | **Generic employment record** | Not included | This is a useful general employment representation, but the inspected manager workflows do not consistently create or maintain it when their own appointments are made. It must not be merged blindly with domain records or the same job will be counted twice. |
+| Character employment history | Character-level records with employer ID/name, role, start/end dates, type, salary, currency and payment frequency | **Generic employment record, including self-employment type** | Not included | The existing schema already accepts `employmentType: self_employed`, but incorrectly requires an employer ID/name. The record also lacks a work-location field, so independent work cannot be allocated to a settlement. This is being corrected by allowing employer-free self-employment with an explicit `workLocationId`. It must not be merged blindly with domain records or the same job will be counted twice. |
 | Apprenticeship | Master/apprentice relationship by role, ongoing/completed/terminated lifecycle and skill progression | **Training relationship** | Not included | No wage/payroll field was found in the apprenticeship relationship contract. Exclude from employment by default; allow a separate paid apprenticeship contract only if explicitly modelled later. |
 | Settlement | Enterprise-based worker and wage aggregate | **Read-only economic projection** | It is the current destination | `SettlementEmploymentQueries.getEmployment()` is enterprise-only. It has no cross-domain source adapters or person-level deduplication. |
 
@@ -79,20 +79,22 @@ This is a source-level inventory of the current manager/domain model, not proof 
 
 ## Required implementation path
 
-1. **ROLE-EMP-01:** implement employer-linked role appointments for institutions and organisations, including employment dates/status and explicit paid/unpaid semantics. This is needed for clergy and other institution-specific roles, and to make Government's appointment/pay model reusable.
-2. **EMP-AGG-01:** build a read-only Settlement employment projection over canonical domain records:
+1. **Character employment foundation:** support self-employment as a first-class employment record without a fictitious employer, with an explicit work location. The existing `self_employed` employment type is retained; no separate boolean is needed because the dated employment record provides history and supports concurrent jobs. Self-employed earnings must remain distinguishable from employee wages.
+2. **ROLE-EMP-01:** implement employer-linked role appointments for institutions and organisations, including employment dates/status and explicit paid/unpaid semantics. This is needed for clergy and other institution-specific roles, and to make Government's appointment/pay model reusable.
+3. **EMP-AGG-01:** build a read-only Settlement employment projection over canonical domain records:
    - enterprise workers, preserving per-worker wage overrides;
    - Government appointments with explicit salary and payment-period semantics;
    - household service relationships, counting each canonical relationship once;
    - Education teacher and headmaster appointments once salary policy is defined;
    - any other confirmed employer-linked role records.
-3. **ROLE-JOB-AUDIT-01:** this inventory is complete for the reviewed source domains. Revisit only when a new manager introduces a staff/appointment model or implementation exposes a previously uninspected source.
-4. Add person-level deduplication for employment rate/headcount while preserving job-level payroll totals for people with multiple concurrent jobs.
-5. Keep unpaid, honorary, voluntary and training relationships separate from paid employment. Report appointments separately where useful rather than inventing wages.
+4. **ROLE-JOB-AUDIT-01:** this inventory is complete for the reviewed source domains. Revisit only when a new manager introduces a staff/appointment model or implementation exposes a previously uninspected source.
+5. Add person-level deduplication for employment rate/headcount while preserving job-level payroll totals for people with multiple concurrent jobs.
+6. Keep unpaid, honorary, voluntary and training relationships separate from paid employment. Report appointments separately where useful rather than inventing wages.
 
 ## Acceptance and verification boundary
 
-- Source inspection only; no runtime behaviour or payroll disbursement was changed.
+- Source inspection identified that `self_employed` was already an allowed employment type but could not be saved without an employer. The CharacterCommands normaliser now allows employer-free self-employment when a work location is supplied. The employment integrity validator checks that contract, and annual-income projections retain the work location. Settlement aggregation and user-interface entry remain outstanding.
+- No payroll disbursement behaviour was changed.
 - No tests were run because this audit changed documentation only.
 - The confirmed enterprise wage-override aggregation defect should receive a regression test when EMP-AGG-01 is implemented.
 - Domain owners remain responsible for their canonical records. Settlement must consume projections and must not mutate contracts or appointments.
