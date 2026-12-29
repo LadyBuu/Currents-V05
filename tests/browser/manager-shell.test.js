@@ -119,6 +119,7 @@ test('every manager uses the shared two-row header and usable icon-only mobile t
             'CharacterManager.html': 'characterSidebar',
             'CultureManager.html': 'cultureSidebar',
             'EducationManager.html': 'locationsSidebar',
+            'FamilyTree.html': 'characterSidebar',
             'GovernmentManager.html': 'locationsSidebar',
             'HouseholdManager.html': 'householdSidebar',
             'LocationManager.html': 'locationsSidebar',
