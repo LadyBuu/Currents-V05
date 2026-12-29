@@ -124,7 +124,11 @@
     function _getHouseholdServiceWorkers(locationIds, year, existingWorkerIds) {
         var relationships = window.RelationshipQueries;
         var households = window.HouseholdQueries;
-        var result = Object.create(null);
+        var result = {
+            workerIds: Object.create(null),
+            paidWorkerIds: Object.create(null),
+            totalWages: 0
+        };
         if (year === null || !relationships || typeof relationships.getByType !== 'function'
             || !households || typeof households.getCharacterHousehold !== 'function') return result;
 
@@ -138,10 +142,22 @@
                 || (record.endYear !== null && record.endYear !== undefined && record.endYear < year)) continue;
 
             var servantId = record.participantB;
-            if (!servantId || existingWorkerIds[servantId]) continue;
+            if (!servantId) continue;
             var employerHousehold = households.getCharacterHousehold(record.participantA);
             if (!employerHousehold || !locations[employerHousehold.locationId]) continue;
-            result[servantId] = true;
+
+            // Service wages are annual G amounts under the shared salary
+            // contract. Keep job-level payroll even when the person is
+            // already counted through another employer, but deduplicate the
+            // person-level employment and average-wage denominator.
+            var wage = record.metadata && record.metadata.wage;
+            if (typeof wage === 'number' && isFinite(wage) && wage > 0) {
+                result.totalWages += wage;
+                result.paidWorkerIds[servantId] = true;
+            }
+            if (!existingWorkerIds[servantId]) {
+                result.workerIds[servantId] = true;
+            }
         }
         return result;
     }
@@ -198,7 +214,11 @@
         Object.keys(enterpriseWorkerIds).forEach(function(id) { alreadyCountedWorkers[id] = true; });
         Object.keys(selfEmployedWorkers).forEach(function(id) { alreadyCountedWorkers[id] = true; });
         var householdServiceWorkers = _getHouseholdServiceWorkers(locationIds, currentYear, alreadyCountedWorkers);
-        var householdEmployeeCount = Object.keys(householdServiceWorkers).length;
+        var householdEmployeeCount = Object.keys(householdServiceWorkers.workerIds).length;
+        var householdPaidEmployeeCount = Object.keys(householdServiceWorkers.paidWorkerIds).filter(function(id) {
+            return !alreadyCountedWorkers[id];
+        }).length;
+        var householdUnpaidEmployeeCount = Math.max(0, householdEmployeeCount - householdPaidEmployeeCount);
 
         var stateEmployed = 0;
         var publicEmployed = 0;
@@ -241,9 +261,14 @@
         // totalWages. Enterprise workers take precedence to prevent the
         // same person being counted twice in the settlement headcount.
         privateEmployed += selfEmployedCount + householdEmployeeCount;
+        totalWages += householdServiceWorkers.totalWages;
 
         var totalEmployed = stateEmployed + publicEmployed + privateEmployed;
-        var wageEmploymentCount = Math.max(0, totalEmployed - selfEmployedCount - householdEmployeeCount);
+        // Self-employment and unpaid household service count as work, but
+        // are not employee wage earners. Paid household servants join the
+        // wage denominator once per person, regardless of concurrent jobs.
+        var wageEmploymentCount = Math.max(0,
+            totalEmployed - selfEmployedCount - householdUnpaidEmployeeCount);
         var unemployed = Math.max(0, workingAgePopulation - totalEmployed);
 
         var employmentRate = workingAgePopulation > 0
