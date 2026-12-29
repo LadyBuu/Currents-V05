@@ -507,20 +507,38 @@
 
     function _employmentLocationOptionsHtml(selectedId) {
         var LQ = window.LocationQueries;
-        if (!LQ || typeof LQ.getAllPlaces !== 'function') return '';
-        var places = LQ.getAllPlaces({ includeDeprecated: false }) || [];
-        places.sort(function (a, b) {
-            return String(a.displayName || a.name || a.id).localeCompare(String(b.displayName || b.name || b.id));
-        });
+        if (!LQ || typeof LQ.getAllPlaces !== 'function'
+            || typeof LQ.getRootPlaces !== 'function'
+            || typeof LQ.getPlacesByParent !== 'function') return '';
+        var allPlaces = LQ.getAllPlaces({ includeDeprecated: false }) || [];
+        var visited = Object.create(null);
         var html = '<option value="">Select work location</option>';
-        for (var i = 0; i < places.length; i++) {
-            var place = places[i];
-            if (!place || !_hasId(place.id)) continue;
+
+        function sortPlaces(places) {
+            return (places || []).slice().sort(function (a, b) {
+                return String(a.displayName || a.name || a.id)
+                    .localeCompare(String(b.displayName || b.name || b.id));
+            });
+        }
+
+        function appendBranch(place, depth) {
+            if (!place || !_hasId(place.id) || visited[place.id]) return;
+            visited[place.id] = true;
             var name = place.displayName || place.name || place.id;
+            var prefix = depth > 0 ? new Array(depth + 1).join('— ') : '';
             html += '<option value="' + _esc(place.id) + '"' +
                 (place.id === selectedId ? ' selected' : '') + '>' +
-                _esc(name) + '</option>';
+                _esc(prefix + name) + '</option>';
+            var children = sortPlaces(LQ.getPlacesByParent(place.id, { includeDeprecated: false }));
+            for (var i = 0; i < children.length; i++) appendBranch(children[i], depth + 1);
         }
+
+        var roots = sortPlaces(LQ.getRootPlaces({ includeDeprecated: false }));
+        for (var i = 0; i < roots.length; i++) appendBranch(roots[i], 0);
+        // Keep orphaned/imported places selectable rather than silently
+        // hiding them when their parent reference is missing.
+        var remaining = sortPlaces(allPlaces);
+        for (var j = 0; j < remaining.length; j++) appendBranch(remaining[j], 0);
         return html;
     }
 
