@@ -42,7 +42,7 @@ function setup() {
 test('an internal household allowance changes ownership but not consolidated net worth', () => {
   const { W, R, households, characters } = setup();
   const before = W.getHouseholdNetWorth('parents').summary.netWorth;
-  const result = R.transfer({ payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 400, currency: 'EUR', datePaid: '2019-02-01', category: 'allowance' });
+  const result = R.transfer({ payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'celeste', amount: 400, currency: 'G', datePaid: '2019-02-01', category: 'allowance' });
   assert.equal(result.success, true);
   const after = W.getHouseholdNetWorth('parents').summary;
   assert.equal(households[0].wealth, 1600);
@@ -55,7 +55,7 @@ test('an internal household allowance changes ownership but not consolidated net
 test('an external household allowance shifts net worth between households but is neutral across the family scope', () => {
   const { W, R, households, characters } = setup();
   const before = W.getFamilyNetWorth(['parents', 'grandparents']).summary.netWorth;
-  const result = R.transfer({ payerType: 'household', payerId: 'grandparents', recipientType: 'character', recipientId: 'celeste', amount: 350, currency: 'EUR', datePaid: '2019-02-01', category: 'allowance' });
+  const result = R.transfer({ payerType: 'household', payerId: 'grandparents', recipientType: 'character', recipientId: 'celeste', amount: 350, currency: 'G', datePaid: '2019-02-01', category: 'allowance' });
   assert.equal(result.success, true);
   assert.equal(households[1].wealth, 850);
   assert.equal(characters[0].wealth, 850);
