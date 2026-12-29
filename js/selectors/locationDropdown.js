@@ -472,21 +472,51 @@
             html += '<option value=""></option>';
         }
 
-        var sorted = places.slice().sort(function(a, b) {
-            var an = _getDisplayName(a);
-            var bn = _getDisplayName(b);
-            return an.localeCompare(bn);
+        // Render a single native select in parent-first hierarchy order.
+        // Indentation makes children visibly belong to their parent while
+        // keeping every location selectable in one control.
+        var byId = Object.create(null);
+        var childrenByParent = Object.create(null);
+        var sorted = places.filter(function(place) {
+            return place && _hasId(place.id);
+        }).slice().sort(function(a, b) {
+            return _getDisplayName(a).localeCompare(_getDisplayName(b));
         });
 
+        sorted.forEach(function(place) {
+            byId[place.id] = place;
+            var parentId = _hasId(place.parentId) ? place.parentId : '';
+            if (!childrenByParent[parentId]) childrenByParent[parentId] = [];
+            childrenByParent[parentId].push(place);
+        });
+
+        var visited = Object.create(null);
+        function appendPlace(place, depth) {
+            if (!place || visited[place.id]) return;
+            visited[place.id] = true;
+            var indent = '';
+            for (var d = 0; d < depth; d++) indent += '  ';
+            var label = indent + (depth ? '↳ ' : '') +
+                (_getDisplayName(place) || place.id);
+            var selected = place.id === selectedId ? ' selected' : '';
+            html += '<option value="' + _escapeHtml(place.id) + '"' +
+                selected + '>' + _escapeHtml(label) + '</option>';
+
+            var children = childrenByParent[place.id] || [];
+            for (var c = 0; c < children.length; c++) {
+                appendPlace(children[c], depth + 1);
+            }
+        }
+
+        var roots = sorted.filter(function(place) {
+            return !_hasId(place.parentId) || !byId[place.parentId];
+        });
+        for (var r = 0; r < roots.length; r++) appendPlace(roots[r], 0);
+
+        // Preserve malformed/orphaned/cyclic legacy records instead of
+        // silently hiding them. Any unvisited node becomes a visible root.
         for (var i = 0; i < sorted.length; i++) {
-            var p = sorted[i];
-            if (!p || !_hasId(p.id)) continue;
-            var label = _getDisplayName(p) || p.id;
-            var selected = (p.id === selectedId) ? ' selected' : '';
-            html += '<option value="' + _escapeHtml(p.id) + '"'
-                + selected + '>'
-                + _escapeHtml(label)
-                + '</option>';
+            if (!visited[sorted[i].id]) appendPlace(sorted[i], 0);
         }
 
         return html;
