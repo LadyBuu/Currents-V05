@@ -11,7 +11,7 @@ test('Culture Manager sidebar supports searching culture metadata', () => {
     const html = read('CultureManager.html');
     const bootstrap = read('js/culture/culture-manager-bootstrap.js');
     const list = read('js/culture/culture-ui-list.js');
-    const docs = read('js/culture/culture-docs.txt');
+    const docs = read('docs/modules/culture/culture-docs.txt');
 
     assert.match(html, /id="cultureListSearch"/);
     assert.match(bootstrap, /cultureSearch: ''/);
