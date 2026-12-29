@@ -1,4 +1,4 @@
-.topbar {
+.topbar, .matchmaker-topbar {
   position: sticky;
   top: 0;
   z-index: 100;
@@ -66,7 +66,7 @@
   color: var(--text);
 }
 
-.topbar .title {
+.topbar .title, .matchmaker-topbar .brand {
   font-family: var(--f-display);
   font-weight: 600;
   font-size: .9rem;
@@ -78,18 +78,18 @@
   gap: .375rem;
 }
 
-.topbar .title svg {
+.topbar .title svg, .matchmaker-topbar .brand svg {
   width: 1em;
   height: 1em;
   fill: currentColor;
 }
 
-.topbar .spacer {
+.topbar .spacer, .matchmaker-topbar .spacer {
   flex: 1 1 auto;
   min-width: .75rem;
 }
 
-.topbar .burger-menu {
+.topbar .burger-menu, .matchmaker-topbar .burger-menu {
   display: none;
   align-items: center;
   justify-content: center;
@@ -101,12 +101,12 @@
   cursor: pointer;
 }
 
-.topbar .burger-menu:hover {
+.topbar .burger-menu:hover, .matchmaker-topbar .burger-menu:hover {
   border-color: var(--accent);
   color: var(--accent);
 }
 
-.year-input {
+.year-input, .matchmaker-topbar .year-input {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -119,7 +119,7 @@
   line-height: 1.2;
 }
 
-.year-input label {
+.year-input label, .matchmaker-topbar .year-input label {
   font-family: var(--f-display);
   font-size: 0.55rem;
   letter-spacing: 0.06em;
@@ -128,7 +128,7 @@
   white-space: nowrap;
 }
 
-.year-input input {
+.year-input input, .matchmaker-topbar .year-input input {
   width: 64px;
   padding: 3px 6px;
   background: transparent;
@@ -140,7 +140,7 @@
   text-align: right;
 }
 
-.year-input input:focus {
+.year-input input:focus, .matchmaker-topbar .year-input input:focus {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent-soft);
@@ -206,7 +206,7 @@
   outline: none;
 }
 
-.manager-subtabs, .shell-tabs {
+.manager-subtabs, .shell-tabs, #matchmakerApp .mm-tabs.shell-tabs {
   position: sticky;
   top: 0;
   display: flex;
@@ -228,7 +228,7 @@
   -webkit-overflow-scrolling: touch;
 }
 
-.manager-subtab, .shell-tabs > button, .shell-tabs > button.tab-button, .shell-tabs > button.tab-btn {
+.manager-subtab, .shell-tabs > button, .shell-tabs > button.tab-button, .shell-tabs > button.tab-btn, #matchmakerApp .mm-tabs.shell-tabs > button {
   flex: 0 0 auto;
   min-width: 0;
   justify-content: center;
@@ -253,7 +253,7 @@
   min-height: 2.75rem;
 }
 
-.manager-subtab::after, .shell-tabs > button::after, .shell-tabs > button.tab-button::after, .shell-tabs > button.tab-btn::after {
+.manager-subtab::after, .shell-tabs > button::after, .shell-tabs > button.tab-button::after, .shell-tabs > button.tab-btn::after, #matchmakerApp .mm-tabs.shell-tabs > button::after {
   content: '';
   position: absolute;
   left: 0;
@@ -265,17 +265,17 @@
   transition: background-color 0.15s ease;
 }
 
-.manager-subtab:hover, .shell-tabs > button:hover, .shell-tabs > button.tab-button:hover, .shell-tabs > button.tab-btn:hover {
+.manager-subtab:hover, .shell-tabs > button:hover, .shell-tabs > button.tab-button:hover, .shell-tabs > button.tab-btn:hover, #matchmakerApp .mm-tabs.shell-tabs > button:hover {
   color: var(--accent-light);
   background: var(--accent-dim);
 }
 
-.manager-subtab:hover::after, .shell-tabs > button:hover::after, .shell-tabs > button.tab-button:hover::after, .shell-tabs > button.tab-btn:hover::after {
+.manager-subtab:hover::after, .shell-tabs > button:hover::after, .shell-tabs > button.tab-button:hover::after, .shell-tabs > button.tab-btn:hover::after, #matchmakerApp .mm-tabs.shell-tabs > button:hover::after {
   background: var(--accent);
   opacity: 0.35;
 }
 
-.manager-subtab.active, .shell-tabs > button.active, .shell-tabs > button.tab-button.active, .shell-tabs > button.tab-btn.active, .shell-tabs > button[aria-selected="true"] {
+.manager-subtab.active, .shell-tabs > button.active, .shell-tabs > button.tab-button.active, .shell-tabs > button.tab-btn.active, .shell-tabs > button[aria-selected="true"], #matchmakerApp .mm-tabs.shell-tabs > button.active {
   color: var(--accent);
   background: var(--bg2);
   border-color: var(--border);
@@ -283,7 +283,7 @@
   font-weight: 600;
 }
 
-.manager-subtab.active::after, .shell-tabs > button.active::after, .shell-tabs > button.tab-button[aria-selected="true"]::after, .shell-tabs > button.tab-btn[aria-selected="true"]::after {
+.manager-subtab.active::after, .shell-tabs > button.active::after, .shell-tabs > button.tab-button[aria-selected="true"]::after, .shell-tabs > button.tab-btn[aria-selected="true"]::after, #matchmakerApp .mm-tabs.shell-tabs > button.active::after {
   background: var(--accent);
   opacity: 1;
 }
@@ -318,7 +318,7 @@
   padding-inline: 8px;
 }
 
-.topbar .tb-btn {
+.topbar .tb-btn, .matchmaker-topbar .tb-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
