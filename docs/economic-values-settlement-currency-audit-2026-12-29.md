@@ -36,7 +36,7 @@ This is an audit and remediation plan, not permission to replace every number wi
 - Added `js/core/currency.js` as the shared G-only currency contract and formatter; loaded by the active manager pages that use the shared formatting layer.
 - Character bank accounts and payments, recurring payments/transfers, employment salary records, enterprise valuations, wealth assets and household income calculations now default to or validate against G.
 - Economy management no longer uses locale currency formatting or an editable currency code; it displays G.
-- Storage schema v7 migrates v6 currency-bearing records to G while preserving numeric amounts unchanged. The previous code is retained in `legacyCurrency` on migrated records for auditability. No exchange rate is invented or applied.
+- Storage schema v7 migrates v6 currency-bearing records to G while preserving numeric amounts unchanged. The previous code is retained in `legacyCurrency` on migrated records for auditability. The storage normalizer also canonicalises currency fields on legacy envelope-less data and imported records, so unknown old schema labels do not bypass the G contract. No exchange rate is invented or applied.
 - Remaining verification includes a full source scan of every active manager and import/export path, other display surfaces, and tests/CI. Legacy currencies should not be treated as exchangeable units: the migration is a denomination relabel with preserved numbers, not a financial conversion.
 
 **Remaining direction:** Finish the source scan for any currency literals or free-text selectors outside the core money paths, ensure every import/normalisation path rejects non-G new values, and verify all manager displays. Keep the v7 migration lossless and explicit.
