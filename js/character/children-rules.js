@@ -555,7 +555,7 @@
      *     modifier           optional; scalar multiplier (default 1)
      *   }
      *
-     * Returns a number. Never negative. Never above 8.
+     * Returns a non-negative estimate. This is descriptive guidance, not a birth limit.
      */
     function calculateExpectedChildren(facts) {
         if (!facts || typeof facts !== 'object') return 0;
@@ -581,7 +581,6 @@
 
         expected = expected * modifier;
         if (expected < 0) expected = 0;
-        if (expected > 8) expected = 8;
         return expected;
     }
 
