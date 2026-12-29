@@ -480,9 +480,10 @@
             gender = _roll() < 0.5 ? 'male' : 'female';
         }
 
-        // Newborns inherit their naming culture from the mother, falling
-        // back to the father when the mother has no culture assigned.
-        // Explicit names/surnames supplied by a caller always take priority.
+        // Naming culture controls the generated GIVEN name only. A child
+        // inherits an actual parent's surname; name-list surnames are for
+        // standalone character generation, not family births.
+        // Explicit surnames supplied by a caller always take priority.
         var fatherForCulture = _hasId(fatherId) ? _getCharacter(fatherId) : null;
         var cultureId = _hasId(mother.cultureId)
             ? mother.cultureId
@@ -490,21 +491,21 @@
                 ? fatherForCulture.cultureId
                 : null);
         var generatedName = null;
-        var generatedSurname = null;
-        if (_hasId(cultureId) && window.NameQueries) {
-            if (typeof window.NameQueries.getRandomName === 'function') {
-                try { generatedName = window.NameQueries.getRandomName(cultureId, gender); }
-                catch (e) { generatedName = null; }
-            }
-            if (typeof window.NameQueries.getRandomSurname === 'function') {
-                try { generatedSurname = window.NameQueries.getRandomSurname(cultureId); }
-                catch (e) { generatedSurname = null; }
-            }
+        if (_hasId(cultureId) && window.NameQueries
+            && typeof window.NameQueries.getRandomName === 'function') {
+            try { generatedName = window.NameQueries.getRandomName(cultureId, gender); }
+            catch (e) { generatedName = null; }
         }
 
+        var motherSurname = typeof mother.surname === 'string'
+            ? mother.surname.trim()
+            : '';
+        var fatherSurname = fatherForCulture && typeof fatherForCulture.surname === 'string'
+            ? fatherForCulture.surname.trim()
+            : '';
         var surname = typeof options.surname === 'string'
             ? options.surname
-            : (generatedSurname || mother.surname || '');
+            : (motherSurname || fatherSurname || '');
 
         var childData = {
             name: typeof options.name === 'string' && options.name.trim().length > 0
@@ -1126,38 +1127,39 @@
         var currentYear = window.getCurrentYear();
         var intendedParentId = intendedParent.id;
         var childIds = [];
-        var surname = intendedParent.surname || surrogate.surname || '';
+        var partnerForSurname = _hasId(options.intendedPartnerId)
+            ? _getCharacter(options.intendedPartnerId)
+            : null;
+        var surname = (typeof intendedParent.surname === 'string' && intendedParent.surname.trim())
+            ? intendedParent.surname.trim()
+            : (partnerForSurname && typeof partnerForSurname.surname === 'string'
+                && partnerForSurname.surname.trim()
+                ? partnerForSurname.surname.trim()
+                : '');
 
         for (var i = 0; i < childCount; i++) {
             var gender = _roll() < 0.5 ? 'male' : 'female';
 
             // Surrogacy children inherit identity from the intended
-            // parent(s), not automatically from the gestational surrogate.
-            // Prefer the primary intended parent, then their partner.
-            var partnerForCulture = _hasId(options.intendedPartnerId)
-                ? _getCharacter(options.intendedPartnerId)
-                : null;
+            // parent(s), not the gestational surrogate. Culture supplies
+            // the given name; surname comes from the intended parent or
+            // their partner, never from a random culture name list.
+            var partnerForCulture = partnerForSurname;
             var cultureId = _hasId(intendedParent.cultureId)
                 ? intendedParent.cultureId
                 : (partnerForCulture && _hasId(partnerForCulture.cultureId)
                     ? partnerForCulture.cultureId
                     : null);
             var generatedName = null;
-            var generatedSurname = null;
-            if (_hasId(cultureId) && window.NameQueries) {
-                if (typeof window.NameQueries.getRandomName === 'function') {
-                    try { generatedName = window.NameQueries.getRandomName(cultureId, gender); }
-                    catch (e) { generatedName = null; }
-                }
-                if (typeof window.NameQueries.getRandomSurname === 'function') {
-                    try { generatedSurname = window.NameQueries.getRandomSurname(cultureId); }
-                    catch (e) { generatedSurname = null; }
-                }
+            if (_hasId(cultureId) && window.NameQueries
+                && typeof window.NameQueries.getRandomName === 'function') {
+                try { generatedName = window.NameQueries.getRandomName(cultureId, gender); }
+                catch (e) { generatedName = null; }
             }
 
             var childData = {
                 name: generatedName || 'Newborn',
-                surname: generatedSurname || surname,
+                surname: surname,
                 cultureId: cultureId,
                 gender: gender,
                 birthYear: birthYear,
