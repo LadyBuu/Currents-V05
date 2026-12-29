@@ -83,7 +83,8 @@ test('self-employed income can be recorded without an employer and retains its w
     employerName: null,
     employerId: null,
     employmentType: 'self_employed',
-    workLocationId: 'village-market'
+    workLocationId: 'village-market',
+    status: 'active'
   });
   const E = setup({ celeste: [selfEmployment] });
   const result = E.calculateAnnualIncome('celeste', 2019);
@@ -110,7 +111,8 @@ test('self-employed records without a work location fail integrity validation', 
 test('self-employed records cannot also declare an employer', () => {
   const selfEmployment = job('self-employed', 24000, 'annual', '2019-01-01', null, {
     employmentType: 'self_employed',
-    workLocationId: 'village-market'
+    workLocationId: 'village-market',
+    status: 'active'
   });
   const E = setup({ celeste: [selfEmployment] });
   const result = E.validateIntegrity();
