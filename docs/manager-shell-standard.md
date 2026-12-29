@@ -14,10 +14,10 @@ Use one `.topbar.topbar--two-row` containing exactly two direct row wrappers:
    - year control;
    - icon-only theme picker.
 2. `.topbar-row.topbar-row--tools`: manager-specific actions, in this order:
-   - primary data import;
-   - primary data export;
-   - Story Organiser import, using an import arrow plus book icon;
-   - Story Organiser export, using an export arrow plus book icon;
+   - world data import (label it explicitly, not just “Import”);
+   - world data export (label it explicitly, not just “Export”);
+   - Story Organiser import, using an import arrow plus book icon and an explicit Story Organiser label;
+   - Story Organiser export, using an export arrow plus book icon and an explicit Story Organiser label;
    - the manager's add/create action;
    - the manager's random/generate action, using a die icon when the action is random generation.
 
