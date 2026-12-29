@@ -24,7 +24,7 @@
  * TIME CONTRACT: uses window.getCurrentYear (no getCurrentYearSafe).
  * ICON POLICY: no emojis, no inline SVG. Icons from getIcon, '' fallback.
  * NO CSS: emits class names only. Classes are defined in
- * SettlementManager.html's <style> block.
+ * css/settlement-manager.css.
  * =============================================================================
  */
 
