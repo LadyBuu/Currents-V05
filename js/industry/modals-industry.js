@@ -1182,7 +1182,7 @@
         var modal = _openModal({
             titleHtml: 'Set enterprise equity valuation',
             contentHtml: '<div class="form-group"><label class="form-label">Estimated equity value</label><input id="enterpriseEquityValue" class="form-input" type="number" min="0" step="0.01" value="' + _escapeHtml(enterprise.estimatedValue == null ? '' : String(enterprise.estimatedValue)) + '" required></div>' +
-                '<div class="form-group"><label class="form-label">Currency</label><input id="enterpriseValuationCurrency" class="form-input" maxlength="3" readonly aria-readonly="true" value="'G'" required></div>' +
+                '<div class="form-group"><label class="form-label">Currency</label><input id="enterpriseValuationCurrency" class="form-input" maxlength="3" readonly aria-readonly="true" value="G" required></div>' +
                 '<div class="form-group"><label class="form-label">Valuation method</label><input id="enterpriseValuationMethod" class="form-input" value="' + _escapeHtml(enterprise.valuationMethod || 'manual') + '" required></div>' +
                 '<div class="form-group"><label class="form-label">Valuation year</label><input id="enterpriseValuationYear" class="form-input" type="number" step="1" value="' + _escapeHtml(String(window.getCurrentYear())) + '" required></div>' +
                 '<div class="form-hint">This is equity value after enterprise debt. It is separate from enterprise cash, debt, revenue and annual profit.</div>',
