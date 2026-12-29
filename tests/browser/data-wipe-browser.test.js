@@ -255,6 +255,10 @@ test('actual Diagnostics page persists and rolls back a representative world thr
             document.getElementById('diagnosticsStatus').textContent.includes('Loaded')
         );
         await page.locator('[data-tab="data-wipe"]').click();
+        await page.waitForFunction(() => {
+            const panel = document.getElementById('dataWipePanel');
+            return panel && !panel.hidden && getComputedStyle(panel).display !== 'none';
+        });
         await page.locator('[data-wipe="locations"]').click();
         await page.locator('#wipeConfirmInput').fill('DELETE LOCATIONS');
         await page.locator('#wipeConfirm').click();
