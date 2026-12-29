@@ -1,3 +1,9 @@
+html {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
 body {
   height: 100%;
   margin: 0;
@@ -497,6 +503,19 @@ body {
   min-width: .5rem;
 }
 
+
+.manager-pane {
+  display: none;
+}
+
+.manager-pane.active {
+  display: block;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
 
 /*
  * manager-shell.css — one header and tab row for every page.
