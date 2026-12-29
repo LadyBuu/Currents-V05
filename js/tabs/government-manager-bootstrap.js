@@ -544,8 +544,7 @@
     function _setupUIText() {
         var title = document.getElementById('govManagerTitle');
         if (title) {
-            title.innerHTML =
-                _icon('CROWN') + ' <span>GOVERNMENT MANAGER</span>';
+            title.textContent = 'Government';
         }
         var sidebarTitle = document.getElementById('sidebarTitle');
         if (sidebarTitle) {
@@ -553,11 +552,11 @@
                 _icon('LOCATION') + ' <span>GOVERNMENTS</span>';
         }
         var importBtn = document.getElementById('importBtn');
-        if (importBtn) importBtn.innerHTML = '⤒ Import';
+        if (importBtn) importBtn.querySelector('span') && (importBtn.querySelector('span').textContent = 'World data import');
         var exportBtn = document.getElementById('exportBtn');
-        if (exportBtn) exportBtn.innerHTML = '⤓ Export';
+        if (exportBtn) exportBtn.querySelector('span') && (exportBtn.querySelector('span').textContent = 'World data export');
         var refreshBtn = document.getElementById('refreshBtn');
-        if (refreshBtn) refreshBtn.innerHTML = _icon('REFRESH') + ' Refresh';
+        if (refreshBtn) { var refreshLabel = refreshBtn.querySelector('span'); if (refreshLabel) refreshLabel.textContent = 'Refresh'; }
         var loadingText = document.getElementById('loadingText');
         if (loadingText) loadingText.textContent = 'Loading governments...';
     }
@@ -1051,7 +1050,23 @@
             return !TabManager.has(SCOPE, tabId);
         });
         if (missingRenderers.length) {
-            throw new Error('Government tab renderers failed to register: ' + missingRenderers.join(', '));
+            var rendererError = 'Government tab renderers failed to register: ' + missingRenderers.join(', ');
+            if (typeof console !== 'undefined' && console.error) {
+                console.error('government-manager-bootstrap:', rendererError, {
+                    registeredTabs: TabManager.listTabs(SCOPE),
+                    expectedTabs: KNOWN_TAB_IDS.slice()
+                });
+            }
+            var rendererPanel = document.getElementById('panelContent');
+            if (rendererPanel) {
+                rendererPanel.innerHTML =
+                    '<div class="empty-state gov-startup-error">' +
+                    '<strong>Some Government tabs could not be loaded.</strong>' +
+                    '<p>' + _esc(missingRenderers.join(', ')) + '</p>' +
+                    '<small>Check the browser console for the first script dependency error. The affected tabs were not registered.</small>' +
+                    '</div>';
+            }
+            return;
         }
 
         // --- Topbar + sidebar ---
