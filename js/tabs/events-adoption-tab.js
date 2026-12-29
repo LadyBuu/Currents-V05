@@ -244,8 +244,6 @@
     function _applyFilters(records, filters) {
         if (!Array.isArray(records)) return [];
 
-        var type = filters.type || 'all';
-        var status = filters.status || 'all';
         var search = (typeof filters.search === 'string')
             ? filters.search.trim().toLowerCase()
             : '';
@@ -254,9 +252,6 @@
         for (var i = 0; i < records.length; i++) {
             var r = records[i];
             if (!r) continue;
-            if (type !== 'all' && r.type !== type) continue;
-            if (status !== 'all' && r.status !== status) continue;
-
             if (search.length > 0) {
                 var child = r.child || null;
                 var adopter = r.adopter || null;
