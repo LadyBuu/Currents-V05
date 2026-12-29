@@ -56,7 +56,7 @@ The service relationship is the canonical service record. Its metadata includes 
 
 Household staff-position assignments are a separate feature. They currently record who holds a position and when, but the position assignment itself does not contain wage terms. The default profession added for such an assignment explicitly has `paysSalary: false`.
 
-Household economy also has a flat expense of 8 per staff member. This is a placeholder expense rule, not evidence of an actual individual wage and must not be counted as payroll.
+Household annual expenses now use the actual annual G wages on active service relationships for that employer household. The former flat expense of 8 per staff roster member has been removed; staff-position appointments without an explicit wage contract create no payroll expense.
 
 ### Education
 
