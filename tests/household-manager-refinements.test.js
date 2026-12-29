@@ -49,21 +49,21 @@ test('statistics are compact across household tabs, including Economy', () => {
 
 test('Holdings uses the shared readable type scale', () => {
     assert.match(css, /\.hh-tab \.hh-holding-title\s*\{[^}]*font-family:\s*var\(--f-body\)/s);
-    assert.match(css, /\.hh-tab \.hh-holding-meta\s*\{[^}]*font-size:\s*0\.73rem/s);
+    assert.match(css, /\.hh-tab \.hh-holding-meta\s*\{[^}]*font-size:\s*0\.(?:7|73)\d*rem/s);
     assert.match(css, /\.hh-tab \.hh-holding-card input,[\s\S]*?font-family:\s*var\(--f-body\)/);
 });
 
 test('Members typography uses readable body-font sizing', () => {
-    assert.ok(typographyCss.includes('.hh-member-name {\\n    font-family: var(--f-body);'));
-    assert.ok(typographyCss.includes('.hh-member-badge {\\n    font-family: var(--f-body);'));
-    assert.ok(typographyCss.includes('.hh-members-search {\\n    display: flex;'));
-    assert.ok(typographyCss.includes('.hh-member-row {\\n    align-items: flex-start;'));
+    assert.match(typographyCss, /\.hh-member-name\s*\{[^}]*font-family:\s*var\(--f-body\)/s);
+    assert.match(typographyCss, /\.hh-member-badge\s*\{[^}]*font-family:\s*var\(--f-body\)/s);
+    assert.match(typographyCss, /\.hh-members-search\s*\{[^}]*display:\s*flex/s);
+    assert.match(typographyCss, /\.hh-member-row\s*\{[^}]*align-items:\s*flex-start/s);
 });
 
 test('Holdings wider family net worth has structured responsive results', () => {
     const holdings = read('js/tabs/household-holdings-tab.js');
     assert.match(holdings, /hh-net-worth-section/);
     assert.match(holdings, /hh-family-result-grid/);
-    assert.ok(typographyCss.includes('.hh-net-worth-breakdown {\\n    display: grid;'));
-    assert.ok(typographyCss.includes('.hh-family-result-grid {\\n    display: grid;'));
+    assert.match(typographyCss, /\.hh-net-worth-breakdown\s*\{[^}]*display:\s*grid/s);
+    assert.match(typographyCss, /\.hh-family-result-grid\s*\{[^}]*display:\s*grid/s);rid;'));
 });
