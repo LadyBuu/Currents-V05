@@ -194,8 +194,7 @@
             + '<input type="search" id="' + searchId + '" '
             + 'class="character-modal__form-input" '
             + 'placeholder="Search characters…" autocomplete="off">'
-            + '<div id="' + listId + '" class="character-tab-history" '
-            + 'class="character-tab-history character-modal__scroll-list character-modal__scroll-list--tall"></div>'
+            + '<div id="' + listId + '" class="character-tab-history character-modal__scroll-list character-modal__scroll-list--tall"></div>'
             + '</div>';
 
         var selectedId = null;
