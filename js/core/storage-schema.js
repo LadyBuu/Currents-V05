@@ -42,7 +42,7 @@
         }
     }
 
-    var SCHEMA_VERSION = 6;
+    var SCHEMA_VERSION = 7;
 
     function _isMissing(v) {
         return v === undefined || v === null;
