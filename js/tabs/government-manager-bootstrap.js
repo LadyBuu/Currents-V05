@@ -295,7 +295,7 @@
                             iconSvg +
                           '</span>'
                         : '') +
-                    '<span>' + _esc(meta.label) + '</span>' +
+                    '<span class="manager-subtab-label">' + _esc(meta.label) + '</span>' +
                 '</button>';
         }
         strip.innerHTML = html;
