@@ -130,6 +130,8 @@ test('Settlement Manager burger opens and closes its mobile sidebar', async (t) 
     await page.evaluate(() => window.SettlementFactory.ensureAllSettlements());
     assert.equal(await page.evaluate(() => window.SettlementQueries.hasSettlement('locality-a')), true);
     await page.evaluate(() => window.SettlementManagerBootstrap.refresh());
+    await toggle.click();
+    assert.equal(await sidebar.evaluate(el => el.classList.contains('visible')), true);
     for (const id of ['country-a', 'region-a', 'district-a', 'town-a']) {
         await page.locator('#settlementList [data-toggle-id="' + id + '"]').click({ force: true });
     }
