@@ -217,7 +217,7 @@
             + 'class="character-modal__form-input" '
             + 'placeholder="Search characters…" autocomplete="off">'
             + '<div id="' + listId + '" class="character-tab-history" '
-            + 'style="max-height:300px;overflow-y:auto;margin-top:8px;"></div>'
+            + 'class="character-tab-history character-modal__scroll-list character-modal__scroll-list--tall"></div>'
             + '</div>';
 
         var selectedId = null;
@@ -293,8 +293,8 @@
 
                         html += '<div class="character-tab-history__row" '
                             + 'data-character-id="' + _esc(s.id) + '" '
-                            + 'style="cursor:pointer;">'
-                            + '<div class="character-tab-history__main" style="display:flex;align-items:center;gap:8px;">'
+                            + 'class="character-modal__interactive-row">'
+                            + '<div class="character-tab-history__main character-modal__inline-row">'
                             + window.CharacterPickerKit.badges(s.id, window.CharacterPickerKit.anchor())
                             + '<span class="character-tab-history__value">' + _esc(name || s.id) + '</span>'
                             + '<span class="character-tab-history__reason">' + _esc(ageText + ageHint) + '</span>'
@@ -391,11 +391,11 @@
         // Name field with Random button
         content += '<div class="character-modal__form-field">'
                  + '<label class="character-modal__form-label" for="birth-name">Name (optional)</label>'
-                 + '<div style="display:flex;gap:6px;align-items:center;">'
+                 + '<div class="character-modal__inline-row">'
                  + '<input type="text" id="birth-name" class="character-modal__form-input" '
-                 + 'style="flex:1;" autocomplete="off">'
+                 + 'class="character-modal__flex-input" autocomplete="off">'
                  + '<button type="button" id="birth-name-random" class="btn" '
-                 + 'style="white-space:nowrap;"'
+                 + 'class="character-modal__nowrap"'
                  + (nameBtnDisabled ? ' disabled title="' + _esc(nameBtnDisabledTitle) + '"' : '')
                  + '>Random</button>'
                  + '</div>'
@@ -415,7 +415,7 @@
                  + '</div>';
 
         content += '<div class="character-modal__form-field">'
-                 + '<label style="display:flex; align-items:center; gap:8px;">'
+                 + '<label class="character-modal__inline-check">'
                  + '<input type="checkbox" id="birth-stillborn">'
                  + '<span>Stillborn</span>'
                  + '</label>'
@@ -560,7 +560,7 @@
                  + (childCount === 1 ? 'child' : 'children') + '.</div>';
         content += '<table class="character-modal__table" '
                  + 'style="width:100%; font-size:0.75rem; border-collapse:collapse;">'
-                 + '<thead><tr><th style="text-align:left;">#</th>'
+                 + '<thead><tr><th>#</th>'
                  + '<th style="text-align:left;">Year</th>'
                  + '<th style="text-align:left;">Gender</th>'
                  + '<th style="text-align:left;">Outcome</th></tr></thead>'
@@ -720,7 +720,7 @@
         var randomDisplay = mode === 'random' ? '' : 'display:none;';
         var specifyDisplay = mode === 'specify' ? '' : 'display:none;';
 
-        content += '<div id="preg-random-section" style="' + randomDisplay + '">';
+        content += '<div id="preg-random-section"' + (mode !== 'random' ? ' hidden' : '') + '>';
         content += '<div class="character-modal__form-field">'
                  + '<label class="character-modal__form-label" for="preg-attempt">Attempt Number (for spacing context)</label>'
                  + '<input type="number" id="preg-attempt" class="character-modal__form-input" value="0" min="0"></div>';
@@ -734,7 +734,7 @@
                  + '<span>Force single birth (no twins/triplets)</span></label></div>';
         content += '</div>';
 
-        content += '<div id="preg-specify-section" style="' + specifyDisplay + '">';
+        content += '<div id="preg-specify-section"' + (mode !== 'specify' ? ' hidden' : '') + '>';
         var outcomeOptions = [
             { id: 'live_birth', label: 'Live Birth' },
             { id: 'stillbirth', label: 'Stillbirth' },
@@ -784,11 +784,11 @@
 
                 function applyMode() {
                     if (mode === 'random') {
-                        randomSection.style.display = '';
-                        specifySection.style.display = 'none';
+                        randomSection.hidden = false;
+                        specifySection.hidden = true;
                     } else {
-                        randomSection.style.display = 'none';
-                        specifySection.style.display = '';
+                        randomSection.hidden = true;
+                        specifySection.hidden = false;
                     }
                 }
                 for (var i = 0; i < radios.length; i++) {
