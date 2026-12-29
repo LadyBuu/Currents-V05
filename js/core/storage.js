@@ -661,7 +661,7 @@
                 envelope.data.characters.forEach(function (character) {
                     if (Array.isArray(character && character.employmentHistory)) {
                         character.employmentHistory.forEach(function (record) {
-                            if (record && record.salary != null) migrateCurrencyRecord(record, 'currency');
+                            if (record) migrateCurrencyRecord(record, 'currency');
                         });
                     }
                 });
