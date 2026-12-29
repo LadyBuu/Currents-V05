@@ -115,7 +115,7 @@
  *   metadata: {
  *     serviceTypeId: string
  *     serviceTypeName: string
- *     wage: number
+ *     wage: number (annual G amount)
  *     contractTerm: string
  *     quality: string
  *     employerSatisfaction: number
