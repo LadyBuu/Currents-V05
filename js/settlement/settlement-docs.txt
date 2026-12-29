@@ -698,7 +698,8 @@ rules module.
 
   js/settlement/settlement-factory.js
     Owns window.SettlementFactory
-      ({ getDefaultSettlement, createSettlement, ensureSettlement }).
+      ({ getDefaultSettlement, createSettlement, ensureSettlement,
+         ensureAllSettlements }).
     Reads at call:
       window.SettlementQueries (getSettlementData —
         createSettlement's uniqueness check),
@@ -712,9 +713,10 @@ rules module.
     Consumed by:
       [call] settlement-annual-processor.js? No — the processor
              does not create settlements.
-      [call] Anywhere a caller needs a fresh settlement record;
-             typically a "create settlement" UI flow or a
-             settlement-bootstrap (not in this batch).
+      [call] SettlementManagerBootstrap.ensureAllSettlements at
+             startup and after Location mutations. The factory scans
+             active Location records and creates missing eligible
+             most-specific Settlement records automatically.
     Notes:
       - getDefaultSettlement initializes baseProsperity: 50. That
         value MUST equal
