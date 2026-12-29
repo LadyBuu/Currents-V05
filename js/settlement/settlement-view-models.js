@@ -545,6 +545,8 @@
             stateEmployed: employment.stateEmployed,
             publicEmployed: employment.publicEmployed,
             privateEmployed: employment.privateEmployed,
+            selfEmployed: employment.selfEmployed || 0,
+            wageEmploymentCount: employment.wageEmploymentCount,
             unemployed: employment.unemployed,
             employmentRate: employment.employmentRate,
             averageWage: employment.averageWage,
