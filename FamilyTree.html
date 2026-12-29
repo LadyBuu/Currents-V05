@@ -239,26 +239,14 @@ max-height:90dvh;
 
 </head>
 <body>
-    <div class="topbar">
-        <button id="menuToggle" class="burger-menu" type="button" aria-label="Open character list" aria-controls="characterSidebar" aria-expanded="false">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-        </button>
-        <a id="dashboardBtn" class="tb-btn" href="index.html">← Dashboard</a>
-        <div class="title"><span data-icon="FAMILY_TREE"></span><span>Family &amp; Social Circles</span></div>
-        <div class="spacer"></div>
-        <div class="year-input">
-            <label for="yearInput">Year</label>
-            <input type="number" id="yearInput" min="1" step="1" aria-label="Current world year">
-            <button id="setYearBtn" class="tb-btn" type="button">Set</button>
-        </div>
-        <button id="peopleFinderBtn" class="tb-btn" type="button" title="People finder" aria-label="People finder"><span data-icon="SEARCH"></span><span class="button-label">People finder</span></button>
-        <button id="importBtn" class="tb-btn" type="button" title="Import full world data" aria-label="Import"><span data-icon="ARROW_UP"></span><span class="button-label">Import</span></button>
-        <button id="exportBtn" class="tb-btn primary" type="button" title="Export full world data" aria-label="Export"><span data-icon="ARROW_DOWN"></span><span class="button-label">Export</span></button>
-        <div class="theme-toggle">
-            <button id="themeBtn" class="tb-btn theme-toggle__btn" type="button" aria-label="Choose theme" title="Choose theme" aria-haspopup="menu" aria-expanded="false"><span data-icon="STAR_4"></span><span id="themeName">Theme</span></button>
-            <ul id="themeMenu" class="theme-toggle__menu" role="menu" hidden></ul>
-        </div>
-    </div>
+    <div class="topbar topbar--two-row">
+<div class="topbar-row topbar-row--common">
+<button id="menuToggle" class="burger-menu" type="button" aria-label="Toggle menu" aria-controls="characterSidebar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<a id="dashboardBtn" class="tb-btn topbar-dashboard" href="index.html" aria-label="Back to dashboard" title="Back to dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg><span>Dashboard</span></a>
+<div class="title">Family &amp; Social Circles</div><div class="topbar-row-spacer"></div>
+<div class="year-input"><label for="yearInput">Year</label><input type="number" id="yearInput" min="1" step="1"><button class="tb-btn" id="setYearBtn" type="button">Set</button></div>
+<div class="theme-toggle" role="group" aria-label="Theme"><button class="tb-btn theme-toggle__btn" id="themeBtn" aria-label="Choose theme" title="Choose theme" type="button" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18V3Z"/></svg><span id="themeName" hidden>Dark</span></button><ul class="theme-toggle__menu" id="themeMenu" role="menu" hidden></ul></div>
+</div><div class="topbar-row topbar-row--tools"><div class="topbar-tool-actions"><button id="peopleFinderBtn" class="tb-btn " type="button" aria-label="People finder" title="People finder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16Zm6-2 4 4"/></svg><span>People finder</span></button><button id="importBtn" class="tb-btn " type="button" aria-label="World data import" title="World data import"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span>World data import</span></button><button id="exportBtn" class="tb-btn primary" type="button" aria-label="World data export" title="World data export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m-5 5 5-5 5 5M4 7V3h16v4"/></svg><span>World data export</span></button></div></div></div>
     <div class="world-app">
         <aside class="locations-sidebar" id="characterSidebar">
             <div class="sidebar-header"><h2>Characters</h2></div>
@@ -267,8 +255,8 @@ max-height:90dvh;
         <div id="sidebarOverlay" class="sidebar-overlay" aria-hidden="true"></div>
         <section class="main-panel">
             <div class="manager-subtabs" role="tablist" aria-label="Relationship views">
-                <button id="familyTab" class="manager-subtab active" type="button" role="tab" aria-selected="true"><span data-icon="FAMILY_TREE"></span>Family tree</button>
-                <button id="socialTab" class="manager-subtab" type="button" role="tab" aria-selected="false"><span data-icon="FRIENDSHIP"></span>Social nodes</button>
+                <button id="familyTab" class="manager-subtab active" type="button" role="tab" aria-selected="true"><span class="manager-subtab-icon" data-icon="FAMILY_TREE" aria-hidden="true"></span><span class="manager-subtab-label">Family tree</span></button>
+                <button id="socialTab" class="manager-subtab" type="button" role="tab" aria-selected="false"><span class="manager-subtab-icon" data-icon="FRIENDSHIP" aria-hidden="true"></span><span class="manager-subtab-label">Social nodes</span></button>
             </div>
             <div class="tab-content-wrapper">
                 <div class="canvas">
