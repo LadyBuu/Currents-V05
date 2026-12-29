@@ -22,6 +22,8 @@ test('adopted siblings are derived from shared active legal adoption records', (
   const source = read('js/character/character-view-models.js');
   assert.match(source, /getActiveAdoptionsForChild\(childId\)/);
   assert.match(source, /getActiveAdoptionsForAdopter\(adoption\.adopterId\)/);
-  assert.match(source, /sibling\.sharedLegalParents\.push\(adoption\.adopterId\)/);
+  assert.match(source, /sibling\.sharedLegalParents\.push\(parentId\)/);
+  assert.match(source, /FQ\.getLegalParentIds\(childId\)/);
+  assert.match(source, /CharacterState\.getAllCharacters\(\)/);
   assert.match(source, /primaryType: 'adoptive'/);
 });
