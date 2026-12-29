@@ -66,6 +66,7 @@
         var best = null;
         for (var i = 0; i < overrides.length; i++) {
             var o = overrides[i];
+            if (o.year != null && currentYear != null && o.year > currentYear) continue;
             if (!best || (o.year != null && (best.year == null || o.year >= best.year))) {
                 best = o;
             }
