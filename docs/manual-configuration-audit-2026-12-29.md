@@ -132,3 +132,17 @@ The dashboard in `index.html` marks **Bulk Importer** as Coming soon. Its descri
 4. Close the annual processing and Education transaction boundaries.
 5. Finish Character Manager workflow verification and backdated disaster historical-state handling.
 6. Complete legacy/imported-world diagnostics fixtures, EventLog retention decision, interoperability round-trip and shared-shell CSS cleanup.
+
+## Newly identified planned role capabilities — 2026-12-29
+
+The whole-app audit also identified two requested role-system extensions. These are approved design requirements, not existing functionality and not confirmed defects in the current implementation.
+
+### ROLE-EMP-01 — General institution-linked employment
+
+The current role catalogue supports base salary and character profession assignments support salary participation and overrides. Separately, Religion Manager stores a place-of-worship head-clergy reference and clergy list. Those references do not create a role assignment, employer relationship or paid employment record. Design a general institution-employment model that connects a held role to a specific employer/institution, supports wages and employment lifecycle, and can be used beyond religion. A role may optionally be associated with a religion or other organisation, while the character is assigned to an individual institution (for example, a Priest role associated with Catholicism and an assignment to St Mary's Church). Keep the religion's overall leader separate. Do not repurpose the profession institutionId, which records where the profession was learned.
+
+### ROLE-ELIG-01 — Role-level automated matchmaking exclusion
+
+Add a role-level **Exclude from automated matchmaking** checkbox. A character holding any role with this flag should be omitted from Matchmaker candidates and excluded from surprise matches and all other automated partner-generation paths. The restriction is active only while the character holds the role. It must not prevent user-directed romance or relationship creation in Character Manager, invalidate existing relationships, or end relationships when the role is acquired. This is an automated-eligibility policy, not a blanket relationship restriction. Keep it conceptually separate from future, independently configurable rules for automated marriage or reproduction.
+
+Detailed scope and acceptance criteria are in [Maintenance Backlog](maintenance-backlog.md), under ROLE-EMP-01 and ROLE-ELIG-01.
