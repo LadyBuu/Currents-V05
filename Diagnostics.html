@@ -447,8 +447,8 @@ display:block
             if(tabStrip){tabStrip.querySelectorAll('[data-tab]').forEach(function(item){var active=item===button;item.classList.toggle('active',active);item.setAttribute('aria-selected',String(active));item.tabIndex=active?0:-1;});}
             var auditPanel=document.getElementById('dataAuditPanel');
             var wipePanel=document.getElementById('dataWipePanel');
-            if(auditPanel)auditPanel.hidden=!audit;
-            if(wipePanel)wipePanel.hidden=audit;
+            if(auditPanel){auditPanel.hidden=!audit;auditPanel.style.display=audit?'':'none';auditPanel.setAttribute('aria-hidden',String(!audit));}
+            if(wipePanel){wipePanel.hidden=audit;wipePanel.style.display=audit?'none':'block';wipePanel.setAttribute('aria-hidden',String(audit));}
         }
         if(tabStrip){Array.prototype.forEach.call(tabStrip.querySelectorAll('[data-tab]'),function(button){button.addEventListener('click',function(){activateDiagnosticsTab(button);});});}
         var menuToggle=document.getElementById('menuToggle');
