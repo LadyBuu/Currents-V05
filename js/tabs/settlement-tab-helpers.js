@@ -71,7 +71,7 @@
 
     function _fmtGold(value) {
         if (typeof value !== 'number' || !isFinite(value)) return _unknown();
-        return _esc(value.toLocaleString()) + 'g';
+        return 'G' + _esc(value.toLocaleString());
     }
 
     function _fmtPercent(value) {
