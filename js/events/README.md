@@ -23,7 +23,11 @@ surprise-birth modals in `js/character/modals-children-birth.js`.
 - Fertile limits the list to women within the configured fertility age window.
 - Childless Only limits the list to couples with no existing shared biological
   children.
-- Location scope can show all locations or the selected location.
+- Location uses the shared hierarchical location dropdown. Leave it on
+  **All locations** for the whole world, or select a country/region/settlement.
+  Selecting a parent location includes its descendants. The separate
+  **Include all locations** checkbox controls whether the sidebar scope is
+  applied when no explicit dropdown location is selected.
 - Sort orders grouped results by rank, name or number of children.
 
 There is deliberately **no child-capacity filter**. A couple is not removed
