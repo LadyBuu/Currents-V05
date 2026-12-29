@@ -61,14 +61,7 @@
         /* ============================================================
            SIDEBAR OVERLAY (mobile)
            ============================================================ */
-        .sidebar-overlay { display: none; }
-        .sidebar-overlay.active {
-            display: block;
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: var(--modal-overlay);
-            z-index: 999;
-        }
+        
 
         /* ============================================================
            CHARACTER ROW
@@ -1145,3 +1138,6 @@
                 justify-content: flex-end;
             }
         }
+
+
+.sidebar-overlay { --sidebar-overlay-background: var(--modal-overlay); }
