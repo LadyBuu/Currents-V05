@@ -1149,3 +1149,49 @@ display:block;min-width:0
 .culture-row__title {
 display:block
 }
+
+
+/* Religion location association modal */
+.religion-location-association-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.religion-location-association-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+
+.religion-location-association-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.religion-location-association-meta {
+  color: var(--dim);
+  font-size: .75em;
+  overflow-wrap: anywhere;
+}
+
+.religion-location-association-section {
+  margin-top: 14px;
+}
+
+.religion-location-association-scroll {
+  max-height: 300px;
+  overflow: auto;
+  margin-top: 6px;
+}
+
+@media (max-width: 600px) {
+  .religion-location-association-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}
