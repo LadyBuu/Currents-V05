@@ -719,6 +719,8 @@
         var o = document.getElementById(ID_OVERLAY);
         if (s) s.classList.remove('visible');
         if (o) o.classList.remove('active');
+        var toggle = document.getElementById(ID_MENU_TOGGLE);
+        if (toggle) toggle.setAttribute('aria-expanded', 'false');
     }
 
     function _openSidebar() {
@@ -726,6 +728,8 @@
         var o = document.getElementById(ID_OVERLAY);
         if (s) s.classList.add('visible');
         if (o) o.classList.add('active');
+        var toggle = document.getElementById(ID_MENU_TOGGLE);
+        if (toggle) toggle.setAttribute('aria-expanded', 'true');
     }
 
     // =========================================================================
