@@ -248,10 +248,7 @@
         return def ? def.name : (severityId || '');
     }
 
-    function _lawSeverityColor(severityId) {
-        var def = _lawSeverityDef(severityId);
-        return def ? def.color : 'var(--tmut)';
-    }
+
 
     // =========================================================================
     // 5. DATA LOADERS
@@ -330,7 +327,6 @@
         var typeDef       = _lawTypeDef(law.type);
         var domainDef     = _lawDomainDef(law.domain);
         var severityDef   = _lawSeverityDef(law.severity);
-        var severityColor = _lawSeverityColor(law.severity);
 
         var crime       = law.crimeMapping || {};
         var isEnforced  = crime.isEnforced === true;
