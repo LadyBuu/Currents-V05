@@ -829,14 +829,14 @@
 
         // Salary budget
         content += '<div class="form-group">' +
-            '<label for="eco-salary-input">Government Salary Budget (gold/year)</label>' +
+            '<label for="eco-salary-input">Government Salary Budget (G/year)</label>' +
             '<input type="number" id="eco-salary-input" class="form-control" ' +
                 'min="0" step="10" value="' +
                 (currentSalaryBudget !== null
                     ? _esc(String(currentSalaryBudget))
                     : '') + '">' +
             '<small class="eco-form-hint">' +
-            'Annual gold allocated by the settlement treasury for government salaries.</small>' +
+            'Annual G allocated by the settlement treasury for government salaries.</small>' +
             '</div>';
 
         content += '</div>';
