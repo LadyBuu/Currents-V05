@@ -4,8 +4,8 @@
  * manager-shell.css, loaded after this stylesheet.
  */
 /* ============================================================
-           Education Manager — inline CSS
-           STRUCTURAL ONLY. Every visual value comes from a theme token
+           Education Manager — page stylesheet
+           Page-owned layout and component rules. Every visual value comes from a theme token
            in themes.css. No hex values, no rgba() values, no hardcoded
            font stacks, no hardcoded px for design values. Spacing uses
            rem.
