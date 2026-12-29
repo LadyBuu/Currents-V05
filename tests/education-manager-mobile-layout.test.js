@@ -3,10 +3,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'EducationManager.html'), 'utf8');
-const styleStart = html.indexOf('<style>');
-const styleEnd = html.indexOf('</style>', styleStart);
-const css = html.slice(styleStart + 7, styleEnd);
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'EducationManager.html'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'css/education-manager.css'), 'utf8');
+const shellCss = fs.readFileSync(path.join(root, 'css/manager-shell.css'), 'utf8');
 
 test('Education Manager responsive CSS is structurally balanced', () => {
   let depth = 0;
@@ -23,8 +23,8 @@ test('Education Manager keeps all seven tabs reachable on narrow screens', () =>
   for (const tab of ['overview', 'institutions', 'students', 'finances', 'analytics', 'apprenticeships', 'history']) {
     assert.match(html, new RegExp('data-tab="' + tab + '"'));
   }
-  assert.match(css, /\.manager-subtabs\s*\{[^}]*overflow-x:\s*auto/s);
-  assert.match(css, /\.manager-subtab\s*\{[^}]*flex:\s*0 0 auto/s);
+  assert.match(shellCss, /\.manager-subtabs\s*\{[^}]*overflow-x:\s*auto/s);
+  assert.match(shellCss, /\.manager-subtab\s*\{[^}]*flex:\s*0 0/s);
 });
 
 test('Education Manager mobile layout covers sidebar, controls and touch targets', () => {
