@@ -45,6 +45,7 @@
 <div class="app-layout">
     <div class="sidebar" id="roleSidebar">
         <div class="sidebar-header"><h3 id="sidebarTitle">Roles</h3></div>
+        <div class="sidebar-search"><input type="search" id="roleSearchInput" placeholder="Search roles…" aria-label="Search roles" autocomplete="off"></div>
         <div class="sidebar-list" id="roleListContainer">
             <div class="loading">Loading roles…</div>
         </div>
@@ -396,6 +397,8 @@
     'use strict';
 
     var roleContainer  = document.getElementById('roleListContainer');
+    var roleSearchInput = document.getElementById('roleSearchInput');
+    var roleSearchTerm = '';
     var sidebar        = document.getElementById('roleSidebar');
     var sidebarOverlay = document.getElementById('sidebarOverlay');
     var menuToggle     = document.getElementById('menuToggle');
@@ -522,11 +525,27 @@
             }
         }
 
+        if (roleSearchTerm) {
+            var term = roleSearchTerm.toLowerCase();
+            roles = roles.filter(function (role) {
+                var category = role.category || '';
+                var categoryName = '';
+                if (window.RoleState && typeof window.RoleState.getCategories === 'function') {
+                    var categories = window.RoleState.getCategories() || {};
+                    categoryName = categories[category] && categories[category].name || '';
+                }
+                var fields = [role.name, role.notes, category, categoryName].concat(role.specializations || []);
+                return fields.some(function (value) {
+                    return String(value || '').toLowerCase().indexOf(term) !== -1;
+                });
+            });
+        }
+
         if (!roles || roles.length === 0) {
             roleContainer.innerHTML =
                 '<div class="ct-empty">' +
                 '<div>No roles found</div>' +
-                '<div class="ct-empty__sub">Click "+ Role" to add one</div>' +
+                '<div class="ct-empty__sub">' + (roleSearchTerm ? 'Try another search.' : 'Click "+ Role" to add one') + '</div>' +
                 '</div>';
             return;
         }
@@ -594,6 +613,13 @@
                 });
             })(rows[j]);
         }
+    }
+
+    if (roleSearchInput) {
+        roleSearchInput.addEventListener('input', function () {
+            roleSearchTerm = roleSearchInput.value || '';
+            renderRoleList();
+        });
     }
 
     function pickInitialSelection() {
