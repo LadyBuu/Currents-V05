@@ -407,10 +407,13 @@
      */
     function _resolveRandomCultureWithGivenNames() {
         var NQ = _nameQueries();
-        if (NQ && typeof NQ.getCultureIdsWithGivenNames === 'function') {
-            var ids = NQ.getCultureIdsWithGivenNames();
-            if (Array.isArray(ids) && ids.length > 0) {
-                var chosen = window.pickRandom(ids);
+        if (NQ && typeof NQ.getCultureIdsWithNameLists === 'function') {
+            var ids = NQ.getCultureIdsWithNameLists();
+            var eligible = Array.isArray(ids) ? ids.filter(function(id) {
+                return _cultureHasGivenNames(id);
+            }) : [];
+            if (eligible.length > 0) {
+                var chosen = window.pickRandom(eligible);
                 return _hasId(chosen) ? chosen : null;
             }
             return null;
@@ -436,11 +439,16 @@
 
     function _cultureHasGivenNames(cultureId) {
         var NQ = _nameQueries();
-        if (NQ && typeof NQ.hasGivenNameData === 'function') {
-            try { return NQ.hasGivenNameData(cultureId) === true; }
-            catch (e) { /* fall through */ }
+        if (NQ && typeof NQ.getNameList === 'function') {
+            try {
+                var resolvedList = NQ.getNameList(cultureId);
+                if (resolvedList) {
+                    return (Array.isArray(resolvedList.male) && resolvedList.male.length > 0) ||
+                        (Array.isArray(resolvedList.female) && resolvedList.female.length > 0);
+                }
+            } catch (e) { /* fall through to canonical data */ }
         }
-        // Fallback: inspect the raw pool directly.
+        // Fallback: inspect the canonical culture-keyed pool directly.
         var nameLists = window.getNameLists();
         if (!nameLists || typeof nameLists !== 'object') return false;
         var list = nameLists[cultureId];
@@ -452,9 +460,11 @@
 
     function _cultureHasSurnames(cultureId) {
         var NQ = _nameQueries();
-        if (NQ && typeof NQ.hasSurnameData === 'function') {
-            try { return NQ.hasSurnameData(cultureId) === true; }
-            catch (e) { /* fall through */ }
+        if (NQ && typeof NQ.getNameList === 'function') {
+            try {
+                var resolvedList = NQ.getNameList(cultureId);
+                if (resolvedList) return Array.isArray(resolvedList.surnames) && resolvedList.surnames.length > 0;
+            } catch (e) { /* fall through to canonical data */ }
         }
         var nameLists = window.getNameLists();
         if (!nameLists || typeof nameLists !== 'object') return false;
