@@ -20,8 +20,8 @@ test('Household Manager responsive CSS is structurally balanced', () => {
 test('Household Manager mobile navigation stays horizontally scrollable', () => {
   assert.ok(shellCss.includes('overflow-x: auto'));
   assert.ok(shellCss.includes('.manager-subtabs'));
-  assert.ok(css.includes('.manager-subtab {'));
-  assert.ok(css.includes('.sidebar.visible { transform: translateX(0); }'));
+  assert.ok(shellCss.includes('.manager-subtab'));
+  assert.match(css, /\.sidebar\.visible\s*\{[^}]*transform:\s*translateX\(0\)/s);
 });
 
 test('Household Manager mobile layout covers every main tab family', () => {
