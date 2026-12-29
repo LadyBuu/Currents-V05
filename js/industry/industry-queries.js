@@ -237,6 +237,17 @@
                 total += baseWage;
             }
         }
+
+        // Match IndustryEconomics.calculateTotalWages: unnamed workforce
+        // payroll is part of annual payroll even though it has no character
+        // row and therefore does not increase workerCount.
+        var otherPayroll = enterprise.otherPayroll;
+        if (otherPayroll !== undefined && otherPayroll !== null) {
+            if (!Number.isFinite(otherPayroll) || otherPayroll < 0) {
+                throw new Error('IndustryQueries: enterprise.otherPayroll must be a non-negative finite number');
+            }
+            total += otherPayroll;
+        }
         return total;
     }
 
