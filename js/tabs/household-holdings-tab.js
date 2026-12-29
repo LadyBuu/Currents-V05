@@ -609,7 +609,7 @@
 
     function _renderNetWorthSection(n, households, currentHouseholdId) {
         function m(v) { return Number(v || 0).toLocaleString() + ' ' + n.currency; }
-        return '<div class="hh-holding-section"><h4>Consolidated household net worth</h4><div class="hh-holding-meta">' +
+        return '<div class="hh-holding-section hh-net-worth-section"><h4>Consolidated household net worth</h4><div class="hh-holding-meta hh-net-worth-breakdown">' +
             '<span>Liquid wealth: ' + m(n.liquidWealth) + '</span><span>Property: ' + m(n.propertyWealth) + '</span>' +
             '<span>Investments: ' + m(n.investmentWealth) + '</span><span>Business equity: ' + m(n.businessHoldings) + '</span>' +
             '<span>Other assets: ' + m(n.otherAssets) + '</span><span>Total assets: ' + m(n.totalAssets) + '</span><span>Liabilities: ' + m(n.totalLiabilities) + '</span>' +
@@ -722,7 +722,7 @@
                         return;
                     }
                     var n = familyResult.summary;
-                    if (output) output.innerHTML = '<strong>Family net worth: ' + T.esc(n.netWorth) + ' ' + T.esc(n.currency) + '</strong><br>Liquid: ' + T.esc(n.liquidWealth) + ' · Property: ' + T.esc(n.propertyWealth) + ' · Investments: ' + T.esc(n.investmentWealth) + ' · Business equity: ' + T.esc(n.businessHoldings) + ' · Other assets: ' + T.esc(n.otherAssets) + ' · Total assets: ' + T.esc(n.totalAssets) + ' · Liabilities: ' + T.esc(n.totalLiabilities);
+                    if (output) output.innerHTML = '<strong>Family net worth: ' + T.esc(n.netWorth) + ' ' + T.esc(n.currency) + '</strong><div class="hh-family-result-grid">' + [['Liquid wealth', n.liquidWealth], ['Property', n.propertyWealth], ['Investments', n.investmentWealth], ['Business equity', n.businessHoldings], ['Other assets', n.otherAssets], ['Total assets', n.totalAssets], ['Liabilities', n.totalLiabilities]].map(function (item) { return '<span><small>' + T.esc(item[0]) + '</small><b>' + T.esc(item[1]) + ' ' + T.esc(n.currency) + '</b></span>'; }).join('') + '</div>';
                     return;
                 } else if (form.dataset.wealthForm === 'asset-create') {
                     result = W.createAsset({
