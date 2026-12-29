@@ -278,6 +278,62 @@
             '</div>';
     }
 
+    function _buildBudgetAllocationSection(context) {
+        var allocation;
+        try {
+            allocation = window.SettlementQueries.getBudgetAllocation(context.locationId);
+        } catch (e) {
+            allocation = null;
+        }
+        if (!allocation) return '';
+
+        var fields = [
+            { key: 'educationBudget', label: 'Education' },
+            { key: 'governmentSalaryBudget', label: 'Government salaries' },
+            { key: 'infrastructureBudget', label: 'Infrastructure' },
+            { key: 'militaryBudget', label: 'Military' }
+        ];
+        var knownTotal = 0;
+        var knownCount = 0;
+        var rows = '';
+        for (var i = 0; i < fields.length; i++) {
+            var value = allocation[fields[i].key];
+            if (typeof value === 'number' && isFinite(value)) {
+                knownTotal += value;
+                knownCount++;
+            }
+            rows += '<div class="st-inline">' +
+                '<span class="st-inline__label">' + esc(fields[i].label) + '</span>' +
+                '<span class="st-inline__value">' + fmtGold(value) + '</span>' +
+                '</div>';
+        }
+
+        var yearLabel = allocation.budgetAllocationYear === null
+            ? 'Not configured'
+            : 'Last configured: year ' + esc(String(allocation.budgetAllocationYear));
+        var currentYear = typeof window.getCurrentYear === 'function'
+            ? window.getCurrentYear() : null;
+        if (currentYear !== null && allocation.budgetAllocationYear !== null &&
+            allocation.budgetAllocationYear !== currentYear) {
+            yearLabel += ' · current year ' + esc(String(currentYear));
+        }
+
+        var editBtn = '<button type="button" class="st-btn st-btn--accent" ' +
+            'data-action="budget-allocation">' + icon('EDIT') + ' Edit allocations</button>';
+        return '<div class="st-section">' +
+            '<div class="st-section__title">' + icon('COIN') +
+            ' Budget allocations <span class="settlement-action-spacer"></span>' +
+            editBtn + '</div>' +
+            '<div class="st-section__body">' + rows +
+            '<div class="st-inline"><span class="st-inline__label">Known allocation total' +
+            (knownCount < fields.length ? ' (partial)' : '') +
+            '</span><strong class="st-inline__value">' +
+            (knownCount ? fmtGold(knownTotal) : 'Not configured') + '</strong></div>' +
+            '<div class="st-row__meta">' + yearLabel + '</div>' +
+            '<div class="st-row__meta">Stored allocation targets only. They are not actual spending and are not automatically disbursed by the current annual processor.</div>' +
+            '</div></div>';
+    }
+
     function _buildBudgetBreakdown(budget) {
         if (!budget || !budget.income || !budget.expenses) return '';
 
@@ -388,6 +444,7 @@
             btn('tax-rates', 'Fiscal Policy', 'GEAR', true) +
             btn('spending', 'Spending', 'COIN') +
             btn('budget', 'Budget', 'COIN') +
+            btn('budget-allocation', 'Budget Allocations', 'SLIDERS') +
             btn('justice', 'Justice', 'SHIELD') +
             btn('debt', 'Debt', 'COIN') +
             btn('report', 'Report', 'CIRCLE_DOT') +
@@ -399,9 +456,8 @@
 
     function _buildFooter() {
         return '<div class="st-footer">' + icon('CIRCLE_DOT') +
-            ' <span>Fiscal policy and budgets are edited through the modals. ' +
-            'Spending is set by the annual budget flow and is not editable ' +
-            'here. Debt repayment goes through the debt modal, which uses ' +
+            ' <span>Fiscal policy and budget allocations are edited through their forms. ' +
+            'Actual spending is separate and is not automatically set from allocation targets.  Debt repayment goes through the debt modal, which uses ' +
             'one atomic transaction for wealth and debt.</span></div>';
     }
 
@@ -422,6 +478,9 @@
                 return;
             case 'budget':
                 _openCoreModal('openBudgetModal', [locationId]);
+                return;
+            case 'budget-allocation':
+                _openEconomyModal('openBudgetAllocationModal', [locationId]);
                 return;
             case 'justice':
                 _openEconomyModal('openJusticeModal', [locationId]);
@@ -480,6 +539,7 @@
             _buildWealthDebtRow(context, debtRatio) +
             _buildFiscalPolicySection(context) +
             _buildBudgetSection(context) +
+            _buildBudgetAllocationSection(context) +
             _buildEmploymentSection(context) +
             _buildActionButtons() +
             _buildFooter() +
