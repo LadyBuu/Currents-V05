@@ -147,14 +147,13 @@
                 esc(_locationName(sortedLocations[i])) + '</option>';
         }
 
-        container.__stResidentsData = result.residents;\n        container.innerHTML = '<div class="st-tab">'
+        container.__stResidentsData = result.residents;
+        container.innerHTML = '<div class="st-tab">' +
             '<div class="st-section">' +
-                '<div class="st-section__header">' +
-                    '<div class="st-section__title">' + icon('USERS') +
-                        ' Current Residents</div>' +
-                    '<div class="st-section__meta">' + fmtNum(result.residents.length) +
-                        ' living residents</div>' +
-                '</div>' +
+                '<div class="st-section__title">' + icon('USERS') +
+                    ' Current Residents <span style="flex:1"></span>' +
+                    '<span class="st-stat__value">' + fmtNum(result.residents.length) +
+                    '</span></div>' +
                 '<div class="st-filters">' +
                     '<div class="st-filters__field">' +
                         '<label class="st-filters__label" for="st-residents-search">Search residents</label>' +
@@ -181,8 +180,8 @@
                 var location = container.querySelector('[data-residents-location]');
                 var host = container.querySelector('[data-residents-list]');
                 if (host) host.innerHTML = _renderRows(
-                    result.residents, search ? search.value : '',
-                    location ? location.value : '');
+                    container.__stResidentsData || [],
+                    search ? search.value : '', location ? location.value : '');
             });
             container.addEventListener('change', function (event) {
                 if (!event.target || !event.target.matches('[data-residents-location]')) return;
@@ -190,8 +189,8 @@
                 var location = container.querySelector('[data-residents-location]');
                 var host = container.querySelector('[data-residents-list]');
                 if (host) host.innerHTML = _renderRows(
-                    result.residents, search ? search.value : '',
-                    location ? location.value : '');
+                    container.__stResidentsData || [],
+                    search ? search.value : '', location ? location.value : '');
             });
         }
     }
