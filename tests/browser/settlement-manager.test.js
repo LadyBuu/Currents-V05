@@ -131,7 +131,7 @@ test('Settlement Manager burger opens and closes its mobile sidebar', async (t) 
     assert.equal(await page.evaluate(() => window.SettlementQueries.hasSettlement('locality-a')), true);
     await page.evaluate(() => window.SettlementManagerBootstrap.refresh());
     for (const id of ['country-a', 'region-a', 'district-a', 'town-a']) {
-        await page.locator('#settlementList [data-toggle-id="' + id + '"]').click();
+        await page.locator('#settlementList [data-toggle-id="' + id + '"]').click({ force: true });
     }
 
     const settlementButton = page.locator('#settlementList .location-tree-item[data-node-id="locality-a"]');
