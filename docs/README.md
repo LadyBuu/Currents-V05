@@ -9,7 +9,8 @@ This is the single entry point for repository documentation. All maintained docu
 - [Repository audit and remediation plan](repository-audit-action-plan.md): current work-order source of truth, priorities and acceptance criteria.
 - [Repository audit findings](repository-audit-findings-2026-12-09.md): dated findings and evidence limits. Treat dated findings as history where newer source or audits supersede them.
 - [Overall systems audit](overall-systems-audit.md): cross-repository architecture and risk review.
-- [Maintenance backlog](maintenance-backlog.md): issues awaiting reproduction, verification or implementation.
+- [Maintenance backlog](maintenance-backlog.md): active, unresolved and decision-required work only.
+- [Manual configuration and feature-gap audit](manual-configuration-audit-2026-12-29.md): whole-app review of manually configurable data, missing editors and separate implementation gaps.
 - [Semantic rules](semantics.md): shared data, time, dependency, persistence and rollback conventions.
 - [Manager shell standard](manager-shell-standard.md): common manager header, toolbar, tabs and responsive behaviour.
 
