@@ -1949,6 +1949,56 @@
             }
         }
 
+        // Literacy rises with completed schooling: 15 points per
+        // graduated institution, capped at 100. Derive the target from the
+        // complete education record set so repeated calls cannot double-award.
+        var literacyWarning = null;
+        try {
+            var educationRecords = _cc('getEducationRecords')(studentId);
+            var completedSchools = (educationRecords || []).filter(function (entry) {
+                return entry && entry.graduated === true;
+            }).length;
+            var literacyTarget = Math.min(100, completedSchools * 15);
+            var literacyRecord = _cc('getSubjectProgress')(studentId, 'literacy');
+            var currentLiteracy = literacyRecord && typeof literacyRecord.level === 'number'
+                ? literacyRecord.level : 0;
+            var nextLiteracy = Math.max(currentLiteracy, literacyTarget);
+            if (nextLiteracy > currentLiteracy) {
+                var literacyEnsure = _cc('ensureSubjectProgress')(studentId, 'literacy', {
+                    level: 0,
+                    lastStudied: year,
+                    source: 'institution',
+                    type: 'subject'
+                });
+                if (!literacyEnsure || literacyEnsure.success !== true) {
+                    throw new Error(literacyEnsure && literacyEnsure.reason
+                        ? literacyEnsure.reason : 'Could not initialise literacy progress');
+                }
+                var literacyWrite = _cc('updateSubjectProgress')(studentId, 'literacy', {
+                    level: nextLiteracy,
+                    lastStudied: year
+                });
+                if (!literacyWrite || literacyWrite.success !== true) {
+                    throw new Error(literacyWrite && literacyWrite.reason
+                        ? literacyWrite.reason : 'Could not update literacy progress');
+                }
+            }
+            // The existing literacy contract uses 30% as the literate threshold.
+            if (nextLiteracy >= 30 && !_cc('isLiterate')(studentId)) {
+                var literacyFlag = _cc('setLiterate')(studentId, true);
+                if (!literacyFlag || literacyFlag.success !== true) {
+                    throw new Error(literacyFlag && literacyFlag.reason
+                        ? literacyFlag.reason : 'Could not update literacy status');
+                }
+            }
+        } catch (literacyError) {
+            literacyWarning = 'Graduation was recorded, but literacy progression failed: ' +
+                (literacyError && literacyError.message ? literacyError.message : 'unknown error');
+            if (typeof console !== 'undefined' && console.error) {
+                console.error('education-commands.js: ' + literacyWarning, literacyError);
+            }
+        }
+
         var grantedRoleName = '';
         if (roleToGrant) {
             var displayRole = _getRoleById(roleToGrant);
@@ -2002,8 +2052,9 @@
             graduationYear: year,
             roleGrantError: roleGrantError,
             historyRecorded: !!graduationHistoryEvent,
+            literacyIncrease: literacyWarning ? null : nextLiteracy,
             reputationUpdate: reputationResult,
-            warnings: graduationWarnings
+            warnings: graduationWarnings.concat(literacyWarning ? [literacyWarning] : [])
         });
     }
 
@@ -2140,6 +2191,54 @@
                     ? ' Rollback failed: ' + rollbackErrors.join('; ')
                     : ' All changes were rolled back.'), {
                     rollbackErrors: rollbackErrors
+                });
+        }
+
+        // Preserve the departure on the character's own education timeline.
+        // Institution history alone is not enough: the Character Skills tab
+        // reads character.educationHistory.
+        var withdrawalHistoryEntry = {
+            institutionId: institutionId,
+            institutionName: inst.name,
+            institutionType: inst.type,
+            enrolledYear: previousEducation.enrolledYear,
+            withdrawalYear: withdrawalYear,
+            withdrawnYear: withdrawalYear,
+            withdrawnReason: withdrawalReason,
+            status: 'withdrawn'
+        };
+        var characterHistoryWrite = null;
+        try {
+            characterHistoryWrite = _cc('appendEducationHistory')(
+                studentId, withdrawalHistoryEntry
+            );
+        } catch (characterHistoryError) {
+            characterHistoryWrite = null;
+        }
+        if (!characterHistoryWrite || characterHistoryWrite.success !== true) {
+            var historyRollbackErrors = [];
+            try {
+                var historyRestore = state._updateInstitution(institutionId, {
+                    students: previousStudents,
+                    history: previousHistory
+                });
+                if (!historyRestore) historyRollbackErrors.push('institution roster/history restore failed');
+            } catch (historyRestoreError) {
+                historyRollbackErrors.push('institution restore threw: ' +
+                    (historyRestoreError && historyRestoreError.message
+                        ? historyRestoreError.message : 'unknown error'));
+            }
+            var educationRestore = characterCommands.restoreEducationRecord(
+                studentId, institutionId, previousEducation
+            );
+            if (!educationRestore || educationRestore.success !== true) {
+                historyRollbackErrors.push('character education restore failed');
+            }
+            return _fail('Failed to record withdrawal on the character history.' +
+                (historyRollbackErrors.length
+                    ? ' Rollback failed: ' + historyRollbackErrors.join('; ')
+                    : ' All changes were rolled back.'), {
+                    rollbackErrors: historyRollbackErrors
                 });
         }
 
