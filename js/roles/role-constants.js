@@ -78,7 +78,8 @@
     // 3. SALARY POLICY
     // =========================================================================
     //
-    // Salary is a policy concern, not a category concern, so it lives in its
+    // Salary values are annual G amounts. Salary is a policy concern, not a
+    // category concern, so it lives in its
     // own map. The keys of this map are validated against
     // DEFAULT_ROLE_CATEGORIES below, so the two cannot drift apart silently.
 
