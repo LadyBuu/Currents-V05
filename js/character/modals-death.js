@@ -942,7 +942,7 @@
                  + 'value="' + _esc(_pickRandom(MURDER_MOTIVE_SUGGESTIONS) || '') + '" '
                  + 'autocomplete="off">'
                  + '<div id="murder-motive-suggestions" '
-                 + 'style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;"></div>'
+                 + 'class="character-modal__suggestions"></div>'
                  + '</div>';
 
         content += '<div class="character-modal__form-field">'
@@ -1091,7 +1091,7 @@
                  + 'value="' + _esc(_pickRandom(EXECUTION_REASON_SUGGESTIONS) || '') + '" '
                  + 'autocomplete="off">'
                  + '<div id="execution-reason-suggestions" '
-                 + 'style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;"></div>'
+                 + 'class="character-modal__suggestions"></div>'
                  + '</div>';
 
         content += '<div class="character-modal__form-field">'
