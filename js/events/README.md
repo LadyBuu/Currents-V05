@@ -134,3 +134,29 @@ location does not silently scope the list; use the explicit location filter
 inside the tab when a narrower roster is wanted. Status and cause filters are
 applied to the roster, and deceased characters remain visible with their
 deceased status rather than being silently discarded.
+
+### Adoption matching workspace
+
+The Events Hub has no location sidebar. Each facet owns its own location
+filter, and the manager context starts world-wide.
+
+The Adoption tab's new-placement workspace uses two side-by-side columns.
+The left column lists living people without recorded parents, oldest first,
+with a gender symbol beside each name. The right column lists different-sex
+couples first, same-sex/other couples second, and singles last; each group is
+ordered by the oldest participant's age. Both columns scroll independently.
+
+Selecting a child and one or two prospective parents opens a floating Match
+bar with an explicit Unselect action. Match asks for the intended record type:
+legal adoption, biological parent match, foster care, or guardianship.
+Biological parent matching opens the Birth Parents editor. When a biological
+parent is added through that workflow, the parent edge is dated to the child's
+birth year (falling back to the current year only when the child's birth year
+is unavailable). The editor also refreshes birthplace from the mother's
+historical location at the child's birth year.
+
+Prospective couple cards show the relationship start year when recorded and,
+once a child is selected, each prospective parent's age at the child's birth.
+Existing adoption rows render participant names as strong, explicitly visible
+text; the view model falls back to the character's full name and then a useful
+ID label if a summary is incomplete.
