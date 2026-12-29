@@ -1225,3 +1225,10 @@ body {
   opacity: .65;
 }
 
+
+.st-progress__fill{display:block;width:100%;height:100%;border:0;border-radius:3px;background:var(--bg3);accent-color:var(--accent);appearance:none}
+.st-progress__fill::-webkit-progress-bar{border-radius:3px;background:var(--bg3)}
+.st-progress__fill::-webkit-progress-value{border-radius:3px;background:var(--accent)}
+.st-progress__fill::-moz-progress-bar{border-radius:3px;background:var(--accent)}
+.st-progress__fill--success{accent-color:var(--success)}
+.st-progress__fill--success::-webkit-progress-value,.st-progress__fill--success::-moz-progress-bar{background:var(--success)}
