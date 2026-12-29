@@ -20,7 +20,7 @@ function setup() {
 
 test('CharacterEconomy delegates character-to-character payments to the unified transfer service', () => {
   const { E, getDelegated } = setup();
-  const result = E.recordPayment({ fromCharacterId: 'alice', toCharacterId: 'bob', amount: 25, currency: 'EUR', year: 2019, category: 'gift' });
+  const result = E.recordPayment({ fromCharacterId: 'alice', toCharacterId: 'bob', amount: 25, currency: 'G', year: 2019, category: 'gift' });
   assert.equal(result.success, true);
   assert.equal(getDelegated().payerType, 'character');
   assert.equal(getDelegated().payerId, 'alice');
@@ -32,8 +32,8 @@ test('CharacterEconomy delegates character-to-character payments to the unified 
 test('personal transaction history includes transfers from and to households', () => {
   const { E, data } = setup();
   data.financialTransfers.push(
-    { id: 'incoming', payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'alice', amount: 400, currency: 'EUR', datePaid: '2019-02-01', year: 2019, status: 'paid' },
-    { id: 'outgoing', payerType: 'character', payerId: 'alice', recipientType: 'household', recipientId: 'grandparents', amount: 50, currency: 'EUR', datePaid: '2019-03-01', year: 2019, status: 'paid' }
+    { id: 'incoming', payerType: 'household', payerId: 'parents', recipientType: 'character', recipientId: 'alice', amount: 400, currency: 'G', datePaid: '2019-02-01', year: 2019, status: 'paid' },
+    { id: 'outgoing', payerType: 'character', payerId: 'alice', recipientType: 'household', recipientId: 'grandparents', amount: 50, currency: 'G', datePaid: '2019-03-01', year: 2019, status: 'paid' }
   );
   const history = E.getTransactions('alice');
   assert.equal(history.length, 2);
@@ -47,7 +47,7 @@ test('legacy character transfer reversals pass their original ID to the unified 
   const { E, data, getDelegated } = setup();
   data.characterFinancialTransactions.push({
     id: 'legacy-transfer', type: 'transfer', fromCharacterId: 'alice',
-    toCharacterId: 'bob', amount: 25, currency: 'EUR', year: 2019
+    toCharacterId: 'bob', amount: 25, currency: 'G', year: 2019
   });
   const result = E.reverseTransaction('legacy-transfer', 'Correcting a prior transfer');
   assert.equal(result.success, true);
