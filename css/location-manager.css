@@ -1,11 +1,5 @@
 /* Location Manager: location-specific components only. Shared shell/layout is in manager-shell.css. */
-/* Location Manager: page-specific styles. Shared header and tabs are in manager-shell.css. */ html {
-  height: 100%;
-  margin: 0;
-  overflow: hidden;
-}
-
-@keyframes pulse{ 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+50% { opacity: 1; } }
 .rt-unavailable {
   padding: 24px;
   text-align: center;
