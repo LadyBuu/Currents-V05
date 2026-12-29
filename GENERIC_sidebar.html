@@ -119,14 +119,7 @@ padding: 24px;
             50% { opacity: 1; }
         }
 /* ---- Sidebar overlay (mobile) ---- */
-.sidebar-overlay {
-display: none;
-}
-
-.sidebar-overlay.active {
-display: block; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.8); z-index: 999;
-}
+.sidebar-overlay { --sidebar-overlay-background: rgba(0,0,0,0.8); }
 
 /* ---- Mobile ---- */
 @media (max-width: 768px) {
