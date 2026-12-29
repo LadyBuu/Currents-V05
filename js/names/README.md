@@ -95,6 +95,15 @@ Name-list/rule writes are independent of the culture editor's composite Save/Can
 
 A name list is initialised to empty arrays and `rules: null` when a newly created culture first opens its Names tab. Existing lists are never overwritten by that initialisation.
 
+### Character Manager random names
+
+The Character Manager Identity tab uses the character's assigned/resolved
+culture by default. Its optional birth-country mode resolves the primary
+culture through the birthplace hierarchy. Both modes pass a culture ID to
+`NameQueries`; a country or place ID is never used as a name-list key.
+The source checkbox is read at the moment the Random action is clicked and
+its preference is persisted independently of the character's saved fields.
+
 ### Name generator and surname history
 
 `openNameGeneratorModal({ cultureId, gender, onSelect })` chooses a culture and generates a name from that culture's pool. Its culture dropdown is intentional: it is not a character picker.
