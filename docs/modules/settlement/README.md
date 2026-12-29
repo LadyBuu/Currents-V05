@@ -124,6 +124,17 @@ The Manager does not currently provide a character-assignment form or a free-sta
 
 The native selects currently present in Settlement tabs are bounded policy or display filters (for example justice severity, religion, residence status/condition and history event kind). They are not character or location selectors and should remain tied to their authoritative option definitions/query results.
 
+## Budget allocations versus actual spending
+
+The Economy tab exposes two separate concepts:
+
+- **Budget allocations:** four stored target amounts: `educationBudget`, `governmentSalaryBudget`, `infrastructureBudget` and `militaryBudget`. The user-facing editor is `openBudgetAllocationModal()` in `modals-settlement-economy.js`; it reads through `SettlementQueries.getBudgetAllocation()` and writes through `SettlementFiscalCommands.setBudgetAllocation()`.
+- **Actual spending:** `educationSpending`, `infrastructureSpending` and `militarySpending`. These are read by SettlementEconomyQueries for expense and crime calculations. The Spending modal is read-only.
+
+Allocation updates are partial. Omitted/blank fields are unchanged; supplied values must be finite and non-negative. There is no percentage split, maximum, or treasury-balance cap in the current rules. A changed allocation save stamps `budgetAllocationYear` with the current world year; a no-op does not change the stamp.
+
+**Do not claim these targets are automatically spent.** The current `settlement-annual-processor.js` applies debt interest only. It does not copy allocation targets into actual spending or distribute money to Education. That annual disbursement workflow remains separate future work.
+
 ### Mobile navigation
 
 The sidebar is a responsive off-canvas panel on narrow screens. The burger button opens/closes it, the backdrop closes it, Escape closes it, and selecting a settlement closes it. The button exposes its state through `aria-expanded`; the sidebar and backdrop expose their hidden state to assistive technology.
