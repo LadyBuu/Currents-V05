@@ -497,15 +497,29 @@
             catch (e) { generatedName = null; }
         }
 
-        var motherSurname = typeof mother.surname === 'string'
-            ? mother.surname.trim()
-            : '';
+        var surnameDecision = null;
+        if (typeof options.surname !== 'string' && window.NameRules
+            && typeof window.NameRules.determineNewbornSurname === 'function') {
+            try {
+                surnameDecision = window.NameRules.determineNewbornSurname(
+                    mother,
+                    fatherForCulture,
+                    cultureId,
+                    gender
+                );
+            } catch (e) {
+                surnameDecision = null;
+            }
+        }
+        var motherSurname = typeof mother.surname === 'string' ? mother.surname.trim() : '';
         var fatherSurname = fatherForCulture && typeof fatherForCulture.surname === 'string'
             ? fatherForCulture.surname.trim()
             : '';
         var surname = typeof options.surname === 'string'
             ? options.surname
-            : (motherSurname || fatherSurname || '');
+            : (surnameDecision && typeof surnameDecision.surname === 'string'
+                ? surnameDecision.surname
+                : (motherSurname || fatherSurname || ''));
 
         var childData = {
             name: typeof options.name === 'string' && options.name.trim().length > 0
@@ -1130,12 +1144,15 @@
         var partnerForSurname = _hasId(options.intendedPartnerId)
             ? _getCharacter(options.intendedPartnerId)
             : null;
-        var surname = (typeof intendedParent.surname === 'string' && intendedParent.surname.trim())
-            ? intendedParent.surname.trim()
-            : (partnerForSurname && typeof partnerForSurname.surname === 'string'
-                && partnerForSurname.surname.trim()
-                ? partnerForSurname.surname.trim()
-                : '');
+        var intendedRole = options.intendedParentRole ||
+            (intendedParent.gender === 'female' ? 'mother' : 'father');
+        var partnerRole = options.intendedPartnerRole ||
+            (partnerForSurname && partnerForSurname.gender === 'female' ? 'mother' : 'father');
+        var intendedMother = intendedRole === 'mother' ? intendedParent
+            : (partnerForSurname && partnerRole === 'mother' ? partnerForSurname : null);
+        var intendedFather = intendedRole === 'father' ? intendedParent
+            : (partnerForSurname && partnerRole === 'father' ? partnerForSurname : null);
+        var surname = null;
 
         for (var i = 0; i < childCount; i++) {
             var gender = _roll() < 0.5 ? 'male' : 'female';
@@ -1157,9 +1174,24 @@
                 catch (e) { generatedName = null; }
             }
 
+            var surnameDecision = null;
+            if (window.NameRules && typeof window.NameRules.determineNewbornSurname === 'function') {
+                try {
+                    surnameDecision = window.NameRules.determineNewbornSurname(
+                        intendedMother,
+                        intendedFather,
+                        cultureId,
+                        gender
+                    );
+                } catch (e) { surnameDecision = null; }
+            }
+            var childSurname = surnameDecision && typeof surnameDecision.surname === 'string'
+                ? surnameDecision.surname
+                : (intendedParent.surname || (partnerForSurname && partnerForSurname.surname) || '');
+
             var childData = {
                 name: generatedName || 'Newborn',
-                surname: surname,
+                surname: childSurname,
                 cultureId: cultureId,
                 gender: gender,
                 birthYear: birthYear,
