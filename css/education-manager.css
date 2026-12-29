@@ -676,13 +676,7 @@
             html, body { min-height: 100%; }
             .app-layout { min-height: 0; }
             .sidebar {
-                top: 0;
-                bottom: 0;
-                height: 100dvh;
                 padding-top: env(safe-area-inset-top);
-                padding-bottom: env(safe-area-inset-bottom);
-                max-width: min(20rem, 88vw);
-                box-shadow: var(--shadow);
             }
             .sidebar-list { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
             .tab-content-wrapper {
