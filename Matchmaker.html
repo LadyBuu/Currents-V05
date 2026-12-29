@@ -93,6 +93,9 @@ h4 { margin: 0 0 .4rem; color: var(--dim); text-transform: capitalize; }
   gap: .75rem;
 }
 #matchmakerApp .mm-genders > * { min-width: 0; }
+/* Keep male in the left column and female in the right, even when one side is empty. */
+#matchmakerApp .mm-gender-group--male { grid-column: 1; }
+#matchmakerApp .mm-gender-group--female { grid-column: 2; }
 /* Make the document itself the scroll container, not nested panels. */
 html, body {
   height: auto;
