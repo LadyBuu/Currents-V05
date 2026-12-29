@@ -168,7 +168,6 @@
         return {
             search: '',
             fertileOnly: true,
-            hasCapacityOnly: true,
             childlessOnly: false,
             sortBy: 'rank',
             locationId: null,
@@ -534,7 +533,7 @@
             options.extraHint = result.reason;
         }
         if (caseId === 'no-couples') {
-            options.extraHint = 'Try adjusting the Fertile or Has Capacity filters.';
+            options.extraHint = 'Try adjusting the Fertile filter.';
         }
         return options;
     }
@@ -802,7 +801,6 @@
         _state = {
             search: defaults.search,
             fertileOnly: defaults.fertileOnly,
-            hasCapacityOnly: defaults.hasCapacityOnly,
             childlessOnly: defaults.childlessOnly,
             sortBy: defaults.sortBy,
             showAllLocations: _state.showAllLocations,
