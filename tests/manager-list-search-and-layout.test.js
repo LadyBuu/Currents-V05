@@ -52,8 +52,8 @@ test('Character sidebar rows use a stacked, styled layout with visible metadata'
 
 test('Role details hero actions and record fields wrap instead of overlapping', () => {
     const source = read('js/tabs/role-details-tab.js');
-    assert.match(source, /\.rtab__hero \\{[\\s\\S]*?flex-wrap: wrap/);
-    assert.match(source, /\.rtab__hero-actions \\{[^']*flex: 1 1 100%/);
-    assert.match(source, /grid-template-columns: minmax\\(7rem, 0\.8fr\\) minmax\\(0, 2fr\\)/);
+    assert.match(source, /\.rtab__hero \{[\s\S]*?flex-wrap: wrap/);
+    assert.match(source, /\.rtab__hero-actions \{[^']*flex: 1 1 100%/);
+    assert.match(source, /grid-template-columns: minmax\(7rem, 0\.8fr\) minmax\(0, 2fr\)/);
     assert.match(source, /@media \(max-width: 640px\)/);
 });
