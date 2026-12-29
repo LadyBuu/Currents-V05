@@ -228,6 +228,20 @@
   -webkit-overflow-scrolling: touch;
 }
 
+.panel-tabs.shell-tabs {
+  min-height: 0;
+}
+
+.panel-tabs.shell-tabs::after {
+  content: none;
+  display: none;
+}
+
+.panel-tabs.shell-tabs::-webkit-scrollbar {
+  display: block;
+  height: 4px;
+}
+
 .manager-subtab, .shell-tabs > button, .shell-tabs > button.tab-button, .shell-tabs > button.tab-btn, #matchmakerApp .mm-tabs.shell-tabs > button {
   flex: 0 0 auto;
   min-width: 0;
