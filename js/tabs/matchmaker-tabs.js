@@ -76,11 +76,54 @@
     openRelationshipModal(a,b,function(){ render(); },{defaultType:kind==='friendship'?'friendship':'committed'});
   }
   function grouped(list, kind) {
-    var by={}; list.forEach(function(c){(by[c._loc]||(by[c._loc]=[])).push(c);});
-    return Object.keys(by).sort(function(a,b){return locName(a).localeCompare(locName(b));}).map(function(id){
-      var groups={}; by[id].sort(function(a,b){return (b._age||0)-(a._age||0);}).forEach(function(c){(groups[c.gender||'unknown']||(groups[c.gender||'unknown']=[])).push(c);});
-      return '<section class="mm-location"><h3>'+esc(locName(id))+'</h3><div class="mm-genders">'+Object.keys(groups).sort().map(function(g){return '<div><h4>'+esc(g)+'</h4>'+groups[g].map(function(c){var ended=priorEnded(c);return '<label class="mm-person"><input type="checkbox" data-select="'+kind+'" value="'+esc(c.id)+'" '+(selected[kind].has(c.id)?'checked':'')+'><span>'+esc(name(c))+' <small>'+esc(c._age==null?'Age unknown':c._age)+'</small>'+(ended.length?'<small class="mm-history">↺ Prior relationship</small>':'')+'</span></label>';}).join('')+'</div>';}).join('')+'</div></section>';
-    }).join('')||'<p>No eligible characters.</p>';
+    var tree = window.LocationViewModels && typeof LocationViewModels.buildLocationTree === 'function'
+      ? LocationViewModels.buildLocationTree({}) : [];
+    var byLocation = {};
+    list.forEach(function (character) {
+      (byLocation[character._loc] || (byLocation[character._loc] = [])).push(character);
+    });
+    function characterGroups(placeId) {
+      var groups = {};
+      (byLocation[placeId] || []).sort(function (a, b) {
+        return (b._age || 0) - (a._age || 0);
+      }).forEach(function (character) {
+        (groups[character.gender || 'unknown'] || (groups[character.gender || 'unknown'] = [])).push(character);
+      });
+      return Object.keys(groups).sort().map(function (gender) {
+        return '<section class="mm-gender-group"><h5>' + esc(gender) + '</h5>' +
+          groups[gender].map(function (character) {
+            var ended = priorEnded(character);
+            return '<label class="mm-person"><input type="checkbox" data-select="' + kind + '" value="' + esc(character.id) + '" ' +
+              (selected[kind].has(character.id) ? 'checked' : '') + '><span>' + esc(name(character)) +
+              '<small>' + esc(character._age == null ? 'Age unknown' : character._age) + '</small>' +
+              (ended.length ? '<small class="mm-history">↺ Prior relationship</small>' : '') +
+              '</span></label>';
+          }).join('') + '</section>';
+      }).join('');
+    }
+    function renderNode(node, depth) {
+      var own = characterGroups(node.id);
+      var children = (node.children || []).map(function (child) {
+        return renderNode(child, depth + 1);
+      }).join('');
+      if (!own && !children) return '';
+      var count = (byLocation[node.id] || []).length;
+      var descendantCount = count;
+      (function countChildren(items) {
+        items.forEach(function (child) {
+          descendantCount += (byLocation[child.id] || []).length;
+          countChildren(child.children || []);
+        });
+      })(node.children || []);
+      return '<details class="mm-location mm-location--level-' + Math.min(depth + 1, 5) + '">' +
+        '<summary><span class="mm-location-name">' + esc(node.name) + '</span>' +
+        '<small>' + esc(node.typeName || 'Location') + ' · ' + descendantCount + ' character' + (descendantCount === 1 ? '' : 's') + '</small></summary>' +
+        '<div class="mm-location-content">' + (own ? '<div class="mm-genders">' + own + '</div>' : '') + children + '</div></details>';
+    }
+    var html = tree.map(function (node) { return renderNode(node, 0); }).join('');
+    var unknown = characterGroups('unknown');
+    if (unknown) html += '<details class="mm-location mm-location--unknown"><summary><span class="mm-location-name">Location unknown</span><small>Unassigned location · ' + (byLocation.unknown || []).length + ' characters</small></summary><div class="mm-location-content"><div class="mm-genders">' + unknown + '</div></div></details>';
+    return html || '<p>No eligible characters.</p>';
   }
   function render(){
     var list=chars();
