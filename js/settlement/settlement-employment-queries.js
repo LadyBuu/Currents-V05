@@ -196,7 +196,13 @@
                 privateEmployed += workerCount;
             }
 
-            totalWages += workerCount * wages;
+            // Industry summary already resolves per-worker wage overrides.
+            // Prefer its calculated total; retain the legacy calculation only
+            // for older/custom summary providers that omit totalWages.
+            totalWages += typeof enterprise.totalWages === 'number'
+                && isFinite(enterprise.totalWages)
+                ? enterprise.totalWages
+                : workerCount * wages;
         }
 
         // Self-employed people count as privately employed, but their
