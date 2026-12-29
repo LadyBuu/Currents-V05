@@ -103,5 +103,5 @@ test('relationship modal suggests a random start year in the shared 15–30 age 
   assert.match(source, /Math\\.floor\\(Math\\.random\\(\\) \\* \\(upper - lower \\+ 1\\)\\)/);
   assert.match(source, /suggestedStartYear/);
   assert.match(source, /upper = Math\\.min\\(upper, character\\.deathYear\\)/);
-  assert.match(source, /knownBirthYears === 0 \\|\\| lower > upper\\) return currentYear/);
+  assert.match(source, /knownBirthYears === 0 \|\| lower > upper\) return currentYear/);
 });
