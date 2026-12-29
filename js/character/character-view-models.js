@@ -1176,38 +1176,69 @@
             var wrappers = FQ.getSiblings(childId);
             wrappers = Array.isArray(wrappers) ? wrappers.slice() : [];
 
-            // Adoption metadata is stored separately from FamilyState parent
-            // edges. Build sibling links from shared active adopters as well,
-            // otherwise children adopted by the same person never become
-            // candidates in FamilyQueries.getSiblings().
+            // Adoption metadata and parent edges are two representations of
+            // legal parentage. Reconcile both directions here: older imports
+            // may contain metadata without a complete edge index, while
+            // manually added adopted siblings may have legal edges without
+            // separate adoption metadata.
             var ChQ = window.ChildrenQueries;
+            var legalParentIds = [];
+            function addLegalParent(id) {
+                if (_hasId(id) && legalParentIds.indexOf(id) === -1) legalParentIds.push(id);
+            }
+            function addSibling(candidateId, parentId) {
+                if (!_hasId(candidateId) || candidateId === childId) return;
+                var sibling = wrapperById[candidateId];
+                if (!sibling) {
+                    sibling = {
+                        siblingId: candidateId,
+                        primaryType: 'adoptive',
+                        sharedBiologicalParents: [],
+                        sharedLegalParents: [],
+                        sharedSocialParents: []
+                    };
+                    wrapperById[candidateId] = sibling;
+                    wrappers.push(sibling);
+                }
+                if (!Array.isArray(sibling.sharedLegalParents)) sibling.sharedLegalParents = [];
+                if (sibling.sharedLegalParents.indexOf(parentId) === -1) {
+                    sibling.sharedLegalParents.push(parentId);
+                }
+            }
+            var wrapperById = {};
+            wrappers.forEach(function (item) {
+                if (item && _hasId(item.siblingId)) wrapperById[item.siblingId] = item;
+            });
+
+            // Canonical legal parent edges.
+            (FQ.getLegalParentIds(childId) || []).forEach(addLegalParent);
+
+            // Adoption metadata is also authoritative for legal adoptions.
+            // Read the active records for this child, then resolve siblings
+            // from each adopter's active records.
             if (ChQ && typeof ChQ.getActiveAdoptionsForChild === 'function'
                 && typeof ChQ.getActiveAdoptionsForAdopter === 'function') {
-                var currentAdoptions = ChQ.getActiveAdoptionsForChild(childId) || [];
-                var wrapperById = {};
-                wrappers.forEach(function (item) {
-                    if (item && _hasId(item.siblingId)) wrapperById[item.siblingId] = item;
-                });
-                currentAdoptions.forEach(function (adoption) {
-                    if (!adoption || !_hasId(adoption.adopterId) || adoption.type !== 'legal') return;
+                (ChQ.getActiveAdoptionsForChild(childId) || []).forEach(function (adoption) {
+                    if (!adoption || adoption.type !== 'legal') return;
+                    addLegalParent(adoption.adopterId);
                     (ChQ.getActiveAdoptionsForAdopter(adoption.adopterId) || []).forEach(function (otherAdoption) {
-                        if (!otherAdoption || !_hasId(otherAdoption.childId) || otherAdoption.childId === childId) return;
-                        var sibling = wrapperById[otherAdoption.childId];
-                        if (!sibling) {
-                            sibling = {
-                                siblingId: otherAdoption.childId,
-                                primaryType: 'adoptive',
-                                sharedBiologicalParents: [],
-                                sharedLegalParents: [],
-                                sharedSocialParents: []
-                            };
-                            wrapperById[otherAdoption.childId] = sibling;
-                            wrappers.push(sibling);
-                        }
-                        if (!Array.isArray(sibling.sharedLegalParents)) sibling.sharedLegalParents = [];
-                        if (sibling.sharedLegalParents.indexOf(adoption.adopterId) === -1) {
-                            sibling.sharedLegalParents.push(adoption.adopterId);
-                        }
+                        if (!otherAdoption || otherAdoption.type !== 'legal') return;
+                        addSibling(otherAdoption.childId, adoption.adopterId);
+                    });
+                });
+            }
+
+            // Reconcile legal parent edges directly across the character
+            // population. This catches adopted siblings when an older/imported
+            // parent edge exists but the reverse FamilyState index is stale.
+            if (legalParentIds.length > 0 && window.CharacterState
+                && typeof window.CharacterState.getAllCharacters === 'function') {
+                var allCharacters = window.CharacterState.getAllCharacters() || [];
+                allCharacters.forEach(function (candidate) {
+                    if (!candidate || !_hasId(candidate.id) || candidate.id === childId) return;
+                    var candidateParents = FQ.getLegalParentIds(candidate.id) || [];
+                    candidateParents.forEach(function (parentId) {
+                        if (legalParentIds.indexOf(parentId) !== -1) addSibling(candidate.id, parentId);
                     });
                 });
             }
