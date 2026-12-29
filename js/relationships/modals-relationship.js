@@ -259,6 +259,19 @@
         return 'Unknown location';
     }
 
+    function _getLocationPopulationCountLabel(locationId) {
+        var queries = window.LocationQueries;
+        if (!locationId || !queries || typeof queries.getPopulationCount !== 'function') return '';
+        try {
+            var count = queries.getPopulationCount(locationId);
+            return typeof count === 'number' && isFinite(count)
+                ? ' (' + count + ' people currently there)'
+                : '';
+        } catch (e) {
+            return '';
+        }
+    }
+
     function _getCurrentLocationOrNull(character) {
         if (!character) return null;
         if (typeof window.getCurrentPlace === 'function') {
@@ -592,8 +605,8 @@
                 '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Different locations</label>' +
                 '<select id="relLocationChoice" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
                     '<option value="long_distance">Keep them in separate locations (long-distance)</option>' +
-                    '<option value="move1">Move ' + _esc(char1.name + ' ' + (char1.surname || '')) + ' to ' + _esc(_getLocationDisplayName(loc2)) + '</option>' +
-                    '<option value="move2">Move ' + _esc(char2.name + ' ' + (char2.surname || '')) + ' to ' + _esc(_getLocationDisplayName(loc1)) + '</option>' +
+                    '<option value="move1">Move ' + _esc(char1.name + ' ' + (char1.surname || '')) + ' to ' + _esc(_getLocationDisplayName(loc2) + _getLocationPopulationCountLabel(loc2)) + '</option>' +
+                    '<option value="move2">Move ' + _esc(char2.name + ' ' + (char2.surname || '')) + ' to ' + _esc(_getLocationDisplayName(loc1) + _getLocationPopulationCountLabel(loc1)) + '</option>' +
                 '</select>' +
                 '<small style="font-size:0.6rem;color:var(--dim);">Moving records a location-history entry using the Location system.</small>' +
             '</div>' +
