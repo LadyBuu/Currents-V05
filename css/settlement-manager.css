@@ -1031,3 +1031,40 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Keep school institution controls inside their feature row. Institution names
+   are user data and can be arbitrarily long, so the action area must wrap. */
+.st-row__actions {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.st-row__actions .st-btn {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.st-row__body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .st-row {
+    flex-wrap: wrap;
+  }
+
+  .st-row__actions {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+}
