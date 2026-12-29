@@ -587,7 +587,7 @@
                 '<div class="eco-salary-label">Government Salary Budget (annual)</div>' +
                 '<div class="eco-salary-value">' +
                     (has
-                        ? raw.toLocaleString() + ' gold/year'
+                        ? raw.toLocaleString() + ' G/year'
                         : '— (not allocated)') +
                 '</div>' +
             '</div>'
