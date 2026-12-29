@@ -1182,7 +1182,7 @@
         var modal = _openModal({
             titleHtml: 'Set enterprise equity valuation',
             contentHtml: '<div class="form-group"><label class="form-label">Estimated equity value</label><input id="enterpriseEquityValue" class="form-input" type="number" min="0" step="0.01" value="' + _escapeHtml(enterprise.estimatedValue == null ? '' : String(enterprise.estimatedValue)) + '" required></div>' +
-                '<div class="form-group"><label class="form-label">Currency</label><input id="enterpriseValuationCurrency" class="form-input" maxlength="3" value="' + _escapeHtml(enterprise.valuationCurrency || 'EUR') + '" required></div>' +
+                '<div class="form-group"><label class="form-label">Currency</label><input id="enterpriseValuationCurrency" class="form-input" maxlength="3" readonly aria-readonly="true" value="' + 'G' + '" required></div>' +
                 '<div class="form-group"><label class="form-label">Valuation method</label><input id="enterpriseValuationMethod" class="form-input" value="' + _escapeHtml(enterprise.valuationMethod || 'manual') + '" required></div>' +
                 '<div class="form-group"><label class="form-label">Valuation year</label><input id="enterpriseValuationYear" class="form-input" type="number" step="1" value="' + _escapeHtml(String(window.getCurrentYear())) + '" required></div>' +
                 '<div class="form-hint">This is equity value after enterprise debt. It is separate from enterprise cash, debt, revenue and annual profit.</div>',
@@ -1194,7 +1194,7 @@
                 var method = String(_byId(modal, 'enterpriseValuationMethod').value || '').trim();
                 var yearValue = _readRequiredInt(_byId(modal, 'enterpriseValuationYear'));
                 if (!isFinite(value) || value < 0) { _showToast('Equity value must be a non-negative number.', 'error'); return false; }
-                if (!/^[A-Z]{3}$/.test(cur)) { _showToast('Currency must be a three-letter code.', 'error'); return false; }
+                if (cur !== 'G') { _showToast('Only G is supported.', 'error'); return false; }
                 if (!method) { _showToast('Valuation method is required.', 'error'); return false; }
                 if (yearValue === undefined) { _showToast('Valuation year must be a valid integer.', 'error'); return false; }
                 var result = IC.setEnterpriseValuation(enterpriseId, value, {
