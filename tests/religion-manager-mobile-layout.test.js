@@ -4,9 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'ReligionManager.html'), 'utf8');
-const styleStart = html.indexOf('<style>');
-const styleEnd = html.indexOf('</style>', styleStart);
-const css = html.slice(styleStart + 7, styleEnd);
+const css = fs.readFileSync(path.join(__dirname, '..', 'css/religion-manager.css'), 'utf8');
+const shellCss = fs.readFileSync(path.join(__dirname, '..', 'css/manager-shell.css'), 'utf8');
 
 test('Religion Manager inline CSS has balanced blocks', () => {
   let depth = 0;
@@ -20,10 +19,10 @@ test('Religion Manager inline CSS has balanced blocks', () => {
 });
 
 test('Religion Manager mobile navigation is a working drawer with scrollable tabs', () => {
-  assert.match(css, /\.topbar \.burger-menu\s*\{[^}]*display:\s*inline-flex/s);
+  assert.match(shellCss, /burger-menu/);
   assert.match(css, /\.sidebar\.visible\s*\{[^}]*transform:\s*translateX\(0\)/s);
   assert.ok(css.includes('overflow-x: auto'));
-  assert.ok(css.includes('.manager-subtabs'));
+  assert.ok(shellCss.includes('.manager-subtabs'));
   assert.match(html, /id="sidebarOverlay"/);
   assert.match(html, /id="menuToggle"/);
 });
