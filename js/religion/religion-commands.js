@@ -1371,6 +1371,22 @@
             return _deny('Character not found');
         }
 
+        // Assignment is idempotent for a character who already follows
+        // the requested religion. Character creation can persist religionId
+        // as part of the initial record before the bulk-create edge pass runs;
+        // treating that as a conversion attempts to convert a character to
+        // their current religion and incorrectly rejects the whole batch.
+        if (existing.religionId === religionId) {
+            return {
+                success: true,
+                data: {
+                    character: existing,
+                    unchanged: true
+                },
+                reason: 'Character already follows this religion'
+            };
+        }
+
         if (existing.religionId) {
             return convertCharacter(characterId, religionId, options);
         }
