@@ -781,6 +781,7 @@
         content += _field('Public Employed', view.publicEmployed);
         content += _field('Private Employed', view.privateEmployed);
         content += _field('Self-employed', view.selfEmployed || 0);
+        content += _field('Household Service Employees', view.householdEmployees || 0);
         content += _field('Unemployed', view.unemployed);
         content += _field('Employment Rate', view.employmentRate + '%');
         content += _field('Average Employee Wage', view.averageWage);
