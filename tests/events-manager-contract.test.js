@@ -21,24 +21,18 @@ test('Events Manager loads the Disasters and Educational renderers', () => {
 });
 
 
-test('Events, Role, and Government share the compact single-row manager shell', () => {
+test('manager pages use the shared two-row shell and external shell stylesheet', () => {
     for (const filename of ['CharacterManager.html', 'CultureManager.html', 'DataManager.html', 'EducationManager.html', 'EventsManager.html', 'FamilyTree.html', 'GovernmentManager.html', 'HouseholdManager.html', 'LocationManager.html', 'Matchmaker.html', 'ReligionManager.html', 'RoleManager.html', 'SettlementManager.html']) {
         const source = fs.readFileSync(path.join(root, filename), 'utf8');
-        assert.match(source, /id="dashboardBtn"/, filename + ' needs a Dashboard link');
-        assert.match(source, /id="yearInput"/, filename + ' needs a year control');
-        assert.match(source, /id="importBtn"/, filename + ' needs full-data import');
-        assert.match(source, /id="exportBtn"/, filename + ' needs full-data export');
-        assert.match(source, /id="themeBtn"/, filename + ' needs a theme control');
-        assert.doesNotMatch(source, /id="refreshBtn"/, filename + ' should use browser refresh');
-        assert.match(source, /manager-shell-overrides/, filename + ' needs the shared responsive shell');
-        if (filename !== 'Matchmaker.html') {
-            if (filename !== 'Matchmaker.html') {
-            assert.match(source, /flex-wrap:\s*nowrap\s*!important/, filename + ' tabs must remain on one row');
-        }
+        assert.match(source, /topbar--two-row/, filename + ' needs the two-row header');
+        assert.match(source, /topbar-row--common/, filename + ' needs the common header row');
+        assert.match(source, /topbar-row--tools/, filename + ' needs the tools row');
+        assert.match(source, /css\/manager-shell\.css/, filename + ' needs shared shell CSS');
+        for (const id of ['dashboardBtn', 'yearInput', 'importBtn', 'exportBtn', 'themeBtn']) {
+            assert.match(source, new RegExp('id="' + id + '"'), filename + ' is missing ' + id);
         }
     }
 });
-
 test('Death rows explain child counts and no longer print the youngest child birth year beside the count', () => {
     const list = fs.readFileSync(path.join(root, 'js/events/events-ui-list.js'), 'utf8');
     assert.match(list, /events-row__family-label/);
