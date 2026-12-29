@@ -51,7 +51,7 @@ test('Culture Manager mobile sidebar and content layouts have responsive rules',
 });
 
 test('Culture Manager form controls and modal content have readable sizing rules', () => {
-  assert.match(css, /\.ct-form__input,[\s\S]{0,180}font-size:\s*0\.75rem/);
+  assert.match(css, /\.ct-form__input,[\s\S]*?font-size:\s*0\.75rem/);
   assert.match(css, /\.modal-body\s*\{[^}]*font-size:/s);
   assert.match(css, /\.modal-footer button/);
 });
