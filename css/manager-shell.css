@@ -388,6 +388,7 @@
         gap: .3rem; padding: .375rem .5rem; min-height: 2.75rem;
     }
     html body .topbar > *, html body .matchmaker-topbar > * { flex: 0 0 auto; margin: 0; order: 0 !important; }
+    html body .topbar .burger-menu, html body .matchmaker-topbar .burger-menu { display: inline-flex; }
     html body .topbar > .spacer, html body .matchmaker-topbar > .spacer { display: none; }
     html body .topbar > #dashboardBtn, html body .matchmaker-topbar > #dashboardBtn {
         width: 2.125rem; padding-inline: .35rem; overflow: hidden; font-size: 0;
@@ -416,15 +417,17 @@
     html body #importBtn .shell-label, html body #exportBtn .shell-label { display: none; }
 
     /* Tab rows: icons only, one scrolling line. */
-    html body .shell-tabs {
+    html body .shell-tabs, html body .manager-subtabs {
         display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
     }
-    html body .shell-tabs > button {
+    html body .shell-tabs > button, html body .manager-subtabs > .manager-subtab {
         flex: 0 0 2.75rem; min-width: 2.75rem; width: 2.75rem; justify-content: center;
         display: inline-flex; align-items: center; gap: 0; padding-inline: .125rem;
     }
-    html body .shell-tabs > button .shell-label { display: none !important; }
-    html body .shell-tabs > button [data-shell-icon] { display: inline-flex !important; margin: 0; }
+    html body .shell-tabs > button .shell-label,
+    html body .manager-subtabs > .manager-subtab .manager-subtab-label { display: none !important; }
+    html body .shell-tabs > button [data-shell-icon],
+    html body .manager-subtabs > .manager-subtab .manager-subtab-icon { display: inline-flex !important; margin: 0; }
 }
 
 [data-shell-icon] { display: inline-flex; width: 1.125rem; height: 1.125rem; margin-right: .35rem; }
