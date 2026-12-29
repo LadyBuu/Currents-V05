@@ -596,8 +596,8 @@
                 var age = _computeAge(m.birthYear, m.isDeceased, m.deathYear);
                 var ageText = (age !== null) ? age + 'y' : '?y';
                 html += '<div class="character-tab-history__row" '
-                    + 'data-character-id="' + _esc(m.id) + '" style="cursor:pointer;">'
-                    + '<div class="character-tab-history__main" style="display:flex;align-items:center;gap:8px;">'
+                    + 'data-character-id="' + _esc(m.id) + '" class="character-modal__interactive-row">'
+                    + '<div class="character-tab-history__main character-modal__inline-row">'
                     + window.CharacterPickerKit.badges(m.id, window.CharacterPickerKit.anchor())
                     + '<span class="character-tab-history__value">' + _esc(name || m.id) + '</span>'
                     + '<span class="character-tab-history__reason">' + _esc(ageText) + '</span>'
@@ -748,7 +748,7 @@
                  + '</div></div>';
         content += '<div class="character-modal__form-field">'
                  + '<label class="character-modal__form-label">Mother</label>'
-                 + '<div style="display:flex;gap:8px;align-items:center;">'
+                 + '<div class="character-modal__inline-row">'
                  + '<button type="button" class="btn" data-action="select-mother">Select</button>'
                  + '<span id="sbp-mother-name">' + _esc(mother ? _fullName(mother) : 'None') + '</span>'
                  + '<button type="button" class="btn" data-action="clear-mother">Clear</button>'
