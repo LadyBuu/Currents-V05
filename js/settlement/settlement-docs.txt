@@ -707,7 +707,8 @@ rules module.
       window.SettlementProsperityDefinitions (BASE_PROSPERITY),
       window.RoleQueries (getRoleById — when specializationRoleId is supplied),
       window.SettlementCommandCommit,
-      window.LocationQueries (getPlace, getLocationTypePriority),
+      window.LocationQueries (getPlace, getAllPlaces,
+        getLocationTypePriority, getPlaceChildren),
       window.getCurrentYear (via _currentYear),
       window.isValidYear (when foundedYear is supplied).
     Consumed by:
