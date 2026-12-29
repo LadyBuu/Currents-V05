@@ -358,7 +358,6 @@
     }
 
     var _educationTreeExpanded = {};
-    var _educationTreeShowAll = false;
     var _educationTreeSearch = '';
 
     function _schoolMatches(inst, term) {
@@ -369,54 +368,87 @@
             String(inst.typeName || inst.type || '').toLowerCase().indexOf(term) !== -1;
     }
 
-    function _treeNodeHasSchools(node, schoolsByLocation, term) {
-        var own = schoolsByLocation[node.id] || [];
+    function _treeNodeMatches(node, institutionsByLocation, term) {
+        if (!term) return true;
+        if (String(node.name || '').toLowerCase().indexOf(term) !== -1) return true;
+        var own = institutionsByLocation[node.id] || [];
         for (var i = 0; i < own.length; i++) {
             if (_schoolMatches(own[i], term)) return true;
         }
         for (var j = 0; j < (node.children || []).length; j++) {
-            if (_treeNodeHasSchools(node.children[j], schoolsByLocation, term)) return true;
+            if (_treeNodeMatches(node.children[j], institutionsByLocation, term)) return true;
         }
         return false;
     }
 
-    function _renderEducationTreeNode(node, schoolsByLocation, selectedId, term, showAll) {
-        var ownSchools = schoolsByLocation[node.id] || [];
-        var matchingSchools = [];
-        for (var i = 0; i < ownSchools.length; i++) {
-            if (_schoolMatches(ownSchools[i], term)) matchingSchools.push(ownSchools[i]);
+    function _renderEducationInstitution(inst) {
+        var name = inst.name || 'Unnamed institution';
+        var typeName = inst.typeName || inst.type || 'Institution';
+        var status = String(inst.status || '').toLowerCase();
+        var html = '<div class="location-tree-item education-tree-institution" role="button" tabindex="0" ' +
+            'data-education-school="' + _escapeHtml(inst.id) + '" title="' + _escapeHtml(name) + '">';
+        html += '<span class="location-tree-toggle is-leaf" aria-hidden="true"><span class="location-tree-toggle-icon">' +
+            _icon('HOME') + '</span></span>';
+        html += '<span class="location-tree-name">' + _escapeHtml(name) + '</span>';
+        html += '<span class="location-tree-badge badge-type">' + _escapeHtml(typeName) + '</span>';
+        if (status) html += '<span class="location-tree-badge education-institution-status">' + _escapeHtml(status) + '</span>';
+        html += '</div>';
+        return html;
+    }
+
+    function _renderEducationTreeNode(node, institutionsByLocation, selectedId, term) {
+        var ownInstitutions = institutionsByLocation[node.id] || [];
+        var matchingInstitutions = [];
+        for (var i = 0; i < ownInstitutions.length; i++) {
+            if (!term || _schoolMatches(ownInstitutions[i], term) ||
+                String(node.name || '').toLowerCase().indexOf(term) !== -1) {
+                matchingInstitutions.push(ownInstitutions[i]);
+            }
         }
 
         var children = [];
         for (var j = 0; j < (node.children || []).length; j++) {
-            var child = node.children[j];
-            if (showAll || _treeNodeHasSchools(child, schoolsByLocation, term)) children.push(child);
+            if (_treeNodeMatches(node.children[j], institutionsByLocation, term)) {
+                children.push(node.children[j]);
+            }
         }
 
-        var placeMatches = !term || String(node.name || '').toLowerCase().indexOf(term) !== -1;
-        if (!showAll && !placeMatches && matchingSchools.length === 0 && children.length === 0) return '';
+        if (term && !_treeNodeMatches(node, institutionsByLocation, term)) return '';
 
-        var hasChildren = children.length > 0 || matchingSchools.length > 0;
+        var hasChildren = children.length > 0 || matchingInstitutions.length > 0;
         var expanded = !!term || _educationTreeExpanded[node.id] === true;
-        var html = '<div class="education-tree-node" data-education-node="' + _escapeHtml(node.id) + '">';
-        html += '<div class="education-tree-place-row" style="display:flex;align-items:center;gap:.1rem;">';
-        html += '<button type="button" class="education-tree-toggle" data-education-toggle="' + _escapeHtml(node.id) + '" aria-label="' + (expanded ? 'Collapse' : 'Expand') + '" aria-expanded="' + (expanded ? 'true' : 'false') + '">' + (hasChildren ? (expanded ? _icon('TRIANGLE_DOWN') : _icon('ARROW_RIGHT')) : '') + '</button>';
-        html += '<button type="button" class="education-tree-place' + (node.id === selectedId ? ' is-selected' : '') + '" data-education-place="' + _escapeHtml(node.id) + '">';
-        html += '<span class="education-tree-place-label">' + _escapeHtml(node.name) + '</span>';
-        if (ownSchools.length) html += '<span class="education-tree-school-type">' + ownSchools.length + '</span>';
-        html += '</button></div>';
+        var classes = ['location-tree-item', 'depth-' + (node.depth || 0)];
+        if (node.id === selectedId) classes.push('is-selected');
+        if (node.status === 'disputed') classes.push('is-disputed');
+        if (node.status === 'abandoned' || node.status === 'ruined') classes.push('is-abandoned');
+
+        var html = '<div class="location-tree-node" data-node-id="' + _escapeHtml(node.id) + '">';
+        html += '<div class="' + classes.join(' ') + '" data-education-place="' + _escapeHtml(node.id) + '">';
+        html += '<button type="button" class="location-tree-toggle' + (hasChildren ? '' : ' is-leaf') +
+            '" data-education-toggle="' + _escapeHtml(node.id) + '" aria-label="' +
+            (hasChildren ? (expanded ? 'Collapse' : 'Expand') : 'Leaf') + '" aria-expanded="' +
+            (expanded ? 'true' : 'false') + '">';
+        html += '<span class="location-tree-toggle-icon">' +
+            (hasChildren ? _icon(expanded ? 'TRIANGLE_DOWN' : 'ARROW_RIGHT') : _icon('CIRCLE_DOT')) +
+            '</span></button>';
+        html += '<span class="location-tree-name">' + _escapeHtml(node.name) + '</span>';
+        if (node.isCapital) html += '<span class="location-tree-badge badge-capital">' + _icon('CROWN') + ' Capital</span>';
+        if (node.status === 'disputed') html += '<span class="location-tree-badge badge-disputed">' + _icon('WARNING') + ' Disputed</span>';
+        if (node.status === 'abandoned') html += '<span class="location-tree-badge badge-abandoned">' + _icon('WARNING') + ' Abandoned</span>';
+        if (node.status === 'ruined') html += '<span class="location-tree-badge badge-ruined">' + _icon('WARNING') + ' Ruined</span>';
+        if (node.typeName) html += '<span class="location-tree-badge badge-type">' + _icon('LOCATION') + ' ' + _escapeHtml(node.typeName) + '</span>';
+        if (node.cultureLabel) html += '<span class="location-tree-badge badge-culture">' + _icon('CIRCLE_DOT') + ' ' + _escapeHtml(node.cultureLabel) + '</span>';
+        if (node.populationLabel) html += '<span class="location-tree-badge badge-population">' + _icon('PERSON') + ' ' + _escapeHtml(node.populationLabel) + '</span>';
+        html += '</div>';
 
         if (hasChildren && expanded) {
-            html += '<div class="education-tree-children">';
-            for (var k = 0; k < matchingSchools.length; k++) {
-                var school = matchingSchools[k];
-                html += '<button type="button" class="education-tree-school" data-education-school="' + _escapeHtml(school.id) + '" title="' + _escapeHtml(school.name) + '">';
-                html += _icon('HOME') + '<span class="education-tree-school-name">' + _escapeHtml(school.name || 'Unnamed school') + '</span>';
-                html += '<span class="education-tree-school-type">' + _escapeHtml(school.typeName || school.type || 'School') + '</span>';
-                html += '</button>';
+            html += '<div class="location-tree-children is-expanded" data-parent-id="' + _escapeHtml(node.id) + '">';
+            for (var k = 0; k < children.length; k++) {
+                html += _renderEducationTreeNode(children[k], institutionsByLocation, selectedId, term);
             }
-            for (var m = 0; m < children.length; m++) {
-                html += _renderEducationTreeNode(children[m], schoolsByLocation, selectedId, term, showAll);
+            // Institutions are the terminal entries belonging to this location.
+            for (var m = 0; m < matchingInstitutions.length; m++) {
+                html += _renderEducationInstitution(matchingInstitutions[m]);
             }
             html += '</div>';
         }
@@ -431,28 +463,27 @@
         var queries = _requireQueries();
         if (!treeApi || typeof treeApi.buildLocationTree !== 'function' ||
             typeof queries.getInstitutions !== 'function') {
-            container.innerHTML = '<div class="education-tree-empty">School and location data are unavailable.</div>';
+            container.innerHTML = '<div class="education-tree-empty">Location or institution data are unavailable.</div>';
             return;
         }
 
         var tree = treeApi.buildLocationTree({});
         var institutions = queries.getInstitutions({});
-        var schoolsByLocation = {};
+        var institutionsByLocation = {};
         for (var i = 0; i < institutions.length; i++) {
             var inst = institutions[i];
             if (!inst || !inst.locationId) continue;
-            if (!schoolsByLocation[inst.locationId]) schoolsByLocation[inst.locationId] = [];
-            schoolsByLocation[inst.locationId].push(inst);
+            if (!institutionsByLocation[inst.locationId]) institutionsByLocation[inst.locationId] = [];
+            institutionsByLocation[inst.locationId].push(inst);
         }
+
         var selectedId = _requireUIState().getSelectedLocationId();
         var html = '';
         for (var j = 0; j < tree.length; j++) {
-            if (_educationTreeShowAll || _treeNodeHasSchools(tree[j], schoolsByLocation, _educationTreeSearch)) {
-                html += _renderEducationTreeNode(tree[j], schoolsByLocation, selectedId, _educationTreeSearch, _educationTreeShowAll);
-            }
+            html += _renderEducationTreeNode(tree[j], institutionsByLocation, selectedId, _educationTreeSearch);
         }
         container.innerHTML = html || '<div class="education-tree-empty">' +
-            (_educationTreeSearch ? 'No matching schools or places.' : 'No schools have been added yet.') +
+            (_educationTreeSearch ? 'No matching locations or institutions.' : 'No locations have been added yet.') +
             '</div>';
     }
 
@@ -469,14 +500,6 @@
                 _renderEducationSidebar();
             });
         }
-        var showAll = document.getElementById('educationTreeShowAll');
-        if (showAll && !showAll._educationTreeBound) {
-            showAll._educationTreeBound = true;
-            showAll.addEventListener('change', function () {
-                _educationTreeShowAll = showAll.checked === true;
-                _renderEducationSidebar();
-            });
-        }
         if (!container._educationTreeBound) {
             container._educationTreeBound = true;
             container.addEventListener('click', function (event) {
@@ -485,11 +508,7 @@
                     var toggleId = toggle.getAttribute('data-education-toggle');
                     _educationTreeExpanded[toggleId] = !_educationTreeExpanded[toggleId];
                     _renderEducationSidebar();
-                    return;
-                }
-                var place = event.target.closest && event.target.closest('[data-education-place]');
-                if (place) {
-                    _selectLocation(place.getAttribute('data-education-place'));
+                    event.stopPropagation();
                     return;
                 }
                 var school = event.target.closest && event.target.closest('[data-education-school]');
@@ -501,8 +520,18 @@
                             window.TabManager.renderActive(SCOPE);
                         });
                     } else {
-                        _toast('School details are not available.', 'error');
+                        _toast('Institution details are not available.', 'error');
                     }
+                    return;
+                }
+                var place = event.target.closest && event.target.closest('[data-education-place]');
+                if (place) _selectLocation(place.getAttribute('data-education-place'));
+            });
+            container.addEventListener('keydown', function (event) {
+                if ((event.key === 'Enter' || event.key === ' ') &&
+                    event.target && event.target.matches('[data-education-school]')) {
+                    event.preventDefault();
+                    event.target.click();
                 }
             });
         }
