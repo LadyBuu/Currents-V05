@@ -106,9 +106,9 @@ body {
 
 .place-list .location-tree-children,
         .locations-sidebar .location-tree-children {
-  margin-left: 0 !important;
-  padding-left: 16px !important;
-  border-left: 1px solid var(--border-light) !important;
+  margin-left: 0;
+  padding-left: 16px;
+  border-left: 1px solid var(--border-light);
   display: none;
 }
 
@@ -119,7 +119,7 @@ body {
 
 .place-list .location-tree-children .location-tree-children,
         .locations-sidebar .location-tree-children .location-tree-children {
-  padding-left: 16px !important;
+  padding-left: 16px;
 }
 
 .tb-btn {
@@ -327,7 +327,7 @@ body {
   padding-right: 24px;
   background: var(--bg2);
   border-bottom: 1px solid var(--border);
-  flex-wrap: nowrap!important;
+  flex-wrap: nowrap;
   z-index: 10;
   overflow-x: auto;
   overflow-y: hidden;
@@ -338,14 +338,14 @@ body {
 }
 
 .manager-subtab {
-  flex: 0 0 auto!important;
+  flex: 0 0 auto;
   min-width: 0;
   justify-content: center;
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: .5rem;
-  padding: .75rem 1.125rem .6875rem!important;
+  padding: .75rem 1.125rem .6875rem;
   background: transparent;
   border: 1px solid transparent;
   border-bottom: none;
@@ -452,22 +452,6 @@ body {
 }
 
 @keyframes pulse{ 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
-.toast {
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-.modal-container {
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-.btn:hover {
-  box-shadow: none !important;
-}
-
 .icon-svg {
   display: inline-block;
   width: 1em;
@@ -1044,7 +1028,7 @@ body {
   }
 
   .manager-subtab > span:not(.manager-subtab-icon) {
-    display: none !important;
+    display: none;
   }
 
 }
@@ -1070,16 +1054,16 @@ body {
 
   .manager-subtabs {
     gap: .125rem;
-    padding: .35rem .375rem 0!important;
+    padding: .35rem .375rem 0;
     margin-bottom: .75rem;
   }
 
   .manager-subtab {
-    flex: 0 0 2.625rem!important;
+    flex: 0 0 2.625rem;
     width: 2.625rem;
     min-width: 2.625rem;
     min-height: 2.625rem;
-    padding: .5rem .125rem!important;
+    padding: .5rem .125rem;
     gap: 0;
     font-size: 0;
   }
@@ -1095,11 +1079,6 @@ body {
   }
 
 }
-
-.theme-toggle__btn #themeName {
-  display: none !important;
-}
-
 .tb-btn[aria-label="Import"], .tb-btn[aria-label="Export"], .tb-btn[aria-label="Refresh"] {
   min-width: 36px;
   padding-inline: 8px;
