@@ -58,3 +58,34 @@ test('Location Manager mobile location-list toggle opens and closes the overlay'
     assert.match(locationBootstrap, /toggle\.setAttribute\('aria-expanded'/);
     assert.match(pageCss, /\.world-app > \.main-panel\s*\{[^}]*width:\s*100%[^}]*flex:\s*1 1 100%/s);
 });
+
+test('standard manager mobile drawers use the shared shell positioning contract', () => {
+    const shellCss = fs.readFileSync(path.join(root, 'css/manager-shell.css'), 'utf8');
+    assert.match(shellCss, /\.app-layout\s*>\s*\.sidebar/);
+    assert.match(shellCss, /\.app-layout\s*>\s*\.sidebar\.visible/);
+    assert.match(shellCss, /prefers-reduced-motion:\s*reduce/);
+
+    const managerStylesheets = [
+        'character-manager.css',
+        'culture-manager.css',
+        'education-manager.css',
+        'household-manager.css',
+        'religion-manager.css',
+        'role-manager.css'
+    ];
+
+    for (const stylesheet of managerStylesheets) {
+        const pageCss = fs.readFileSync(path.join(root, 'css', stylesheet), 'utf8');
+        assert.doesNotMatch(
+            pageCss,
+            /\.sidebar\s*\{[^}]*position:\s*fixed/s,
+            stylesheet + ' must not own shared mobile drawer positioning'
+        );
+        assert.doesNotMatch(
+            pageCss,
+            /\.sidebar\.visible\s*\{[^}]*transform:\s*translateX\(0\)/s,
+            stylesheet + ' must not own the shared mobile drawer open state'
+        );
+    }
+});
+
