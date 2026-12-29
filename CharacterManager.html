@@ -1088,13 +1088,31 @@
     var storyExportBtn = document.getElementById('storyExportBtn');
     if (storyExportBtn) storyExportBtn.addEventListener('click', function () {
         if (typeof window.flushPendingSave !== 'function' || window.flushPendingSave() !== true) { _toast('Story export cancelled because changes could not be saved.', 'error'); return; }
-        var CS = window.CharacterState, FQ = window.FamilyQueries;
-        if (!CS || !FQ || typeof CS.getAllCharacters !== 'function' || typeof FQ.getEdgesForChild !== 'function') { _toast('Character or family export services are unavailable.', 'error'); return; }
+        var CS = window.CharacterState, FQ = window.FamilyQueries, RQ = window.RelationshipQueries;
+        if (!CS || !FQ || !RQ || typeof CS.getAllCharacters !== 'function' || typeof FQ.getEdgesForChild !== 'function' || typeof RQ.getAll !== 'function') { _toast('Character, family or relationship export services are unavailable.', 'error'); return; }
         var characters = CS.getAllCharacters().filter(function (c) { return c && c.isDeleted !== true; }), edges = [];
+        var characterIds = {};
+        characters.forEach(function (c) { characterIds[c.id] = true; });
         characters.forEach(function (child) { (FQ.getEdgesForChild(child.id) || []).forEach(function (edge) { if (edge && edges.every(function (old) { return old.id !== edge.id; })) edges.push({ id: edge.id, parentId: edge.parentId, childId: edge.childId, parentType: edge.parentType, parentRole: edge.parentRole, startYear: edge.startYear, endYear: edge.endYear, status: edge.status, notes: edge.notes || '' }); }); });
+        var relationships = RQ.getAll().filter(function (relationship) {
+            return relationship && characterIds[relationship.participantA] && characterIds[relationship.participantB];
+        }).map(function (relationship) {
+            return {
+                id: relationship.id,
+                type: relationship.type,
+                status: relationship.status,
+                participantA: relationship.participantA,
+                participantB: relationship.participantB,
+                startYear: relationship.startYear,
+                endYear: relationship.endYear,
+                attributes: Array.isArray(relationship.attributes) ? relationship.attributes.slice() : [],
+                metadata: relationship.metadata || {}
+            };
+        });
         var payload = { type: 'master', version: '2.0', exportDate: new Date().toISOString(), data: {
             characters: characters.map(function (c) { return { id: c.id, name: c.name, surname: c.surname || '', gender: c.gender, attraction: c.attraction, birthYear: c.birthYear, isDeceased: c.isDeceased === true, deathYear: c.deathYear, deathCauseDetail: c.deathCauseDetail || c.deathCause || '', notes: c.notes || '', appearance: c.appearance || {} }; }),
-            parentChildEdges: edges
+            parentChildEdges: edges,
+            relationships: relationships
         } };
         var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
         a.href = url; a.download = 'worldbuilder_story_characters_' + new Date().toISOString().slice(0, 19).replace(/:/g, '-') + '.json';
