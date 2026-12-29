@@ -671,7 +671,6 @@
      * @param {string|null} locationId
      * @param {Object} [filters]
      * @param {boolean} [filters.fertileOnly=true]
-     * @param {boolean} [filters.hasCapacityOnly=true]
      * @param {boolean} [filters.childlessOnly=false]
      * @param {string}  [filters.search='']
      * @param {string}  [filters.sortBy='rank']  'rank' | 'name' | 'children'
@@ -701,7 +700,6 @@
         var locationIdSet = _locationIdSetForFilter(locationId);
 
         var fertileOnly = filters.fertileOnly !== false;
-        var hasCapacityOnly = filters.hasCapacityOnly !== false;
         var childlessOnly = filters.childlessOnly === true;
         var searchLower = (typeof filters.search === 'string')
             ? filters.search.trim().toLowerCase()
@@ -783,7 +781,6 @@
                     ? expectedRemaining > 0
                     : isFertile; // fall back to fertility flag
 
-                if (hasCapacityOnly && !hasCapacity) continue;
                 if (childlessOnly && childIds.length > 0) continue;
 
                 if (searchLower.length > 0) {
