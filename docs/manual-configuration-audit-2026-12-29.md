@@ -23,18 +23,13 @@ Several earlier claims about Settlement Manager need correcting:
 
 ## Confirmed manual editor gaps
 
-### SET-01 — Settlement government type has no editor
+### SET-01 — Settlement government type editor (implemented 2026-12-29)
 
-**Evidence**
-- `js/settlement/settlement-government-commands.js` exports `setGovernmentType(locationId, governmentType)`.
-- `js/settlement/settlement-government-definitions.js` defines the supported settlement government types: none, monarchy, republic, theocracy, tribal and feudal.
-- Settlement Manager exposes state religion and religious-law controls in `js/tabs/settlement-religion-tab.js`, and justice/watch controls through `js/settlement/modals-settlement-economy.js`.
-- The reviewed Settlement tabs and modals contain no government-type selector or call to `setGovernmentType`.
-- Data Manager's Government Types editor manages government-type definitions; it does not assign a type to an individual settlement.
+**Status:** Implemented in Settlement Overview.
 
-**Missing UI:** a government-type selector on Settlement Overview or a dedicated Civic/Government section. It must enforce the existing theocracy requirement (a valid active state religion) and display any consequences/rejected transitions before saving.
+**Implementation:** `js/tabs/settlement-overview-tab.js` now renders a government-type selector from the canonical `SettlementGovernmentDefinitions` catalogue and saves through `SettlementGovernmentCommands.setGovernmentType()`. The command remains authoritative for validation and government-change consequences. In particular, theocracy is rejected unless the settlement has a valid active state religion. The editor uses page-local responsive styling in `css/settlement-manager.css`.
 
-**Priority:** High. This is a core civic attribute that currently requires direct data editing or an API call.
+**Verification:** Added `tests/settlement-government-editor.test.js` to cover the Overview control, command integration, theocracy requirement and responsive styling. CI execution is pending.
 
 ### SET-02 — Settlement budget allocation has no editor
 
@@ -126,12 +121,11 @@ The dashboard in `index.html` marks **Bulk Importer** as Coming soon. Its descri
 
 ## Recommended implementation order
 
-1. Add Settlement government-type and budget-allocation editors, with command-level and real-page save/reload tests.
-2. Decide whether direct Settlement rank override is an intended administrative capability.
-3. Design the Education multi-award pathway model before adding more degree UI.
-4. Close the annual processing and Education transaction boundaries.
-5. Finish Character Manager workflow verification and backdated disaster historical-state handling.
-6. Complete legacy/imported-world diagnostics fixtures, EventLog retention decision, interoperability round-trip and shared-shell CSS cleanup.
+1. Add the Settlement budget-allocation editor, with command-level and real-page save/reload tests.
+2. Design the Education multi-award pathway model before adding more degree UI.
+3. Close the annual processing and Education transaction boundaries.
+4. Finish Character Manager workflow verification and backdated disaster historical-state handling.
+5. Complete legacy/imported-world diagnostics fixtures, EventLog retention decision, interoperability round-trip and shared-shell CSS cleanup.
 
 ## Newly identified planned role capabilities — 2026-12-29
 
