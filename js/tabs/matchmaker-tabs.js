@@ -10,16 +10,19 @@
   // Keep dismissed pairs out of subsequent suggestion batches for this page session.
   var dismissedPairs = { romance: new Set(), friendship: new Set() };
   var selected = { romance: new Set(), friendship: new Set() };
-  var ageRanges = { child: true, young: true, adult: true, mature: true, senior: true, unknown: true };
+  var ageRanges = { under18: true, '18-24': true, '25-34': true, '35-44': true, '45-54': true, '55-64': true, '65-74': true, '75plus': true, unknown: true };
   function ageAllowed(c) {
     var age = c._age;
     if (age == null || !Number.isFinite(Number(age))) return ageRanges.unknown;
     age = Number(age);
-    if (age < 18) return ageRanges.child;
-    if (age <= 25) return ageRanges.young;
-    if (age <= 35) return ageRanges.adult;
-    if (age <= 50) return ageRanges.mature;
-    return ageRanges.senior;
+    if (age < 18) return ageRanges.under18;
+    if (age <= 24) return ageRanges['18-24'];
+    if (age <= 34) return ageRanges['25-34'];
+    if (age <= 44) return ageRanges['35-44'];
+    if (age <= 54) return ageRanges['45-54'];
+    if (age <= 64) return ageRanges['55-64'];
+    if (age <= 74) return ageRanges['65-74'];
+    return ageRanges['75plus'];
   }
   function syncAgeRanges() {
     var filterRoot = document.getElementById('matchmakerAgeFilters');
