@@ -41,6 +41,20 @@ This is an audit and remediation plan, not permission to replace every number wi
 
 **Remaining direction:** Finish the source scan for any currency literals or free-text selectors outside the core money paths, ensure every import/normalisation path rejects non-G new values, and verify all manager displays. Keep the v7 migration lossless and explicit.
 
+### Currency implementation coverage added during the source pass
+
+The currency audit expanded beyond the initial service files to include presentation and command surfaces:
+
+- Character Manager → Economy: personal assets, bank accounts and one-time payment currency fields are fixed to G; personal cash, balances and asset values use the shared formatter.
+- Economy Manager: recurring-payment and employment currency fields are read-only G; money display no longer uses locale-specific ISO currency formatting.
+- Industry valuation modal and enterprise details: valuation currency is fixed to G, and the command rejects non-G values.
+- Household Economy and household finance modals: money labels now display G.
+- Education institution finance and tuition modals/commands: tuition, funding and finance labels use G.
+- Government economy tabs, salary modals and command feedback: salary budgets and salary outputs use G.
+- Settlement economy helpers, fiscal allocation/debt modals and feature confirmation prompts: monetary displays and labels use G.
+- Storage schema v7 migrates existing account, transaction, recurring transfer, household asset, employment and enterprise valuation currency fields. The storage normalizer also handles missing/legacy codes in imported and envelope-less data. It preserves amounts and stores prior codes as `legacyCurrency`.
+
+The shared utility is loaded after core formatting in the active manager pages that use monetary features. The canonical load-order reference is updated. UI currency controls are not meant to offer alternatives: G is shown read-only, while domain commands and storage normalization enforce the same rule.
 ### ECON-03 — Settlement feature prices and maintenance are fixed monetary assumptions
 
 **Status:** Confirmed.
