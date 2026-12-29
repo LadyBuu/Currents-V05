@@ -376,3 +376,17 @@ The selected Location is view state. Switching between Government tabs must pres
 ## Manager shell consistency update
 
 Government Manager uses the shared manager header sizing, dashboard control, year control, import/export buttons, theme control, and horizontally scrollable tab rail. On narrow screens the tab rail switches to icon-only controls while retaining accessible labels. Tab renderer registration and selected-location recovery are validated by the Government Manager bootstrap.
+
+
+## Government Manager styling
+
+The page-specific stylesheet is `css/government-manager.css`. It owns
+Government Manager content components, lists, history, offices, departments,
+laws and economy panels. Shared theme tokens and controls come from
+`themes.css` and `common.css`.
+
+The responsive topbar and tab rail are owned by `css/manager-shell.css`,
+loaded after the page stylesheet in the document head. The manager page no
+longer carries separate shell override blocks. Keep new Government-specific
+visual rules in `government-manager.css` and do not duplicate shared shell
+rules there.
