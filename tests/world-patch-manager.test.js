@@ -1,0 +1,72 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const source = fs.readFileSync('js/data/world-patch-manager.js', 'utf8');
+
+function loadManager() {
+  const elements = {};
+  function element(id) {
+    if (!elements[id]) elements[id] = {
+      id, value: '', textContent: '', disabled: false, files: [],
+      classList: { toggle() {} }, listeners: {}, children: [],
+      appendChild(child) { this.children.push(child); },
+      addEventListener(type, fn) { this.listeners[type] = fn; },
+      querySelector(selector) { return element(selector.replace(/^#/, '')); },
+      click() {}, setAttribute() {}, className: ''
+    };
+    return elements[id];
+  }
+  const root = element('world-patch-manager');
+  root.querySelector = selector => element(selector.replace(/^#/, ''));
+  const document = { getElementById: id => id === 'world-patch-manager' ? root : element(id), createElement: tag => Object.assign(element('created-' + Math.random()), { tag }) };
+  const window = {};
+  vm.runInNewContext(source, { window, document, console, Blob: function () {}, URL: {}, setTimeout() {}, JSON, Object, Array, String, Error, RegExp, Math });
+  return window.WorldPatchManager;
+}
+
+test('patch parser accepts versioned Currents patches and rejects unsupported formats', () => {
+  const manager = loadManager();
+  assert.equal(manager.parsePatch({ format: 'currents-patch', version: 1, operations: [{ type: 'update', collection: 'characters', id: 'c1', changes: { name: 'New' } }] }).operations.length, 1);
+  assert.throws(() => manager.parsePatch({ format: 'other', version: 1, operations: [] }), /Unsupported patch format/);
+  assert.throws(() => manager.parsePatch({ format: 'currents-patch', version: 1, operations: [] }), /at least one operation/);
+});
+
+test('updates use stable IDs, preserve unrelated records, and enforce expected values', () => {
+  const manager = loadManager();
+  const original = { version: '2.0', data: { characters: [{ id: 'c1', name: 'Old', age: 20 }, { id: 'c2', name: 'Untouched' }] } };
+  const patch = manager.parsePatch({ format: 'currents-patch', version: 1, operations: [{ type: 'update', collection: 'characters', id: 'c1', expected: { name: 'Old' }, changes: { name: 'New' } }] });
+  const result = manager.applyPatch(original, patch);
+  assert.equal(result.output.data.characters[0].name, 'New');
+  assert.deepEqual(JSON.parse(JSON.stringify(result.output.data.characters[1])), { id: 'c2', name: 'Untouched' });
+  assert.equal(original.data.characters[0].name, 'Old');
+  assert.throws(() => manager.applyPatch(original, manager.parsePatch({ format: 'currents-patch', version: 1, operations: [{ type: 'update', collection: 'characters', id: 'c1', expected: { name: 'Wrong' }, changes: { name: 'New' } }] })), /conflict/);
+});
+
+test('insert and confirmed delete work while duplicate IDs fail', () => {
+  const manager = loadManager();
+  const original = { data: { characters: [{ id: 'c1', name: 'One' }] } };
+  const inserted = manager.applyPatch(original, manager.parsePatch({ format: 'currents-patch', version: 1, operations: [{ type: 'insert', collection: 'characters', record: { id: 'c2', name: 'Two' } }] }));
+  assert.equal(inserted.output.data.characters.length, 2);
+  assert.throws(() => manager.applyPatch(original, manager.parsePatch({ format: 'currents-patch', version: 1, operations: [{ type: 'insert', collection: 'characters', record: { id: 'c1' } }] })), /already exists/);
+  assert.throws(() => manager.parsePatch({ format: 'currents-patch', version: 1, operations: [{ type: 'delete', collection: 'characters', id: 'c1' }] }), /confirm/);
+  const deleted = manager.applyPatch(original, manager.parsePatch({ format: 'currents-patch', version: 1, operations: [{ type: 'delete', collection: 'characters', id: 'c1', confirm: true }] }));
+  assert.equal(deleted.output.data.characters.length, 0);
+});
+
+test('duplicate IDs in the original world are rejected before patching', () => {
+  const manager = loadManager();
+  const original = { data: { characters: [{ id: 'x' }, { id: 'x' }] } };
+  const patch = manager.parsePatch({ format: 'currents-patch', version: 1, operations: [{ type: 'update', collection: 'characters', id: 'x', changes: { name: 'No' } }] });
+  assert.throws(() => manager.applyPatch(original, patch), /Duplicate ID/);
+});
+
+test('Data Manager exposes pasted patch text and patch-file upload controls', () => {
+  const html = fs.readFileSync('DataManager.html', 'utf8');
+  assert.match(html, /data-tab="worldpatch"/);
+  assert.match(html, /id="wpm-patch-text"/);
+  assert.match(html, /id="wpm-patch-file"/);
+  assert.match(html, /id="wpm-original-file"/);
+  assert.match(html, /js\/data\/world-patch-manager\.js/);
+});
