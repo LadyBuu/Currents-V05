@@ -139,13 +139,6 @@
             showMythology: options.showMythology
         });
 
-        var html = ['<div class="culture-list" role="list">'];
-        for (var i = 0; i < rows.length; i++) {
-            // buildListRows already filters nulls; this is defensive against
-            // a future contract drift where a row could be null.
-            if (!rows[i]) continue;
-            html.push(_renderRow(rows[i], escapeHtml));
-        }
         var term = typeof options.search === 'string' ? options.search.trim().toLowerCase() : '';
         if (term) {
             rows = rows.filter(function (row) {
@@ -161,6 +154,13 @@
             container.innerHTML = '<div class="culture-list culture-list--empty">' +
                 escapeHtml('No cultures match your search') + '</div>';
         } else {
+            var html = ['<div class="culture-list" role="list">'];
+            for (var i = 0; i < rows.length; i++) {
+                // buildListRows already filters nulls; this is defensive against
+                // a future contract drift where a row could be null.
+                if (!rows[i]) continue;
+                html.push(_renderRow(rows[i], escapeHtml));
+            }
             html.push('</div>');
             container.innerHTML = html.join('');
         }
