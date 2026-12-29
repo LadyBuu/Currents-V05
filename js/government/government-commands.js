@@ -1004,9 +1004,9 @@
     }
 
     // ---- Salary payment (cross-domain, separate transaction) -----------------
-    // Salary is not part of the assignment command. The caller (modal / view
-    // model) invokes paySalaryForAssignment after a successful assignment and
-    // then persists the household change via HouseholdCommands' own path.
+    // This helper credits one full annual salary amount as a one-time transfer.
+    // It is NOT a recurring payroll scheduler or a payment ledger, and repeated
+    // calls will credit the household repeatedly. Assignment does not invoke it.
 
     function paySalaryForAssignment(departmentId, positionId, characterId) {
         var dept = State._getDepartmentCanonical(departmentId);
@@ -1050,7 +1050,14 @@
             'Salary ' + salary + ' G paid to household "' + household.name +
             '" for ' + pos.name, []);
 
-        return { paid: true, amount: salary, householdId: household.id };
+        return {
+            paid: true,
+            amount: salary,
+            currency: 'G',
+            salaryPeriod: 'annual',
+            paymentType: 'one-time',
+            householdId: household.id
+        };
     }
 
     // ---- Government type commands --------------------------------------------
