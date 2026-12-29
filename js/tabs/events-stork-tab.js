@@ -374,13 +374,6 @@
         html += '<span>Fertile</span>';
         html += '</label>';
 
-        html += '<label class="events-filters__checkbox">';
-        html += '<input type="checkbox" class="ev-stork-input" ' +
-            'data-input="has-capacity-only"' +
-            (filters.hasCapacityOnly === true ? ' checked' : '') + '>';
-        html += '<span>Has Capacity</span>';
-        html += '</label>';
-
         html += '<label class="events-filters__checkbox events-filters__checkbox--highlight">';
         html += '<input type="checkbox" class="ev-stork-input" ' +
             'data-input="childless-only"' +
@@ -589,10 +582,6 @@
                         }
                         if (key === 'fertile-only') {
                             commit({ fertileOnly: input.checked === true });
-                            return;
-                        }
-                        if (key === 'has-capacity-only') {
-                            commit({ hasCapacityOnly: input.checked === true });
                             return;
                         }
                         if (key === 'childless-only') {
