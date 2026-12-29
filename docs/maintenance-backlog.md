@@ -1,6 +1,6 @@
 # Maintenance Backlog
 
-**Last reconciled:** 2026-12-29 (after CI-01 verification)  
+**Last reconciled:** 2026-12-29 (after UI-02 verification)  
 **Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
@@ -93,14 +93,14 @@ This is the active backlog only. Completed work and superseded reports have been
 
 ### UI-01 — Shared manager-shell CSS has duplicate owners
 
-- **Status:** Open.
-- **Work:** Reconcile shared topbar, sidebar, content pane, sub-tab strip and toolbar button rules into their canonical shared stylesheet. Keep only explicitly scoped manager differences in local stylesheets. Remove trailing duplicate baselines and numbered inline classes where safe.
+- **Status:** In progress; ownership inventory confirms `manager-shell.css` is loaded after `common.css` on all audited manager pages, but `common.css` still owns legacy topbar, sidebar, content and tab baselines while local stylesheets repeat structural sidebar rules. The two-row Character Manager shell is also a separate explicit variant. No broad deletion is safe until legacy pages and page-specific overrides are classified.
+- **Work:** Reconcile shared topbar, sidebar, content pane, sub-tab strip and toolbar button rules into their canonical shared stylesheet. Keep only explicitly scoped manager differences in local stylesheets. Remove trailing duplicate baselines and numbered inline classes where safe. Keep only explicitly scoped manager differences in local stylesheets. Remove trailing duplicate baselines and numbered inline classes where safe.
 - **Acceptance:** Each shared shell component has one canonical owner; manager-specific variations are explicit; appearance remains consistent across themes and responsive breakpoints.
 
 ### UI-02 — Character picker consistency outside Character Manager
 
 - **Status:** In progress; Matchmaker Romance identity markers now use the shared CharacterPickerKit. Role and rank assignment already open the shared character selector; remaining review is residence staff/owner candidate lists and any other bespoke pickers.
-- **Work:** Verify residence staff/owner candidate rows against the shared marker/filter kit and close only genuinely equivalent gaps. Keep Matchmaker's dedicated age, relationship and location filters where they express domain-specific rules; reuse shared identity markers rather than duplicating filter logic.
+- **Verification:** Regression tests cover Matchmaker markers, shared staff markers and residence owner selector integration. GitHub Actions run [52607439614](https://github.com/LadyBuu/Currents-V05/actions/runs/52607439614) passed both Node and Chromium browser-storage jobs.
 - **Acceptance:** Equivalent character pickers expose consistent identity markers and relevant filters without changing their domain-specific selection rules.
 
 ### UI-03 — Dashboard information architecture
