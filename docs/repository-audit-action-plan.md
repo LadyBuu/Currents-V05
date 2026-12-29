@@ -322,3 +322,8 @@ This is one production workflow, not acceptance of the full 16-call-site invento
 ## Browser regression suite recovery — 2026-12-29
 
 The complete Node and Chromium suites now pass together on `main` commit `3092872872d9dd2b9294d4b40ec879069d370059`. GitHub Actions run [52605805119](https://github.com/LadyBuu/Currents-V05/actions/runs/52605805119) completed successfully: both `node-tests` and `browser-storage-tests` jobs passed. This resolves the earlier CI-01 verification blocker. The previously reported Data Manager tab-count and readiness failures did not reproduce in this complete run; no timeout was loosened and no production Data Manager behaviour was changed to mask them. The added Surprise Me location-priority regression assertions also pass in the Node suite. CI-01 has therefore been removed from the active maintenance backlog. This is suite-level regression verification, not a claim that every Data Manager workflow has exhaustive CRUD coverage.
+
+
+## Character-picker consistency pass — 2026-12-29
+
+The first UI-02 pass reuses the shared `CharacterPickerKit` identity markers in Matchmaker Romance rows and in the shared staff-candidate renderer used by both household and residence staff assignment flows. Residence character-owner selection, rank assignment and role assignment already use the shared character selector. Domain-specific staff role/skill indicators and Matchmaker age/relationship/location rules remain local by design. Regression tests cover the shared marker calls and owner selector integration; the current full Node/Chromium workflow is [52607439614](https://github.com/LadyBuu/Currents-V05/actions/runs/52607439614) and is still running at the time of this update.
