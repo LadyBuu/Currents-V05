@@ -200,7 +200,7 @@
         // Surrogate
         content += '<div class="character-modal__form-field">'
                  + '<label class="character-modal__form-label">Surrogate (required)</label>'
-                 + '<div style="display:flex; gap:8px; align-items:center;">'
+                 + '<div class="character-modal__inline-row">'
                  + '<button type="button" class="btn" data-action="select-surrogate">'
                  + 'Select Surrogate</button>'
                  + '<span id="surro-surrogate-name">' + _esc(selectedSurrogateId ? _fullName(_readSummary(selectedSurrogateId)) : 'None') + '</span>'
@@ -212,7 +212,7 @@
         // Sperm donor (optional)
         content += '<div class="character-modal__form-field">'
                  + '<label class="character-modal__form-label">Sperm Donor (optional)</label>'
-                 + '<div style="display:flex; gap:8px; align-items:center;">'
+                 + '<div class="character-modal__inline-row">'
                  + '<button type="button" class="btn" data-action="select-sperm-donor">'
                  + 'Select Sperm Donor</button>'
                  + '<span id="surro-sperm-name">' + _esc(selectedSpermDonorId ? _fullName(_readSummary(selectedSpermDonorId)) : 'None') + '</span>'
@@ -224,7 +224,7 @@
         // Egg donor (optional)
         content += '<div class="character-modal__form-field">'
                  + '<label class="character-modal__form-label">Egg Donor (optional)</label>'
-                 + '<div style="display:flex; gap:8px; align-items:center;">'
+                 + '<div class="character-modal__inline-row">'
                  + '<button type="button" class="btn" data-action="select-egg-donor">'
                  + 'Select Egg Donor</button>'
                  + '<span id="surro-egg-name">' + _esc(selectedEggDonorId ? _fullName(_readSummary(selectedEggDonorId)) : 'None') + '</span>'
