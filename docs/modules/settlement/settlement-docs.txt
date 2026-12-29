@@ -2458,6 +2458,10 @@ Regression coverage:
     - partial non-negative validation and invalid input rejection
     - command commit and allocation-year stamping
     - responsive form styling
+  tests/browser/settlement-manager.test.js
+    - actual Economy tab interaction
+    - save/reload persistence
+    - actual spending fields remain unchanged when allocation targets change
 
 ================================================================================
 END ADDENDUM
