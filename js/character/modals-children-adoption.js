@@ -826,7 +826,7 @@
                     if (newMotherId) {
                         var r3 = FC.setParent(childId, newMotherId, {
                             parentType: 'biological', parentRole: 'mother',
-                            startYear: currentYear, allowReplace: true
+                            startYear: childBirthYear !== null ? childBirthYear : currentYear, allowReplace: true
                         });
                         if (!r3 || r3.success !== true) errors.push('Mother: ' + (r3 && r3.reason ? r3.reason : 'unknown'));
                     } else if (existingMotherId) {
