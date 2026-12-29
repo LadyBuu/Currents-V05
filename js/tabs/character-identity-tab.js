@@ -73,16 +73,16 @@
  *   - Delete               — openDeleteCharacterModal (delegates)
  *
  * RANDOM NAME PULL:
- *   Per-field Random buttons use the character's BIRTH COUNTRY by
- *   default (matching character-generator.js behaviour). A small
- *   "Randomize from culture" checkbox above the buttons switches the
- *   random source to the character's CULTURE's first associated location,
- *   resolved via CultureQueries.getCultureById(cultureId).locations[0],
- *   then walked to its country ancestor. If the culture has no locations
- *   or the culture module is not loaded, the source falls back to the
- *   birth country automatically.
+ *   Per-field Random buttons always resolve a CULTURE id before asking
+ *   the name subsystem for a name. The default source uses the primary
+ *   culture of the character's birth country (falling back to the exact
+ *   birthplace). "Randomize from culture" uses the character's declared
+ *   culture, falling back to CultureQueries.getCultureForCharacter().
+ *   Country/place IDs are never passed to the culture-keyed name lists.
  *
- *   Placeholder rules when the name generator returns nothing:
+ *   First names and surnames use NameQueries.getRandomName() and
+ *   NameQueries.getRandomSurname(), with legacy aliases retained as a
+ *   fallback. Placeholder rules when no usable given name is available:
  *     - Male character  → "John"
  *     - Female character → "Jane"
  *     - Unknown gender   → "Emery"
