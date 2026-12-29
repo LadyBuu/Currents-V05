@@ -171,6 +171,30 @@ This is a guide shape, not a requirement to copy every property into every old s
 The UI and commands resolve names from IDs. Names such as locationName, ownerName, religionName, and typeName are descriptive snapshots. If you change a referenced ID, update its related display name too where appropriate.
 
 
+### Settlement school infrastructure
+
+When the Settlement domain is loaded, creating an educational institution also
+ensures that its location has a Settlement record and that the location has the
+canonical \`school\` feature. The feature is created through
+\`SettlementFeatureCommands.buildFeature(locationId, 'school')\`, not by
+directly editing Settlement data. It therefore appears in Settlement Manager's
+Features tab and uses the ordinary construction-finance rules.
+
+The School feature is recorded once per location and represents that location's
+school infrastructure. The feature's current construction cost is 200 gold and
+its annual maintenance is 5 gold. If settlement wealth can cover the cost, the
+treasury pays it. If not, the normal feature command finances the shortfall
+through \`totalDebt\`. Creating additional institutions at the same location
+does not charge for or duplicate the same infrastructure feature.
+
+Settlement Manager also runs an idempotent reconciliation over existing active
+institutions at startup. Existing schools are therefore added to their
+settlement's Features view and their construction cost is accounted for once.
+If an institution is located at a place that cannot host a Settlement record,
+the institution remains valid in Education; the settlement feature is skipped
+because there is no eligible settlement treasury to charge.
+
+
 ### Tuition, rent, and household funds
 
 - Tuition is charged when a student enrols. If the student belongs to a household and calculated tuition is greater than zero, Education calls HouseholdEconomy.trackTuitionExpense(), which immediately subtracts the amount from that household's wealth and records a tuition transaction/history entry. A failed tuition debit rolls back the enrollment. Continuing students are not automatically charged again by the annual education step in the current implementation.
