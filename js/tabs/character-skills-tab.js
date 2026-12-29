@@ -730,6 +730,10 @@
         if (typeof e.graduationYear === 'number') {
             status = 'Graduated ' + _year(e.graduationYear) +
                 (e.grantedRoleName ? ' as ' + e.grantedRoleName : '');
+        } else if (typeof e.withdrawalYear === 'number' || typeof e.withdrawnYear === 'number') {
+            status = 'Withdrew ' + _year(
+                typeof e.withdrawalYear === 'number' ? e.withdrawalYear : e.withdrawnYear
+            ) + (e.withdrawnReason ? ' (' + e.withdrawnReason + ')' : '');
         } else {
             status = 'Attended from ' + _year(e.enrolledYear);
         }
