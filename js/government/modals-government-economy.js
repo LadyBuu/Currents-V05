@@ -137,7 +137,7 @@
                 '</div>' +
                 '</div>' : '') +
             '<div class="gov-inline-8">' +
-            infoIcon + ' Salary is calculated from tier, location prosperity, and current holder experience. Overrides take precedence.' +
+            infoIcon + ' Salary is an annual G amount calculated from tier, location prosperity, and current holder experience. Overrides take effect from their recorded year.' +
             '</div>';
 
         _openModal({
@@ -378,7 +378,7 @@
             '<div class="gov-inline-68">' +
             '<div class="gov-inline-74">' +
             '<div class="gov-inline-6">Total Salary Requirement</div>' +
-            '<div class="gov-inline-75">' + (vm.totalSalaryRequirement != null ? vm.totalSalaryRequirement : 0) + ' G</div>' +
+            '<div class="gov-inline-75">' + (vm.totalSalaryRequirement != null ? vm.totalSalaryRequirement : 0) + ' G/year</div>' +
             '</div>' +
             '<div class="gov-inline-74">' +
             '<div class="gov-inline-6">Industry Tax Revenue</div>' +
