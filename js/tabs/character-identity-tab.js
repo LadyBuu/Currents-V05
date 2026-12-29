@@ -176,7 +176,7 @@
         { key: 'notes',           label: 'Notes',            icon: 'BOOK' }
     ];
 
-    // Randomize-source preference. Stored per tab. Default: 'country'.
+    // Randomize-source preference. Stored per tab. Default: 'culture'.
     var RANDOM_SOURCE_KEY = 'identity_random_source';
 
     var EPITHETS = [
@@ -1340,6 +1340,17 @@
                     action, btn, container,
                     state.model, state.characterId, state.summary
                 );
+            });
+        }
+
+        if (container.__characterIdentityRandomSourceBound !== true) {
+            container.__characterIdentityRandomSourceBound = true;
+            container.addEventListener('change', function (e) {
+                var target = e.target;
+                if (target && target.matches &&
+                    target.matches('input[data-field="random-source-culture"]')) {
+                    _setRandomSource(target.checked ? 'culture' : 'country');
+                }
             });
         }
 
