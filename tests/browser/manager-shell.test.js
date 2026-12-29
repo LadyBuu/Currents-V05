@@ -87,8 +87,23 @@ test('every manager uses the shared two-row header and usable icon-only mobile t
         assert.deepEqual(problems, [], name);
 
         // Exercise the common toolbar actions, not just their presence.
+        const controlGeometry = await page.evaluate(() => {
+            const year = document.querySelector('.topbar-row--common #setYearBtn');
+            const theme = document.querySelector('.topbar-row--common #themeBtn');
+            if (!year || !theme) return null;
+            const y = year.getBoundingClientRect();
+            const t = theme.getBoundingClientRect();
+            return { yearRight: y.right, themeLeft: t.left, yearWidth: y.width, themeWidth: t.width };
+        });
+        assert.ok(controlGeometry && controlGeometry.yearRight <= controlGeometry.themeLeft + 1,
+            name + ' year and theme controls overlap: ' + JSON.stringify(controlGeometry));
+
         await page.locator('#themeBtn').click();
         await page.locator('#themeMenu [data-theme-id]').first().click();
+        await page.waitForFunction(() => {
+            const menu = document.getElementById('themeMenu');
+            return menu && menu.hidden;
+        });
         assert.equal(await page.locator('#themeBtn').getAttribute('aria-expanded'), 'false', name + ' theme menu should close after selection');
 
         await page.locator('#yearInput').fill('777');
