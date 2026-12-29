@@ -56,7 +56,7 @@ test('Other Event Hub location pickers use the same parent-first dropdown', () =
     assert.match(deaths, /buildLocationDropdown\(filters\.locationId \|\| '', null, true\)/);
     assert.match(deaths, /data-input="locationId"/);
     assert.match(stork, /buildLocationDropdown\(selectedLocationId, null, true\)/);
-    assert.match(social, /buildLocationDropdown\(root\.__socialLocation\|\|'', null, true\)/);
+    assert.match(social, /buildLocationDropdown\(root\.__socialLocation\|\|''\s*,\s*null\s*,\s*true\)/);
     assert.match(social, /buildLocationDropdown\(defaultId\|\|'','Select destination',false\)/);
     assert.match(crime, /buildLocationDropdown\(selected,null,true\)/);
 });
