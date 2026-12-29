@@ -233,6 +233,8 @@
     // 6. SIDEBAR
     // =========================================================================
 
+    var _locationBootstrapEnsured = false;
+
     function _renderSidebar() {
         var list = document.getElementById('settlementList');
         if (!list) return;
@@ -246,8 +248,12 @@
             // The settlement sidebar deliberately reuses the canonical Location
             // tree. Ensure its state has been hydrated on this page before asking
             // the shared renderer to build the tree.
-            if (window.LocationBootstrap && typeof window.LocationBootstrap.init === 'function') {
-                window.LocationBootstrap.init();
+            if (!_locationBootstrapEnsured && window.LocationBootstrap && typeof window.LocationBootstrap.init === 'function') {
+                var locationInit = window.LocationBootstrap.init();
+                if (locationInit && locationInit.success === false) {
+                    throw new Error('LocationBootstrap did not initialise successfully.');
+                }
+                _locationBootstrapEnsured = true;
             }
             if (!window.LocationViewModels || typeof window.LocationViewModels.buildLocationTree !== 'function') {
                 throw new Error('LocationViewModels.buildLocationTree is unavailable.');
