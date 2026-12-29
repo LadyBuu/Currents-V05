@@ -450,3 +450,189 @@
     }
     html body #locationsSidebar .sidebar-header h3 svg { display: none; }
 }
+
+
+/* Two-tier manager header reference.
+   Row one is shared navigation/context; row two is page-specific actions. */
+html body .topbar.topbar--two-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: .45rem;
+  padding: .5rem 1rem .55rem;
+  flex-wrap: nowrap;
+}
+html body .topbar--two-row .topbar-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  gap: .625rem;
+}
+html body .topbar--two-row .topbar-row--common {
+  min-height: 2rem;
+}
+html body .topbar--two-row .topbar-row--tools {
+  min-height: 2.15rem;
+  padding-top: .4rem;
+  border-top: 1px solid var(--border);
+}
+html body .topbar--two-row .topbar-row-spacer,
+html body .topbar--two-row .topbar-tool-spacer {
+  flex: 1 1 auto;
+  min-width: .5rem;
+}
+html body .topbar--two-row .topbar-dashboard svg,
+html body .topbar--two-row .topbar-tool-actions svg,
+html body .topbar--two-row #generateCharacterBtn svg {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+html body .topbar--two-row #generateCharacterBtn svg rect,
+html body .topbar--two-row #generateCharacterBtn svg circle {
+  fill: none;
+  stroke: currentColor;
+}
+html body .topbar--two-row .topbar-tool-actions {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-width: 0;
+}
+html body .topbar--two-row .topbar-tool-actions .tb-btn {
+  gap: .4rem;
+}
+html body .topbar--two-row .save-status {
+  white-space: nowrap;
+}
+html body .topbar--two-row .theme-toggle__btn {
+  width: 2.1rem;
+  min-width: 2.1rem;
+  padding-inline: .4rem;
+}
+html body .topbar--two-row .theme-toggle__btn svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: none;
+}
+html body .topbar--two-row input[type="file"] {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  html body .topbar.topbar--two-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: .35rem;
+    padding: .375rem .5rem .4rem;
+    min-height: 0;
+  }
+  html body .topbar--two-row .topbar-row {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    gap: .35rem;
+  }
+  html body .topbar--two-row .topbar-row--common {
+    min-height: 2.1rem;
+  }
+  html body .topbar--two-row .topbar-row--tools {
+    min-height: 2.2rem;
+    padding-top: .35rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  html body .topbar--two-row .topbar-row--tools::-webkit-scrollbar,
+  html body .topbar--two-row .topbar-tool-actions::-webkit-scrollbar {
+    display: none;
+  }
+  html body .topbar--two-row .burger-menu {
+    display: inline-flex;
+    flex: 0 0 2rem;
+    width: 2rem;
+    min-width: 2rem;
+    padding: .35rem;
+  }
+  html body .topbar--two-row .topbar-dashboard {
+    flex: 0 0 2rem;
+    width: 2rem;
+    min-width: 2rem;
+    padding: .35rem;
+    font-size: 0;
+  }
+  html body .topbar--two-row .topbar-dashboard svg {
+    width: 1rem;
+    height: 1rem;
+  }
+  html body .topbar--two-row .topbar-row--common > .title {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: .82rem;
+  }
+  html body .topbar--two-row .topbar-row-spacer {
+    min-width: 0;
+  }
+  html body .topbar--two-row .year-input {
+    flex: 0 0 auto;
+    gap: .2rem;
+    padding: .125rem .3rem;
+  }
+  html body .topbar--two-row .year-input label {
+    display: none;
+  }
+  html body .topbar--two-row .year-input input {
+    width: 3rem;
+    font-size: .65rem;
+  }
+  html body .topbar--two-row #setYearBtn {
+    padding-inline: .4rem;
+    min-height: 1.75rem;
+  }
+  html body .topbar--two-row .theme-toggle {
+    flex: 0 0 auto;
+  }
+  html body .topbar--two-row .topbar-row--tools > * {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  html body .topbar--two-row .topbar-tool-actions {
+    flex: 0 0 auto;
+    gap: .35rem;
+  }
+  html body .topbar--two-row .topbar-row--tools .tb-btn {
+    min-height: 1.9rem;
+    padding: .3rem .55rem;
+    font-size: .65rem;
+  }
+  html body .topbar--two-row .topbar-tool-actions .tb-btn svg,
+  html body .topbar--two-row #generateCharacterBtn svg {
+    width: .9rem;
+    height: .9rem;
+  }
+  html body .topbar--two-row .topbar-tool-spacer {
+    display: none;
+  }
+  html body .topbar--two-row .save-status,
+  html body .topbar--two-row .save-retry {
+    display: none;
+  }
+  html body .topbar--two-row .theme-toggle__menu {
+    position: fixed;
+    top: 2.75rem;
+    right: .5rem;
+  }
+}
