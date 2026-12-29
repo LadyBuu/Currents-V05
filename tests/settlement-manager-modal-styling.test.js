@@ -13,6 +13,9 @@ test('Settlement Manager loads its modal styling before the shared shell', () =>
   const pageCss = html.indexOf('css/settlement-manager.css');
   const shellCss = html.indexOf('css/manager-shell.css');
   assert.ok(pageCss >= 0 && shellCss > pageCss);
+  assert.doesNotMatch(html, /id="refreshBtn"/);
+  const bootstrap = read('js/tabs/settlement-manager-bootstrap.js');
+  assert.doesNotMatch(bootstrap, /getElementById\(['"]refreshBtn['"]\)/);
 });
 
 test('Settlement economy modal actions and forms have page-local styling', () => {
