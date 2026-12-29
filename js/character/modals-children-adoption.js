@@ -195,7 +195,7 @@
             + 'class="character-modal__form-input" '
             + 'placeholder="Search characters…" autocomplete="off">'
             + '<div id="' + listId + '" class="character-tab-history" '
-            + 'style="max-height:300px;overflow-y:auto;margin-top:8px;"></div>'
+            + 'class="character-tab-history character-modal__scroll-list character-modal__scroll-list--tall"></div>'
             + '</div>';
 
         var selectedId = null;
@@ -270,8 +270,8 @@
 
                         html += '<div class="character-tab-history__row" '
                             + 'data-character-id="' + _esc(s.id) + '" '
-                            + 'style="cursor:pointer;">'
-                            + '<div class="character-tab-history__main" style="display:flex;align-items:center;gap:8px;">'
+                            + 'class="character-modal__interactive-row">'
+                            + '<div class="character-tab-history__main character-modal__inline-row">'
                             + window.CharacterPickerKit.badges(s.id, window.CharacterPickerKit.anchor())
                             + '<span class="character-tab-history__value">' + _esc(name || s.id) + '</span>'
                             + '<span class="character-tab-history__reason">' + _esc(ageText + ageHint) + '</span>'
@@ -637,7 +637,7 @@
             + '<select id="search-location" class="character-modal__form-input">'
             + locationOptions + '</select></div>'
             + '<div id="search-results" class="character-tab-history" '
-            + 'style="max-height:240px;overflow-y:auto;margin-top:8px;"></div>'
+            + 'class="character-modal__scroll-list character-modal__scroll-list--medium"></div>'
             + '</div>';
 
         var selectedId = null;
@@ -741,7 +741,7 @@
                  + _esc(_fullName(child)) + '</strong></div>';
         content += '<div class="character-modal__form-field">'
                  + '<label class="character-modal__form-label">Father</label>'
-                 + '<div style="display:flex;gap:8px;align-items:center;">'
+                 + '<div class="character-modal__inline-row">'
                  + '<button type="button" class="btn" data-action="select-father">Select</button>'
                  + '<span id="sbp-father-name">' + _esc(father ? _fullName(father) : 'None') + '</span>'
                  + '<button type="button" class="btn" data-action="clear-father">Clear</button>'
