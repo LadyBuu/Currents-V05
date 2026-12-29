@@ -275,7 +275,7 @@
                    'Check that js/tabs/location-' + _esc(tabId) + '-tab.js is in the load order.</div>';
         }
         if (reason === 'no-container') {
-            return '<div class="empty-state" style="color:var(--danger);">' +
+            return '<div class="empty-state location-manager-error">' +
                    'Missing pane for "' + _esc(tabId) + '".</div>';
         }
         return '';
