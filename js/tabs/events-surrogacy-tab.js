@@ -530,7 +530,7 @@
         couples.sort(function(a,b) { return Math.max(age(b[0]),age(b[1]))-Math.max(age(a[0]),age(a[1])); });
         function pairAids(pair) {
             var aids = [], a=pair[0], b=pair[1];
-            var al=window.getCurrentLocationId(a), bl=window.getCurrentLocationId(b);
+            var al=window.getCurrentLocationId(a.id), bl=window.getCurrentLocationId(b.id);
             if (al && bl && String(al)===String(bl)) aids.push('<small class="events-surrogacy-aid">Same location</small>');
             var FQ=window.FamilyQueries, kin=null;
             if (FQ) {
@@ -553,7 +553,7 @@
                 + pairAids(pair) + '</span></label>';
         }
         function renderSingle(c) {
-            var locId=window.getCurrentLocationId(c), place=locId&&window.getPlaceById(locId), loc=place&&place.displayName;
+            var locId=window.getCurrentLocationId(c.id), place=locId&&window.getPlaceById(locId), loc=place&&place.displayName;
             return '<label class="events-surrogacy-choice events-surrogacy-choice--single">'
                 + '<input type="checkbox" data-surrogacy-select="single" data-id="' + _esc(c.id) + '">'
                 + '<span class="events-surrogacy-choice__copy"><strong>' + fullName(c) + '</strong>'
