@@ -1832,3 +1832,17 @@ rollback, data schema, or user-visible behaviour, update this document in the
 same change. Distinguish source inspection, automated test execution, and
 browser/runtime verification. Do not mark a finding resolved solely because
 its implementation was changed.
+
+
+CULTURE MANAGER SIDEBAR SEARCH
+------------------------------
+The Culture Manager sidebar includes a search field. Search is applied to the
+rendered CultureViewModels list rows, matching culture label, description,
+associated location labels, and religion labels. The canonical culture records
+are not modified by filtering. Clearing the search restores the full list.
+
+CultureUI.renderCultureList accepts an optional `search` string. It filters
+the view-model rows before rendering and keeps the existing delegated selection
+listener. Culture rows support both pointer activation and Enter/Space keyboard
+activation. The manager bootstrap owns the search input state and re-renders
+the sidebar as the query changes.
