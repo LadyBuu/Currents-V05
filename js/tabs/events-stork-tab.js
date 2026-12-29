@@ -327,14 +327,26 @@
             '<span>Filters</span>' +
             '</button>';
 
+        // Use the shared hierarchical location selector, rather than
+        // relying only on the location currently selected in the sidebar.
+        var selectedLocationId = filters.locationId || '';
+        var locationOptions = (typeof window.buildLocationDropdown === 'function')
+            ? window.buildLocationDropdown(selectedLocationId, null, true)
+            : '<option value="">All locations</option>';
+        html += '<label class="events-filters__scope">';
+        html += '<span>Location</span>';
+        html += '<select class="ev-stork-input events-filters__select" data-input="locationId">' +
+            locationOptions + '</select>';
+        html += '</label>';
+
         html += '<label class="events-filters__scope">';
         html += '<input type="checkbox" class="ev-stork-input" ' +
             'data-input="show-all-locations"' +
             (showAllLocations ? ' checked' : '') + '>';
-        html += '<span>Show all locations</span>';
+        html += '<span>Include all locations</span>';
         html += '</label>';
 
-        if (!showAllLocations && locationName) {
+        if (!showAllLocations && !selectedLocationId && locationName) {
             html += '<span class="events-filters__scope-name">' +
                 _esc(locationName) + '</span>';
         }
@@ -459,7 +471,7 @@
         if (!_state) _state = _defaultFilters();
 
         // Fetch
-        var effectiveLocationId = _state.showAllLocations ? null : locationId;
+        var effectiveLocationId = _state.locationId || (_state.showAllLocations ? null : locationId);
         var result = q.getFertileCouples(effectiveLocationId, _state);
 
         // Stats bar (same source as the deaths tab)
