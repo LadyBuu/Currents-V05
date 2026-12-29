@@ -527,6 +527,10 @@
                         typeof window.SettlementFactory.ensureAllSettlements === 'function') {
                         window.SettlementFactory.ensureAllSettlements();
                     }
+                    if (eventName === 'masterDataUpdated' && window.EducationCommands &&
+                        typeof window.EducationCommands.reconcileSettlementSchools === 'function') {
+                        window.EducationCommands.reconcileSettlementSchools();
+                    }
                     _refreshAfterLocationChange();
                 });
             });
