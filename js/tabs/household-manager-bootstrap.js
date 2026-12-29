@@ -389,45 +389,113 @@
         }
     }
 
+    // Sidebar filters are presentation state only. They never mutate household records.
+    var _sidebarFilters = { search: '', status: 'all', locationId: 'all', homeless: false };
+
+    function _getSidebarPlaces() {
+        try { return typeof window.getPlaces === 'function' ? window.getPlaces() || [] : []; }
+        catch (e) { return []; }
+    }
+
+    function _locationMatches(household, locationId, places) {
+        if (!locationId || locationId === 'all') return true;
+        if (locationId === 'unknown') return !household.locationId;
+        var ids = [locationId], cursor = 0;
+        while (cursor < ids.length) {
+            var parentId = ids[cursor++];
+            places.forEach(function (place) {
+                if (place.parentId === parentId && ids.indexOf(place.id) === -1) ids.push(place.id);
+            });
+        }
+        return ids.indexOf(household.locationId) !== -1;
+    }
+
+    function _renderSidebarLocationOptions(places) {
+        var roots = places.filter(function (p) { return !p.parentId; }).sort(function (a,b) {
+            return String(a.displayName || a.name || '').localeCompare(String(b.displayName || b.name || ''));
+        });
+        var html = '<option value="all">All locations</option><option value="unknown"' +
+            (_sidebarFilters.locationId === 'unknown' ? ' selected' : '') + '>No location recorded</option>';
+        function append(items, depth) {
+            items.forEach(function (place) {
+                var label = String(place.displayName || place.name || 'Unnamed location');
+                html += '<option value="' + _escSafe(place.id) + '"' +
+                    (String(_sidebarFilters.locationId) === String(place.id) ? ' selected' : '') + '>' +
+                    new Array(depth + 1).join('　') + _escSafe(label) + '</option>';
+                var children = places.filter(function (p) { return p.parentId === place.id; }).sort(function (a,b) {
+                    return String(a.displayName || a.name || '').localeCompare(String(b.displayName || b.name || ''));
+                });
+                append(children, depth + 1);
+            });
+        }
+        append(roots, 1);
+        return html;
+    }
+
     function _renderSidebarList() {
         var listEl = document.getElementById('householdListContainer');
         if (!listEl) return;
-
         var Q = window.HouseholdQueries;
         if (!Q) {
-            listEl.innerHTML =
-                '<div class="hh-failure" style="padding:8px;font-size:0.65rem;">' +
-                'HouseholdQueries is not loaded.' +
-                '</div>';
+            listEl.innerHTML = '<div class="hh-failure">HouseholdQueries is not loaded.</div>';
             return;
         }
-
         var all;
-        try { all = Q.getAllHouseholds() || []; }
+        try { all = Q.getAllHouseholds({ includeDeprecated: true }) || []; }
         catch (e) { all = []; }
-
-        if (all.length === 0) {
-            listEl.innerHTML =
-                '<div class="hh-empty" style="padding:16px;">' +
-                'No households yet. Click "+ Household" to create one.' +
-                '</div>';
-            return;
-        }
-
-        all.sort(function (a, b) {
-            return String(a.name || '').localeCompare(String(b.name || ''));
+        var places = _getSidebarPlaces();
+        var filtered = all.filter(function (h) {
+            if (_sidebarFilters.search && String(h.name || '').toLowerCase().indexOf(_sidebarFilters.search.toLowerCase()) === -1) return false;
+            if (!_locationMatches(h, _sidebarFilters.locationId, places)) return false;
+            if (_sidebarFilters.homeless && !!h.residenceId) return false;
+            if (_sidebarFilters.status !== 'all' && _safeStatus(h.id).status !== _sidebarFilters.status) return false;
+            return true;
         });
-
+        filtered.sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
         var selectedId = _getSelectedHouseholdId();
-        var html = '<div class="hh-sidebar-list">';
-        for (var i = 0; i < all.length; i++) {
-            var h = all[i];
-            var status = _safeStatus(h.id);
-            var isActive = h.id === selectedId;
-            html += _renderSidebarItem(h, status, isActive);
+        var html = '<div class="hh-sidebar-filters">' +
+            '<input type="search" data-role="household-search" value="' + _escSafe(_sidebarFilters.search) + '" placeholder="Search households" aria-label="Search households">' +
+            '<div class="hh-sidebar-filter-row"><select data-role="household-location" aria-label="Filter by location">' +
+                _renderSidebarLocationOptions(places) + '</select>' +
+            '<select data-role="household-status" aria-label="Filter by household status">' +
+                '<option value="all">All statuses</option>' +
+                '<option value="active"' + (_sidebarFilters.status === 'active' ? ' selected' : '') + '>Active</option>' +
+                '<option value="vacant"' + (_sidebarFilters.status === 'vacant' ? ' selected' : '') + '>Vacant</option>' +
+                '<option value="deprecated"' + (_sidebarFilters.status === 'deprecated' ? ' selected' : '') + '>Deprecated</option>' +
+            '</select></div>' +
+            '<label class="hh-sidebar-homeless"><input type="checkbox" data-role="household-homeless"' +
+                (_sidebarFilters.homeless ? ' checked' : '') + '> No residence assigned (homeless)</label>' +
+            '<div class="hh-sidebar-filter-count">' + filtered.length + ' of ' + all.length + ' households</div>' +
+            '</div>';
+        if (!filtered.length) html += '<div class="hh-empty">No households match these filters.</div>';
+        else {
+            html += '<div class="hh-sidebar-list">';
+            for (var i = 0; i < filtered.length; i++) {
+                html += _renderSidebarItem(filtered[i], _safeStatus(filtered[i].id), filtered[i].id === selectedId);
+            }
+            html += '</div>';
         }
-        html += '</div>';
         listEl.innerHTML = html;
+        if (!listEl.getAttribute('data-filters-wired')) {
+            listEl.addEventListener('input', function (event) {
+                if (!event.target || !event.target.matches('[data-role="household-search"]')) return;
+                _sidebarFilters.search = event.target.value;
+                var cursor = event.target.selectionStart;
+                _renderSidebarList();
+                var input = listEl.querySelector('[data-role="household-search"]');
+                if (input) { input.focus(); try { input.setSelectionRange(cursor, cursor); } catch (e) {} }
+            });
+            listEl.addEventListener('change', function (event) {
+                var target = event.target;
+                if (!target || !target.getAttribute) return;
+                if (target.matches('[data-role="household-location"]')) _sidebarFilters.locationId = target.value;
+                else if (target.matches('[data-role="household-status"]')) _sidebarFilters.status = target.value;
+                else if (target.matches('[data-role="household-homeless"]')) _sidebarFilters.homeless = target.checked;
+                else return;
+                _renderSidebarList();
+            });
+            listEl.setAttribute('data-filters-wired', 'true');
+        }
     }
 
     function _safeStatus(householdId) {
@@ -481,6 +549,17 @@
         // immediately.
         _wireTopBarButton('createHouseholdBtn', function () {
             _openCreateHousehold();
+        });
+
+        _wireTopBarButton('createResidenceBtn', function () {
+            if (typeof window.openNewResidenceModal !== 'function') {
+                if (typeof window.showToast === 'function') window.showToast('Create Residence modal is not loaded.', 'error');
+                return;
+            }
+            window.openNewResidenceModal(null, null, function () {
+                _renderSidebarList();
+                _requestRenderActive();
+            });
         });
 
         _wireTopBarButton('refreshBtn', function () { _refreshAll(); });
