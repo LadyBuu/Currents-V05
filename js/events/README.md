@@ -160,3 +160,18 @@ once a child is selected, each prospective parent's age at the child's birth.
 Existing adoption rows render participant names as strong, explicitly visible
 text; the view model falls back to the character's full name and then a useful
 ID label if a summary is incomplete.
+
+
+## Surrogacy matching workspace
+
+The Surrogacy tab separates the participant picker into four groups: female
+same-sex couples, male same-sex couples, single females and single males.
+Selections are made with checkboxes and managed through a floating Match /
+Unselect bar. One female couple plus one male couple uses the existing
+reciprocal surrogacy command and records both arrangements. A single couple
+opens the ordinary arrangement workflow with both intended parents preselected;
+a couple plus one individual preselects that person as the surrogate (female)
+or sperm donor (male). One individual opens a single-parent arrangement, while
+two individuals open the arrangement workflow with the second person as the
+intended partner. The arrangement modal remains responsible for confirming
+surrogate, donor, type, child count and birth year.
