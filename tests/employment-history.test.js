@@ -72,6 +72,8 @@ test('employment history commands own the embedded field and profession salary i
   const economy = fs.readFileSync(require.resolve('../js/households/household-economy.js'), 'utf8');
   assert.match(commands, /employmentHistory: true/);
   assert.match(commands, /function addEmploymentRecord/);
+  assert.match(commands, /employmentType === 'self_employed'/);
+  assert.match(commands, /Self-employed employment requires a workLocationId/);
   assert.match(commands, /function endEmploymentRecord/);
   assert.match(economy, /employmentHistory\.calculateHouseholdAnnualIncome/);
   assert.doesNotMatch(economy, /if \(_isFiniteNumber\(p\.baseSalary\)\) income \+= p\.baseSalary/);
