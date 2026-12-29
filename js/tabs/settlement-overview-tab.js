@@ -229,9 +229,9 @@
             progressHtml = '<div>' +
                 '<div class="st-row__meta">Progress to ' + esc(nextRank.name) + '</div>' +
                 '<div class="st-progress">' +
-                '<div class="st-progress__fill' +
+                '<progress class="st-progress__fill' +
                 (eligible ? ' st-progress__fill--success' : '') +
-                '" style="width:' + progressPercent + '%"></div>' +
+                '" max="100" value="' + progressPercent + '" aria-label="Progress to next settlement rank"></progress>' +
                 '</div>' +
                 '<div class="st-row__meta">' + fmtNum(population) + ' / ' +
                 fmtNum(nextRank.minPopulation) + '</div>' +
