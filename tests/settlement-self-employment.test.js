@@ -17,6 +17,12 @@ function setup(options = {}) {
           id: e.id,
           workerCount: (e.workerList || []).length,
           wages: e.wages || 0,
+          totalWages: (e.workerList || []).reduce((total, workerId) => {
+            const override = e.workerWages && e.workerWages[workerId];
+            return total + (override !== undefined && override !== null
+              ? override
+              : (e.wages || 0));
+          }, 0),
           ownerType: e.ownerType || 'character',
           ownershipType: e.ownershipType || 'private'
         }));
@@ -106,4 +112,23 @@ test('self-employment outside the settlement hierarchy is excluded', () => {
   const result = Q.getEmployment('town');
   assert.equal(result.totalEmployed, 0);
   assert.equal(result.selfEmployed, 0);
+});
+
+
+test('enterprise wage totals respect individual worker wage overrides', () => {
+  const Q = setup({
+    enterprises: [{
+      id: 'guild',
+      locationId: 'town',
+      workerList: ['worker-a', 'worker-b', 'worker-c'],
+      wages: 100,
+      workerWages: { 'worker-b': 175, 'worker-c': 60 },
+      ownerType: 'character',
+      ownershipType: 'private'
+    }]
+  });
+  const result = Q.getEmployment('town');
+  assert.equal(result.totalEmployed, 3);
+  assert.equal(result.totalWages, 335);
+  assert.equal(result.averageWage, 112);
 });
