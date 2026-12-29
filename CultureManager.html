@@ -975,6 +975,20 @@
         .ct-names__rules-section { margin: 0.75rem 0; }
         .ct-names__rules-section[hidden] { display: none; }
 
+
+        .culture-list-header { display:flex; flex-direction:column; gap:.55rem; }
+        .culture-list-search {
+            width:100%; box-sizing:border-box; padding:.5rem .625rem;
+            border:1px solid var(--border); border-radius:var(--radius);
+            background:var(--bg); color:var(--text); font:inherit; font-size:.75rem;
+        }
+        .culture-row { display:flex; flex-direction:column; align-items:stretch; gap:.3rem; }
+        .culture-row__main { display:flex; flex-direction:column; gap:.2rem; min-width:0; }
+        .culture-row__title { display:flex; align-items:center; gap:.4rem; min-width:0; }
+        .culture-row__label { min-width:0; overflow-wrap:anywhere; }
+        .culture-row__desc { color:var(--dim); font-size:.68rem; line-height:1.4; }
+        .culture-row__meta { display:flex; flex-wrap:wrap; gap:.2rem .4rem; color:var(--dim); font-size:.62rem; }
+
         /* ---- Sidebar row (fallback when CultureUI is absent) ---- */
         .culture-list { display: flex; flex-direction: column; gap: 0.125rem; }
         .culture-row {
@@ -1484,7 +1498,10 @@
 
 <div class="app-layout">
     <div class="sidebar" id="cultureSidebar">
-        <div class="sidebar-header"><h3 id="sidebarTitle">Cultures</h3></div>
+        <div class="sidebar-header culture-list-header">
+            <h3 id="sidebarTitle">Cultures</h3>
+            <input id="cultureListSearch" class="culture-list-search" type="search" placeholder="Search cultures, places, religions…" aria-label="Search cultures, places and religions">
+        </div>
         <div class="sidebar-list" id="cultureListContainer">
             <div class="loading">Loading cultures…</div>
         </div>
