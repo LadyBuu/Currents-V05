@@ -42,7 +42,7 @@ test('multiple concurrent jobs are added and foreign currency income is disclose
   const E = setup({ celeste: [
     job('one', 1000, 'monthly', '2019-01-01'),
     job('two', 500, 'monthly', '2019-07-01'),
-    job('foreign', 900, 'monthly', '2019-01-01', null, { currency: 'G' })
+    job('foreign', 900, 'monthly', '2019-01-01', null, { currency: 'GBP' })
   ] });
   const result = E.calculateAnnualIncome('celeste', 2019, { currency: 'G' });
   assert.ok(result.amount > 14900 && result.amount < 15100);
