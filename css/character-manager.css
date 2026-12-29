@@ -4,12 +4,12 @@
  * manager-shell.css, loaded after this file.
  */
 /* ============================================================
-           Character Manager — inline CSS
+           Character Manager — page stylesheet
 
-           Only css/themes.css and css/common.css are external.
-           Everything below is inline, including the character-tab-*,
-           character-row*, character-friendship-*, character-romance-*,
-           and character-family-* classes that the tabs emit.
+           Page-specific component and layout rules live in this file.
+           Shared theme tokens come from themes.css; common controls
+           come from common.css; responsive header and tab-rail rules
+           come from manager-shell.css.
 
            STRUCTURAL ONLY. Every visual value comes from a theme
            token in themes.css. No hex values, no rgba() values, no
