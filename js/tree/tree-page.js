@@ -64,6 +64,62 @@
 
     // ---------------------------------------------------------------- drawing
 
+    // Children with the same two parents share one visible family branch.
+    // This is the conventional tree junction: couple bar -> sibling bar -> children.
+    function drawSharedFamilyBranches(layer, links, pos, pathLinks) {
+        var parentSets = new Map();
+        links.forEach(function (link) {
+            if (link.kind !== 'parent') return;
+            var child = link.b;
+            if (!parentSets.has(child)) parentSets.set(child, []);
+            parentSets.get(child).push(link);
+        });
+
+        var families = new Map();
+        parentSets.forEach(function (childLinks, childId) {
+            var parentIds = childLinks.map(function (l) { return l.a; }).sort();
+            if (parentIds.length < 2) return;
+            var key = parentIds.join('|');
+            if (!families.has(key)) families.set(key, { parents: parentIds, children: [], links: [] });
+            var family = families.get(key);
+            family.children.push(childId);
+            family.links = family.links.concat(childLinks);
+        });
+
+        var grouped = new Set();
+        families.forEach(function (family) {
+            if (family.children.length < 2) return;
+            var parents = family.parents.map(function (id) { return pos.get(id); });
+            var children = family.children.map(function (id) { return { id: id, p: pos.get(id) }; })
+                .sort(function (a, b) { return a.p.x - b.p.x; });
+            if (parents.some(function (p) { return !p; }) || children.some(function (c) { return !c.p; })) return;
+
+            var parentY = Math.max.apply(null, parents.map(function (p) { return p.y + NODE_H / 2; }));
+            var childY = Math.min.apply(null, children.map(function (c) { return c.p.y - NODE_H / 2; }));
+            var coupleLeft = Math.min.apply(null, parents.map(function (p) { return p.x; }));
+            var coupleRight = Math.max.apply(null, parents.map(function (p) { return p.x; }));
+            var coupleMid = (coupleLeft + coupleRight) / 2;
+            var coupleBarY = parentY + 12;
+            var siblingBarY = Math.max(coupleBarY + 12, childY - 12);
+            var firstX = children[0].p.x;
+            var lastX = children[children.length - 1].p.x;
+            var d = 'M' + coupleLeft + ' ' + parentY + ' V' + coupleBarY
+                + ' M' + coupleLeft + ' ' + coupleBarY + ' H' + coupleRight
+                + ' M' + coupleMid + ' ' + coupleBarY + ' V' + siblingBarY
+                + ' M' + firstX + ' ' + siblingBarY + ' H' + lastX;
+            children.forEach(function (child) {
+                d += ' M' + child.p.x + ' ' + siblingBarY + ' V' + (child.p.y - NODE_H / 2);
+            });
+            var highlighted = family.links.some(function (l) { return pathLinks.has(l); });
+            layer.appendChild(el('path', {
+                d: d,
+                'class': 'link link-family link-family-branch' + (highlighted ? ' on-path' : '')
+            }));
+            family.links.forEach(function (l) { grouped.add(l); });
+        });
+        return grouped;
+    }
+
     function drawLink(layer, link, pos, onPath) {
         var a = pos.get(link.a), b = pos.get(link.b);
         var d;
@@ -142,8 +198,12 @@
         var world = $('treeWorld');
         world.textContent = '';
         var lines = el('g', {}), nodes = el('g', {});
+        // Shared-parent siblings use a single family junction rather than
+        // a bundle of unrelated parent-to-child curves.
+        var groupedFamilyLinks = drawSharedFamilyBranches(lines, links, state.positions, path);
         // Highlighted links are drawn last so they sit on top.
-        links.slice().sort(function (a, b) { return (path.has(a) ? 1 : 0) - (path.has(b) ? 1 : 0); })
+        links.filter(function (l) { return !groupedFamilyLinks.has(l); })
+            .slice().sort(function (a, b) { return (path.has(a) ? 1 : 0) - (path.has(b) ? 1 : 0); })
             .forEach(function (l) { drawLink(lines, l, state.positions, path.has(l)); });
         ids.forEach(function (id) { drawNode(nodes, state.graph.people.get(id), state.positions.get(id)); });
         world.appendChild(lines);
