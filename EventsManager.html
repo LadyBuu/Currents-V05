@@ -1901,6 +1901,7 @@
 .tab-pane.active :is(.events-adoption-row__name,.events-surrogacy-row__name,.events-character-row__name){font-family:var(--f-display);font-size:.78rem;font-weight:600}
 .tab-pane.active :is(.events-adoption-list,.events-surrogacy-list,.events-list,.events-deaths-list,.events-record-list){display:flex;flex-direction:column;gap:.65rem;min-width:0}
 .tab-pane.active :is(.events-empty,.events-unavailable,.empty-state){padding:1.25rem;border:1px dashed var(--border);border-radius:var(--radius);background:var(--bg2);color:var(--dim);font-size:.75rem}
+.tab-pane.active .events-adoption-row{grid-template-columns:1.25rem minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) auto auto}
 .tab-pane.active .events-adoption-row__actions{flex-wrap:wrap;justify-content:flex-end}
 .tab-pane.active .events-adoption-row__action--birth-parents{border-color:var(--accent);color:var(--accent-light)}
 @media(max-width:700px){.tab-content-wrapper{padding:.65rem}.manager-subtabs{gap:.2rem}.manager-subtab{flex:0 0 auto;padding:.55rem .65rem;font-size:.68rem}.tab-pane.active :is(.events-adoption-row,.events-surrogacy-row,.events-character-row,.events-death-row,.events-event-row){padding:.6rem}.tab-pane.active .events-adoption-row__actions{justify-content:flex-start}}
