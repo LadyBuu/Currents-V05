@@ -1,0 +1,396 @@
+/**
+ * matchmaker-romance.js — the Romance tab, Surprise Me and Late Spring,
+ * laid out like the original (v04) matchmaker.
+ *
+ * LOCATION: js/tabs/matchmaker-romance.js
+ *
+ * Adults only: nobody under 18 is listed or suggested.
+ */
+(function () {
+    'use strict';
+
+    var MIN_AGE = 18;
+    var AGE_GROUPS = [['g18', '18–35', 18, 35], ['g36', '36–50', 36, 50], ['g51', '51+', 51, Infinity]];
+
+    var filters = {
+        search: '', showAll: false, widowed: false, deceased: false, partnered: false,
+        min: '', max: '', exact: '', groups: {}
+    };
+    var filtersOpen = true;
+    var closedPlaces = {};
+    var selected = new Set();
+    var host = null;
+    var redraw = function () {};
+
+    function esc(v) {
+        return String(v === null || v === undefined ? '' : v).replace(/[&<>"]/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+        });
+    }
+    function icon(name) { return (window.Icons && window.Icons[name]) || ''; }
+    function fullName(c) { return [c.name, c.surname].filter(Boolean).join(' '); }
+    function genderSign(c) { return c.gender === 'male' ? '♂' : c.gender === 'female' ? '♀' : '⚥'; }
+    function year() { return window.getCurrentYear(); }
+    function years(n) { return n + (n === 1 ? ' year' : ' years'); }
+
+    function age(c) {
+        if (c.birthYear === null || c.birthYear === undefined || c.birthYear === '') return null;
+        var born = Number(c.birthYear);
+        var died = c.isDeceased && c.deathYear !== null && c.deathYear !== undefined ? Number(c.deathYear) : null;
+        var value = (died === null ? year() : died) - born;
+        return Number.isFinite(value) ? value : null;
+    }
+
+    function adults() {
+        return window.CharacterQueries.getAllCharacters().filter(function (c) {
+            var a = c && !c.isDeleted ? age(c) : null;
+            return a !== null && a >= MIN_AGE;
+        });
+    }
+
+    function placeId(c) {
+        return (window.getCurrentLocationId && window.getCurrentLocationId(c)) || 'unknown';
+    }
+    function placeName(id) {
+        var p = id !== 'unknown' && window.getPlaceById && window.getPlaceById(id);
+        return (p && (p.displayName || p.name)) || 'Location unknown';
+    }
+
+    function romances(id) {
+        var all = window.RelationshipQueries.getForCharacter(id) || [];
+        return all.filter(function (r) {
+            return r.type === 'committed' || r.type === 'casual_dating' || r.type === 'one_night_stand';
+        });
+    }
+    function partnerOf(rel, id) { return rel.participantA === id ? rel.participantB : rel.participantA; }
+
+    function history(c) {
+        var all = romances(c.id);
+        var past = all.filter(function (r) { return r.status === 'ended' || r.status === 'widowed'; });
+        past.sort(function (a, b) { return (b.endYear || 0) - (a.endYear || 0); });
+        var partnered = all.some(function (r) { return r.status === 'ongoing' && r.type !== 'one_night_stand'; });
+        var widowed = past.filter(function (r) { return r.status === 'widowed'; });
+        return {
+            past: past,
+            widowedFrom: widowed[0] || null,
+            status: partnered ? 'partnered' : widowed.length ? 'widowed' : 'single'
+        };
+    }
+
+    function rank(c) {
+        var r = window.getActiveRankDisplay && window.getActiveRankDisplay(c);
+        return r ? (r.display || '') : '';
+    }
+
+    function kinship(a, b) {
+        if (!window.FamilyQueries || typeof window.FamilyQueries.classifyKinship !== 'function') return '';
+        var k = window.FamilyQueries.classifyKinship(a.id, b.id);
+        if (!k || k.type === 'unrelated' || k.type === 'self') return '';
+        var label = window.FamilyRules && window.FamilyRules.kinshipLabel
+            ? window.FamilyRules.kinshipLabel(k.type) : String(k.type).replace(/_/g, ' ');
+        return 'Blood relation: ' + label;
+    }
+
+    function gapNote(a, b) {
+        var gap = Math.abs(age(a) - age(b));
+        var tone = gap <= 2 ? ['ok', 'ideal'] : gap <= 5 ? ['dim', 'moderate']
+            : gap <= 10 ? ['warn', 'acceptable'] : ['danger', 'large'];
+        return '<span class="rm-tone-' + tone[0] + '">Age gap: ' + years(gap) + ' (' + tone[1] + ')</span>';
+    }
+
+    // ---------------------------------------------------------------- list
+
+    function matches(c, h) {
+        var a = age(c);
+        if (filters.search && fullName(c).toLowerCase().indexOf(filters.search.toLowerCase()) === -1) return false;
+        if (!filters.showAll) {
+            if (h.status === 'partnered' && !filters.partnered) return false;
+            if (h.status === 'widowed' && !filters.widowed) return false;
+            if (c.isDeceased && !filters.deceased) return false;
+        }
+        if (filters.min !== '' && a < Number(filters.min)) return false;
+        if (filters.max !== '' && a > Number(filters.max)) return false;
+        if (filters.exact !== '' && a !== Number(filters.exact)) return false;
+        var on = AGE_GROUPS.filter(function (g) { return filters.groups[g[0]]; });
+        return !on.length || on.some(function (g) { return a >= g[2] && a <= g[3]; });
+    }
+
+    function rowHtml(c, h) {
+        var status = h.status.charAt(0).toUpperCase() + h.status.slice(1);
+        var mark = h.status === 'partnered' ? '♡ ' : h.status === 'widowed' ? '⌆ ' : '';
+        var rankText = rank(c);
+        var last = h.past[0] && h.past[0].endYear;
+        return '<button type="button" class="rm-row" data-rm="pick" data-id="' + esc(c.id) +
+            '" aria-pressed="' + selected.has(c.id) + '">' +
+            '<span class="rm-row-name">' + (rankText ? '<small class="rm-rank">' + esc(rankText) + '</small> ' : '') +
+            mark + '<strong>' + esc(fullName(c)) + '</strong>' + (c.isDeceased ? ' †' : '') +
+            (h.past.length ? ' <span class="rm-badge" title="Past relationships">📜 ' + h.past.length + '</span>' : '') +
+            '</span><small>' + age(c) + ' years · born ' + esc(c.birthYear) + ' · ' + genderSign(c) + ' · ' + status +
+            (last ? ' · last ended ' + esc(last) : '') + '</small></button>';
+    }
+
+    function placesHtml() {
+        var places = {};
+        adults().forEach(function (c) {
+            var h = history(c);
+            if (!matches(c, h)) return;
+            var id = placeId(c);
+            var group = places[id] || (places[id] = { male: [], female: [], other: [] });
+            group[c.gender === 'male' ? 'male' : c.gender === 'female' ? 'female' : 'other'].push({ c: c, h: h });
+        });
+        var ids = Object.keys(places).sort(function (a, b) { return placeName(a).localeCompare(placeName(b)); });
+        if (!ids.length) return '<p class="rm-empty">No characters match filters</p>';
+
+        function column(title, list) {
+            list.sort(function (x, y) { return Number(x.c.birthYear) - Number(y.c.birthYear); });
+            return '<div class="rm-column"><h4>' + title + ' (' + list.length + ')</h4>' +
+                (list.map(function (e) { return rowHtml(e.c, e.h); }).join('') || '<p class="rm-empty">None</p>') +
+                '</div>';
+        }
+        return ids.map(function (id) {
+            var g = places[id];
+            var open = !closedPlaces[id];
+            return '<section class="rm-place mm-location">' +
+                '<button type="button" class="rm-place-head" data-rm="place" data-id="' + esc(id) +
+                '" aria-expanded="' + open + '"><h3>' + esc(placeName(id)) + '</h3><span>♂ ' + g.male.length +
+                ' ♀ ' + g.female.length + '</span><span>' + (open ? '▼' : '▶') + '</span></button>' +
+                (open ? '<div class="rm-columns">' + column('♂ Male', g.male) + column('♀ Female', g.female) +
+                    (g.other.length ? column('⚥ Other', g.other) : '') + '</div>' : '') +
+                '</section>';
+        }).join('');
+    }
+
+    function check(key, label, on) {
+        return '<label><input type="checkbox" data-rm-filter="' + key + '"' + (on ? ' checked' : '') + '> ' +
+            label + '</label>';
+    }
+    function number(key, label) {
+        return '<input type="number" min="' + MIN_AGE + '" data-rm-filter="' + key + '" placeholder="' + label +
+            '" aria-label="' + label + '" value="' + esc(filters[key]) + '">';
+    }
+
+    function filtersHtml() {
+        return '<section class="rm-filters">' +
+            '<button type="button" class="rm-filters-head" data-rm="filters" aria-expanded="' + filtersOpen +
+            '"><span>FILTERS</span><span>' + (filtersOpen ? '▲' : '▼') + '</span></button>' +
+            (filtersOpen ? '<div class="rm-filters-body">' +
+                '<input type="search" data-rm-filter="search" placeholder="Search..." aria-label="Search" value="' +
+                esc(filters.search) + '">' +
+                '<div class="rm-checks">' + check('showAll', 'Show All', filters.showAll) +
+                check('widowed', 'Widowed', filters.widowed) + check('deceased', 'Deceased', filters.deceased) +
+                check('partnered', 'Partnered', filters.partnered) + '</div>' +
+                '<div class="rm-ages">' + number('min', 'Min Age') + number('max', 'Max Age') +
+                number('exact', 'Exact Age') + '<button type="button" data-rm="clear-ages">Clear Ages</button></div>' +
+                '<div class="rm-checks">' + AGE_GROUPS.map(function (g) {
+                    return check('group:' + g[0], g[1], filters.groups[g[0]]);
+                }).join('') + '</div>' +
+                '<small>Select exactly 2 characters to create a romantic relationship</small></div>' : '') +
+            '</section>';
+    }
+
+    function barHtml() {
+        if (!selected.size) return '';
+        var names = Array.from(selected).map(function (id) {
+            var c = window.CharacterQueries.getCharacter(id);
+            return c ? c.name : '';
+        });
+        return '<div class="rm-bar"><span>' + selected.size + ' selected · ' + esc(names.join(', ')) + '</span>' +
+            '<button type="button" class="rm-primary" data-rm="create"' + (selected.size === 2 ? '' : ' disabled') +
+            '>Create Relationship</button><button type="button" data-rm="clear">Clear Selection</button></div>';
+    }
+
+    function html() {
+        return '<div class="rm">' + filtersHtml() +
+            '<div class="mm-actions"><button type="button" data-rm="surprise">Surprise Me (5 Matches)</button>' +
+            '<button type="button" data-rm="late-spring">Late Spring (Widowed)</button></div>' +
+            '<div class="rm-places">' + placesHtml() + '</div>' + barHtml() + '</div>';
+    }
+
+    // ------------------------------------------------------- surprise matches
+
+    /** Men and women without a partner, at most ten years apart, close ages favoured. */
+    function surpriseMatches(limit) {
+        var singles = adults().filter(function (c) {
+            return !c.isDeceased && history(c).status !== 'partnered';
+        });
+        var used = new Set();
+        var found = [];
+        for (var attempt = 0; attempt < limit * 60 && found.length < limit; attempt++) {
+            var men = singles.filter(function (c) { return c.gender === 'male' && !used.has(c.id); });
+            var women = singles.filter(function (c) { return c.gender === 'female' && !used.has(c.id); });
+            if (!men.length || !women.length) break;
+            var a = window.pickRandom(men);
+            var b = window.pickRandom(women);
+            var gap = Math.abs(age(a) - age(b));
+            var chance = gap <= 2 ? 1 : gap <= 5 ? 0.3 : gap <= 10 ? 0.1 : 0;
+            if (Math.random() >= chance) continue;
+            used.add(a.id);
+            used.add(b.id);
+            found.push([a, b]);
+        }
+        return found.sort(function (x, y) {
+            return Math.abs(age(x[0]) - age(x[1])) - Math.abs(age(y[0]) - age(y[1]));
+        });
+    }
+
+    function createRelationship(a, b, context, done) {
+        context = context || {};
+        context.defaultType = 'committed';
+        window.openRelationshipModal(a, b, function () {
+            if (done) done();
+            redraw();
+        }, context);
+    }
+
+    function openSurprise() {
+        var found = surpriseMatches(5);
+        if (!found.length) { window.showToast('No compatible matches found', 'error'); return; }
+        var cards = found.map(function (pair, i) {
+            var a = pair[0];
+            var b = pair[1];
+            var here = placeId(a) === placeId(b);
+            var related = kinship(a, b);
+            return '<div class="rm-card" data-index="' + i + '"><div>' +
+                [a, b].map(function (c) {
+                    return genderSign(c) + ' <strong>' + esc(fullName(c)) + '</strong> (' + age(c) + 'y)';
+                }).join(' <span class="rm-rank">♡</span> ') + '</div>' +
+                '<small>' + gapNote(a, b) + '<br>' + esc(a.name) + ': ' + esc(placeName(placeId(a))) + ' · ' +
+                esc(b.name) + ': ' + esc(placeName(placeId(b))) + '<br>' +
+                (here ? 'Same location' : 'Different locations') + '</small>' +
+                (related ? '<small class="rm-tone-danger">' + esc(related) + '</small>' : '') +
+                '<button type="button" class="btn primary" data-accept="' + i + '">Accept Match</button></div>';
+        }).join('');
+        window.openModal({
+            title: 'Surprise Matches',
+            contentHtml: '<div class="rm-modal">' + cards +
+                '<small>Accept a match to choose the relationship type, start year and living arrangements.</small></div>',
+            cancelText: 'Close',
+            onMount: function (modal) {
+                modal.addEventListener('click', function (e) {
+                    var button = e.target.closest('[data-accept]');
+                    if (!button) return;
+                    var pair = found[Number(button.getAttribute('data-accept'))];
+                    createRelationship(pair[0], pair[1], null, function () {
+                        var card = button.closest('.rm-card');
+                        if (card) card.remove();
+                    });
+                });
+            }
+        });
+    }
+
+    // ------------------------------------------------------------ late spring
+
+    function widowedPair() {
+        var widowed = adults().filter(function (c) {
+            var h = history(c);
+            return !c.isDeceased && h.widowedFrom && h.status !== 'partnered';
+        });
+        for (var i = 0; i < widowed.length; i++) {
+            for (var j = i + 1; j < widowed.length; j++) {
+                var a = widowed[i];
+                var b = widowed[j];
+                var exes = history(a).past.some(function (r) { return partnerOf(r, a.id) === b.id; });
+                if (!exes && !kinship(a, b)) return [a, b];
+            }
+        }
+        return null;
+    }
+
+    function loss(c) {
+        var rel = history(c).widowedFrom;
+        var spouseId = partnerOf(rel, c.id);
+        var spouse = window.CharacterQueries.getCharacter(spouseId);
+        var since = rel.endYear ? year() - rel.endYear : null;
+        var kids = function (id) { return window.FamilyQueries ? window.FamilyQueries.getChildIds(id) : []; };
+        var theirs = kids(spouseId);
+        var children = kids(c.id).filter(function (id) { return theirs.indexOf(id) !== -1; }).length;
+        return {
+            since: since,
+            text: 'Previously married to ' + (spouse ? fullName(spouse) : 'unknown') + ' (widowed' +
+                (rel.endYear ? ' in ' + rel.endYear + ', ' + years(since) + ' ago' : '') + ', ' +
+                children + (children === 1 ? ' child)' : ' children)')
+        };
+    }
+
+    function openLateSpring() {
+        var pair = widowedPair();
+        if (!pair) { window.showToast('No compatible widowed pairs found', 'error'); return; }
+        var a = pair[0];
+        var b = pair[1];
+        var losses = [loss(a), loss(b)];
+        function person(c, l) {
+            return '<p><strong>' + esc(fullName(c)) + '</strong> (' + age(c) + 'y)<br><small>' + esc(l.text) + '</small></p>';
+        }
+        var recent = [a, b].map(function (c, i) {
+            var since = losses[i].since;
+            return since !== null && since < 2
+                ? '<small class="rm-tone-warn">' + esc(c.name) + ' was widowed only ' + years(since) + ' ago.</small>' : '';
+        }).join('');
+        var intro = '<div class="rm-card"><small class="rm-rank">Late Spring Romance</small>' +
+            '<small>' + esc(a.name) + ': ' + esc(losses[0].text) + '</small>' +
+            '<small>' + esc(b.name) + ': ' + esc(losses[1].text) + '</small></div>';
+
+        window.openModal({
+            title: 'Late Spring Romance',
+            contentHtml: '<div class="rm-modal"><div class="rm-card">' + person(a, losses[0]) +
+                '<p class="rm-pair">' + genderSign(a) + ' ' + (a.gender === b.gender ? 'Same-sex pair' : 'Heterosexual pair') +
+                ' ' + genderSign(b) + '</p>' + person(b, losses[1]) + gapNote(a, b) + recent + '</div>' +
+                '<div class="rm-card"><small>Both have experienced the loss of a spouse and may be seeking ' +
+                'companionship, practical partnership, or a new chapter in their lives.</small></div>' +
+                '<small>Next you set the relationship type, start year and living arrangements.</small></div>',
+            confirmText: 'Create Late Spring Romance',
+            onConfirm: function () {
+                createRelationship(a, b, {
+                    introHtml: intro,
+                    notes: 'Late spring romance - both found companionship after loss'
+                });
+            }
+        });
+    }
+
+    // ----------------------------------------------------------------- events
+
+    function onClick(e) {
+        var el = e.target.closest('[data-rm]');
+        if (!el) return;
+        var action = el.getAttribute('data-rm');
+        var id = el.getAttribute('data-id');
+        if (action === 'surprise') { openSurprise(); return; }
+        if (action === 'late-spring') { openLateSpring(); return; }
+        if (action === 'create') {
+            var pair = Array.from(selected).map(function (x) { return window.CharacterQueries.getCharacter(x); });
+            createRelationship(pair[0], pair[1], null, function () { selected.clear(); });
+            return;
+        }
+        if (action === 'filters') filtersOpen = !filtersOpen;
+        if (action === 'place') closedPlaces[id] = !closedPlaces[id];
+        if (action === 'clear') selected.clear();
+        if (action === 'clear-ages') filters.min = filters.max = filters.exact = '';
+        if (action === 'pick') {
+            if (selected.has(id)) selected.delete(id);
+            else if (selected.size < 2) selected.add(id);
+            else { window.showToast('Maximum 2 characters for romantic relationships', 'error'); return; }
+        }
+        redraw();
+    }
+
+    function onInput(e) {
+        var key = e.target.getAttribute && e.target.getAttribute('data-rm-filter');
+        if (!key) return;
+        if (key.indexOf('group:') === 0) filters.groups[key.slice(6)] = e.target.checked;
+        else if (e.target.type === 'checkbox') filters[key] = e.target.checked;
+        else filters[key] = e.target.value;
+        // Only the list changes, so typing keeps its focus.
+        host.querySelector('.rm-places').innerHTML = placesHtml();
+    }
+
+    function attach(root, redrawFn) {
+        host = root;
+        redraw = redrawFn;
+        root.addEventListener('click', onClick);
+        root.addEventListener('input', onInput);
+    }
+
+    window.MatchmakerRomance = { html: html, attach: attach };
+})();

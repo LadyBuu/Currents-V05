@@ -191,6 +191,9 @@
   }
   function render(){
     var list=chars();
+    // Romance has its own filters, as the original matchmaker did.
+    var ageFilters = document.getElementById('matchmakerAgeFilters');
+    if (ageFilters) ageFilters.hidden = active === 'romance';
     // Preserve native details state and scroll position across delegated updates.
     var openLocations = {};
     Array.prototype.forEach.call(root.querySelectorAll('details[data-location-id]'), function (item) {
@@ -200,7 +203,7 @@
     var hadLocationTree = hasRendered && root.querySelector('details[data-location-id]') !== null;
     // Remove the previous body-level action bar before rebuilding the app.
     Array.prototype.forEach.call(document.querySelectorAll('body > .mm-floating-match'), function (bar) { bar.parentNode.removeChild(bar); });
-    root.innerHTML='<nav class="mm-tabs">'+tabs.map(function(t){return '<button data-tab="'+t+'" class="'+(active===t?'active':'')+'">'+t.charAt(0).toUpperCase()+t.slice(1)+'</button>';}).join('')+'</nav><div class="mm-pane">'+(active==='romance'?'<div class="mm-actions"><button data-action="suggest-romance">Matchmaking: suggest 5</button><button data-action="late-spring">Late Spring: widowed</button><button data-action="match-romance">Match selected</button></div>'+selectedKinshipHtml('romance')+'<div class="mm-suggestions">'+suggestionHtml('romance')+'</div>'+grouped(filtered(list.filter(function(c){return !(window.RomanceQueries&&RomanceQueries.getRomanticRelationships&&RomanceQueries.getRomanticRelationships(c.id,{activeOnly:true}).length); })), 'romance') : active==='friendship'?'<div class="mm-actions"><button data-action="suggest-friendship">Suggest friends</button><button data-action="match-friendship">Create friendship(s)</button></div>'+selectedKinshipHtml('friendship')+'<div class="mm-suggestions">'+suggestionHtml('friendship')+'</div>'+grouped(filtered(list),'friendship') :polygamyHtml(filtered(list))+polygamyKinshipHtml())+floatingActionsHtml()+'</div>';
+    root.innerHTML='<nav class="mm-tabs">'+tabs.map(function(t){return '<button data-tab="'+t+'" class="'+(active===t?'active':'')+'">'+t.charAt(0).toUpperCase()+t.slice(1)+'</button>';}).join('')+'</nav><div class="mm-pane">'+(active==='romance'?MatchmakerRomance.html() : active==='friendship'?'<div class="mm-actions"><button data-action="suggest-friendship">Suggest friends</button><button data-action="match-friendship">Create friendship(s)</button></div>'+selectedKinshipHtml('friendship')+'<div class="mm-suggestions">'+suggestionHtml('friendship')+'</div>'+grouped(filtered(list),'friendship') :polygamyHtml(filtered(list))+polygamyKinshipHtml())+floatingActionsHtml()+'</div>';
     // Apply state after every render, including the very first one. The old
     // guard accidentally skipped the entire initial-open pass.
     Array.prototype.forEach.call(root.querySelectorAll('details[data-location-id]'), function (item) {
@@ -257,10 +260,8 @@
     var action=target.closest('#matchmakerApp [data-action]');if(action){var a=action.dataset.action,list=chars();
       if(a==='clear-selection'){if(selected[active])selected[active].clear();render();return;}
       if(a==='floating-match'){var fk=active,fids=Array.from(selected[fk]);if((fk==='romance'&&fids.length!==2)||(fk==='friendship'&&fids.length<2))return;for(var fi=0;fi<fids.length-1;fi++)openPair(CharacterQueries.getCharacter(fids[fi]),CharacterQueries.getCharacter(fids[fi+1]),fk);selected[fk].clear();render();return;}
-      if(a==='suggest-romance'){suggestionPools.romance=filtered(list.filter(function(c){return !(window.RomanceQueries&&RomanceQueries.getRomanticRelationships&&RomanceQueries.getRomanticRelationships(c.id,{activeOnly:true}).length);}));suggestions.romance=[];suggestions.romance=makeSuggestions('romance',suggestionPools.romance,5);}
-      if(a==='late-spring'){var widowed=list.filter(function(c){return relationshipRecords(c.id).some(function(r){return r.status==='widowed';});});suggestionPools.romance=filtered(widowed);suggestions.romance=[];suggestions.romance=makeSuggestions('romance',suggestionPools.romance,5);}
       if(a==='suggest-friendship'){suggestionPools.friendship=filtered(list);suggestions.friendship=[];suggestions.friendship=makeSuggestions('friendship',suggestionPools.friendship,5);}
-      if(a==='match-romance'||a==='match-friendship'){var k=a==='match-romance'?'romance':'friendship',ids=Array.from(selected[k]);if(k==='romance'&&ids.length!==2){alert('Select exactly two characters.');return;}if(k==='friendship'&&ids.length<2){alert('Select at least two characters.');return;}for(var i=0;i<ids.length-1;i++)openPair(CharacterQueries.getCharacter(ids[i]),CharacterQueries.getCharacter(ids[i+1]),k);selected[k].clear();}
+      if(a==='match-friendship'){var k='friendship',ids=Array.from(selected[k]);if(k==='romance'&&ids.length!==2){alert('Select exactly two characters.');return;}if(k==='friendship'&&ids.length<2){alert('Select at least two characters.');return;}for(var i=0;i<ids.length-1;i++)openPair(CharacterQueries.getCharacter(ids[i]),CharacterQueries.getCharacter(ids[i+1]),k);selected[k].clear();}
       if(a==='match-polygamy'){var x=root.querySelector('[name="mm-poly-a"]:checked'),y=root.querySelector('[name="mm-poly-b"]:checked');if(x&&y)openPair(CharacterQueries.getCharacter(x.value),CharacterQueries.getCharacter(y.value),'romance');}
       render();return;
     }
@@ -280,5 +281,6 @@
     render();
   });
   root.addEventListener('change',function(e){var el=e.target;if(el.dataset.select){var k=el.dataset.select;if(el.checked)selected[k].add(el.value);else selected[k].delete(el.value);render();return;}if(el.name==='mm-poly-a'){selectedPolygamy.eligible=el.value;render();return;}if(el.name==='mm-poly-b'){selectedPolygamy.single=el.value;render();}});
+  MatchmakerRomance.attach(root, render);
   render();
 })();
