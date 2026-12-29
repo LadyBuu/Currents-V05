@@ -266,3 +266,8 @@ The Location script group is loaded after core storage/accessors/collections/for
 The exact page-level script order is maintained in `LocationManager.html` and the repository load-order documentation. If a module throws a missing-dependency error at load, fix the script order or missing provider; do not paper over it with a silent fallback.
 
 For the full historical dependency map, see `location-docs.txt`.
+
+
+## Manager shell styling
+
+`LocationManager.html` loads `css/location-manager.css` for location-specific components and `css/manager-shell.css` for the shared manager chrome. The shared stylesheet owns the top bar, action grouping, year and theme controls, tab strip, tab buttons, icon sizing, and mobile behaviour. Do not add page-specific copies of those selectors to the Location stylesheet. Location tab buttons use the same `manager-subtab` markup and icon spans as Settlement Manager.
