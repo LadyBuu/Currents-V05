@@ -236,47 +236,36 @@
     function _renderSidebar() {
         var list = document.getElementById('settlementList');
         if (!list) return;
-
-        var queries = _requireQueries();
-        var all = [];
-        try { all = queries.getAllSettlements() || []; }
-        catch (e) { all = []; }
-
-        if (all.length === 0) {
-            list.innerHTML = '<div class="st-empty">No settlement records exist yet.<br><br>Use <strong>Create</strong> above to choose an eligible place. Settlement records are created explicitly; existing population, household or residence data does not create one automatically.</div>';
+        var locationUI = window.LocationUIList;
+        if (!locationUI || typeof locationUI.renderLocationList !== 'function') {
+            list.innerHTML = '<div class="st-error">The shared Location list is unavailable. Check LocationUIList load order.</div>';
             return;
         }
-
         var selectedId = _requireUIState().getSelectedLocationId();
-        var html = '<div class="st-rows">';
-        for (var i = 0; i < all.length; i++) {
-            var entry = all[i];
-            var locId = entry.locationId;
-            var name = _placeName(locId) || locId;
-            var hierarchy = _placeHierarchy(locId) || name;
-            var isSel = (locId === selectedId);
-            html += '<button type="button" class="st-btn st-settlement-nav-btn' +
-                (isSel ? ' st-btn--accent' : '') +
-                '" data-location-id="' + _esc(locId) +
-                '" title="' + _esc(hierarchy) +
-                '" aria-label="Select settlement ' + _esc(hierarchy) + '">' +
-                _icon('LOCATION') + '<span>' + _esc(hierarchy) + '</span></button>';
-        }
-        html += '</div>';
-        list.innerHTML = html;
-
-        if (!list.__wired) {
-            list.__wired = true;
-            list.addEventListener('click', function (event) {
-                var btn = event.target.closest('[data-location-id]');
-                if (!btn || !list.contains(btn)) return;
-                event.preventDefault();
-                _requireUIState().setSelectedLocationId(btn.dataset.locationId);
+        locationUI.renderLocationList(list, {
+            selectedId: selectedId,
+            onSelect: function (locationId) {
+                var settlement = _requireQueries().getSettlementData(locationId);
+                if (!settlement && window.SettlementFactory &&
+                    typeof window.SettlementFactory.ensureSettlement === 'function') {
+                    var ensured = window.SettlementFactory.ensureSettlement(locationId);
+                    if (ensured && ensured.success) settlement = ensured.record;
+                    else {
+                        _toast('This location does not host a settlement. Select a more specific eligible location.', 'info');
+                        _renderSidebar();
+                        return;
+                    }
+                }
+                if (!settlement) {
+                    _toast('No settlement record is available for this location.', 'info');
+                    return;
+                }
+                _requireUIState().setSelectedLocationId(locationId);
                 _setMobileSidebarOpen(false);
                 _renderSidebar();
                 _requireTabManager().renderActive(SCOPE);
-            });
-        }
+            }
+        });
     }
 
     function _toast(message, type) {
@@ -285,148 +274,6 @@
         } else if (typeof console !== 'undefined') {
             (type === 'error' ? console.error : console.info)('[Settlement Manager] ' + message);
         }
-    }
-
-    // =========================================================================
-    // CREATE SETTLEMENT
-    // =========================================================================
-
-    function _getEligibleSettlementPlaces() {
-        var locations = window.LocationQueries;
-        if (!locations
-            || typeof locations.getAllPlaces !== 'function'
-            || typeof locations.getLocationTypePriority !== 'function'
-            || typeof locations.getPlaceChildren !== 'function') {
-            throw new Error('LocationQueries is missing the place hierarchy methods required to create a settlement.');
-        }
-
-        var existing = _requireQueries().getAllSettlements() || [];
-        var settled = Object.create(null);
-        for (var i = 0; i < existing.length; i++) {
-            if (existing[i] && existing[i].locationId) settled[existing[i].locationId] = true;
-        }
-
-        var places = locations.getAllPlaces({ includeDeprecated: false }) || [];
-        var eligible = [];
-        for (var j = 0; j < places.length; j++) {
-            var place = places[j];
-            if (!place || !place.id || settled[place.id]) continue;
-            var priority = locations.getLocationTypePriority(place.typeId);
-            if (typeof priority !== 'number' || priority < 2 || priority > 5) continue;
-
-            var descendants = locations.getPlaceChildren(place.id, true) || [];
-            var hasMoreSpecific = descendants.some(function (descendant) {
-                if (!descendant || descendant.status === 'deprecated') return false;
-                var childPriority = locations.getLocationTypePriority(descendant.typeId);
-                return typeof childPriority === 'number'
-                    && childPriority > priority && childPriority <= 5;
-            });
-            if (hasMoreSpecific) continue;
-
-            eligible.push({
-                id: place.id,
-                priority: priority,
-                label: (_placeHierarchy(place.id) || _placeName(place.id) || place.id)
-                    + ' · Priority ' + priority
-            });
-        }
-
-        eligible.sort(function (a, b) {
-            if (a.priority !== b.priority) return b.priority - a.priority;
-            return a.label.localeCompare(b.label);
-        });
-        return eligible;
-    }
-
-    function _renderCreateSettlementOptions() {
-        var select = document.getElementById('createSettlementLocation');
-        var empty = document.getElementById('createSettlementEmpty');
-        var confirm = document.getElementById('confirmCreateSettlementBtn');
-        if (!select || !empty || !confirm) return;
-
-        select.textContent = '';
-        var eligible;
-        try {
-            eligible = _getEligibleSettlementPlaces();
-        } catch (error) {
-            eligible = [];
-            empty.textContent = error.message || 'Eligible locations could not be loaded.';
-        }
-
-        for (var i = 0; i < eligible.length; i++) {
-            var option = document.createElement('option');
-            option.value = eligible[i].id;
-            option.textContent = eligible[i].label;
-            select.appendChild(option);
-        }
-        empty.hidden = eligible.length > 0;
-        if (eligible.length > 0) {
-            empty.textContent = 'No unregistered, most-specific locations are available.';
-            select.selectedIndex = 0;
-        }
-        confirm.disabled = eligible.length === 0;
-    }
-
-    function _openCreateSettlement() {
-        var modal = document.getElementById('createSettlementModal');
-        if (!modal) return;
-        _renderCreateSettlementOptions();
-        modal.hidden = false;
-        var select = document.getElementById('createSettlementLocation');
-        if (select && !select.disabled) select.focus();
-    }
-
-    function _closeCreateSettlement() {
-        var modal = document.getElementById('createSettlementModal');
-        if (modal) modal.hidden = true;
-        var trigger = document.getElementById('addSettlementBtn');
-        if (trigger) trigger.focus();
-    }
-
-    function _wireCreateSettlement() {
-        var add = document.getElementById('addSettlementBtn');
-        var modal = document.getElementById('createSettlementModal');
-        var close = document.getElementById('closeCreateSettlementBtn');
-        var cancel = document.getElementById('cancelCreateSettlementBtn');
-        var confirm = document.getElementById('confirmCreateSettlementBtn');
-        var select = document.getElementById('createSettlementLocation');
-        if (!add || !modal || !close || !cancel || !confirm || !select) return;
-
-        add.addEventListener('click', _openCreateSettlement);
-        close.addEventListener('click', _closeCreateSettlement);
-        cancel.addEventListener('click', _closeCreateSettlement);
-        modal.addEventListener('click', function (event) {
-            if (event.target === modal) _closeCreateSettlement();
-        });
-        confirm.addEventListener('click', function () {
-            var locationId = select.value;
-            if (!locationId) return;
-            if (!window.SettlementFactory
-                || typeof window.SettlementFactory.createSettlement !== 'function') {
-                _toast('Settlement creation is unavailable. Check SettlementFactory load order.', 'error');
-                return;
-            }
-
-            var result = window.SettlementFactory.createSettlement(locationId);
-            if (!result || result.success !== true) {
-                var reason = result && result.code ? result.code : 'UNKNOWN_ERROR';
-                if (reason === 'LOCATION_HAS_MORE_SPECIFIC_DESCENDANT') {
-                    reason = 'A more specific location exists below this place. Choose that instead.';
-                }
-                _toast('Could not create settlement: ' + reason, 'error');
-                _renderCreateSettlementOptions();
-                return;
-            }
-
-            _requireUIState().setSelectedLocationId(locationId);
-            _closeCreateSettlement();
-            _renderSidebar();
-            _requireTabManager().renderActive(SCOPE);
-            _toast('Settlement created.', 'success');
-        });
-        document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape' && !modal.hidden) _closeCreateSettlement();
-        });
     }
 
     // =========================================================================
@@ -674,9 +521,14 @@
         _locationRefreshWired = true;
 
         if (typeof window.addEventListener === 'function') {
-            ['placeCreated', 'placeUpdated', 'placeDeleted',
-             'masterDataUpdated'].forEach(function (eventName) {
-                window.addEventListener(eventName, _refreshAfterLocationChange);
+            ['placeCreated', 'placeUpdated', 'placeDeleted', 'masterDataUpdated'].forEach(function (eventName) {
+                window.addEventListener(eventName, function () {
+                    if (window.SettlementFactory &&
+                        typeof window.SettlementFactory.ensureAllSettlements === 'function') {
+                        window.SettlementFactory.ensureAllSettlements();
+                    }
+                    _refreshAfterLocationChange();
+                });
             });
         }
 
@@ -730,6 +582,18 @@
             try { window.SettlementState.rebuildIndexes(); } catch (e) {}
         }
 
+        // Settlement records are generated from the shared Location hierarchy.
+        // This is idempotent: existing records are preserved and only eligible,
+        // most-specific active locations receive new records.
+        if (window.SettlementFactory &&
+            typeof window.SettlementFactory.ensureAllSettlements === 'function') {
+            var autoSettlements = window.SettlementFactory.ensureAllSettlements();
+            if (autoSettlements && autoSettlements.failures && autoSettlements.failures.length &&
+                typeof console !== 'undefined' && console.warn) {
+                console.warn('Settlement auto-generation had location failures:', autoSettlements.failures);
+            }
+        }
+
         var strip = document.getElementById('settlementTabStrip');
         var containerRoot = strip ? strip.parentNode : document.body;
 
@@ -777,7 +641,6 @@
         TabManager.init();
 
         _wireMobileSidebar();
-        _wireCreateSettlement();
         _wireTopbar();
         _wireCrossDomainRefresh();
 
