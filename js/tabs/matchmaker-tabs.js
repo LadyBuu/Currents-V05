@@ -21,7 +21,16 @@
     if (age <= 50) return ageRanges.mature;
     return ageRanges.senior;
   }
-  function filtered(list) { return list.filter(ageAllowed); }
+  function syncAgeRanges() {
+    var filterRoot = document.getElementById('matchmakerAgeFilters');
+    if (!filterRoot) return;
+    Array.prototype.forEach.call(filterRoot.querySelectorAll('input[data-age-range]'), function(input) {
+      if (Object.prototype.hasOwnProperty.call(ageRanges, input.getAttribute('data-age-range'))) {
+        ageRanges[input.getAttribute('data-age-range')] = input.checked;
+      }
+    });
+  }
+  function filtered(list) { syncAgeRanges(); return list.filter(ageAllowed); }
   function floatingActionsHtml() {
     if (active === 'polygamy') return '';
     var ids = Array.from(selected[active] || []), count = ids.length;
@@ -214,11 +223,10 @@
     var accept=e.target.closest('[data-accept]');if(accept){var k=accept.dataset.accept,s=suggestions[k].splice(+accept.dataset.index,1)[0];if(s)openPair(s.a,s.b,k);render();return;}
     var deny=e.target.closest('[data-deny]');if(deny){var kind=deny.dataset.deny;var dismissed=suggestions[kind].splice(+deny.dataset.index,1)[0];if(dismissed&&dismissedPairs[kind])dismissedPairs[kind].add(pairKey(dismissed.a,dismissed.b));refillSuggestions(kind);render();}
   });
-  var ageFilterRoot = document.getElementById('matchmakerAgeFilters');
-  if (ageFilterRoot) ageFilterRoot.addEventListener('change', function(e) {
-    var input = e.target.closest('[data-age-range]');
+  document.addEventListener('change', function(e) {
+    var input = e.target && e.target.closest ? e.target.closest('#matchmakerAgeFilters input[data-age-range]') : null;
     if (!input) return;
-    ageRanges[input.dataset.ageRange] = input.checked;
+    ageRanges[input.getAttribute('data-age-range')] = input.checked;
     suggestions.romance = [];
     suggestions.friendship = [];
     suggestionPools.romance = [];
