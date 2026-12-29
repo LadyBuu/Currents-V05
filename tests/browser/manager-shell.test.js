@@ -1,5 +1,5 @@
 const test = require('node:test');
-const assert = require('node:assert');
+const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -7,11 +7,22 @@ const { chromium } = require('playwright');
 
 const ROOT = path.join(__dirname, '..', '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
-const PAGES = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html') && !/^(GENERIC|index)/.test(f));
+const PAGES = [
+    'CharacterManager.html', 'CultureManager.html', 'DataManager.html',
+    'Diagnostics.html', 'EducationManager.html', 'EventsManager.html',
+    'FamilyTree.html', 'GovernmentManager.html', 'HouseholdManager.html',
+    'LocationManager.html', 'Matchmaker.html', 'ReligionManager.html',
+    'RoleManager.html', 'SettlementManager.html'
+];
 
-test('every page has a one-row header with its full name, and icon tabs, on a phone', async (t) => {
+test('every manager uses the shared two-row header and usable icon-only mobile tabs', async (t) => {
     const server = http.createServer((req, res) => {
-        const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
+        const requested = decodeURIComponent((req.url || '/').split('?')[0]);
+        const file = path.resolve(ROOT, '.' + requested);
+        if (!file.startsWith(ROOT + path.sep)) {
+            res.statusCode = 403;
+            return res.end();
+        }
         fs.readFile(file, (err, body) => {
             if (err) { res.statusCode = 404; return res.end(); }
             res.setHeader('content-type', TYPES[path.extname(file)] || 'text/plain');
@@ -23,32 +34,57 @@ test('every page has a one-row header with its full name, and icon tabs, on a ph
         ? { executablePath: process.env.CHROMIUM_PATH } : {});
     t.after(async () => { await browser.close(); server.close(); });
     const page = await browser.newPage({ viewport: { width: 360, height: 740 } });
-    await page.route(/fonts\.(googleapis|gstatic)/, (route) => route.abort());
+    await page.route(/fonts\\.(googleapis|gstatic)/, (route) => route.abort());
 
     for (const name of PAGES) {
+        const errors = [];
+        page.removeAllListeners('pageerror');
+        page.on('pageerror', error => errors.push(error.message));
         await page.goto(`http://127.0.0.1:${server.address().port}/${name}`);
-        await page.waitForSelector('.topbar-actions', { state: 'attached' });
+        await page.waitForSelector('.topbar-row--common', { state: 'attached' });
+        await page.waitForSelector('.topbar-row--tools', { state: 'attached' });
         const problems = await page.evaluate(() => {
             const out = [];
-            const shown = (el) => el.getClientRects().length > 0;
-            const bar = document.querySelector('.topbar, .matchmaker-topbar');
-            const title = bar.querySelector(':scope > .title, :scope > h1, :scope > .brand');
-            const box = title.getBoundingClientRect();
-            if (title.scrollWidth > title.clientWidth + 1 || box.right > innerWidth) out.push('name cut off');
-            const middles = Array.from(bar.children).filter(shown)
-                .map((el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; });
-            if (Math.max(...middles) - Math.min(...middles) > 6) out.push('header wraps');
-            document.querySelectorAll('.shell-tabs').forEach((strip) => {
-                const tabs = Array.from(strip.children).filter(shown);
-                if (new Set(tabs.map((b) => b.offsetTop)).size > 1) out.push('tabs wrap');
-                tabs.forEach((b) => {
-                    const icon = b.querySelector('[data-shell-icon]');
-                    if (!icon || !shown(icon) || !icon.innerHTML.trim()) out.push('tab without icon: ' + b.title);
-                    if (Array.from(b.querySelectorAll('.shell-label')).some(shown)) out.push('tab shows words: ' + b.title);
+            const visible = el => !!el && el.getClientRects().length > 0;
+            const bar = document.querySelector('.topbar--two-row');
+            if (!bar) return ['missing two-row header'];
+            const common = bar.querySelector('.topbar-row--common');
+            const tools = bar.querySelector('.topbar-row--tools');
+            if (!common || !tools) out.push('missing header row');
+            for (const row of [common, tools]) {
+                if (!row) continue;
+                const r = row.getBoundingClientRect();
+                if (r.width < 1 || r.height < 1) out.push('header row not visible');
+                if (row.scrollWidth > row.clientWidth + 2 && getComputedStyle(row).overflowX === 'hidden') {
+                    out.push('header row content clipped');
+                }
+            }
+            const title = common && common.querySelector('.title');
+            if (!visible(title)) out.push('missing visible title');
+            else {
+                const r = title.getBoundingClientRect();
+                if (r.right > innerWidth + 1 || r.width < 1) out.push('title clipped');
+            }
+            const theme = common && common.querySelector('#themeBtn');
+            if (!visible(theme)) out.push('theme control missing');
+            const toolButtons = tools ? Array.from(tools.querySelectorAll('button')).filter(visible) : [];
+            if (!toolButtons.some(b => b.id === 'importBtn')) out.push('import control missing');
+            if (!toolButtons.some(b => b.id === 'exportBtn')) out.push('export control missing');
+            document.querySelectorAll('.manager-subtabs, .panel-tabs, .tab-strip, .mm-tabs').forEach(strip => {
+                if (!visible(strip)) return;
+                const tabs = Array.from(strip.querySelectorAll(':scope > button')).filter(visible);
+                if (tabs.length && new Set(tabs.map(b => b.offsetTop)).size > 1) out.push('tabs wrap');
+                tabs.forEach(button => {
+                    const icon = button.querySelector('.manager-subtab-icon, [data-icon], [data-shell-icon], svg');
+                    if (!visible(icon)) out.push('tab icon missing: ' + (button.title || button.textContent.trim()));
+                    const label = button.querySelector('.manager-subtab-label, .shell-label');
+                    if (label && visible(label)) out.push('tab label visible on mobile: ' + button.title);
+                    if (!button.getAttribute('aria-label') && !button.title) out.push('tab has no accessible name');
                 });
             });
             return out;
         });
         assert.deepEqual(problems, [], name);
+        assert.deepEqual(errors, [], name + ' uncaught errors: ' + errors.join(' | '));
     }
 });
