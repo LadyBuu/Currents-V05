@@ -70,3 +70,8 @@ test('Data Manager exposes pasted patch text and patch-file upload controls', ()
   assert.match(html, /id="wpm-original-file"/);
   assert.match(html, /js\/data\/world-patch-manager\.js/);
 });
+
+test('patches cannot assign prototype-sensitive record fields', () => {
+  const manager = loadManager();
+  assert.throws(() => manager.parsePatch({ format: 'currents-patch', version: 1, operations: [{ type: 'update', collection: 'characters', id: 'c1', changes: { ['__proto__']: { polluted: true } } }] }), /__proto__/);
+});
