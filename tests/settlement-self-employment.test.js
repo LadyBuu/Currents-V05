@@ -273,3 +273,29 @@ test('multiple paid household service jobs retain job-level payroll but deduplic
   assert.equal(result.wageEmploymentCount, 1);
   assert.equal(result.averageWage, 50);
 });
+
+
+test('paid household service remains wage employment alongside self-employment', () => {
+  const Q = setup({
+    characters: ['worker'],
+    histories: { worker: [selfEmployment('side-business', 'district')] },
+    serviceRelationships: [{
+      id: 'paid-service',
+      type: 'service',
+      status: 'ongoing',
+      participantA: 'employer',
+      participantB: 'worker',
+      startYear: 2020,
+      endYear: null,
+      metadata: { wage: 40 }
+    }],
+    employerHouseholds: { employer: { locationId: 'district' } }
+  });
+  const result = Q.getEmployment('town');
+  assert.equal(result.totalEmployed, 1);
+  assert.equal(result.selfEmployed, 1);
+  assert.equal(result.householdEmployees, 0);
+  assert.equal(result.totalWages, 40);
+  assert.equal(result.wageEmploymentCount, 1);
+  assert.equal(result.averageWage, 40);
+});
