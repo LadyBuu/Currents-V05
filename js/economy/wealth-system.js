@@ -133,7 +133,7 @@
         }
         if (updates.currency !== undefined) {
             var cur = currency(updates.currency);
-            if (!cur) return fail('Currency must be a three-letter code.');
+            if (!cur) return fail('Only G is supported.');
             a.currency = cur;
         }
         if (updates.incomeAnnual !== undefined) {
@@ -235,7 +235,7 @@
         if (type === 'character' && !character(idValue)) return fail('Character not found.', 'NOT_FOUND');
         for (var hi = 0; hi < householdIds.length; hi++) if (!household(householdIds[hi])) return fail('Household not found: ' + householdIds[hi], 'NOT_FOUND');
         var cur = currency(options.currency || 'G');
-        if (!cur) return fail('Currency must be a three-letter code.');
+        if (!cur) return fail('Only G is supported.');
         var referenceYear = year(options.year == null ? currentYear() : options.year);
         if (referenceYear === null) return fail('Calculation year must be a valid integer year.');
         var householdSet = Object.create(null), characterSet = Object.create(null);
