@@ -198,3 +198,5 @@ display: block;
 /* Shared manager topbar baseline */
 
 /* Shared manager shell: one consistent header and a single-row tab rail. */
+
+.role-file-input { display: none; }
