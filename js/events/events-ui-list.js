@@ -759,30 +759,24 @@
     // 13. ADOPTION FACET: GROUPED LIST
     // =========================================================================
 
-    function renderAdoptionGroup(typeId, typeLabel, rows, typeIconName) {
+    function renderAdoptionGroup(typeId, typeLabel, rows, typeIconName, collapsed) {
         if (!Array.isArray(rows) || rows.length === 0) return '';
-
-        var html = '<div class="events-adoption-group" data-type="' +
+        var isCollapsed = collapsed === true;
+        var html = '<section class="events-adoption-group" data-type="' +
             _esc(typeId) + '">';
-
-        html += '<div class="events-adoption-group__header">' +
-            '<span class="events-adoption-group__icon" aria-hidden="true">' +
-            _icon(typeIconName) +
-            '</span>' +
-            '<span class="events-adoption-group__label">' +
-            _esc(typeLabel) +
-            '</span>' +
-            '<span class="events-adoption-group__count">(' +
-            _esc(String(rows.length)) + ')</span>' +
-            '</div>';
-
-        html += '<div class="events-adoption-group__rows">';
-        for (var i = 0; i < rows.length; i++) {
-            html += renderAdoptionRow(rows[i]);
-        }
-        html += '</div>';
-
-        html += '</div>';
+        html += '<button type="button" class="events-adoption-group__header" ' +
+            'data-action="toggle-adoption-group" data-type="' + _esc(typeId) + '" ' +
+            'aria-expanded="' + (!isCollapsed) + '">';
+        html += '<span class="events-adoption-group__icon" aria-hidden="true">' +
+            _icon(typeIconName) + '</span>' +
+            '<span class="events-adoption-group__label">' + _esc(typeLabel) + '</span>' +
+            '<span class="events-adoption-group__count">(' + _esc(String(rows.length)) + ')</span>' +
+            '<span class="events-adoption-group__toggle" aria-hidden="true">' +
+            (isCollapsed ? _icon('CHEVRON_RIGHT') : _icon('CHEVRON_DOWN')) + '</span>' +
+            '</button>';
+        html += '<div class="events-adoption-group__rows"' + (isCollapsed ? ' hidden' : '') + '>';
+        for (var i = 0; i < rows.length; i++) html += renderAdoptionRow(rows[i]);
+        html += '</div></section>';
         return html;
     }
 
@@ -811,7 +805,8 @@
                     g.typeId,
                     g.typeLabel,
                     g.rows,
-                    g.typeIconName
+                    g.typeIconName,
+                    input.collapsedGroups && input.collapsedGroups[g.typeId] === true
                 );
                 if (gHtml) {
                     groupsHtml += gHtml;
