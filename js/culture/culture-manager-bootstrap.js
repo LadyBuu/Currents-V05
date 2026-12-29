@@ -910,6 +910,7 @@
         _state.initialized = true;
 
         _resolveEls();
+        if (_els.cultureSearch) _els.cultureSearch.value = _state.cultureSearch || '';
 
         if (typeof window.loadMasterData === 'function') {
             try { window.loadMasterData(); }
