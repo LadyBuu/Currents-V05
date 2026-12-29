@@ -37,3 +37,17 @@ test('Culture Names recovers a single legacy name-list key before creating an em
     assert.match(source, /delete lists\[legacyKey\]/);
     assert.match(source, /candidates\.length !== 1/);
 });
+
+test('assigning a character to their existing religion is idempotent', () => {
+    const source = read('js/religion/religion-commands.js');
+    assert.match(source, /if \(existing\.religionId === religionId\) \{[\s\S]{0,260}unchanged: true/);
+    assert.match(source, /if \(existing\.religionId\) \{\s*return convertCharacter/);
+});
+
+test('Location Manager preserves the Add location inline SVG', () => {
+    const html = read('LocationManager.html');
+    const bootstrap = read('js/tabs/location-manager-bootstrap.js');
+    assert.match(html, /id="addPlaceBtn"[^>]*>[\s\S]*?<svg[\s\S]*?<span>Add location<\/span>/);
+    assert.match(bootstrap, /var addLabel = addBtn\.querySelector\('span'\);[\s\S]{0,100}addLabel\.textContent = 'Add location'/);
+    assert.doesNotMatch(bootstrap, /addBtn\.innerHTML = _iconWithText\('PLUS'/);
+});
