@@ -31,6 +31,52 @@ A patch is a JSON object with `format: "currents-patch"`, `version: 1`, and a no
 
 The optional `expected` object is a concurrency guard. Every listed field must match the original record before any changes are applied. Record IDs cannot be changed.
 
+### Keyed-object update
+
+Some world data is stored as an object keyed by a stable identifier rather than an array. For example, `data.settlementData` is keyed by location ID. Version 1 supports explicit keyed-object operations for these collections:
+
+```json
+{
+  "type": "update-keyed",
+  "collection": "settlementData",
+  "key": "location-vendas-novas",
+  "expected": { "treasury": 500 },
+  "changes": {
+    "treasury": 750,
+    "government": { "type": "council" }
+  }
+}
+```
+
+- `update-keyed` updates fields on the record stored at the exact object key.
+- `insert-keyed` creates a record at a new object key. Its `record` is an object and does not need an `id` field.
+- `delete-keyed` removes the record at that key and requires `confirm: true`.
+- Keyed operations require an existing non-array object collection. They never treat an array as a keyed object or silently convert one data shape into another.
+- Keys are exact and case-sensitive. Empty and prototype-sensitive keys (`__proto__`, `prototype`, and `constructor`) are rejected.
+- Keyed updates use the same optional `expected` conflict guard as array updates.
+
+Example keyed insert:
+
+```json
+{
+  "type": "insert-keyed",
+  "collection": "settlementData",
+  "key": "location-new-village",
+  "record": { "population": 250, "treasury": 0 }
+}
+```
+
+Example keyed delete:
+
+```json
+{
+  "type": "delete-keyed",
+  "collection": "settlementData",
+  "key": "location-obsolete",
+  "confirm": true
+}
+```
+
 ### Insert
 
 ```json
@@ -60,12 +106,12 @@ Deletion requires the explicit `confirm: true` flag.
 
 - The original world export must have a top-level `data` object.
 - Existing array collections are checked for duplicate non-empty IDs before patching.
-- Each operation must target an existing array collection.
+- Array operations must target an existing array collection; keyed operations must target an existing object collection.
 - Updates and deletes must resolve to exactly one record by ID.
 - Expected-old-value mismatches stop the entire patch.
 - Duplicate inserted IDs and duplicate IDs after patching are rejected.
 - The patch is applied to a deep copy; the selected original remains untouched.
-- The review reports every operation and before/after counts for all array collections.
+- The review reports every operation and before/after record counts for array and keyed-object collections.
 - Unmodified fields and collections are preserved.
 - Output is generated only after the entire patch validates.
 
