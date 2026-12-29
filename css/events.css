@@ -1877,3 +1877,27 @@
 .tab-pane.active .events-adoption-row__actions{flex-wrap:wrap;justify-content:flex-end}
 .tab-pane.active .events-adoption-row__action--birth-parents{border-color:var(--accent);color:var(--accent-light)}
 @media(max-width:700px){.tab-content-wrapper{padding:.65rem}.manager-subtabs{gap:.2rem}.manager-subtab{flex:0 0 auto;padding:.55rem .65rem;font-size:.68rem}.tab-pane.active :is(.events-adoption-row,.events-surrogacy-row,.events-character-row,.events-death-row,.events-event-row){padding:.6rem}.tab-pane.active .events-adoption-row__actions{justify-content:flex-start}}
+
+
+/* Adoption groups and gender-separated adoptee picker. */
+.events-adoption-gender-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; }
+.events-adoption-gender-column { display:flex; flex-direction:column; gap:.35rem; min-width:0; }
+.events-adoption-gender-column h5 { margin:.15rem 0; color:var(--accent); font:600 .68rem var(--f-display); }
+.events-adoption-empty { margin:.2rem 0; color:var(--dim); font-size:.68rem; }
+.events-adoption-group__header { width:100%; border:0; text-align:left; cursor:pointer; }
+.events-adoption-group__header:hover { background:var(--accent-dim); }
+.events-adoption-group__toggle { display:inline-flex; margin-left:auto; color:var(--dim); }
+.events-adoption-group__toggle svg { width:.85rem; height:.85rem; }
+.events-adoption-row__child, .events-adoption-row__adopter { min-width:0; padding:.15rem 0; }
+.events-adoption-row__person { align-items:center; gap:.4rem; }
+.events-adoption-row__name { color:var(--text); font-size:.88rem; line-height:1.35; overflow-wrap:anywhere; }
+.events-adoption-row__age { font-size:.65rem; }
+@media(max-width:900px) {
+  .events-adoption-row { grid-template-columns:1.25rem minmax(0,1fr) minmax(0,1fr); align-items:start; }
+  .events-adoption-row__indicators, .events-adoption-row__status, .events-adoption-row__actions { grid-column:2 / -1; justify-content:flex-start; align-items:center; }
+}
+@media(max-width:650px) {
+  .events-adoption-columns, .events-adoption-gender-columns { grid-template-columns:1fr; }
+  .events-adoption-row { grid-template-columns:1.1rem minmax(0,1fr); }
+  .events-adoption-row__adopter, .events-adoption-row__indicators, .events-adoption-row__status, .events-adoption-row__actions { grid-column:2; }
+}
