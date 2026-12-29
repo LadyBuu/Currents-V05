@@ -400,7 +400,7 @@
         var expanded = !!term || _educationTreeExpanded[node.id] === true;
         var html = '<div class="education-tree-node" data-education-node="' + _escapeHtml(node.id) + '">';
         html += '<div class="education-tree-place-row" style="display:flex;align-items:center;gap:.1rem;">';
-        html += '<button type="button" class="education-tree-toggle" data-education-toggle="' + _escapeHtml(node.id) + '" aria-label="' + (expanded ? 'Collapse' : 'Expand') + '" aria-expanded="' + (expanded ? 'true' : 'false') + '">' + (hasChildren ? (expanded ? _icon('EXPANDED') : _icon('COLLAPSED')) : '') + '</button>';
+        html += '<button type="button" class="education-tree-toggle" data-education-toggle="' + _escapeHtml(node.id) + '" aria-label="' + (expanded ? 'Collapse' : 'Expand') + '" aria-expanded="' + (expanded ? 'true' : 'false') + '">' + (hasChildren ? (expanded ? _icon('TRIANGLE_DOWN') : _icon('ARROW_RIGHT')) : '') + '</button>';
         html += '<button type="button" class="education-tree-place' + (node.id === selectedId ? ' is-selected' : '') + '" data-education-place="' + _escapeHtml(node.id) + '">';
         html += '<span class="education-tree-place-label">' + _escapeHtml(node.name) + '</span>';
         if (ownSchools.length) html += '<span class="education-tree-school-type">' + ownSchools.length + '</span>';
