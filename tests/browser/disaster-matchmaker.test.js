@@ -112,7 +112,7 @@ test('the disaster location picker follows the hierarchy and accepts a percentag
 
 test('Matchmaker resolves locations from birthplace and move history', async () => {
     const { context, page, errors } = await seededPage('Matchmaker.html');
-    const headings = await page.locator('.mm-location h3').allInnerTexts();
+    const headings = await page.locator('.mm-location .rm-place-title strong').allInnerTexts();
     assert.deepEqual(headings.map(h => h.toLowerCase()), ['harbour', 'harbour']);
     assert.deepEqual(errors, []);
     await context.close();
