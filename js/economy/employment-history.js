@@ -60,8 +60,8 @@
     function calculateAnnualIncome(characterId, year, options) {
         options = options || {};
         if (!validYear(year) || year === null || year === undefined) return fail('INVALID_YEAR', 'A valid simulation year is required.');
-        var targetCurrency = String(options.currency || 'EUR').trim().toUpperCase();
-        if (!/^[A-Z]{3}$/.test(targetCurrency)) return fail('INVALID_CURRENCY', 'Currency must be a three-letter code.');
+        var targetCurrency = String(options.currency || 'G').trim().toUpperCase();
+        if (targetCurrency !== 'G') return fail('INVALID_CURRENCY', 'Only G is supported.');
         if (!commands() || typeof commands().getEmploymentHistory !== 'function') return fail('COMMANDS_UNAVAILABLE', 'CharacterCommands employment APIs are unavailable.');
         var history = getHistory(characterId);
         var start = isoYearStart(Number(year)), end = isoYearEnd(Number(year));
@@ -93,8 +93,8 @@
         var q = queries();
         if (!q || typeof q.getHouseholdMembers !== 'function') return fail('HOUSEHOLD_QUERIES_UNAVAILABLE', 'HouseholdQueries is unavailable.');
         if (!validYear(year) || year === null || year === undefined) return fail('INVALID_YEAR', 'A valid simulation year is required.');
-        var currency = String(options.currency || 'EUR').trim().toUpperCase();
-        if (!/^[A-Z]{3}$/.test(currency)) return fail('INVALID_CURRENCY', 'Currency must be a three-letter code.');
+        var currency = String(options.currency || 'G').trim().toUpperCase();
+        if (currency !== 'G') return fail('INVALID_CURRENCY', 'Only G is supported.');
         var members = q.getHouseholdMembers(householdId, { referenceYear: Number(year) }) || [];
         var total = 0, byCharacter = [], excluded = [];
         members.forEach(function(member) {
@@ -135,8 +135,8 @@
                 if (record && record.paymentFrequency != null && ['hourly', 'weekly', 'monthly', 'annual'].indexOf(record.paymentFrequency) === -1) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid paymentFrequency.');
                 if (record && record.salary !== null && record.salary !== undefined && ['hourly', 'weekly', 'monthly', 'annual'].indexOf(record.paymentFrequency) === -1) errors.push('Character ' + projected.id + ' employment ' + record.id + ' needs a pay frequency for its salary.');
                 if (record && record.salary !== null && record.salary !== undefined && (!Number.isFinite(Number(record.salary)) || Number(record.salary) < 0)) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid salary.');
-                if (record && record.currency && !/^[A-Z]{3}$/.test(String(record.currency))) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid currency.');
-                if (record && record.salary !== null && record.salary !== undefined && !/^[A-Z]{3}$/.test(String(record.currency || ''))) errors.push('Character ' + projected.id + ' employment ' + record.id + ' needs a currency for its salary.');
+                if (record && record.salary !== null && record.salary !== undefined && String(record.currency || '').trim().toUpperCase() !== 'G') errors.push('Character ' + projected.id + ' employment ' + record.id + ' must use G.');
+                
                 if (record && record.salary !== null && record.salary !== undefined && record.paymentFrequency === 'hourly' && !(Number(record.hoursPerWeek) > 0)) errors.push('Character ' + projected.id + ' employment ' + record.id + ' needs hoursPerWeek for hourly pay.');
                 if (record && record.employmentType === 'self_employed') {
                     if (record.employerId || String(record.employerName || '').trim()) errors.push('Character ' + projected.id + ' self-employed record ' + record.id + ' must not specify an employer.');
