@@ -1,6 +1,6 @@
 # Manager shell standard
 
-Character Manager is the visual reference for the shared manager header and top tabs. New managers and existing manager pages must replicate this structure rather than inventing another header variant. Culture Manager now follows the same two-row shell: shared navigation, title, year and theme in row one; world-data import/export and Add culture in row two. Its culture sidebar and editor panes remain page-specific.
+Character Manager is the visual reference for the shared manager header and top tabs. New managers and existing manager pages must replicate this structure rather than inventing another header variant. Culture Manager now follows the same two-row shell: shared navigation, title, year and theme in row one; world-data import/export and Add culture in row two. Household Manager adds both Add household and Add residence in its second row. Its household sidebar filters remain page-specific. The culture sidebar and editor panes also remain page-specific.
 
 ## Two-row topbar
 
