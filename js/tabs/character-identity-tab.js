@@ -177,7 +177,7 @@
     ];
 
     // Randomize-source preference. Stored per tab. Default: 'culture'.
-    var RANDOM_SOURCE_KEY = 'identity_random_source';
+    var RANDOM_SOURCE_KEY = 'identity_random_source_v2';
 
     var EPITHETS = [
         'the Great', 'the Wise', 'the Brave', 'the Bold', 'the Fair',
