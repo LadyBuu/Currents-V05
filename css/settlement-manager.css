@@ -1,4 +1,4 @@
-/* Settlement Manager: consolidated layout and component styles. */
+/* Settlement Manager: one consolidated, theme-aware stylesheet. */
 html, body {
   height: 100%;
   margin: 0;
@@ -890,12 +890,15 @@ body {
   }
 
   .topbar .title {
-    font-size: 0.75rem;
+    font-size: .75rem;
+    flex: 1 1 6rem;
+    min-width: 5rem;
   }
 
   .topbar .tb-btn {
-    padding: 3px 10px;
-    font-size: 0.65rem;
+    padding: .25rem .45rem;
+    font-size: .68rem;
+    min-height: 2rem;
   }
 
   .year-input {
@@ -957,8 +960,10 @@ body {
   }
 
   .manager-subtab-icon {
-    width: 18px;
-    height: 18px;
+    width: 1.125rem;
+    height: 1.125rem;
+    display: inline-flex;
+    flex: 0 0 1.125rem;
   }
 
   .manager-subtab-icon:empty {
@@ -980,6 +985,60 @@ body {
 
   .st-header__actions {
     justify-content: flex-end;
+  }
+
+  .topbar .spacer {
+    display: none;
+  }
+
+  .topbar #dashboardBtn {
+    flex: 0 0 2.125rem;
+    width: 2.125rem;
+    max-width: 2.125rem;
+    overflow: hidden;
+    padding-inline: .35rem;
+    font-size: 0;
+  }
+
+  .topbar #dashboardBtn::before {
+    content: "←";
+    font-size: .9rem;
+  }
+
+  .topbar .year-input {
+    display: inline-flex;
+    align-items: center;
+    gap: .2rem;
+    padding: .125rem .25rem;
+  }
+
+  .topbar .year-input label {
+    display: none;
+  }
+
+  .topbar .year-input input {
+    width: 3.25rem;
+    min-width: 2.8rem;
+    font-size: .68rem;
+  }
+
+  .topbar .theme-toggle__btn #themeName {
+    display: none;
+  }
+
+  .topbar .theme-toggle__btn {
+    min-width: 2rem;
+    padding-inline: .4rem;
+  }
+
+  .topbar #importBtn, .topbar #exportBtn {
+    min-width: 2rem;
+    width: 2rem;
+    padding-inline: .35rem;
+  }
+
+  .manager-subtab > span:not(.manager-subtab-icon) {
+    display: none !important;
   }
 
 }
@@ -1064,20 +1123,105 @@ body {
   font-size: .7rem;
 }
 
+.location-tree-node {
+  min-width: 0;
+}
 
-/* Shared Location Manager tree, reused for Settlement navigation. */
-.location-tree-node{min-width:0}
-.location-tree-item{display:flex;align-items:center;gap:.45rem;min-height:2rem;padding:.35rem .45rem;border:1px solid transparent;border-radius:var(--radius);color:var(--text);font-size:.75rem;cursor:pointer;transition:background-color .15s,border-color .15s}
-.location-tree-item:hover{background:var(--bg3)}
-.location-tree-item.is-selected{background:var(--accent-dim);border-color:var(--accent);color:var(--accent-light)}
-.location-tree-toggle{display:inline-flex;align-items:center;justify-content:center;flex:0 0 1.35rem;width:1.35rem;height:1.35rem;padding:0;border:0;border-radius:calc(var(--radius) - 2px);background:transparent;color:var(--dim);cursor:pointer}
-.location-tree-toggle:hover{background:var(--bg4);color:var(--accent)}
-.location-tree-toggle.is-leaf{cursor:default}
-.location-tree-toggle-icon,.location-tree-toggle-icon svg{display:inline-flex;width:1rem;height:1rem;align-items:center;justify-content:center}
-.location-tree-name{flex:1;min-width:0;overflow-wrap:anywhere}
-.location-tree-children{display:none;margin-left:.65rem;padding-left:.5rem;border-left:1px solid var(--border-light)}
-.location-tree-children.is-expanded{display:block}
-.location-tree-badge{display:inline-flex;align-items:center;gap:.2rem;padding:.08rem .3rem;border:1px solid var(--border);border-radius:999px;color:var(--dim);font-size:.55rem;line-height:1.3}
-.location-tree-badge svg{width:.8em;height:.8em}
-.location-tree-item.is-disputed{border-left:2px solid var(--warn)}
-.location-tree-item.is-abandoned{opacity:.65}
+.location-tree-item {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2rem;
+  padding: .35rem .45rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: .75rem;
+  cursor: pointer;
+  transition: background-color .15s,border-color .15s;
+}
+
+.location-tree-item:hover {
+  background: var(--bg3);
+}
+
+.location-tree-item.is-selected {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent-light);
+}
+
+.location-tree-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 1.35rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+}
+
+.location-tree-toggle:hover {
+  background: var(--bg4);
+  color: var(--accent);
+}
+
+.location-tree-toggle.is-leaf {
+  cursor: default;
+}
+
+.location-tree-toggle-icon,.location-tree-toggle-icon svg {
+  display: inline-flex;
+  width: 1rem;
+  height: 1rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.location-tree-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.location-tree-children {
+  display: none;
+  margin-left: .65rem;
+  padding-left: .5rem;
+  border-left: 1px solid var(--border-light);
+}
+
+.location-tree-children.is-expanded {
+  display: block;
+}
+
+.location-tree-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .2rem;
+  padding: .08rem .3rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--dim);
+  font-size: .55rem;
+  line-height: 1.3;
+}
+
+.location-tree-badge svg {
+  width: .8em;
+  height: .8em;
+}
+
+.location-tree-item.is-disputed {
+  border-left: 2px solid var(--warn);
+}
+
+.location-tree-item.is-abandoned {
+  opacity: .65;
+}
+
