@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover" />
-    <title>Character Manager</title>
+    <title>Characters</title>
     <link rel="icon" href="data:," />
 
     <script src="js/core/theme-boot.js"></script>
@@ -15,6 +15,7 @@
 
     <link rel="stylesheet" href="css/themes.css">
     <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/character-modals.css">
     <link rel="stylesheet" href="css/economy-management.css">
     <link rel="stylesheet" href="css/character-manager.css">
     <link rel="stylesheet" href="css/manager-shell.css">
@@ -29,33 +30,35 @@
         </svg>
     </button>
     <a id="dashboardBtn" class="tb-btn" href="index.html">← Dashboard</a>
-    <div class="title" id="characterManagerTitle">Character Manager</div>
+    <div class="title" id="characterManagerTitle">Characters</div>
     <div class="spacer"></div>
-    <span id="saveStatus" class="save-status" role="status" aria-live="polite" data-state="saved">Saved</span>
-    <button id="saveRetryBtn" class="tb-btn save-retry" type="button">Retry save</button>
-
-    <div class="year-input">
-        <label for="yearInput">Year</label>
-        <input type="number" id="yearInput" min="1" step="1">
-        <button id="setYearBtn" class="tb-btn" type="button">Set</button>
-    </div>
-
-    <button id="addCharacterBtn" class="tb-btn primary" type="button">Add</button>
-    <button id="generateCharacterBtn" class="tb-btn" type="button">Random</button>
-    <button id="importBtn" aria-label="Import full data" title="Import full world data" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
-    <button id="storyImportBtn" aria-label="Import from Story Organiser" class="tb-btn" type="button" title="Merge characters and family links from Story Organiser"><span aria-hidden="true">⤒</span> Story</button>
-    <button id="exportBtn" aria-label="Export full data" title="Export full world data" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
-    <button id="storyExportBtn" aria-label="Export to Story Organiser" class="tb-btn" type="button" title="Export characters and family links for Story Organiser"><span aria-hidden="true">⤓</span> Story</button>
-
-    <input type="file" id="fileInput" accept=".json"  />
-    <input type="file" id="storyImportInput" accept=".json,application/json"  />
-
-    <div class="theme-toggle" role="group" aria-label="Theme">
-        <button class="tb-btn theme-toggle__btn" id="themeBtn" aria-label="Choose theme" title="Choose theme" type="button" aria-haspopup="menu" aria-expanded="false">
-            <span aria-hidden="true">◐</span>
-            <span id="themeName">Dark</span>
-        </button>
-        <ul class="theme-toggle__menu" id="themeMenu" role="menu" hidden></ul>
+    <div class="topbar-actions">
+        <span id="saveStatus" class="save-status" role="status" aria-live="polite" data-state="saved">Saved</span>
+        <button id="saveRetryBtn" class="tb-btn save-retry" type="button">Retry save</button>
+        <div class="year-input">
+            <label for="yearInput">Year</label>
+            <input type="number" id="yearInput" min="1" step="1">
+            <button id="setYearBtn" class="tb-btn" type="button">Set</button>
+        </div>
+        <button id="addCharacterBtn" class="tb-btn primary" type="button">Add</button>
+        <button id="generateCharacterBtn" class="tb-btn" type="button">Random</button>
+        <button id="importBtn" aria-label="Import full data" title="Import full world data" class="tb-btn" type="button"><span aria-hidden="true">⤒</span></button>
+        <button id="storyImportBtn" aria-label="Import from Story Organiser" class="tb-btn" type="button" title="Merge characters and family links from Story Organiser"><span aria-hidden="true">⤒</span> Story</button>
+        <button id="exportBtn" aria-label="Export full data" title="Export full world data" class="tb-btn" type="button"><span aria-hidden="true">⤓</span></button>
+        <button id="storyExportBtn" aria-label="Export to Story Organiser" class="tb-btn" type="button" title="Export characters and family links for Story Organiser"><span aria-hidden="true">⤓</span> Story</button>
+        <input type="file" id="fileInput" accept=".json">
+        <input type="file" id="storyImportInput" accept=".json,application/json">
+        <div class="theme-toggle" role="group" aria-label="Theme">
+            <button class="tb-btn theme-toggle__btn" id="themeBtn" aria-label="Choose theme" title="Choose theme" type="button" aria-haspopup="menu" aria-expanded="false">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3a9 9 0 1 0 9 9c0-.7-.6-1.2-1.3-1.2h-1.8a1.8 1.8 0 0 1-1.5-2.8A2 2 0 0 0 14.7 5H12z"/>
+                    <circle cx="7.5" cy="11" r=".8" fill="currentColor" stroke="none"/>
+                    <circle cx="10" cy="7.5" r=".8" fill="currentColor" stroke="none"/>
+                    <circle cx="6.8" cy="15" r=".8" fill="currentColor" stroke="none"/>
+                </svg>
+            </button>
+            <ul class="theme-toggle__menu" id="themeMenu" role="menu" hidden></ul>
+        </div>
     </div>
 </div>
 
@@ -1202,7 +1205,6 @@
     (function () {
         var themeBtn = document.getElementById('themeBtn');
         var themeMenu = document.getElementById('themeMenu');
-        var themeName = document.getElementById('themeName');
         var switcher = window.ThemeSwitcher;
         if (!switcher) return;
 
@@ -1210,7 +1212,8 @@
             return id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, ' ');
         }
         function updateLabel(id) {
-            if (themeName) themeName.textContent = labelFor(id);
+            var label = 'Choose theme (current: ' + labelFor(id) + ')';
+            if (themeBtn) { themeBtn.setAttribute('aria-label', label); themeBtn.setAttribute('title', label); }
         }
         function buildMenu() {
             var html = '';
