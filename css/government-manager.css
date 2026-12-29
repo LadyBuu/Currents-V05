@@ -364,3 +364,10 @@
     flex-wrap: wrap;
   }
 }
+
+.department-item:focus-visible,
+.position-item:focus-visible,
+.assignment-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
