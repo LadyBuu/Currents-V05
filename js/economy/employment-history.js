@@ -84,7 +84,7 @@
             var activeDays = daysBetweenInclusive(overlapStart, overlapEnd);
             var amount = annualSalary * activeDays / yearDays;
             total += amount;
-            included.push({ employmentId: record.id, employerName: record.employerName, roleId: record.roleId, amount: round(amount), activeDays: activeDays, annualizedSalary: round(annualSalary) });
+            included.push({ employmentId: record.id, employerId: record.employerId || null, employerName: record.employerName || null, workLocationId: record.workLocationId || null, employmentType: record.employmentType || 'unspecified', roleId: record.roleId, amount: round(amount), activeDays: activeDays, annualizedSalary: round(annualSalary) });
         });
         return ok({ characterId: characterId, year: Number(year), currency: targetCurrency, amount: round(total), employmentCount: included.length, included: included, excludedOtherCurrencies: excluded });
     }
@@ -138,7 +138,12 @@
                 if (record && record.currency && !/^[A-Z]{3}$/.test(String(record.currency))) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has an invalid currency.');
                 if (record && record.salary !== null && record.salary !== undefined && !/^[A-Z]{3}$/.test(String(record.currency || ''))) errors.push('Character ' + projected.id + ' employment ' + record.id + ' needs a currency for its salary.');
                 if (record && record.salary !== null && record.salary !== undefined && record.paymentFrequency === 'hourly' && !(Number(record.hoursPerWeek) > 0)) errors.push('Character ' + projected.id + ' employment ' + record.id + ' needs hoursPerWeek for hourly pay.');
-                if (record && !record.employerId && !String(record.employerName || '').trim()) errors.push('Character ' + projected.id + ' employment ' + record.id + ' needs an employer ID or name.');
+                if (record && record.employmentType === 'self_employed') {
+                    if (record.employerId || String(record.employerName || '').trim()) errors.push('Character ' + projected.id + ' self-employed record ' + record.id + ' must not specify an employer.');
+                    if (!record.workLocationId || !String(record.workLocationId).trim()) errors.push('Character ' + projected.id + ' self-employed record ' + record.id + ' needs a workLocationId.');
+                } else if (record && !record.employerId && !String(record.employerName || '').trim()) {
+                    errors.push('Character ' + projected.id + ' employment ' + record.id + ' needs an employer ID or name.');
+                }
                 if (record && record.status !== (record.endDate ? 'ended' : 'active')) errors.push('Character ' + projected.id + ' employment ' + record.id + ' has a status that does not match its endDate.');
             });
         });
