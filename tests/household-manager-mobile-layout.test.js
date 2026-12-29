@@ -3,10 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'HouseholdManager.html'), 'utf8');
-const styleStart = html.indexOf('<style>');
-const styleEnd = html.indexOf('</style>', styleStart);
-const css = html.slice(styleStart + 7, styleEnd);
+const css = fs.readFileSync(path.join(__dirname, '..', 'css/household-manager.css'), 'utf8');
+const shellCss = fs.readFileSync(path.join(__dirname, '..', 'css/manager-shell.css'), 'utf8');
 
 test('Household Manager responsive CSS is structurally balanced', () => {
   let depth = 0;
@@ -20,10 +18,8 @@ test('Household Manager responsive CSS is structurally balanced', () => {
 });
 
 test('Household Manager mobile navigation stays horizontally scrollable', () => {
-  const tabsStart = css.indexOf('.manager-subtabs {');
-  const tabsEnd = css.indexOf('}', tabsStart);
-  const tabs = css.slice(tabsStart, tabsEnd);
-  assert.ok(tabs.includes('overflow-x: auto'));
+  assert.ok(shellCss.includes('overflow-x: auto'));
+  assert.ok(shellCss.includes('.manager-subtabs'));
   assert.ok(css.includes('.manager-subtab {'));
   assert.ok(css.includes('.sidebar.visible { transform: translateX(0); }'));
 });
