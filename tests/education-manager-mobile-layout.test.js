@@ -35,5 +35,5 @@ test('Education Manager mobile layout covers sidebar, controls and touch targets
   assert.match(css, /env\(safe-area-inset-bottom\)/);
   assert.match(css, /\.edu-manager-row-actions > button[^}]*min-height:\s*2\.4rem/s);
   assert.match(css, /@media \(max-width:\s*420px\)/);
-  assert.match(css, /prefers-reduced-motion/);
+  assert.match(shellCss, /prefers-reduced-motion:\s*reduce/);
 });
