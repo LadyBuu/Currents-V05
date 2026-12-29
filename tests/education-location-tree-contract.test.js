@@ -19,7 +19,8 @@ test('Education Manager nests schools in the location hierarchy', () => {
     assert.match(bootstrap, /buildLocationTree\(\{\}\)/);
     assert.match(bootstrap, /data-education-school/);
     assert.match(bootstrap, /openInstitutionDetailsModal/);
-    assert.match(bootstrap, /_treeNodeHasSchools/);
+    assert.match(bootstrap, /_treeNodeMatches/);
+    assert.match(bootstrap, /data-education-school/);
     assert.doesNotMatch(bootstrap, /_educationTreeShowAll/);
     assert.match(institutions, /getInstitutionsInRegion/);
     assert.match(institutions, /true\)/);
