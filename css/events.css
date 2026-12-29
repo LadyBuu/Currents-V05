@@ -336,6 +336,10 @@
     
 /* Events: adoption tab */
 .events-adoption-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0.75rem; }
+.events-adoption-gender-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; }
+.events-adoption-gender-column { display:flex; flex-direction:column; gap:.35rem; min-width:0; }
+.events-adoption-gender-column h5 { margin:.15rem 0; color:var(--accent); font:600 .68rem var(--f-display); }
+.events-adoption-empty { margin:.2rem 0; color:var(--dim); font-size:.68rem; }
 .events-adoption-column { min-width:0; display:flex; flex-direction:column; gap:0.4rem; padding:0.6rem; border:1px solid var(--border); border-radius:var(--radius); }
 .events-adoption-column h4 { margin:0; color:var(--accent); font-size:0.7rem; }
 .events-adoption-candidate { display:flex; flex-direction:column; gap:0.2rem; text-align:left; padding:0.5rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg); color:var(--text); cursor:pointer; }
@@ -455,6 +459,10 @@
 }
 .events-adoption-group__header {
   display: flex;
+  width: 100%;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
   align-items: center;
   gap: 0.375rem;
   padding: 0.5rem 0.75rem;
@@ -466,6 +474,9 @@
   letter-spacing: 0.06em;
   color: var(--accent);
 }
+.events-adoption-group__header:hover { background: var(--accent-dim); }
+.events-adoption-group__toggle { display:inline-flex; margin-left:auto; color:var(--dim); }
+.events-adoption-group__toggle svg { width:.85rem; height:.85rem; }
 .events-adoption-group__header svg {
   width: 0.9em;
   height: 0.9em;
@@ -496,8 +507,25 @@
 }
 @media (max-width: 900px) {
   .events-adoption-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1.25rem minmax(0,1fr) minmax(0,1fr);
+    align-items: start;
   }
+  .events-adoption-row__indicators,
+  .events-adoption-row__status,
+  .events-adoption-row__actions {
+    grid-column: 2 / -1;
+    justify-content: flex-start;
+    align-items: center;
+  }
+}
+@media (max-width: 650px) {
+  .events-adoption-columns,
+  .events-adoption-gender-columns { grid-template-columns: 1fr; }
+  .events-adoption-row { grid-template-columns: 1.1rem minmax(0,1fr); }
+  .events-adoption-row__adopter,
+  .events-adoption-row__indicators,
+  .events-adoption-row__status,
+  .events-adoption-row__actions { grid-column: 2; }
 }
 .events-adoption-row__type-icon {
   display: inline-flex;
@@ -515,7 +543,7 @@
 }
 .events-adoption-row__person {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.3125rem;
   min-width: 0;
   flex-wrap: wrap;
@@ -585,6 +613,8 @@
 }
 .events-adoption-row__actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.3125rem;
   flex-shrink: 0;
 }
@@ -1865,13 +1895,13 @@
 .tab-pane.active :is(.events-filters__collapse,.events-filters__clear,.events-filters__refresh,.events-adoption-row__action,.events-surrogacy-row__action):hover{border-color:var(--accent);background:var(--accent-dim);color:var(--accent-light)}
 .tab-pane.active :is(.events-stats-bar,.events-stats){display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5rem,1fr));gap:.4rem;padding:.55rem;margin:0 0 .85rem}
 .tab-pane.active :is(.events-stats-bar__cell,.events-stat){min-width:0;padding:.5rem .6rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg)}
-.tab-pane.active :is(.events-adoption-group,.events-surrogacy-group,.events-group,.events-list-group,.events-section-card){overflow:hidden;border:1px solid var(--border);border-radius:calc(var(--radius) + 2px);background:var(--bg2);box-shadow:none}
-.tab-pane.active :is(.events-adoption-group__header,.events-surrogacy-group__header,.events-group__header,.events-section__header){padding:.55rem .75rem;background:var(--bg3);border-bottom:1px solid var(--border);font-size:.67rem;letter-spacing:.045em}
-.tab-pane.active :is(.events-adoption-row,.events-surrogacy-row,.events-character-row,.events-death-row,.events-event-row){min-width:0;padding:.6rem .75rem;gap:.55rem;border-bottom:1px solid var(--border);background:transparent;font-size:.73rem}
+.tab-pane.active :is(.events-surrogacy-group,.events-group,.events-list-group,.events-section-card){overflow:hidden;border:1px solid var(--border);border-radius:calc(var(--radius) + 2px);background:var(--bg2);box-shadow:none}
+.tab-pane.active :is(.events-surrogacy-group__header,.events-group__header,.events-section__header){padding:.55rem .75rem;background:var(--bg3);border-bottom:1px solid var(--border);font-size:.67rem;letter-spacing:.045em}
+.tab-pane.active :is(.events-surrogacy-row,.events-character-row,.events-death-row,.events-event-row){min-width:0;padding:.6rem .75rem;gap:.55rem;border-bottom:1px solid var(--border);background:transparent;font-size:.73rem}
 .tab-pane.active :is(.events-adoption-row,.events-surrogacy-row,.events-character-row,.events-death-row,.events-event-row):last-child{border-bottom:0}
 .tab-pane.active :is(.events-adoption-row,.events-surrogacy-row,.events-character-row,.events-death-row,.events-event-row):hover{background:var(--bg3)}
-.tab-pane.active :is(.events-adoption-row__name,.events-surrogacy-row__name,.events-character-row__name){font-family:var(--f-display);font-size:.78rem;font-weight:600}
-.tab-pane.active :is(.events-adoption-list,.events-surrogacy-list,.events-list,.events-deaths-list,.events-record-list){display:flex;flex-direction:column;gap:.65rem;min-width:0}
+.tab-pane.active :is(.events-surrogacy-row__name,.events-character-row__name){font-family:var(--f-display);font-size:.78rem;font-weight:600}
+.tab-pane.active :is(.events-surrogacy-list,.events-list,.events-deaths-list,.events-record-list){display:flex;flex-direction:column;gap:.65rem;min-width:0}
 .tab-pane.active :is(.events-empty,.events-unavailable,.empty-state){padding:1.25rem;border:1px dashed var(--border);border-radius:var(--radius);background:var(--bg2);color:var(--dim);font-size:.75rem}
 .tab-pane.active .events-adoption-row{grid-template-columns:1.25rem minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) auto auto}
 .tab-pane.active .events-adoption-row__actions{flex-wrap:wrap;justify-content:flex-end}
@@ -1879,25 +1909,4 @@
 @media(max-width:700px){.tab-content-wrapper{padding:.65rem}.manager-subtabs{gap:.2rem}.manager-subtab{flex:0 0 auto;padding:.55rem .65rem;font-size:.68rem}.tab-pane.active :is(.events-adoption-row,.events-surrogacy-row,.events-character-row,.events-death-row,.events-event-row){padding:.6rem}.tab-pane.active .events-adoption-row__actions{justify-content:flex-start}}
 
 
-/* Adoption groups and gender-separated adoptee picker. */
-.events-adoption-gender-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; }
-.events-adoption-gender-column { display:flex; flex-direction:column; gap:.35rem; min-width:0; }
-.events-adoption-gender-column h5 { margin:.15rem 0; color:var(--accent); font:600 .68rem var(--f-display); }
-.events-adoption-empty { margin:.2rem 0; color:var(--dim); font-size:.68rem; }
-.events-adoption-group__header { width:100%; border:0; text-align:left; cursor:pointer; }
-.events-adoption-group__header:hover { background:var(--accent-dim); }
-.events-adoption-group__toggle { display:inline-flex; margin-left:auto; color:var(--dim); }
-.events-adoption-group__toggle svg { width:.85rem; height:.85rem; }
-.events-adoption-row__child, .events-adoption-row__adopter { min-width:0; padding:.15rem 0; }
-.events-adoption-row__person { align-items:center; gap:.4rem; }
-.events-adoption-row__name { color:var(--text); font-size:.88rem; line-height:1.35; overflow-wrap:anywhere; }
-.events-adoption-row__age { font-size:.65rem; }
-@media(max-width:900px) {
-  .events-adoption-row { grid-template-columns:1.25rem minmax(0,1fr) minmax(0,1fr); align-items:start; }
-  .events-adoption-row__indicators, .events-adoption-row__status, .events-adoption-row__actions { grid-column:2 / -1; justify-content:flex-start; align-items:center; }
-}
-@media(max-width:650px) {
-  .events-adoption-columns, .events-adoption-gender-columns { grid-template-columns:1fr; }
-  .events-adoption-row { grid-template-columns:1.1rem minmax(0,1fr); }
-  .events-adoption-row__adopter, .events-adoption-row__indicators, .events-adoption-row__status, .events-adoption-row__actions { grid-column:2; }
-}
+
