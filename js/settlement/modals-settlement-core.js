@@ -780,9 +780,10 @@
         content += _field('State Employed', view.stateEmployed);
         content += _field('Public Employed', view.publicEmployed);
         content += _field('Private Employed', view.privateEmployed);
+        content += _field('Self-employed', view.selfEmployed || 0);
         content += _field('Unemployed', view.unemployed);
         content += _field('Employment Rate', view.employmentRate + '%');
-        content += _field('Average Wage', view.averageWage);
+        content += _field('Average Employee Wage', view.averageWage);
         content += _field('Total Wages', view.totalWages);
         content += '</div>';
 
