@@ -97,6 +97,19 @@
                     return false;
                 }
 
+                // Location Manager loads the culture domain without its UI bootstrap.
+                // Rehydrate its read indexes after the world store has finished loading.
+                if (window.CultureState &&
+                    typeof window.CultureState.hydrateFromMasterData === 'function') {
+                    try {
+                        window.CultureState.hydrateFromMasterData();
+                    } catch (cultureError) {
+                        window.showToast && window.showToast('Culture data could not be prepared: ' +
+                            (cultureError && cultureError.message ? cultureError.message : String(cultureError)), 'error');
+                        return false;
+                    }
+                }
+
                 var total = randomInt(minimum, maximum);
                 var shuffled = destinations.slice();
                 for (var i = shuffled.length - 1; i > 0; i--) {
