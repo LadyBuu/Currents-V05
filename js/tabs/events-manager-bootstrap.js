@@ -7,17 +7,14 @@
  * LOCATION: js/tabs/events-manager-bootstrap.js
  *
  * Orchestrator for the Events Manager page. Configures TabManager for
- * the 'events' scope, wires the sidebar and topbar, calls
+ * the 'events' scope, wires the topbar, calls
  * EventsBootstrap.init() before configuring TabManager, and renders
  * the initial tab.
  *
  * SCOPE:
  *   - TabManager.configure('events', ...)   -- the scope config
  *   - TabManager.init()                     -- the click router
- *   - Sidebar: location list + "All Locations" default
  *   - Topbar: year / import / export / refresh / theme
- *   - Initial LOCATION selection (default is "all locations"; the
- *     user picks a specific one)
  *   - Initial tab render
  *
  * OUT OF SCOPE:
@@ -72,8 +69,6 @@
  *                          at load, guarded at call)
  *
  * DEPENDENCIES (optional, checked at call time):
- *   - LocationUI.renderLocationList   -- preferred sidebar renderer
- *   - window.getPlaces                -- fallback sidebar source
  *   - window.getCurrentYear           -- topbar year display
  *   - window.importData / exportData  -- topbar actions
  *   - window.ThemeSwitcher            -- topbar theme menu
@@ -89,7 +84,7 @@
  *
  * OWNERSHIP:
  *   This file owns TabManager configuration, tab-strip synchronisation,
- *   manager context construction, sidebar and topbar orchestration,
+ *   manager context construction and topbar orchestration,
  *   and the initial render. Facet renderers and domain reads remain
  *   with their respective modules.
  * =============================================================================
@@ -237,9 +232,8 @@
     // 4. UI STATE FOR THE MANAGER ITSELF
     // =========================================================================
     //
-    // The manager's own UI state -- active tab, selected location --
-    // lives in module scope. It does NOT persist across page reloads
-    // (a fresh page starts on the default tab with "all locations");
+    // The manager's own UI state -- active tab -- lives in module scope.
+    // It does NOT persist across page reloads.
     // per-tab filter state DOES persist via UIState (see the tab
     // files). This split is deliberate: the manager shell's
     // "which tab / which location is open" is ephemeral session
@@ -418,13 +412,6 @@
     // 9. TAB SELECTION
     // =========================================================================
     //
-    // The sidebar is a location list. The default selection is null
-    // (All Locations). When the user picks a location, the
-    // _managerState.selectedLocationId updates, and the tab re-renders
-    // with the new context.
-    //
-    // The sidebar itself re-renders on selection so the highlighted
-    // row matches the current state.
 
     function _selectTab(tabId) {
         if (!tabId || KNOWN_TAB_IDS.indexOf(tabId) === -1) return;
