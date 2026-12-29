@@ -1131,9 +1131,34 @@
         for (var i = 0; i < childCount; i++) {
             var gender = _roll() < 0.5 ? 'male' : 'female';
 
+            // Surrogacy children inherit identity from the intended
+            // parent(s), not automatically from the gestational surrogate.
+            // Prefer the primary intended parent, then their partner.
+            var partnerForCulture = _hasId(options.intendedPartnerId)
+                ? _getCharacter(options.intendedPartnerId)
+                : null;
+            var cultureId = _hasId(intendedParent.cultureId)
+                ? intendedParent.cultureId
+                : (partnerForCulture && _hasId(partnerForCulture.cultureId)
+                    ? partnerForCulture.cultureId
+                    : null);
+            var generatedName = null;
+            var generatedSurname = null;
+            if (_hasId(cultureId) && window.NameQueries) {
+                if (typeof window.NameQueries.getRandomName === 'function') {
+                    try { generatedName = window.NameQueries.getRandomName(cultureId, gender); }
+                    catch (e) { generatedName = null; }
+                }
+                if (typeof window.NameQueries.getRandomSurname === 'function') {
+                    try { generatedSurname = window.NameQueries.getRandomSurname(cultureId); }
+                    catch (e) { generatedSurname = null; }
+                }
+            }
+
             var childData = {
-                name: 'Newborn',
-                surname: surname,
+                name: generatedName || 'Newborn',
+                surname: generatedSurname || surname,
+                cultureId: cultureId,
                 gender: gender,
                 birthYear: birthYear,
                 birthplaceId: surrogate.currentLocationId || null,
