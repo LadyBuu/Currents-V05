@@ -1600,20 +1600,21 @@ history arrays, and full cross-record/cross-domain validation, remain
 separate audit work.
 
 NEWBORN SURNAME INHERITANCE (UPDATED):
-- Biological births use the mother's non-empty surname first, then the
-  father's surname when the mother has none. An explicitly supplied
-  options.surname overrides both.
-- The parents' culture still determines the generated given name (mother's
-  culture first, father's culture as fallback). Culture name lists are NOT
-  consulted for a newborn's surname.
-- Surrogacy births use the primary intended parent's surname, then the
-  intended partner's surname. The gestational surrogate's surname is not
-  inherited unless that person is also an intended parent. Culture supplies
-  only the generated given name.
-- No culture surname list configuration is required for family surname
-  inheritance. A child with two parents who have different surnames follows
-  the stated primary-parent precedence; the application does not currently
-  combine surnames automatically.
+- Biological births resolve the child's culture from the mother first, then
+  the father. The culture's Surname Rules are evaluated against the complete
+  parent pair, so Family surname can select Father, Mother or Both parents
+  regardless of which parent's culture stores the rule.
+- Configure this in Culture Manager -> Names -> Surname Rules -> Family
+  surname (inherited) -> Surname Source. A Random surname from pool rule is
+  the only rule that intentionally chooses a surname from the culture pool.
+- If no configured rule produces a surname, the mother's existing surname
+  is used first, then the father's. An explicitly supplied options.surname
+  overrides the decision.
+- Surrogacy births apply the intended parents' culture surname rules using
+  their assigned parent roles. The gestational surrogate does not supply
+  the child's surname by default.
+- Culture continues to determine the generated given name. Culture name
+  lists do not need a random surname pool for ordinary family inheritance.
 
 BIRTH FAILURE HANDLING (UPDATED):
 - Religion inheritance is checked when the Religion domain is available. A failed assignment triggers child rollback and is surfaced to the caller.
