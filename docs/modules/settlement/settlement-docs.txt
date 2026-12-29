@@ -432,7 +432,16 @@ and settlement-view-models.js explicitly).
       window.SettlementQueries,
       window.IndustryQueries,
       window.getLocationPopulationCount,
-      window.LocationQueries (getAllSubLocationIds).
+      window.LocationQueries (getAllSubLocationIds),
+      window.CharacterState (getAllCharacters),
+      window.CharacterCommands (getEmploymentHistory),
+      window.getCurrentYear.
+    IndustryQueries.getEnterprisesByLocation is used to avoid counting a
+    self-employed character twice when that person is already an enterprise
+    worker. Active self-employment records are matched by workLocationId
+    against the settlement location hierarchy. Self-employed people count
+    in private employment and total headcount, but their earnings are not
+    included in employee totalWages or average employee wage.
     Consumed by:
       [call] settlement-economy-queries.js (getEmployment),
       [call] settlement-crime-queries.js (getEmployment),
