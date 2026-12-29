@@ -375,7 +375,7 @@
         }
 
         // --- Tab switching ---
-        var tabButtons = document.querySelectorAll('.panel-tabs .tab-btn');
+        var tabButtons = document.querySelectorAll('.panel-tabs .manager-subtab');
         var tabPanes = {
             locationtypes:   document.getElementById('tab-locationtypes'),
             governmenttypes: document.getElementById('tab-governmenttypes'),
@@ -411,6 +411,8 @@
         function switchTab(tabId) {
             tabButtons.forEach(function(btn) {
                 btn.classList.toggle('active', btn.dataset.tab === tabId);
+                btn.setAttribute('aria-selected', btn.dataset.tab === tabId ? 'true' : 'false');
+                btn.tabIndex = btn.dataset.tab === tabId ? 0 : -1;
             });
             Object.keys(tabPanes).forEach(function(key) {
                 if (tabPanes[key]) {
@@ -521,7 +523,7 @@
                     }
 
                     Object.keys(TAB_RENDERERS).forEach(function(key) {
-                        var btn = document.querySelector('.tab-btn[data-tab="' + key + '"]');
+                        var btn = document.querySelector('.panel-tabs .manager-subtab[data-tab="' + key + '"]');
                         if (btn && btn.classList.contains('active')) {
                             TAB_RENDERERS[key]();
                         }
