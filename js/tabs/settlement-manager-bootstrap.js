@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * STILL WATERS - SETTLEMENT MANAGER BOOTSTRAP
- * js/settlement/settlement-manager-bootstrap.js
+ * js/tabs/settlement-manager-bootstrap.js
  * =============================================================================
  *
  * Single orchestrator for SettlementManager.html.
@@ -252,6 +252,9 @@
             }
             locationUI.renderLocationList(list, {
             selectedId: selectedId,
+            // Settlement Manager always shows the complete shared hierarchy.
+            // Do not inherit transient filters from another Location view.
+            filters: { searchTerm: '', typeFilter: '', statusFilter: '' },
             onSelect: function (locationId) {
                 var settlement = _requireQueries().getSettlementData(locationId);
                 if (!settlement && window.SettlementFactory &&
