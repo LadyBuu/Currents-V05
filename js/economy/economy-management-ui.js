@@ -12,8 +12,8 @@
     }
     function money(value, currency) {
         try {
-            return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'EUR', maximumFractionDigits: 2 }).format(Number(value) || 0);
-        } catch (e) { return (currency || 'EUR') + ' ' + (Number(value) || 0).toFixed(2); }
+            return w.Currency ? w.Currency.format(value) : 'G' + (Number(value) || 0).toFixed(2);
+        } catch (e) { return 'G' + (Number(value) || 0).toFixed(2); }
     }
     function toast(message, type) {
         if (typeof w.showToast === 'function') w.showToast(message, type || 'info');
@@ -128,7 +128,7 @@
             selectField('Recipient type', 'recipientType', '<option value="character"' + (recipientType === 'character' ? ' selected' : '') + '>Character</option><option value="household"' + (recipientType === 'household' ? ' selected' : '') + '>Household</option>') +
             selectField('Recipient', 'recipientId', partyOptions(recipientType, p.recipientId)) +
             field('Amount', 'amount', p.amount, 'number', 'min="0.01" step="0.01" required') +
-            field('Currency', 'currency', p.currency || 'EUR', 'text', 'maxlength="3" required') +
+            field('Currency', 'currency', 'G', 'text', 'readonly aria-readonly="true"') +
             selectField('Frequency', 'frequency', ['weekly','monthly','annual'].map(function (v) { return '<option value="' + v + '"' + ((p.frequency || 'monthly') === v ? ' selected' : '') + '>' + v.charAt(0).toUpperCase() + v.slice(1) + '</option>'; }).join('')) +
             field('Start date', 'startDate', p.startDate || currentDate(), 'date', 'required') +
             field('End date (optional)', 'endDate', p.endDate, 'date') +
@@ -193,7 +193,7 @@
                     event.preventDefault();
                     var d = {}; new FormData(form).forEach(function (v, k) { d[k] = v; });
                     d.amount = Number(d.amount);
-                    d.currency = String(d.currency || 'EUR').trim().toUpperCase();
+                    d.currency = 'G';
                     d.endDate = d.endDate || null;
                     d.nextDueDate = d.nextDueDate || d.startDate;
                     var service = recurringService(), result;
@@ -264,7 +264,7 @@
             field('End date (blank if current)', 'endDate', r.endDate || '', 'date') +
             selectField('Employment type', 'employmentType', types.map(function (v) { return '<option value="' + v + '"' + ((r.employmentType || 'unspecified') === v ? ' selected' : '') + '>' + v.replace(/_/g, ' ') + '</option>'; }).join('')) +
             field('Salary (leave blank if unknown)', 'salary', r.salary == null ? '' : r.salary, 'number', 'min="0" step="0.01"') +
-            field('Currency', 'currency', r.currency || 'EUR', 'text', 'maxlength="3"') +
+            field('Currency', 'currency', 'G', 'text', 'readonly aria-readonly="true"') +
             selectField('Pay frequency', 'paymentFrequency', '<option value="">Not recorded</option>' + frequencies.map(function (v) { return '<option value="' + v + '"' + (r.paymentFrequency === v ? ' selected' : '') + '>' + v + '</option>'; }).join('')) +
             field('Hours per week (required for hourly salary)', 'hoursPerWeek', r.hoursPerWeek == null ? '' : r.hoursPerWeek, 'number', 'min="0.01" step="0.01"') +
             field('Notes', 'notes', r.notes || '') +
