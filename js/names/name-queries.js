@@ -198,6 +198,34 @@
         }
 
         var list = lists[cultureId];
+
+        // Legacy saves may still key name pools by a country/location ID.
+        // Resolve those keys through the authoritative location -> primary
+        // culture relationship. Never pass a location ID to callers as a
+        // culture ID, and never guess from display names.
+        if (_isMissing(list)) {
+            var legacyMatches = [];
+            var keys = Object.keys(lists);
+            for (var i = 0; i < keys.length; i++) {
+                var legacyKey = keys[i];
+                if (legacyKey === cultureId) continue;
+                var legacyCulture = null;
+                try {
+                    legacyCulture = window.CultureQueries.getPrimaryCultureForLocation(legacyKey);
+                } catch (e) { legacyCulture = null; }
+                if (legacyCulture && legacyCulture.id === cultureId) {
+                    legacyMatches.push(lists[legacyKey]);
+                }
+            }
+            if (legacyMatches.length === 1) list = legacyMatches[0];
+            else if (legacyMatches.length > 1) {
+                throw new Error(
+                    'name-queries.js: multiple legacy location name lists resolve to culture "' +
+                    cultureId + '". Migrate or reconcile the location-keyed lists before use.'
+                );
+            }
+        }
+
         if (_isMissing(list)) return null;
         if (!_isPlainObject(list)) {
             throw new Error(
@@ -216,9 +244,17 @@
     function getCultureIdsWithNameLists() {
         var lists = window.getNameLists();
         if (!_isPlainObject(lists)) return [];
-        return Object.keys(lists).filter(function(id) {
-            return _isPlainObject(lists[id]);
-        }).sort();
+        var ids = Object.keys(lists).map(function(key) {
+            if (!_isPlainObject(lists[key])) return null;
+            if (window.CultureQueries.getCultureById(key)) return key;
+            var culture = null;
+            try { culture = window.CultureQueries.getPrimaryCultureForLocation(key); }
+            catch (e) { culture = null; }
+            return culture && culture.id ? culture.id : null;
+        }).filter(function(id, index, all) {
+            return !!id && all.indexOf(id) === index;
+        });
+        return ids.sort();
     }
 
     // =========================================================================
