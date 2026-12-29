@@ -49,7 +49,7 @@ test('statistics are compact across household tabs, including Economy', () => {
 
 test('Holdings uses the shared readable type scale', () => {
     assert.match(typographyCss, /\.hh-holding-title\s*\{[^}]*font-family:\s*var\(--f-body\)/s);
-    assert.match(typographyCss, /\.hh-holding-meta\s*\{[^}]*font-size:\s*\.74rem/s);
+    assert.match(typographyCss, /\.hh-holding-type,[\s\S]*?font-size:\s*\.74rem/s);
     assert.match(typographyCss, /\.hh-holding-card\s*\{[^}]*line-height:\s*1\.5/s);
 });
 
