@@ -45,14 +45,9 @@
  *   playbook §4 calls it out as the single most common TabManager
  *   wiring mistake.
  *
- * SIDEBAR DEFAULT:
- *   The sidebar defaults to "All locations" -- the user is not
- *   forced to pick a location to see anything. Selecting a specific
- *   location seeds the tab's location filter; the tab's own "Show
- *   all locations" checkbox in the filter bar can additionally
- *   override it. That two-layer mechanism (sidebar + tab filter)
- *   matches the "either see ALL chars or just chars from the
- *   location i select" requirement.
+ * LOCATION FILTERING:
+ *   Every facet starts with the world-wide view. Location scope is
+ *   selected independently inside each tab's filter bar.
  *
  * INIT IDEMPOTENCE:
  *   init() is idempotent. The topbar's Refresh action calls
@@ -65,8 +60,8 @@
  *   - events-constants.js  (EventsConstants)
  *   - ui.js                (showToast; optional at load, used via
  *                          typeof guard)
- *   - world.js             (getPlaces, getCurrentYear; both optional
- *                          at load, guarded at call)
+ *   - world.js             (getCurrentYear; optional at load,
+ *                          guarded at call)
  *
  * DEPENDENCIES (optional, checked at call time):
  *   - window.getCurrentYear           -- topbar year display
