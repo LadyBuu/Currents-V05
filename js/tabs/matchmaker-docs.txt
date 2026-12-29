@@ -62,3 +62,13 @@ Friendship, the same bar appears once at least two characters are selected and
 creates the selected friendship pairings. The bar includes a clear-selection
 action and remains available while the user scrolls the location hierarchy, so
 there is no need to return to the top of the page to complete a selection.
+
+
+Stable gender columns
+---------------------
+
+Within each location's character groups, male is always placed in the left
+column and female in the right column. The grid retains both columns when only
+one of those groups exists, so a lone female group does not jump to the left
+and a lone male group does not shift to the right. Other/unknown gender groups
+use normal grid placement.
