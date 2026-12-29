@@ -326,6 +326,17 @@
             return { ok: true };
         }
 
+        // buildCharacter may already have copied religionId onto the new
+        // character record. In that case the affiliation is established by
+        // insertion itself; asking ReligionCommands to assign it again is
+        // rejected as a duplicate and would roll back an otherwise valid
+        // population batch. Only create a religion edge when the inserted
+        // record does not already carry the requested affiliation.
+        var existing = CS.getLiveCharacterForMutation(characterId);
+        if (existing && existing.religionId === data.religionId) {
+            return { ok: true, unchanged: true };
+        }
+
         var result;
         try {
             result = window.ReligionCommands.assignReligionToCharacter(
