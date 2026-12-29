@@ -428,7 +428,14 @@
         for (var i = 0; i < columns.length && i < saved.columns.length; i++) {
             columns[i].scrollTop = saved.columns[i];
         }
-        if (typeof window.scrollTo === 'function') window.scrollTo(0, saved.windowY);
+        if (typeof window.scrollTo === 'function') {
+            var restoreWindowScroll = function() { window.scrollTo(0, saved.windowY); };
+            if (typeof window.requestAnimationFrame === 'function') {
+                window.requestAnimationFrame(restoreWindowScroll);
+            } else {
+                restoreWindowScroll();
+            }
+        }
     }
 
     function _livingCharacters() {
@@ -1005,6 +1012,10 @@
                 var type = select ? select.value : 'legal';
                 var done = function() {
                     _captureWorkspaceScroll(container);
+                    _pendingWorkspaceFocus = {
+                        action: 'select-adopters',
+                        value: adopterIds.join('|')
+                    };
                     _creationSelection.childId = '';
                     _creationSelection.adopterIds = [];
                     _refresh();
