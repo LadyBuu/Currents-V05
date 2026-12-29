@@ -760,3 +760,22 @@ html body .topbar--two-row .theme-toggle__btn > svg circle {
   fill: currentColor !important;
   stroke: none !important;
 }
+
+
+/* Location population remains discoverable while disabled until a location
+   is selected. Keep the die icon legible rather than fading the whole control. */
+html body .topbar--two-row #populateLocationBtn:disabled {
+  color: var(--text);
+  border-color: var(--border);
+  background: var(--bg2);
+  opacity: .8;
+  cursor: not-allowed;
+}
+
+html body .topbar--two-row #populateLocationBtn:disabled svg {
+  display: block;
+  visibility: visible;
+  opacity: 1;
+  stroke: currentColor;
+  fill: none;
+}
