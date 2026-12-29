@@ -27,7 +27,7 @@ test('Budget allocation form covers all four stored fields and saves through the
     'infrastructureBudget', 'militaryBudget'
   ]) {
     assert.match(modal, new RegExp(field));
-    assert.match(modal, new RegExp('name="' + field + '"'));
+    assert.match(modal, new RegExp("key: '" + field + "'"));
   }
   assert.match(modal, /setBudgetAllocation\(locationId, update\)/);
   assert.match(modal, /value < 0/);
