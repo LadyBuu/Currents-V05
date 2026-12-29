@@ -720,7 +720,7 @@
                     (filters.orphan ? 'checked' : '') + '> Orphan</label>' +
             '</div>' +
             '<div class="filter-actions">' +
-                '<select class="filter-select-input" id="charSort" data-filter="sortBy" style="width:auto;">' +
+                '<select class="filter-select-input" id="charSort" data-filter="sortBy" class="filter-select-input--auto">' +
                     '<option value="age_desc"' + (filters.sortBy === 'age_desc' ? ' selected' : '') + '>Sort: Age ↓</option>' +
                     '<option value="age_asc"' + (filters.sortBy === 'age_asc' ? ' selected' : '') + '>Sort: Age ↑</option>' +
                     '<option value="name"' + (filters.sortBy === 'name' ? ' selected' : '') + '>Sort: Name</option>' +
