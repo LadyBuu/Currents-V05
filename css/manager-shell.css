@@ -880,3 +880,9 @@ html body .topbar--two-row .topbar-row--tools .topbar-tool-actions .tb-btn > svg
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+
+@media (prefers-reduced-motion: reduce) {
+  html body .app-layout > .sidebar,
+  html body .world-app > #locationsSidebar { transition: none; }
+}
