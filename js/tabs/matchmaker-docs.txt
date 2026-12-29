@@ -27,8 +27,10 @@ within that location and all descendants. The nested hierarchy is not limited
 to three levels: it follows the actual Location tree, including custom types.
 
 The panels use native details/summary behaviour and start expanded on the
-first load. Their open/closed state is keyed by location ID and restored after
-an interface refresh, so selecting a character does not collapse the hierarchy.
+first render, regardless of any stale markup already present in the app root.
+After that first render, their open/closed state is keyed by location ID and
+restored after an interface refresh, so selecting a character does not collapse
+the hierarchy.
 The page scroll position is also preserved across these refreshes. Character
 selection remains delegated to the Matchmaker checkbox selection state and is
 preserved when the tree is rerendered.
