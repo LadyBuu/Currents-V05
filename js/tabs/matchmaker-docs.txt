@@ -88,3 +88,15 @@ next eligible pairs instead of presenting the same dismissed five repeatedly.
 The exclusion is session-scoped and resets when the page is reloaded. If no
 other eligible pairs remain, the panel explains that no new suggestions are
 available rather than silently recycling dismissed pairs.
+
+
+Initial expansion and fixed gender placement (verified correction)
+--------------------------------------------------------------------
+
+After the first location-tree render, every details element is explicitly
+set open in the DOM, rather than relying only on the HTML open attribute. This
+also overrides browser-restored native details state. Existing user-collapsed
+states are restored only when a previous tree exists in the current page
+session. Male and female groups are assigned explicit grid columns with
+high-specificity rules: male column 1, female column 2, regardless of which
+group is present. Other gender groups use automatic placement.
