@@ -832,6 +832,7 @@
         if (initialLocationId) {
             uiState.setSelectedLocationId(initialLocationId);
         }
+        _renderEducationSidebar();
 
         _syncTabStrip(uiState.getActiveTabId());
 
