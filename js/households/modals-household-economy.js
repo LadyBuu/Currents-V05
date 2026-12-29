@@ -295,9 +295,9 @@
         '</div>';
 
         html += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;">' +
-            _metricCell('Wealth', d.wealth + 'g',
+            _metricCell('Wealth', d.wealth + 'G',
                 _VM.getWealthColor(d.wealth)) +
-            _metricCell('Debt', d.debt + 'g',
+            _metricCell('Debt', d.debt + 'G',
                 _VM.getDebtColor(d.debt)) +
             _metricCell('Tier', d.tier.label) +
         '</div>';
@@ -309,9 +309,9 @@
         '</div>';
 
         html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">' +
-            _metricCell('Annual Income', '+' + d.annualIncome + 'g',
+            _metricCell('Annual Income', '+' + d.annualIncome + 'G',
                 'var(--success)') +
-            _metricCell('Annual Expenses', '-' + d.annualExpenses + 'g',
+            _metricCell('Annual Expenses', '-' + d.annualExpenses + 'G',
                 'var(--warn)') +
         '</div>';
 
@@ -319,7 +319,7 @@
         html += '<div style="text-align:center;padding:8px;background:var(--bg);border-radius:4px;margin-bottom:12px;">' +
             '<span style="font-size:0.8rem;font-weight:bold;color:' + netColor + ';">' +
                 'Net Annual Change: ' +
-                (d.netChange >= 0 ? '+' : '') + d.netChange + 'g' +
+                (d.netChange >= 0 ? '+' : '') + d.netChange + 'G' +
             '</span>' +
         '</div>';
 
@@ -620,7 +620,7 @@
                     _Modals.reportFailure(result, 'Failed to update wealth');
                     return;
                 }
-                _showSuccess('Wealth set to ' + result.data.newWealth + 'g');
+                _showSuccess('Wealth set to ' + result.data.newWealth + 'G');
                 _closeAndRefresh();
             };
         }
@@ -1011,12 +1011,12 @@
                         '<span style="font-size:0.8rem;font-weight:bold;color:' +
                             netColor + ';">' +
                             'Net Change: ' + (netChange >= 0 ? '+' : '') +
-                            netChange + 'g' +
+                            netChange + 'G' +
                         '</span>' +
                     '</div>' +
                     '<div style="font-size:0.55rem;color:var(--dim);margin-top:4px;">' +
-                        'New Wealth: ' + (wealth + netChange) + 'g' +
-                        (debt > 0 ? ' · Debt: ' + debt + 'g' : '') +
+                        'New Wealth: ' + (wealth + netChange) + 'G' +
+                        (debt > 0 ? ' · Debt: ' + debt + 'G' : '') +
                     '</div>' +
                 '</div>' +
                 '<div style="font-size:0.6rem;color:var(--warn);">' +
@@ -1046,7 +1046,7 @@
 
                 var data = result.data || {};
                 var msg = 'Annual processing complete. Wealth: ' +
-                    data.oldWealth + ' → ' + data.newWealth + 'g';
+                    data.oldWealth + ' → ' + data.newWealth + 'G';
                 if (data.bankrupt) msg += ' · BANKRUPTCY!';
 
                 if (data.bankrupt) {
