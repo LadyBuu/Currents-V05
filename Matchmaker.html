@@ -209,6 +209,12 @@ main { font-size:.78rem; }
   #matchmakerApp .mm-gender-group { padding:.4rem; }
   #matchmakerApp .mm-person { padding:.45rem; }
 }
+
+.mm-floating-match{position:fixed;z-index:1200;left:50%;bottom:max(1rem,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:.65rem;width:max-content;max-width:calc(100vw - 1.25rem);padding:.65rem .75rem;background:var(--surface);color:var(--text);border:1px solid var(--accent);border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.28)}
+.mm-floating-match span{font-size:.82rem;font-weight:600;white-space:nowrap}
+.mm-floating-match button{appearance:none;border:1px solid var(--accent);border-radius:999px;padding:.55rem .85rem;background:var(--accent);color:var(--bg);font:inherit;font-size:.82rem;font-weight:600;cursor:pointer}
+.mm-floating-match button.mm-floating-clear{background:transparent;color:var(--text);border-color:var(--border)}
+@media(max-width:520px){.mm-floating-match{bottom:max(.65rem,env(safe-area-inset-bottom));gap:.4rem;padding:.5rem}.mm-floating-match span{font-size:.72rem}.mm-floating-match button{padding:.5rem .65rem;font-size:.75rem}}
 </style><style id="manager-shell-overrides">
 .matchmaker-topbar{box-sizing:border-box;width:100%;display:flex;align-items:center;gap:.625rem;flex-wrap:wrap;min-height:3rem;padding:.5rem 1rem;background:var(--bg2);border-bottom:1px solid var(--border);position:relative;z-index:100}
 .matchmaker-topbar .brand{color:var(--accent);font-family:var(--f-display);font-size:.9rem;font-weight:600;white-space:nowrap}.matchmaker-topbar .spacer{flex:1 1 1rem;min-width:.5rem}
