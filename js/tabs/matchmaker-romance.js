@@ -4,13 +4,13 @@
  *
  * LOCATION: js/tabs/matchmaker-romance.js
  *
- * Adults only: nobody under 18 is listed or suggested.
+ * The age filters include minors; dating is not restricted to adults only.
  */
 (function () {
     'use strict';
 
-    var MIN_AGE = 18;
-    var AGE_GROUPS = [['g18', '18–35', 18, 35], ['g36', '36–50', 36, 50], ['g51', '51+', 51, Infinity]];
+    var MIN_AGE = 0;
+    var AGE_GROUPS = [['gUnder18', 'Under 18', 0, 17], ['g18', '18–35', 18, 35], ['g36', '36–50', 36, 50], ['g51', '51+', 51, Infinity]];
 
     var filters = {
         search: '', showAll: false, widowed: false, deceased: false, partnered: false,
@@ -41,7 +41,7 @@
         return Number.isFinite(value) ? value : null;
     }
 
-    function adults() {
+    function eligibleCharacters() {
         return window.CharacterQueries.getAllCharacters().filter(function (c) {
             var a = c && !c.isDeleted ? age(c) : null;
             return a !== null && a >= MIN_AGE;
@@ -131,7 +131,7 @@
 
     function placesHtml() {
         var places = {};
-        adults().forEach(function (c) {
+        eligibleCharacters().forEach(function (c) {
             var h = history(c);
             if (!matches(c, h)) return;
             var id = placeId(c);
@@ -210,7 +210,7 @@
 
     /** Men and women without a partner, at most ten years apart, close ages favoured. */
     function surpriseMatches(limit) {
-        var singles = adults().filter(function (c) {
+        var singles = eligibleCharacters().filter(function (c) {
             return !c.isDeceased && history(c).status !== 'partnered';
         });
         var used = new Set();
