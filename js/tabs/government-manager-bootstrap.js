@@ -1074,12 +1074,25 @@
                 });
             }
             var rendererPanel = document.getElementById('panelContent');
+            var scriptErrors = Array.isArray(window.__governmentTabScriptErrors)
+                ? window.__governmentTabScriptErrors
+                : [];
+            var errorDetails = scriptErrors.map(function (entry) {
+                return '<li><strong>' + _esc(entry.file || 'Government tab script') +
+                    '</strong>: ' + _esc(entry.message || 'Unknown script error') + '</li>';
+            }).join('');
             if (rendererPanel) {
                 rendererPanel.innerHTML =
-                    '<div class="empty-state gov-startup-error">' +
-                    '<strong>Some Government tabs could not be loaded.</strong>' +
-                    '<p>' + _esc(missingRenderers.join(', ')) + '</p>' +
-                    '<small>Check the browser console for the first script dependency error. The affected tabs were not registered.</small>' +
+                    '<div class="empty-state gov-startup-error gov-renderer-error">' +
+                    '<strong>Government tab renderers failed to register.</strong>' +
+                    '<p class="gov-renderer-error__missing">Missing tabs: ' +
+                    _esc(missingRenderers.join(', ')) + '</p>' +
+                    (errorDetails
+                        ? '<div class="gov-renderer-error__details"><strong>Captured script errors</strong><ul>' +
+                            errorDetails + '</ul></div>'
+                        : '<p class="gov-renderer-error__hint">No script exception was captured. Check the Network panel for failed JavaScript requests and the console for errors raised before this diagnostic listener was installed.</p>') +
+                    '<p class="gov-renderer-error__registered">Registered tabs: ' +
+                    _esc(TabManager.listTabs(SCOPE).join(', ') || 'none') + '</p>' +
                     '</div>';
             }
             return;
