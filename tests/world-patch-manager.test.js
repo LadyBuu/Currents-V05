@@ -62,6 +62,43 @@ test('duplicate IDs in the original world are rejected before patching', () => {
   assert.throws(() => manager.applyPatch(original, patch), /Duplicate ID/);
 });
 
+test('keyed-object operations update, insert, and confirmed-delete records without touching sibling keys', () => {
+  const manager = loadManager();
+  const original = { data: { settlementData: {
+    'vendas-novas': { population: 1200, treasury: 500, government: { type: 'council' } },
+    'other-place': { population: 900 }
+  } } };
+  const patch = manager.parsePatch({ format: 'currents-patch', version: 1, operations: [
+    { type: 'update-keyed', collection: 'settlementData', key: 'vendas-novas', expected: { treasury: 500 }, changes: { treasury: 750, infrastructure: { roads: 'maintained' } } },
+    { type: 'insert-keyed', collection: 'settlementData', key: 'new-place', record: { population: 50 } }
+  ] });
+  const result = manager.applyPatch(original, patch);
+  assert.equal(result.output.data.settlementData['vendas-novas'].treasury, 750);
+  assert.equal(result.output.data.settlementData['vendas-novas'].infrastructure.roads, 'maintained');
+  assert.equal(result.output.data.settlementData['other-place'].population, 900);
+  assert.equal(result.output.data.settlementData['new-place'].population, 50);
+  assert.equal(original.data.settlementData['vendas-novas'].treasury, 500);
+  assert.equal(result.changes[0].operation, 'Update keyed record');
+  assert.throws(() => manager.applyPatch(original, manager.parsePatch({ format: 'currents-patch', version: 1, operations: [
+    { type: 'insert-keyed', collection: 'settlementData', key: 'vendas-novas', record: {} }
+  ] })), /already exists/);
+  const deleted = manager.applyPatch(result.output, manager.parsePatch({ format: 'currents-patch', version: 1, operations: [
+    { type: 'delete-keyed', collection: 'settlementData', key: 'new-place', confirm: true }
+  ] }));
+  assert.equal(Object.prototype.hasOwnProperty.call(deleted.output.data.settlementData, 'new-place'), false);
+});
+
+test('keyed-object operations reject array targets, unsafe keys, missing keys, and expected-value conflicts', () => {
+  const manager = loadManager();
+  const patch = ops => manager.parsePatch({ format: 'currents-patch', version: 1, operations: ops });
+  const original = { data: { settlementData: { 'vendas-novas': { treasury: 500 } }, characters: [] } };
+  assert.throws(() => patch([{ type: 'update-keyed', collection: 'settlementData', key: '__proto__', changes: { treasury: 1 } }]), /safe/);
+  assert.throws(() => manager.applyPatch(original, patch([{ type: 'update-keyed', collection: 'characters', key: 'x', changes: { name: 'Y' } }])), /keyed-object/);
+  assert.throws(() => manager.applyPatch(original, patch([{ type: 'update-keyed', collection: 'settlementData', key: 'missing', changes: { treasury: 1 } }])), /not found/);
+  assert.throws(() => manager.applyPatch(original, patch([{ type: 'update-keyed', collection: 'settlementData', key: 'vendas-novas', expected: { treasury: 1 }, changes: { treasury: 2 } }])), /conflict/);
+  assert.throws(() => patch([{ type: 'insert-keyed', collection: 'settlementData', key: 'x', record: [] }]), /record object/);
+});
+
 test('Data Manager exposes pasted patch text and patch-file upload controls', () => {
   const html = fs.readFileSync('DataManager.html', 'utf8');
   assert.match(html, /data-tab="worldpatch"/);
