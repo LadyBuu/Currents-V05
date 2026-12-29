@@ -9,25 +9,12 @@ This is the active backlog only. Completed work and superseded reports have been
 
 ## P1 — Missing manual configuration controls
 
-### SET-01 — Settlement government type editor
-
-- **Status:** Confirmed missing.
-- **Evidence:** `SettlementGovernmentCommands.setGovernmentType()` and the government-type definitions exist, but no Settlement Manager editor calls the command. The Data Manager Government Types tab edits definitions, not a selected settlement's government.
-- **Work:** Add a settlement-level selector with transition validation and clear feedback. Theocracy must require a valid active state religion.
-- **Acceptance:** Users can view and change the selected settlement's government type through the UI; invalid transitions are rejected with an actionable explanation; save/reload preserves the value.
-
 ### SET-02 — Settlement budget allocation editor
 
 - **Status:** Confirmed missing.
 - **Evidence:** `SettlementFiscalCommands.setBudgetAllocation()` exists for education, government salary, infrastructure and military allocation fields. The Budget and Spending modals are read-only; the Settlement UI has no call to the allocation command.
 - **Work:** Add a dedicated allocation editor. Keep allocation policy separate from actual spending and calculated annual expenses. Show units, constraints, totals and the allocation year.
 - **Acceptance:** Users can edit all four allocation fields; invalid totals/values are rejected by domain validation; save/reload preserves the allocation.
-
-### SET-03 — Direct Settlement rank override
-
-- **Status:** Product decision required; not yet classified as a defect.
-- **Evidence:** `SettlementRankCommands.setSettlementRank()` exists, but Settlement Overview exposes only eligibility-based one-tier upgrades.
-- **Decision/work:** Decide whether administrators need an explicit rank override for exceptional/imported worlds. If yes, add a separate override action with a reason field; do not blur it with the normal Upgrade action.
 
 ## P1 — Cross-domain correctness and annual workflows
 
