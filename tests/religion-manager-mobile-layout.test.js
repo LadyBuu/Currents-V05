@@ -32,6 +32,6 @@ test('Religion Manager mobile content and modals fit narrow screens', () => {
   assert.match(css, /\.rt-form__grid-2,[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\)/);
   assert.match(css, /\.modal-container\s*\{[^}]*max-height:\s*min\(92dvh/s);
   assert.match(css, /@media \(max-width:\s*420px\)/);
-  assert.match(css, /prefers-reduced-motion/);
+  assert.match(shellCss, /prefers-reduced-motion:\s*reduce/);
   assert.match(css, /\.rt-history-row__reason\s*\{[^}]*grid-column:\s*1 \/ -1/s);
 });
