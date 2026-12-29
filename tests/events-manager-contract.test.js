@@ -71,5 +71,7 @@ test('Adoption workspace includes all romantic pair types, filters couples by ch
     assert.doesNotMatch(adoptionTab, /data-input="type"/);
     assert.doesNotMatch(adoptionTab, /data-input="status"/);
     assert.match(adoptionTab, /function done\(\) \{\s*_captureWorkspaceScroll\(container\)/);
+    assert.match(adoptionTab, /action: 'select-adopters'/);
+    assert.match(adoptionTab, /window\.requestAnimationFrame\(restoreWindowScroll\)/);
     assert.match(adoptionTab, /window\.scrollTo\(0, saved\.windowY\)/);
 });
