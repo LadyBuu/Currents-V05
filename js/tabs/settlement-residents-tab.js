@@ -110,14 +110,18 @@
                 '</div>';
         }
 
-        var html = '<div class="st-table-wrap"><table class="st-table">' +
-            '<thead><tr><th>Resident</th><th>Current location</th><th>Gender</th></tr></thead><tbody>';
+        var html = '<div class="st-rows">';
         for (var i = 0; i < rows.length; i++) {
-            html += '<tr><td><strong>' + esc(rows[i].name) + '</strong></td>' +
-                '<td>' + esc(rows[i].locationName) + '</td>' +
-                '<td>' + esc(rows[i].gender || '—') + '</td></tr>';
+            var meta = [rows[i].locationName, rows[i].gender || 'Gender unknown']
+                .filter(Boolean).join(' · ');
+            html += '<div class="st-row">' +
+                '<div class="st-row__body">' +
+                    '<div class="st-row__title">' + esc(rows[i].name) + '</div>' +
+                    '<div class="st-row__meta">' + esc(meta) + '</div>' +
+                '</div>' +
+            '</div>';
         }
-        html += '</tbody></table></div>';
+        html += '</div>';
         return html;
     }
 
@@ -143,7 +147,7 @@
                 esc(_locationName(sortedLocations[i])) + '</option>';
         }
 
-        container.innerHTML = '<div class="st-tab">' +
+        container.__stResidentsData = result.residents;\n        container.innerHTML = '<div class="st-tab">'
             '<div class="st-section">' +
                 '<div class="st-section__header">' +
                     '<div class="st-section__title">' + icon('USERS') +
