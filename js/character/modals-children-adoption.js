@@ -321,16 +321,20 @@
         var content = '<div class="character-modal"><div class="character-modal__section"><strong>Adoptee: '+_esc(_fullName(child))+'</strong><br>'+_esc(child.age==null?'Unknown age':child.age+' years');
         adopters.forEach(function(p){content+='<br><strong>Adopter: '+_esc(_fullName(p))+'</strong> · '+_esc(p.age==null?'Unknown age':p.age+' years');});
         content+='</div><div class="character-modal__form-field"><label class="character-modal__form-label" for="adoption-type">Placement type</label><select id="adoption-type" class="character-modal__form-input">'+_typeOptionsHtml(initialType||ChR.ADOPTION_TYPE.LEGAL)+'</select></div>';
-        content+='<div class="character-modal__grid"><div class="character-modal__form-field"><label class="character-modal__form-label" for="adoption-role">Parent role</label><select id="adoption-role" class="character-modal__form-input"><option value="father">Father</option><option value="mother">Mother</option><option value="parent">Parent</option></select></div><div class="character-modal__form-field"><label class="character-modal__form-label" for="adoption-year">Year</label><input type="number" id="adoption-year" class="character-modal__form-input" value="'+_esc(currentYear)+'" min="1" max="'+(currentYear+10)+'"></div></div><div class="character-modal__form-field"><label class="character-modal__form-label" for="adoption-notes">Notes</label><textarea id="adoption-notes" class="character-modal__form-input" rows="2"></textarea></div></div>';
+        content+='<div class="character-modal__grid">';
+        adopters.forEach(function(person,index){var roleId='adoption-role-'+index;var gender=String(person.gender||'').toLowerCase();var defaultRole=gender==='male'?'father':gender==='female'?'mother':'parent';content+='<div class="character-modal__form-field"><label class="character-modal__form-label" for="'+roleId+'">Role for '+_esc(_fullName(person))+'</label><select id="'+roleId+'" class="character-modal__form-input"><option value="father"'+(defaultRole==='father'?' selected':'')+'>Father</option><option value="mother"'+(defaultRole==='mother'?' selected':'')+'>Mother</option><option value="parent"'+(defaultRole==='parent'?' selected':'')+'>Parent</option></select></div>';});
+        content+='<div class="character-modal__form-field"><label class="character-modal__form-label" for="adoption-year">Year</label><input type="number" id="adoption-year" class="character-modal__form-input" value="'+_esc(currentYear)+'" min="1" max="'+(currentYear+10)+'"></div></div>';
+        content+='<div class="character-modal__form-field"><label class="character-modal__form-label" for="adoption-notes">Notes</label><textarea id="adoption-notes" class="character-modal__form-input" rows="2"></textarea></div></div>';
+        
         var modal = window.openModal({titleHtml:'Record placement',contentHtml:content,confirmText:'Record placement',cancelText:'Cancel',onConfirm:function(){
             var type=modal.element.querySelector('#adoption-type').value;
-            var role=modal.element.querySelector('#adoption-role').value;
+            var roles=adopterIds.map(function(id,index){var field=modal.element.querySelector('#adoption-role-'+index);return field?field.value:'parent';});
             var year=parseInt(modal.element.querySelector('#adoption-year').value,10);
             var notes=modal.element.querySelector('#adoption-notes').value||'';
             if(!Number.isInteger(year)||!window.isValidYear(year)) throw new Error('Please enter a valid year.');
             var created=[];
             for(var i=0;i<adopterIds.length;i++){
-                var parentRole=adopterIds.length===2?(String(adopters[i].gender||'').toLowerCase()==='male'?'father':String(adopters[i].gender||'').toLowerCase()==='female'?'mother':'parent'):role;
+                var parentRole=roles[i];
                 var edge=FC.createAdoption(childId,adopterIds[i],{parentRole:parentRole,startYear:year,notes:notes,biologicalParentsConsent:true});
                 if(!edge||edge.success!==true){for(var j=created.length-1;j>=0;j--){FC.removeAdoption(childId,created[j],{endYear:year,reason:'placement creation rolled back'});}throw new Error(edge&&edge.reason?edge.reason:'Failed to create parent edge.');}
                 var meta=ChC.recordAdoptionMetadata(childId,adopterIds[i],{type:type,year:year,notes:notes});
