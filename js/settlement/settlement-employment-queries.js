@@ -69,11 +69,11 @@
     }
 
     function _isActiveEmploymentRecord(record, year) {
-        if (!record || typeof record.startDate !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(record.startDate)) return false;
+        if (!record || typeof record.startDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(record.startDate)) return false;
         var startYear = Number(record.startDate.slice(0, 4));
         if (startYear > year) return false;
         if (record.endDate) {
-            if (typeof record.endDate !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(record.endDate)) return false;
+            if (typeof record.endDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(record.endDate)) return false;
             if (Number(record.endDate.slice(0, 4)) < year) return false;
         }
         return true;
