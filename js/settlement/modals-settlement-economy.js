@@ -205,7 +205,160 @@
     }
 
     // =========================================================================
-    // 4. SPENDING MODAL
+    // 4. BUDGET ALLOCATION MODAL
+    // =========================================================================
+
+    function openBudgetAllocationModal(locationId) {
+        var summary = _getViewModels().buildSettlementSummary(locationId);
+        if (!summary) {
+            _toast('Settlement not found.', 'error');
+            return;
+        }
+
+        var allocation = _getSettlementQueries().getBudgetAllocation(locationId);
+        if (!allocation) {
+            _toast('Budget allocation data is unavailable.', 'error');
+            return;
+        }
+
+        var fields = [
+            { key: 'educationBudget', label: 'Education allocation' },
+            { key: 'governmentSalaryBudget', label: 'Government salary allocation' },
+            { key: 'infrastructureBudget', label: 'Infrastructure allocation' },
+            { key: 'militaryBudget', label: 'Military allocation' }
+        ];
+        var currentYear = typeof window.getCurrentYear === 'function'
+            ? window.getCurrentYear() : null;
+        var yearLabel = allocation.budgetAllocationYear === null
+            ? 'No allocation year recorded'
+            : 'Last configured in year ' + allocation.budgetAllocationYear;
+        if (currentYear !== null && allocation.budgetAllocationYear !== null &&
+            allocation.budgetAllocationYear !== currentYear) {
+            yearLabel += ' (current year: ' + currentYear + ')';
+        }
+
+        var content = '<div class="fiscal-form budget-allocation-form">';
+        for (var i = 0; i < fields.length; i++) {
+            var field = fields[i];
+            var value = allocation[field.key];
+            content += '<div class="fiscal-form__row">' +
+                '<label class="fiscal-form__label" for="allocation-' + field.key + '">' +
+                _escapeHtml(field.label) + '</label>' +
+                '<input class="fiscal-form__input" id="allocation-' + field.key + '"' +
+                ' name="' + field.key + '" type="number" min="0" step="any"' +
+                (typeof value === 'number' && isFinite(value)
+                    ? ' value="' + value + '"' : '') +
+                ' placeholder="Unchanged">' +
+                '<span class="fiscal-form__range">Gold</span>' +
+                '</div>';
+        }
+        content += '<div class="budget-allocation-form__summary">' +
+            '<strong data-allocation-total>Current allocation total: calculating…</strong>' +
+            '<span>' + _escapeHtml(yearLabel) + '</span>' +
+            '</div>' +
+            '<p class="budget-allocation-form__note">Enter one or more non-negative amounts. Leave a field blank to keep its current value. There is no percentage split or enforced treasury cap. These saved allocations are separate from actual spending; the current annual processor does not automatically disburse them.</p>' +
+            '</div>';
+
+        var container = _openModal({
+            titleHtml: 'Budget Allocations: ' + _escapeHtml(summary.name || ''),
+            contentHtml: content,
+            confirmText: 'Save allocations',
+            cancelText: 'Cancel',
+            size: 'large',
+            onConfirm: function () {
+                var form = container && container.querySelector('.budget-allocation-form');
+                if (!form) return false;
+
+                var update = {};
+                var hasValue = false;
+                for (var j = 0; j < fields.length; j++) {
+                    var input = form.querySelector('input[name="' + fields[j].key + '"]');
+                    if (!input || input.value.trim() === '') continue;
+                    var value = Number(input.value);
+                    if (!isFinite(value) || value < 0) {
+                        _toast(fields[j].label + ' must be a finite, non-negative amount.', 'error');
+                        if (input) input.focus();
+                        return false;
+                    }
+                    update[fields[j].key] = value;
+                    hasValue = true;
+                }
+
+                if (!hasValue) {
+                    _toast('Enter at least one allocation amount to save.', 'error');
+                    return false;
+                }
+
+                var commands = _getFiscalCommands();
+                if (!commands || typeof commands.setBudgetAllocation !== 'function') {
+                    _toast('Budget allocation command is unavailable.', 'error');
+                    return false;
+                }
+
+                var result = commands.setBudgetAllocation(locationId, update);
+                if (result && result.success) {
+                    _toast(result.noop
+                        ? 'No allocation changes to save.'
+                        : 'Budget allocations saved for year ' + result.budgetAllocationYear + '.',
+                        result.noop ? 'info' : 'success');
+                    return true;
+                }
+
+                var reason = result && result.details && result.details.reasons;
+                var message = result && result.code ? result.code : 'Unknown error';
+                if (Array.isArray(reason) && reason.length) {
+                    message = reason.map(function (item) {
+                        return item.message || item.field || item.code || 'Invalid value';
+                    }).join('; ');
+                }
+                _toast('Could not save budget allocations: ' + message, 'error');
+                return false;
+            }
+        });
+
+        if (!container) return;
+
+        function updateAllocationPreview() {
+            var total = 0;
+            var count = 0;
+            for (var k = 0; k < fields.length; k++) {
+                var input = container.querySelector('input[name="' + fields[k].key + '"]');
+                if (!input || input.value.trim() === '') {
+                    var existing = allocation[fields[k].key];
+                    if (typeof existing === 'number' && isFinite(existing)) {
+                        total += existing;
+                        count++;
+                    }
+                    continue;
+                }
+                var amount = Number(input.value);
+                if (!isFinite(amount) || amount < 0) {
+                    var invalidPreview = container.querySelector('[data-allocation-total]');
+                    if (invalidPreview) invalidPreview.textContent = 'Allocation total: check invalid amount';
+                    return;
+                }
+                total += amount;
+                count++;
+            }
+            var preview = container.querySelector('[data-allocation-total]');
+            if (preview) {
+                preview.textContent = 'Allocation total: ' +
+                    _fmtNumber(total) + ' gold' +
+                    (count < fields.length ? ' (partial configuration)' : '');
+            }
+        }
+
+        container.addEventListener('input', function (event) {
+            if (event.target && event.target.name &&
+                fields.some(function (field) { return field.key === event.target.name; })) {
+                updateAllocationPreview();
+            }
+        });
+        updateAllocationPreview();
+    }
+
+    // =========================================================================
+    // 5. SPENDING MODAL
     // =========================================================================
     //
     // Spending is a fiscal policy field. It is presented here for
@@ -253,7 +406,7 @@
     }
 
     // =========================================================================
-    // 5. JUSTICE MODAL
+    // 6. JUSTICE MODAL
     // =========================================================================
 
     function openJusticeModal(locationId) {
@@ -349,7 +502,7 @@
     }
 
     // =========================================================================
-    // 6. DEBT MANAGEMENT MODAL
+    // 7. DEBT MANAGEMENT MODAL
     // =========================================================================
 
     function openDebtManagementModal(locationId) {
@@ -533,7 +686,7 @@
     }
 
     // =========================================================================
-    // 7. FINANCIAL REPORT MODAL
+    // 8. FINANCIAL REPORT MODAL
     // =========================================================================
 
     function openFinancialReportModal(locationId) {
@@ -589,7 +742,7 @@
     }
 
     // =========================================================================
-    // 8. EFFICIENCY MODAL
+    // 9. EFFICIENCY MODAL
     // =========================================================================
 
     function openEfficiencyModal(locationId) {
@@ -636,7 +789,7 @@
     }
 
     // =========================================================================
-    // 9. SHARED FIELD ROW
+    // 10. SHARED FIELD ROW
     // =========================================================================
 
     function _fieldRow(label, value, emphasized) {
@@ -656,11 +809,12 @@
     }
 
     // =========================================================================
-    // 10. EXPORTS
+    // 11. EXPORTS
     // =========================================================================
 
     window.SettlementEconomyModals = Object.freeze({
         openTaxRateModal: openTaxRateModal,
+        openBudgetAllocationModal: openBudgetAllocationModal,
         openSpendingModal: openSpendingModal,
         openJusticeModal: openJusticeModal,
         openDebtManagementModal: openDebtManagementModal,
