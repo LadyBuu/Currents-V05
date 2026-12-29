@@ -137,6 +137,7 @@
 
     var _state = {
         selectedCultureId: null,
+        cultureSearch: '',
         activeTabId: 'details',
         initialized: false,
         listeners: []
@@ -174,6 +175,7 @@
     function _resolveEls() {
         _els = {
             cultureContainer: document.getElementById('cultureListContainer'),
+            cultureSearch:    document.getElementById('cultureListSearch'),
             sidebar:          document.getElementById('cultureSidebar'),
             sidebarOverlay:   document.getElementById('sidebarOverlay'),
             menuToggle:       document.getElementById('menuToggle'),
@@ -238,6 +240,7 @@
                 UI.renderCultureList(_els.cultureContainer, {
                     cultures: cultures,
                     selectedId: _state.selectedCultureId,
+                    search: _state.cultureSearch,
                     onSelect: function (culture) {
                         if (culture && culture.id) _selectCulture(culture.id);
                     }
@@ -265,6 +268,15 @@
             return;
         }
 
+        var term = String(_state.cultureSearch || '').trim().toLowerCase();
+        if (term) cultures = cultures.filter(function (culture) {
+            var fields = [culture.name, culture.displayName, culture.description, culture.notes];
+            return fields.some(function (value) { return String(value || '').toLowerCase().indexOf(term) !== -1; });
+        });
+        if (!cultures.length) {
+            _els.cultureContainer.innerHTML = '<div class="ct-empty">No cultures match your search</div>';
+            return;
+        }
         var html = '<div class="culture-list">';
         for (var i = 0; i < cultures.length; i++) {
             var c = cultures[i];
@@ -841,6 +853,12 @@
         }
         if (_els.sidebarOverlay) {
             _track(_els.sidebarOverlay, 'click', _closeSidebar);
+        }
+        if (_els.cultureSearch) {
+            _track(_els.cultureSearch, 'input', function () {
+                _state.cultureSearch = _els.cultureSearch.value || '';
+                _renderCultureList();
+            });
         }
         _track(document, 'keydown', function (e) {
             if (e.key === 'Escape') _closeSidebar();
