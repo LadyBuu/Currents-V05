@@ -402,6 +402,26 @@
     // a legitimate reduced-harness state, not an error.
 
     var _creationSelection = { childId: '', adopterIds: [] };
+    var _pendingWorkspaceScroll = null;
+
+    function _captureWorkspaceScroll(container) {
+        var columns = container ? container.querySelectorAll('.events-adoption-scroll') : [];
+        _pendingWorkspaceScroll = {
+            windowY: typeof window.scrollY === 'number' ? window.scrollY : 0,
+            columns: Array.prototype.map.call(columns, function(el) { return el.scrollTop; })
+        };
+    }
+
+    function _restoreWorkspaceScroll(container) {
+        var saved = _pendingWorkspaceScroll;
+        if (!saved || !container) return;
+        _pendingWorkspaceScroll = null;
+        var columns = container.querySelectorAll('.events-adoption-scroll');
+        for (var i = 0; i < columns.length && i < saved.columns.length; i++) {
+            columns[i].scrollTop = saved.columns[i];
+        }
+        if (typeof window.scrollTo === 'function') window.scrollTo(0, saved.windowY);
+    }
 
     function _livingCharacters() {
         var CQ = _characterQueries();
@@ -736,6 +756,7 @@
             newAdoptionHtml +
             bodyHtml +
             '</div>';
+        _restoreWorkspaceScroll(container);
 
         // Wire
         _wireFilterInputs(container, locationId);
@@ -846,12 +867,14 @@
                 e.preventDefault();
                 // Child and adopter picks are independent. Changing the child
                 // must not silently discard the selected parent(s).
+                _captureWorkspaceScroll(container);
                 _creationSelection.childId = actionEl.getAttribute('data-id') || '';
                 _refresh();
                 return;
             }
             if (action === 'select-adopters') {
                 e.preventDefault();
+                _captureWorkspaceScroll(container);
                 var ids = (actionEl.getAttribute('data-ids') || '').split('|').filter(Boolean);
                 _creationSelection.adopterIds = ids.join('|') === _creationSelection.adopterIds.join('|') ? [] : ids;
                 _refresh();
@@ -937,7 +960,14 @@
         if (!childId || !adopterIds.length) { _toast('Select a child and one or two prospective parents.','error'); return; }
         if (adopterIds.indexOf(childId)!==-1) { _toast('A person cannot be their own parent.','error'); return; }
         if (typeof window.openModal !== 'function') { _toast('Matching dialog is unavailable.','error'); return; }
-        var content = '<div class="character-modal"><p>Choose what this match represents.</p><label class="character-modal__form-field">Placement type<select id="events-match-type" class="character-modal__form-input"><option value="legal">Legal adoption</option><option value="bio">Biological parent match (back-register)</option><option value="foster">Foster care</option><option value="guardianship">Guardianship</option></select></label></div>';
+        var selectedChild = (_livingCharacters() || []).find(function(p) { return p.id === childId; });
+        var selectedParents = adopterIds.map(function(id) { return (_livingCharacters() || []).find(function(p) { return p.id === id; }); }).filter(Boolean);
+        var parentNames = selectedParents.map(_personName).join(' + ');
+        var content = '<div class="character-modal events-adoption-confirm">' +
+            '<div class="events-adoption-confirm__intro"><span class="events-adoption-confirm__eyebrow">Review placement</span><p>Confirm the child and parent(s), then choose how the relationship should be recorded.</p></div>' +
+            '<div class="events-adoption-confirm__parties"><div class="events-adoption-confirm__party"><span>Child</span><strong>' + _esc(_personName(selectedChild)) + '</strong></div>' +
+            '<div class="events-adoption-confirm__party"><span>Parent' + (selectedParents.length === 1 ? '' : 's') + '</span><strong>' + _esc(parentNames) + '</strong></div></div>' +
+            '<label class="character-modal__form-field events-adoption-confirm__field"><span class="events-adoption-confirm__label">Placement type</span><select id="events-match-type" class="character-modal__form-input events-adoption-confirm__select"><option value="legal">Legal adoption</option><option value="bio">Biological parent match (back-register)</option><option value="foster">Foster care</option><option value="guardianship">Guardianship</option></select><small>This determines how parentage and the child’s family record are updated.</small></label></div>';
         window.openModal({
             title: 'Match child and parent(s)',
             contentHtml: content,
