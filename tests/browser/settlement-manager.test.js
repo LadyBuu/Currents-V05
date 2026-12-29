@@ -125,19 +125,13 @@ test('Settlement Manager burger opens and closes its mobile sidebar', async (t) 
     );
     assert.deepEqual(settlementEligibility, [false, false, false]);
 
-    await toggle.click();
-    await page.click('#addSettlementBtn');
-    assert.equal(await page.locator('#createSettlementModal').isVisible(), true);
-    const eligibleOptions = await page.locator('#createSettlementLocation option').evaluateAll(options =>
-        options.map(option => ({ value: option.value, text: option.textContent }))
-    );
-    assert.deepEqual(eligibleOptions.map(option => option.value), ['locality-a']);
-    await page.selectOption('#createSettlementLocation', 'locality-a');
-    await page.click('#confirmCreateSettlementBtn');
-    assert.equal(await page.locator('#createSettlementModal').isVisible(), false);
+    // Settlements are generated automatically for the most-specific eligible
+    // locations. There is intentionally no manual Add Settlement workflow.
+    await page.evaluate(() => window.SettlementFactory.ensureAllSettlements());
+    assert.equal(await page.evaluate(() => window.SettlementQueries.hasSettlement('locality-a')), true);
+    await page.evaluate(() => window.SettlementManagerBootstrap.refresh());
 
     const settlementButton = page.locator('#settlementList .location-tree-item[data-node-id="locality-a"]');
-    await settlementButton.waitFor({ timeout: 5000 });
     await settlementButton.waitFor({ timeout: 5000 });
     const hierarchyLabel = await settlementButton.textContent();
     let previousIndex = -1;
