@@ -112,12 +112,12 @@ test('Settlement Manager burger opens and closes its mobile sidebar', async (t) 
     });
     assert.equal(seeded, true);
     await page.evaluate(() => window.SettlementManagerBootstrap.refresh());
-    assert.equal(await page.locator('#settlementList [data-location-id="region-only"]').count(), 1);
-    assert.equal(await page.locator('#settlementList [data-location-id="district-only"]').count(), 1);
-    assert.equal(await page.locator('#settlementList [data-location-id="town-only"]').count(), 1);
-    assert.equal(await page.locator('#settlementList [data-location-id="region-a"]').count(), 0);
-    assert.equal(await page.locator('#settlementList [data-location-id="district-a"]').count(), 0);
-    assert.equal(await page.locator('#settlementList [data-location-id="town-a"]').count(), 0);
+    assert.equal(await page.locator('#settlementList [data-node-id="region-only"]').count(), 1);
+    assert.equal(await page.locator('#settlementList [data-node-id="district-only"]').count(), 1);
+    assert.equal(await page.locator('#settlementList [data-node-id="town-only"]').count(), 1);
+    assert.equal(await page.locator('#settlementList [data-node-id="region-a"]').count(), 0);
+    assert.equal(await page.locator('#settlementList [data-node-id="district-a"]').count(), 0);
+    assert.equal(await page.locator('#settlementList [data-node-id="town-a"]').count(), 0);
 
     await toggle.click();
     await page.click('#addSettlementBtn');
@@ -130,7 +130,7 @@ test('Settlement Manager burger opens and closes its mobile sidebar', async (t) 
     await page.click('#confirmCreateSettlementBtn');
     assert.equal(await page.locator('#createSettlementModal').isVisible(), false);
 
-    const settlementButton = page.locator('#settlementList [data-location-id="locality-a"]');
+    const settlementButton = page.locator('#settlementList [data-node-id="locality-a"]');
     await settlementButton.waitFor({ timeout: 5000 });
     await settlementButton.waitFor({ timeout: 5000 });
     const hierarchyLabel = await settlementButton.textContent();
