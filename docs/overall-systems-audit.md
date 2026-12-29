@@ -14,9 +14,22 @@ No browser session, populated-world fixture, or automated test suite was run. Fi
 
 ## Current refresh — 2026-12-29
 
-The 2026-11-27 architecture baseline below is historical and is superseded by later implementation notes and the current [Repository Audit and Remediation Plan](repository-audit-action-plan.md). The latest whole-app source review is [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md). It confirms two missing Settlement editors (government type and budget allocation), identifies direct Settlement rank override as a product decision, and separates those gaps from Education modelling, annual processing, historical disaster and transaction issues.
+The 2026-11-27 architecture baseline below is historical and is superseded by later implementation notes and the current [Repository Audit and Remediation Plan](repository-audit-action-plan.md). The latest whole-app source review is [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md). It recorded two missing Settlement editors (government type and budget allocation); both were implemented on 2026-12-29 and are now documented in the manual-configuration audit and Settlement guide. Direct Settlement rank override was declined as unnecessary. Education modelling, annual processing, historical disaster and transaction issues remain separate work.
 
 The active work list is maintained in [Maintenance Backlog](maintenance-backlog.md). Do not use the older dated findings below as an unqualified list of current defects.
+
+
+
+### Settlement editor implementation — 2026-12-29
+
+The two confirmed manual-configuration gaps identified by the 2026-12-29 source audit have been implemented:
+
+- Settlement government type is selectable from Overview using the canonical government definitions and validated command.
+- The four stored budget allocation targets are editable from Economy. The form supports partial non-negative amount updates, shows the known total and last configured year, and uses the fiscal command's persistence boundary.
+
+Allocation targets remain separate from actual spending. The current annual Settlement processor applies debt interest only and does not automatically disburse these targets. This limitation is explicitly documented rather than hidden behind a misleading "annual budget" label.
+
+See [Settlement Manager guide](settlement-manager-guide.md), [Settlement subsystem README](modules/settlement/README.md), and [Maintenance Backlog](maintenance-backlog.md). Node regression coverage is in `tests/settlement-budget-allocation-editor.test.js` and `tests/settlement-government-editor.test.js`.
 
 ## Executive summary
 
