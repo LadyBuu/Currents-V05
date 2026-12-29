@@ -63,7 +63,12 @@ test('standard manager mobile drawers use the shared shell positioning contract'
     const shellCss = fs.readFileSync(path.join(root, 'css/manager-shell.css'), 'utf8');
     assert.match(shellCss, /\.app-layout\s*>\s*\.sidebar/);
     assert.match(shellCss, /\.app-layout\s*>\s*\.sidebar\.visible/);
+    assert.match(shellCss, /\.world-app\s*>\s*#characterSidebar/);
     assert.match(shellCss, /prefers-reduced-motion:\s*reduce/);
+
+    const familyTreeHtml = fs.readFileSync(path.join(root, 'FamilyTree.html'), 'utf8');
+    assert.doesNotMatch(familyTreeHtml, /\.locations-sidebar\s*\{[^}]*position:\s*fixed/s,
+        'Family Tree must not duplicate shared drawer positioning');
 
     const managerStylesheets = [
         'character-manager.css',
