@@ -45,13 +45,13 @@ The summary combines current rank, population, prosperity, wealth/debt, and key 
 - **Upgrade:** attempts the next rank only. The upgrade requires the next rank's minimum population and prosperity of at least 50. It does not automatically change rank just because population crosses a threshold.
 - **Manage Features:** build, remove/refund, or demolish features.
 - **Specialization:** assign or clear a role-based settlement specialization.
-- **Budget / Employment / State Enterprises:** inspect the corresponding calculated summaries.
+- **Budget / Employment / State Enterprises:** inspect the corresponding calculated summaries. The Budget modal is read-only.
 
 ### Economy
 The Economy tab contains fiscal rates, budget/spending, justice, debt, financial reporting, and efficiency.
 
 - **Tax Rates:** set the general tax rate, trade tariff, and industry tax rate.
-- **Spending:** set military, infrastructure, and education spending. These are spending inputs, not the same thing as the four budget-allocation fields.
+- **Spending:** inspect the current military, infrastructure, and education spending values. The Spending modal is read-only; these values are set by the annual budget flow. They are not the same thing as the four budget-allocation fields.
 - **Justice:** set justice severity and manage the watch (whether it exists and its size).
 - **Debt:** borrow or repay treasury debt.
 - **Financial Report:** inspect the current income, expense, and surplus calculation.
@@ -95,7 +95,7 @@ This tab has two different concepts which must not be confused:
 
 The religious-law policy control determines whether religious laws are used as civil laws. Save the policy after changing it. The Settlement tab also lists active places of worship in the subtree and lets you create a place of worship for a selected religion. Religion records, followers, and worship places remain owned by Religion Manager.
 
-A theocracy requires a valid, active state religion. You must assign the state religion before switching the government type to theocracy through the domain command/API. Removing the state religion while the Settlement is a theocracy is rejected.
+A theocracy requires a valid, active state religion. The Settlement Religion tab lets you assign the state religion, but the settlement government-type assignment itself currently has no editor in Settlement Manager and is only exposed through `SettlementGovernmentCommands.setGovernmentType()`. A theocracy change is rejected unless a valid active state religion is already assigned. Removing the state religion while the Settlement is a theocracy is rejected.
 
 ### Crime
 The crime rate shown here is a calculated settlement-level rate. It is not the number of crime incidents. Incident records are owned by Crime and are displayed through Crime queries. The current incident list is scoped to the selected Location itself; the vendetta list can aggregate households across the selected Location's subtree. These scopes are intentionally different.
@@ -105,7 +105,17 @@ Justice Settings opens the same justice/watch settings available from Economy.
 ### History
 History displays settlement lifecycle and finance-related records, including annual debt processing, feature/demolition history, and other recorded events where available. It is not a complete replay of every external domain's history.
 
-## 4. How the main calculations work
+## 4. Configuration controls that are not currently exposed
+
+The source has write commands for several settlement settings that do not yet have a normal editor:
+
+- **Government type:** `SettlementGovernmentCommands.setGovernmentType()` exists, but Settlement Manager has no selector for assigning a type to the selected settlement. Data Manager's Government Types tab edits the available definitions, not the settlement's chosen type.
+- **Budget allocation:** `SettlementFiscalCommands.setBudgetAllocation()` exists for the four allocation fields (`educationBudget`, `governmentSalaryBudget`, `infrastructureBudget`, `militaryBudget`), but there is no editor. The Budget modal is a calculated read-only summary. The Spending modal is also read-only and displays actual spending, which is set by the annual budget flow.
+- **Direct rank override:** `SettlementRankCommands.setSettlementRank()` exists, while the UI exposes only the normal eligibility-based Upgrade action. Whether an administrator should be able to override rank directly is a product decision; it is not presented as a normal user setting at present.
+
+Civil laws, state religion, religious-law policy, tax rates, justice severity and watch settings do have editor controls. Do not treat those as missing.
+
+## 5. How the main calculations work
 
 All values below are read-only derived results unless explicitly identified as stored inputs. The Manager does not continuously write calculated totals back into the settlement record.
 
