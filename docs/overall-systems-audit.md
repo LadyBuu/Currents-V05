@@ -300,3 +300,8 @@ PR #124 corrects both tests and uses the real production schema normalizer in th
 The generated `reference/repository-structure.txt` is refreshed from the current branch tree. `reference/load-order.txt` now records the economy UI dependency chains for Character Manager and Household Manager. This source-order inventory does not substitute for manual browser interaction with every new form.
 
 Remaining high-value work is unchanged in principle: finish the cross-domain transaction participant audit; expand legacy/imported-world integrity fixtures; decide EventLog retention/archival semantics; reconcile shared manager-shell CSS; and complete the Character Manager modal/family/children/Culture/Matchmaker audit. No automatic repair or historical data seeding was performed during this pass.
+
+
+## CI verification update — 2026-12-29
+
+GitHub Actions run [52605805119](https://github.com/LadyBuu/Currents-V05/actions/runs/52605805119) passed both jobs on commit `3092872872d9dd2b9294d4b40ec879069d370059`: Node regression tests and the complete Chromium browser-storage suite. The earlier Data Manager smoke failures recorded under CI-01 did not reproduce. No timeout increase or production workaround was used. The CI-01 blocker has been removed from the active backlog; broader Character Manager workflow verification and domain-specific CRUD coverage remain separate open work.
