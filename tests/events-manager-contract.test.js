@@ -63,7 +63,8 @@ test('Data Manager import control has a real file input', () => {
 });
 
 test('Adoption workspace includes committed couples only, filters by child count, and preserves scroll after a match', () => {
-    assert.match(adoptionTab, /RQ\.getRomanticRelationships\(c\.id\)/);\n    assert.match(adoptionTab, /if \(rel\.isCommitted !== true\) return/);
+    assert.match(adoptionTab, /RQ\.getRomanticRelationships\(c\.id\)/);
+    assert.match(adoptionTab, /if \(rel\.isCommitted !== true\) return/);
     assert.match(adoptionTab, /childrenFilter/);
     assert.match(adoptionTab, /data-input="couple-children"/);
     assert.match(adoptionTab, /pair\.childrenCount === 0/);
