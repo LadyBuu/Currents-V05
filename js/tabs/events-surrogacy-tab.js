@@ -967,8 +967,13 @@
         if (selected.length !== 2) { _toast('Select exactly two couples for a reciprocal surrogacy.', 'error'); return; }
         var pairs = selected.map(function(el){ return el.getAttribute('data-swap-couple').split('|'); });
         var chars = _livingCharacters() || [];
+        var currentYear = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null;
         function get(id){ return chars.find(function(c){return String(c.id)===String(id);}); }
-        function age(c){ return c && typeof c.age==='number' ? c.age : -1; }
+        function age(c){
+            if (c && typeof c.age === 'number') return c.age;
+            if (c && typeof c.birthYear === 'number' && typeof currentYear === 'number') return currentYear - c.birthYear;
+            return -1;
+        }
         function byGender(pair, gender){ return pair.map(get).filter(function(c){return c && String(c.gender||'').toLowerCase()===gender;}).sort(function(a,b){return age(b)-age(a);}); }
         var A=pairs[0], B=pairs[1], am=byGender(A,'male'), aw=byGender(A,'female'), bm=byGender(B,'male'), bw=byGender(B,'female');
         var malePair=am.length===2?am:bm.length===2?bm:null;
@@ -976,7 +981,7 @@
         if (!malePair || !femalePair) { _toast('Select one male couple and one female couple.', 'error'); return; }
         var cmd=window.ChildrenCommands;
         if (!cmd || typeof cmd.recordSwapSurrogacy!=='function') { _toast('Reciprocal surrogacy command is unavailable.', 'error'); return; }
-        var year=typeof window.getCurrentYear==='function'?window.getCurrentYear():null;
+        var year=currentYear;
         // Female couple's child: oldest man provides sperm; oldest woman
         // provides the egg and is recorded as the biological mother.
         // Male couple's child: youngest man provides sperm; youngest woman
