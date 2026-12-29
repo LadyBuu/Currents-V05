@@ -8,8 +8,8 @@
  * LOCATION: js/tabs/character-skills-tab.js
  *
  * The Skills tab of the Character Manager. Shows the character's
- * professions, education history, subject progress, literacy, traits,
- * and (when the apprenticeship domain is loaded) mastership and
+ * professions, dated employment history, education history, subject progress,
+ * literacy, traits, and (when the apprenticeship domain is loaded) mastership and
  * apprenticeship relationships.
  *
  * WRITE SURFACE:
@@ -75,9 +75,9 @@
  * =============================================================================
  * REFACTOR HISTORY:
  *   Initial revision.
- *     - Six collapsible sections, all default expanded:
- *         Literacy / Professions / Education / Subject Progress /
- *         Apprenticeship / Traits.
+ *     - Seven collapsible sections, all default expanded:
+ *         Literacy / Professions / Employment / Education /
+ *         Subject Progress / Apprenticeship / Traits.
  *     - Professions: full edit — add (inline modal), remove (confirm),
  *       set primary (one click), add specialization (inline modal).
  *     - Literacy: one-click toggle via setLiterate.
