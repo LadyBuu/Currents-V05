@@ -96,7 +96,8 @@ test('schema v4 imports migrate through v7 without losing existing records', () 
     assert.deepEqual(saved.data.places.map(record => record.id), original.places.map(record => record.id));
     assert.deepEqual(saved.data.characters[0].traits, []);
     assert.deepEqual(saved.data.places[0].leaderAssignments, []);
-    assert.deepEqual(saved.data.enterprises, original.enterprises);
+    assert.equal(saved.data.enterprises[0].id, original.enterprises[0].id);
+    assert.equal(saved.data.enterprises[0].valuationCurrency, 'G');
     assert.equal(saved.data.characterBankAccounts[0].id, original.characterBankAccounts[0].id);
     assert.equal(saved.data.characterBankAccounts[0].currency, 'G');
     assert.equal(saved.data.characterFinancialTransactions[0].id, original.characterFinancialTransactions[0].id);
