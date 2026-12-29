@@ -594,7 +594,7 @@
         content += '<label for="repay-amount">Amount to Repay</label>';
         content += '<input id="repay-amount" name="amount" type="number" min="0" step="1"' +
             ' max="' + maxRepayable + '" value="0">';
-        content += '<span class="debt-repay__hint">Max: ' + _escapeHtml(maxRepayable) + ' gold</span>';
+        content += '<span class="debt-repay__hint">Max: ' + _escapeHtml(maxRepayable) + ' G</span>';
         content += '</div>';
         content += '<div class="debt-repay__row">';
         content += '<button type="button" data-action="fill-max">Repay All Available</button>';
