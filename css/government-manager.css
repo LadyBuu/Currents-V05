@@ -354,3 +354,10 @@
 .gov-status-sufficient { color:var(--success); }
 .gov-status-warning { color:var(--warn); }
 .gov-list-status { text-align:right; font-size:0.55rem; }
+
+.gov-startup-error {
+  color: var(--danger-lt);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--bg2);
+}
