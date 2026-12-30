@@ -372,6 +372,20 @@ test('private school profit reports an unconfirmed owner compensation after pers
     assert.ok(harness.householdWealth > 500);
 });
 
+test('annual school finance aggregation preserves unresolved compensation details', () => {
+    const harness = loadEducationCommands({
+        failPersist: true,
+        failSettlementCompensation: true
+    });
+
+    const result = harness.commands.processAllSchoolFinances(42);
+    const publicFailure = result.errors.find(error => error.institutionId === 'school-a');
+
+    assert.ok(publicFailure);
+    assert.equal(publicFailure.partial, true);
+    assert.equal(publicFailure.compensationSucceeded, false);
+});
+
 test('institution reputation failure does not create a reputation history entry', () => {
     const harness = loadEducationCommands({ failUpdateId: 'school-a' });
 
