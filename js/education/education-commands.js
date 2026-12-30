@@ -1932,14 +1932,24 @@
         // abort mid-way.
         var graduationCurriculum = degree ? degreeCurriculum : (inst.curriculum || []);
         if (graduationCurriculum.length) {
-            for (var k = 0; k < graduationCurriculum.length; k++) {
-                try {
+            var progressUpdates = [];
+            var progressKeys = Object.create(null);
+            try {
+                for (var k = 0; k < graduationCurriculum.length; k++) {
                     var key = _rules().progressKeyFor(graduationCurriculum[k]);
-                    _cc('updateSubjectProgress')(studentId, key, { level: 100 });
-                } catch (capErr) {
-                    throw new Error('Graduation proficiency cap failed for ' +
-                        studentId + ': ' + (capErr && capErr.message ? capErr.message : 'unknown error'));
+                    if (key && !progressKeys[key]) {
+                        progressKeys[key] = true;
+                        progressUpdates.push({ key: key, patch: { level: 100 } });
+                    }
                 }
+                var capResult = _cc('updateSubjectProgressBatch')(studentId, progressUpdates);
+                if (!capResult || capResult.success !== true) {
+                    throw new Error(capResult && capResult.reason
+                        ? capResult.reason : 'Subject progress batch was rejected.');
+                }
+            } catch (capErr) {
+                throw new Error('Graduation proficiency cap failed for ' +
+                    studentId + ': ' + (capErr && capErr.message ? capErr.message : 'unknown error'));
             }
         }
 
