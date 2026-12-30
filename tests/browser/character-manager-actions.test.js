@@ -503,6 +503,22 @@ test('Economy account closure and payment reversal update the stored records', a
 
 
 
+
+test('Skills apprenticeship controls open the master selector and enforce teaching eligibility', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    await page.locator('[data-tab="skills"]').click();
+    await page.locator('[data-action="assign-master"]').click();
+    const selector = page.locator('.modal').filter({ hasText: /Select Master/ }).last();
+    await selector.waitFor({ timeout: 5000 });
+    await selector.getByRole('button', { name: /Cancel|Close/ }).first().click();
+    await page.locator('[data-action="take-apprentice"]').click();
+    await page.waitForFunction(() => document.body.innerText.includes(
+        'Needs a profession at skill 51% or higher to teach.'
+    ));
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
 test('Skills tab adds and removes a canonical trait through its controls', async () => {
     const { context, page, errors } = await openSeededCharacter();
     await page.locator('[data-tab="skills"]').click();
