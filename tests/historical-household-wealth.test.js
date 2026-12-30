@@ -121,3 +121,17 @@ test('public debt and resource snapshot APIs use dated ledgers', () => {
     assert.match(source, /_recordDatedBalanceLedger\(\s*economy, 'debt'/);
     assert.match(source, /_recordDatedBalanceLedger\(\s*economy, resourceType/);
 });
+
+
+test('household economy tab renders dated balances and labels unknown history', () => {
+    const tab = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'tabs', 'household-economy-tab.js'),
+        'utf8'
+    );
+    assert.match(tab, /getHouseholdWealthAtYear\(householdId, year\)/);
+    assert.match(tab, /getHouseholdDebtAtYear\(householdId, year\)/);
+    assert.match(tab, /getHouseholdResourceAtYear\(householdId, resource, year\)/);
+    assert.match(tab, /Cash after Debt/);
+    assert.match(tab, /Current balances are deliberately not copied into earlier years/);
+    assert.match(tab, /WealthSystem currently reads mutable cash, debt, assets/);
+});
