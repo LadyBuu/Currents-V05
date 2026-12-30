@@ -542,7 +542,7 @@
         return result;
     }
 
-    function _advanceStudentYear(studentRecord, institution, currentYear) {
+    function _advanceStudentYear(studentRecord, institution, currentYear, shouldPersist) {
         var failureResult = {
             studentId: studentRecord && studentRecord.studentId,
             skillGains: [],
@@ -641,7 +641,10 @@
                     CS._transactionFlushChanges();
                     RC._transactionFlushEvents();
                 }
-            }]
+            }],
+            persist: shouldPersist === true ? function () {
+                return _commands().persist();
+            } : undefined
         });
 
         if (!transaction || transaction.success !== true) {
@@ -674,7 +677,7 @@
                 if (rec.graduated) continue;
 
                 var currentInstitution = _state()._getInstitutionCanonical(inst.id) || inst;
-                var r = _advanceStudentYear(rec, currentInstitution, currentYear);
+                var r = _advanceStudentYear(rec, currentInstitution, currentYear, shouldPersist);
 
                 if (r.error === 'student_deceased' || r.error === 'student_not_found') {
                     var withdrew = _commands().withdrawStudent(
@@ -722,7 +725,7 @@
         }
     }
 
-    function _stepBudgetAllocation(currentYear, results) {
+    function _stepBudgetAllocation(currentYear, results, shouldPersist) {
         var places = _getPlaces();
         var settlementState = _getSettlementState();
 
@@ -743,7 +746,8 @@
             var allocated = _commands().receiveSettlementBudget(
                 place.id,
                 educationBudget,
-                currentYear
+                currentYear,
+                { persist: shouldPersist !== false }
             );
             if (!allocated.success) {
                 results.errors.push({
@@ -848,7 +852,8 @@
                 if (!tuitionStudent || tuitionStudent.graduated) continue;
                 if (Number(currentYear) <= Number(tuitionStudent.enrollmentYear)) continue;
                 var tuitionResult = _commands().chargeAnnualTuition(
-                    tuitionInstitution.id, tuitionStudent.studentId, currentYear
+                    tuitionInstitution.id, tuitionStudent.studentId, currentYear,
+                    { persist: shouldPersist }
                 );
                 if (tuitionResult && tuitionResult.success && tuitionResult.amount > 0) {
                     results.tuitionPayments.push({
@@ -889,7 +894,7 @@
                     ready.studentId,
                     currentYear,
                     roleToGrant,
-                    { persist: false }
+                    { persist: shouldPersist }
                 );
                 if (grad.success) {
                     results.graduations.push({
@@ -913,7 +918,7 @@
 
         // Step 3: settlement education budget allocation (before finances).
         if (processBudgets) {
-            _stepBudgetAllocation(currentYear, results);
+            _stepBudgetAllocation(currentYear, results, shouldPersist);
         }
 
         // Step 4: school finances.
@@ -1021,7 +1026,7 @@
             if (rec.graduated) continue;
 
             var currentInstitution = _state()._getInstitutionCanonical(inst.id) || inst;
-            var r = _advanceStudentYear(rec, currentInstitution, currentYear);
+            var r = _advanceStudentYear(rec, currentInstitution, currentYear, options.persist === true);
 
             if (r.error === 'student_deceased' || r.error === 'student_not_found') {
                 var withdrew = _commands().withdrawStudent(
@@ -1073,7 +1078,8 @@
             if (!tuitionStudent || tuitionStudent.graduated ||
                 Number(currentYear) <= Number(tuitionStudent.enrollmentYear)) continue;
             var tuitionResult = _commands().chargeAnnualTuition(
-                inst.id, tuitionStudent.studentId, currentYear
+                inst.id, tuitionStudent.studentId, currentYear,
+                { persist: options.persist === true }
             );
             if (tuitionResult && tuitionResult.success && tuitionResult.amount > 0) {
                 results.tuitionPayments.push({
