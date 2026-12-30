@@ -4,7 +4,7 @@
  */
 (function () {
     'use strict';
-    var state = { original: null, originalName: '', patch: null, preview: null };
+    var state = { original: null, originalName: '', originalSource: null, patch: null, preview: null };
     var root = document.getElementById('world-patch-manager');
     if (!root) return;
 
@@ -15,6 +15,8 @@
     var patchStatus = root.querySelector('#wpm-patch-status');
     var preview = root.querySelector('#wpm-preview');
     var applyButton = root.querySelector('#wpm-apply');
+    var loadCurrentButton = root.querySelector('#wpm-load-current');
+    var applyStorageButton = root.querySelector('#wpm-apply-storage');
     var fileName = root.querySelector('#wpm-output-name');
 
     function clone(value) { return JSON.parse(JSON.stringify(value)); }
@@ -151,6 +153,7 @@
     function renderPreview() {
         preview.textContent = '';
         applyButton.disabled = true;
+        if (applyStorageButton) applyStorageButton.disabled = true;
         state.preview = null;
         if (!state.original || !state.patch) return;
         try {
@@ -190,6 +193,7 @@
             table.appendChild(body);
             preview.appendChild(table);
             applyButton.disabled = false;
+            if (applyStorageButton) applyStorageButton.disabled = state.originalSource !== 'browser';
         } catch (error) {
             var message = document.createElement('p');
             message.className = 'wpm-result-error';
@@ -208,6 +212,7 @@
                 validateUniqueIds(getWorldData(parsed));
                 state.original = parsed;
                 state.originalName = file.name;
+                state.originalSource = 'file';
                 setStatus(originalStatus, file.name + ' loaded · ' + file.size.toLocaleString() + ' bytes', false);
                 renderPreview();
             } catch (error) {
@@ -221,6 +226,54 @@
         reader.readAsText(file);
         this.value = '';
     });
+    if (loadCurrentButton) loadCurrentButton.addEventListener('click', function () {
+        try {
+            if (!window.masterData || !window.masterData.data ||
+                typeof window.masterData.data !== 'object' || Array.isArray(window.masterData.data)) {
+                throw new Error('No loaded browser world was found. Load a world in Currents first.');
+            }
+            state.original = clone(window.masterData);
+            state.originalName = 'Current browser world';
+            state.originalSource = 'browser';
+            setStatus(originalStatus, 'Current browser world loaded · ' +
+                (Array.isArray(window.masterData.data.characters) ? window.masterData.data.characters.length : 0) +
+                ' characters', false);
+            setStatus(root.querySelector('#wpm-export-status'), '', false);
+            renderPreview();
+        } catch (error) {
+            state.original = null;
+            state.originalSource = null;
+            setStatus(originalStatus, error.message, true);
+            renderPreview();
+        }
+    });
+
+    if (applyStorageButton) applyStorageButton.addEventListener('click', function () {
+        if (!state.preview || state.originalSource !== 'browser') return;
+        if (typeof window.importMasterDataText !== 'function') {
+            setStatus(root.querySelector('#wpm-export-status'),
+                'Browser storage import is unavailable. The storage module must be loaded.', true);
+            return;
+        }
+        applyStorageButton.disabled = true;
+        try {
+            var result = window.importMasterDataText(JSON.stringify(state.preview));
+            if (!result || result.ok !== true) {
+                throw new Error(result && result.message ? result.message : 'The patched world could not be saved.');
+            }
+            state.original = null;
+            state.originalSource = null;
+            state.preview = null;
+            renderPreview();
+            setStatus(originalStatus, 'Patch applied to the current browser world.', false);
+            setStatus(root.querySelector('#wpm-export-status'),
+                'Saved successfully. The patched world is now active in browser storage.', false);
+        } catch (error) {
+            applyStorageButton.disabled = false;
+            setStatus(root.querySelector('#wpm-export-status'), 'Storage update failed: ' + error.message, true);
+        }
+    });
+
     function loadPatchText(text, label) {
         try {
             state.patch = parsePatch(text);
