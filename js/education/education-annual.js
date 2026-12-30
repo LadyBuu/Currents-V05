@@ -1206,8 +1206,26 @@
             });
         }
 
+        if (shouldPersist) {
+            try {
+                var institutionPersisted = _commands().persist();
+                if (institutionPersisted === false) {
+                    results.errors.push({
+                        scope: 'persist',
+                        error: 'EducationCommands.persist() returned false'
+                    });
+                }
+            } catch (persistError) {
+                results.errors.push({
+                    scope: 'persist',
+                    error: persistError.message || 'Institution annual persistence failed.'
+                });
+            }
+        }
+
         var fatalErrors = results.errors.filter(function (e) {
-            return e.scope === 'learning' || e.scope === 'withdrawal';
+            return e.scope === 'learning' || e.scope === 'withdrawal' ||
+                e.scope === 'persist';
         });
         results.success = fatalErrors.length === 0;
 
