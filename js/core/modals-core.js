@@ -281,7 +281,29 @@
         var confirmBtn = modal.querySelector('.confirm-btn');
         if (confirmBtn && onConfirm) {
             confirmBtn.addEventListener('click', function() {
-                var result = onConfirm(modal);
+                var errorNode = modal.querySelector('.modal-validation-error');
+                if (errorNode) {
+                    errorNode.hidden = true;
+                    errorNode.textContent = '';
+                }
+                var result;
+                try {
+                    result = onConfirm(modal);
+                } catch (error) {
+                    if (!errorNode) {
+                        errorNode = document.createElement('div');
+                        errorNode.className = 'modal-validation-error';
+                        errorNode.setAttribute('role', 'alert');
+                        var body = modal.querySelector('.modal-body');
+                        if (body) body.insertBefore(errorNode, body.firstChild);
+                    }
+                    if (errorNode) {
+                        errorNode.textContent = error && error.message
+                            ? error.message : 'The action could not be completed.';
+                        errorNode.hidden = false;
+                    }
+                    return;
+                }
                 if (result === false) return;
                 _closeAsConfirmed();
             });
