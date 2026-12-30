@@ -217,3 +217,56 @@ test('every rendered action has a matching delegated handler in its tab module',
     }
     await context.close();
 });
+
+
+test('remaining topbar controls open, export, import and recover saves', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+
+    await page.locator('#menuToggle').click();
+    assert.equal(await page.locator('#characterSidebar').evaluate(el => el.classList.contains('visible')), true);
+    assert.equal(await page.locator('#sidebarOverlay').evaluate(el => el.classList.contains('active')), true);
+    await page.locator('#sidebarOverlay').click();
+    assert.equal(await page.locator('#characterSidebar').evaluate(el => el.classList.contains('visible')), false);
+
+    const themeButton = page.locator('#themeBtn');
+    const themeMenu = page.locator('#themeMenu');
+    await themeButton.click();
+    assert.equal(await themeMenu.isVisible(), true);
+    assert.ok(await themeMenu.locator('[data-theme-id]').count() > 0);
+    await themeMenu.locator('[data-theme-id]').first().click();
+    assert.equal(await themeMenu.isHidden(), true);
+    assert.equal(await themeButton.getAttribute('aria-expanded'), 'false');
+
+    const worldDownload = page.waitForEvent('download');
+    await page.locator('#exportBtn').click();
+    assert.match((await worldDownload).suggestedFilename(), /^worldbuilder_world_.*\.json$/);
+
+    const storyDownload = page.waitForEvent('download');
+    await page.locator('#storyExportBtn').click();
+    assert.match((await storyDownload).suggestedFilename(), /^worldbuilder_story_characters_.*\.json$/);
+
+    const worldChooserPromise = page.waitForEvent('filechooser');
+    await page.locator('#importBtn').click();
+    const worldChooser = await worldChooserPromise;
+    await worldChooser.setFiles({ name: 'invalid-world.json', mimeType: 'application/json', buffer: Buffer.from('{') });
+    await page.waitForTimeout(100);
+    assert.match(await page.locator('body').innerText(), /Import failed|valid JSON/i);
+
+    const storyChooserPromise = page.waitForEvent('filechooser');
+    await page.locator('#storyImportBtn').click();
+    const storyChooser = await storyChooserPromise;
+    await storyChooser.setFiles({ name: 'invalid-story.json', mimeType: 'application/json', buffer: Buffer.from('{') });
+    await page.waitForTimeout(100);
+    assert.match(await page.locator('body').innerText(), /Story import failed/i);
+
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('masterDataSaveStatus', {
+        detail: { status: 'error', error: 'test failure' }
+    })));
+    assert.equal(await page.locator('#saveRetryBtn').isVisible(), true);
+    await page.locator('#saveRetryBtn').click();
+    assert.equal(await page.locator('#saveStatus').getAttribute('data-state'), 'saved');
+    assert.equal(await page.locator('#saveRetryBtn').isVisible(), false);
+
+    assert.deepEqual(errors, []);
+    await context.close();
+});
