@@ -174,7 +174,8 @@ test('annual tuition restores the household when the institution payment record 
     assert.equal(harness.publishedHouseholdEvents, 0);
     assert.equal(harness.publishedEducationEvents, 0);
     assert.equal(harness.discardedHouseholdEvents, 1);
-    assert.equal(harness.discardedEducationEvents, 1);
+    assert.equal(harness.discardedEducationEvents, 0,
+        'the failed institution write did not queue an Education notification');
 });
 
 test('annual tuition does not claim rollback when household restoration fails', () => {
