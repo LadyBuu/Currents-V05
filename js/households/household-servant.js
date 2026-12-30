@@ -833,9 +833,19 @@
         updatedMetadata.previousServiceTypeId = metadata.serviceTypeId || null;
         updatedMetadata.serviceTypeId = newType.id;
         updatedMetadata.serviceTypeName = newType.name;
-        var promotionWageHistory = Array.isArray(metadata.wageHistory)
+        var promotionCurrentYear = _resolveYear();
+        var hadPromotionWageHistory = Array.isArray(metadata.wageHistory)
+            && metadata.wageHistory.length > 0;
+        var promotionWageHistory = hadPromotionWageHistory
             ? metadata.wageHistory.map(function (entry) { return Object.assign({}, entry); })
             : [];
+        if (!hadPromotionWageHistory && typeof metadata.wage === 'number') {
+            promotionWageHistory.push({
+                year: promotionCurrentYear,
+                wage: metadata.wage,
+                reason: 'Legacy current-year baseline'
+            });
+        }
         promotionWageHistory = promotionWageHistory.filter(function (entry) {
             return !entry || entry.year !== promotionYear;
         });
@@ -847,7 +857,6 @@
         });
         promotionWageHistory.sort(function (a, b) { return a.year - b.year; });
         updatedMetadata.wageHistory = promotionWageHistory;
-        var promotionCurrentYear = _resolveYear();
         var latestPromotionWage = null;
         promotionWageHistory.forEach(function (entry) {
             if (entry && entry.year <= promotionCurrentYear
@@ -958,10 +967,19 @@
         if (typeof relationship.endYear === 'number' && year > relationship.endYear) {
             return _fail('INVALID_YEAR', 'Wage cannot take effect after service ends');
         }
-        var wageHistory = Array.isArray(metadata.wageHistory)
+        var hadWageHistory = Array.isArray(metadata.wageHistory)
+            && metadata.wageHistory.length > 0;
+        var wageHistory = hadWageHistory
             ? metadata.wageHistory.map(function (entry) {
                 return Object.assign({}, entry);
             }) : [];
+        if (!hadWageHistory && typeof metadata.wage === 'number') {
+            wageHistory.push({
+                year: currentYear,
+                wage: metadata.wage,
+                reason: 'Legacy current-year baseline'
+            });
+        }
         var wageAtYear = null;
         wageHistory.forEach(function (entry) {
             if (!entry || typeof entry.year !== 'number' || entry.year > year
@@ -1001,19 +1019,14 @@
         updatedMetadata.previousWage = oldWageKnown ? oldWage : metadata.wage;
         updatedMetadata.wageAdjustmentYear = year;
         updatedMetadata.wageAdjustmentReason = reason || 'Adjustment';
-        if (wageHistory.length && Array.isArray(metadata.wageHistory)
-            && metadata.wageHistory.length) {
-            var latestCurrentWage = null;
-            wageHistory.forEach(function (entry) {
-                if (entry && entry.year <= currentYear
-                    && (!latestCurrentWage || entry.year >= latestCurrentWage.year)) {
-                    latestCurrentWage = entry;
-                }
-            });
-            if (latestCurrentWage) updatedMetadata.wage = latestCurrentWage.wage;
-        } else if (year === currentYear) {
-            updatedMetadata.wage = newWage;
-        }
+        var latestCurrentWage = null;
+        wageHistory.forEach(function (entry) {
+            if (entry && entry.year <= currentYear
+                && (!latestCurrentWage || entry.year >= latestCurrentWage.year)) {
+                latestCurrentWage = entry;
+            }
+        });
+        if (latestCurrentWage) updatedMetadata.wage = latestCurrentWage.wage;
 
         var updated = _updateRelationship(relationship.id, {
             metadata: updatedMetadata
