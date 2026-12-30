@@ -47,11 +47,13 @@ function loadLedger() {
         record: { economy: {} }
     };
     vm.runInNewContext([
+        extractFunction('_copyEconomy'),
         extractFunction('_recordWealthLedger'),
         extractFunction('_calculateWealthAtYear'),
         extractFunction('_recordDatedBalanceLedger'),
         extractFunction('_calculateDatedBalanceAtYear'),
         extractFunction('getHouseholdWealthAtYear'),
+        'this.copyEconomy = _copyEconomy;',
         'this.recordWealth = _recordWealthLedger;',
         'this.calculate = _calculateWealthAtYear;',
         'this.query = getHouseholdWealthAtYear;',
@@ -163,4 +165,21 @@ test('ledger sequence IDs continue after importing an existing ledger without a 
     ctx.recordWealth(economy, 1921, 20, 'income', {}, 510);
     assert.equal(economy.wealthLedger[1].id, 'wealth-5');
     assert.equal(economy.wealthLedgerNextSequence, 6);
+});
+
+
+test('copying household economy isolates dated ledger arrays before a transaction commits', () => {
+    const ctx = loadLedger();
+    const original = {
+        wealth: 500,
+        economy: {
+            wealthLedger: [{ id: 'wealth-0', year: 1920, amount: 10 }],
+            debtLedger: [{ id: 'debt-0', year: 1920, amount: 5 }]
+        }
+    };
+    const copy = ctx.copyEconomy(original);
+    copy.wealthLedger.push({ id: 'wealth-1', year: 1921, amount: 20 });
+    copy.debtLedger[0].amount = 99;
+    assert.equal(original.economy.wealthLedger.length, 1);
+    assert.equal(original.economy.debtLedger[0].amount, 5);
 });
