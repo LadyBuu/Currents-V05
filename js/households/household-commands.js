@@ -813,20 +813,15 @@
         // Headship changes also alter the household role. Preserve those
         // role changes in the character reverse index instead of leaving
         // the former/new head's role frozen at its earlier value.
-        if (previousHead && previousHead.characterId
-            && previousHead.characterId !== newHeadId) {
+        var formerMember = (household.members || []).filter(function (member) {
+            return member && previousHead && member.characterId === previousHead.characterId;
+        })[0] || null;
+        if (formerMember && previousHead.characterId !== newHeadId) {
             var formerResult = _updateCharacterMembershipDetails(
                 previousHead.characterId, household.id,
-                { role: 'Family Member' }, year, previousHead
+                { role: 'Family Member' }, year, formerMember
             );
-            if (formerResult.success) {
-                for (var p = 0; p < (household.members || []).length; p++) {
-                    if (household.members[p].characterId === previousHead.characterId) {
-                        household.members[p].role = formerResult.data.role;
-                        break;
-                    }
-                }
-            }
+            if (formerResult.success) formerMember.role = formerResult.data.role;
         }
         if (newHeadId) {
             var newHeadMember = (household.members || []).filter(function (member) {
