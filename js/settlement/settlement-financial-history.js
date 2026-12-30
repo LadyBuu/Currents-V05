@@ -105,6 +105,28 @@
         });
         events.forEach(function (event) {
             if (!event || event.includedInOpeningBalance === true || event.year > year) return;
+
+            // Dependent debt operations are replayed from the opening balance,
+            // not treated as frozen deltas calculated against a later balance.
+            if (event.type === 'debt_repayment' && finite(event.requestedAmount)) {
+                var repayment = Math.min(Math.max(0, debt), Math.max(0, event.requestedAmount));
+                debt -= repayment;
+                wealth -= repayment;
+                return;
+            }
+            if (event.type === 'debt_adjustment' && finite(event.requestedDelta)) {
+                var adjustedDebt = Math.max(0, debt + event.requestedDelta);
+                debt = adjustedDebt;
+                return;
+            }
+            if (event.type === 'debt_interest' && finite(event.interestRate)) {
+                var interest = Math.max(0, debt) * Math.max(0, event.interestRate);
+                debt += interest;
+                wealth -= interest;
+                return;
+            }
+
+            // Legacy events without replay inputs retain their recorded result.
             if (finite(event.wealthDelta)) wealth += event.wealthDelta;
             if (finite(event.debtDelta)) debt += event.debtDelta;
         });
