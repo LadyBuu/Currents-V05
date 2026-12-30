@@ -423,7 +423,7 @@
                 var fyear = c.foster[k].adoptionYear;
                 html += _memberRowHtml(c.foster[k], {
                     showActions: true,
-                    actionsKind: 'adoption',
+                    actionsKind: 'child',
                     extra: (typeof fyear === 'number') ? 'fostered ' + _year(fyear) : ''
                 });
             }
@@ -435,7 +435,7 @@
                 var gyear = c.guardianship[m].adoptionYear;
                 html += _memberRowHtml(c.guardianship[m], {
                     showActions: true,
-                    actionsKind: 'adoption',
+                    actionsKind: 'child',
                     extra: (typeof gyear === 'number') ? 'ward since ' + _year(gyear) : ''
                 });
             }
