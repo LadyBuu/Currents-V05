@@ -1923,7 +1923,7 @@
             };
         }, null);
         return {
-            characterId: characterId, snapshotYear: snapshotYear, literacy: literacy, professions: professions,
+            characterId: characterId, snapshotYear: snapshotYear, historicalSnapshot: snapshotYear !== _getCurrentYear(), literacy: literacy, professions: professions,
             education: Array.isArray(education) ? education : education,
             educationHistory: Array.isArray(educationHistory) ? educationHistory : [],
             subjectProgress: progress && progress.map(function (p) {
