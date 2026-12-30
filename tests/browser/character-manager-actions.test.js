@@ -569,7 +569,7 @@ test('profession and employment controls update, end and remove their records', 
 
     await page.locator('[data-action="set-primary"][data-profession-id="profession-doctor"]').click();
     await page.waitForFunction(() => window.CharacterCommands.getProfessions('ana')
-        .some(profession => profession.id === 'profession-doctor' && profession.isPrimary === true));
+        .some(profession => profession.id === 'profession-doctor' && profession.primary === true));
 
     await page.locator('[data-action="add-specialization"][data-profession-id="profession-doctor"]').click();
     const specializationModal = page.locator('.modal').filter({ hasText: /Add Specialization/ }).last();
@@ -614,13 +614,13 @@ test('affair discovery and end controls provide their modal and persistence path
     await page.reload();
     await page.locator('[data-tab="romance"]').click();
 
-    await page.locator('[data-action="reveal-affair"][data-relationship-id="' + seeded + '"]').click();
+    await page.locator('[data-action="reveal-affair"][data-relationship-id="' + seeded + '"]').first().click();
     assert.ok(await page.evaluate(id => {
         const relation = window.RelationshipQueries.getById(id);
         return relation && relation.status === 'ongoing';
     }, seeded));
 
-    await page.locator('[data-action="end-affair"][data-relationship-id="' + seeded + '"]').click();
+    await page.locator('[data-action="end-affair"][data-relationship-id="' + seeded + '"]').first().click();
     const cancel = page.locator('.modal').filter({ hasText: /End Affair/ }).last();
     await cancel.waitFor({ timeout: 5000 });
     await cancel.locator('.modal-footer .cancel-btn').click();
