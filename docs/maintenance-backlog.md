@@ -207,3 +207,6 @@ This is the active backlog only. Completed work is removed from active sections;
 
 
 - **Departments staff roster projection (implemented, verification pending):** The Household Departments tab now derives staff membership and department placement from the selected-year household membership projection. Department definitions, positions, department heads and active assignment lists remain current-state structures and are not yet historically resolved.
+
+
+- **Complete household headship event coverage (implemented, verification pending):** Extended dated headship recording to transfer-in/transfer-out, succession after death, hard-delete cleanup and household integrity repair, in addition to appointment, clearance, direct update, automatic succession and recorded removal. Added source-contract assertions for the additional pathways.
