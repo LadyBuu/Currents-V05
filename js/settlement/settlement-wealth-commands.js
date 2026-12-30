@@ -179,12 +179,51 @@
         };
     }
 
+    function establishFinancialBaseline(locationId, year) {
+        var effectiveYear = _resolveYear({ year: year });
+        if (effectiveYear === null) return _failure('INVALID_YEAR', { year: year });
+        var settlement = _getSettlementQueries().getSettlementData(locationId);
+        if (!settlement) return _failure('SETTLEMENT_NOT_FOUND', { locationId: locationId });
+        if (!_isFiniteNumber(settlement.wealth) || !_isFiniteNumber(settlement.totalDebt)) {
+            return _failure('INVALID_OPENING_BALANCE', {
+                wealth: settlement.wealth, debt: settlement.totalDebt
+            });
+        }
+        var history = window.SettlementFinancialHistory;
+        if (!history || typeof history.establishBaseline !== 'function') {
+            return _failure('FINANCIAL_HISTORY_UNAVAILABLE', {});
+        }
+        var candidate = _copyWith(settlement, {});
+        var result = history.establishBaseline(candidate, effectiveYear, {
+            wealth: settlement.wealth,
+            debt: settlement.totalDebt
+        });
+        if (!result || result.success !== true) {
+            return _failure(result && result.code || 'BASELINE_FAILED', {});
+        }
+        var publishedEvent = _getCommit().commit(locationId, candidate, {
+            type: 'settlementFinancialBaselineEstablished',
+            year: effectiveYear,
+            wealth: settlement.wealth,
+            debt: settlement.totalDebt
+        });
+        return {
+            success: true,
+            locationId: locationId,
+            year: effectiveYear,
+            wealth: settlement.wealth,
+            debt: settlement.totalDebt,
+            event: publishedEvent
+        };
+    }
+
     // =========================================================================
     // 4. EXPORTS
     // =========================================================================
 
     window.SettlementWealthCommands = Object.freeze({
-        adjustWealth: adjustWealth
+        adjustWealth: adjustWealth,
+        establishFinancialBaseline: establishFinancialBaseline
     });
 
 })();
