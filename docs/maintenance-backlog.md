@@ -239,3 +239,6 @@ This is the active backlog only. Completed work is removed from active sections;
 
 
 - **Historical enterprise household profit (partially implemented):** Single-year enterprise annual-processing records now retain annual income, annual expenses, wages and net profit. `IndustryQueries.getHouseholdEnterpriseSummariesAtYear` projects those recorded values for household-owned enterprises and refuses to distribute multi-year aggregate results across individual years. Current-year summaries remain available from the live enterprise record. **Remaining:** enterprise ownership/status history, annual-processing corrections and replacement, and historical records for older enterprises that lack single-year financial entries.
+
+
+- **Historical household service payroll (partially implemented):** Annual staff wages now resolve the employer household at the requested year and read the latest dated `metadata.wageHistory` event at or before that year. The mutable `metadata.wage` fallback is restricted to the currently selected world year, preventing today's wage from being projected into earlier budgets. **Remaining:** add a canonical wage-change command that writes `wageHistory`, migrate existing service wage editors to it, and verify historical contract/wage boundaries.
