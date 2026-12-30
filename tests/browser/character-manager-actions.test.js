@@ -151,15 +151,15 @@ test('every rendered tab action button produces a response instead of silently d
     for (const tab of tabs) {
         await discovery.page.locator('#characterTabStrip [data-tab="' + tab + '"]').click();
         actionsByTab[tab] = await discovery.page.locator('#character-pane-' + tab + ' button[data-action]:visible:not(:disabled)')
-            .evaluateAll(buttons => Array.from(buttons, button => button.getAttribute('data-action')));
+            .evaluateAll(buttons => buttons.map((button, index) => ({ action: button.getAttribute('data-action'), index: index, label: (button.innerText || button.getAttribute('aria-label') || '').trim() })));
     }
     assert.deepEqual(discovery.errors, []);
     await discovery.context.close();
 
     const cases = [];
     for (const tab of tabs) {
-        for (const action of [...new Set(actionsByTab[tab])]) {
-            cases.push({ tab, action });
+        for (const button of actionsByTab[tab]) {
+            cases.push({ tab, action: button.action, index: button.index, label: button.label });
         }
     }
     assert.ok(cases.length >= 20, 'Expected broad button coverage, found only ' + cases.length + ' actions');
@@ -170,15 +170,15 @@ test('every rendered tab action button produces a response instead of silently d
         const session = await openSeededCharacter();
         try {
             await session.page.locator('#characterTabStrip [data-tab="' + tab + '"]').click();
-            const button = session.page.locator('#character-pane-' + tab + ' button[data-action="' + action + '"]:visible:not(:disabled)').first();
+            const button = session.page.locator('#character-pane-' + tab + ' button[data-action]:visible:not(:disabled)').nth(item.index);
             await button.waitFor({ timeout: 5000 });
             const before = await snapshot(session.page);
             await button.click();
             await session.page.waitForTimeout(120);
             const after = await snapshot(session.page);
             const responded = before !== after || session.getDialogs() > 0;
-            if (!responded) failures.push(tab + '/' + action + ': click produced no visible, input, or data response');
-            if (session.errors.length) failures.push(tab + '/' + action + ': ' + session.errors.join('; '));
+            if (!responded) failures.push(tab + '/' + action + ' [' + item.label + '] #' + item.index + ': click produced no visible, input, or data response');
+            if (session.errors.length) failures.push(tab + '/' + action + ' #' + item.index + ': ' + session.errors.join('; '));
         } catch (error) {
             failures.push(tab + '/' + action + ': ' + error.message);
         } finally {
