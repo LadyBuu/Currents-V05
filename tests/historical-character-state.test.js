@@ -83,3 +83,24 @@ test('selected-year reconciliation restores dated character life state without c
     assert.match(commands, /'character-life-state'/);
     assert.match(commands, /reconcileLifeStateAtYear: reconcileLifeStateAtYear/);
 });
+
+
+test('selected historical world year remains editable in family and romance views', () => {
+    const viewModels = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-view-models.js'),
+        'utf8'
+    );
+    const familyStart = viewModels.indexOf('function buildFamilyModel(');
+    const familyEnd = viewModels.indexOf('function buildSkillsModel(', familyStart);
+    const family = viewModels.slice(familyStart, familyEnd);
+    assert.match(family, /var readOnlySnapshot = historicalYear && selectedWorldYear !== null && snapshotYear !== selectedWorldYear/);
+    assert.match(family, /historicalSnapshot: readOnlySnapshot/);
+    assert.doesNotMatch(family, /historicalSnapshot: historicalYear/);
+
+    const romanceStart = viewModels.indexOf('function buildRomanceModel(');
+    const romanceEnd = viewModels.indexOf('function ', romanceStart + 20);
+    const romance = viewModels.slice(romanceStart, romanceEnd);
+    assert.match(romance, /var snapshotYear = currentYear/);
+    assert.match(romance, /var readOnlySnapshot = false/);
+    assert.match(romance, /historicalSnapshot: readOnlySnapshot/);
+});
