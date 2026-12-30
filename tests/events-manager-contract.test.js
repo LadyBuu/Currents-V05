@@ -126,7 +126,7 @@ test('Events Hub uses plain-language death and birth labels with correct child p
     assert.match(list, /aria-label="Record death of /);
     assert.match(list, /Record death/);
     assert.match(list, /var childWord = vm\.childCount === 1 \? 'child' : 'children'/);
-    assert.ok(list.includes("_esc(String(vm.fertilityPercent)) + '% fertility'"));
+    assert.ok(list.includes("_esc(String(vm.fertilityPercent)) + '% fertility</span>'"));
     assert.match(list, /Surprise birth/);
 });
 
