@@ -405,3 +405,12 @@ test('enterprise annual history captures single-year income and expense inputs f
     assert.match(queries, /summary\.annualProfit = annual\.annualIncome - annual\.annualExpenses/);
     assert.match(queries, /getHouseholdEnterpriseSummariesAtYear: getHouseholdEnterpriseSummariesAtYear/);
 });
+
+
+test('historical service payroll uses dated wage history instead of current wage', () => {
+    assert.match(source, /function _getServiceWageAtYear\(relationship, year\)/);
+    assert.match(source, /metadata\.wageHistory/);
+    assert.match(source, /entry\.year > year/);
+    assert.match(source, /year === _getCurrentYearSafe\(\) && _isFiniteNumber\(metadata\.wage\)/);
+    assert.match(source, /_getServiceWageAtYear\(relationship, year\)/);
+});
