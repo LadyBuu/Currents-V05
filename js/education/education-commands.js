@@ -2871,7 +2871,18 @@
                     return { success: true };
                 },
                 rollback: function (snapshot) {
-                    return HS._internal.transactionRestoreHousehold(snapshot);
+                    var restored = HS._internal.transactionRestoreHousehold(snapshot);
+                    if (window.HouseholdCommands &&
+                        typeof window.HouseholdCommands._transactionDiscardSideEffects === 'function') {
+                        window.HouseholdCommands._transactionDiscardSideEffects();
+                    }
+                    return restored;
+                },
+                afterCommit: function () {
+                    if (window.HouseholdCommands &&
+                        typeof window.HouseholdCommands._transactionFlushSideEffects === 'function') {
+                        window.HouseholdCommands._transactionFlushSideEffects();
+                    }
                 }
             }, {
                 name: 'tuition-institution',
@@ -2904,7 +2915,16 @@
                     return { success: true };
                 },
                 rollback: function (snapshot) {
-                    return ES._transactionRestoreInstitution(snapshot);
+                    var restored = ES._transactionRestoreInstitution(snapshot);
+                    if (typeof ES._transactionDiscardNotifications === 'function') {
+                        ES._transactionDiscardNotifications();
+                    }
+                    return restored;
+                },
+                afterCommit: function () {
+                    if (typeof ES._transactionFlushNotifications === 'function') {
+                        ES._transactionFlushNotifications();
+                    }
                 }
             }],
             persist: options.persist === false ? undefined : function () {
