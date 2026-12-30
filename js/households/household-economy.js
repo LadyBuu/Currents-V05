@@ -2089,6 +2089,7 @@
             });
             var annualSnapshot = _calculateWealthAtYear(economy, year);
             computedWealth = annualSnapshot.known ? annualSnapshot.wealth : currentWealth + netChange;
+            nowBankrupt = R.evaluateBankruptcy(computedWealth);
             _pushTransaction(economy, {
                 year: year,
                 type: 'annual_economy',
