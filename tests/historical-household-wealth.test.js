@@ -204,3 +204,14 @@ test('public wealth snapshot query reads the canonical dated ledger without muta
     assert.equal(ctx.query('h1', 1919).known, false);
     assert.equal(ctx.query('h1', 1920.5).known, false);
 });
+
+
+test('household economy view does not present year-agnostic annual estimates as historical totals', () => {
+    const tab = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'tabs', 'household-economy-tab.js'),
+        'utf8'
+    );
+    assert.match(tab, /Historical annual income and expenses are not yet fully resolved/);
+    assert.match(tab, /annualEstimateNet/);
+    assert.match(tab, /income = null;\s*expenses = null;/);
+});
