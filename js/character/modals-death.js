@@ -689,8 +689,6 @@
                  + '<div id="death-detail-suggestions" '
                  + 'class="character-modal__suggestions"></div>'
                  + '</div>';
-        content += _lastChildBirthNote(latestChildBirthYear);
-
         content += '<div class="character-modal__grid">';
         content += '<div class="character-modal__form-field">'
                  + '<label class="character-modal__form-label" for="death-age">Age at Death</label>'
@@ -748,6 +746,10 @@
 
                 function refreshSuggestions() {
                     var selectedKey = categorySelect.value;
+                    var deathYearInput = modalElement.querySelector('#death-year');
+                    if (deathYearInput) deathYearInput.min = String(selectedKey === MR.DEATH_CAUSE.CHILDBED_FEVER
+                        ? (Number.isInteger(summary.birthYear) ? summary.birthYear : 1)
+                        : minimumDeathYear);
                     var selectedCat = null;
 
                     if (selectedKey === MR.DEATH_CAUSE.CHILDBED_FEVER) {
@@ -788,7 +790,7 @@
                 if (!Number.isInteger(deathYear) || !window.isValidYear(deathYear)) {
                     throw new Error('Please enter a valid death year.');
                 }
-                if (deathYear < minimumDeathYear) {
+                if (cause !== MR.DEATH_CAUSE.CHILDBED_FEVER && deathYear < minimumDeathYear) {
                     throw new Error('Death year must be ' + minimumDeathYear + ' or later because this character has a biological child born in ' + latestChildBirthYear + '.');
                 }
 
@@ -1116,6 +1118,7 @@
                  + '<br>' + _esc(condemnedAge) + ' years'
                  + (condemned.locationId ? ' &middot; ' + _esc(condemned.locationId) : '')
                  + '</div>';
+        content += _lastChildBirthNote(latestChildBirthYear);
 
         content += '<div class="character-modal__grid">';
         content += '<div class="character-modal__form-field">'
