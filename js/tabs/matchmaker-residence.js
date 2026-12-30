@@ -57,7 +57,9 @@
     function vacatedNote(unit) {
         var past = unit.associationHistory || [];
         var last = past[past.length - 1];
-        var when = unit.vacantYear !== null ? unit.vacantYear : last && last.endYear;
+        var when = unit.vacantYear !== null && unit.vacantYear !== undefined
+            ? unit.vacantYear
+            : last && last.endYear;
         if (!last) return 'Never occupied';
         if (when === null || when === undefined) return 'Vacated, year unknown';
         return 'Vacated ' + when + (last.householdName ? ' by ' + last.householdName : '');

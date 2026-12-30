@@ -101,3 +101,40 @@ test('Events Hub modal and all-tab styling includes responsive forms and educati
     assert.match(css, /\.events-adoption-age-warning/);
     assert.match(css, /\.events-surrogacy-aids/);
 });
+
+
+test('Events Hub redesign keeps every tab named and gives its introduction the active tab purpose', () => {
+    const intros = [
+        'deaths', 'stork', 'adoption', 'surrogacy',
+        'disasters', 'crime', 'social', 'educational'
+    ];
+    assert.match(bootstrap, /var TAB_INTROS = Object\.freeze\(\{/);
+    assert.match(bootstrap, /function _syncIntro\(tabId\)/);
+    assert.match(bootstrap, /title\.textContent = intro\[0\]/);
+    assert.match(bootstrap, /text\.textContent = intro\[1\]/);
+    assert.match(bootstrap, /btn\.setAttribute\('aria-label', TAB_INTROS\[tabId\]\[0\]\)/);
+    assert.match(bootstrap, /btn\.setAttribute\('title', TAB_INTROS\[tabId\]\[0\]\)/);
+    for (const id of intros) {
+        assert.match(bootstrap, new RegExp(id + ': \\['));
+    }
+    assert.match(html, /id="eventsIntroTitle"/);
+    assert.match(html, /id="eventsIntroText"/);
+});
+
+test('Events Hub uses plain-language death and birth labels with correct child plurals', () => {
+    const list = fs.readFileSync(path.join(root, 'js/events/events-ui-list.js'), 'utf8');
+    assert.match(list, /aria-label="Record death of /);
+    assert.match(list, /Record death/);
+    assert.match(list, /var childWord = vm\.childCount === 1 \? 'child' : 'children'/);
+    assert.ok(list.includes("_esc(String(vm.fertilityPercent)) + '% fertility'"));
+    assert.match(list, /Surprise birth/);
+});
+
+test('Events filters default closed on narrow screens but preserve explicit user preference', () => {
+    const deaths = fs.readFileSync(path.join(root, 'js/tabs/events-deaths-tab.js'), 'utf8');
+    assert.match(deaths, /var narrow = window\.matchMedia\('\(max-width: 768px\)'\)\.matches/);
+    assert.match(deaths, /U\.getData\(panelId, 'filtersToggled', false\) \? U\.getCollapsed\(panelId\) === true : narrow/);
+    assert.match(deaths, /U\.setData\(panelId, 'filtersToggled', true\)/);
+    const constants = fs.readFileSync(path.join(root, 'js/events/events-constants.js'), 'utf8');
+    assert.match(constants, /On phones the filters start closed/);
+});
