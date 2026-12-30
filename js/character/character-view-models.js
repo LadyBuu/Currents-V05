@@ -500,7 +500,7 @@
     function buildIdentityModel(characterId) {
         if (!_hasId(characterId)) return null;
         var summary;
-        try { summary = historicalYear && CQ.getCharacterAtYear ? CQ.getCharacterAtYear(characterId, snapshotYear) : CQ.getCharacterSummary(characterId); }
+        try { summary = CQ.getCharacterSummary(characterId); }
         catch (e) { return null; }
         if (!summary) return null;
         var errors = {};
@@ -1484,7 +1484,8 @@
         var historicalYear = typeof snapshotYear === 'number' && isFinite(snapshotYear);
         if (!_hasId(characterId)) return null;
         var summary;
-        try { summary = CQ.getCharacterSummary(characterId); }
+        try { summary = historicalYear && CQ.getCharacterAtYear
+            ? CQ.getCharacterAtYear(characterId, snapshotYear) : CQ.getCharacterSummary(characterId); }
         catch (e) { return null; }
         if (!summary) return null;
 
