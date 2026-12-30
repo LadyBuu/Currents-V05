@@ -497,6 +497,27 @@
         return out;
     }
 
+    // Historical appointments are resolved from their dated interval,
+    // not the present-day endYear-derived active flag.
+    function getAssignmentsForCharacterAtYear(characterId, year) {
+        if (typeof characterId !== 'string' || !characterId ||
+            typeof year !== 'number' || !isFinite(year) || Math.floor(year) !== year) return [];
+
+        var pairs = State.getAssignmentsByCharacterId(characterId, false);
+        var out = [];
+        for (var i = 0; i < pairs.length; i++) {
+            var assignment = pairs[i].assignment;
+            if (!assignment) continue;
+            if (typeof assignment.startYear === 'number' && assignment.startYear > year) continue;
+            if (typeof assignment.endYear === 'number' && assignment.endYear < year) continue;
+            var projected = _projectAssignment(pairs[i].departmentId, assignment);
+            projected.isActive = true;
+            projected.snapshotYear = year;
+            out.push(projected);
+        }
+        return out;
+    }
+
     function getAssignmentHistory(departmentId, positionId, characterId, options) {
         options = options || {};
         var limit = options.limit != null ? options.limit : null;
@@ -1144,6 +1165,7 @@
         getAssignmentsForDepartment: getAssignmentsForDepartment,
         getAssignmentsForPosition: getAssignmentsForPosition,
         getAssignmentsForCharacter: getAssignmentsForCharacter,
+        getAssignmentsForCharacterAtYear: getAssignmentsForCharacterAtYear,
         getAssignmentHistory: getAssignmentHistory,
 
         // Candidates / succession
