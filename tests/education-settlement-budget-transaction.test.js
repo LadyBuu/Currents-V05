@@ -10,7 +10,7 @@ const root = path.join(__dirname, '..');
 
 function loadEducationCommands(options = {}) {
     let institutions = [
-        { id: 'school-a', name: 'Public School', locationId: 'town-a', ownershipType: 'public', type: 'town_school', students: [{ studentId: 'student-a' }], governmentFunding: 10, lastFunded: 1, reputation: 50 },
+        { id: 'school-a', name: 'Public School', locationId: 'town-a', ownershipType: 'public', type: 'town_school', students: [{ studentId: 'student-a' }], taughtRoles: options.taughtRoles || [], curriculum: options.curriculum || [], governmentFunding: 10, lastFunded: 1, reputation: 50 },
         { id: 'school-b', name: 'Private School', locationId: 'town-a', ownershipType: 'private', ownerId: 'house-a', ownerType: 'household', customTuition: 100, students: [{ studentId: 'student-b' }], teachers: [], governmentFunding: 20, lastFunded: 1 },
         { id: 'school-c', locationId: 'town-b', governmentFunding: 30, lastFunded: 1 }
     ];
@@ -31,7 +31,8 @@ function loadEducationCommands(options = {}) {
         education: { 'school-a': { graduated: false } },
         educationHistory: [],
         subjectProgress: { literacy: { level: 15 } },
-        isLiterate: false
+        isLiterate: false,
+        professions: []
     };
     let settlementWealth = 1000;
     let householdWealth = 500;
@@ -83,6 +84,17 @@ function loadEducationCommands(options = {}) {
                 character.educationHistory.push(historyEntry);
                 pendingCharacterChanges++;
                 return { success: true };
+            },
+            updateSubjectProgressBatch(characterId, updates) {
+                if (options.failProgressBatch) return { success: false, reason: 'Injected progress batch failure.' };
+                if (characterId !== character.id) return { success: false, reason: 'Character missing.' };
+                updates.forEach(update => {
+                    character.subjectProgress[update.key] = Object.assign(
+                        {}, character.subjectProgress[update.key], update.patch
+                    );
+                });
+                pendingCharacterChanges++;
+                return { success: true, updated: updates.length };
             },
             // Keep these transaction-focused tests isolated from the separate
             // literacy progression side effect added to graduation.
@@ -168,7 +180,26 @@ function loadEducationCommands(options = {}) {
             pendingCharacterChanges = 0;
         }
     };
+    window.EducationRules = {
+        progressKeyFor(item) { return item.id; }
+    };
+    window.RoleState = {
+        getRole(id) { return id === 'role-a' ? { id: id, name: 'Graduate Role' } : null; }
+    };
     window.RoleCommands = {
+        assignRoleToCharacter(characterId, roleId) {
+            if (options.failRoleGrant) return { success: false, reason: 'Injected role grant failure.' };
+            character.professions.push({ id: roleId });
+            pendingRoleEvents++;
+            pendingCharacterChanges++;
+            return { success: true };
+        },
+        removeRoleFromCharacter(characterId, roleId) {
+            character.professions = character.professions.filter(item => item.id !== roleId);
+            pendingRoleEvents++;
+            pendingCharacterChanges++;
+            return { success: true };
+        },
         _transactionDiscardEvents() { pendingRoleEvents = 0; discardedRoleEvents++; },
         _transactionFlushEvents() { publishedRoleEvents += pendingRoleEvents; pendingRoleEvents = 0; }
     };
@@ -381,6 +412,45 @@ test('graduation reputation failure rolls back the completed graduation and char
     assert.equal(harness.publishedCharacterChanges, 0);
     assert.equal(harness.discardedNotifications, 1);
     assert.equal(harness.discardedCharacterChanges, 1);
+});
+
+test('graduation role-grant failure leaves the student enrolled and publishes no role event', () => {
+    const harness = loadEducationCommands({
+        taughtRoles: ['role-a'],
+        failRoleGrant: true
+    });
+
+    const result = harness.commands.graduateStudent('school-a', 'student-a', 42);
+
+    assert.equal(result.success, false);
+    assert.equal(result.rolledBack, true);
+    assert.match(result.reason, /role grant failed/i);
+    assert.equal(harness.institutions[0].students.length, 1);
+    assert.equal((harness.institutions[0].graduates || []).length, 0);
+    assert.equal(harness.character.professions.length, 0);
+    assert.equal(harness.publishedRoleEvents, 0);
+    assert.equal(harness.discardedRoleEvents, 1);
+    assert.equal(harness.saveCalls, 0);
+});
+
+test('graduation curriculum batch failure restores earlier graduation writes', () => {
+    const harness = loadEducationCommands({
+        curriculum: [{ id: 'maths', name: 'Mathematics' }],
+        failProgressBatch: true
+    });
+
+    const result = harness.commands.graduateStudent('school-a', 'student-a', 42);
+
+    assert.equal(result.success, false);
+    assert.equal(result.rolledBack, true);
+    assert.match(result.reason, /proficiency cap failed/i);
+    assert.equal(harness.institutions[0].students.length, 1);
+    assert.equal((harness.institutions[0].graduates || []).length, 0);
+    assert.equal(harness.character.education['school-a'].graduated, false);
+    assert.equal(harness.character.educationHistory.length, 0);
+    assert.equal(harness.publishedNotifications, 0);
+    assert.equal(harness.publishedCharacterChanges, 0);
+    assert.equal(harness.saveCalls, 0);
 });
 
 test('successful graduation persists once and publishes staged notifications after commit', () => {
