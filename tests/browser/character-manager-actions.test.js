@@ -683,6 +683,10 @@ test('adoption edit and end controls support cancellation and confirmed terminat
             startYear: 20, parentRole: 'mother', bypassConsent: true, notes: 'Test adoption'
         });
         if (!result || result.success !== true) throw new Error('adoption seed failed: ' + (result && result.reason));
+        const metadata = window.ChildrenCommands.recordAdoptionMetadata('cy', 'ana', {
+            year: 20, type: 'legal', notes: 'Test adoption'
+        });
+        if (!metadata || metadata.success !== true) throw new Error('adoption metadata seed failed: ' + (metadata && metadata.reason));
         return result.edgeId;
     });
     assert.ok(seeded);
