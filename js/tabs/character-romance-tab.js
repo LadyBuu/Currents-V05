@@ -1733,35 +1733,43 @@
     }
 
     function _promptBreakUpById(relationshipId) {
-        if (!window.RomanceCommands
-            || typeof window.RomanceCommands.breakUp !== 'function') {
-            _toast('Break up is not available.', 'error');
-            return;
-        }
-        var message = 'End this romantic relationship?';
-        var doBreakUp = function () {
-            var currentYear = 0;
-            try { currentYear = window.getCurrentYear(); }
-            catch (e) { currentYear = 0; }
-            var result = window.RomanceCommands.breakUp(relationshipId, {
-                endYear: currentYear,
-                reason: 'breakup'
-            });
-            if (!result || result.success !== true) {
-                var reason = (result && (result.message || result.reason))
-                    ? (result.message || result.reason)
-                    : 'unknown error';
-                _toast('Failed to end relationship: ' + reason, 'error');
-                return;
+        _promptRelationshipEndYear(relationshipId, false);
+    }
+
+    function _promptRelationshipEndYear(relationshipId, isAffair) {
+        var rec = window.RelationshipQueries && window.RelationshipQueries.getById
+            ? window.RelationshipQueries.getById(relationshipId) : null;
+        if (!rec) { _toast('Relationship not found.', 'error'); return; }
+        var currentYear = 0;
+        try { currentYear = window.getCurrentYear() || 0; } catch (e) {}
+        var minYear = typeof rec.startYear === 'number' ? rec.startYear : 1;
+        var html = '<div class="modal-mb-12"><label class="modal-field-label">End Year</label>' +
+            '<input id="romEndYear" type="number" class="modal-field" min="' + minYear +
+            '" max="' + (currentYear + 10) + '" value="' + currentYear + '"></div>';
+        window.openModal({
+            title: isAffair ? 'End Affair' : 'Break Up',
+            contentHtml: html,
+            confirmText: 'End',
+            cancelText: 'Cancel',
+            onConfirm: function (modalEl) {
+                var input = modalEl.querySelector('#romEndYear');
+                var year = input ? parseInt(input.value, 10) : NaN;
+                if (!isFinite(year) || year < minYear) {
+                    _toast('End year must be a valid year on or after the start year.', 'error');
+                    return false;
+                }
+                var result = isAffair
+                    ? window.AffairCommands.endAffair(relationshipId, { endYear: year, reason: 'affair ended' })
+                    : window.RomanceCommands.breakUp(relationshipId, { endYear: year, reason: 'breakup' });
+                if (!result || result.success !== true) {
+                    _toast('Failed to end: ' + ((result && (result.message || result.reason)) || 'unknown error'), 'error');
+                    return false;
+                }
+                _toast(isAffair ? 'Affair ended.' : 'Relationship ended.', 'success');
+                _refresh();
+                return true;
             }
-            _toast('Relationship ended.', 'success');
-            _refresh();
-        };
-        if (typeof window.confirmDialog === 'function') {
-            window.confirmDialog(message, 'End Relationship', doBreakUp);
-        } else if (window.confirm && window.confirm(message)) {
-            doBreakUp();
-        }
+        });
     }
 
     function _performBreakUp(relationshipId, characterId) {
@@ -1809,18 +1817,7 @@
     }
 
     function _promptEndAffairById(relationshipId) {
-        if (!_canEndAffair()) {
-            _toast('Affair commands are not loaded.', 'error');
-            return;
-        }
-        var message = 'End this affair?';
-        if (typeof window.confirmDialog === 'function') {
-            window.confirmDialog(message, 'End Affair', function () {
-                _performEndAffair(relationshipId);
-            });
-        } else if (window.confirm && window.confirm(message)) {
-            _performEndAffair(relationshipId);
-        }
+        _promptRelationshipEndYear(relationshipId, true);
     }
 
     function _performEndAffair(relationshipId) {
