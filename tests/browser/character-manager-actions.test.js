@@ -297,6 +297,7 @@ test('Culture character mortality filter reflects Character Manager death change
         deathCause: 'natural', deathYear: 30
     }));
     assert.equal(death.success, true, death.reason);
+    assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
     await page.reload();
     await page.locator('[data-tab="characters"]').click();
     const status = page.locator('.ct-characters-status-filter');
