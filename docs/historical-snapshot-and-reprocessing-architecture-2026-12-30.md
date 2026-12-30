@@ -236,3 +236,10 @@ The Character Skills Employment section now presents character-owned employment 
 ## Historical Character Overview consumer
 
 The Character Overview view model accepts an explicit snapshot year, and the tab passes the selected world year. Its relationship collection uses `RelationshipQueries.getForCharacterAtYear` when available, rather than the present-day relationship list. Counterpart visibility and age are resolved through `CharacterQueries.getCharacterAtYear` when available. Relationship status is derived from the dated end year, preserving an ongoing status before a later termination and showing the terminal status once the selected year reaches it. The canonical relationship and character records are not changed. Family links and other Character tabs remain separate migration work.
+
+
+## Historical apprenticeship query and UI migration
+
+`ApprenticeshipQueries.getAllApprenticeshipsAtYear(year)` now projects apprenticeship records into an explicit selected year. Future starts are excluded; relationships with a later end year are shown as ongoing with the future end date hidden; relationships whose end year has been reached are shown with their recorded terminal status. Former apprenticeships remain visible in historical lists. The query accepts only integer years and does not mutate canonical relationship records. Duration is calculated against the selected year.
+
+The Education Apprenticeship tab now requests this historical projection using the selected world year. Where `CharacterQueries.getCharacterAtYear` is available, participant visibility and ages are resolved against that same year. This does not yet make profession skill levels historical: the projection still reads the current canonical profession record. Progression/completion commands and apprenticeship death consequences remain separate lifecycle work and must not be disabled as part of this read-model migration.
