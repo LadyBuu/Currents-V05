@@ -514,17 +514,22 @@
                 ? degree.awards
                 : [{ year: degree.durationYears, qualificationLevel: degree.qualificationLevel || 'bachelors',
                     qualificationTitle: degree.qualificationTitle || degree.name || 'Qualification' }];
-            degreeAwards.forEach(function (award) {
-                if (qualificationAwards.some(function (earned) { return earned && earned.year === award.year; }) ||
-                    award.year < Number(studentRecord.degreeEntryYear || 1) || degreeYear < award.year) return;
-                var stageCredits = 0;
-                (degree.years || []).forEach(function (plan) {
-                    if (plan.year < Number(studentRecord.degreeEntryYear || 1) || plan.year > award.year) return;
-                    (plan.disciplines || []).forEach(function (item) { if (item.classType !== 'optional') stageCredits += Number(item.credits || 0); });
+            var eligibleAwards = window.EducationRules.getEligibleQualificationAwards(
+                Object.assign({}, degree, { awards: degreeAwards }),
+                studentRecord.degreeEntryYear || 1,
+                degreeYear,
+                Number(studentRecord.earnedCredits || 0) + creditsThisYear,
+                qualificationAwards
+            );
+            eligibleAwards.forEach(function (award) {
+                qualificationAwards.push({
+                    year: award.year,
+                    awardedYear: currentYear,
+                    qualificationLevel: award.qualificationLevel,
+                    qualificationTitle: award.qualificationTitle,
+                    degreeId: degree.id,
+                    degreeName: degree.name
                 });
-                if (Number(studentRecord.earnedCredits || 0) + creditsThisYear >= stageCredits) {
-                    qualificationAwards.push({ year: award.year, awardedYear: currentYear, qualificationLevel: award.qualificationLevel, qualificationTitle: award.qualificationTitle, degreeId: degree.id, degreeName: degree.name });
-                }
             });
         }
 
