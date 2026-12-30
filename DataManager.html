@@ -157,6 +157,7 @@
 <script src="js/core/collections.js"></script>
 <script src="js/core/ids.js"></script>
 <script src="js/core/time.js"></script>
+<script src="js/core/year-reconciliation.js"></script>
 <script src="js/core/randomness.js"></script>
 
 <!-- ============================================================ -->
@@ -478,16 +479,42 @@
             });
         });
 
-        // --- Set Year ---
+        // --- Select and reconcile year ---
         document.getElementById('setYearBtn').addEventListener('click', function() {
-            var val = parseInt(document.getElementById('yearInput').value, 10);
-            if (isNaN(val)) return;
+            var val = Number(document.getElementById('yearInput').value);
+            if (!window.isValidYear || !window.isValidYear(val)) {
+                if (typeof window.showToast === 'function') {
+                    window.showToast('Enter a valid whole world year.', 'warning');
+                }
+                return;
+            }
             if (!window.masterData || !window.masterData.data) return;
+
+            var previousYear = window.getCurrentYear();
             window.masterData.data.currentYear = val;
             if (typeof window.markDataDirty === 'function') {
                 window.markDataDirty();
             } else if (typeof window.saveMasterData === 'function') {
                 window.saveMasterData();
+            }
+
+            var reconciliation = window.YearReconciliation
+                ? window.YearReconciliation.reconcile(val, {
+                    reason: 'year-selection',
+                    previousYear: previousYear
+                })
+                : { success: false, errors: [{ error: 'YearReconciliation is not loaded.' }] };
+
+            window.dispatchEvent(new CustomEvent('currents:year-reconciled', {
+                detail: {
+                    year: val,
+                    previousYear: previousYear,
+                    result: reconciliation
+                }
+            }));
+
+            if (!reconciliation.success) {
+                console.error('[DataManager] Selected-year reconciliation reported errors:', reconciliation.errors);
             }
         });
 
