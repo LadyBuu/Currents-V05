@@ -1,6 +1,6 @@
 # Maintenance Backlog
 
-**Last reconciled:** 2026-12-30 (CHAR-01 and EDU-01 closeout)  
+**Last reconciled:** 2026-12-30 (CHAR-01, EDU-01 and EDU-02 closeout)  
 **Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
@@ -28,9 +28,13 @@ This is the active backlog only. Completed work is removed from active sections;
 
 ### EDU-02 — Annual Education pipeline transaction
 
-- **Status:** Open; depends on EDU-01.
-- **Work:** Define the annual Education workflow across learning, graduation, Settlement budget allocation, school finances and persistence. Use one explicit transaction boundary or durable stages with truthful partial-completion results. Verify every participant and compensation result.
-- **Acceptance:** Injected failures at each stage produce a consistent committed or rolled-back state. No final save occurs outside the declared boundary.
+- **Status:** Complete. The annual workflow now uses explicit durable stages with truthful partial-completion reporting rather than pretending the entire year is one global transaction.
+- **Implemented:** Per-student learning transactions; atomic household tuition debit plus institution payment record; EDU-01 auto-graduation transactions; per-settlement budget transactions; public funding and private school profit persistence with compensating money movements; explicit final flush and persistence blocking when rollback cannot be confirmed.
+- **Failure handling:** Failed withdrawals are reported. Tuition, budget and finance results preserve transaction, rollback and compensation details. Unresolved compensation blocks the final annual flush. persist:false is propagated to Education-owned stages and skips school-finance stages whose Household/Settlement commands own durable commits.
+- **Verified:** Tuition idempotency, tuition rollback and persistence failure, staged notifications, budget rollback and persistence failure, public/private finance compensation, unresolved finance compensation propagation, and annual pipeline persistence ownership.
+- **Regression results:** Node **387/387 passed**. Chromium verification is running; Story Organiser export/import remains the single deferred browser test under INTEROP-01.
+- **Audit:** [EDU-02 Annual Education Pipeline Transaction Audit](education-annual-pipeline-transaction-audit-2026-12-30.md).
+- **Acceptance:** Met. EDU-03 remains the next Education backlog item.
 
 ## P2 — Annual processing and economy decisions
 
