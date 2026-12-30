@@ -437,7 +437,8 @@ test('service creation and wage adjustment preserve effective-year wage history'
     assert.match(servants, /Legacy current-year baseline/);
     assert.match(servants, /Wage cannot take effect before service starts/);
     assert.match(servants, /oldWageKnown && year === currentYear && delta !== 0/);
-    assert.match(servants, /var promotionWageHistory = Array\.isArray\(metadata\.wageHistory\)/);
+    assert.match(servants, /var hadPromotionWageHistory = Array\.isArray\(metadata\.wageHistory\)/);
+    assert.match(servants, /var promotionWageHistory = hadPromotionWageHistory\s*\? metadata\.wageHistory\.map/);
     assert.match(servants, /latestPromotionWage = entry/);
     assert.match(servants, /promotionCurrentYear,\s*wage: metadata\.wage/);
     assert.match(servants, /serviceTypeHistory = serviceTypeHistory\.filter/);
