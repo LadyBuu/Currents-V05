@@ -97,9 +97,14 @@
 
         var candidateFeatureIds = currentFeatureIds.slice();
         candidateFeatureIds.push(feature.id);
+        var featureHistory = Array.isArray(settlement.featureHistory)
+            ? settlement.featureHistory.slice() : [];
+        var builtYear = _currentYear();
+        featureHistory.push({ featureId: feature.id, action: 'built', year: builtYear });
 
         var candidate = _copyWith(settlement, {
             featureIds: candidateFeatureIds,
+            featureHistory: featureHistory,
             wealth: wealthAfter,
             totalDebt: debtAfter
         });
@@ -107,6 +112,7 @@
         var publishedEvent = _getCommit().commit(locationId, candidate, {
             type: 'featureBuilt',
             featureId: feature.id,
+            year: builtYear,
             cost: cost,
             wealthAfter: wealthAfter,
             debtDelta: debtDelta
@@ -160,8 +166,12 @@
         var wealthBefore = settlement.wealth;
         var wealthAfter = wealthBefore + refund;
 
+        var featureHistory = Array.isArray(settlement.featureHistory)
+            ? settlement.featureHistory.slice() : [];
+        featureHistory.push({ featureId: feature.id, action: 'removed', year: _currentYear() });
         var candidate = _copyWith(settlement, {
             featureIds: candidateFeatureIds,
+            featureHistory: featureHistory,
             wealth: wealthAfter
         });
 
@@ -215,7 +225,11 @@
             }
         }
 
-        var worldYear = _currentYear();
+        var worldYear = (typeof options.year === 'number' && isFinite(options.year))
+            ? options.year : _currentYear();
+        var featureHistory = Array.isArray(settlement.featureHistory)
+            ? settlement.featureHistory.slice() : [];
+        featureHistory.push({ featureId: feature.id, action: 'demolished', year: worldYear });
 
         var historyRecord = {
             featureId: feature.id,
@@ -234,6 +248,7 @@
 
         var candidate = _copyWith(settlement, {
             featureIds: candidateFeatureIds,
+            featureHistory: featureHistory,
             demolitionHistory: candidateHistory
         });
 
@@ -241,7 +256,8 @@
             type: 'featureDemolished',
             featureId: feature.id,
             featureName: feature.name,
-            demolishedYear: worldYear
+            demolishedYear: worldYear,
+            year: worldYear
         });
 
         return {
