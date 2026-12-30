@@ -487,9 +487,100 @@
     // 5. MEMBER PROJECTIONS
     // =========================================================================
 
+
+    function _characterAtYear(characterId, year) {
+        var queries = window.CharacterQueries;
+        if (queries && typeof queries.getCharacterAtYear === 'function') {
+            try { return queries.getCharacterAtYear(characterId, year); }
+            catch (e) { return null; }
+        }
+        var character = _lookupCharacter(characterId);
+        if (!character) return null;
+        if (typeof character.birthYear === 'number' && character.birthYear > year) return null;
+        var copy = _snapshotCharacter(character);
+        if (typeof copy.deathYear === 'number') copy.isDeceased = copy.deathYear <= year;
+        return copy;
+    }
+
+    function getHouseholdMembersAtYear(householdId, referenceYear) {
+        if (typeof referenceYear !== 'number' || !isFinite(referenceYear)
+            || Math.floor(referenceYear) !== referenceYear) return [];
+        var household = _internal.getHouseholdRecord(householdId);
+        if (!household) return [];
+        var currentMembers = Array.isArray(household.members) ? household.members : [];
+        var currentById = Object.create(null);
+        currentMembers.forEach(function (member) {
+            if (member && member.characterId) currentById[member.characterId] = member;
+        });
+        var characters = _getCharacters() || [];
+        var result = [];
+        var seen = Object.create(null);
+
+        characters.forEach(function (character) {
+            if (!character || !character.id || seen[character.id]) return;
+            var history = Array.isArray(character.householdHistory) ? character.householdHistory : [];
+            var matching = [];
+            history.forEach(function (entry) {
+                if (!entry || entry.householdId !== householdId) return;
+                var joined = typeof entry.joinedYear === 'number' ? entry.joinedYear : null;
+                if (joined !== null && joined > referenceYear) return;
+                var left = typeof entry.leftYear === 'number' ? entry.leftYear : null;
+                if (left !== null && left < referenceYear) return;
+                matching.push(entry);
+            });
+            var member = currentById[character.id] || null;
+            if (matching.length === 0) {
+                // Legacy fallback: current member rows without a matching
+                // character history entry can still be placed if joinedYear
+                // is known and not later than the selected year.
+                if (!member) return;
+                if (typeof member.joinedYear === 'number' && member.joinedYear > referenceYear) return;
+                if (history.some(function (entry) { return entry && entry.householdId === householdId; })) return;
+            } else {
+                matching.sort(function (a, b) {
+                    return (typeof b.joinedYear === 'number' ? b.joinedYear : -Infinity)
+                        - (typeof a.joinedYear === 'number' ? a.joinedYear : -Infinity);
+                });
+                var historical = matching[matching.length - 1];
+                member = Object.assign({}, member || {}, {
+                    characterId: character.id,
+                    type: historical.type || (member && member.type) || 'family',
+                    role: historical.role || (member && member.role) || null,
+                    departmentId: historical.departmentId || (member && member.departmentId) || null,
+                    isHead: historical.isHead === true,
+                    joinedYear: historical.joinedYear !== undefined ? historical.joinedYear : null,
+                    headSince: historical.headSince !== undefined ? historical.headSince : null,
+                    notes: historical.notes || (member && member.notes) || ''
+                });
+            }
+            var projectedCharacter = _characterAtYear(character.id, referenceYear);
+            if (!projectedCharacter) return;
+            seen[character.id] = true;
+            result.push({
+                characterId: character.id,
+                character: _snapshotCharacter(projectedCharacter),
+                characterName: (projectedCharacter.name || '') +
+                    (projectedCharacter.surname ? ' ' + projectedCharacter.surname : ''),
+                type: member && member.type || null,
+                role: member && member.role || null,
+                departmentId: member && member.departmentId || null,
+                isHead: !!(member && member.isHead),
+                joinedYear: member && member.joinedYear !== undefined ? member.joinedYear : null,
+                headSince: member && member.headSince !== undefined ? member.headSince : null,
+                notes: member && member.notes || '',
+                age: _ageAt(projectedCharacter, referenceYear),
+                isDeceased: projectedCharacter.isDeceased === true,
+                isMissing: false,
+                snapshotYear: referenceYear
+            });
+        });
+        return result;
+    }
+
     function getHouseholdMembers(householdId, options) {
         options = options || {};
         var referenceYear = _resolveReferenceYear(options);
+        if (referenceYear !== null) return getHouseholdMembersAtYear(householdId, referenceYear);
         var household = _internal.getHouseholdRecord(householdId);
         if (!household || !Array.isArray(household.members)) return [];
 
@@ -1500,6 +1591,7 @@
 
         // Members
         getHouseholdMembers: getHouseholdMembers,
+        getHouseholdMembersAtYear: getHouseholdMembersAtYear,
         getFormerHouseholdMembers: getFormerHouseholdMembers,
         getHouseholdHead: getHouseholdHead,
         getDemographics: getDemographics,
