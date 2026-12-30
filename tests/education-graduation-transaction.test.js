@@ -39,6 +39,22 @@ test('graduation side-effect failures abort instead of committing a partial grad
     assert.match(mutation, /throw new Error\('Graduation reputation update failed/);
 });
 
+test('graduation applies curriculum proficiency caps through one character batch write', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js/character/character-commands.js'),
+        'utf8'
+    );
+    const start = source.indexOf('function updateSubjectProgressBatch(');
+    const end = source.indexOf('// =========================================================================', start);
+    assert.ok(start !== -1 && end > start, 'batch progress command is present');
+    const batch = source.slice(start, end);
+    assert.equal((batch.match(/applyDomainFieldPatch\(/g) || []).length, 1);
+    assert.match(batch, /Duplicate subject progress key/);
+
+    const education = fs.readFileSync(commandsPath, 'utf8');
+    assert.match(education, /_cc\('updateSubjectProgressBatch'\)\(studentId, progressUpdates\)/);
+});
+
 test('graduation modal does not perform a second save after the command commits', () => {
     const source = fs.readFileSync(modalPath, 'utf8');
     const start = source.indexOf('function openGraduateStudentModal(');
