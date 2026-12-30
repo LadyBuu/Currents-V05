@@ -215,3 +215,17 @@ test('household economy view does not present year-agnostic annual estimates as 
     assert.match(tab, /annualEstimateNet/);
     assert.match(tab, /income = null;\s*expenses = null;/);
 });
+
+
+test('income and expense modals suppress incomplete historical totals', () => {
+    const tab = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'tabs', 'household-economy-tab.js'),
+        'utf8'
+    );
+    assert.match(tab, /A complete annual income total is unavailable/);
+    assert.match(tab, /A complete annual expense total is unavailable/);
+    assert.match(tab, /calculateRentIncome\(householdId, d\.year\)/);
+    assert.match(tab, /calculateRentExpenses\(householdId, d\.year\)/);
+    assert.match(tab, /Estimated Income/);
+    assert.match(tab, /legacy annual estimate/);
+});
