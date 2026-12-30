@@ -126,5 +126,25 @@ test('recurring payment manager creates a character-to-character schedule withou
     const persisted = await page.evaluate(id => window.RecurringPayments.getRecurringPayments({}).find(p => p.id === id), schedule.id);
     assert.equal(persisted.id, schedule.id);
     assert.equal(persisted.nextDueDate, '2026-01-01');
+
+    await page.locator('[data-action="manage-recurring"]').click();
+    await page.locator('[data-action="edit"][data-id="' + schedule.id + '"]').click();
+    const edit = page.locator('form[data-form="recurring"][data-id="' + schedule.id + '"]');
+    await edit.waitFor();
+    await edit.locator('[name="amount"]').fill('150');
+    await edit.locator('[name="frequency"]').selectOption('annual');
+    await edit.getByRole('button', { name: 'Save schedule' }).click();
+    const updated = await page.evaluate(id => window.RecurringPayments.getRecurringPayments({})
+        .find(payment => payment.id === id), schedule.id);
+    assert.equal(updated.amount, 150);
+    assert.equal(updated.frequency, 'annual');
+
+    await page.locator('[data-action="pause"][data-id="' + schedule.id + '"]').click();
+    assert.equal(await page.evaluate(id => window.RecurringPayments.getRecurringPayments({})
+        .find(payment => payment.id === id).status, schedule.id), 'paused');
+    await page.locator('[data-action="resume"][data-id="' + schedule.id + '"]').click();
+    assert.equal(await page.evaluate(id => window.RecurringPayments.getRecurringPayments({})
+        .find(payment => payment.id === id).status, schedule.id), 'active');
+    assert.deepEqual(errors, []);
     await context.close();
 });
