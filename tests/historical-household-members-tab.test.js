@@ -23,7 +23,7 @@ test('Household Members reads membership, headship and status for the selected y
     assert.match(source, /getHouseholdHeadAtYear\(householdId, year\)/);
     assert.match(source, /getHouseholdStatusAtYear\(householdId, year\)/);
     assert.match(source, /member\.leftYear <= year/);
-    assert.match(source, /getCharacterAtYear\(member\.characterId, year\)/);
+    assert.match(source, /getFormerHouseholdMembersAtYear\(householdId, year\)/);
 });
 
 test('Household Overview resolves its displayed household name from the selected-year snapshot', () => {
