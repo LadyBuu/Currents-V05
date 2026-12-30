@@ -30,7 +30,7 @@ test('ownerless rental agreements are valid and preserve tenant rent expenses', 
     assert.match(implementation, /landlordId:input\.landlordId\|\|null/);
     assert.doesNotMatch(implementation, /landlord.*required/i);
     assert.match(source, /if\(a\.landlordId&&_financialHousehold/);
-    assert.match(source, /if\(_financialHousehold\(t\.type,t\.id\)===householdId\) expenses/);
+    assert.match(source, /if\(_financialHousehold\(t\.type,t\.id,y\)===householdId\) expenses/);
     assert.doesNotMatch(source, /Residence must have an owner before it can be rented/);
 });
 
