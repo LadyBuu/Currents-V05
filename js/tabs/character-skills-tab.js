@@ -660,7 +660,8 @@
         }
         var year = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null;
         if (!Number.isInteger(year)) year = new Date().getFullYear();
-        var result = CC.endEmploymentRecord(characterId, id, String(year) + '-12-31');
+        var endDate = String(year).padStart(4, '0') + '-12-31';
+        var result = CC.endEmploymentRecord(characterId, id, endDate);
         if (!result || result.success !== true) {
             _toast('Could not end employment: ' + (result && result.reason ? result.reason : 'unknown error'), 'error');
             return;
