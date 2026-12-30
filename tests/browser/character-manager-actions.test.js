@@ -827,10 +827,9 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
 test('Family tab creates biological and adoptive sibling relationships', async () => {
     const { context, page, errors } = await openSeededCharacter();
     await page.evaluate(() => {
-        const data = window.masterData.data;
-        data.characters.find(character => character.id === 'bo').birthYear = 20;
-        data.characters.find(character => character.id === 'cy').birthYear = 21;
-        data.characters.push(
+        window.CharacterState.updateCharacter('bo', { birthYear: 20 });
+        window.CharacterState.updateCharacter('cy', { birthYear: 21 });
+        const added = window.CharacterState.addCharacters([
             { id: 'far', name: 'Far', surname: 'Test', gender: 'male', birthYear: 1,
                 birthplaceId: 'town', moves: [], isDeceased: false },
             { id: 'dan', name: 'Dan', surname: 'Test', gender: 'male', birthYear: 22,
@@ -839,7 +838,8 @@ test('Family tab creates biological and adoptive sibling relationships', async (
                 birthplaceId: 'town', moves: [], isDeceased: false },
             { id: 'eve', name: 'Eve', surname: 'Test', gender: 'female', birthYear: 23,
                 birthplaceId: 'town', moves: [], isDeceased: false }
-        );
+        ]);
+        if (!added || added.success === false) throw new Error('family fixture characters were not added');
         const biological = window.FamilyCommands.setParent('bo', 'far', {
             parentType: 'biological', parentRole: 'father', startYear: 20
         });
