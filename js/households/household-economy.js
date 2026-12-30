@@ -758,6 +758,71 @@
         return event;
     }
 
+    function _recordDatedBalanceLedger(economy, key, year, delta, type, metadata, balanceBefore) {
+        if (!economy || typeof economy !== 'object'
+            || !_isFiniteNumber(year) || !_isFiniteNumber(delta)
+            || typeof key !== 'string' || !key) return null;
+        var ledgerKey = key + 'Ledger';
+        var startKey = key + 'LedgerStartYear';
+        var openingKey = key + 'LedgerOpeningBalance';
+        var sequenceKey = key + 'LedgerNextSequence';
+        if (!Array.isArray(economy[ledgerKey])) economy[ledgerKey] = [];
+        if (!_isFiniteNumber(economy[startKey]) || !_isFiniteNumber(economy[openingKey])) {
+            economy[startKey] = year;
+            economy[openingKey] = _isFiniteNumber(balanceBefore) ? balanceBefore : 0;
+        }
+        var incorporated = year < economy[startKey];
+        if (incorporated) economy[openingKey] += delta;
+        var sequence = _isFiniteNumber(economy[sequenceKey]) ? economy[sequenceKey] : 0;
+        economy[sequenceKey] = sequence + 1;
+        var event = {
+            id: key + '-' + sequence,
+            sequence: sequence,
+            year: year,
+            type: type || 'adjustment',
+            amount: delta,
+            includedInOpeningBalance: incorporated,
+            timestamp: Date.now()
+        };
+        if (metadata && typeof metadata === 'object') {
+            Object.keys(metadata).forEach(function (name) {
+                if (name !== 'id' && name !== 'sequence' && name !== 'year'
+                    && name !== 'amount' && name !== 'includedInOpeningBalance') {
+                    event[name] = metadata[name];
+                }
+            });
+        }
+        economy[ledgerKey].push(event);
+        return event;
+    }
+
+    function _calculateDatedBalanceAtYear(economy, key, year) {
+        var ledgerKey = key + 'Ledger';
+        var startKey = key + 'LedgerStartYear';
+        var openingKey = key + 'LedgerOpeningBalance';
+        if (!_isFiniteNumber(year) || !economy
+            || !_isFiniteNumber(economy[startKey])
+            || !_isFiniteNumber(economy[openingKey])
+            || !Array.isArray(economy[ledgerKey])) {
+            return { known: false, value: null, year: year, reason: 'No dated ' + key + ' baseline exists' };
+        }
+        if (year < economy[startKey]) {
+            return {
+                known: false, value: null, year: year, baselineYear: economy[startKey],
+                reason: 'The ' + key + ' ledger does not establish a balance before its baseline year'
+            };
+        }
+        var value = economy[openingKey];
+        var events = economy[ledgerKey].slice().sort(function (a, b) {
+            return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
+        });
+        events.forEach(function (event) {
+            if (event && event.includedInOpeningBalance !== true
+                && event.year <= year && _isFiniteNumber(event.amount)) value += event.amount;
+        });
+        return { known: true, value: value, year: year, baselineYear: economy[startKey] };
+    }
+
     function _calculateWealthAtYear(economy, year) {
         if (!_isFiniteNumber(year) || !economy
             || !_isFiniteNumber(economy.wealthLedgerStartYear)
@@ -790,6 +855,31 @@
             baselineYear: economy.wealthLedgerStartYear,
             openingBalance: economy.wealthLedgerOpeningBalance
         };
+    }
+
+    function _getHouseholdBalanceAtYear(householdId, year, key) {
+        if (!_isFiniteNumber(year) || Math.floor(year) !== year) {
+            return { known: false, value: null, year: year, reason: 'A whole-number year is required' };
+        }
+        var state = window.HouseholdState;
+        if (!state || !state._internal
+            || typeof state._internal.getHouseholdRecord !== 'function') {
+            return { known: false, value: null, year: year, reason: 'Household state is unavailable' };
+        }
+        var record = state._internal.getHouseholdRecord(householdId);
+        if (!record) return { known: false, value: null, year: year, reason: 'Household not found' };
+        return _calculateDatedBalanceAtYear(record.economy || {}, key, year);
+    }
+
+    function getHouseholdDebtAtYear(householdId, year) {
+        return _getHouseholdBalanceAtYear(householdId, year, 'debt');
+    }
+
+    function getHouseholdResourceAtYear(householdId, resourceType, year) {
+        if (['food', 'livestock', 'goods'].indexOf(resourceType) === -1) {
+            return { known: false, value: null, year: year, reason: 'Invalid resource type' };
+        }
+        return _getHouseholdBalanceAtYear(householdId, year, resourceType);
     }
 
     function getHouseholdWealthAtYear(householdId, year) {
@@ -868,6 +958,9 @@
             var newDebt = Math.max(0, currentDebt + delta);
 
             var economy = _copyEconomy(record);
+            _recordDatedBalanceLedger(
+                economy, 'debt', year, newDebt - currentDebt, 'debt_change', null, currentDebt
+            );
             _pushTransaction(economy, {
                 year: year,
                 type: 'debt_change',
@@ -919,6 +1012,10 @@
             var newVal = Math.max(0, currentVal + delta);
 
             var economy = _copyEconomy(record);
+            _recordDatedBalanceLedger(
+                economy, resourceType, year, newVal - currentVal,
+                'resource_change', null, currentVal
+            );
             if (!Array.isArray(economy.resourceHistory)) economy.resourceHistory = [];
             economy.resourceHistory.push({
                 year: year,
@@ -1515,6 +1612,15 @@
                 livestock: _isFiniteNumber(newResources.livestock) ? newResources.livestock : 0,
                 goods: _isFiniteNumber(newResources.goods) ? newResources.goods : 0
             };
+            ['food', 'livestock', 'goods'].forEach(function (resource) {
+                var before = record.resources && _isFiniteNumber(record.resources[resource])
+                    ? record.resources[resource] : 0;
+                _recordDatedBalanceLedger(
+                    economy, resource, tradeEntry.year,
+                    resourcesCopy[resource] - before, 'trade',
+                    { partnerId: tradeEntry.partnerId }, before
+                );
+            });
 
             return {
                 wealth: newWealth,
@@ -2040,6 +2146,14 @@
             currentResources.livestock = computedNewLivestock;
 
             var economy = _copyEconomy(r);
+            _recordDatedBalanceLedger(
+                economy, 'food', year, computedNewFood - availableFood,
+                'food_consumption', null, availableFood
+            );
+            _recordDatedBalanceLedger(
+                economy, 'livestock', year, computedNewLivestock - availableLivestock,
+                'food_consumption', null, availableLivestock
+            );
             _recordWealthLedger(economy, year, -emergencyCost, 'food_consumption', {
                 foodUsed: foodUsed, livestockUsed: livestockUsed
             }, currentWealth);
@@ -2090,6 +2204,9 @@
             _recordWealthLedger(economy, year, -oldWealth, 'bankruptcy', {
                 oldDebt: oldDebt
             }, oldWealth);
+            _recordDatedBalanceLedger(
+                economy, 'debt', year, -oldDebt, 'bankruptcy', null, oldDebt
+            );
             var eventLog = Array.isArray(record.eventLog)
                 ? record.eventLog.slice()
                 : [];
@@ -2146,6 +2263,8 @@
         getEconomicTier: getEconomicTier,
         getHouseholdWealth: getHouseholdWealth,
         getHouseholdWealthAtYear: getHouseholdWealthAtYear,
+        getHouseholdDebtAtYear: getHouseholdDebtAtYear,
+        getHouseholdResourceAtYear: getHouseholdResourceAtYear,
         getHouseholdDisposableCash: getHouseholdDisposableCash,
         getHouseholdNetWorth: getHouseholdNetWorth,
         getHouseholdFinancialSummary: getHouseholdFinancialSummary,
