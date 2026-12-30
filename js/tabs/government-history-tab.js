@@ -496,7 +496,7 @@
         html += '</div>';
         if (age !== null) {
             html += '<div class="gh-leader-age">Age: ' +
-                (char.isDeceased === true ? age + ' (at death)' : age) +
+                (isDeceased ? age + ' (at death)' : age) +
                 ' years</div>';
         }
         if (char && char.birthYear) {
@@ -528,12 +528,13 @@
         return html;
     }
 
-    function _renderOfficialCard(official) {
+    function _renderOfficialCard(official, year) {
         var char = official.character;
         var charName = char
             ? (char.name + (char.surname ? ' ' + char.surname : ''))
             : 'Unknown';
-        var age = char ? _calculateCharacterAge(char) : null;
+        var age = char ? _calculateCharacterAge(char, year) : null;
+        var isDeceased = !!(char && char.isDeceased === true);
 
         var html = '<div class="gh-official-card">';
         html += '<div class="gh-official-info">';
@@ -557,7 +558,7 @@
                 (char.isDeceased === true ? age + ' (at death)' : age) +
                 ' years</div>';
         }
-        if (official.isDeceased) {
+        if (isDeceased) {
             html += '<div class="gh-official-status deceased">Deceased</div>';
         } else {
             html += '<div class="gh-official-status active">Active</div>';
@@ -688,7 +689,7 @@
         } else {
             html += '<div class="gh-officials-grid">';
             for (var o = 0; o < officials.length; o++) {
-                html += _renderOfficialCard(officials[o]);
+                html += _renderOfficialCard(officials[o], year);
             }
             html += '</div>';
         }
