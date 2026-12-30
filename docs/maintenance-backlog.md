@@ -116,12 +116,6 @@ This is the active backlog only. Completed work is removed from active sections;
 - **Acceptance:** No duplicate characters or family links; source IDs resolve renamed characters; unrelated records remain unchanged; unsupported/lossy fields are reported. Do not claim lossless interoperability before the matrix passes.
 - **Reference:** [Cross-app interoperability plan](cross-app-interoperability-plan.md).
 
-### FEATURE-01 — Dashboard Bulk Importer
-
-- **Status:** Explicitly marked Coming soon in `index.html`; not implemented as an available workflow.
-- **Scope shown in the dashboard:** Batch character import from CSV/Excel with column mapping.
-- **Work:** Confirm whether this feature remains wanted. If retained, define supported columns, preview/mapping, validation, duplicate handling, error reporting and additive-import safety before implementation.
-
 ## P2 — Economic consistency and currency
 
 ### ECON-01 — Annual monetary semantics, Settlement cost audit and G currency standard
