@@ -27,9 +27,11 @@ Three concepts must remain separate:
 2. **Resolved historical state:** a read model calculated for a requested year from applicable source facts and rules.
 3. **Year-specific derived outcomes:** results that require calculation or persistence, such as annual payroll, taxes, recurring transfers, tuition, enterprise results and treasury movements.
 
-Changing the selected year should select a different resolved state. It should not itself execute a chain of irreversible financial mutations.
+Changing the selected year selects a different resolved state **and triggers reconciliation for that selected year**. Year selection is therefore the normal entry point for year-dependent processing, not a passive viewing filter.
 
-A year may be recalculated repeatedly. Recalculation must reconcile that year's derived outcomes against the current source facts, using stable operation identities and explicit correction semantics. A global "year already processed" lock is not acceptable.
+Reconciliation must not be a chain of irreversible additive mutations. Each migrated domain stage must calculate or reconcile its own outcomes against the current source facts, using stable operation identities and explicit correction semantics. Re-selecting the same year is valid and must be safe. A global "year already processed" lock is not acceptable.
+
+When a user edits a source record that affects a year, that year's reconciliation must also be available on demand. The selected-year transition and explicit same-year recalculation use the same reconciliation contract. The application must not pretend an unmigrated legacy stage is safe to run merely because it has been placed behind the new coordinator.
 
 ## 3. Initial source inspection
 
@@ -125,14 +127,14 @@ A permanent year-level lock is replaced by per-operation identity and reconcilia
 
 ### 4.5 Navigation
 
-Changing `masterData.data.currentYear` selects the context. It must not:
-- reverse payments;
+Changing `masterData.data.currentYear` selects the context and triggers the selected year's registered reconciliation stages. It must not:
+- reverse payments by deleting or undoing later-year records;
 - delete later records;
 - resurrect a character by rewriting their canonical record;
-- rerun mortality or random events;
-- automatically pay or collect anything.
+- reroll mortality or random events;
+- append duplicate payments or collections on every selection.
 
-Historical views resolve from dated records. Explicit recalculation actions process the selected year where derived outcomes are required.
+Historical views resolve from dated records. Reconciliation updates the selected year's derived outcomes. A migrated stage must be repeatable and corrective, not blindly additive. Until a domain stage has that contract, it must remain outside automatic reconciliation.
 
 ## 5. Migration strategy
 
@@ -140,11 +142,12 @@ Do not replace the entire annual pipeline in one change. Migrate by domain with 
 
 1. Establish shared temporal interval and historical-resolution contracts.
 2. Correct character existence/age resolution and add regression tests for moving 1919 → 1921 → 1919 → 1921.
-3. Convert death consequences from permanent cleanup to dated/derived effects, preserving existing relationship and succession rules.
-4. Audit employment, residence, relationship, education and institutional assignments for overwritten current-only state.
-5. Introduce year-specific outcome reconciliation and stable operation identities for financial stages.
-6. Replace annual UI semantics with selected-year review/recalculation and truthful per-stage results.
-7. Remove obsolete year locks and legacy orchestration only after all callers and tests have migrated.
+3. Add a selected-year reconciliation coordinator and connect year selection to it. Only explicitly migrated safe stages may register.
+4. Convert death consequences from permanent cleanup to dated/derived effects, preserving existing relationship and succession rules.
+5. Audit employment, residence, relationship, education and institutional assignments for overwritten current-only state.
+6. Introduce year-specific outcome reconciliation and stable operation identities for financial stages.
+7. Migrate each annual stage into the coordinator with truthful per-stage results and retry semantics.
+8. Remove obsolete annual UI, year locks and legacy orchestration only after all callers and tests have migrated.
 
 Each stage must preserve existing imported worlds and define how undated legacy records are interpreted. No broad schema migration should be introduced until compatibility fixtures and rollback/repair behaviour are specified.
 
@@ -162,8 +165,6 @@ Each stage must preserve existing imported worlds and define how undated legacy 
 
 ## 7. Immediate implementation boundary
 
-The first code change should be a pure historical character-state contract in the time/character query layer, with focused tests. It should not yet rewrite mortality generation, death handlers, financial processing or the annual UI.
+The initial pure character-state helper and repository-wide caller inventory are complete. The next code boundary is the selected-year reconciliation coordinator. It is connected to the year selector, but deliberately does not invoke the legacy annual pipeline. Domain stages must register only after their calculations are proven repeatable and corrective.
 
-Before changing callers, inventory all reads of `isDeceased`, `deathYear`, `calculateAge` and `getAgeAtEvent`, and classify whether each is a current-year view, an explicit historical event calculation, or a source-record edit/validation. Migrate callers deliberately.
-
-This gives the project a testable foundation without falsely claiming that the whole application is historically reversible.
+The coordinator is infrastructure, not proof that the domains have migrated. Character, finance, education, mortality and other stages still need explicit adapters and historical-state tests. This gives the application a safe migration seam without falsely claiming that the whole application is already historically reversible.
