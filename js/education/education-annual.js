@@ -1008,7 +1008,8 @@
 
         // Fatal vs non-fatal error classification.
         var fatalErrors = results.errors.filter(function (e) {
-            return e.scope === 'persist' || e.scope === 'learning';
+            return e.scope === 'persist' || e.scope === 'learning' ||
+                e.scope === 'withdrawal';
         });
 
         results.success = fatalErrors.length === 0;
@@ -1099,6 +1100,14 @@
                         studentId: rec.studentId,
                         reason: r.error
                     });
+                } else {
+                    results.errors.push({
+                        scope: 'withdrawal',
+                        institutionId: inst.id,
+                        studentId: rec.studentId,
+                        error: withdrew.reason || 'Student withdrawal failed.',
+                        rollbackErrors: withdrew.rollbackErrors || []
+                    });
                 }
                 continue;
             }
@@ -1187,7 +1196,7 @@
         }
 
         var fatalErrors = results.errors.filter(function (e) {
-            return e.scope === 'learning';
+            return e.scope === 'learning' || e.scope === 'withdrawal';
         });
         results.success = fatalErrors.length === 0;
 
