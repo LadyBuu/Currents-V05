@@ -487,20 +487,21 @@
             return 0;
         }
 
-        var records = relationships.getByType('service', { activeOnly: true }) || [];
+        // Include ended service records: a contract that ended after the
+        // requested year was still active in that historical snapshot.
+        var records = relationships.getByType('service') || [];
         var total = 0;
         for (var i = 0; i < records.length; i++) {
             var relationship = records[i];
             if (!relationship || relationship.type !== 'service'
-                || relationship.status !== 'ongoing'
                 || typeof relationship.startYear !== 'number'
                 || relationship.startYear > year
                 || (relationship.endYear !== null && relationship.endYear !== undefined
                     && relationship.endYear < year)) continue;
 
-            var employerHousehold = householdQueries.getCharacterHousehold(
-                relationship.participantA
-            );
+            var employerHousehold = typeof householdQueries.getCharacterHouseholdAtYear === 'function'
+                ? householdQueries.getCharacterHouseholdAtYear(relationship.participantA, year)
+                : householdQueries.getCharacterHousehold(relationship.participantA);
             if (!employerHousehold || employerHousehold.id !== householdId) continue;
 
             var wage = relationship.metadata && relationship.metadata.wage;
