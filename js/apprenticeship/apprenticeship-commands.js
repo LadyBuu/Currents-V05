@@ -1002,8 +1002,9 @@
         var newSkill = _rules().clampSkill(currentSkill + amount);
         var newStage = _rules().getStageForSkill(newSkill);
 
+        var progressYear = _getCurrentYear();
         var progressResult = _roleCommands().recordCharacterSkillProgress(
-            apprenticeId, meta.roleId, newSkill
+            apprenticeId, meta.roleId, newSkill, { effectiveYear: progressYear }
         );
         if (!progressResult || progressResult.success !== true) {
             return fail(
@@ -1024,7 +1025,7 @@
             type: 'progress',
             gain: effectiveNewSkill - currentSkill,
             newLevel: effectiveNewSkill,
-            year: _getCurrentYear()
+            year: progressYear
         });
 
         var metaResult = _metadataWrite(rel.id, meta);
@@ -1586,7 +1587,8 @@
             var progressResult;
             try {
                 progressResult = _roleCommands().recordCharacterSkillProgress(
-                    projected.apprenticeId, projected.roleId, progress.newSkill
+                    projected.apprenticeId, projected.roleId, progress.newSkill,
+                    { effectiveYear: year }
                 );
             } catch (e) {
                 progressResult = { success: false, reason: e && e.message ? e.message : 'Skill progression threw.' };
