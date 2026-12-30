@@ -305,6 +305,7 @@
         }).map(function(assignment) {
             var projected = Object.assign({}, assignment);
             projected.isActive = typeof assignment.endYear !== 'number' || assignment.endYear >= year;
+            if (typeof assignment.endYear === 'number' && assignment.endYear > year) projected.endYear = null;
             projected.snapshotYear = year;
             return projected;
         });
