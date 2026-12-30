@@ -2843,11 +2843,9 @@
             !Number.isFinite(requiredCredits) || requiredCredits < 0) {
             return _fail('Degree year and credit totals are invalid.');
         }
-        var entry = _normaliseEducationEntry(current, {
-            degreeYear: degreeYear,
-            earnedCredits: earnedCredits,
-            requiredCredits: requiredCredits
-        });
+        var updates = { degreeYear: degreeYear, earnedCredits: earnedCredits, requiredCredits: requiredCredits };
+        if (Array.isArray(data.qualificationAwards)) updates.qualificationAwards = data.qualificationAwards.map(function (award) { return Object.assign({}, award); });
+        var entry = _normaliseEducationEntry(current, updates);
         var write = _writeEducationEntry(characterId, institutionId, entry);
         if (!write.success) return write;
         return _ok({ institutionId: institutionId, degreeId: data.degreeId, entry: entry });
