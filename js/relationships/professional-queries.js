@@ -684,6 +684,35 @@
         return out;
     }
 
+    // Historical projections are resolved from dated relationship intervals,
+    // never from the present-day status flag. End years are inclusive.
+    function _isInYear(record, year) {
+        if (typeof year !== 'number' || !isFinite(year) || Math.floor(year) !== year) return false;
+        if (typeof record.startYear === 'number' && record.startYear > year) return false;
+        if (typeof record.endYear === 'number' && record.endYear < year) return false;
+        return true;
+    }
+
+    function getProfessionalRelationshipsAtYear(characterId, year, options) {
+        if (typeof year !== 'number' || !isFinite(year) || Math.floor(year) !== year) return [];
+        var records = getProfessionalRelationships(characterId, Object.assign({}, options || {}, { includeEnded: true }));
+        return records.filter(function(record) {
+            if (!_isInYear(record, year)) return false;
+            record.status = STATUS.ONGOING;
+            return true;
+        });
+    }
+
+    function getProfessionalRelationshipsBetweenAtYear(aId, bId, year, options) {
+        if (typeof year !== 'number' || !isFinite(year) || Math.floor(year) !== year) return [];
+        var records = getProfessionalRelationshipsBetween(aId, bId, Object.assign({}, options || {}, { includeEnded: true }));
+        return records.filter(function(record) {
+            if (!_isInYear(record, year)) return false;
+            record.status = STATUS.ONGOING;
+            return true;
+        });
+    }
+
     function getProfessionalStats(characterId) {
         var all = getProfessionalRelationships(characterId, { includeEnded: true });
         var active = 0;
@@ -745,7 +774,9 @@
 
         // General
         getProfessionalRelationships: getProfessionalRelationships,
+        getProfessionalRelationshipsAtYear: getProfessionalRelationshipsAtYear,
         getProfessionalRelationshipsBetween: getProfessionalRelationshipsBetween,
+        getProfessionalRelationshipsBetweenAtYear: getProfessionalRelationshipsBetweenAtYear,
         getProfessionalStats: getProfessionalStats
     };
 
