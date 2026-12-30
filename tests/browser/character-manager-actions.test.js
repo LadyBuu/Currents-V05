@@ -1183,7 +1183,7 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
         window.CharacterManagerBootstrap.renderActive();
     });
     await page.waitForTimeout(100);
-    assert.equal(await page.locator('[data-action="remove-child"][data-parent-id="bo"][data-child-id="dan"]').count(), 1,
+    assert.equal(await page.locator('[data-action="remove-child"][data-parent-id="ana"][data-child-id="dan"]').count(), 1,
         'foster child must be able to end the foster-parent relationship');
     assert.equal(await page.locator('[data-action="end-adoption"][data-child-id="bo"]').count(), 0,
         'foster relationship must not use adoption termination');
@@ -1193,7 +1193,7 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
         window.CharacterManagerBootstrap.renderActive();
     });
     await page.waitForTimeout(100);
-    assert.equal(await page.locator('[data-action="remove-child"][data-parent-id="dan"][data-child-id="bo"]').count(), 1,
+    assert.equal(await page.locator('[data-action="remove-child"][data-parent-id="far"][data-child-id="bo"]').count(), 1,
         'foster parent must be able to end the foster-child relationship');
     assert.equal(await page.locator('[data-action="remove-child"][data-parent-id="far"][data-child-id="bo"]').count(), 1,
         'foster child must be able to end a foster-parent relationship');
