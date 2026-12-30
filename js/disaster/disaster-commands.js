@@ -403,12 +403,36 @@
         });
     }
 
-    // A later move or biological child proves the character survived the year.
+    // A dated event after the disaster year proves the character survived
+    // that year. Check every independently dated history source, not only
+    // moves and biological births: a later marriage or job is equally strong
+    // evidence and must not be retroactively exposed to an earlier disaster.
     function _survivedPast(character, year) {
         var moved = (character.moves || []).some(function(move) {
             return move && window.isValidYear(move.year) && move.year > year;
         });
         if (moved) return true;
+
+        var employment = Array.isArray(character.employmentHistory)
+            ? character.employmentHistory : [];
+        for (var e = 0; e < employment.length; e++) {
+            var startDate = employment[e] && employment[e].startDate;
+            if (typeof startDate === 'string' && /^-?\\d{4,}/.test(startDate)) {
+                var employmentYear = parseInt(startDate.slice(0, 5), 10);
+                if (isFinite(employmentYear) && employmentYear > year) return true;
+            }
+        }
+
+        if (window.RelationshipState && typeof window.RelationshipState.all === 'function') {
+            var relationships = window.RelationshipState.all() || [];
+            for (var r = 0; r < relationships.length; r++) {
+                var relationship = relationships[r];
+                if (!relationship || relationship.startYear <= year) continue;
+                if (relationship.participantA === character.id ||
+                    relationship.participantB === character.id) return true;
+            }
+        }
+
         if (!window.FamilyQueries) return false;
         return window.FamilyQueries.getChildren(character.id, {
             parentType: 'biological',
