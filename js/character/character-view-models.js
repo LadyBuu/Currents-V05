@@ -1852,9 +1852,12 @@
         }, errors);
     }
 
-    function buildSkillsModel(characterId) {
+    function buildSkillsModel(characterId, snapshotYear) {
         if (!_hasId(characterId)) return null;
         var errors = {};
+        if (typeof snapshotYear !== 'number' || !isFinite(snapshotYear) || Math.floor(snapshotYear) !== snapshotYear) {
+            snapshotYear = _getCurrentYear();
+        }
         var character = null;
         try { character = window.CharacterState.getLiveCharacterForMutation(characterId); }
         catch (e) { errors.character = e.message || String(e); }
@@ -1878,10 +1881,17 @@
             canTeach: literacyLevel >= 76
         };
         var professions = safe('professions', function () {
-            return CC.getProfessions(characterId).map(function (p) {
+            return CC.getProfessions(characterId).filter(function (p) {
+                return typeof p.startYear !== 'number' || p.startYear <= snapshotYear;
+            }).map(function (p) {
+                var historical = typeof CC.getProfessionAtYear === 'function'
+                    ? CC.getProfessionAtYear(characterId, p.id, snapshotYear) : null;
+                var level = historical ? historical.skillLevel : p.skillLevel;
+                var unknown = !!(historical && historical.historicalSkillUnknown);
                 return {
                     id: p.id, roleName: p.name || p.roleName || p.id,
-                    skillLevel: p.skillLevel || 0, tierLabel: skillTierLabel(p.skillLevel || 0),
+                    skillLevel: level, tierLabel: typeof level === 'number' ? skillTierLabel(level) : 'Unknown',
+                    historicalSkillUnknown: unknown,
                     primary: p.primary === true, specs: Array.isArray(p.specs) ? p.specs.slice() : []
                 };
             });
@@ -1913,7 +1923,7 @@
             };
         }, null);
         return {
-            characterId: characterId, literacy: literacy, professions: professions,
+            characterId: characterId, snapshotYear: snapshotYear, literacy: literacy, professions: professions,
             education: Array.isArray(education) ? education : education,
             educationHistory: Array.isArray(educationHistory) ? educationHistory : [],
             subjectProgress: progress && progress.map(function (p) {
