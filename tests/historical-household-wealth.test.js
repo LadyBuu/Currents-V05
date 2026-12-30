@@ -380,6 +380,7 @@ test('annual household budgets do not project undated present-day sources into e
     assert.match(source, /if \(_sourceAppliesToYear\(source, year\)\) income \+= source\.amount/);
     assert.match(source, /if \(_sourceAppliesToYear\(expense, year\)\) expenses \+= expense\.amount/);
     assert.match(source, /calculateEnterpriseNet\(householdId, year\)/);
+    assert.match(source, /if \(year === undefined \|\| year === null\) year = _getCurrentYearSafe\(\)/);
     assert.match(source, /getHouseholdEnterpriseSummariesAtYear/);
     assert.match(source, /hasDebtBaseline = _isFiniteNumber\(\(record\.economy \|\| \{\}\)\.debtLedgerStartYear\)/);
     assert.match(source, /year === _getCurrentYearSafe\(\) && !hasDebtBaseline \? record\.debt : null/);
