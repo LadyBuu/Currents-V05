@@ -468,6 +468,29 @@ test('Economy account closure and payment reversal update the stored records', a
 
 
 
+
+test('Skills tab adds and removes a canonical trait through its controls', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    await page.locator('[data-tab="skills"]').click();
+    await page.locator('[data-action="add-trait"]').click();
+    const modal = page.locator('.modal').filter({ hasText: /Add Trait/ }).last();
+    await modal.waitFor({ timeout: 5000 });
+    const traitId = await modal.locator('#skills-add-trait option').nth(1).getAttribute('value');
+    assert.ok(traitId, 'trait vocabulary should offer at least one selectable trait');
+    await modal.locator('#skills-add-trait').selectOption(traitId);
+    await modal.getByRole('button', { name: 'Add' }).click();
+    await page.waitForFunction(id => window.CharacterCommands.hasTrait('ana', id), traitId);
+    assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
+    await page.reload();
+    await page.locator('[data-tab="skills"]').click();
+    const remove = page.locator('[data-action="remove-trait"][data-trait-id="' + traitId + '"]');
+    await remove.waitFor({ timeout: 5000 });
+    await remove.click();
+    assert.equal(await page.evaluate(id => window.CharacterCommands.hasTrait('ana', id), traitId), false);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
 test('movement history edit changes the selected record and survives reload', async () => {
     const { context, page, errors } = await openSeededCharacter();
     const seeded = await page.evaluate(() => {
