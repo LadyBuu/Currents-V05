@@ -151,3 +151,16 @@ test('historical economy view hides current enterprise values and future closure
     assert.match(tab, /snapshot\.year > d\.year/);
     assert.match(tab, /Enterprise ownership and valuations are not yet historically resolved/);
 });
+
+
+test('ledger sequence IDs continue after importing an existing ledger without a counter', () => {
+    const ctx = loadLedger();
+    const economy = {
+        wealthLedgerStartYear: 1920,
+        wealthLedgerOpeningBalance: 500,
+        wealthLedger: [{ id: 'wealth-4', sequence: 4, year: 1920, amount: 10 }]
+    };
+    ctx.recordWealth(economy, 1921, 20, 'income', {}, 510);
+    assert.equal(economy.wealthLedger[1].id, 'wealth-5');
+    assert.equal(economy.wealthLedgerNextSequence, 6);
+});
