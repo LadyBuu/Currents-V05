@@ -395,8 +395,8 @@ test('historical staff payroll does not fall back to current household membershi
 
 
 test('enterprise annual history captures single-year income and expense inputs for household snapshots', () => {
-    const economics = read('js/industry/industry-economics.js');
-    const queries = read('js/industry/industry-queries.js');
+    const economics = fs.readFileSync(path.join(__dirname, '..', 'js', 'industry', 'industry-economics.js'), 'utf8');
+    const queries = fs.readFileSync(path.join(__dirname, '..', 'js', 'industry', 'industry-queries.js'), 'utf8');
     assert.match(economics, /annualIncome: annualIncome/);
     assert.match(economics, /annualExpenses: annualExpenses/);
     assert.match(economics, /yearsProcessed: yearsProcessed/);
