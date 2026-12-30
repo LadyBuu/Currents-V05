@@ -27,7 +27,8 @@ function loadFamilyQueries(edges) {
                     sharedSocialParents: []
                 } : null;
             },
-            classifyKinship: () => null
+            classifyKinship: () => null,
+            isOrphan: facts => ({ valid: true, value: facts.livingBiologicalParents.length === 0 && facts.livingLegalParents.length === 0 })
         },
         CharacterState: { getAllCharacters: () => ['a', 'b', 'c', 'd'].map(id => ({ id })) }
     };
@@ -77,4 +78,15 @@ test('historical family queries reject invalid years and hide future end dates i
     assert.equal(projected.endYear, null);
     projected.endYear = 1901;
     assert.equal(edges[0].endYear, 1930);
+});
+
+test('historical orphan status uses parent life state in the selected year', () => {
+    const edges = [
+        { id: 'bio', parentId: 'parent', childId: 'child', parentType: 'biological', parentRole: 'mother', startYear: 1880, endYear: null, status: 'ongoing' }
+    ];
+    const queries = loadFamilyQueries(edges);
+    const living = year => id => !(id === 'parent' && year >= 1920);
+    assert.equal(queries.isOrphanAtYear('child', 1919, living(1919)), false);
+    assert.equal(queries.isOrphanAtYear('child', 1920, living(1920)), true);
+    assert.equal(queries.isOrphanAtYear('child', 1920.5, living(1920)), null);
 });
