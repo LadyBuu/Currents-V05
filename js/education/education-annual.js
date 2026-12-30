@@ -1181,8 +1181,18 @@
                 results.errors.push({scope:'tuition',studentId:tuitionStudent.studentId,
                     amount:tuitionResult.amount||0,error:tuitionResult.reason||'Tuition remains unpaid'});
             } else if (tuitionResult && tuitionResult.success !== true) {
-                results.errors.push({scope:'tuition',studentId:tuitionStudent.studentId,
-                    error:tuitionResult.reason||'Tuition charge failed'});
+                results.errors.push({
+                    scope: 'tuition',
+                    studentId: tuitionStudent.studentId,
+                    error: tuitionResult.reason || 'Tuition charge failed',
+                    rolledBack: tuitionResult.rolledBack === true,
+                    rollbackErrors: tuitionResult.rollbackErrors || [],
+                    partial: tuitionResult.partial === true
+                });
+                if (tuitionResult.partial === true ||
+                    (tuitionResult.rollbackErrors && tuitionResult.rollbackErrors.length)) {
+                    results.persistenceBlocked = true;
+                }
             }
         }
 
