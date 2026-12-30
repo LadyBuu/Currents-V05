@@ -459,3 +459,32 @@ test('Economy account closure and payment reversal update the stored records', a
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+
+test('surname history edit and delete controls update the character and history', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    const recorded = await page.evaluate(() =>
+        window.CharacterCommands.recordCharacterSurnameChange('ana', 'New', 20, 'marriage')
+    );
+    assert.equal(recorded.success, true, recorded.reason);
+    assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
+    await page.reload();
+    await page.locator('[data-tab="identity"]').click();
+
+    await page.locator('[data-action="edit-surname-entry"]').first().click();
+    const edit = page.locator('.modal').filter({ hasText: /Edit Surname Change/ }).last();
+    await edit.waitFor({ timeout: 5000 });
+    await edit.locator('#tab-se-surname').fill('Newer');
+    await edit.locator('#tab-se-year').fill('21');
+    await edit.getByRole('button', { name: 'Save' }).click();
+    await page.waitForFunction(() => window.getCharacterById('ana').surname === 'Newer');
+    assert.equal(await page.locator('.modal').count(), 0);
+
+    page.removeAllListeners('dialog');
+    page.once('dialog', dialog => dialog.accept());
+    await page.locator('[data-action="delete-surname-entry"]').first().click();
+    await page.waitForFunction(() => window.getCharacterById('ana').surnameHistory.entries.length === 0);
+    assert.equal(await page.evaluate(() => window.getCharacterById('ana').surname), 'Test');
+    assert.deepEqual(errors, []);
+    await context.close();
+});
