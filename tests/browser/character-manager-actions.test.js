@@ -634,3 +634,43 @@ test('affair discovery and end controls provide their modal and persistence path
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+
+test('romance breakup and permanent deletion support cancellation and confirmation', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    const seeded = await page.evaluate(() => {
+        const result = window.RomanceCommands.startCommittedRelationship('ana', 'bo', { startYear: 20 });
+        if (!result || result.success !== true) throw new Error('relationship seed failed');
+        return result.relationship.relationshipId || result.relationship.id;
+    });
+    assert.ok(seeded);
+    assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
+    await page.reload();
+    await page.locator('[data-tab="romance"]').click();
+
+    await page.locator('[data-action="break-up"][data-relationship-id="' + seeded + '"]').click();
+    const cancelBreakup = page.locator('.modal').filter({ hasText: /End Relationship/ }).last();
+    await cancelBreakup.waitFor({ timeout: 5000 });
+    await cancelBreakup.locator('.modal-footer .cancel-btn').click();
+    assert.equal(await page.evaluate(id => window.RelationshipQueries.getById(id).status, seeded), 'ongoing');
+
+    await page.locator('[data-action="break-up"][data-relationship-id="' + seeded + '"]').click();
+    const confirmBreakup = page.locator('.modal').filter({ hasText: /End Relationship/ }).last();
+    await confirmBreakup.waitFor({ timeout: 5000 });
+    await confirmBreakup.locator('.modal-footer .confirm-btn').click();
+    await page.waitForFunction(id => window.RelationshipQueries.getById(id).status === 'ended', seeded);
+
+    await page.locator('[data-action="delete-relationship"][data-relationship-id="' + seeded + '"]').click();
+    const cancelDelete = page.locator('.modal').filter({ hasText: /Delete Relationship/ }).last();
+    await cancelDelete.waitFor({ timeout: 5000 });
+    await cancelDelete.locator('.modal-footer .cancel-btn').click();
+    assert.ok(await page.evaluate(id => window.RelationshipQueries.getById(id), seeded));
+
+    await page.locator('[data-action="delete-relationship"][data-relationship-id="' + seeded + '"]').click();
+    const confirmDelete = page.locator('.modal').filter({ hasText: /Delete Relationship/ }).last();
+    await confirmDelete.waitFor({ timeout: 5000 });
+    await confirmDelete.locator('.modal-footer .confirm-btn').click();
+    await page.waitForFunction(id => window.RelationshipQueries.getById(id) === null, seeded);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
