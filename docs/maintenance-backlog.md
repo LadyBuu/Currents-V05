@@ -1,6 +1,6 @@
 # Maintenance Backlog
 
-**Last reconciled:** 2026-12-30 (backlog cleanup and priority reset)n economy and money-flow audit)  
+**Last reconciled:** 2026-12-30 (backlog cleanup and priority reset)  
 **Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
@@ -30,6 +30,13 @@ This is the active backlog only. Completed work is removed from active sections;
 - **Work:** Define the transaction boundary across EducationState, CharacterCommands/CharacterState, RoleCommands and EducationHistory. Add batch character writes and deferred notifications; make history/reputation side effects explicit; test rollback at every failure point.
 - **Acceptance:** A failed graduation cannot leave partial character, role, institution or history mutations persisted or later saved accidentally.
 
+
+### EDU-02 — Annual Education pipeline transaction
+
+- **Status:** Open; depends on EDU-01.
+- **Work:** Define the annual Education workflow across learning, graduation, Settlement budget allocation, school finances and persistence. Use one explicit transaction boundary or durable stages with truthful partial-completion results. Verify every participant and compensation result.
+- **Acceptance:** Injected failures at each stage produce a consistent committed or rolled-back state. No final save occurs outside the declared boundary.
+
 ## P2 — Annual processing and economy decisions
 
 ### ANNUAL-01 — Full annual processing workflow
@@ -40,6 +47,17 @@ This is the active backlog only. Completed work is removed from active sections;
 - **Acceptance:** One documented user action runs the annual pipeline exactly once for the selected year and reports partial failures accurately.
 
 ## P2 — General institution employment and role eligibility
+
+### ECON-FLOW-01 — Define visible economy outcomes and annual money movement
+
+- **Status:** Deferred until the core workflow priorities are complete. Source audit is complete; implementation policy is undecided.
+- **User need:** The economy should visibly explain whether households become richer or poorer over time, whether enterprises retain or distribute profits, whether taxes are actually collected, and whether settlement treasuries gain or lose money.
+- **Completed discovery:** [Cross-domain Economy and Money-Flow Audit](cross-domain-economy-money-flow-audit-2026-12-30.md) documents the current separation between projections and domain-owned annual processing.
+- **Design direction:** Start with the information users need to see and the outcomes the simulation should produce. Define household wealth progression, enterprise retained profit/owner income, tax assessment versus collection, settlement receipts and spending, and annual reporting. Choose the simplest model that makes those outcomes consistent and understandable.
+- **Explicitly not required at this stage:** A universal double-entry accounting platform, a bank-style account hierarchy, or a complex transaction framework. The [Canonical Money-Flow and Annual Ledger Design](canonical-money-flow-and-annual-ledger-design-2026-12-30.md) is exploratory reference material only, not an approved architecture or implementation prerequisite.
+- **Next work:** Write a short economy behaviour specification with examples for a profitable private enterprise, a public enterprise, an employed household, a household with no income, tax collection, and a settlement running a surplus or deficit. Identify which existing annual processors can be reused. Only then define the minimum persistence and retry safeguards required.
+- **Acceptance:** Each example has an explicit, understandable outcome; projections are clearly distinguished from actual changes; household and settlement year-to-year balances can be explained; the same income or tax is not counted twice. Complexity is justified by a demonstrated simulation requirement.
+
 
 ### ROLE-EMP-01 — Institution-linked role employment
 
