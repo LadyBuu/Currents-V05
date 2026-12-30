@@ -704,6 +704,8 @@ test('movement history edit changes the selected record and survives reload', as
     assert.equal(moveState.moves, 1, JSON.stringify(moveState));
     await page.locator('[data-tab="location"]').click();
     const moveSection = page.locator('#character-pane-location [data-section="moves"]');
+    await moveSection.waitFor({ state: 'visible', timeout: 10000 });
+    await moveSection.locator('[data-action="toggle-section"]').waitFor({ state: 'visible', timeout: 10000 });
     if (await moveSection.locator('[data-action="toggle-section"]').getAttribute('aria-expanded') === 'false') {
         await moveSection.locator('[data-action="toggle-section"]').click();
     }
@@ -1269,8 +1271,21 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
     });
     await page.waitForFunction(() => {
         const model = window.CharacterViewModels.buildFamilyModel('bo');
-        return model && model.fosterAsChild.some(parent => parent.id === 'far');
+        const active = window.ChildrenQueries.getActiveAdoptionsForChild('bo');
+        return (model && model.fosterAsChild.some(parent => parent.id === 'far'))
+            || (active && active.some(record => record.adopterId === 'far' && record.type === 'foster'));
     }, null, { timeout: 5000 });
+    const fosterProjection = await page.evaluate(() => {
+        const model = window.CharacterViewModels.buildFamilyModel('bo');
+        return {
+            parents: model && model.fosterAsChild.map(parent => parent.id),
+            errors: model && model.errors,
+            active: window.ChildrenQueries.getActiveAdoptionsForChild('bo')
+                .map(record => ({ adopterId: record.adopterId, type: record.type, status: record.status }))
+        };
+    });
+    assert.ok(fosterProjection.parents.includes('far'),
+        'foster parent projection missing: ' + JSON.stringify(fosterProjection));
     await page.evaluate(() => window.CharacterManagerBootstrap.renderActive());
     const boParentRows = page.locator('#character-pane-family [data-section="fosterAsChild"]');
     if (await boParentRows.locator('[data-action="toggle-section"]').getAttribute('aria-expanded') === 'false') {
