@@ -210,3 +210,6 @@ This is the active backlog only. Completed work is removed from active sections;
 
 
 - **Complete household headship event coverage (implemented, verification pending):** Extended dated headship recording to transfer-in/transfer-out, succession after death, hard-delete cleanup and household integrity repair, in addition to appointment, clearance, direct update, automatic succession and recorded removal. Added source-contract assertions for the additional pathways.
+
+
+- **Headship-driven role history (implemented, verification pending):** Dated head changes now also append the corresponding `Head of Household` / `Family Member` role events to the active members' role histories, so the role label and head flag change together in historical projections. Departed members are not re-added to membership history during succession recording.
