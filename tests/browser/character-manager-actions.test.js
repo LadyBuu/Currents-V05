@@ -795,6 +795,10 @@ test('foster relationship details can be edited from both family directions', as
             id: 'dan', name: 'Dan', surname: 'Test', gender: 'male', birthYear: 20,
             birthplaceId: 'town', moves: [], isDeceased: false
         });
+        if (window.saveMasterData() !== true) throw new Error('foster child seed save failed');
+    });
+    await page.reload();
+    const adoptionId = await page.evaluate(() => {
         const edge = window.FamilyCommands.setParent('dan', 'ana', {
             parentType: 'social', parentRole: 'parent', startYear: 20
         });
