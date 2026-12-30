@@ -87,3 +87,35 @@ test('historical household membership excludes characters not yet born and does 
     assert.equal(member.snapshotYear, 1920);
     assert.equal(history[0].leftYear, null);
 });
+
+
+test('household headship is resolved from dated headHistory events', () => {
+    const household = {
+        id: 'h1',
+        members: [
+            { characterId: 'a', joinedYear: 1900, role: 'head', isHead: false },
+            { characterId: 'b', joinedYear: 1905, role: 'member', isHead: true }
+        ],
+        headHistory: [
+            { characterId: 'a', year: 1910, sequence: 0 },
+            { characterId: 'b', year: 1920, sequence: 0 },
+            { characterId: null, year: 1930, sequence: 0 }
+        ]
+    };
+    const characters = [
+        { id: 'a', name: 'A', birthYear: 1880, householdHistory: [
+            { householdId: 'h1', joinedYear: 1900, leftYear: null, role: 'head', isHead: true }
+        ] },
+        { id: 'b', name: 'B', birthYear: 1885, householdHistory: [
+            { householdId: 'h1', joinedYear: 1905, leftYear: null, role: 'member', isHead: false }
+        ] }
+    ];
+    const queries = loadQueries(household, characters);
+    const headAt = year => queries.getHouseholdHeadAtYear('h1', year);
+    assert.equal(headAt(1919).characterId, 'a');
+    assert.equal(headAt(1920).characterId, 'b');
+    assert.equal(headAt(1929).characterId, 'b');
+    assert.equal(headAt(1930), null);
+    assert.equal(household.members[0].isHead, false);
+    assert.equal(household.members[1].isHead, true);
+});
