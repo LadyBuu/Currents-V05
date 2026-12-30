@@ -1,6 +1,6 @@
 # Maintenance Backlog
 
-**Last reconciled:** 2026-12-30 (CHAR-01 closeout and dashboard backlog cleanup)  
+**Last reconciled:** 2026-12-30 (CHAR-01 and EDU-01 closeout)  
 **Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
@@ -19,9 +19,12 @@ This is the active backlog only. Completed work is removed from active sections;
 - **Acceptance:** Met. No outstanding CHAR-01 blocker remains. Broader unusual metadata combinations and exhaustive reload-persistence sweeps are separate future work, not blockers to this task.
 ### EDU-01 — Graduation transaction boundary
 
-- **Status:** Open.
-- **Work:** Define the transaction boundary across EducationState, CharacterCommands/CharacterState, RoleCommands and EducationHistory. Add batch character writes and deferred notifications; make history/reputation side effects explicit; test rollback at every failure point.
-- **Acceptance:** A failed graduation cannot leave partial character, role, institution or history mutations persisted or later saved accidentally.
+- **Status:** Complete. Graduation is now a cross-domain transaction with explicit persistence ownership and rollback reporting.
+- **Implemented:** Institution and character snapshots; staged Education, Character and Role notifications; atomic curriculum proficiency batch writes; transactional role grant, character graduation/history, literacy, institution history and reputation side effects. Required side-effect or save failures trigger rollback. Manual graduation saves once; annual auto-graduation delegates the save to the annual pipeline.
+- **Verified:** Successful graduation; role-grant failure; curriculum batch failure; Education history failure; reputation failure; persistence failure; deferred notifications; and annual pipeline save ownership. Rollback failures are reported honestly rather than presented as successful.
+- **Regression results:** Node **375/375 passed**. Chromium **84 passed, 0 failed, 1 skipped**. The skipped test is Story Organiser export/import, deferred to INTEROP-01.
+- **Audit:** [EDU-01 Graduation Transaction Boundary Audit](education-graduation-transaction-audit-2026-12-30.md).
+- **Acceptance:** Met. EDU-02 remains open for the broader annual Education pipeline transaction.
 
 ### EDU-02 — Annual Education pipeline transaction
 
