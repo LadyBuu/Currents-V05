@@ -52,13 +52,15 @@ function loadLedger() {
         extractFunction('_calculateWealthAtYear'),
         extractFunction('_recordDatedBalanceLedger'),
         extractFunction('_calculateDatedBalanceAtYear'),
+        extractFunction('_reconcileDatedBalancePatch'),
         extractFunction('getHouseholdWealthAtYear'),
         'this.copyEconomy = _copyEconomy;',
         'this.recordWealth = _recordWealthLedger;',
         'this.calculate = _calculateWealthAtYear;',
         'this.query = getHouseholdWealthAtYear;',
         'this.recordBalance = _recordDatedBalanceLedger;',
-        'this.calculateBalance = _calculateDatedBalanceAtYear;'
+        'this.calculateBalance = _calculateDatedBalanceAtYear;',
+        'this.reconcile = _reconcileDatedBalancePatch;'
     ].join('\n'), context);
     return context;
 }
@@ -269,4 +271,42 @@ test('household economy tab offers explicit opening-balance establishment', () =
     assert.match(source, /establishHouseholdFinancialBaseline: establishHouseholdFinancialBaseline/);
     assert.match(tab, /data-action="establish-financial-baseline"/);
     assert.match(tab, /Treat the current household wealth, debt and resources as opening balances/);
+});
+
+
+test('canonical household debt and resources reconcile from dated ledgers after backdated edits', () => {
+    const ctx = loadLedger();
+    const economy = {};
+    ctx.recordBalance(economy, 'debt', 1920, 0, 'baseline', {}, 50);
+    ctx.recordBalance(economy, 'debt', 1922, -50, 'debt_change', {
+        requestedDelta: -80, replayPolicy: 'clamp-at-zero'
+    }, 50);
+    ctx.recordBalance(economy, 'debt', 1921, 40, 'debt_change', {
+        requestedDelta: 40, replayPolicy: 'clamp-at-zero'
+    }, 50);
+    ctx.recordBalance(economy, 'food', 1920, 0, 'baseline', {}, 10);
+    ctx.recordBalance(economy, 'food', 1922, -10, 'resource_change', {
+        requestedDelta: -20, replayPolicy: 'clamp-at-zero'
+    }, 10);
+    ctx.recordBalance(economy, 'food', 1921, 15, 'resource_change', {
+        requestedDelta: 15, replayPolicy: 'clamp-at-zero'
+    }, 10);
+
+    const patch = ctx.reconcile(economy, 1922);
+    assert.equal(patch.debt, 10);
+    assert.equal(patch.resources.food, 5);
+    assert.equal(patch.resources.livestock, undefined);
+    assert.equal(patch.resources.goods, undefined);
+});
+
+test('dated debt and resource mutations reconcile canonical balances only when their ledger is known', () => {
+    const debtStart = source.indexOf('function modifyHouseholdDebt');
+    const resourceStart = source.indexOf('function updateHouseholdResources');
+    const salaryStart = source.indexOf('function receiveSalary');
+    const debtMutation = source.slice(debtStart, resourceStart);
+    const resourceMutation = source.slice(resourceStart, salaryStart);
+    assert.match(debtMutation, /_reconcileDatedBalancePatch\(economy, reconciliationYear\)/);
+    assert.match(resourceMutation, /_reconcileDatedBalancePatch\(economy, reconciliationYear\)/);
+    assert.match(debtMutation, /year <= reconciliationYear/);
+    assert.match(resourceMutation, /year <= reconciliationYear/);
 });
