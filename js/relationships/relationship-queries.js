@@ -51,10 +51,16 @@
         var hasEndMin      = options.endYearMin !== undefined;
         var hasEndMax      = options.endYearMax !== undefined;
         var hasAttribute   = options.hasAttribute !== undefined;
+        var hasYear        = options.year !== undefined;
+        if (hasYear && (typeof options.year !== 'number' || !isFinite(options.year) || Math.floor(options.year) !== options.year)) return out;
 
         for (var i = 0; i < records.length; i++) {
             var r = records[i];
 
+            if (hasYear) {
+                if (typeof r.startYear === 'number' && r.startYear > options.year) continue;
+                if (typeof r.endYear === 'number' && r.endYear < options.year) continue;
+            }
             if (hasType && r.type !== options.type) continue;
             if (hasStatus && r.status !== options.status) continue;
             if (activeOnly && r.status !== STATUS.ONGOING) continue;
@@ -228,20 +234,22 @@
     // relationship ending because of a death in year N existed during N.
     // Missing start years remain compatible with legacy undated records.
     function getForCharacterAtYear(characterId, year) {
-        if (typeof characterId !== 'string' || characterId.length === 0 ||
-            typeof year !== 'number' || !isFinite(year) || Math.floor(year) !== year) {
-            return [];
-        }
-        var records = _fetchByIds(State.idsForCharacter(characterId));
-        return records.filter(function (record) {
-            if (typeof record.startYear === 'number' && record.startYear > year) return false;
-            if (typeof record.endYear === 'number' && record.endYear < year) return false;
-            return true;
-        });
+        if (typeof characterId !== 'string' || characterId.length === 0) return [];
+        return getForCharacter(characterId, { year: year });
     }
 
     function getActiveForCharacterAtYear(characterId, year) {
         return getForCharacterAtYear(characterId, year);
+    }
+
+    function getBetweenAtYear(characterA, characterB, year, options) {
+        var opts = Object.assign({}, options || {}, { year: year });
+        return getBetween(characterA, characterB, opts);
+    }
+
+    function getAllAtYear(year, options) {
+        var opts = Object.assign({}, options || {}, { year: year });
+        return getAll(opts);
     }
 
     function countForCharacter(characterId, options) {
@@ -346,6 +354,7 @@
         getBetween: getBetween,
         getBetweenOfType: getBetweenOfType,
         getActiveBetween: getActiveBetween,
+        getBetweenAtYear: getBetweenAtYear,
         getActiveBetweenOfType: getActiveBetweenOfType,
         hasAnyBetween: hasAnyBetween,
         hasActiveBetween: hasActiveBetween,
@@ -359,6 +368,7 @@
         getActiveForCharacter: getActiveForCharacter,
         getForCharacterAtYear: getForCharacterAtYear,
         getActiveForCharacterAtYear: getActiveForCharacterAtYear,
+        getAllAtYear: getAllAtYear,
         countForCharacter: countForCharacter,
         countActiveForCharacter: countActiveForCharacter,
         countByTypeForCharacter: countByTypeForCharacter,
