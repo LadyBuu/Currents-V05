@@ -78,8 +78,10 @@
             friendId: perspectiveId ? _partnerId(record, perspectiveId) : null,
             startYear: record.startYear,
             endYear: record.endYear,
-            status: typeof year === 'number' && (record.endYear == null || record.endYear >= year)
-                ? STATUS.ONGOING : record.status,
+            status: typeof year === 'number' && typeof record.endYear === 'number'
+                ? (record.endYear >= year ? STATUS.ONGOING
+                    : (record.status === STATUS.WIDOWED ? STATUS.WIDOWED : STATUS.ENDED))
+                : record.status,
             strength: strength,
             tier: tier,
             notes: _notesOf(record),
