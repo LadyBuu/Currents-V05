@@ -977,11 +977,16 @@
         }
 
         // Step 4: school finances.
-        if (processFinances) {
+        if (processFinances && shouldPersist) {
             _stepSchoolFinances(currentYear, results);
+        } else if (processFinances && !shouldPersist) {
+            results.errors.push({
+                scope: 'finances',
+                error: 'School finance stage was skipped because it requires durable persistence and persist:false was requested.'
+            });
         }
 
-        // Step 5: persist once.
+        // Final flush for successful writes that do not own an earlier stage commit.
         if (shouldPersist && !results.persistenceBlocked) {
             try {
                 var persistOk = _commands().persist();
@@ -1038,6 +1043,7 @@
         var currentYear = (year !== undefined) ? year : _getCurrentYear();
         _ensureEducationStateHydrated();
         var processFinance = options.processFinance !== false;
+        var shouldPersist = options.persist !== false;
 
         var inst = _state()._getInstitutionCanonical(institutionId);
         if (!inst) {
@@ -1087,7 +1093,7 @@
             if (rec.graduated) continue;
 
             var currentInstitution = _state()._getInstitutionCanonical(inst.id) || inst;
-            var r = _advanceStudentYear(rec, currentInstitution, currentYear, options.persist === true);
+            var r = _advanceStudentYear(rec, currentInstitution, currentYear, shouldPersist);
 
             if (r.error === 'student_deceased' || r.error === 'student_not_found') {
                 var withdrew = _commands().withdrawStudent(
@@ -1148,7 +1154,7 @@
                 Number(currentYear) <= Number(tuitionStudent.enrollmentYear)) continue;
             var tuitionResult = _commands().chargeAnnualTuition(
                 inst.id, tuitionStudent.studentId, currentYear,
-                { persist: options.persist === true }
+                { persist: shouldPersist }
             );
             if (tuitionResult && tuitionResult.success && tuitionResult.amount > 0) {
                 results.tuitionPayments.push({
@@ -1168,7 +1174,7 @@
         results.processedStudentCount = _uniqueTouchedStudents(results).length;
         delete results._evaluatedStudentIds;
 
-        if (processFinance) {
+        if (processFinance && shouldPersist) {
             if (inst.ownershipType === 'public') {
                 var fr = _commands().applyGovernmentFunding(inst.id, currentYear);
                 if (fr.success) {
@@ -1193,6 +1199,11 @@
                     results.errors.push({ scope: 'finances', error: pr.reason });
                 }
             }
+        } else if (processFinance && !shouldPersist) {
+            results.errors.push({
+                scope: 'finances',
+                error: 'School finance stage was skipped because it requires durable persistence and persist:false was requested.'
+            });
         }
 
         var fatalErrors = results.errors.filter(function (e) {
