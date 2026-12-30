@@ -11,10 +11,10 @@ This is the active backlog only. Completed work is removed from active sections;
 
 ### CHAR-01 — Complete Character Manager workflow verification
 
-- **Status:** In progress. Baseline action-button coverage and major cross-manager workflows now pass Chromium; conditional data-dependent actions remain open.
+- **Status:** In progress. Baseline action-button coverage plus data-backed relationship, friendship, economy and cross-manager workflows now pass Chromium; remaining conditional actions stay open.
 - **Already fixed:** Stale character cache, broken Delete/Kill paths, role/rank hydration, Government office release on death/deletion, Culture Characters filter state resetting on rerender, and uncaught modal submit-validation errors.
-- **Verified:** All eight tabs; baseline enabled action buttons and handler mapping; sidebar and topbar workflows; create-modal cancel/validation/submit; family child-selector cancel/submit; Culture mortality filtering; Matchmaker surprise/manual relationship creation. Node 359/359 and Chromium 61/61 pass on the recorded audit commit.
-- **Work remaining:** Seed representative records and verify conditional relationship/friendship/affair, adoption/foster/guardian, rank/surname-history, profession/employment, account/transaction/asset controls, including modal submit/cancel, validation, feedback and reload persistence.
+- **Verified:** All eight tabs; baseline enabled action buttons and handler mapping; sidebar and topbar workflows; create-modal cancel/validation/submit; family child-selector cancel/submit; Culture mortality filtering; Matchmaker surprise/manual relationship creation; existing romance/friendship view/edit; account closure, payment reversal and asset disposal. Node 359/359 and Chromium 63/63 pass on the recorded audit commit.
+- **Work remaining:** Seed representative records and verify relationship/friendship termination and deletion, affair, adoption/foster/guardian, rank/surname-history, profession/employment, asset-value and recurring-payment controls, including modal submit/cancel, validation, feedback and reload persistence.
 - **Coverage matrix:** [Character Manager button and workflow audit](character-manager-button-audit-2026-12-30.md).
 - **Acceptance:** Every visible action has a verified working path, validation/cancellation behaviour and truthful result. No action silently leaves partially updated domain state.
 
