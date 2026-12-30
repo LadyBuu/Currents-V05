@@ -229,3 +229,15 @@ test('income and expense modals suppress incomplete historical totals', () => {
     assert.match(tab, /Estimated Income/);
     assert.match(tab, /legacy annual estimate/);
 });
+
+
+test('household economy tab offers explicit opening-balance establishment', () => {
+    const tab = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'tabs', 'household-economy-tab.js'),
+        'utf8'
+    );
+    assert.match(source, /function establishHouseholdFinancialBaseline/);
+    assert.match(source, /establishHouseholdFinancialBaseline: establishHouseholdFinancialBaseline/);
+    assert.match(tab, /data-action="establish-financial-baseline"/);
+    assert.match(tab, /Treat the current household wealth, debt and resources as opening balances/);
+});
