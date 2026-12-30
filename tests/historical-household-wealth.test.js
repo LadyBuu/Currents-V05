@@ -49,10 +49,14 @@ function loadLedger() {
     vm.runInNewContext([
         extractFunction('_recordWealthLedger'),
         extractFunction('_calculateWealthAtYear'),
+        extractFunction('_recordDatedBalanceLedger'),
+        extractFunction('_calculateDatedBalanceAtYear'),
         extractFunction('getHouseholdWealthAtYear'),
         'this.recordWealth = _recordWealthLedger;',
         'this.calculate = _calculateWealthAtYear;',
-        'this.query = getHouseholdWealthAtYear;'
+        'this.query = getHouseholdWealthAtYear;',
+        'this.recordBalance = _recordDatedBalanceLedger;',
+        'this.calculateBalance = _calculateDatedBalanceAtYear;'
     ].join('\n'), context);
     return context;
 }
@@ -94,4 +98,26 @@ test('wealth ledger is exposed through the household economy API', () => {
     assert.match(source, /_recordWealthLedger\(economy, y, salary, 'salary_received'/);
     assert.match(source, /_recordWealthLedger\(economy, y, -tuition, 'tuition_paid'/);
     assert.match(source, /_recordWealthLedger\(economy, year, -oldWealth, 'bankruptcy'/);
+});
+
+
+test('debt and resource ledgers independently resolve dated balances', () => {
+    const ctx = loadLedger();
+    const economy = {};
+    ctx.recordBalance(economy, 'debt', 1920, 200, 'loan', {}, 100);
+    ctx.recordBalance(economy, 'debt', 1922, -50, 'repayment', {}, 300);
+    ctx.recordBalance(economy, 'food', 1920, -10, 'consumption', {}, 40);
+    ctx.recordBalance(economy, 'food', 1921, 25, 'purchase', {}, 30);
+    assert.equal(ctx.calculateBalance(economy, 'debt', 1919).known, false);
+    assert.equal(ctx.calculateBalance(economy, 'debt', 1920).value, 300);
+    assert.equal(ctx.calculateBalance(economy, 'debt', 1922).value, 250);
+    assert.equal(ctx.calculateBalance(economy, 'food', 1920).value, 30);
+    assert.equal(ctx.calculateBalance(economy, 'food', 1921).value, 55);
+});
+
+test('public debt and resource snapshot APIs use dated ledgers', () => {
+    assert.match(source, /getHouseholdDebtAtYear: getHouseholdDebtAtYear/);
+    assert.match(source, /getHouseholdResourceAtYear: getHouseholdResourceAtYear/);
+    assert.match(source, /_recordDatedBalanceLedger\(\s*economy, 'debt'/);
+    assert.match(source, /_recordDatedBalanceLedger\(\s*economy, resourceType/);
 });
