@@ -1230,6 +1230,10 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
     }
     await addViaPicker('add-foster-parent', 'Add Foster Parent', 'adoption-pick-list', 'far', 'Select');
 
+    // Reboot the tab between parent-side pickers so each action is bound to
+    // the newly selected character, not a prior render's context.
+    await page.reload();
+    await page.locator('[data-tab="family"]').click();
     await selectCharacter('cy');
     await page.waitForTimeout(100);
     const cyGuardians = page.locator('#character-pane-family [data-section="wardAsChild"]');
