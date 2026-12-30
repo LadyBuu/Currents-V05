@@ -105,8 +105,9 @@
 
     function _resolveYear(options) {
         if (options && options.year !== undefined && options.year !== null) {
-            return _isFiniteNumber(options.year) && Math.floor(options.year) === options.year
-                ? options.year : null;
+            if (!_isFiniteNumber(options.year) || Math.floor(options.year) !== options.year) return null;
+            if (typeof window.isValidYear === 'function' && window.isValidYear(options.year) !== true) return null;
+            return options.year;
         }
         return typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null;
     }
