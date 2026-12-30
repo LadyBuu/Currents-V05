@@ -623,6 +623,8 @@
             for (var i = 0; i < entries.length; i++) {
                 var year = entries[i].adoptionYear;
                 html += _memberRowHtml(entries[i], {
+                    showActions: true,
+                    actionsKind: 'child',
                     extra: (typeof year === 'number') ? 'since ' + _year(year) : ''
                 });
             }
