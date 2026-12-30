@@ -1,0 +1,95 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+
+const root = path.join(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+
+function loadProcessor(saveResults) {
+    const data = {};
+    let saves = 0;
+    const context = {
+        masterData: { data },
+        isValidYear: year => Number.isInteger(year) && year > 0,
+        getCurrentYearSafe: () => 1440,
+        saveMasterData: () => {
+            saves += 1;
+            return saveResults ? saveResults(saves) : true;
+        },
+        getCharacters: () => [],
+        getPlaces: () => [],
+        logEvent: () => {},
+        _showToast: () => {}
+    };
+    context.window = context;
+    context.module = { exports: {} };
+    vm.runInNewContext(read('js/events/annualProcessing.js'), context, {
+        filename: 'annualProcessing.js'
+    });
+    return { context, data, getSaves: () => saves };
+}
+
+const disabledStages = {
+    processAging: false,
+    processSalaries: false,
+    processTuition: false,
+    processEducation: false,
+    processApprenticeships: false,
+    processEducationFinances: false,
+    processGovernmentSalaries: false,
+    collectTaxes: false,
+    processHouseholdEconomy: false,
+    processResidences: false,
+    showToast: false
+};
+
+test('annual processing durably locks a year before running and rejects duplicate attempts', () => {
+    const harness = loadProcessor();
+    const first = harness.context.processFullAnnualUpdate(1440, disabledStages);
+    assert.equal(first.success, true);
+    assert.equal(first.persistence.saved, true);
+    assert.equal(harness.data.annualProcessingRuns.length, 1);
+    assert.equal(harness.data.annualProcessingRuns[0].status, 'complete');
+
+    const second = harness.context.processFullAnnualUpdate(1440, disabledStages);
+    assert.equal(second.success, false);
+    assert.match(second.reason, /already been attempted/);
+    assert.equal(harness.getSaves(), 2, 'duplicate attempt must not save or execute the pipeline');
+    assert.equal(harness.data.annualProcessingRuns.length, 1);
+});
+
+test('annual processing does not start when the durable lock cannot be saved', () => {
+    const harness = loadProcessor(() => false);
+    const result = harness.context.processFullAnnualUpdate(1441, disabledStages);
+    assert.equal(result.success, false);
+    assert.match(result.reason, /lock/);
+    assert.equal(harness.data.annualProcessingRuns.length, 0);
+    assert.equal(harness.getSaves(), 1);
+});
+
+test('annual workflow is explicit, reports its scope and exposes the report accessibly', () => {
+    const page = read('AnnualProcessing.html');
+    const dashboard = read('index.html');
+    assert.match(dashboard, /href="AnnualProcessing\.html"/);
+    assert.match(page, /Run annual processing/);
+    assert.match(page, /window\.confirm\(confirmText\)/);
+    assert.match(page, /button\.disabled=true/);
+    assert.match(page, /aria-live="polite"/);
+    assert.match(page, /processFullAnnualUpdate\(year,\{showToast:false\}\)/);
+    assert.match(page, /Reported errors/);
+    assert.match(page, /does not execute a dry run/);
+    assert.match(page, /one-run lock/);
+});
+
+test('annual workflow loads every referenced local script from the repository', () => {
+    const page = read('AnnualProcessing.html');
+    const scripts = [...page.matchAll(/<script src="([^"]+)"/g)].map(match => match[1].split('?')[0]);
+    assert.ok(scripts.includes('js/events/annualProcessing.js'));
+    for (const script of scripts) {
+        assert.ok(fs.existsSync(path.join(root, script)), 'Missing annual workflow script: ' + script);
+    }
+});
