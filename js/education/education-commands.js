@@ -1633,7 +1633,7 @@
         });
     }
 
-    function graduateStudent(institutionId, studentId, graduationYear, selectedRoleId) {
+    function _graduateStudentMutation(institutionId, studentId, graduationYear, selectedRoleId) {
         if (!institutionId || !studentId) {
             return _fail('institutionId and studentId are required');
         }
@@ -1937,14 +1937,8 @@
                     var key = _rules().progressKeyFor(graduationCurriculum[k]);
                     _cc('updateSubjectProgress')(studentId, key, { level: 100 });
                 } catch (capErr) {
-                    if (typeof console !== 'undefined' && console.error) {
-                        console.error(
-                            'education-commands.js: proficiency cap failed for ' +
-                            'student ' + studentId + ', curriculum item ' +
-                            (graduationCurriculum[k] && graduationCurriculum[k].id) +
-                            ': ', capErr
-                        );
-                    }
+                    throw new Error('Graduation proficiency cap failed for ' +
+                        studentId + ': ' + (capErr && capErr.message ? capErr.message : 'unknown error'));
                 }
             }
         }
@@ -1992,11 +1986,8 @@
                 }
             }
         } catch (literacyError) {
-            literacyWarning = 'Graduation was recorded, but literacy progression failed: ' +
-                (literacyError && literacyError.message ? literacyError.message : 'unknown error');
-            if (typeof console !== 'undefined' && console.error) {
-                console.error('education-commands.js: ' + literacyWarning, literacyError);
-            }
+            throw new Error('Graduation literacy progression failed: ' +
+                (literacyError && literacyError.message ? literacyError.message : 'unknown error'));
         }
 
         var grantedRoleName = '';
@@ -2012,37 +2003,23 @@
                 'Graduated' + (roleToGrant ? ' as ' + grantedRoleName : '')
             );
         } catch (historyError) {
-            graduationWarnings.push(
-                'Graduation completed, but the Education history event threw: ' +
-                (historyError && historyError.message
-                    ? historyError.message : 'unknown error')
-            );
+            throw new Error('Graduation Education history write failed: ' +
+                (historyError && historyError.message ? historyError.message : 'unknown error'));
         }
-        if (!graduationHistoryEvent && graduationWarnings.length === 0) {
-            graduationWarnings.push(
-                'Graduation completed, but the Education history event was not recorded.'
-            );
+        if (!graduationHistoryEvent) {
+            throw new Error('Graduation Education history event was not recorded.');
         }
 
         var reputationResult = null;
         try {
             reputationResult = updateReputation(institutionId, 2);
         } catch (reputationError) {
-            graduationWarnings.push(
-                'Graduation completed, but institution reputation update threw: ' +
-                (reputationError && reputationError.message
-                    ? reputationError.message : 'unknown error')
-            );
+            throw new Error('Graduation reputation update failed: ' +
+                (reputationError && reputationError.message ? reputationError.message : 'unknown error'));
         }
-        if ((!reputationResult || reputationResult.success !== true) &&
-            !graduationWarnings.some(function (warning) {
-                return warning.indexOf('reputation update threw:') !== -1;
-            })) {
-            graduationWarnings.push(
-                'Graduation completed, but institution reputation was not updated: ' +
-                (reputationResult && reputationResult.reason
-                    ? reputationResult.reason : 'unknown failure')
-            );
+        if (!reputationResult || reputationResult.success !== true) {
+            throw new Error('Graduation reputation update failed: ' +
+                (reputationResult && reputationResult.reason ? reputationResult.reason : 'unknown failure'));
         }
 
         return _ok({
@@ -2056,6 +2033,121 @@
             reputationUpdate: reputationResult,
             warnings: graduationWarnings.concat(literacyWarning ? [literacyWarning] : [])
         });
+    }
+
+    /**
+     * Graduation is a cross-domain transaction. The institution roster,
+     * character education/history/progress/literacy and any granted role
+     * must either commit together or be restored together. Persistence is
+     * owned here so callers cannot accidentally save a partial graduation.
+     */
+    function graduateStudent(institutionId, studentId, graduationYear, selectedRoleId) {
+        var TX = window.CrossDomainTransaction;
+        var ES = window.EducationState;
+        var CS = window.CharacterState;
+        var RC = window.RoleCommands;
+        if (!TX || typeof TX.execute !== 'function' ||
+            !ES || typeof ES._transactionSnapshotInstitution !== 'function' ||
+            typeof ES._transactionRestoreInstitution !== 'function' ||
+            typeof ES._transactionFlushNotifications !== 'function' ||
+            typeof ES._transactionDiscardNotifications !== 'function' ||
+            !CS || typeof CS._transactionSnapshotCharacter !== 'function' ||
+            typeof CS._transactionRestoreCharacter !== 'function' ||
+            typeof CS._transactionFlushChanges !== 'function' ||
+            typeof CS._transactionDiscardChanges !== 'function' ||
+            !RC || typeof RC._transactionFlushEvents !== 'function' ||
+            typeof RC._transactionDiscardEvents !== 'function') {
+            return _fail('Graduation transaction dependencies are unavailable; no changes were made.', {
+                transactionCode: 'TRANSACTION_DEPENDENCIES_MISSING'
+            });
+        }
+
+        var operationResult = null;
+        var transaction = TX.execute({
+            id: 'education-graduation-' + institutionId + '-' + studentId,
+            context: {
+                institutionId: institutionId,
+                studentId: studentId,
+                graduationYear: graduationYear
+            },
+            participants: [{
+                name: 'education-graduation',
+                prepare: function () {
+                    if (TX.isActive() !== true) {
+                        return { success: false, reason: 'Graduation transaction did not activate.' };
+                    }
+                    return { success: true };
+                },
+                snapshot: function () {
+                    var character = CS._transactionSnapshotCharacter(studentId);
+                    var institution = ES._transactionSnapshotInstitution(institutionId);
+                    if (!character) throw new Error('Student character snapshot unavailable.');
+                    if (!institution) throw new Error('Education institution snapshot unavailable.');
+                    return { character: character, institution: institution };
+                },
+                apply: function () {
+                    operationResult = _graduateStudentMutation(
+                        institutionId, studentId, graduationYear, selectedRoleId
+                    );
+                    if (!operationResult || operationResult.success !== true) {
+                        return {
+                            success: false,
+                            reason: operationResult && operationResult.reason
+                                ? operationResult.reason
+                                : 'Graduation mutation failed.'
+                        };
+                    }
+                    return { success: true };
+                },
+                rollback: function (snapshot) {
+                    var errors = [];
+                    var characterRestore = CS._transactionRestoreCharacter(snapshot.character);
+                    if (!characterRestore || characterRestore.success !== true) {
+                        errors.push(characterRestore && characterRestore.reason ||
+                            'Character graduation rollback failed.');
+                    }
+                    var institutionRestore = ES._transactionRestoreInstitution(snapshot.institution);
+                    if (!institutionRestore || institutionRestore.success !== true) {
+                        errors.push(institutionRestore && institutionRestore.reason ||
+                            'Institution graduation rollback failed.');
+                    }
+                    ES._transactionDiscardNotifications();
+                    CS._transactionDiscardChanges();
+                    RC._transactionDiscardEvents();
+                    return errors.length
+                        ? { success: false, reason: errors.join('; ') }
+                        : { success: true };
+                },
+                afterCommit: function () {
+                    ES._transactionFlushNotifications();
+                    CS._transactionFlushChanges();
+                    RC._transactionFlushEvents();
+                }
+            }],
+            persist: function () {
+                return _persist();
+            }
+        });
+
+        if (!transaction || transaction.success !== true) {
+            ES._transactionDiscardNotifications();
+            CS._transactionDiscardChanges();
+            RC._transactionDiscardEvents();
+            return _fail(
+                'Graduation transaction failed: ' +
+                (transaction && transaction.reason
+                    ? transaction.reason
+                    : transaction && transaction.code
+                        ? transaction.code : 'unknown failure'),
+                {
+                    transactionCode: transaction && transaction.code,
+                    rolledBack: transaction && transaction.rolledBack === true,
+                    rollbackErrors: transaction && transaction.rollbackErrors || []
+                }
+            );
+        }
+
+        return operationResult || _fail('Graduation transaction committed without a result.');
     }
 
     function withdrawStudent(institutionId, studentId, reason, requestedWithdrawalYear) {
