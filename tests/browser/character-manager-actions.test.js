@@ -692,6 +692,11 @@ test('adoption edit and end controls support cancellation and confirmed terminat
     assert.ok(seeded);
     assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
     await page.reload();
+    const adoptionRecord = await page.evaluate(() => {
+        const record = window.ChildrenQueries.getAdoptionRecordForPair('ana', 'cy');
+        return record ? { id: record.id, status: record.status } : null;
+    });
+    assert.ok(adoptionRecord && adoptionRecord.id, JSON.stringify(adoptionRecord));
     await page.locator('[data-tab="family"]').click();
 
     await page.locator('[data-action="edit-adoption"][data-child-id="cy"]').click();
