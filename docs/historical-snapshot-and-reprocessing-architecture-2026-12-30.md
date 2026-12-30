@@ -165,6 +165,8 @@ Each stage must preserve existing imported worlds and define how undated legacy 
 
 ## 7. Immediate implementation boundary
 
-The initial pure character-state helper and repository-wide caller inventory are complete. The next code boundary is the selected-year reconciliation coordinator. It is connected to the year selector, but deliberately does not invoke the legacy annual pipeline. Domain stages must register only after their calculations are proven repeatable and corrective.
+The initial pure character-state helper and repository-wide caller inventory are complete. The first character read-model slice is now implemented: `CharacterQueries.getCharacterAtYear` and `getAllCharactersAtYear` produce defensive projections for an explicit year, and `CharacterLifecycle` exposes explicit-year age/life-stage/age-group/elderly helpers. These APIs resolve death from the dated death record and do not mutate canonical character data. Existing current-year APIs remain in place for compatibility and are not yet guaranteed historical.
+
+ The next code boundary is the selected-year reconciliation coordinator. It is connected to the year selector, but deliberately does not invoke the legacy annual pipeline. Domain stages must register only after their calculations are proven repeatable and corrective.
 
 The coordinator is infrastructure, not proof that the domains have migrated. Character, finance, education, mortality and other stages still need explicit adapters and historical-state tests. This gives the application a safe migration seam without falsely claiming that the whole application is already historically reversible.
