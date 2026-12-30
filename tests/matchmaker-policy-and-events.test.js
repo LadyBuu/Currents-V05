@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const vm = require('node:vm');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
@@ -21,7 +22,7 @@ test('automatic Matchmaker policy limits pairs involving someone under 18 to two
     const allows = (a, b) => {
         const x = a;
         const y = b;
-        return Function('x', 'y', 'return ' + policy[1])(x, y);
+        return vm.runInNewContext(policy[1], { x, y });
     };
 
     assert.equal(allows(12, 14), true);
