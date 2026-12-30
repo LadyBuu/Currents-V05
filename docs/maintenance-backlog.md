@@ -198,3 +198,6 @@ This is the active backlog only. Completed work is removed from active sections;
 
 
 - **Historical household headship (implemented, verification pending):** Added `household.headHistory` as an effective-year event sequence. Set, clear, update, auto-succession and recorded removal/succession paths now append dated headship events; the first transition seeds the prior head from the pre-change member record. `getHouseholdMembersAtYear` now resolves head flags from this history, with legacy member flags retained as the fallback for households without head history. Added year-boundary and canonical non-mutation regression coverage. **Remaining:** department assignment and role changes are not yet fully versioned; headship event history still needs browser verification and legacy import coverage.
+
+
+- **Historical former household membership (implemented, verification pending):** Added `getFormerHouseholdMembersAtYear`, which excludes departures after the selected year and handles members who left and later rejoined. A person appears as former during the gap, then returns to the active roster from the rejoin year. The Members tab now uses this projection rather than filtering the present-day former-member list, which incorrectly omitted people who had since rejoined. Added regression coverage for leave/rejoin boundaries.
