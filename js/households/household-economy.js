@@ -360,6 +360,7 @@
      * Returns {income, expense}. Missing IndustryQueries → 0/0.
      */
     function calculateEnterpriseNet(householdId, year) {
+        if (year === undefined || year === null) year = _getCurrentYearSafe();
         var summaries = [];
         var industry = window.IndustryQueries;
         try {
