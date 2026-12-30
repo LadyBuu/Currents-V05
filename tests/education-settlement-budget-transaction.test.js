@@ -118,6 +118,9 @@ function loadEducationCommands(options = {}) {
             _getInstitutionCanonical(id) {
                 return institutions.find(item => item.id === id) || null;
             },
+            _getAllInstitutionsCanonical() {
+                return institutions.slice();
+            },
             getInstitutionsByLocation(locationId) {
                 return institutions
                     .filter(item => item.locationId === locationId)
