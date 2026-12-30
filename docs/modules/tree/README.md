@@ -35,6 +35,10 @@ Includes all non-family, non-romantic relationship categories currently understo
 
 Romance remains in Family tree by design. Family and social graphs are kept separate so a large friendship/work network does not turn the family view into an unreadable hairball.
 
+## Family layout
+
+`js/tree/family-layout.js` draws the Family tree tab; `tree-layout.js` still places the Social nodes tab. One row per generation, partners and co-parents side by side, right-angled lines, couples in solid gold (dashed once ended), and each set of parents in its own lane and colour. Rows are ordered to minimise crossings. A tree too large to read opens on the selected character; **Fit** shows all of it.
+
 ## People finder
 
 The People finder is independent of the selected-character root. It compares any two or more characters and reports direct family/social facts, relationship chains for indirect connections, and whether no relationship path exists.
@@ -47,7 +51,7 @@ The modal filters can include/exclude family, romance, friendship/foster links, 
 - `masterData.data.parentChildEdges`: biological, adoptive and other parentage.
 - `masterData.data.relationships`: romance and other social relationships.
 
-`js/tree/kin-graph.js` builds a read-only graph and relationship descriptions. `js/tree/tree-layout.js` calculates node positions. `js/tree/tree-page.js` handles the page UI, graph filtering, selection, rendering and topbar actions.
+`js/tree/kin-graph.js` builds a read-only graph and relationship descriptions. `js/tree/family-layout.js` and `js/tree/tree-layout.js` calculate node positions. `js/tree/tree-page.js` handles the page UI, graph filtering, selection, rendering and topbar actions.
 
 ## Tests
 

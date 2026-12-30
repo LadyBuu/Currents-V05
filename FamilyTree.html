@@ -242,6 +242,17 @@ max-height:90dvh;
   }
 
 }
+/* Family tab: solid gold for couples, solid lines for descent. */
+.link-couple { stroke:#c9902b; stroke-width:4; }
+.link-family.tone-0 { stroke:#4f7cac; }
+.link-family.tone-1 { stroke:#a0609a; }
+.link-family.tone-2 { stroke:#3f9179; }
+.link-family.tone-3 { stroke:#b5654a; }
+.link-family.tone-4 { stroke:#7d70b8; }
+.link-fling { stroke-dasharray:3 4; stroke-width:2.5; }
+.link-couple.is-ended { stroke-dasharray:7 5; opacity:.55; }
+.link-family { stroke-linejoin:round; }
+.has-path .link-couple.on-path { stroke-width:6; }
 </style>
 
     <link rel="stylesheet" href="css/manager-shell.css">
@@ -317,6 +328,7 @@ max-height:90dvh;
     <script src="js/selectors/people-sidebar.js"></script>
     <script src="js/tree/kin-graph.js"></script>
     <script src="js/tree/tree-layout.js"></script>
+    <script src="js/tree/family-layout.js"></script>
     <script src="js/tree/tree-page.js"></script>
 <script src="js/core/manager-shell.js"></script>
 </body>
