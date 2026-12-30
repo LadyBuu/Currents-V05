@@ -811,18 +811,61 @@
         });
     }
 
-    function _updateCharacterMembershipRole(characterId, householdId, role) {
+    function _updateCharacterMembershipDetails(characterId, householdId, updates, effectiveYear) {
         var history = _getCharacterHistory(characterId);
+        var entry = null;
         for (var i = history.length - 1; i >= 0; i--) {
-            var entry = history[i];
-            if (entry.householdId === householdId && !entry.leftYear) {
-                entry.role = role;
+            if (history[i].householdId === householdId && !history[i].leftYear) {
+                entry = history[i];
                 break;
             }
         }
-        var update = _cc.updateCharacterFields(characterId, {
-            householdHistory: history
-        });
+        if (!entry) return _fail('MEMBERSHIP_HISTORY_NOT_FOUND',
+            'Open household membership history entry was not found');
+
+        function appendValue(historyKey, valueKey, value) {
+            var events = Array.isArray(entry[historyKey]) ? entry[historyKey] : [];
+            if (events.length === 0) {
+                events.push({
+                    year: typeof entry.joinedYear === 'number' ? entry.joinedYear : effectiveYear,
+                    sequence: 0,
+                    [valueKey]: entry[valueKey] !== undefined ? entry[valueKey] : null
+                });
+            }
+            var latest = null;
+            events.forEach(function (event) {
+                if (!event || typeof event.year !== 'number' || event.year > effectiveYear) return;
+                if (!latest || event.year > latest.year
+                    || (event.year === latest.year
+                        && (Number(event.sequence) || 0) >= (Number(latest.sequence) || 0))) {
+                    latest = event;
+                }
+            });
+            if (!latest || latest[valueKey] !== value) {
+                var sequence = 0;
+                events.forEach(function (event) {
+                    if (event && event.year === effectiveYear && typeof event.sequence === 'number') {
+                        sequence = Math.max(sequence, event.sequence + 1);
+                    }
+                });
+                var next = { year: effectiveYear, sequence: sequence };
+                next[valueKey] = value;
+                events.push(next);
+            }
+            events.sort(function (a, b) {
+                return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
+            });
+            entry[historyKey] = events;
+            entry[valueKey] = value;
+        }
+
+        if (updates.role !== undefined) appendValue('roleHistory', 'role', updates.role);
+        if (updates.type !== undefined) appendValue('typeHistory', 'type', updates.type);
+        if (updates.departmentId !== undefined) {
+            appendValue('departmentHistory', 'departmentId', updates.departmentId || null);
+        }
+
+        var update = _cc.updateCharacterFields(characterId, { householdHistory: history });
         if (!update || update.success !== true) {
             return _fail(
                 update && update.code ? update.code : 'CHARACTER_UPDATE_FAILED',
@@ -1997,13 +2040,23 @@
             }
         }
 
-        // If role changed, update the character's householdHistory entry.
-        if (updates.role !== undefined) {
-            var roleResult = _updateCharacterMembershipRole(
-                characterId, householdId, updates.role
+        // Preserve effective-year role, member type and department changes
+        // in the character's reverse-index membership history.
+        if (changed.indexOf('role') !== -1 || changed.indexOf('type') !== -1
+            || changed.indexOf('departmentId') !== -1) {
+            var effectiveYear = options.effectiveYear !== undefined
+                ? _resolveYear(options.effectiveYear)
+                : (options.year !== undefined ? _resolveYear(options.year) : _getCurrentYear());
+            if (effectiveYear === null) return _fail('INVALID_YEAR', 'Invalid membership update year');
+            var detailsResult = _updateCharacterMembershipDetails(
+                characterId, householdId, {
+                    role: changed.indexOf('role') !== -1 ? member.role : undefined,
+                    type: changed.indexOf('type') !== -1 ? member.type : undefined,
+                    departmentId: changed.indexOf('departmentId') !== -1 ? member.departmentId : undefined
+                }, effectiveYear
             );
-            if (!roleResult.success) {
-                return _fail(roleResult.code, roleResult.reason);
+            if (!detailsResult.success) {
+                return _fail(detailsResult.code, detailsResult.reason);
             }
         }
 
