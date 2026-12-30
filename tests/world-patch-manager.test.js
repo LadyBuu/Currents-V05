@@ -23,7 +23,10 @@ function loadManager() {
   const document = { getElementById: id => id === 'world-patch-manager' ? root : element(id), createElement: tag => Object.assign(element('created-' + Math.random()), { tag }) };
   const window = {};
   vm.runInNewContext(source, { window, document, console, Blob: function () {}, URL: {}, setTimeout() {}, JSON, Object, Array, String, Error, RegExp, Math });
-  return window.WorldPatchManager;
+  const manager = window.WorldPatchManager;
+  manager.__window = window;
+  manager.__elements = elements;
+  return manager;
 }
 
 test('patch parser accepts versioned Currents patches and rejects unsupported formats', () => {
@@ -111,4 +114,67 @@ test('Data Manager exposes pasted patch text and patch-file upload controls', ()
 test('patches cannot assign prototype-sensitive record fields', () => {
   const manager = loadManager();
   assert.throws(() => manager.parsePatch({ format: 'currents-patch', version: 1, operations: [{ type: 'update', collection: 'characters', id: 'c1', changes: { ['__proto__']: { polluted: true } } }] }), /__proto__/);
+});
+
+
+test('current browser world can be patched and saved through the validated import API', () => {
+  const manager = loadManager();
+  const window = manager.__window;
+  const elements = manager.__elements;
+  window.masterData = {
+    schemaVersion: 1,
+    savedAt: '2026-01-01T00:00:00.000Z',
+    data: { characters: [{ id: 'c1', name: 'Before' }] }
+  };
+  let imported = null;
+  window.importMasterDataText = text => {
+    imported = JSON.parse(text);
+    window.masterData = imported;
+    return { ok: true, charCount: imported.data.characters.length };
+  };
+
+  elements['wpm-load-current'].listeners.click();
+  const patch = {
+    format: 'currents-patch',
+    version: 1,
+    operations: [{
+      type: 'update',
+      collection: 'characters',
+      id: 'c1',
+      expected: { name: 'Before' },
+      changes: { name: 'After' }
+    }]
+  };
+  const patchInput = elements['wpm-patch-text'];
+  patchInput.value = JSON.stringify(patch);
+  patchInput.listeners.input.call(patchInput);
+
+  assert.equal(elements['wpm-apply-storage'].disabled, false);
+  elements['wpm-apply-storage'].listeners.click();
+  assert.ok(imported);
+  assert.equal(imported.data.characters[0].name, 'After');
+  assert.match(elements['wpm-export-status'].textContent, /Saved successfully/);
+  assert.equal(elements['wpm-apply-storage'].disabled, true);
+});
+
+test('direct browser-storage patching is unavailable for an uploaded file source', () => {
+  const html = fs.readFileSync('DataManager.html', 'utf8');
+  const source = fs.readFileSync('js/data/world-patch-manager.js', 'utf8');
+  assert.match(html, /id="wpm-load-current"/);
+  assert.match(html, /id="wpm-apply-storage"/);
+  assert.match(source, /state\.originalSource !== 'browser'/);
+  assert.match(source, /window\.importMasterDataText\(JSON\.stringify\(state\.preview\)\)/);
+});
+
+test('retired themes are removed from the registry, CSS, and standalone manager menus', () => {
+  const boot = fs.readFileSync('js/core/theme-boot.js', 'utf8');
+  const css = fs.readFileSync('css/themes.css', 'utf8');
+  const religion = fs.readFileSync('ReligionManager.html', 'utf8');
+  const roles = fs.readFileSync('RoleManager.html', 'utf8');
+  for (const retired of ['dating-sim', 'maximal', 'discowing']) {
+    assert.doesNotMatch(boot, new RegExp(retired));
+    assert.doesNotMatch(css, new RegExp(retired));
+    assert.doesNotMatch(religion, new RegExp("id: '" + retired + "'"));
+    assert.doesNotMatch(roles, new RegExp("id: '" + retired + "'"));
+  }
 });
