@@ -313,12 +313,30 @@ test('remaining topbar controls open, export, import and recover saves', async (
     await page.waitForTimeout(100);
     assert.match(await page.locator('body').innerText(), /Import failed|valid JSON/i);
 
+    const malformedWorldChooserPromise = page.waitForEvent('filechooser');
+    await page.locator('#importBtn').click();
+    await (await malformedWorldChooserPromise).setFiles({
+        name: 'malformed-world.json', mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify({ data: { characters: 'not-an-array' } }))
+    });
+    await page.waitForFunction(() => document.body.innerText.includes('Import failed:'));
+    assert.equal(await page.evaluate(() => window.getCharacters().length), 3);
+
     const storyChooserPromise = page.waitForEvent('filechooser');
     await page.locator('#storyImportBtn').click();
     const storyChooser = await storyChooserPromise;
     await storyChooser.setFiles({ name: 'invalid-story.json', mimeType: 'application/json', buffer: Buffer.from('{') });
     await page.waitForTimeout(100);
     assert.match(await page.locator('body').innerText(), /Story import failed/i);
+
+    const malformedStoryChooserPromise = page.waitForEvent('filechooser');
+    await page.locator('#storyImportBtn').click();
+    await (await malformedStoryChooserPromise).setFiles({
+        name: 'malformed-story.json', mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify({ format: 'hollow-blades', data: {} }))
+    });
+    await page.waitForFunction(() => document.body.innerText.includes('Choose a Story Organiser Hollow export'));
+    assert.equal(await page.evaluate(() => window.getCharacters().length), 3);
 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('masterDataSaveStatus', {
