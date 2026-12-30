@@ -2081,7 +2081,7 @@
                     }
                     return false;
                 }
-                _persistAndWarn('Student graduated');
+                // graduateStudent owns the complete transaction and durable save.
                 _closeTopModal();
                 if (typeof onSuccess === 'function') onSuccess();
                 return true;
