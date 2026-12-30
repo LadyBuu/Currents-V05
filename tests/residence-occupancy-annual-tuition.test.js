@@ -118,3 +118,15 @@ test('historical rent totals resolve dated tenants, landlords and rent adjustmen
     assert.match(source, /entry\.newRentAmount/);
     assert.match(source, /_financialHousehold\(t\.type,t\.id,y\)/);
 });
+
+
+test('legacy rent adjustments seed a dated rental baseline before changing rent', () => {
+    const source = read('js/households/residence-system.js');
+    const start = source.indexOf('function updateResidenceRent(');
+    const end = source.indexOf('function recordRentPayment(', start);
+    const implementation = source.slice(start, end);
+    assert.match(implementation, /legacy_rent_baseline/);
+    assert.match(implementation, /rentAmount: oldRent/);
+    assert.match(implementation, /startYear: typeof r\.rentStartYear === 'number' \? r\.rentStartYear : y/);
+    assert.match(implementation, /action: 'rent_adjusted'/);
+});
