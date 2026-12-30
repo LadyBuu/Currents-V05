@@ -530,11 +530,13 @@ test('two real browser tabs cannot silently overwrite a newer world with a stale
         assert.equal(beforeResolution.characters[0].name, 'Second tab committed',
             'the first tab must not silently overwrite the second tab');
 
+        const staleStored = await second.evaluate(() => localStorage.getItem('stillwaters_master'));
         const resolution = await first.evaluate(() => window.resolveCrossTabConflict('keep-local'));
         assert.equal(resolution.ok, true);
         // localStorage reaches other tabs asynchronously: wait before reading.
-        await second.waitForFunction(() =>
-            localStorage.getItem('stillwaters_master').includes('First tab local edit'));
+        // The stored value is compressed, so wait for it to change.
+        await second.waitForFunction(stale =>
+            localStorage.getItem('stillwaters_master') !== stale, staleStored);
         const afterResolution = await second.evaluate(() => {
             const result = window.forceReloadData();
             if (!result.ok) throw new Error('Could not reload the chosen local payload');
