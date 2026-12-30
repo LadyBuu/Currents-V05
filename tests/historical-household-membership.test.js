@@ -119,3 +119,26 @@ test('household headship is resolved from dated headHistory events', () => {
     assert.equal(household.members[0].isHead, false);
     assert.equal(household.members[1].isHead, true);
 });
+
+
+test('former member projection respects rejoining after the selected year', () => {
+    const household = { id: 'h1', members: [
+        { characterId: 'returning', joinedYear: 1925, role: 'member', isHead: false }
+    ] };
+    const characters = [{
+        id: 'returning',
+        name: 'Returning',
+        birthYear: 1890,
+        householdHistory: [
+            { householdId: 'h1', joinedYear: 1910, leftYear: 1920, leftReason: 'Moved' },
+            { householdId: 'h1', joinedYear: 1925, leftYear: null, role: 'member' }
+        ]
+    }];
+    const queries = loadQueries(household, characters);
+    assert.equal(queries.getFormerHouseholdMembersAtYear('h1', 1919).length, 0);
+    const former = queries.getFormerHouseholdMembersAtYear('h1', 1921);
+    assert.equal(former.length, 1);
+    assert.equal(former[0].characterId, 'returning');
+    assert.equal(former[0].leftYear, 1920);
+    assert.equal(queries.getFormerHouseholdMembersAtYear('h1', 1925).length, 0);
+});
