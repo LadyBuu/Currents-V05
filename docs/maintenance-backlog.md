@@ -1,6 +1,6 @@
 # Maintenance Backlog
 
-**Last reconciled:** 2026-12-30 (CHAR-01, EDU-01 and EDU-02 closeout)  
+**Last reconciled:** 2026-12-30 (whole-repository backlog reconciliation; UI-02 closeout and ANNUAL-01 CI evidence)  
 **Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
@@ -40,14 +40,14 @@ This is the active backlog only. Completed work is removed from active sections;
 
 ### ANNUAL-01 — Full annual processing workflow
 
-- **Status:** Implemented; automated regression verification pending.
-- **Implemented:** Added the Dashboard entry and dedicated `AnnualProcessing.html` workflow with selected-year confirmation, visible running state and structured results/error report. The preview is descriptive only and does not execute unsafe legacy dry-run paths.
-- **Pipeline:** Character aging/mortality, character salaries, tuition, Education learning and finance, apprenticeships, Government salaries, household taxes/economy, Industry annual economics, residence vacancies and Settlement annual finance. Industry now accepts the explicit selected year.
-- **Safety:** A durable per-year attempt lock is saved before processing. Duplicate attempts are rejected, including after partial completion or save failure, to avoid repeating non-idempotent side effects. The workflow does not change the world clock.
-- **Tests added:** Lock persistence, duplicate-attempt rejection, preflight save failure, UI wiring, script references and Industry/Settlement stage inclusion in `tests/annual-processing-workflow.test.js`.
+- **Status:** Implemented, but not accepted. The workflow is wired into the Dashboard and its browser and Pages CI jobs pass; Node CI currently has one stale assertion failure. The annual-run policy also needs revision before this item can close.
+- **Implemented:** Dedicated `AnnualProcessing.html` workflow with selected-year confirmation, visible running state and structured results/error report. The preview is descriptive only and does not execute legacy dry-run paths. The selected year is passed to the annual stages, including Industry and Settlement; the workflow does not change the world clock.
+- **Pipeline:** Character aging/mortality, character salaries, tuition, Education learning and finance, apprenticeships, Government salaries, household taxes/economy, Industry annual economics, residence vacancies and Settlement annual finance.
+- **Current design issue:** A durable per-year attempt lock permanently rejects a second run, including after the world has been edited. This is too restrictive for corrected historical years and is not an accepted safeguard. Character ageing is derived from world-year/birth-year state, not incremented by this annual workflow. Reassess duplicate protection against the actual transaction semantics of each stage; do not assume all stages require a permanent year lock.
+- **Verification:** GitHub Actions on commit `435b8310ba4629be3a97aeecc3ae31233682528c`: Chromium browser-storage job passed and Pages build/deployment passed. Node regression suite: **391/392 passed**. The sole failure is the annual workflow test's stale text assertion expecting `one-run lock`; the page currently says each year can be attempted only once. This confirms a test wording mismatch, not a broad suite failure, but the policy issue above remains.
+- **Tests added:** Lock persistence, duplicate-attempt rejection, preflight save failure, UI wiring, script references and Industry/Settlement stage inclusion in `tests/annual-processing-workflow.test.js`. The duplicate-lock tests currently encode the disputed behaviour and must be revised with the implementation.
 - **Audit:** [Annual Processing Workflow Audit](annual-processing-workflow-audit-2026-12-30.md).
-- **Verification outstanding:** No current GitHub Actions run was available for the latest commits. Do not close ANNUAL-01 until Node, Chromium and Pages verification are confirmed.
-- **Acceptance:** Implementation is in place; automated verification remains open.
+- **Acceptance:** Keep open until the rerun policy is corrected and Node, Chromium and Pages verification all pass.
 
 ## P2 — General institution employment and role eligibility
 
@@ -109,19 +109,11 @@ This is the active backlog only. Completed work is removed from active sections;
 - **Acceptance:** No duplicate characters or family links; source IDs resolve renamed characters; unrelated records remain unchanged; unsupported/lossy fields are reported. Do not claim lossless interoperability before the matrix passes.
 - **Reference:** [Cross-app interoperability plan](cross-app-interoperability-plan.md).
 
-### UI-02 — Character picker consistency outside Character Manager
-
-- **Status:** In progress; Matchmaker Romance identity markers now use the shared CharacterPickerKit. Role and rank assignment already open the shared character selector; remaining review is residence staff/owner candidate lists and any other bespoke pickers.
-- **Verification:** Regression tests cover Matchmaker markers, shared staff markers and residence owner selector integration. GitHub Actions run [52607439614](https://github.com/LadyBuu/Currents-V05/actions/runs/52607439614) passed both Node and Chromium browser-storage jobs.
-- **Acceptance:** Equivalent character pickers expose consistent identity markers and relevant filters without changing their domain-specific selection rules.
-
 ### FEATURE-01 — Dashboard Bulk Importer
 
 - **Status:** Explicitly marked Coming soon in `index.html`; not implemented as an available workflow.
 - **Scope shown in the dashboard:** Batch character import from CSV/Excel with column mapping.
 - **Work:** Confirm whether this feature remains wanted. If retained, define supported columns, preview/mapping, validation, duplicate handling, error reporting and additive-import safety before implementation.
-
-## P2 — Requires world data
 
 ## P2 — Economic consistency and currency
 
