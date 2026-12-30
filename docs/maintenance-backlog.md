@@ -251,3 +251,6 @@ This is the active backlog only. Completed work is removed from active sections;
 
 
 - **First selected-year reconciliation stage (implemented):** DataManager now has a registered `character-life-state` stage through CharacterCommands. When the selected year changes, characters with a dated death record have only their `isDeceased` snapshot flag reconciled from `deathYear <= selectedYear`. Moving before the death year makes the character living again; moving forward restores deceased status. Death details and dated consequences are preserved, and the stage does not call `markDeceased`, `restoreLiving`, or replay death handlers. **Remaining:** register further domain stages for households, residences, government, relationships and finance, and ensure the relevant managers use the same selected-year context.
+
+
+- **Character snapshot persistence safety (implemented):** The character life-state stage now restores the pre-reconciliation `isDeceased` flags in memory if the snapshot write fails, rather than leaving memory and storage disagreeing. The death record remains untouched in either direction.
