@@ -136,25 +136,11 @@ This is the active backlog only. Completed work and superseded reports have been
 - **Verification:** Regression tests cover Matchmaker markers, shared staff markers and residence owner selector integration. GitHub Actions run [52607439614](https://github.com/LadyBuu/Currents-V05/actions/runs/52607439614) passed both Node and Chromium browser-storage jobs.
 - **Acceptance:** Equivalent character pickers expose consistent identity markers and relevant filters without changing their domain-specific selection rules.
 
-### UI-03 — Dashboard information architecture
-
-- **Status:** Awaiting author decision.
-- **Work:** Propose a revised dashboard grouping and hierarchy before changing layout. Preserve all current manager entry points and mobile usability.
-- **Acceptance:** The proposed grouping and prominence of primary tools are agreed before implementation.
-
 ### FEATURE-01 — Dashboard Bulk Importer
 
 - **Status:** Explicitly marked Coming soon in `index.html`; not implemented as an available workflow.
 - **Scope shown in the dashboard:** Batch character import from CSV/Excel with column mapping.
 - **Work:** Confirm whether this feature remains wanted. If retained, define supported columns, preview/mapping, validation, duplicate handling, error reporting and additive-import safety before implementation.
-
-## P2 — Requires world data
-
-### DATA-02 — Government department has a missing location reference
-
-- **Status:** Cannot repair safely without the affected world export.
-- **Reported reference:** Department `govdept_1793726612099_zrwc3r9h` references missing location `place_1793720585683_27cg89lg`.
-- **Work:** Inspect the actual exported world, determine whether the location was deleted or its ID changed, repair the record consistently, and retain an integrity check to prevent recurrence.
 
 ## P1 — Economic consistency and currency
 

@@ -590,6 +590,7 @@
                 border-color: #ccc !important;
             }
         }
+        .tool-card-unavailable { opacity: 0.55; cursor: default; }
     </style>
 </head>
 <body>
@@ -642,15 +643,12 @@
         <div class="recent-chips" id="recentChips"></div>
     </section>
 
-    <!-- ============================================================
-         CHRONICLES & RULERSHIP
-         ============================================================ -->
+    <!-- PEOPLE -->
     <div class="divider">
         <span class="divider-line"></span>
         <span class="divider-text">
-            <span class="icon-symbol" data-icon="CROWN" aria-hidden="true"></span>
-            CHRONICLES &amp; RULERSHIP
-            <span class="icon-symbol" data-icon="SWORD" aria-hidden="true"></span>
+            <span class="icon-symbol" data-icon="PERSON" aria-hidden="true"></span>
+            PEOPLE
         </span>
         <span class="divider-line"></span>
     </div>
@@ -660,7 +658,21 @@
             <div class="card-icon" data-icon="PERSON"></div>
             <div class="card-title">Character Manager</div>
             <div class="card-desc">Full character editor: identity, location, family, partners, friendships, roles, ranks &amp; mortality.</div>
-            <div class="badge-strip"><span class="badge">CRUD</span><span class="badge">genealogy</span><span class="badge">relationships</span></div>
+            <div class="badge-strip"><span class="badge">identity</span><span class="badge">genealogy</span><span class="badge">relationships</span></div>
+        </a>
+
+        <a class="tool-card" href="FamilyTree.html" data-label="Family &amp; Social Circles">
+            <div class="card-icon" data-icon="FAMILY_TREE"></div>
+            <div class="card-title">Family &amp; Social Circles</div>
+            <div class="card-desc">Interactive family tree, social circles (friends, colleagues), relationship pathfinder.</div>
+            <div class="badge-strip"><span class="badge">genealogy</span><span class="badge">ancestry</span><span class="badge">connection</span></div>
+        </a>
+
+        <a class="tool-card" href="Matchmaker.html" data-label="Matchmaker">
+            <div class="card-icon" data-icon="MATCHMAKER"></div>
+            <div class="card-title">Matchmaker</div>
+            <div class="card-desc">Romance, friendship, polygamy, breakups and finding homes for households.</div>
+            <div class="badge-strip"><span class="badge">alliances</span><span class="badge">bonds</span><span class="badge">fate</span></div>
         </a>
 
         <a class="tool-card" href="HouseholdManager.html" data-label="Household Manager">
@@ -669,64 +681,19 @@
             <div class="card-desc">Household economy, departments, head of household, membership &amp; analytics (health, loyalty, crime risk).</div>
             <div class="badge-strip"><span class="badge">wealth</span><span class="badge">staff</span><span class="badge">analytics</span></div>
         </a>
-
-        <a class="tool-card" href="RoleManager.html" data-label="Roles Manager">
-            <div class="card-icon" data-icon="ROLES"></div>
-            <div class="card-title">Roles Manager</div>
-            <div class="card-desc">Professions &amp; vocations, skill tracking, apprenticeship management, educational institutions.</div>
-            <div class="badge-strip"><span class="badge">apprenticeship</span><span class="badge">education</span><span class="badge">skill</span></div>
-        </a>
-
-        <a class="tool-card" href="Matchmaker.html" data-label="Matchmaker">
-            <div class="card-icon" data-icon="MATCHMAKER"></div>
-            <div class="card-title">Matchmaker</div>
-            <div class="card-desc">Romance, friendship, polygyny, apprenticeship matching, heartbreak &amp; adoption proposals.</div>
-            <div class="badge-strip"><span class="badge">alliances</span><span class="badge">bonds</span><span class="badge">fate</span></div>
-        </a>
-
-        <a class="tool-card" href="ReligionManager.html" data-label="Religion Manager">
-            <div class="card-icon" data-icon="STAR_4"></div>
-            <div class="card-title">Religion Manager</div>
-            <div class="card-desc">Religions, gods, laws, places of worship, followers, inheritance rules, leadership.</div>
-            <div class="badge-strip"><span class="badge">faith</span><span class="badge">doctrine</span><span class="badge">followers</span></div>
-        </a>
-
-        <a class="tool-card" href="CultureManager.html" data-label="Culture Manager">
-            <div class="card-icon" data-icon="BOOK"></div>
-            <div class="card-title">Culture Manager</div>
-            <div class="card-desc">Culture editor: appearance templates, mythology, character associations, locations.</div>
-            <div class="badge-strip"><span class="badge">appearance</span><span class="badge">mythology</span><span class="badge">characters</span></div>
-        </a>
-
-        <a class="tool-card" href="EducationManager.html" data-label="Education Manager">
-            <div class="card-icon" data-icon="BOOK"></div>
-            <div class="card-title">Education Manager</div>
-            <div class="card-desc">Institutions, students, finances, apprenticeships, analytics, and settlement education history — scoped by location.</div>
-            <div class="badge-strip"><span class="badge">institutions</span><span class="badge">students</span><span class="badge">apprenticeships</span><span class="badge">analytics</span></div>
-        </a>
     </div>
 
-    <!-- ============================================================
-         REALM OF REALMS
-         ============================================================ -->
+    <!-- WORLD -->
     <div class="divider">
         <span class="divider-line"></span>
         <span class="divider-text">
             <span class="icon-symbol" data-icon="WORLD" aria-hidden="true"></span>
-            REALM OF REALMS
-            <span class="icon-symbol" data-icon="WARNING" aria-hidden="true"></span>
+            WORLD
         </span>
         <span class="divider-line"></span>
     </div>
 
     <div class="tool-grid">
-        <a class="tool-card" href="GovernmentManager.html" data-label="Government Manager">
-            <div class="card-icon" data-icon="CROWN"></div>
-            <div class="card-title">Government Manager</div>
-            <div class="card-desc">Government types, departments, positions, structure hierarchy — full administration editor.</div>
-            <div class="badge-strip"><span class="badge">departments</span><span class="badge">positions</span><span class="badge">hierarchy</span></div>
-        </a>
-
         <a class="tool-card" href="LocationManager.html" data-label="Location Manager">
             <div class="card-icon" data-icon="LOCATION"></div>
             <div class="card-title">Location Manager</div>
@@ -741,6 +708,13 @@
             <div class="badge-strip"><span class="badge">economy</span><span class="badge">prosperity</span><span class="badge">features</span></div>
         </a>
 
+        <a class="tool-card" href="GovernmentManager.html" data-label="Government Manager">
+            <div class="card-icon" data-icon="CROWN"></div>
+            <div class="card-title">Government Manager</div>
+            <div class="card-desc">Government types, departments, positions, structure hierarchy — full administration editor.</div>
+            <div class="badge-strip"><span class="badge">departments</span><span class="badge">positions</span><span class="badge">hierarchy</span></div>
+        </a>
+
         <a class="tool-card" href="EventsManager.html" data-label="Events Hub">
             <div class="card-icon" data-icon="EVENTS"></div>
             <div class="card-title">Events Hub</div>
@@ -749,43 +723,52 @@
         </a>
     </div>
 
-    <!-- ============================================================
-         BLOOD & BEREAVEMENT
-         ============================================================ -->
+    <!-- SOCIETY -->
     <div class="divider">
         <span class="divider-line"></span>
         <span class="divider-text">
-            <span class="icon-symbol" data-icon="HEART" aria-hidden="true"></span>
-            BLOOD &amp; BEREAVEMENT
+            <span class="icon-symbol" data-icon="BOOK" aria-hidden="true"></span>
+            SOCIETY
         </span>
         <span class="divider-line"></span>
     </div>
 
     <div class="tool-grid">
-        <a class="tool-card" href="FamilyTree.html" data-label="Family &amp; Social Circles">
-            <div class="card-icon" data-icon="FAMILY_TREE"></div>
-            <div class="card-title">Family &amp; Social Circles</div>
-            <div class="card-desc">Interactive family tree, social circles (friends, colleagues), relationship pathfinder.</div>
-            <div class="badge-strip"><span class="badge">genealogy</span><span class="badge">ancestry</span><span class="badge">connection</span></div>
+        <a class="tool-card" href="CultureManager.html" data-label="Culture Manager">
+            <div class="card-icon" data-icon="BOOK"></div>
+            <div class="card-title">Culture Manager</div>
+            <div class="card-desc">Culture editor: appearance templates, mythology, character associations, locations.</div>
+            <div class="badge-strip"><span class="badge">appearance</span><span class="badge">mythology</span><span class="badge">characters</span></div>
         </a>
 
-        <div class="tool-card tool-card-unavailable" aria-disabled="true" data-label="Timeline">
-            <div class="card-icon" data-icon="TIMELINE"></div>
-            <div class="card-title">Timeline <span class="badge">Coming soon</span></div>
-            <div class="card-desc">World events, births, deaths, marriages, apprenticeships — filter by year/type.</div>
-            <div class="badge-strip"><span class="badge">chronicle</span><span class="badge">history</span></div>
-        </div>
+        <a class="tool-card" href="ReligionManager.html" data-label="Religion Manager">
+            <div class="card-icon" data-icon="STAR_4"></div>
+            <div class="card-title">Religion Manager</div>
+            <div class="card-desc">Religions, gods, laws, places of worship, followers, inheritance rules, leadership.</div>
+            <div class="badge-strip"><span class="badge">faith</span><span class="badge">doctrine</span><span class="badge">followers</span></div>
+        </a>
+
+        <a class="tool-card" href="EducationManager.html" data-label="Education Manager">
+            <div class="card-icon" data-icon="BOOK"></div>
+            <div class="card-title">Education Manager</div>
+            <div class="card-desc">Institutions, students, finances, apprenticeships, analytics, and settlement education history — scoped by location.</div>
+            <div class="badge-strip"><span class="badge">institutions</span><span class="badge">students</span><span class="badge">apprenticeships</span><span class="badge">analytics</span></div>
+        </a>
+
+        <a class="tool-card" href="RoleManager.html" data-label="Roles Manager">
+            <div class="card-icon" data-icon="ROLES"></div>
+            <div class="card-title">Roles Manager</div>
+            <div class="card-desc">Professions &amp; vocations, skill tracking, apprenticeship management, educational institutions.</div>
+            <div class="badge-strip"><span class="badge">apprenticeship</span><span class="badge">education</span><span class="badge">skill</span></div>
+        </a>
     </div>
 
-    <!-- ============================================================
-         DATA WEAVING
-         ============================================================ -->
+    <!-- DATA &amp; REPAIR -->
     <div class="divider">
         <span class="divider-line"></span>
         <span class="divider-text">
             <span class="icon-symbol" data-icon="EDIT" aria-hidden="true"></span>
-            DATA WEAVING
-            <span class="icon-symbol" data-icon="SHIELD" aria-hidden="true"></span>
+            DATA &amp; REPAIR
         </span>
         <span class="divider-line"></span>
     </div>
@@ -804,19 +787,38 @@
             </div>
         </a>
 
-        <div class="tool-card tool-card-unavailable" aria-disabled="true" data-label="Bulk Importer">
-            <div class="card-icon" data-icon="BULK_IMPORT"></div>
-            <div class="card-title">Bulk Importer <span class="badge">Coming soon</span></div>
-            <div class="card-desc">Batch import characters via CSV/Excel, column mapping to in-game fields (name, birth, gender, notes).</div>
-            <div class="badge-strip"><span class="badge">csv/xlsx</span><span class="badge">mass creation</span></div>
-        </div>
-
         <a class="tool-card" href="Diagnostics.html" data-label="Diagnostics &amp; Repair">
             <div class="card-icon" data-icon="DIAGNOSTICS"></div>
             <div class="card-title">Diagnostics &amp; Repair</div>
             <div class="card-desc">Audit data integrity: orphaned characters, broken relationships, rank/role fixes, data wipe tools.</div>
             <div class="badge-strip"><span class="badge">integrity</span><span class="badge">repair</span><span class="badge">audit</span></div>
         </a>
+    </div>
+
+    <!-- COMING SOON -->
+    <div class="divider">
+        <span class="divider-line"></span>
+        <span class="divider-text">
+            <span class="icon-symbol" data-icon="TIMELINE" aria-hidden="true"></span>
+            COMING SOON
+        </span>
+        <span class="divider-line"></span>
+    </div>
+
+    <div class="tool-grid">
+        <div class="tool-card tool-card-unavailable" aria-disabled="true" data-label="Timeline">
+            <div class="card-icon" data-icon="TIMELINE"></div>
+            <div class="card-title">Timeline</div>
+            <div class="card-desc">World events, births, deaths, marriages, apprenticeships — filter by year/type.</div>
+            <div class="badge-strip"><span class="badge">chronicle</span><span class="badge">history</span></div>
+        </div>
+
+        <div class="tool-card tool-card-unavailable" aria-disabled="true" data-label="Bulk Importer">
+            <div class="card-icon" data-icon="BULK_IMPORT"></div>
+            <div class="card-title">Bulk Importer</div>
+            <div class="card-desc">Batch import characters via CSV/Excel, column mapping to in-game fields (name, birth, gender, notes).</div>
+            <div class="badge-strip"><span class="badge">csv/xlsx</span><span class="badge">mass creation</span></div>
+        </div>
     </div>
 
     <footer class="footer-note">
