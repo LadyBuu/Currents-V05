@@ -831,6 +831,9 @@
                 role: memberFallback.role || null,
                 type: memberFallback.type || null,
                 departmentId: memberFallback.departmentId || null,
+                roleHistory: [],
+                typeHistory: [],
+                departmentHistory: [],
                 isHead: memberFallback.isHead === true,
                 timestamp: Date.now()
             };
