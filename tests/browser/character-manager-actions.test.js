@@ -1,0 +1,219 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '../..');
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const tabs = ['identity', 'location', 'family', 'romance', 'friendship', 'skills', 'economy', 'overview'];
+
+let server, browser, base;
+
+test.before(async () => {
+    server = http.createServer((req, res) => {
+        const requested = decodeURIComponent(req.url.split('?')[0]);
+        const file = path.resolve(root, '.' + requested);
+        if (!file.startsWith(root + path.sep)) {
+            res.statusCode = 403;
+            return res.end();
+        }
+        fs.readFile(file, (error, body) => {
+            if (error) { res.statusCode = 404; return res.end(); }
+            res.setHeader('content-type', types[path.extname(file)] || 'text/plain');
+            res.end(body);
+        });
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    base = 'http://127.0.0.1:' + server.address().port + '/';
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+});
+
+test.after(async () => {
+    await browser?.close();
+    server?.close();
+});
+
+async function openSeededCharacter() {
+    const context = await browser.newContext();
+    await context.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort());
+    const page = await context.newPage();
+    const errors = [];
+    let dialogs = 0;
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('dialog', async dialog => {
+        dialogs++;
+        await dialog.dismiss();
+    });
+    await page.goto(base + 'CharacterManager.html');
+    await page.evaluate(() => {
+        const data = window.masterData.data;
+        data.locationTypes = [{ id: 'town-type', name: 'Town', displayName: 'Town', priority: 1 }];
+        data.places = [{ id: 'town', name: 'Test Town', displayName: 'Test Town',
+            typeId: 'town-type', parentId: null, status: 'active' }];
+        data.characters = [
+            { id: 'ana', name: 'Ana', surname: 'Test', gender: 'female', birthYear: 1,
+                birthplaceId: 'town', moves: [], isDeceased: false, wealth: 100 },
+            { id: 'bo', name: 'Bo', surname: 'Test', gender: 'male', birthYear: 2,
+                birthplaceId: 'town', moves: [], isDeceased: false, wealth: 50 },
+            { id: 'cy', name: 'Cy', surname: 'Test', gender: 'unknown', birthYear: 3,
+                birthplaceId: 'town', moves: [], isDeceased: false, wealth: 25 }
+        ];
+        data.currentYear = 30;
+        if (window.saveMasterData() !== true) throw new Error('seed save failed');
+        window.CharacterUIState.setSelectedCharacterId('ana');
+    });
+    await page.reload();
+    return { context, page, errors, getDialogs: () => dialogs };
+}
+
+async function snapshot(page) {
+    return page.evaluate(() => JSON.stringify({
+        html: document.body.innerHTML,
+        values: Array.from(document.querySelectorAll('input,select,textarea'))
+            .map(el => [el.name || el.id, el.value, el.checked]),
+        data: window.masterData && window.masterData.data
+    }));
+}
+
+test('all eight Character Manager tabs activate their matching panes', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    for (const tab of tabs) {
+        const button = page.locator('#characterTabStrip [data-tab="' + tab + '"]');
+        await button.click();
+        assert.equal(await button.getAttribute('aria-selected'), 'true', tab + ' tab was not selected');
+        assert.equal(await page.locator('#character-pane-' + tab).getAttribute('class').then(v => v.includes('active')),
+            true, tab + ' pane was not activated');
+        assert.equal(await page.locator('#panelContent .tab-pane.active').count(), 1,
+            tab + ' left more than one pane active');
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
+test('sidebar search, filters and filter-collapse controls respond', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    const list = page.locator('#characterListContainer');
+    assert.equal(await list.locator('[data-action="select-character"]').count(), 3);
+
+    await page.locator('#characterSearchInput').fill('Bo');
+    await page.waitForTimeout(300);
+    assert.equal(await list.locator('[data-action="select-character"]').count(), 1);
+    assert.match(await list.innerText(), /Bo Test/);
+
+    await page.locator('#characterSearchInput').fill('');
+    await page.waitForTimeout(300);
+    await page.locator('#characterGenderFilter').selectOption('female');
+    assert.equal(await list.locator('[data-action="select-character"]').count(), 1);
+    assert.match(await list.innerText(), /Ana Test/);
+
+    const filters = page.locator('#characterFilters');
+    const toggle = page.locator('#characterFiltersToggle');
+    await toggle.click();
+    assert.equal(await filters.isHidden(), true);
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    await toggle.click();
+    assert.equal(await filters.isVisible(), true);
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
+test('topbar year, random-character and create-character buttons work', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+
+    await page.locator('#yearInput').fill('31');
+    await page.locator('#setYearBtn').click();
+    assert.equal(await page.evaluate(() => window.getCurrentYear()), 31);
+    await page.reload();
+    assert.equal(await page.evaluate(() => window.getCurrentYear()), 31);
+
+    await page.locator('#generateCharacterBtn').click();
+    assert.equal(await page.evaluate(() => window.getCharacters().length), 4);
+
+    await page.locator('#addCharacterBtn').click();
+    const modal = page.locator('.modal-overlay').filter({ hasText: /Create Character/ }).first();
+    await modal.waitFor({ timeout: 5000 });
+    assert.equal(await modal.getByRole('button', { name: 'Cancel' }).count(), 1);
+    await modal.getByRole('button', { name: 'Cancel' }).click();
+    assert.equal(await page.locator('.modal-overlay').count(), 0);
+
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
+test('every rendered tab action button produces a response instead of silently doing nothing', async () => {
+    const discovery = await openSeededCharacter();
+    const actionsByTab = {};
+    for (const tab of tabs) {
+        await discovery.page.locator('#characterTabStrip [data-tab="' + tab + '"]').click();
+        actionsByTab[tab] = await discovery.page.locator('#character-pane-' + tab + ' button[data-action]:visible:not(:disabled)')
+            .evaluateAll(buttons => Array.from(buttons, button => button.getAttribute('data-action')));
+    }
+    assert.deepEqual(discovery.errors, []);
+    await discovery.context.close();
+
+    const cases = [];
+    for (const tab of tabs) {
+        for (const action of [...new Set(actionsByTab[tab])]) {
+            cases.push({ tab, action });
+        }
+    }
+    assert.ok(cases.length >= 20, 'Expected broad button coverage, found only ' + cases.length + ' actions');
+
+    const failures = [];
+    for (const item of cases) {
+        const tab = item.tab, action = item.action;
+        const session = await openSeededCharacter();
+        try {
+            await session.page.locator('#characterTabStrip [data-tab="' + tab + '"]').click();
+            const button = session.page.locator('#character-pane-' + tab + ' button[data-action="' + action + '"]:visible:not(:disabled)').first();
+            await button.waitFor({ timeout: 5000 });
+            const before = await snapshot(session.page);
+            await button.click();
+            await session.page.waitForTimeout(120);
+            const after = await snapshot(session.page);
+            const responded = before !== after || session.getDialogs() > 0;
+            if (!responded) failures.push(tab + '/' + action + ': click produced no visible, input, or data response');
+            if (session.errors.length) failures.push(tab + '/' + action + ': ' + session.errors.join('; '));
+        } catch (error) {
+            failures.push(tab + '/' + action + ': ' + error.message);
+        } finally {
+            await session.context.close();
+        }
+    }
+    assert.deepEqual(failures, [], failures.join('\n'));
+});
+
+test('every rendered action has a matching delegated handler in its tab module', async () => {
+    const modules = {
+        identity: 'js/tabs/character-identity-tab.js',
+        location: 'js/tabs/character-location-tab.js',
+        family: 'js/tabs/character-family-tab.js',
+        romance: 'js/tabs/character-romance-tab.js',
+        friendship: 'js/tabs/character-friendship-tab.js',
+        skills: 'js/tabs/character-skills-tab.js',
+        economy: 'js/tabs/character-economy-tab.js'
+    };
+    const { context, page } = await openSeededCharacter();
+    for (const tab of tabs) {
+        await page.locator('#characterTabStrip [data-tab="' + tab + '"]').click();
+        const actions = await page.locator('#character-pane-' + tab + ' button[data-action]')
+            .evaluateAll(buttons => Array.from(new Set(buttons.map(button => button.getAttribute('data-action')))));
+        if (!actions.length) continue;
+        const source = fs.readFileSync(path.join(root, modules[tab]), 'utf8');
+        for (const action of actions) {
+            if (action === 'toggle-section') continue;
+            const handled = source.includes("case '" + action + "':")
+                || source.includes('case "' + action + '":')
+                || source.includes("dataset.action==='" + action + "'")
+                || source.includes("dataset.action === '" + action + "'")
+                || source.includes("getAttribute('data-action') === '" + action + "'");
+            assert.equal(handled, true, tab + '/' + action + ' has no matching handler in ' + modules[tab]);
+        }
+    }
+    await context.close();
+});
