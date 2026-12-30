@@ -410,8 +410,10 @@ test('graduation persistence failure restores institution and character state', 
     const result = harness.commands.graduateStudent('school-a', 'student-a', 42);
 
     assert.equal(result.success, false);
-    assert.equal(result.rolledBack, true);
-    assert.equal(result.transactionCode, 'TRANSACTION_ROLLED_BACK');
+    assert.equal(result.rolledBack, false,
+        'the in-memory rollback succeeded but the failed compensating save cannot prove durable restoration');
+    assert.equal(result.transactionCode, 'ROLLBACK_FAILED');
+    assert.ok(result.rollbackErrors.some(error => error.participant === 'persistence'));
     assert.equal(harness.institutions[0].students.length, 1);
     assert.equal(harness.institutions[0].graduates.length, 0);
     assert.equal(harness.character.education['school-a'].graduated, false);
