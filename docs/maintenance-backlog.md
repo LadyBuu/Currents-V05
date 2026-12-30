@@ -228,3 +228,6 @@ This is the active backlog only. Completed work is removed from active sections;
 
 
 - **Explicit financial baseline setup (implemented, CI verification pending):** Household Economy and Settlement Economy now offer an explicit action to establish current canonical balances as opening balances at the start of the selected year. The action is guarded against overwriting an existing ledger or existing ledger events. This gives legacy records a deliberate migration point; the user must confirm the year and opening-balance assumption.
+
+
+- **Finance replay semantics (remaining, high priority):** Current dated ledgers correctly project signed events and explicit reversals by year, but backdated events still adjust mutable canonical balances additively. They do not yet replay dependent operations whose outcomes were capped or derived from earlier balances (for example, a debt repayment capped by the debt that existed at its effective year, or later interest after an earlier debt correction). Replace this with deterministic per-year ledger replay before claiming full financial reconciliation. Keep this distinction explicit in UI/docs.
