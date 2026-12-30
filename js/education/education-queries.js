@@ -328,6 +328,7 @@
             earnedCredits: Number(record.earnedCredits || 0),
             qualificationLevel: record.qualificationLevel || null,
             qualificationTitle: record.qualificationTitle || null,
+            qualificationAwards: Object.freeze((record.qualificationAwards || []).map(function (award) { return _freeze(award); })),
             degreeRequiredCredits: record.degreeId && institution && Array.isArray(institution.degrees)
                 ? (function () {
                     var d = institution.degrees.filter(function (item) { return item.id === record.degreeId; })[0];
@@ -372,6 +373,7 @@
             qualificationLevel: record.qualificationLevel || null,
             qualificationTitle: record.qualificationTitle || null,
             qualificationAwarded: record.qualificationAwarded || record.qualificationTitle || null,
+            qualificationAwards: Object.freeze((record.qualificationAwards || []).map(function (award) { return _freeze(award); })),
             degreeYear: record.degreeYear || null,
             earnedCredits: Number(record.earnedCredits || 0),
             requiredCredits: record.requiredCredits !== undefined ? record.requiredCredits : null
