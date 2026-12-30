@@ -1925,8 +1925,12 @@
         };
     }
 
-    function buildOverviewModel(characterId) {
+    function buildOverviewModel(characterId, snapshotYear) {
         if (!_hasId(characterId)) return null;
+        if (typeof snapshotYear !== 'number' || !isFinite(snapshotYear) || Math.floor(snapshotYear) !== snapshotYear) {
+            snapshotYear = _getCurrentYear();
+        }
+        var historicalYear = typeof snapshotYear === 'number' && isFinite(snapshotYear) && Math.floor(snapshotYear) === snapshotYear;
         var summary = CQ.getCharacterSummary(characterId);
         if (!summary) return null;
         var groups = { family: [], romantic: [], social: [], professional: [] };
@@ -1946,12 +1950,15 @@
             var key = category + ':' + id + ':' + label;
             if (seen[key]) return null;
             seen[key] = true;
-            var other = CQ.getCharacterSummary(id);
+            var historicalOther = historicalYear && typeof CQ.getCharacterAtYear === 'function'
+                ? CQ.getCharacterAtYear(id, snapshotYear) : null;
+            if (historicalYear && typeof CQ.getCharacterAtYear === 'function' && !historicalOther) return null;
+            var other = historicalOther || CQ.getCharacterSummary(id);
             if (!other) return null;
             var row = {
                 id: id,
                 name: other.fullName || [other.name, other.surname].filter(Boolean).join(' ') || id,
-                age: typeof other.age === 'number' ? other.age : _computeAgeFromBirthYear(other.birthYear, other.isDeceased === true, other.deathYear, _getCurrentYear()),
+                age: typeof other.age === 'number' ? other.age : _computeAgeFromBirthYear(other.birthYear, other.isDeceased === true, other.deathYear, historicalYear ? snapshotYear : _getCurrentYear()),
                 gender: other.gender || 'unknown',
                 rank: resolveRankDisplay(other.rankId),
                 relationship: label,
@@ -2016,14 +2023,23 @@
             }
         } catch (e) {}
         var RQ = window.RelationshipQueries;
-        if (RQ && typeof RQ.getForCharacter === 'function') {
-            (RQ.getForCharacter(characterId) || []).forEach(function (r) {
+        if (RQ && (typeof RQ.getForCharacter === 'function' || (historicalYear && typeof RQ.getForCharacterAtYear === 'function'))) {
+            var relationshipRecords = historicalYear && typeof RQ.getForCharacterAtYear === 'function'
+                ? RQ.getForCharacterAtYear(characterId, snapshotYear)
+                : RQ.getForCharacter(characterId);
+            (relationshipRecords || []).forEach(function (r) {
                 var otherId = r.participantA === characterId ? r.participantB : r.participantA;
                 var type = r.type || '';
                 var category = /casual_dating|one_night_stand|committed/.test(type) ? 'romantic'
                     : /friendship|rivalry|enmity/.test(type) ? 'social'
                     : /apprenticeship|mastership|employment|guild_membership/.test(type) ? 'professional' : null;
-                if (category) add(category, otherId, type.replace(/_/g, ' '), r.status);
+                if (category) {
+                    var status = r.status;
+                    if (historicalYear && typeof r.endYear === 'number') {
+                        status = r.endYear >= snapshotYear ? 'ongoing' : (r.status === 'widowed' ? 'widowed' : 'ended');
+                    }
+                    add(category, otherId, type.replace(/_/g, ' '), status);
+                }
             });
         }
         Object.keys(groups).forEach(function (key) {
@@ -2038,7 +2054,7 @@
                 return ba - aa || a.name.localeCompare(b.name);
             });
         });
-        return { characterId: characterId, groups: groups, familySections: familySections };
+        return { characterId: characterId, snapshotYear: historicalYear ? snapshotYear : null, groups: groups, familySections: familySections };
     }
 
     function buildLocationModel(characterId) {
