@@ -28,7 +28,7 @@ const context = {
 };
 vm.runInNewContext(
     source.slice(start, end)
-        + '\nthis.codec = { encode: _encodeStoredPayload, decode: _decodeStoredPayload };',
+        + '\nthis.codec = { encode: _encodeStoredPayload, decode: _decodeStoredPayload, compress: _lzwCompress };',
     context
 );
 
@@ -43,9 +43,9 @@ test('packed LZW compression round-trips large UTF-8 save payloads', () => {
         metadata: { version: 6, currentYear: 1924 }
     });
     const encoded = context.codec.encode(payload);
-    assert.ok(encoded.startsWith('SWLZW2:'));
-    assert.ok(encoded.length < payload.length * 0.8,
-        'packed save should be materially smaller than raw JSON');
+    assert.ok(encoded.startsWith('SWLZW3:'));
+    assert.ok(encoded.length < payload.length * 0.15,
+        'save should be a small fraction of the raw JSON');
     assert.equal(context.codec.decode(encoded), payload);
 });
 
@@ -88,4 +88,24 @@ test('legacy SWLZW1 saves remain readable', () => {
 test('raw legacy JSON remains readable', () => {
     const payload = JSON.stringify({ data: { currentYear: 1924 } });
     assert.equal(context.codec.decode(payload), payload);
+});
+
+test('random text survives the dictionary growing and filling', () => {
+    let seed = 7;
+    let payload = '';
+    const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789{}":,é☃';
+    for (let i = 0; i < 400000; i++) {
+        seed = (seed * 48271) % 2147483647;
+        payload += alphabet[seed % alphabet.length];
+    }
+    for (const sample of ['', 'a', 'aaaaaaaaaa', payload]) {
+        const raw = context.codec.compress(sample);
+        assert.equal(context.codec.decode(raw), sample);
+    }
+});
+
+test('SWLZW2 saves written before this format remain readable', () => {
+    // "ab" packed as two 12-bit codes.
+    const legacy = 'SWLZW2:2:' + btoa(String.fromCharCode(0x06, 0x10, 0x62));
+    assert.equal(context.codec.decode(legacy), 'ab');
 });

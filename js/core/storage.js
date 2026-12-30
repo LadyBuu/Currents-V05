@@ -305,53 +305,109 @@
     // browser's small per-origin quota even when the actual information fits.
     // The prefix keeps the format self-identifying and raw legacy JSON remains
     // readable without a migration step.
-    var _COMPRESSED_PREFIX = 'SWLZW2:';
+    var _COMPRESSED_PREFIX = 'SWLZW3:';
+    var _PACKED12_PREFIX = 'SWLZW2:';
     var _LEGACY_COMPRESSED_PREFIX = 'SWLZW1:';
+    var _MAX_CODES = 1 << 20;
 
-    // 12-bit LZW codes are packed two at a time into three bytes. The old
-    // format stored every code in 16 bits, wasting 25% of its binary payload.
-    // The dictionary is capped at 4096 entries; it remains frozen after that,
-    // which keeps encoder and decoder code widths deterministic.
+    // SWLZW3: LZW with a large dictionary (codes grow from 9 to 20 bits),
+    // packed 15 bits to a character. localStorage quota is counted in UTF-16
+    // characters, so base64 (6 useful bits each) and a small dictionary both
+    // waste most of it. Characters stay in U+0020..U+801F: no surrogates.
     function _lzwCompress(text) {
         var bytes = new TextEncoder().encode(text);
         var dictionary = new Map();
-        for (var i = 0; i < 256; i++) dictionary.set(String.fromCharCode(i), i);
-
         var nextCode = 256;
-        var output = [];
-        var phrase = '';
-        for (var j = 0; j < bytes.length; j++) {
-            var symbol = String.fromCharCode(bytes[j]);
-            var combined = phrase + symbol;
-            if (dictionary.has(combined)) {
-                phrase = combined;
-            } else {
-                if (phrase) output.push(dictionary.get(phrase));
-                if (nextCode < 4096) dictionary.set(combined, nextCode++);
-                phrase = symbol;
-            }
-        }
-        if (phrase) output.push(dictionary.get(phrase));
+        var width = 9;
+        var codeCount = 0;
+        var buffer = 0;
+        var filled = 0;
+        var chars = [];
 
-        var binary = '';
-        for (var k = 0; k < output.length; k += 2) {
-            var first = output[k];
-            var second = k + 1 < output.length ? output[k + 1] : 0;
-            binary += String.fromCharCode(
-                (first >>> 4) & 255,
-                ((first & 15) << 4) | ((second >>> 8) & 15),
-                second & 255
-            );
+        function emit(code) {
+            for (var bit = width - 1; bit >= 0; bit--) {
+                buffer = (buffer << 1) | ((code >> bit) & 1);
+                if (++filled === 15) {
+                    chars.push(String.fromCharCode(buffer + 32));
+                    buffer = 0;
+                    filled = 0;
+                }
+            }
+            codeCount++;
         }
-        // A trailing single code occupies 12 bits; the padded low nibble
-        // is ignored by the decoder using the original byte count marker.
-        return _COMPRESSED_PREFIX + output.length + ':' + btoa(binary);
+
+        var current = bytes.length ? bytes[0] : -1;
+        for (var i = 1; i < bytes.length; i++) {
+            var key = current * 256 + bytes[i];
+            var found = dictionary.get(key);
+            if (found !== undefined) {
+                current = found;
+                continue;
+            }
+            emit(current);
+            if (nextCode < _MAX_CODES) {
+                dictionary.set(key, nextCode++);
+                if (nextCode > (1 << width) && width < 20) width++;
+            }
+            current = bytes[i];
+        }
+        if (current >= 0) emit(current);
+        if (filled) chars.push(String.fromCharCode((buffer << (15 - filled)) + 32));
+        return _COMPRESSED_PREFIX + codeCount + ':' + chars.join('');
+    }
+
+    function _decodeLzwV3(payload) {
+        var separator = payload.indexOf(':', _COMPRESSED_PREFIX.length);
+        var codeCount = Number(payload.slice(_COMPRESSED_PREFIX.length, separator));
+        if (separator < 0 || !(codeCount >= 0) || Math.floor(codeCount) !== codeCount) {
+            throw new Error('Invalid compressed save header.');
+        }
+        var position = separator + 1;
+        var buffer = 0;
+        var left = 0;
+        var width = 9;
+
+        function read() {
+            var code = 0;
+            for (var bit = 0; bit < width; bit++) {
+                if (!left) {
+                    if (position >= payload.length) throw new Error('Invalid compressed save length.');
+                    buffer = payload.charCodeAt(position++) - 32;
+                    left = 15;
+                }
+                code = (code << 1) | ((buffer >> --left) & 1);
+            }
+            return code;
+        }
+
+        var dictionary = [];
+        for (var i = 0; i < 256; i++) dictionary.push(String.fromCharCode(i));
+        var parts = [];
+        var previous = '';
+        for (var k = 0; k < codeCount; k++) {
+            var next = Math.min(256 + k, _MAX_CODES);
+            while (next > (1 << width) && width < 20) width++;
+            var code = read();
+            var entry = dictionary[code];
+            if (entry === undefined && k && code === dictionary.length) {
+                entry = previous + previous.charAt(0);
+            }
+            if (entry === undefined) throw new Error('Invalid compressed save data.');
+            if (k && dictionary.length < _MAX_CODES) dictionary.push(previous + entry.charAt(0));
+            parts.push(entry);
+            previous = entry;
+        }
+        if (position !== payload.length) throw new Error('Invalid compressed save length.');
+        var output = parts.join('');
+        var decodedBytes = new Uint8Array(output.length);
+        for (var n = 0; n < output.length; n++) decodedBytes[n] = output.charCodeAt(n);
+        return new TextDecoder().decode(decodedBytes);
     }
 
     function _decodeLzwV2(payload) {
-        var separator = payload.indexOf(':', _COMPRESSED_PREFIX.length);
+        var separator = payload.indexOf(':', _PACKED12_PREFIX.length);
         if (separator < 0) throw new Error('Invalid compressed save header.');
-        var codeCount = Number(payload.slice(_COMPRESSED_PREFIX.length, separator));
+        var codeCount = Number(payload.slice(_PACKED12_PREFIX.length, separator));
         if (!isFinite(codeCount) || codeCount < 0 || Math.floor(codeCount) !== codeCount) {
             throw new Error('Invalid compressed save code count.');
         }
@@ -430,7 +486,8 @@
 
     function _decodeStoredPayload(value) {
         if (typeof value !== 'string') return value;
-        if (value.indexOf(_COMPRESSED_PREFIX) === 0) return _decodeLzwV2(value);
+        if (value.indexOf(_COMPRESSED_PREFIX) === 0) return _decodeLzwV3(value);
+        if (value.indexOf(_PACKED12_PREFIX) === 0) return _decodeLzwV2(value);
         if (value.indexOf(_LEGACY_COMPRESSED_PREFIX) === 0) return _lzwDecompressV1(value);
         return value;
     }

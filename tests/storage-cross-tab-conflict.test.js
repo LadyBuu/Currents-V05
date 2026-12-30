@@ -6,6 +6,14 @@ const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 
+// Decode with the real codec from storage.js.
+function readStored(harness) {
+    const code = fs.readFileSync(path.join(__dirname, '..', 'js', 'core', 'storage.js'), 'utf8');
+    const block = code.slice(code.indexOf('    var _COMPRESSED_PREFIX'), code.indexOf('    // Envelope-level markers'));
+    const decode = new Function(block + '; return _decodeStoredPayload;')();
+    return JSON.parse(decode(harness.localStorage.getItem('stillwaters_master')));
+}
+
 function createStorageHarness(initialEnvelope) {
     const values = new Map();
     if (initialEnvelope) values.set('stillwaters_master', JSON.stringify(initialEnvelope));
@@ -95,7 +103,7 @@ test('debounced save refuses to overwrite a newer cross-tab payload until explic
     assert.equal(resolution.ok, true);
     assert.equal(resolution.choice, 'keep-local');
 
-    const saved = JSON.parse(harness.localStorage.getItem('stillwaters_master'));
+    const saved = readStored(harness);
     assert.equal(saved.data.localEdit, 'keep this');
     assert.equal(saved.data.remoteEdit, undefined);
     assert.equal(harness.window.hasUnsavedChanges(), false);
@@ -133,7 +141,7 @@ test('cross-tab conflict reload adopts the latest stored payload and refreshes t
 
         harness.window.masterData.data.localEdit = 'after reload';
         assert.equal(harness.window.saveMasterData(), true);
-        const saved = JSON.parse(harness.localStorage.getItem('stillwaters_master'));
+        const saved = readStored(harness);
         assert.equal(saved.data.localEdit, 'after reload');
     });
 });
