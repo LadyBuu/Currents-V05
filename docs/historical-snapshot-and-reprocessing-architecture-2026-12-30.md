@@ -254,3 +254,10 @@ Profession records now carry an optional `skillHistory` array of dated skill-lev
 **Legacy-data boundary:** Existing profession records without skill history are not assigned invented historical levels. Their current level remains available in the current year, but earlier years are marked unknown until an actual dated event exists. The first subsequent skill change records the pre-change value as a baseline in that year and then records the new value. No bulk backfill is performed.
 
 This is deliberately a partial profession snapshot. Profession removal, specializations, primary-profession selection, literacy, traits and other character skill-panel fields are not yet fully historical. Apprenticeship completion side effects and remaining professional relationship consumers also require separate migration before death integration can safely change.
+
+
+### Explicit-year apprenticeship progression
+
+RoleCommands.recordCharacterSkillProgress now accepts an optional `{ effectiveYear }` argument and passes it through to CharacterCommands.updateProfession. Apprenticeship creation/backfill dates profession skill increases to the apprenticeship start year; manual progress and teaching use the selected current year; annual apprenticeship advancement uses the year supplied to the annual advancement operation. Compensating skill restores use the same effective year as the write they reverse, so a failed historical operation does not leave its rollback event dated in an unrelated selected year.
+
+Added regression coverage for historical skill-event selection, same-year sequence ordering, future profession exclusion, invalid years and legacy records whose earlier skill levels are unknown.
