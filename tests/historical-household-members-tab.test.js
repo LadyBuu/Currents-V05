@@ -17,6 +17,10 @@ const commands = fs.readFileSync(
     path.join(__dirname, '..', 'js', 'households', 'household-commands.js'),
     'utf8'
 );
+const departments = fs.readFileSync(
+    path.join(__dirname, '..', 'js', 'tabs', 'household-departments-tab.js'),
+    'utf8'
+);
 
 test('Household Members reads membership, headship and status for the selected year', () => {
     assert.match(source, /getHouseholdMembersAtYear\(householdId, year\)/);
@@ -46,4 +50,9 @@ test('household member role, type and department updates are recorded by effecti
     assert.match(commands, /appendValue\('typeHistory', 'type', updates\.type\)/);
     assert.match(commands, /appendValue\('departmentHistory', 'departmentId'/);
     assert.match(commands, /latest known event, not/);
+});
+
+
+test('Departments staff roster uses selected-year household membership', () => {
+    assert.match(departments, /getHouseholdMembersAtYear\(householdId, year\)/);
 });
