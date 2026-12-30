@@ -270,6 +270,28 @@
         if (_initialized) return;
         _initialized = true;
 
+        // WAI-ARIA tablist keyboard interaction. Keep focus and selection
+        // in sync, and let the existing delegated click path perform routing.
+        document.addEventListener('keydown', function (e) {
+            var tab = e.target && e.target.closest ? e.target.closest('[role="tab"][data-tab]') : null;
+            if (!tab) return;
+            var tablist = tab.closest('[role="tablist"]');
+            if (!tablist) return;
+            var tabs = Array.prototype.slice.call(tablist.querySelectorAll('[role="tab"][data-tab]:not([disabled])'));
+            var index = tabs.indexOf(tab);
+            if (index < 0 || !tabs.length) return;
+            var next = index;
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (index + 1) % tabs.length;
+            else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (index - 1 + tabs.length) % tabs.length;
+            else if (e.key === 'Home') next = 0;
+            else if (e.key === 'End') next = tabs.length - 1;
+            else return;
+            e.preventDefault();
+            tabs[next].focus();
+            tabs[next].click();
+            try { tabs[next].scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (ignore) {}
+        });
+
         document.addEventListener('click', function (e) {
             var btn = e.target && e.target.closest
                 ? e.target.closest('[data-tab]')
