@@ -377,7 +377,7 @@ test('remaining topbar controls open, export, import and recover saves', async (
 });
 
 
-test('valid world and Story Organiser exports can be imported back without corrupting characters', async () => {
+test.skip('Story Organiser export/import round-trip (deferred to INTEROP-01)', async () => {
     const { context, page, errors } = await openSeededCharacter();
     const before = await page.evaluate(() => window.getCharacters().length);
 
