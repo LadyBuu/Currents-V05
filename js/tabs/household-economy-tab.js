@@ -967,32 +967,20 @@
         var HE = T.economy();
         var rentIncome = 0;
         if (HE && typeof HE.calculateRentIncome === 'function') {
-            try { rentIncome = HE.calculateRentIncome(householdId) || 0; }
+            try { rentIncome = HE.calculateRentIncome(householdId, d.year) || 0; }
             catch (e) { rentIncome = 0; }
         }
-        var enterpriseIncome = 0;
-        if (HE && typeof HE.calculateEnterpriseNet === 'function') {
-            try {
-                var ent = HE.calculateEnterpriseNet(householdId);
-                enterpriseIncome = (ent && typeof ent.income === 'number') ? ent.income : 0;
-            } catch (e) { enterpriseIncome = 0; }
-        }
-
         var content =
             '<div class="hh-modal-form">' +
                 '<div class="hh-econ-grid hh-econ-grid-2 hh-econ-grid--spaced">' +
-                    T.statCell('Annual Income', d.income + 'g', 'var(--success)') +
                     T.statCell('Year', d.year) +
+                    T.statCell('Recorded Salary Transfers', d.salaryIncome + 'g') +
                 '</div>' +
                 '<div class="hh-kv-list">' +
-                    T.kvRow('Rent income from owned properties', rentIncome + 'g') +
-                    T.kvRow('Enterprise profit (private)', enterpriseIncome + 'g') +
-                    T.kvRow('Member salaries (tracked)', d.salaryIncome + 'g') +
+                    T.kvRow('Rent income for selected year', rentIncome + 'g') +
                 '</div>' +
                 '<div class="hh-form-hint">' +
-                    'Total annual income also includes explicit income ' +
-                    'sources on the household and member professions. ' +
-                    'The three rows above are the tracked components.' +
+                    'A complete annual income total is unavailable. Standing income sources and enterprise profit still use current-state records and are intentionally excluded from this historical breakdown.' +
                 '</div>' +
             '</div>';
 
@@ -1018,32 +1006,20 @@
         var HE = T.economy();
         var rentExpense = 0;
         if (HE && typeof HE.calculateRentExpenses === 'function') {
-            try { rentExpense = HE.calculateRentExpenses(householdId) || 0; }
+            try { rentExpense = HE.calculateRentExpenses(householdId, d.year) || 0; }
             catch (e) { rentExpense = 0; }
         }
-        var enterpriseLoss = 0;
-        if (HE && typeof HE.calculateEnterpriseNet === 'function') {
-            try {
-                var ent = HE.calculateEnterpriseNet(householdId);
-                enterpriseLoss = (ent && typeof ent.expense === 'number') ? ent.expense : 0;
-            } catch (e) { enterpriseLoss = 0; }
-        }
-
         var content =
             '<div class="hh-modal-form">' +
                 '<div class="hh-econ-grid hh-econ-grid-2 hh-econ-grid--spaced">' +
-                    T.statCell('Annual Expenses', d.expenses + 'g', 'var(--warn)') +
                     T.statCell('Year', d.year) +
+                    T.statCell('Recorded Tuition Payments', d.tuition + 'g') +
                 '</div>' +
                 '<div class="hh-kv-list">' +
-                    T.kvRow('Rent expenses for rented properties', rentExpense + 'g') +
-                    T.kvRow('Enterprise losses (private)', enterpriseLoss + 'g') +
-                    T.kvRow('Tuition (tracked)', d.tuition + 'g') +
+                    T.kvRow('Rent expenses for selected year', rentExpense + 'g') +
                 '</div>' +
                 '<div class="hh-form-hint">' +
-                    'Total annual expenses also include explicit expense ' +
-                    'entries, staff wages, and debt interest. The three ' +
-                    'rows above are the tracked components.' +
+                    'A complete annual expense total is unavailable. Standing expenses, enterprise losses and debt interest still use current-state records and are intentionally excluded from this historical breakdown.' +
                 '</div>' +
             '</div>';
 
