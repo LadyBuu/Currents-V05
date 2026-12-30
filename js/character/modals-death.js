@@ -381,6 +381,51 @@
         return summary;
     }
 
+
+    /**
+     * Finds the latest known birth year among a character's ongoing
+     * biological parent-child links. Adoptive/guardian links do not
+     * constrain the parent's death chronology.
+     */
+    function _latestBiologicalChildBirthYear(characterId) {
+        var family = window.FamilyQueries;
+        if (!family || typeof family.getBiologicalChildIds !== 'function') return null;
+        var ids;
+        try {
+            ids = family.getBiologicalChildIds(characterId);
+        } catch (e) {
+            return null;
+        }
+        if (!Array.isArray(ids) || ids.length === 0) return null;
+
+        var latest = null;
+        for (var i = 0; i < ids.length; i++) {
+            var child = CQ.getCharacterSummary(ids[i]);
+            if (!child || !Number.isInteger(child.birthYear)) continue;
+            if (latest === null || child.birthYear > latest) latest = child.birthYear;
+        }
+        return latest;
+    }
+
+    function _minimumDeathYear(characterId, birthYear) {
+        var minimum = Number.isInteger(birthYear) ? birthYear : 1;
+        var latestChildBirthYear = _latestBiologicalChildBirthYear(characterId);
+        if (latestChildBirthYear !== null) {
+            minimum = Math.max(minimum, latestChildBirthYear + 1);
+        }
+        return minimum;
+    }
+
+    function _lastChildBirthNote(latestChildBirthYear) {
+        if (latestChildBirthYear === null) return '';
+        return '<div class="character-modal__timeline-note" role="note">' +
+            '<span class="character-modal__timeline-note-label">Family chronology</span>' +
+            '<span>Latest biological child born: <strong>' + _esc(latestChildBirthYear) +
+            '</strong>. Death must be recorded from year <strong>' +
+            _esc(latestChildBirthYear + 1) + '</strong> onwards.</span>' +
+            '</div>';
+    }
+
     /**
      * True if the character is female and inside the fertile window
      * according to ChildrenRules. Returns false if ChildrenRules is
@@ -590,6 +635,8 @@
         var currentYear = window.getCurrentYear();
         var age = summary.age === null ? 0 : summary.age;
         var canChildbed = _canRouteToChildbed(summary);
+        var latestChildBirthYear = _latestBiologicalChildBirthYear(characterId);
+        var minimumDeathYear = _minimumDeathYear(characterId, summary.birthYear);
 
         // Routing guard for the childbed-fever path. See ROUTING GUARD
         // in the module header.
@@ -624,6 +671,7 @@
                  + _esc(summary.gender || 'Unknown')
                  + (_placeName(summary.locationId) ? ' &middot; ' + _esc(_placeName(summary.locationId)) : '')
                  + '</div>';
+        content += _lastChildBirthNote(latestChildBirthYear);
 
         content += '<div class="character-modal__form-field">'
                  + '<label class="character-modal__form-label" for="death-category">Cause Category</label>'
@@ -641,6 +689,7 @@
                  + '<div id="death-detail-suggestions" '
                  + 'class="character-modal__suggestions"></div>'
                  + '</div>';
+        content += _lastChildBirthNote(latestChildBirthYear);
 
         content += '<div class="character-modal__grid">';
         content += '<div class="character-modal__form-field">'
@@ -652,7 +701,7 @@
                  + '<label class="character-modal__form-label" for="death-year">Year of Death</label>'
                  + '<input type="number" id="death-year" class="character-modal__form-input" '
                  + 'value="' + _esc(currentYear) + '" '
-                 + 'min="' + (summary.birthYear !== null ? summary.birthYear : 1) + '" '
+                 + 'min="' + minimumDeathYear + '" '
                  + 'max="' + (currentYear + 10) + '">'
                  + '</div>';
         content += '</div>';
@@ -738,6 +787,9 @@
                 var deathYear = parseInt(yearInput.value, 10);
                 if (!Number.isInteger(deathYear) || !window.isValidYear(deathYear)) {
                     throw new Error('Please enter a valid death year.');
+                }
+                if (deathYear < minimumDeathYear) {
+                    throw new Error('Death year must be ' + minimumDeathYear + ' or later because this character has a biological child born in ' + latestChildBirthYear + '.');
                 }
 
                 if (cause === MR.DEATH_CAUSE.CHILDBED_FEVER) {
@@ -892,6 +944,8 @@
 
         var currentYear = window.getCurrentYear();
         var victimAge = victim.age === null ? 0 : victim.age;
+        var latestChildBirthYear = _latestBiologicalChildBirthYear(victimId);
+        var minimumDeathYear = _minimumDeathYear(victimId, victim.birthYear);
 
         var content = '<div class="character-modal">';
 
@@ -900,6 +954,7 @@
                  + '<br>' + _esc(victimAge) + ' years'
                  + (victim.locationId ? ' &middot; ' + _esc(victim.locationId) : '')
                  + '</div>';
+        content += _lastChildBirthNote(latestChildBirthYear);
 
         content += '<div class="character-modal__form-field">'
                  + '<label class="character-modal__form-label" for="murder-killer">Killer</label>'
@@ -918,7 +973,7 @@
                  + '<label class="character-modal__form-label" for="murder-year">Year of Murder</label>'
                  + '<input type="number" id="murder-year" class="character-modal__form-input" '
                  + 'value="' + _esc(currentYear) + '" '
-                 + 'min="' + (victim.birthYear !== null ? victim.birthYear : 1) + '" '
+                 + 'min="' + minimumDeathYear + '" '
                  + 'max="' + (currentYear + 10) + '">'
                  + '</div>';
         content += '</div>';
@@ -1003,6 +1058,9 @@
                 if (!Number.isInteger(deathYear) || !window.isValidYear(deathYear)) {
                     throw new Error('Please enter a valid murder year.');
                 }
+                if (deathYear < minimumDeathYear) {
+                    throw new Error('Murder year must be ' + minimumDeathYear + ' or later because this character has a biological child born in ' + latestChildBirthYear + '.');
+                }
 
                 var method = methodSelect.value;
                 var motive = motiveInput.value.trim();
@@ -1048,6 +1106,8 @@
 
         var currentYear = window.getCurrentYear();
         var condemnedAge = condemned.age === null ? 0 : condemned.age;
+        var latestChildBirthYear = _latestBiologicalChildBirthYear(condemnedId);
+        var minimumDeathYear = _minimumDeathYear(condemnedId, condemned.birthYear);
 
         var content = '<div class="character-modal">';
 
@@ -1067,7 +1127,7 @@
                  + '<label class="character-modal__form-label" for="execution-year">Year of Execution</label>'
                  + '<input type="number" id="execution-year" class="character-modal__form-input" '
                  + 'value="' + _esc(currentYear) + '" '
-                 + 'min="' + (condemned.birthYear !== null ? condemned.birthYear : 1) + '" '
+                 + 'min="' + minimumDeathYear + '" '
                  + 'max="' + (currentYear + 10) + '">'
                  + '</div>';
         content += '</div>';
@@ -1128,6 +1188,9 @@
                 var deathYear = parseInt(yearInput.value, 10);
                 if (!Number.isInteger(deathYear) || !window.isValidYear(deathYear)) {
                     throw new Error('Please enter a valid execution year.');
+                }
+                if (deathYear < minimumDeathYear) {
+                    throw new Error('Execution year must be ' + minimumDeathYear + ' or later because this character has a biological child born in ' + latestChildBirthYear + '.');
                 }
 
                 var reason = reasonInput.value.trim();
