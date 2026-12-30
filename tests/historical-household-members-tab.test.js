@@ -38,3 +38,12 @@ test('household head changes are written as effective-year history events', () =
     assert.match(commands, /_recordHouseholdHeadChange\(household, null, year, reason, previousHead\)/);
     assert.match(commands, /'Succession after removal'/);
 });
+
+
+test('household member role, type and department updates are recorded by effective year', () => {
+    assert.match(commands, /function _updateCharacterMembershipDetails/);
+    assert.match(commands, /appendValue\('roleHistory', 'role', updates\.role\)/);
+    assert.match(commands, /appendValue\('typeHistory', 'type', updates\.type\)/);
+    assert.match(commands, /appendValue\('departmentHistory', 'departmentId'/);
+    assert.match(commands, /latest known event, not/);
+});
