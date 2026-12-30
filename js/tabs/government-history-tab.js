@@ -301,7 +301,7 @@
         if (year === undefined) year = _getSnapshotYear();
         if (year === null) return assignments.slice();
         return assignments.filter(function(assignment) {
-            return _isAssignmentInYear(assignment, year);
+            return assignment && !(typeof assignment.startYear === 'number' && assignment.startYear > year);
         }).map(function(assignment) {
             var projected = Object.assign({}, assignment);
             projected.isActive = typeof assignment.endYear !== 'number' || assignment.endYear >= year;
@@ -395,7 +395,9 @@
      */
     function _getAllGovernmentOfficials(place, year) {
         if (year === undefined) year = _getSnapshotYear();
-        var leaders = _getAllLeaderAssignments(place, year);
+        var leaders = _getAllLeaderAssignments(place, year).filter(function(leader) {
+            return leader.isActive === true;
+        });
         var associated = _getAssociatedCharacters(place, year);
 
         var officials = Object.create(null);
