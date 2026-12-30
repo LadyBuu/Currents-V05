@@ -2806,11 +2806,13 @@
             result.ownerId = ownerEntry.ownerId || null;
             result.ownerName = ownerEntry.ownerName || null;
             result.ownerSince = ownerEntry.year;
-        } else if (typeof record.ownerSince === 'number' && record.ownerSince > referenceYear) {
+        } else if (ownership.length > 0 || typeof record.ownerSince !== 'number'
+            || record.ownerSince > referenceYear) {
             result.ownerType = null;
             result.ownerId = null;
             result.ownerName = null;
             result.ownerSince = null;
+            result.historicalOwnerUnknown = ownership.length === 0;
         }
 
         var rentals = Array.isArray(record.rentalHistory) ? record.rentalHistory : [];
@@ -2834,13 +2836,15 @@
             result.rentAmount = 0;
             result.rentStartYear = null;
             result.rentalStatus = RENTAL_STATUS.VACANT;
-        } else if (typeof record.rentStartYear === 'number' && record.rentStartYear > referenceYear) {
+        } else if (rentals.length > 0 || typeof record.rentStartYear !== 'number'
+            || record.rentStartYear > referenceYear) {
             result.renterType = null;
             result.renterId = null;
             result.renterName = null;
             result.rentAmount = 0;
             result.rentStartYear = null;
             result.rentalStatus = RENTAL_STATUS.VACANT;
+            result.historicalRentalUnknown = rentals.length === 0 && !!record.renterId;
         }
 
         result.occupancies = getOccupantsAtResidence(residenceId, referenceYear);
