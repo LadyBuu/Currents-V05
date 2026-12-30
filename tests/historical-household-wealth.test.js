@@ -434,4 +434,6 @@ test('service creation and wage adjustment preserve effective-year wage history'
     assert.match(servants, /year >= currentYear\) updatedMetadata\.wage = newWage/);
     assert.match(servants, /Wage cannot take effect before service starts/);
     assert.match(servants, /oldWageKnown && delta !== 0/);
+    assert.match(servants, /var promotionWageHistory = Array\.isArray\(metadata\.wageHistory\)/);
+    assert.match(servants, /promotionYear >= _resolveYear\(\)\) updatedMetadata\.wage = newWage/);
 });
