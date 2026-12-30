@@ -53,6 +53,16 @@
         return out;
     }
 
+    /** When the unit last emptied, and who left. */
+    function vacatedNote(unit) {
+        var past = unit.associationHistory || [];
+        var last = past[past.length - 1];
+        var when = unit.vacantYear !== null ? unit.vacantYear : last && last.endYear;
+        if (!last) return 'Never occupied';
+        if (when === null || when === undefined) return 'Vacated, year unknown';
+        return 'Vacated ' + when + (last.householdName ? ' by ' + last.householdName : '');
+    }
+
     function fit(entry, vacancy) {
         var score = 0;
         var reasons = [];
@@ -115,7 +125,7 @@
             '<div class="rm-column"><h4>Vacant (' + shownUnits.length + ')</h4>' +
             (shownUnits.map(function (v) {
                 return row('unit', v.key, pickedUnit === v.key, v.label,
-                    'Room for ' + v.room + ' · ' + placeName(v.r.locationId));
+                    'Room for ' + v.room + ' · ' + placeName(v.r.locationId) + ' · ' + vacatedNote(v.unit));
             }).join('') || '<p class="rm-empty">Nothing vacant. Add residences in Household Manager.</p>') +
             '</div></div></section>' +
             (best ? '<h3 class="rm-heading">Suggested matches</h3>' + best : '');
