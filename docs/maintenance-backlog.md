@@ -30,7 +30,6 @@ This is the active backlog only. Completed work is removed from active sections;
 - **Work:** Define the transaction boundary across EducationState, CharacterCommands/CharacterState, RoleCommands and EducationHistory. Add batch character writes and deferred notifications; make history/reputation side effects explicit; test rollback at every failure point.
 - **Acceptance:** A failed graduation cannot leave partial character, role, institution or history mutations persisted or later saved accidentally.
 
-
 ### EDU-02 — Annual Education pipeline transaction
 
 - **Status:** Open; depends on EDU-01.
@@ -57,7 +56,6 @@ This is the active backlog only. Completed work is removed from active sections;
 - **Explicitly not required at this stage:** A universal double-entry accounting platform, a bank-style account hierarchy, or a complex transaction framework. The [Canonical Money-Flow and Annual Ledger Design](canonical-money-flow-and-annual-ledger-design-2026-12-30.md) is exploratory reference material only, not an approved architecture or implementation prerequisite.
 - **Next work:** Write a short economy behaviour specification with examples for a profitable private enterprise, a public enterprise, an employed household, a household with no income, tax collection, and a settlement running a surplus or deficit. Identify which existing annual processors can be reused. Only then define the minimum persistence and retry safeguards required.
 - **Acceptance:** Each example has an explicit, understandable outcome; projections are clearly distinguished from actual changes; household and settlement year-to-year balances can be explained; the same income or tax is not counted twice. Complexity is justified by a demonstrated simulation requirement.
-
 
 ### ROLE-EMP-01 — Institution-linked role employment
 
@@ -100,13 +98,6 @@ This is the active backlog only. Completed work is removed from active sections;
 - **Work:** Define the historical snapshot rules for residents, relationships, employment and infrastructure. Apply effects against the state that existed in the disaster year.
 - **Acceptance:** A later-created relationship, job, residence or feature cannot alter the historical affected population or damage result for an earlier disaster.
 
-### CHAR-01 — Complete Character Manager workflow verification
-
-- **Status:** Partial audit complete; workflow coverage remains open.
-- **Already fixed:** stale character cache, broken Delete/Kill paths, role/rank hydration and government-office release on death/deletion.
-- **Remaining:** Exercise every modal submit path, family and children flows, Culture mortality and Matchmaker workflows in Chromium. Verify success, validation failure, cancellation and reload persistence.
-- **Acceptance:** Every visible action has a tested submit path and truthful success/failure result. No action silently mutates only part of its domain state.
-
 ### DATA-01 — Legacy/imported-world integrity fixtures and EventLog retention
 
 - **Status:** Open.
@@ -142,7 +133,7 @@ This is the active backlog only. Completed work is removed from active sections;
 
 ## P2 — Requires world data
 
-## P1 — Economic consistency and currency
+## P2 — Economic consistency and currency
 
 ### ECON-01 — Annual monetary semantics, Settlement cost audit and G currency standard
 
