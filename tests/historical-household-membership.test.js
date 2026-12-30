@@ -1,0 +1,89 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+
+function loadQueries(household, characters) {
+    const internal = {
+        getHouseholdRecord: id => id === household.id ? household : null,
+        getAllHouseholdRecords: () => [household],
+        getPositionRecord: () => null,
+        getAllPositionRecords: () => [],
+        getAssignmentRecord: () => null,
+        getAllAssignmentRecords: () => []
+    };
+    const window = {
+        HouseholdState: { _internal: internal },
+        HouseholdRules: {
+            calculateHouseholdStatus: () => ({}),
+            calculateDemographics: members => ({ count: members.length }),
+            filterEligibleHeirs: () => []
+        },
+        FamilyQueries: {
+            getChildIds: () => [],
+            getBiologicalChildIds: () => [],
+            getParents: () => [],
+            getParentsByRole: () => [],
+            getBiologicalParentIds: () => []
+        },
+        CharacterQueries: {
+            getCharacterAtYear: (id, year) => {
+                const character = characters.find(c => c.id === id);
+                if (!character || character.birthYear > year) return null;
+                return Object.assign({}, character, {
+                    isDeceased: typeof character.deathYear === 'number' && character.deathYear <= year
+                });
+            }
+        },
+        getCharacterById: id => characters.find(c => c.id === id) || null,
+        getCharacters: () => characters,
+        getCurrentYear: () => 1930,
+        calculateAge: (birth, deceased, death, year) => (deceased && typeof death === 'number' ? death : year) - birth
+    };
+    const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'households', 'household-queries.js'), 'utf8');
+    vm.runInNewContext(source, { window, console, module: { exports: {} }, Object, Array, Math, Map, Set, isFinite });
+    return window.HouseholdQueries;
+}
+
+test('household membership is reconstructed from dated character history in historical years', () => {
+    const household = {
+        id: 'h1',
+        members: [
+            { characterId: 'current', joinedYear: 1915, role: 'member', isHead: true },
+            { characterId: 'future', joinedYear: 1925, role: 'member', isHead: false },
+            { characterId: 'legacy', joinedYear: 1905, role: 'member', isHead: false }
+        ]
+    };
+    const characters = [
+        { id: 'former', name: 'Former', birthYear: 1880, householdHistory: [
+            { householdId: 'h1', joinedYear: 1900, leftYear: 1920, role: 'member', isHead: false }
+        ] },
+        { id: 'current', name: 'Current', birthYear: 1890, householdHistory: [
+            { householdId: 'h1', joinedYear: 1915, leftYear: null, role: 'head', isHead: true }
+        ] },
+        { id: 'future', name: 'Future', birthYear: 1900, householdHistory: [
+            { householdId: 'h1', joinedYear: 1925, leftYear: null, role: 'member', isHead: false }
+        ] },
+        { id: 'legacy', name: 'Legacy', birthYear: 1885, householdHistory: [] }
+    ];
+    const queries = loadQueries(household, characters);
+    assert.deepEqual(Array.from(queries.getHouseholdMembersAtYear('h1', 1919).map(m => m.characterId)), ['former', 'current', 'legacy']);
+    assert.deepEqual(Array.from(queries.getHouseholdMembersAtYear('h1', 1920).map(m => m.characterId)), ['former', 'current', 'legacy']);
+    assert.deepEqual(Array.from(queries.getHouseholdMembersAtYear('h1', 1921).map(m => m.characterId)), ['current', 'legacy']);
+    assert.deepEqual(Array.from(queries.getHouseholdMembers('h1', { referenceYear: 1926 }).map(m => m.characterId)), ['current', 'future', 'legacy']);
+});
+
+test('historical household membership excludes characters not yet born and does not mutate history', () => {
+    const household = { id: 'h1', members: [] };
+    const history = [{ householdId: 'h1', joinedYear: 1900, leftYear: null, role: 'member', isHead: false }];
+    const characters = [{ id: 'late', name: 'Late', birthYear: 1920, householdHistory: history }];
+    const queries = loadQueries(household, characters);
+    assert.deepEqual(Array.from(queries.getHouseholdMembersAtYear('h1', 1919)), []);
+    const member = queries.getHouseholdMembersAtYear('h1', 1920)[0];
+    assert.equal(member.age, 0);
+    assert.equal(member.snapshotYear, 1920);
+    assert.equal(history[0].leftYear, null);
+});
