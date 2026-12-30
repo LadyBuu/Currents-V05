@@ -223,6 +223,27 @@
         return getForCharacter(characterId, { activeOnly: true });
     }
 
+    // Historical activity is derived from the dated interval, not the
+    // mutable present-day status flag. End years are inclusive: a
+    // relationship ending because of a death in year N existed during N.
+    // Missing start years remain compatible with legacy undated records.
+    function getForCharacterAtYear(characterId, year) {
+        if (typeof characterId !== 'string' || characterId.length === 0 ||
+            typeof year !== 'number' || !isFinite(year) || Math.floor(year) !== year) {
+            return [];
+        }
+        var records = _fetchByIds(State.idsForCharacter(characterId));
+        return records.filter(function (record) {
+            if (typeof record.startYear === 'number' && record.startYear > year) return false;
+            if (typeof record.endYear === 'number' && record.endYear < year) return false;
+            return true;
+        });
+    }
+
+    function getActiveForCharacterAtYear(characterId, year) {
+        return getForCharacterAtYear(characterId, year);
+    }
+
     function countForCharacter(characterId, options) {
         return getForCharacter(characterId, options).length;
     }
@@ -336,6 +357,8 @@
 
         getForCharacter: getForCharacter,
         getActiveForCharacter: getActiveForCharacter,
+        getForCharacterAtYear: getForCharacterAtYear,
+        getActiveForCharacterAtYear: getActiveForCharacterAtYear,
         countForCharacter: countForCharacter,
         countActiveForCharacter: countActiveForCharacter,
         countByTypeForCharacter: countByTypeForCharacter,
