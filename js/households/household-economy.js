@@ -841,8 +841,20 @@
             return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
         });
         events.forEach(function (event) {
-            if (event && event.includedInOpeningBalance !== true
-                && event.year <= year && _isFiniteNumber(event.amount)) value += event.amount;
+            if (!event || event.includedInOpeningBalance === true || event.year > year) return;
+
+            // Re-evaluate clamped debt/resource changes against the balance
+            // produced by earlier events in this historical replay.
+            if ((key === 'debt' || key === 'food' || key === 'livestock' || key === 'goods')
+                && event.replayPolicy === 'clamp-at-zero'
+                && _isFiniteNumber(event.requestedDelta)) {
+                value = Math.max(0, value + event.requestedDelta);
+                return;
+            }
+
+            // Older events and transfers/trades without replay inputs retain
+            // their recorded signed balance delta.
+            if (_isFiniteNumber(event.amount)) value += event.amount;
         });
         return { known: true, value: value, year: year, baselineYear: economy[startKey] };
     }
@@ -1044,7 +1056,8 @@
 
             var economy = _copyEconomy(record);
             _recordDatedBalanceLedger(
-                economy, 'debt', year, newDebt - currentDebt, 'debt_change', null, currentDebt
+                economy, 'debt', year, newDebt - currentDebt, 'debt_change',
+                { requestedDelta: delta, replayPolicy: 'clamp-at-zero' }, currentDebt
             );
             _pushTransaction(economy, {
                 year: year,
@@ -1099,7 +1112,8 @@
             var economy = _copyEconomy(record);
             _recordDatedBalanceLedger(
                 economy, resourceType, year, newVal - currentVal,
-                'resource_change', null, currentVal
+                'resource_change',
+                { requestedDelta: delta, replayPolicy: 'clamp-at-zero' }, currentVal
             );
             if (!Array.isArray(economy.resourceHistory)) economy.resourceHistory = [];
             economy.resourceHistory.push({
