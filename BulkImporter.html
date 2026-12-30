@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bulk Importer</title>
+
+    <!-- 1. Theme Bootstrapper (MUST LOAD FIRST) -->
+    <script src="js/core/theme-boot.js"></script>
+
+    <!-- 2. Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- 3. Shared design system (themes.css + common.css) -->
+    <link rel="stylesheet" href="css/themes.css" />
+    <link rel="stylesheet" href="css/common.css" />
+    <link rel="stylesheet" href="css/manager-shell.css" />
+    <link rel="stylesheet" href="css/bulk-importer.css" />
+</head>
+<body>
+
+    <!-- TOPBAR -->
+    <div class="topbar topbar--two-row">
+<div class="topbar-row topbar-row--common">
+
+<a id="dashboardBtn" class="tb-btn topbar-dashboard" href="index.html" aria-label="Back to dashboard" title="Back to dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg><span>Dashboard</span></a>
+<div class="title">Importer</div><div class="topbar-row-spacer"></div>
+<div class="theme-toggle" role="group" aria-label="Theme"><button class="tb-btn theme-toggle__btn" id="themeBtn" aria-label="Choose theme" title="Choose theme" type="button" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-.7-.6-1.2-1.3-1.2h-1.8a1.8 1.8 0 0 1-1.5-2.8A2 2 0 0 0 14.7 5H12z"/><circle cx="7.5" cy="11" r=".8" fill="currentColor" stroke="none"/><circle cx="10" cy="7.5" r=".8" fill="currentColor" stroke="none"/><circle cx="6.8" cy="15" r=".8" fill="currentColor" stroke="none"/></svg><span id="themeName" hidden>Dark</span></button><ul class="theme-toggle__menu" id="themeMenu" role="menu" hidden></ul></div>
+</div><div class="topbar-row topbar-row--tools"><div class="topbar-tool-actions"><button id="importBtn" class="tb-btn " type="button" aria-label="Choose a spreadsheet" title="Choose a spreadsheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg><span>Choose a spreadsheet</span></button><button id="exportBtn" class="tb-btn primary" type="button" aria-label="Download CSV template" title="Download CSV template"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 14v6h16v-6"/></svg><span>Download CSV template</span></button></div></div></div>
+
+    <input type="file" id="biFile" accept=".csv,.tsv,.txt,.xlsx" hidden />
+
+    <main class="bulk-importer">
+        <section class="bi-card">
+            <h2>1. Choose a file</h2>
+            <p class="bi-note">CSV or Excel (.xlsx, first sheet), with a header row. Name and birth year are required. Nothing already in your world is changed.</p>
+            <button type="button" class="bi-primary" id="biChoose">Choose a file</button>
+            <p class="bi-note" id="biStatus" aria-live="polite"></p>
+        </section>
+        <div id="biReview"></div>
+    </main>
+
+<script src="js/core/constants/constants.js"></script>
+<script src="js/core/constants/age-constants.js"></script>
+<script src="js/core/constants/character-constants.js"></script>
+<script src="js/core/constants/character-traits.js"></script>
+<script src="js/core/constants/location-constants.js"></script>
+<script src="js/core/constants/relationship-constants.js"></script>
+<script src="js/core/formatting.js"></script>
+<script src="js/core/currency.js"></script>
+<script src="js/core/icons.js"></script>
+<script src="js/core/collections.js"></script>
+<script src="js/core/ids.js"></script>
+<script src="js/core/randomness.js"></script>
+<script src="js/core/time.js"></script>
+<script src="js/core/storage-schema.js"></script>
+<script src="js/core/storage.js"></script>
+<script>window.initializeStorage();</script>
+<script src="js/core/accessors.js"></script>
+<script src="js/core/validation.js"></script>
+<script src="js/core/world.js"></script>
+<script src="js/character/family-rules.js"></script>
+<script src="js/core/cross-domain-transaction.js"></script>
+<script src="js/character/character-state.js"></script>
+<script src="js/character/family-state.js"></script>
+<script src="js/character/character-commands.js"></script>
+<script src="js/character/character-queries.js"></script>
+<script src="js/character/family-queries.js"></script>
+<script src="js/character/family-commands.js"></script>
+<script src="js/character/character-factory.js"></script>
+<script src="js/character/character-creation-commands.js"></script>
+<script src="js/data/spreadsheet-reader.js"></script>
+<script src="js/data/bulk-importer.js"></script>
+<!-- THEME SWITCHER (Shared Dropdown Logic)                       -->
+<!-- ============================================================ -->
+<script>
+(function () {
+    'use strict';
+
+    var themeBtn  = document.getElementById('themeBtn');
+    var themeMenu = document.getElementById('themeMenu');
+    var themeName = document.getElementById('themeName');
+
+    var switcher = window.ThemeSwitcher;
+    if (!switcher) return;
+
+    function updateLabel(id) {
+        var label = id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, ' ');
+        if (themeName) themeName.textContent = label;
+    }
+
+    function buildMenu() {
+        var html = '';
+        for (var i = 0; i < switcher.themes.length; i++) {
+            var id = switcher.themes[i];
+            var label = id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, ' ');
+            html += '<li role="none"><button role="menuitem" type="button" data-theme-id="' +
+                id + '">' + label + '</button></li>';
+        }
+        if (themeMenu) themeMenu.innerHTML = html;
+    }
+
+    function openMenu() {
+        if (!themeMenu) return;
+        themeMenu.hidden = false;
+        themeBtn.setAttribute('aria-expanded', 'true');
+    }
+    function closeMenu() {
+        if (!themeMenu) return;
+        themeMenu.hidden = true;
+        themeBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    if (themeBtn) {
+        themeBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (themeMenu.hidden) openMenu(); else closeMenu();
+        });
+    }
+
+    if (themeMenu) {
+        themeMenu.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-theme-id]');
+            if (!btn) return;
+            var id = btn.getAttribute('data-theme-id');
+            switcher.apply(id);
+            updateLabel(id);
+            closeMenu();
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        if (themeMenu && !themeMenu.hidden) {
+            if (themeMenu.contains(e.target)) return;
+            if (e.target === themeBtn) return;
+            closeMenu();
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && themeMenu && !themeMenu.hidden) {
+            closeMenu();
+        }
+    });
+
+    buildMenu();
+    var saved = switcher.getSaved();
+    if (saved) updateLabel(saved);
+
+})();
+</script>
+
+<script src="js/core/manager-shell.js"></script>
+</body>
+</html>
