@@ -289,3 +289,10 @@ Known limits in this slice: rank labels still come from current rank data; surro
 
 
 Household membership uses a different boundary from family and relationship intervals: `leftYear` is the year the member left, so the member is excluded from that selected year onward (`leftYear <= referenceYear`). This matches the existing household snapshot semantics and the year recorded by removal/transfer commands. A legacy residence marked demolished without `demolishedYear` is retained only with `historicalDemolitionUnknown=true` and an `unknown` status; its demolition is not silently assigned to an invented year.
+
+
+### Historical household consumer migration
+
+The Household Members tab now requests membership, headship and status for the selected world year. Its former-member list is restricted to departures that have occurred by that year, and former-member character existence, age and mortality are projected to the same year through `CharacterQueries.getCharacterAtYear` when available. This prevents a later departure or death from appearing prematurely in an earlier household snapshot. Household Overview resolves its displayed name through `HouseholdQueries.getHouseholdSnapshot`, avoiding leakage of the present-day name into years before a recorded rename. Added source-contract regression tests for both consumers.
+
+This does not establish a complete historical household model. Headship and role changes are limited by the events preserved in `character.householdHistory`, department membership is still current-state data, principal-residence association is not yet fully projected from household history, and household wealth remains an incomplete financial snapshot. Other household tabs and residence unit-level consumers still require migration.
