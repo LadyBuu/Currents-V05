@@ -2320,10 +2320,19 @@
             entries: nextEntries,
             lastUpdated: nextLastUpdated
         };
+        var patch = { surnameHistory: nextHistory };
 
-        var update = CS.updateCharacter(characterId, {
-            surnameHistory: nextHistory
-        });
+        // If this is the latest history entry and it still explains the
+        // character's current surname, editing the entry must update that
+        // current value too. Otherwise deleting the edited entry cannot
+        // correctly restore its previous surname.
+        if (index === history.entries.length - 1
+            && typeof current.surname === 'string'
+            && current.surname === (typeof character.surname === 'string' ? character.surname : '')) {
+            patch.surname = next.surname;
+        }
+
+        var update = CS.updateCharacter(characterId, patch);
         if (!update || update.success !== true) {
             return _fail(update && update.reason
                 ? update.reason
