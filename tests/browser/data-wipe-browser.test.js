@@ -668,7 +668,7 @@ test('priority manager pages boot and every declared tab activates its pane', as
         { page: 'CultureManager.html', root: '#panelSubtabs', tabs: ['details', 'appearance', 'mythology', 'characters', 'names'] },
         { page: 'ReligionManager.html', root: '#panelSubtabs', tabs: ['details', 'gods', 'laws', 'places', 'followers'] },
         { page: 'LocationManager.html', root: '#locationTabStrip', tabs: ['details', 'hierarchy', 'population', 'movement', 'leadership'] },
-        { page: 'SettlementManager.html', root: '#settlementTabStrip', tabs: ['overview', 'economy', 'features', 'roles', 'industry', 'residence', 'education', 'religion', 'crime', 'history'] },
+        { page: 'SettlementManager.html', root: '#settlementTabStrip', tabs: ['overview', 'economy', 'features', 'residents', 'roles', 'industry', 'residence', 'education', 'religion', 'crime', 'history'] },
         { page: 'EducationManager.html', root: '#educationTabStrip', tabs: ['overview', 'institutions', 'students', 'finances', 'analytics', 'apprenticeships', 'history'] },
         { page: 'RoleManager.html', root: '#panelSubtabs', tabs: ['details', 'characters', 'apprenticeships', 'analytics', 'assignments', 'categories'] },
         { page: 'DataManager.html', root: '.data-manager-app', tabs: ['locationtypes', 'governmenttypes', 'ranks', 'categories', 'worldpatch'] }
@@ -770,7 +770,7 @@ test('priority managers persist and reload canonical world state through the rea
         { page: 'CultureManager.html', root: '#panelSubtabs', count: 5 },
         { page: 'ReligionManager.html', root: '#panelSubtabs', count: 5 },
         { page: 'LocationManager.html', root: '#locationTabStrip', count: 5 },
-        { page: 'SettlementManager.html', root: '#settlementTabStrip', count: 10 },
+        { page: 'SettlementManager.html', root: '#settlementTabStrip', count: 11 },
         { page: 'EducationManager.html', root: '#educationTabStrip', count: 7 },
         { page: 'RoleManager.html', root: '#panelSubtabs', count: 6 },
         { page: 'DataManager.html', root: '.data-manager-app', count: 5 }
