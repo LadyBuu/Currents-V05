@@ -800,7 +800,7 @@ test('foster relationship details can be edited from both family directions', as
     await page.reload();
     const adoptionId = await page.evaluate(() => {
         const edge = window.FamilyCommands.setParent('dan', 'ana', {
-            parentType: 'social', parentRole: 'parent', startYear: 20
+            parentType: 'legal', parentRole: 'parent', startYear: 20
         });
         if (!edge || edge.success !== true) throw new Error('foster edge fixture failed');
         const record = window.ChildrenCommands.recordAdoptionMetadata('dan', 'ana', {
