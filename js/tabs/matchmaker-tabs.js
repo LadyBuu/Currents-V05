@@ -3,7 +3,7 @@
   'use strict';
   var root = document.getElementById('matchmakerApp');
   if (!root) return;
-  var tabs = ['romance', 'friendship', 'polygamy'];
+  var tabs = ['romance', 'friendship', 'polygamy', 'heartbreak'];
   var active = 'romance';
   var suggestions = { romance: [], friendship: [], polygamy: [] };
   var suggestionPools = { romance: [], friendship: [] };
@@ -196,7 +196,7 @@
     var list=chars();
     // Romance has its own filters, as the original matchmaker did.
     var ageFilters = document.getElementById('matchmakerAgeFilters');
-    if (ageFilters) ageFilters.hidden = active === 'romance';
+    if (ageFilters) ageFilters.hidden = active === 'romance' || active === 'heartbreak';
     // Preserve native details state and scroll position across delegated updates.
     var openLocations = {};
     Array.prototype.forEach.call(root.querySelectorAll('details[data-location-id]'), function (item) {
@@ -206,7 +206,7 @@
     var hadLocationTree = hasRendered && root.querySelector('details[data-location-id]') !== null;
     // Remove the previous body-level action bar before rebuilding the app.
     Array.prototype.forEach.call(document.querySelectorAll('body > .mm-floating-match'), function (bar) { bar.parentNode.removeChild(bar); });
-    root.innerHTML='<nav class="mm-tabs">'+tabs.map(function(t){return '<button data-tab="'+t+'" class="'+(active===t?'active':'')+'">'+t.charAt(0).toUpperCase()+t.slice(1)+'</button>';}).join('')+'</nav><div class="mm-pane">'+(active==='romance'?MatchmakerRomance.html() : active==='friendship'?'<div class="mm-actions"><button data-action="suggest-friendship">Suggest friends</button><button data-action="match-friendship">Create friendship(s)</button></div>'+selectedKinshipHtml('friendship')+'<div class="mm-suggestions">'+suggestionHtml('friendship')+'</div>'+grouped(filtered(list),'friendship') :polygamyHtml(filtered(list))+polygamyKinshipHtml())+floatingActionsHtml()+'</div>';
+    root.innerHTML='<nav class="mm-tabs">'+tabs.map(function(t){return '<button data-tab="'+t+'" class="'+(active===t?'active':'')+'">'+t.charAt(0).toUpperCase()+t.slice(1)+'</button>';}).join('')+'</nav><div class="mm-pane">'+(active==='romance'?MatchmakerRomance.html() : active==='heartbreak'?MatchmakerHeartbreak.html() : active==='friendship'?'<div class="mm-actions"><button data-action="suggest-friendship">Suggest friends</button><button data-action="match-friendship">Create friendship(s)</button></div>'+selectedKinshipHtml('friendship')+'<div class="mm-suggestions">'+suggestionHtml('friendship')+'</div>'+grouped(filtered(list),'friendship') :polygamyHtml(filtered(list))+polygamyKinshipHtml())+floatingActionsHtml()+'</div>';
     // Apply state after every render, including the very first one. The old
     // guard accidentally skipped the entire initial-open pass.
     Array.prototype.forEach.call(root.querySelectorAll('details[data-location-id]'), function (item) {
@@ -285,5 +285,6 @@
   });
   root.addEventListener('change',function(e){var el=e.target;if(el.dataset.select){var k=el.dataset.select;if(el.checked)selected[k].add(el.value);else selected[k].delete(el.value);render();return;}if(el.name==='mm-poly-a'){selectedPolygamy.eligible=el.value;render();return;}if(el.name==='mm-poly-b'){selectedPolygamy.single=el.value;render();}});
   MatchmakerRomance.attach(root, render);
+  MatchmakerHeartbreak.attach(root, render);
   render();
 })();

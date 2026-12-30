@@ -1,7 +1,7 @@
 # Matchmaker
 
 **Main page:** `Matchmaker.html`  
-**Tab logic:** `js/tabs/matchmaker-tabs.js` and `js/tabs/matchmaker-romance.js`
+**Tab logic:** `js/tabs/matchmaker-tabs.js` `js/tabs/matchmaker-romance.js` and `js/tabs/matchmaker-heartbreak.js`
 
 ## Romance tab age eligibility
 
@@ -35,6 +35,10 @@ Friendship and polygamy use the shared age-range filter in `Matchmaker.html`:
 - Unknown
 
 The shared filter is not the Romance tab's filter. Romance renders its own age controls because it has additional numeric and relationship-status filters.
+
+## Heartbreak
+
+Lists ongoing couples (committed or courting, both alive) with their shared children, youngest first, and ends a relationship by divorce or breakup with a year and reason. It has its own search and age filters; the shared age filter is hidden.
 
 ## Selection controls
 
