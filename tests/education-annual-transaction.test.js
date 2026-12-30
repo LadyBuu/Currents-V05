@@ -158,6 +158,12 @@ test('annual tuition debits the household and records payment in one durable tra
     assert.equal(harness.publishedEducationEvents, 1);
     assert.equal(harness.discardedHouseholdEvents, 0);
     assert.equal(harness.discardedEducationEvents, 0);
+
+    const repeated = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+    assert.equal(repeated.success, true);
+    assert.equal(repeated.alreadyPaid, true);
+    assert.equal(harness.household.wealth, 400);
+    assert.equal(harness.saveCalls, 1);
 });
 
 test('annual tuition restores the household when the institution payment record fails', () => {
