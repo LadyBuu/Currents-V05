@@ -158,6 +158,27 @@ test('sidebar location, life-status, relationship and deceased filters compose c
     await context.close();
 });
 
+test('sidebar role filter includes only characters holding the selected profession', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    const seeded = await page.evaluate(() => {
+        const result = window.CharacterCommands.addProfession('ana', {
+            id: 'profession-role-filter', name: 'Role Filter Test', skillLevel: 20, startYear: 10
+        });
+        if (!result || result.success !== true) throw new Error('role filter fixture failed: ' + (result && result.reason));
+        return true;
+    });
+    assert.equal(seeded, true);
+    await page.locator('#characterRoleFilter').selectOption('profession-role-filter');
+    const list = page.locator('#characterListContainer');
+    await page.waitForFunction(() => document.querySelectorAll('#characterListContainer [data-action="select-character"]').length === 1);
+    assert.match(await list.innerText(), /Ana Test/);
+    assert.doesNotMatch(await list.innerText(), /Bo Test|Cy Test/);
+    await page.locator('#characterRoleFilter').selectOption('');
+    await page.waitForFunction(() => document.querySelectorAll('#characterListContainer [data-action="select-character"]').length === 3);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
 test('topbar year, random-character and create-character buttons work', async () => {
     const { context, page, errors } = await openSeededCharacter();
 
