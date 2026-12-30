@@ -525,6 +525,34 @@
             }
             var dryRun = options.dryRun === true;
             var showToast = options.showToast !== false;
+            var worldData = window.masterData && window.masterData.data;
+            if (!dryRun) {
+                if (!worldData || typeof worldData !== 'object') {
+                    return { success: false, year: processYear, reason: 'World data is not available; annual processing was not started.' };
+                }
+                if (!Array.isArray(worldData.annualProcessingRuns)) worldData.annualProcessingRuns = [];
+                var priorRun = worldData.annualProcessingRuns.filter(function (run) {
+                    return run && Number(run.year) === Number(processYear);
+                })[0];
+                if (priorRun) {
+                    return {
+                        success: false,
+                        year: processYear,
+                        reason: 'Annual processing for year ' + processYear + ' has already been attempted (' + priorRun.status + '). It cannot be run again automatically because some stages may already have changed the world.',
+                        priorRun: priorRun
+                    };
+                }
+                var runRecord = {
+                    year: processYear,
+                    status: 'started',
+                    startedAt: new Date().toISOString()
+                };
+                worldData.annualProcessingRuns.push(runRecord);
+                if (!_saveMasterData()) {
+                    worldData.annualProcessingRuns.pop();
+                    return { success: false, year: processYear, reason: 'Could not save the annual-processing lock. No annual stages were run.' };
+                }
+            }
 
             var results = {
                 year: processYear,
@@ -884,7 +912,20 @@
 
                 // Persist after the completion event is added so the event
                 // log and the annual changes are part of the same save.
+                var runEntry = worldData && Array.isArray(worldData.annualProcessingRuns)
+                    ? worldData.annualProcessingRuns.filter(function (run) {
+                        return run && Number(run.year) === Number(processYear);
+                    })[0]
+                    : null;
+                if (runEntry) {
+                    runEntry.status = results.errors.length ? 'partial' : 'complete';
+                    runEntry.finishedAt = new Date().toISOString();
+                    runEntry.errorCount = results.errors.length;
+                }
                 var annualSaveSucceeded = _saveMasterData();
+                if (!annualSaveSucceeded && runEntry) {
+                    runEntry.status = 'save_failed';
+                }
                 results.persistence = { saved: annualSaveSucceeded };
                 if (!annualSaveSucceeded) {
                     results.errors.push({
