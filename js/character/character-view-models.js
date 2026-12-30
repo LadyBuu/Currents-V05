@@ -899,6 +899,12 @@
         if (typeof window.getCurrentYear === 'function') {
             try { currentYear = window.getCurrentYear(); } catch (e) { currentYear = 0; }
         }
+        var snapshotYear = currentYear;
+        var historicalYear = typeof currentYear === 'number' && isFinite(currentYear);
+        // This model always represents the currently selected world year.
+        // It must not mark that selected snapshot read-only merely because
+        // the year is historical relative to the real-world calendar.
+        var readOnlySnapshot = false;
         var errors = {};
         var historicalSubject = null;
         try {
@@ -1552,7 +1558,7 @@
         return {
             characterId: characterId,
             snapshotYear: historicalYear ? snapshotYear : null,
-            historicalSnapshot: historicalYear,
+            historicalSnapshot: readOnlySnapshot,
             identity: identityBlock,
             parents: parents,
             children: children,

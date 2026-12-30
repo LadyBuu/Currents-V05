@@ -42,7 +42,7 @@ test('a disaster destroys property but never a household', async (t) => {
     await page.evaluate(() => {
         const data = window.masterData.data;
         data.currentYear = 50;
-        data.locationTypes = [{ id: 'type-town', name: 'Town', displayName: 'Town', priority: 1 }];
+        data.locationTypes = [{ id: 'type-town', name: 'Town', displayName: 'Town', priority: 2 }];
         data.places = [{ id: 'town', name: 'Harbour', displayName: 'Harbour', typeId: 'type-town', status: 'active' }];
         window.saveMasterData();
     });
