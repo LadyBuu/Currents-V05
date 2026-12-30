@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
-    <title>World Builder · Dashboard</title>
+    <title>Currents V05 · Dashboard</title>
+    <meta name="theme-color" content="#06152f">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="./icons/currents-app.svg">
 
     <!-- 1. Theme Bootstrapper (MUST LOAD FIRST) -->
     <script src="js/core/theme-boot.js"></script>
@@ -1286,6 +1289,18 @@
     buildMenu();
     var saved = switcher.getSaved();
     if (saved) updateLabel(saved);
+})();
+</script>
+
+<script>
+(function () {
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('./service-worker.js').catch(function (error) {
+                console.warn('[currents] app installation support unavailable:', error);
+            });
+        });
+    }
 })();
 </script>
 
