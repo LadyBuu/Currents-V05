@@ -118,15 +118,22 @@
     }
 
     function _recordFinancial(candidate, year, wealthBefore, debtBefore,
-        wealthDelta, debtDelta, type, reason) {
+        wealthDelta, debtDelta, type, reason, replayDetails) {
         var history = window.SettlementFinancialHistory;
         if (!history || typeof history.record !== 'function') {
             return _failure('FINANCIAL_HISTORY_UNAVAILABLE', {});
         }
-        var result = history.record(candidate, year, wealthDelta, debtDelta, {
+        var metadata = {
             type: type,
             reason: typeof reason === 'string' ? reason : null
-        }, { wealth: wealthBefore, debt: debtBefore });
+        };
+        if (replayDetails && typeof replayDetails === 'object') {
+            Object.keys(replayDetails).forEach(function (key) {
+                metadata[key] = replayDetails[key];
+            });
+        }
+        var result = history.record(candidate, year, wealthDelta, debtDelta,
+            metadata, { wealth: wealthBefore, debt: debtBefore });
         return result && result.success === true
             ? null : _failure('FINANCIAL_HISTORY_FAILED', { result: result || null });
     }
@@ -271,7 +278,8 @@
         });
         var ledgerError = _recordFinancial(
             candidate, year, wealthBefore, debtBefore, -actualRepayment,
-            -actualRepayment, 'debt_repayment', options.reason
+            -actualRepayment, 'debt_repayment', options.reason,
+            { requestedAmount: amount, replayPolicy: 'cap-at-debt' }
         );
         if (ledgerError) return ledgerError;
 
@@ -350,7 +358,8 @@
         var candidate = _copyWith(settlement, { totalDebt: debtAfter });
         var ledgerError = _recordFinancial(
             candidate, year, _isFiniteNumber(settlement.wealth) ? settlement.wealth : 0,
-            debtBefore, 0, debtAfter - debtBefore, 'debt_adjustment', options.reason
+            debtBefore, 0, debtAfter - debtBefore, 'debt_adjustment', options.reason,
+            { requestedDelta: delta, replayPolicy: 'clamp-debt-at-zero' }
         );
         if (ledgerError) return ledgerError;
 
@@ -457,7 +466,9 @@
         });
         var ledgerError = _recordFinancial(
             candidate, year, wealthBefore, debtBefore, -interest, interest,
-            'debt_interest', options.reason
+            'debt_interest', options.reason,
+            { interestRate: debtBefore > 0 ? interest / debtBefore : 0,
+                replayPolicy: 'percentage-of-replayed-debt' }
         );
         if (ledgerError) return ledgerError;
 
