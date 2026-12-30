@@ -462,6 +462,39 @@ test('Economy account closure and payment reversal update the stored records', a
 });
 
 
+
+test('movement history edit changes the selected record and survives reload', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    const seeded = await page.evaluate(() => {
+        const result = window.LocationCommands.recordMove('ana', 'town', {
+            year: 20, note: 'Original movement note'
+        });
+        if (!result || result.success !== true) throw new Error('move seed failed: ' + (result && result.reason));
+        return true;
+    });
+    assert.equal(seeded, true);
+    assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
+    await page.reload();
+    await page.locator('[data-tab="location"]').click();
+    await page.locator('[data-action="edit-move"]').first().click();
+    const modal = page.locator('.modal').filter({ hasText: /Edit Move/ }).last();
+    await modal.waitFor({ timeout: 5000 });
+    await modal.locator('input[name="year"]').fill('21');
+    await modal.locator('textarea[name="note"]').fill('Corrected movement note');
+    await modal.getByRole('button', { name: 'Save' }).click();
+    await page.waitForFunction(() => {
+        const moves = window.CharacterQueries.getMoveHistory('ana');
+        return moves.some(move => move.year === 21 && move.note === 'Corrected movement note');
+    });
+    assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
+    await page.reload();
+    const persisted = await page.evaluate(() => window.CharacterQueries.getMoveHistory('ana')
+        .some(move => move.year === 21 && move.note === 'Corrected movement note'));
+    assert.equal(persisted, true);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
 test('surname history edit and delete controls update the character and history', async () => {
     const { context, page, errors } = await openSeededCharacter();
     const recorded = await page.evaluate(() =>
