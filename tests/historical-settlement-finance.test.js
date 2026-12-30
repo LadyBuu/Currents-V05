@@ -72,3 +72,13 @@ test('settlement query exposes explicit-year financial snapshots and script load
     assert.match(queries, /getFinancialSnapshotAtYear: getFinancialSnapshotAtYear/);
     assert.ok(html.indexOf('settlement-financial-history.js') < html.indexOf('settlement-queries.js'));
 });
+
+
+test('settlement view model and debt ratio do not leak mutable current balances', () => {
+    const viewModels = read('js/settlement/settlement-view-models.js');
+    const economy = read('js/settlement/settlement-economy-queries.js');
+    assert.match(viewModels, /getFinancialSnapshotAtYear\(locationId, snapshotYear\)/);
+    assert.match(viewModels, /financialSnapshot && financialSnapshot\.known === true/);
+    assert.match(economy, /getFinancialSnapshotAtYear\(locationId, year\)/);
+    assert.match(economy, /if \(!snapshot \|\| snapshot\.known !== true\) return null/);
+});
