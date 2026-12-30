@@ -405,7 +405,7 @@
             if (!leader || !leader.characterId) continue;
             var lchar = _getCharacterById(leader.characterId);
             if (!lchar) continue;
-            if (year !== null && typeof window.CharacterQueries?.getCharacterAtYear === 'function') {
+            if (year !== null && window.CharacterQueries && typeof window.CharacterQueries.getCharacterAtYear === 'function') {
                 lchar = window.CharacterQueries.getCharacterAtYear(leader.characterId, year) || lchar;
             }
 
@@ -414,7 +414,7 @@
                 character: lchar,
                 type: 'leader',
                 leaderInfo: leader,
-                isActive: leader.isActive === true && !leader.endYear,
+                isActive: leader.isActive === true,
                 positions: [],
                 departments: []
             };
