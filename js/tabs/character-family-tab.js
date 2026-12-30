@@ -263,7 +263,7 @@
     }
 
     function _memberActionsHtml(member, kind, characterId) {
-        var canRemoveParent = kind === 'child'
+        var canRemoveParent = (kind === 'child' || kind === 'parent')
             && window.FamilyCommands
             && typeof window.FamilyCommands.removeParent === 'function';
         var canEndAdoption = kind === 'adoption'
