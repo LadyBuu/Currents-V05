@@ -219,5 +219,7 @@ test('annual pipeline passes persistence ownership into every Education stage', 
     assert.match(source, /if \(shouldPersist && !results\.persistenceBlocked\)/);
     assert.match(source, /Final flush skipped because an earlier stage could not confirm rollback/);
     assert.match(source, /School finance stage was skipped because it requires durable persistence/);
+    assert.equal((source.match(/if \(shouldPersist && !results\.persistenceBlocked\)/g) || []).length, 2);
+    assert.match(source, /Final institution flush skipped because an earlier stage could not confirm rollback/);
 });
 
