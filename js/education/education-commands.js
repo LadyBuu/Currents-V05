@@ -477,11 +477,11 @@
         );
     }
 
-    function _trackTuitionExpense(householdId, tuition, institutionId, studentId, year) {
+    function _trackTuitionExpense(householdId, tuition, institutionId, studentId, year, options) {
         if (typeof window.HouseholdEconomy !== 'undefined' &&
             typeof window.HouseholdEconomy.trackTuitionExpense === 'function') {
             return window.HouseholdEconomy.trackTuitionExpense(
-                householdId, tuition, institutionId, studentId, year
+                householdId, tuition, institutionId, studentId, year, options || {}
             );
         }
         return { success: false, reason: 'HouseholdEconomy.trackTuitionExpense unavailable' };
