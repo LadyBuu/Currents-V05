@@ -1,6 +1,6 @@
 # Maintenance Backlog
 
-**Last reconciled:** 2026-12-29 (after employment integration and self-employment review)  
+**Last reconciled:** 2026-12-30 (after cross-domain economy and money-flow audit)  
 **Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
@@ -8,6 +8,15 @@
 This is the active backlog only. Completed work and superseded reports have been removed rather than left mixed in with current tasks. Historical implementation evidence remains in the relevant audit documents and GitHub commits.
 
 ## P1 — Cross-domain correctness and annual workflows
+
+### ECON-FLOW-01 — Reconcile cross-domain money flows and annual settlement
+
+- **Status:** Open; source-level audit complete. See [Cross-domain Economy and Money-Flow Audit](cross-domain-economy-money-flow-audit-2026-12-30.md).
+- **User need:** Enterprise and household wealth, Government receipts/payroll, Education finances and Settlement treasury figures should represent a coherent economy. A profitable enterprise should not appear to fund unrelated balances unless an explicit transfer policy says so; projected income must not be mistaken for collected cash.
+- **Current state:** Settlement Economy is a read-only projection; its annual processor applies debt interest only and does not settle calculated taxes, spending or surplus. Industry annual processing updates enterprise-owned wealth/debt but does not itself distribute profit to character/household owners or remit public-enterprise profit. Household annual processing updates household wealth from its own income/expense calculation and processes recurring transfers, but ownership and distribution of enterprise retained profit need a consistent policy. Government has annual salary/tax stages and a one-time household salary-credit helper, but requirements, actual disbursements, Settlement payroll estimates and payment history are not reconciled. Education finance UI is a projection; annual school finance mutations and Settlement budget allocations are separate. The full annual orchestrator includes several domains but does not invoke Settlement or Industry annual processors in the inspected implementation. Its household annual-economy call also does not forward the orchestrator's explicit year.
+- **Work:** Define canonical account ownership and a balanced transaction/ledger contract. Specify enterprise retained earnings, owner distributions and public remittance; tax bases, collection destinations and duplicate-collection prevention; payroll periods and idempotent disbursements; public budget allocation versus actual expenditure; Education funding, tuition, school profit and teacher payroll; and Settlement treasury opening/closing balances. Reconcile all domain processors under one explicit annual close with year propagation, preview/confirmation, idempotency, transaction boundaries, per-domain results and partial-failure recovery. Keep projections separate from actual collected/paid/transferred amounts. See the audit for source findings and recommended sequencing.
+- **Acceptance:** Every transfer has a matching debit and credit, one currency and an explicit period. Projections never mutate balances. Retrying annual work cannot duplicate payments or collections. Enterprise profit, owner income, household wealth, Government receipts, Education accounts and Settlement treasury reconcile without omissions or double-counting. Settlement reports show projected versus actual figures and opening versus closing balances. Tests cover ownership types, profitable/loss-making enterprises, taxes, payroll, school finance, deficits, retries and partial failures.
+
 
 ### EDU-02 — Character education history and graduation literacy
 - **Status:** Implemented
