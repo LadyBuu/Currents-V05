@@ -3066,7 +3066,8 @@
             requiredCredits: data.requiredCredits,
             qualificationLevel: data.qualificationLevel,
             qualificationTitle: data.qualificationTitle,
-            qualificationAwarded: data.qualificationAwarded
+            qualificationAwarded: data.qualificationAwarded,
+            qualificationAwards: data.qualificationAwards
         });
         var education = Object.assign({}, character.education);
         education[institutionId] = entry;
