@@ -1,0 +1,28 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const source = fs.readFileSync(
+    path.join(__dirname, '..', 'js', 'tabs', 'household-members-tab.js'),
+    'utf8'
+);
+const overview = fs.readFileSync(
+    path.join(__dirname, '..', 'js', 'tabs', 'household-overview-tab.js'),
+    'utf8'
+);
+
+test('Household Members reads membership, headship and status for the selected year', () => {
+    assert.match(source, /getHouseholdMembersAtYear\(householdId, year\)/);
+    assert.match(source, /getHouseholdHeadAtYear\(householdId, year\)/);
+    assert.match(source, /getHouseholdStatusAtYear\(householdId, year\)/);
+    assert.match(source, /member\.leftYear <= year/);
+    assert.match(source, /getCharacterAtYear\(member\.characterId, year\)/);
+});
+
+test('Household Overview resolves its displayed household name from the selected-year snapshot', () => {
+    assert.match(overview, /getHouseholdSnapshot\(householdId, year\)/);
+    assert.match(overview, /name: householdSnapshot\.householdName/);
+});
