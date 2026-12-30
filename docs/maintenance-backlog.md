@@ -40,10 +40,14 @@ This is the active backlog only. Completed work is removed from active sections;
 
 ### ANNUAL-01 — Full annual processing workflow
 
-- **Status:** Needs current call-site revalidation and UI design.
-- **Evidence:** `js/events/annualProcessing.js` exports `processFullAnnualUpdate()` and `processAnnualUpdate()`. Existing household year-by-year catch-up is not equivalent to a coordinated annual workflow.
-- **Work:** Recheck current call sites. If still uninvoked, design a deliberate annual-processing action with preview, confirmation, progress, result report and failure handling. Never trigger a world-wide annual update implicitly on page load.
-- **Acceptance:** One documented user action runs the annual pipeline exactly once for the selected year and reports partial failures accurately.
+- **Status:** Implemented; automated regression verification pending.
+- **Implemented:** Added the Dashboard entry and dedicated `AnnualProcessing.html` workflow with selected-year confirmation, visible running state and structured results/error report. The preview is descriptive only and does not execute unsafe legacy dry-run paths.
+- **Pipeline:** Character aging/mortality, character salaries, tuition, Education learning and finance, apprenticeships, Government salaries, household taxes/economy, Industry annual economics, residence vacancies and Settlement annual finance. Industry now accepts the explicit selected year.
+- **Safety:** A durable per-year attempt lock is saved before processing. Duplicate attempts are rejected, including after partial completion or save failure, to avoid repeating non-idempotent side effects. The workflow does not change the world clock.
+- **Tests added:** Lock persistence, duplicate-attempt rejection, preflight save failure, UI wiring, script references and Industry/Settlement stage inclusion in `tests/annual-processing-workflow.test.js`.
+- **Audit:** [Annual Processing Workflow Audit](annual-processing-workflow-audit-2026-12-30.md).
+- **Verification outstanding:** No current GitHub Actions run was available for the latest commits. Do not close ANNUAL-01 until Node, Chromium and Pages verification are confirmed.
+- **Acceptance:** Implementation is in place; automated verification remains open.
 
 ## P2 — General institution employment and role eligibility
 
