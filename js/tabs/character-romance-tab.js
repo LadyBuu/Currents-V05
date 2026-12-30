@@ -1607,14 +1607,17 @@
             '</div>';
         }
 
-        // End relationship / End affair secondary button
-        var endLabel = isAffair ? 'End Affair' : 'End Relationship';
-        html += '<div class="romance-delete-row">' +
-            '<button id="romEditEndBtn" type="button" ' +
-                'class="romance-delete-button">' +
-                (crossIcon ? crossIcon + ' ' : '') + _esc(endLabel) +
-            '</button>' +
-        '</div>';
+        // Only ongoing records can be ended. Ended records instead expose
+        // their existing End Year field above for historical correction.
+        if (endYear === '') {
+            var endLabel = isAffair ? 'End Affair' : 'End Relationship';
+            html += '<div class="romance-delete-row">' +
+                '<button id="romEditEndBtn" type="button" ' +
+                    'class="romance-delete-button">' +
+                    (crossIcon ? crossIcon + ' ' : '') + _esc(endLabel) +
+                '</button>' +
+            '</div>';
+        }
 
         html += '</div>';
 
