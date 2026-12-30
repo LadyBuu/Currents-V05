@@ -321,6 +321,57 @@ test('settlement education budget rejects invalid totals before mutation', () =>
 });
 
 
+test('public school funding reverses the settlement debit when the funding record cannot persist', () => {
+    const harness = loadEducationCommands({ failPersist: true });
+
+    const result = harness.commands.applyGovernmentFunding('school-a', 42);
+
+    assert.equal(result.success, false);
+    assert.equal(result.compensationSucceeded, true);
+    assert.equal(harness.settlementWealth, 1000);
+    assert.equal(harness.institutions[0].governmentFunding, 10);
+    assert.equal((harness.institutions[0].governmentFundingHistory || []).length, 0);
+});
+
+test('public school funding reports an unconfirmed settlement compensation after persistence failure', () => {
+    const harness = loadEducationCommands({
+        failPersist: true,
+        failSettlementCompensation: true
+    });
+
+    const result = harness.commands.applyGovernmentFunding('school-a', 42);
+
+    assert.equal(result.success, false);
+    assert.equal(result.partial, true);
+    assert.equal(result.compensationSucceeded, false);
+    assert.equal(harness.settlementWealth, 900);
+});
+
+test('private school profit reverses the owner transfer when the profit record cannot persist', () => {
+    const harness = loadEducationCommands({ failPersist: true });
+
+    const result = harness.commands.processPrivateSchoolProfit('school-b', 42);
+
+    assert.equal(result.success, false);
+    assert.equal(result.compensationSucceeded, true);
+    assert.equal(harness.householdWealth, 500);
+    assert.equal((harness.institutions[1].profitHistory || []).length, 0);
+});
+
+test('private school profit reports an unconfirmed owner compensation after persistence failure', () => {
+    const harness = loadEducationCommands({
+        failPersist: true,
+        failHouseholdCompensation: true
+    });
+
+    const result = harness.commands.processPrivateSchoolProfit('school-b', 42);
+
+    assert.equal(result.success, false);
+    assert.equal(result.partial, true);
+    assert.equal(result.compensationSucceeded, false);
+    assert.ok(harness.householdWealth > 500);
+});
+
 test('institution reputation failure does not create a reputation history entry', () => {
     const harness = loadEducationCommands({ failUpdateId: 'school-a' });
 
