@@ -950,6 +950,10 @@ test('Family tab creates biological and adoptive sibling relationships', async (
         if (window.saveMasterData() !== true) throw new Error('family seed save failed');
     });
     await page.reload();
+    await page.evaluate(() => {
+        window.CharacterUIState.setSelectedCharacterId('bo');
+        window.CharacterManagerBootstrap.renderActive();
+    });
     await page.locator('[data-tab="family"]').click();
 
     await page.locator('[data-action="add-biological-sibling"]').click();
