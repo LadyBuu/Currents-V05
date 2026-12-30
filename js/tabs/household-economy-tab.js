@@ -384,7 +384,7 @@
                 T.statCell('Household Debt', debtLabel, debtColor) +
             '</div>';
         var baselineAction = d.wealth === null || d.debt === null
-            ? '<button type="button" class="hh-btn hh-btn--secondary" data-action="establish-financial-baseline">Establish opening balances for ' +
+            ? '<button type="button" class="hh-btn" data-action="establish-financial-baseline">Establish opening balances for ' +
                 T.esc(String(d.year)) + '</button>'
             : '';
         if (!summary) {
