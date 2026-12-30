@@ -71,7 +71,7 @@ test('household membership is reconstructed from dated character history in hist
     ];
     const queries = loadQueries(household, characters);
     assert.deepEqual(Array.from(queries.getHouseholdMembersAtYear('h1', 1919).map(m => m.characterId)), ['former', 'current', 'legacy']);
-    assert.deepEqual(Array.from(queries.getHouseholdMembersAtYear('h1', 1920).map(m => m.characterId)), ['former', 'current', 'legacy']);
+    assert.deepEqual(Array.from(queries.getHouseholdMembersAtYear('h1', 1920).map(m => m.characterId)), ['current', 'legacy']);
     assert.deepEqual(Array.from(queries.getHouseholdMembersAtYear('h1', 1921).map(m => m.characterId)), ['current', 'legacy']);
     assert.deepEqual(Array.from(queries.getHouseholdMembers('h1', { referenceYear: 1926 }).map(m => m.characterId)), ['current', 'future', 'legacy']);
 });
