@@ -528,6 +528,12 @@
         try { friendSummary = CQ.getCharacterSummary(friendProjection.friendId); }
         catch (e) { friendSummary = null; }
         if (!friendSummary) return null;
+        try {
+            if (typeof CQ.getCharacterAtYear === 'function') {
+                var historicalFriend = CQ.getCharacterAtYear(friendProjection.friendId, currentYear);
+                if (historicalFriend) friendSummary = Object.assign({}, friendSummary, historicalFriend);
+            }
+        } catch (e) {}
         var friendName = (typeof friendSummary.fullName === 'string'
             && friendSummary.fullName.length > 0)
             ? friendSummary.fullName
@@ -728,6 +734,12 @@
         try { partnerSummary = CQ.getCharacterSummary(rel.partnerId); }
         catch (e) { partnerSummary = null; }
         if (!partnerSummary) return null;
+        try {
+            if (typeof CQ.getCharacterAtYear === 'function') {
+                var historicalPartner = CQ.getCharacterAtYear(rel.partnerId, currentYear);
+                if (historicalPartner) partnerSummary = Object.assign({}, partnerSummary, historicalPartner);
+            }
+        } catch (e) {}
 
         var partnerName = (typeof partnerSummary.fullName === 'string'
             && partnerSummary.fullName.length > 0)
