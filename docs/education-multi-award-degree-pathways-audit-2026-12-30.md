@@ -25,7 +25,7 @@ No destructive migration is required. Existing single-award degree records are i
 
 ## Verification
 
-Node and Chromium regression verification is running in GitHub Actions. The degree model tests cover staged award normalisation, legacy single-award compatibility and duplicate-year rejection. Final acceptance remains conditional on CI and a targeted annual progression regression for stage award timing and persistence.
+GitHub Actions Node regression verification on the latest implementation reports **394 passed, 1 failed**. The sole failure is the pre-existing ANNUAL-01 stale UI text assertion, unrelated to Education. Chromium browser-storage verification is still running through the CI environment's Chromium installation step; the new award editor has not yet received a completed browser run. The degree model tests cover staged award normalisation, legacy single-award compatibility and duplicate-year rejection. Final acceptance remains conditional on CI and a targeted annual progression regression for stage award timing and persistence.
 
 ## Remaining verification boundary
 
