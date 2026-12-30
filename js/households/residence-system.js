@@ -2832,14 +2832,19 @@
             result.rentAmount = typeof rentalEntry.rentAmount === 'number' ? rentalEntry.rentAmount : 0;
             result.rentStartYear = rentalEntry.startYear;
             // Rent adjustments are dated events within the active tenancy.
+            // Select by effective year, not array insertion order, because a
+            // correction may be entered after a later-year adjustment.
+            var latestRentAdjustment = null;
             rentals.forEach(function (entry) {
                 if (!entry || entry.action !== 'rent_adjusted'
                     || typeof entry.year !== 'number'
-                    || entry.year < rentalEntry.startYear || entry.year > referenceYear) return;
-                if (typeof entry.newRentAmount === 'number') {
-                    result.rentAmount = entry.newRentAmount;
+                    || entry.year < rentalEntry.startYear || entry.year > referenceYear
+                    || typeof entry.newRentAmount !== 'number') return;
+                if (!latestRentAdjustment || entry.year >= latestRentAdjustment.year) {
+                    latestRentAdjustment = entry;
                 }
             });
+            if (latestRentAdjustment) result.rentAmount = latestRentAdjustment.newRentAmount;
             result.rentalStatus = RENTAL_STATUS.RENTED;
         } else if (rentals.length > 0) {
             result.renterType = null;
