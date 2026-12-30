@@ -84,7 +84,7 @@ test('annual workflow is explicit, reports its scope and exposes the report acce
     assert.match(page, /processFullAnnualUpdate\(year,\{showToast:false\}\)/);
     assert.match(page, /Reported errors/);
     assert.match(page, /does not execute a dry run/);
-    assert.match(page, /one-run lock/);
+    assert.doesNotMatch(page, /one-run lock/);
 });
 
 test('annual workflow loads every referenced local script from the repository', () => {
