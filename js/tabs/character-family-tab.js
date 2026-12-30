@@ -589,7 +589,7 @@
             }
         }
 
-        var addBioSibDisabled = !_modalAvailable('openAddExistingBiologicalSiblingModal');
+        var addBioSibDisabled = !_modalAvailable('openAddExistingSiblingModal');
         var addAdoptedSibDisabled = !_modalAvailable('openAddAdoptedSiblingModal');
 
         html += '<div class="character-tab-actions">' +
@@ -914,10 +914,10 @@
     }
 
     function _onAddBiologicalSibling(characterId) {
-        if (typeof window.openAddExistingBiologicalSiblingModal !== 'function') {
+        if (typeof window.openAddExistingSiblingModal !== 'function') {
             _toast('Add biological sibling modal is not available.', 'error'); return;
         }
-        window.openAddExistingBiologicalSiblingModal(characterId, function () { _refresh(); });
+        window.openAddExistingSiblingModal(characterId, function () { _refresh(); });
     }
 
     function _onAddAdoptedSibling(characterId) {
