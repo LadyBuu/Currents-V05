@@ -65,6 +65,23 @@
         };
     }
 
+
+    function _projectAtYear(record, perspectiveId, year) {
+        if (!record || typeof year !== 'number' || !isFinite(year) || Math.floor(year) !== year) return null;
+        if (typeof record.startYear === 'number' && record.startYear > year) return null;
+        var projection = _project(record, perspectiveId);
+        if (typeof record.endYear === 'number') {
+            if (record.endYear > year) {
+                projection.status = STATUS.ONGOING;
+                projection.endYear = null;
+            } else if (record.endYear < year) {
+                projection.status = record.status === STATUS.WIDOWED ? STATUS.WIDOWED : STATUS.ENDED;
+            }
+        }
+        projection.snapshotYear = year;
+        return projection;
+    }
+
     // -------------------------------------------------------------------------
     // EXISTENCE
     // -------------------------------------------------------------------------
@@ -136,12 +153,18 @@
      */
     function getRivalries(characterId, options) {
         options = options || {};
-        var records = options.includeEnded
+        var historicalYear = options.year;
+        var records = historicalYear != null
             ? RQ.getForCharacter(characterId, { type: RIVALRY })
-            : RQ.getForCharacter(characterId, { type: RIVALRY, activeOnly: true });
+            : (options.includeEnded
+                ? RQ.getForCharacter(characterId, { type: RIVALRY })
+                : RQ.getForCharacter(characterId, { type: RIVALRY, activeOnly: true }));
         var out = [];
         for (var i = 0; i < records.length; i++) {
-            out.push(_project(records[i], characterId));
+            var projection = historicalYear != null
+                ? _projectAtYear(records[i], characterId, historicalYear)
+                : _project(records[i], characterId);
+            if (projection) out.push(projection);
         }
         return out;
     }
@@ -151,12 +174,18 @@
      */
     function getEnmities(characterId, options) {
         options = options || {};
-        var records = options.includeEnded
+        var historicalYear = options.year;
+        var records = historicalYear != null
             ? RQ.getForCharacter(characterId, { type: ENMITY })
-            : RQ.getForCharacter(characterId, { type: ENMITY, activeOnly: true });
+            : (options.includeEnded
+                ? RQ.getForCharacter(characterId, { type: ENMITY })
+                : RQ.getForCharacter(characterId, { type: ENMITY, activeOnly: true }));
         var out = [];
         for (var i = 0; i < records.length; i++) {
-            out.push(_project(records[i], characterId));
+            var projection = historicalYear != null
+                ? _projectAtYear(records[i], characterId, historicalYear)
+                : _project(records[i], characterId);
+            if (projection) out.push(projection);
         }
         return out;
     }
@@ -315,6 +344,9 @@
         getActiveEnmityBetween: getActiveEnmityBetween,
         getAllRivalriesBetween: getAllRivalriesBetween,
         getAllEnmitiesBetween: getAllEnmitiesBetween,
+        getRivalriesAtYear: function(characterId, year) { return getRivalries(characterId, { year: year }); },
+        getEnmitiesAtYear: function(characterId, year) { return getEnmities(characterId, { year: year }); },
+        getConflictsAtYear: function(characterId, year) { return getConflicts(characterId, { year: year }); },
 
         // Lists
         getRivalries: getRivalries,
