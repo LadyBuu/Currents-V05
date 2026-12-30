@@ -872,6 +872,40 @@ test('affair discovery and end controls provide their modal and persistence path
 });
 
 
+
+test('ended affair end year can be edited and persists after reload', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    const seeded = await page.evaluate(() => {
+        const result = window.AffairCommands.createAffair('ana', 'cy', { startYear: 20 });
+        if (!result || result.success !== true) throw new Error('affair seed failed');
+        const id = result.relationship.id || result.relationship.relationshipId;
+        const ended = window.AffairCommands.endAffair(id, { endYear: 24, reason: 'test' });
+        if (!ended || ended.success !== true) throw new Error('affair end fixture failed: ' + (ended && ended.reason));
+        return id;
+    });
+    assert.ok(seeded);
+    assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
+    await page.reload();
+    await page.locator('[data-tab="romance"]').click();
+
+    const editButton = page.locator('[data-action="edit-romance"][data-relationship-id="' + seeded + '"]').first();
+    await editButton.waitFor({ timeout: 5000 });
+    await editButton.click();
+    const edit = page.locator('.modal').filter({ hasText: /Edit Relationship/ }).last();
+    await edit.waitFor({ timeout: 5000 });
+    const endYear = edit.locator('#romEditEndYear');
+    assert.equal(await endYear.inputValue(), '24');
+    await endYear.fill('26');
+    await edit.locator('.modal-footer .confirm-btn').click();
+    await page.waitForFunction(id => window.RelationshipQueries.getById(id).endYear === 26, seeded);
+    assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
+    await page.reload();
+    assert.equal(await page.evaluate(id => window.RelationshipQueries.getById(id).endYear, seeded), 26);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
+
 test('romance breakup and permanent deletion support cancellation and confirmation', async () => {
     const { context, page, errors } = await openSeededCharacter();
     const seeded = await page.evaluate(() => {
