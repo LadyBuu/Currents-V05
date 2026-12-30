@@ -543,6 +543,24 @@
     // 5. PUBLIC ENTRY POINT
     // =========================================================================
 
+    /** The most recent romance that ended, so the user sees it before matching. */
+    function _previousRelationshipNote(character) {
+        if (!window.RelationshipQueries) return '';
+        var past = (window.RelationshipQueries.getForCharacter(character.id) || []).filter(function (r) {
+            return (r.type === 'committed' || r.type === 'casual_dating') &&
+                (r.status === 'ended' || r.status === 'widowed');
+        }).sort(function (a, b) { return (b.endYear || 0) - (a.endYear || 0); })[0];
+        var text = 'No previous relationship';
+        if (past) {
+            var otherId = past.participantA === character.id ? past.participantB : past.participantA;
+            var other = _getCharacter(otherId);
+            text = (past.status === 'widowed' ? 'Widowed' : 'Previous ended') +
+                (past.endYear === null || past.endYear === undefined ? ' (year unknown)' : ' ' + past.endYear) +
+                (other ? ' · ' + [other.name, other.surname].filter(Boolean).join(' ') : '');
+        }
+        return '<div class="rel-previous" style="color:var(--dim);font-size:0.65rem;">' + _esc(text) + '</div>';
+    }
+
     function openRelationshipModal(char1, char2, onSuccess, context) {
         context = context || {};
 
@@ -596,6 +614,7 @@
                             (age1 !== null ? age1 + 'y' : '') +
                             (age1 !== null && loc1 ? ' · ' : '') +
                             (loc1 ? _esc(loc1Name) : '') + '</span>' : '') +
+                        _previousRelationshipNote(char1) +
                     '</div>' +
                     '<div style="color:var(--accent);">' + heartIcon + '</div>' +
                     '<div style="text-align:right;">' +
@@ -604,6 +623,7 @@
                             (age2 !== null ? age2 + 'y' : '') +
                             (age2 !== null && loc2 ? ' · ' : '') +
                             (loc2 ? _esc(loc2Name) : '') + '</span>' : '') +
+                        _previousRelationshipNote(char2) +
                     '</div>' +
                 '</div>' +
             '</div>' +
