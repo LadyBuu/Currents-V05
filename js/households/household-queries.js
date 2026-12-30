@@ -616,6 +616,27 @@
                 snapshotYear: referenceYear
             });
         });
+
+        // Once headHistory exists, it is authoritative for the selected
+        // year. The legacy member flag remains the fallback for households
+        // that predate dated headship records.
+        var headHistory = Array.isArray(household.headHistory) ? household.headHistory : [];
+        if (headHistory.length > 0) {
+            var headEvent = null;
+            headHistory.forEach(function (entry) {
+                if (!entry || typeof entry.year !== 'number' || entry.year > referenceYear) return;
+                if (!headEvent || entry.year > headEvent.year
+                    || (entry.year === headEvent.year
+                        && (Number(entry.sequence) || 0) >= (Number(headEvent.sequence) || 0))) {
+                    headEvent = entry;
+                }
+            });
+            var headId = headEvent ? headEvent.characterId : null;
+            result.forEach(function (member) {
+                member.isHead = !!headId && member.characterId === headId;
+                if (member.isHead && headEvent) member.headSince = headEvent.year;
+            });
+        }
         return result;
     }
 
