@@ -4,12 +4,11 @@ World Patch Manager lives in Data Manager and applies a small patch to a user-se
 
 ## User workflow
 
-1. Export the world JSON from Currents.
-2. Upload that original export in Data Manager → World Patch.
+1. Open Data Manager → World Patch.
+2. Either choose **Use current browser world** to patch the world already loaded in Currents, or upload the exact original JSON export the patch was prepared against.
 3. Paste a patch or upload a patch JSON file.
 4. Review the affected records and collection counts.
-5. Apply and download the patched JSON.
-6. Import the resulting JSON into Currents.
+5. For a browser-loaded world, choose **Apply patch to browser storage**. For an uploaded file, choose **Apply patch and export JSON**, then import the resulting file into Currents.
 
 The patch can be supplied as pasted text or as a `.json` file.
 
@@ -116,3 +115,11 @@ Deletion requires the explicit `confirm: true` flag.
 - Output is generated only after the entire patch validates.
 
 Reference existence is not inferred generically because Currents collections have different reference schemas. Patches that change relationship, household, location, or other foreign-key fields should include the relevant reference updates together; domain-specific reference validation can be added as a later layer.
+
+## Apply directly to browser storage
+
+The **Use current browser world** action snapshots the currently loaded `window.masterData` envelope and runs the same patch preview and conflict checks used for uploaded exports. The **Apply patch to browser storage** action is only enabled for this source.
+
+On confirmation, the patched envelope is passed through `importMasterDataText`, reusing the normal import pipeline for schema migration, validation, normalization, relationship-state reload, persistence, cache invalidation, and the `masterDataUpdated` event. If validation or saving fails, the import pipeline rejects the change and the existing world remains active. Unsaved changes must be flushable before the import can proceed; cross-tab storage conflicts therefore block the patch rather than silently overwriting another tab.
+
+Uploaded-file patching remains a separate, download-only workflow and never writes to browser storage.
