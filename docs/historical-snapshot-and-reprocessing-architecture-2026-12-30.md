@@ -322,3 +322,14 @@ The headship event writer is also called by transfer-out succession, transfer-in
 
 
 Dated headship changes also update the role history of members who remain in the household: the appointed head receives a `Head of Household` role event and the former head receives a `Family Member` role event at the same effective year. Departed heads are not reopened in the character membership index; their final role at departure remains attached to the completed membership interval.
+
+
+### Household balance ledgers
+
+The household economy now maintains separate dated ledgers for wealth, debt, food, livestock and goods. Each ledger has an opening balance at the start of its first tracked year and ordered events with stable IDs, effective years, signed deltas and sequence numbers. Snapshot queries add events through the requested year. A newly entered event dated before the opening baseline adjusts that opening balance and is marked as already incorporated, preventing double counting in later snapshots. The baseline year does not move backwards, and snapshots before it remain explicitly unknown because the application cannot infer missing opening wealth from a mutable current balance.
+
+Wealth events are written for manual wealth changes, salary receipts, tuition, school profit, economic events, annual economy entries, emergency food costs, trade and bankruptcy. Debt and resource ledgers cover direct debt/resource changes, trade, annual food consumption and bankruptcy debt clearance. The getHouseholdWealthAtYear, getHouseholdDebtAtYear and getHouseholdResourceAtYear APIs return explicit-year projections without mutating canonical balances.
+
+The Household Economy tab now displays dated household cash, debt and resource values. It does not silently substitute current balances where a dated baseline is missing. Its consolidated net-worth panel is withheld because WealthSystem still reads mutable household cash/debt and current asset, residence and enterprise values despite accepting a reference year. Personal balances, assets, property ownership and enterprise equity are not yet a historically complete net-worth projection.
+
+This is a ledger foundation, not a complete finance migration. Direct writes outside HouseholdEconomy, recurring payment settlement, rent and enterprise cashflow, and legacy transactions predating a ledger baseline remain to be audited and migrated. Existing capped economy.transactions remain a display/audit log; the new balance ledgers are separate and uncapped.
