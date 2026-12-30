@@ -870,6 +870,19 @@
         return out;
     }
 
+
+    function isOrphanAtYear(childId, year, isLiving) {
+        if (!_hasId(childId) || !_validSnapshotYear(year)) return null;
+        if (typeof isLiving !== 'function') isLiving = function () { return true; };
+        var livingBio = getBiologicalParentIdsAtYear(childId, year).filter(isLiving);
+        var livingLegal = getLegalParentIdsAtYear(childId, year).filter(isLiving);
+        var result = FR.isOrphan({
+            livingBiologicalParents: livingBio,
+            livingLegalParents: livingLegal
+        });
+        return result.valid ? result.value : null;
+    }
+
     // =========================================================================
     // 11. EXPORTS
     // =========================================================================
@@ -950,6 +963,7 @@
 
         // Orphan
         isOrphan: isOrphan,
+        isOrphanAtYear: isOrphanAtYear,
         hasAnyParent: hasAnyParent
     };
 
