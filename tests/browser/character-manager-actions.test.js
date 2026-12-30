@@ -703,6 +703,10 @@ test('movement history edit changes the selected record and survives reload', as
     assert.equal(moveState.editor, 'function', JSON.stringify(moveState));
     assert.equal(moveState.moves, 1, JSON.stringify(moveState));
     await page.locator('[data-tab="location"]').click();
+    const moveSection = page.locator('#character-pane-location [data-section="moves"]');
+    if (await moveSection.locator('[data-action="toggle-section"]').getAttribute('aria-expanded') === 'false') {
+        await moveSection.locator('[data-action="toggle-section"]').click();
+    }
     await page.locator('[data-action="edit-move"]').first().click();
     const modal = page.locator('.modal').filter({ hasText: /Edit Move/ }).last();
     await modal.waitFor({ timeout: 5000 });
@@ -1156,6 +1160,10 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
         window.CharacterManagerBootstrap.renderActive();
     });
     await page.waitForTimeout(100);
+    const boFosterParents = page.locator('#character-pane-family [data-section="fosterAsChild"]');
+    if (await boFosterParents.locator('[data-action="toggle-section"]').getAttribute('aria-expanded') === 'false') {
+        await boFosterParents.locator('[data-action="toggle-section"]').click();
+    }
     await addViaPicker('add-foster-parent', 'Add Foster Parent', 'adoption-pick-list', 'far', 'Select');
 
     await page.evaluate(() => {
@@ -1163,6 +1171,10 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
         window.CharacterManagerBootstrap.renderActive();
     });
     await page.waitForTimeout(100);
+    const cyGuardians = page.locator('#character-pane-family [data-section="wardAsChild"]');
+    if (await cyGuardians.locator('[data-action="toggle-section"]').getAttribute('aria-expanded') === 'false') {
+        await cyGuardians.locator('[data-action="toggle-section"]').click();
+    }
     await addViaPicker('add-guardian', 'Add Guardian', 'adoption-pick-list', 'gia', 'Select');
 
     const records = await page.evaluate(() => ({
@@ -1183,6 +1195,10 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
         window.CharacterManagerBootstrap.renderActive();
     });
     await page.waitForTimeout(100);
+    const danChildren = page.locator('#character-pane-family [data-section="children"]');
+    if (await danChildren.locator('[data-action="toggle-section"]').getAttribute('aria-expanded') === 'false') {
+        await danChildren.locator('[data-action="toggle-section"]').click();
+    }
     assert.equal(await page.locator('[data-action="remove-child"][data-parent-id="ana"][data-child-id="dan"]').count(), 1,
         'foster child must be able to end the foster-parent relationship');
     assert.equal(await page.locator('[data-action="end-adoption"][data-child-id="bo"]').count(), 0,
