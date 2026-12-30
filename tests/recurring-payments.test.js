@@ -239,3 +239,35 @@ test('legacy character transfers can be reversed once through the unified ledger
   });
   assert.equal(duplicate.success, false);
 });
+
+
+test('household-to-household transfers record both dated balance sides', () => {
+  const { R, households } = setup();
+  const result = R.transfer({
+    payerType: 'household', payerId: 'parents',
+    recipientType: 'household', recipientId: 'grandparents',
+    amount: 125, currency: 'G', datePaid: '1910-06-01'
+  });
+  assert.equal(result.success, true);
+  assert.equal(households[0].wealth, 1875);
+  assert.equal(households[1].wealth, 1325);
+  assert.equal(households[0].economy.wealthLedger[0].amount, -125);
+  assert.equal(households[1].economy.wealthLedger[0].amount, 125);
+  assert.equal(households[0].economy.wealthLedger[0].year, 1910);
+  assert.equal(households[1].economy.wealthLedger[0].year, 1910);
+});
+
+test('failed transfer persistence rolls back the household wealth ledger as well as balances', () => {
+  const { R, households } = setup();
+  window.saveMasterData = () => false;
+  const result = R.transfer({
+    payerType: 'household', payerId: 'parents',
+    recipientType: 'household', recipientId: 'grandparents',
+    amount: 125, currency: 'G', datePaid: '1910-06-01'
+  });
+  assert.equal(result.success, false);
+  assert.equal(households[0].wealth, 2000);
+  assert.equal(households[1].wealth, 1200);
+  assert.equal(Object.prototype.hasOwnProperty.call(households[0], 'economy'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(households[1], 'economy'), false);
+});
