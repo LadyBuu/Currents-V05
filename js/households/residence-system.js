@@ -2791,7 +2791,10 @@
         result.snapshotYear = referenceYear;
         result.isDemolished = typeof record.demolishedYear === 'number'
             && record.demolishedYear <= referenceYear;
-        result.status = result.isDemolished ? RESIDENCE_STATUS.DEMOLISHED : RESIDENCE_STATUS.ACTIVE;
+        result.historicalDemolitionUnknown = record.isDemolished === true
+            && typeof record.demolishedYear !== 'number';
+        result.status = result.isDemolished ? RESIDENCE_STATUS.DEMOLISHED
+            : (result.historicalDemolitionUnknown ? 'unknown' : RESIDENCE_STATUS.ACTIVE);
 
         // Ownership history is a sequence of effective-year changes. The
         // latest entry at or before the snapshot determines ownership.
