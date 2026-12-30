@@ -508,6 +508,21 @@
             };
         }
 
+        var qualificationAwards = Array.isArray(studentRecord.qualificationAwards) ? studentRecord.qualificationAwards.slice() : [];
+        if (degree && Array.isArray(degree.awards)) {
+            degree.awards.forEach(function (award) {
+                if (qualificationAwards.some(function (earned) { return earned && earned.year === award.year; }) || degreeYear < award.year) return;
+                var stageCredits = 0;
+                (degree.years || []).forEach(function (plan) {
+                    if (plan.year < Number(studentRecord.degreeEntryYear || 1) || plan.year > award.year) return;
+                    (plan.disciplines || []).forEach(function (item) { if (item.classType !== 'optional') stageCredits += Number(item.credits || 0); });
+                });
+                if (Number(studentRecord.earnedCredits || 0) + creditsThisYear >= stageCredits) {
+                    qualificationAwards.push({ year: award.year, awardedYear: currentYear, qualificationLevel: award.qualificationLevel, qualificationTitle: award.qualificationTitle, degreeId: degree.id, degreeName: degree.name });
+                }
+            });
+        }
+
         // Persist the year marker only after all learning and readiness reads
         // have completed. Both annual entry points use this same primitive.
         if (degree) {
@@ -523,7 +538,8 @@
                     degreeId: degree.id,
                     degreeYear: degreeYear,
                     earnedCredits: Number(studentRecord.earnedCredits || 0) + creditsThisYear,
-                    requiredCredits: requiredDegreeCredits
+                    requiredCredits: requiredDegreeCredits,
+                    qualificationAwards: qualificationAwards
                 }
             );
             if (!characterProgressWrite || characterProgressWrite.success !== true) {
@@ -540,6 +556,7 @@
                     lastAnnualProcessedYear: currentYear,
                     degreeYear: degree ? degreeYear : record.degreeYear,
                     earnedCredits: degree ? Number(record.earnedCredits || 0) + creditsThisYear : record.earnedCredits,
+                    qualificationAwards: degree ? qualificationAwards : record.qualificationAwards,
                     completedDisciplineIds: degree
                         ? (record.completedDisciplineIds || []).concat(completedThisYear)
                         : record.completedDisciplineIds
