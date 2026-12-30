@@ -335,12 +335,23 @@
     // =========================================================================
 
     function getDebtRatio(locationId) {
-        var settlement = _getSettlementQueries().getSettlementData(locationId);
+        var queries = _getSettlementQueries();
+        var year = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null;
+        if (typeof queries.getFinancialSnapshotAtYear === 'function') {
+            var snapshot = queries.getFinancialSnapshotAtYear(locationId, year);
+            if (!snapshot || snapshot.known !== true) return null;
+            var debt = snapshot.debt;
+            var wealth = snapshot.wealth;
+            if (!_isFiniteNumber(debt) || !_isFiniteNumber(wealth)) return null;
+            if (debt === 0) return 0;
+            var denominator = Math.max(1, wealth + debt);
+            var ratio = (debt / denominator) * 100;
+            return Math.max(0, Math.min(100, Math.round(ratio)));
+        }
+        var settlement = queries.getSettlementData(locationId);
         if (!settlement) return null;
-
         var debt = settlement.totalDebt;
         var wealth = settlement.wealth;
-
         if (!_isFiniteNumber(debt) || !_isFiniteNumber(wealth)) return null;
 
         if (debt === 0) return 0;
