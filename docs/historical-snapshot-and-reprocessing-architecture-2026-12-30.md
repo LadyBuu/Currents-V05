@@ -221,3 +221,8 @@ A browser regression fixture that referenced a callback-local `data` variable fr
 Location queries now expose `getLeaderAtYear(placeId, year)` and `getLeaderHistoryAtYear(placeId, year)`. They resolve leadership from dated `place.leaderAssignments`, not the current `place.leaderId` pointer or mutable active flag. The current leader is the latest assignment whose interval includes the requested year. The history query includes all assignments that began by that year, including former leaders, and excludes future assignments. Future end dates are hidden in the projection. The Location Leadership tab now uses these APIs, so a death that clears the current pointer does not erase the leader from an earlier selected year. Canonical assignments and pointers are not changed by the queries.
 
 Rank eligibility still depends on current rank data; a fully historical eligibility check requires dated rank history and remains outside this slice.
+
+
+## Historical employment presentation
+
+The Character Skills Employment section now presents character-owned employment records against the selected world year. Records beginning after the selected year are omitted. Records ending after the selected year are shown as active with their future end date hidden, while the canonical end date remains intact. Former employment remains visible. The End action is suppressed for records with a future canonical end date, preventing an earlier snapshot from accidentally attempting to terminate an already-ended record. This does not yet migrate payroll, salary accrual or employment-derived finance; those remain separate reconciliation tasks.
