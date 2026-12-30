@@ -71,3 +71,42 @@ test('friendship and romance projections use the selected historical year', () =
     assert.equal(records[0].status, 'ended');
     assert.equal(records[1].status, 'widowed');
 });
+
+test('rivalry and enmity projections resolve status at the selected year', () => {
+    const records = [
+        { id: 'old-rivalry', type: 'rivalry', participantA: 'a', participantB: 'b', startYear: 1910, endYear: 1920, status: 'ended' },
+        { id: 'old-enmity', type: 'enmity', participantA: 'a', participantB: 'c', startYear: 1912, endYear: 1920, status: 'ended' },
+        { id: 'future-rivalry', type: 'rivalry', participantA: 'a', participantB: 'd', startYear: 1922, endYear: null, status: 'ongoing' }
+    ];
+    const RQ = {
+        getForCharacter: (id, options) => records.filter(record =>
+            (record.participantA === id || record.participantB === id) &&
+            (!options || !options.type || record.type === options.type) &&
+            (!options || !options.activeOnly || record.status === 'ongoing')
+        ),
+        getBetweenOfType: () => [], getActiveBetweenOfType: () => [],
+        hasActiveBetweenOfType: () => false, countByTypeForCharacter: () => 0
+    };
+    const window = {
+        RelationshipQueries: RQ, RivalryRules: {},
+        RELATIONSHIP_ARCHETYPES: { RIVALRY: 'rivalry', ENMITY: 'enmity' },
+        RELATIONSHIP_STATUS: { ONGOING: 'ongoing', ENDED: 'ended', WIDOWED: 'widowed' }
+    };
+    const context = { window, module: { exports: {} }, console };
+    vm.runInNewContext(
+        fs.readFileSync(path.join(__dirname, '..', 'js', 'relationships', 'rivalry-queries.js'), 'utf8'),
+        context, { filename: 'rivalry-queries.js' }
+    );
+    const queries = window.RivalryQueries;
+    const earlier = queries.getConflictsAtYear('a', 1919);
+    assert.equal(earlier.length, 2);
+    assert.ok(earlier.every(item => item.status === 'ongoing' && item.endYear === null));
+    const later = queries.getConflictsAtYear('a', 1921);
+    assert.equal(later.length, 2);
+    assert.ok(later.every(item => item.status === 'ended'));
+    assert.equal(queries.getConflictsAtYear('a', 1922).length, 3);
+    assert.equal(queries.getConflictsAtYear('a', 1919.5).length, 0);
+    assert.equal(records[0].status, 'ended');
+    assert.equal(records[0].endYear, 1920);
+});
+
