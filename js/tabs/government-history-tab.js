@@ -363,7 +363,7 @@
             if (!Object.prototype.hasOwnProperty.call(associated, cid)) continue;
             var char = _getCharacterById(cid);
             if (!char) continue;
-            if (year !== null && typeof window.CharacterQueries?.getCharacterAtYear === 'function') {
+            if (year !== null && window.CharacterQueries && typeof window.CharacterQueries.getCharacterAtYear === 'function') {
                 char = window.CharacterQueries.getCharacterAtYear(cid, year) || char;
             }
             result.push({
@@ -457,13 +457,16 @@
     // 5. RENDER HELPERS
     // =========================================================================
 
-    function _renderLeaderCard(assignment, index) {
+    function _renderLeaderCard(assignment, index, year) {
         var char = _getCharacterById(assignment.characterId);
+        if (year !== null && year !== undefined && window.CharacterQueries && typeof window.CharacterQueries.getCharacterAtYear === 'function') {
+            char = window.CharacterQueries.getCharacterAtYear(assignment.characterId, year) || char;
+        }
         var charName = char
             ? (char.name + (char.surname ? ' ' + char.surname : ''))
             : 'Unknown';
-        var isActive = assignment.isActive === true && !assignment.endYear;
-        var age = char ? _calculateCharacterAge(char) : null;
+        var isActive = assignment.isActive === true;
+        var age = char ? _calculateCharacterAge(char, year) : null;
 
         var html = '<div class="gh-leader-card" ' +
             'data-leader-id="' + _esc(assignment.id) + '">';
@@ -580,10 +583,10 @@
         });
 
         var currentLeaders = sortedLeaders.filter(function (l) {
-            return l.isActive === true && !l.endYear;
+            return l.isActive === true;
         });
         var formerLeaders = sortedLeaders.filter(function (l) {
-            return !(l.isActive === true && !l.endYear);
+            return l.isActive !== true;
         });
 
         var html = '<div class="gh-tab-container" ' +
@@ -645,7 +648,7 @@
                 html += '<div class="gh-leaders-list">';
                 for (var i = 0; i < currentLeaders.length; i++) {
                     var leaderIdx = sortedLeaders.indexOf(currentLeaders[i]);
-                    html += _renderLeaderCard(currentLeaders[i], leaderIdx);
+                    html += _renderLeaderCard(currentLeaders[i], leaderIdx, year);
                 }
                 html += '</div></div>';
             }
@@ -664,7 +667,7 @@
                 html += '<div class="gh-leaders-list">';
                 for (var f = 0; f < formerLeaders.length; f++) {
                     var formerIdx = sortedLeaders.indexOf(formerLeaders[f]);
-                    html += _renderLeaderCard(formerLeaders[f], formerIdx);
+                    html += _renderLeaderCard(formerLeaders[f], formerIdx, year);
                 }
                 html += '</div></div></div>';
             }
