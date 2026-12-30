@@ -2769,7 +2769,8 @@
      * The enrolment year is charged by enrollStudent; this operation only
      * charges later years and is idempotent through the student payment ledger.
      */
-    function chargeAnnualTuition(institutionId, studentId, year) {
+    function chargeAnnualTuition(institutionId, studentId, year, options) {
+        options = options || {};
         var inst = _state()._getInstitutionCanonical(institutionId);
         if (!inst) return _fail('Institution not found');
         var y = year === undefined ? _getCurrentYear() : Number(year);
@@ -2906,7 +2907,7 @@
                     return ES._transactionRestoreInstitution(snapshot);
                 }
             }],
-            persist: function () {
+            persist: options.persist === false ? undefined : function () {
                 return _persist();
             }
         });
