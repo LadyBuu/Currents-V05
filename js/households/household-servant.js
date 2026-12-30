@@ -929,6 +929,12 @@
         var year = _resolveYear(options.year);
         if (year === null) return _fail('INVALID_YEAR', 'Invalid year');
         var currentYear = _resolveYear();
+        if (typeof relationship.startYear === 'number' && year < relationship.startYear) {
+            return _fail('INVALID_YEAR', 'Wage cannot take effect before service starts');
+        }
+        if (typeof relationship.endYear === 'number' && year > relationship.endYear) {
+            return _fail('INVALID_YEAR', 'Wage cannot take effect after service ends');
+        }
         var wageHistory = Array.isArray(metadata.wageHistory)
             ? metadata.wageHistory.map(function (entry) {
                 return Object.assign({}, entry);
