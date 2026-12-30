@@ -422,7 +422,9 @@
 
         var all;
         try {
-            all = (typeof snapshotYear === 'number' && typeof Q.getAllApprenticeshipsAtYear === 'function')\n                ? Q.getAllApprenticeshipsAtYear(snapshotYear)\n                : Q.getAllApprenticeships();
+            all = (typeof snapshotYear === 'number' && typeof Q.getAllApprenticeshipsAtYear === 'function')
+                ? Q.getAllApprenticeshipsAtYear(snapshotYear)
+                : Q.getAllApprenticeships();
         } catch (e) {
             return {
                 ok: false,
@@ -992,7 +994,8 @@
         var locationId = context.locationId;
         var filters = _readFilters(locationId);
 
-        var snapshotYear = _currentYear();\n        var data = _buildData(locationId, snapshotYear);
+        var snapshotYear = _currentYear();
+        var data = _buildData(locationId, snapshotYear);
 
         if (!data.ok) {
             var errHtml =
