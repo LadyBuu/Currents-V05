@@ -74,10 +74,10 @@ test('qualification award stages require stage year and cumulative required cred
             { year: 3, qualificationLevel: 'masters', qualificationTitle: 'Master' }
         ]
     };
-    assert.deepEqual(rules.getEligibleQualificationAwards(degree, 1, 1, 59, []), []);
-    assert.deepEqual(rules.getEligibleQualificationAwards(degree, 1, 1, 60, []), [degree.awards[0]]);
-    assert.deepEqual(rules.getEligibleQualificationAwards(degree, 1, 2, 119, [degree.awards[0]]), []);
-    assert.deepEqual(rules.getEligibleQualificationAwards(degree, 1, 2, 120, [degree.awards[0]]), [degree.awards[1]]);
-    assert.deepEqual(rules.getEligibleQualificationAwards(degree, 3, 3, 60, []), [degree.awards[2]]);
-    assert.deepEqual(rules.getEligibleQualificationAwards(degree, 1, 3, 180, degree.awards), []);
+    assert.deepEqual(Array.from(rules.getEligibleQualificationAwards(degree, 1, 1, 59, []), a => a.year), []);
+    assert.deepEqual(Array.from(rules.getEligibleQualificationAwards(degree, 1, 1, 60, []), a => a.year), [1]);
+    assert.deepEqual(Array.from(rules.getEligibleQualificationAwards(degree, 1, 2, 119, [degree.awards[0]]), a => a.year), []);
+    assert.deepEqual(Array.from(rules.getEligibleQualificationAwards(degree, 1, 2, 120, [degree.awards[0]]), a => a.year), [2]);
+    assert.deepEqual(Array.from(rules.getEligibleQualificationAwards(degree, 3, 3, 60, []), a => a.year), [3]);
+    assert.deepEqual(Array.from(rules.getEligibleQualificationAwards(degree, 1, 3, 180, degree.awards), a => a.year), []);
 });
