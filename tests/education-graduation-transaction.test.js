@@ -60,7 +60,7 @@ test('annual auto-graduation delegates its one durable save to the annual pipeli
         path.join(__dirname, '..', 'js/education/education-annual.js'),
         'utf8'
     );
-    assert.match(source, /roleToGrant,\s*\{\s*persist:\s*false\s*\}\s*\)/);
+    assert.match(source, /roleToGrant,\s*\{\s*persist:\s*shouldPersist\s*\}\s*\)/);
 });
 
 test('graduation modal does not perform a second save after the command commits', () => {
