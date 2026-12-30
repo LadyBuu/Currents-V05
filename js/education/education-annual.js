@@ -7,12 +7,13 @@
  * committed and failed work without pretending the entire year is atomic.
  * Returns structured results. No toasts.
  *
- * Pipeline order (frozen):
- *   1. Learning advancement (per student, per curriculum item)
- *   2. Graduation readiness evaluation (recorded, not auto-committed)
- *   3. Settlement education budget allocation (fund schools for the year)
- *   4. School finances (public funding, private profit)
- *   5. Persist
+ * Pipeline order:
+ *   1. Learning advancement and readiness evaluation (per student)
+ *   2. Continuing tuition collection (after withdrawals, before graduation)
+ *   3. Optional auto-graduation (one EDU-01 transaction per student)
+ *   4. Settlement education budget allocation (one transaction per settlement)
+ *   5. School finances (domain-owned public funding/private profit commits)
+ *   6. Final flush for remaining successful annual writes
  *
  * RESULT SHAPE
  *
@@ -1031,9 +1032,12 @@
 
     /**
      * Run the annual pipeline for a single institution.
-     * Uses the same per-student primitive as processAnnualEducation. Does not
-     * persist or allocate budget (budget allocation is a settlement-level
-     * concern). School finance for the institution runs unless disabled.
+     * Uses the same per-student and tuition transaction boundaries as
+     * processAnnualEducation. It does not allocate settlement budgets. When
+     * persistence is enabled (the default), it commits student and tuition
+     * stages and performs a final flush for withdrawals. School finance runs
+     * unless disabled; persist:false skips finance because its domain commands
+     * own durable commits.
      *
      * Returns the same envelope shape as processAnnualEducation, minus
      * budgetProcessing and settlements (which are settlement-level).
