@@ -733,8 +733,11 @@
             return;
         }
 
+        var snapshotYear = typeof context.currentYear === 'number' && isFinite(context.currentYear)
+            ? context.currentYear
+            : (typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null);
         var model;
-        try { model = VM.buildFamilyModel(context.characterId); }
+        try { model = VM.buildFamilyModel(context.characterId, snapshotYear); }
         catch (e) { model = null; }
 
         if (!model) {
@@ -784,6 +787,10 @@
 
         var body = '';
         body += headerHtml;
+        if (model.historicalSnapshot) {
+            body += '<div class="character-tab-note">Historical family snapshot: ' + _esc(model.snapshotYear)
+                + '. Changes are disabled while viewing an earlier year.</div>';
+        }
         body += _sectionHtml(SECTIONS[0], _bodyParents(model, context.characterId), parentsCount);
         body += _sectionHtml(SECTIONS[1], _bodyChildren(model, context.characterId), childrenCount);
         body += _sectionHtml(SECTIONS[2], _bodySurrogacy(model, context.characterId), surrogacyCount);
@@ -792,6 +799,10 @@
         body += _sectionHtml(SECTIONS[5], _bodyWardAsChild(model, context.characterId), wardAsChildCount);
         body += _sectionHtml(SECTIONS[6], _bodyAdoptiveParents(model, context.characterId), adoptiveParentsCount);
 
+        if (model.historicalSnapshot) {
+            body = body.replace(/<button type="button" class="([^"]*)" data-action="([^"]+)"/g,
+                '<button type="button" class="$1" data-action="$2" disabled title="Historical snapshots are read-only"');
+        }
         container.innerHTML = body;
         _wire(container, context.characterId, model);
     }
@@ -831,7 +842,7 @@
             if (!action) return;
 
             if (action === 'toggle-section') return;
-            if (btn.disabled) return;
+            if (btn.disabled || model.historicalSnapshot) return;
 
             e.preventDefault();
             // The selected character can change while this tab container
@@ -844,7 +855,7 @@
             var activeModel = model;
             if (activeCharacterId !== characterId && window.CharacterViewModels
                 && typeof window.CharacterViewModels.buildFamilyModel === 'function') {
-                try { activeModel = window.CharacterViewModels.buildFamilyModel(activeCharacterId) || model; }
+                try { activeModel = window.CharacterViewModels.buildFamilyModel(activeCharacterId, model.snapshotYear) || model; }
                 catch (ignore) { activeModel = model; }
             }
             _dispatchAction(action, btn, activeCharacterId, activeModel);
