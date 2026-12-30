@@ -117,6 +117,35 @@ test('debt and resource ledgers independently resolve dated balances', () => {
     assert.equal(ctx.calculateBalance(economy, 'food', 1921).value, 55);
 });
 
+test('household debt and resource replay reapplies zero-floor operations after backdated corrections', () => {
+    const ctx = loadLedger();
+    const economy = {};
+    ctx.recordBalance(economy, 'debt', 1920, 0, 'baseline', {}, 50);
+    ctx.recordBalance(economy, 'debt', 1922, -50, 'debt_change', {
+        requestedDelta: -80,
+        replayPolicy: 'clamp-at-zero'
+    }, 50);
+    ctx.recordBalance(economy, 'debt', 1921, 40, 'debt_change', {
+        requestedDelta: 40,
+        replayPolicy: 'clamp-at-zero'
+    }, 50);
+
+    ctx.recordBalance(economy, 'food', 1920, 0, 'baseline', {}, 10);
+    ctx.recordBalance(economy, 'food', 1922, -10, 'resource_change', {
+        requestedDelta: -20,
+        replayPolicy: 'clamp-at-zero'
+    }, 10);
+    ctx.recordBalance(economy, 'food', 1921, 15, 'resource_change', {
+        requestedDelta: 15,
+        replayPolicy: 'clamp-at-zero'
+    }, 10);
+
+    assert.equal(ctx.calculateBalance(economy, 'debt', 1921).value, 90);
+    assert.equal(ctx.calculateBalance(economy, 'debt', 1922).value, 10);
+    assert.equal(ctx.calculateBalance(economy, 'food', 1921).value, 25);
+    assert.equal(ctx.calculateBalance(economy, 'food', 1922).value, 5);
+});
+
 test('public debt and resource snapshot APIs use dated ledgers', () => {
     assert.match(source, /getHouseholdDebtAtYear: getHouseholdDebtAtYear/);
     assert.match(source, /getHouseholdResourceAtYear: getHouseholdResourceAtYear/);
