@@ -737,7 +737,7 @@ test('move history deletion cancellation leaves the historical record untouched'
     await page.locator('[data-action="delete-move"]').first().click();
     const confirmation = await page.evaluate(() => window.__deleteMoveConfirmation);
     assert.ok(confirmation && confirmation.callbackCaptured);
-    assert.match(confirmation.message, /Keep this move/);
+    assert.match(confirmation.message, /Test Town in 20/);
     assert.equal(await page.evaluate(() => window.CharacterQueries.getMoveHistory('ana').length), 1);
     assert.deepEqual(errors, []);
     await context.close();
@@ -746,6 +746,10 @@ test('move history deletion cancellation leaves the historical record untouched'
 test('adoption metadata editor updates type, status, year, end year and notes', async () => {
     const { context, page, errors } = await openSeededCharacter();
     const adoptionId = await page.evaluate(() => {
+        const edge = window.FamilyCommands.setParent('bo', 'ana', {
+            parentType: 'legal', parentRole: 'mother', startYear: 15
+        });
+        if (!edge || edge.success !== true) throw new Error('legal parent fixture failed: ' + (edge && edge.reason));
         const result = window.ChildrenCommands.recordAdoptionMetadata('bo', 'ana', {
             type: 'legal', year: 15, notes: 'Original adoption note'
         });
@@ -1179,7 +1183,7 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
         window.CharacterManagerBootstrap.renderActive();
     });
     await page.waitForTimeout(100);
-    assert.equal(await page.locator('[data-action="remove-child"][data-child-id="bo"]').count(), 1,
+    assert.equal(await page.locator('[data-action="remove-child"][data-parent-id="bo"][data-child-id="dan"]').count(), 1,
         'foster child must be able to end the foster-parent relationship');
     assert.equal(await page.locator('[data-action="end-adoption"][data-child-id="bo"]').count(), 0,
         'foster relationship must not use adoption termination');
