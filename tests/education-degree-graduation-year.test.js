@@ -59,3 +59,25 @@ test('degree graduation rejects invalid or out-of-range declared years', () => {
         );
     }
 });
+
+test('qualification award stages require stage year and cumulative required credits and are awarded once', () => {
+    const rules = loadEducationRules();
+    const degree = {
+        years: [
+            { year: 1, disciplines: [{ id: 'a', classType: 'common', credits: 60 }] },
+            { year: 2, disciplines: [{ id: 'b', classType: 'common', credits: 60 }] },
+            { year: 3, disciplines: [{ id: 'c', classType: 'common', credits: 60 }] }
+        ],
+        awards: [
+            { year: 1, qualificationLevel: 'certificate', qualificationTitle: 'Certificate' },
+            { year: 2, qualificationLevel: 'bachelors', qualificationTitle: 'Bachelor' },
+            { year: 3, qualificationLevel: 'masters', qualificationTitle: 'Master' }
+        ]
+    };
+    assert.deepEqual(rules.getEligibleQualificationAwards(degree, 1, 1, 59, []), []);
+    assert.deepEqual(rules.getEligibleQualificationAwards(degree, 1, 1, 60, []), [degree.awards[0]]);
+    assert.deepEqual(rules.getEligibleQualificationAwards(degree, 1, 2, 119, [degree.awards[0]]), []);
+    assert.deepEqual(rules.getEligibleQualificationAwards(degree, 1, 2, 120, [degree.awards[0]]), [degree.awards[1]]);
+    assert.deepEqual(rules.getEligibleQualificationAwards(degree, 3, 3, 60, []), [degree.awards[2]]);
+    assert.deepEqual(rules.getEligibleQualificationAwards(degree, 1, 3, 180, degree.awards), []);
+});
