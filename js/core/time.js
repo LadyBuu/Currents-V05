@@ -277,6 +277,50 @@
         return age;
     }
 
+    /**
+     * Resolves a character's life state in an explicit historical year.
+     *
+     * This is a pure read helper. It does not mutate the character or infer
+     * missing dates. A valid deathYear is authoritative for historical state;
+     * legacy isDeceased is only used when no valid deathYear is present.
+     *
+     * @param {Object|null} character
+     * @param {number} year
+     * @returns {{exists:boolean, alive:boolean, deceased:boolean, status:string}|null}
+     */
+    function getCharacterLifeStateAtYear(character, year) {
+        if (!character || typeof character !== 'object' || !_isValidYearValue(year)) {
+            return null;
+        }
+
+        var birthYear = character.birthYear;
+        if (!_isValidYearValue(birthYear)) {
+            return null;
+        }
+
+        if (year < birthYear) {
+            return { exists: false, alive: false, deceased: false, status: 'not_born' };
+        }
+
+        var deathYear = character.deathYear;
+        if (_isValidYearValue(deathYear)) {
+            if (deathYear < birthYear) return null;
+            if (year >= deathYear) {
+                return { exists: true, alive: false, deceased: true, status: 'deceased' };
+            }
+            return { exists: true, alive: true, deceased: false, status: 'alive' };
+        }
+
+        // Compatibility for legacy deceased records without a usable deathYear.
+        // Such records cannot be historically placed, so preserve their legacy
+        // deceased state rather than inventing a date.
+        if (character.isDeceased === true) {
+            return { exists: true, alive: false, deceased: true, status: 'deceased_undated' };
+        }
+
+        return { exists: true, alive: true, deceased: false, status: 'alive' };
+    }
+
     // =========================================================================
     // 6. AGE VALIDATION
     // =========================================================================
@@ -568,6 +612,7 @@
     window.calculateAge = calculateAge;
     window.getYearDifference = getYearDifference;
     window.getAgeAtEvent = getAgeAtEvent;
+    window.getCharacterLifeStateAtYear = getCharacterLifeStateAtYear;
 
     // Age validation
     window.isMinor = isMinor;
