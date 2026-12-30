@@ -392,3 +392,16 @@ test('historical staff payroll does not fall back to current household membershi
     assert.match(payroll, /year === _getCurrentYearSafe\(\)/);
     assert.match(payroll, /: null/);
 });
+
+
+test('enterprise annual history captures single-year income and expense inputs for household snapshots', () => {
+    const economics = read('js/industry/industry-economics.js');
+    const queries = read('js/industry/industry-queries.js');
+    assert.match(economics, /annualIncome: annualIncome/);
+    assert.match(economics, /annualExpenses: annualExpenses/);
+    assert.match(economics, /yearsProcessed: yearsProcessed/);
+    assert.match(queries, /function getHouseholdEnterpriseSummariesAtYear\(householdId, year\)/);
+    assert.match(queries, /entry\.yearsProcessed !== 1/);
+    assert.match(queries, /summary\.annualProfit = annual\.annualIncome - annual\.annualExpenses/);
+    assert.match(queries, /getHouseholdEnterpriseSummariesAtYear: getHouseholdEnterpriseSummariesAtYear/);
+});
