@@ -178,6 +178,21 @@
             }
             years.push({ year: y, disciplines: normalised, slots: normalisedSlots });
         }
+        var awards = Array.isArray(raw.awards) ? raw.awards.map(function (award) {
+            var awardYear = Number(award && award.year);
+            var level = String(award && award.qualificationLevel || '').trim();
+            var title = String(award && award.qualificationTitle || '').trim();
+            if (!Number.isInteger(awardYear) || awardYear < 1 || awardYear > duration || !level || !title) throw new Error('Each qualification award needs a valid programme year, level and title.');
+            return { year: awardYear, qualificationLevel: level, qualificationTitle: title };
+        }) : [];
+        awards.sort(function (a, b) { return a.year - b.year; });
+        for (var awardIndex = 1; awardIndex < awards.length; awardIndex++) {
+            if (awards[awardIndex].year === awards[awardIndex - 1].year) throw new Error('Only one qualification award can be scheduled for each programme year.');
+        }
+        var finalLevel = String(raw.qualificationLevel || 'bachelors');
+        var finalTitle = String(raw.qualificationTitle || raw.name || 'Bachelor').trim();
+        if (!awards.length || awards[awards.length - 1].year !== duration) awards.push({ year: duration, qualificationLevel: finalLevel, qualificationTitle: finalTitle });
+        else { finalLevel = awards[awards.length - 1].qualificationLevel; finalTitle = awards[awards.length - 1].qualificationTitle; }
         var academicWeeksValue = raw.academicWeeksPerYear === null || raw.academicWeeksPerYear === undefined || raw.academicWeeksPerYear === ''
             ? null : Number(raw.academicWeeksPerYear);
         if (academicWeeksValue !== null && (!Number.isInteger(academicWeeksValue) || academicWeeksValue < 1 || academicWeeksValue > 52)) {
@@ -187,7 +202,8 @@
             id: raw.id || _id('edudeg'),
             name: String(raw.name || 'Untitled degree').trim(),
             qualificationLevel: String(raw.qualificationLevel || 'bachelors'),
-            qualificationTitle: String(raw.qualificationTitle || raw.name || 'Bachelor').trim(),
+            qualificationTitle: finalTitle,
+            awards: awards,
             durationYears: duration,
             academicWeeksPerYear: academicWeeksValue,
             years: years,
@@ -510,7 +526,8 @@
             '<label class="modal-field-label">Qualification<select id="eduDegreeLevel" class="modal-field"><option value="certificate">Certificate</option><option value="diploma">Diploma</option><option value="associate">Associate degree</option><option value="bachelors" selected>Bachelor\'s</option><option value="masters">Master\'s</option><option value="doctorate">Doctorate</option><option value="other">Other</option></select></label>' +
             '<label class="modal-field-label">Duration (years)<input id="eduDegreeDuration" class="modal-field" type="number" min="1" max="20" step="1" value="3"></label>' +
             '</div>' +
-            '<label class="modal-field-label">Award title<input id="eduDegreeAward" class="modal-field" maxlength="120" placeholder="e.g. Bachelor of Medicine"></label>' +
+            '<label class="modal-field-label">Final award title<input id="eduDegreeAward" class="modal-field" maxlength="120" placeholder="e.g. Master of Science"></label>' +
+            '<label class="modal-field-label">Earlier mandatory awards (one per line: year | level | title)<textarea id="eduDegreeAwards" class="modal-field" rows="3" placeholder="3 | bachelors | Bachelor of Science"></textarea></label>' +
             '<label class="modal-field-label">Academic weeks per year (optional)<input id="eduDegreeWeeks" class="modal-field" type="number" min="1" max="52" step="1" placeholder="Only needed to calculate yearly hours"></label>' +
             '<div class="edu-degree-manager-actions">' +
             '<button type="button" class="btn btn-primary" id="eduDegreeCreate">Create programme</button>' +
@@ -548,6 +565,7 @@
                             name: name,
                             qualificationLevel: level,
                             qualificationTitle: award || name,
+                            awards: _parseAwardLines(modalEl.querySelector('#eduDegreeAwards').value, duration, level, award || name),
                             durationYears: duration,
                             academicWeeksPerYear: weeks ? Number(weeks) : null
                         });
@@ -626,6 +644,18 @@
         });
     }
 
+    function _parseAwardLines(value, duration, finalLevel, finalTitle) {
+        var awards = [];
+        String(value || '').split(/\r?\n/).forEach(function (line) {
+            if (!line.trim()) return;
+            var parts = line.split('|').map(function (part) { return part.trim(); });
+            if (parts.length !== 3) throw new Error('Use year | qualification level | award title for each award line.');
+            awards.push({ year: Number(parts[0]), qualificationLevel: parts[1], qualificationTitle: parts[2] });
+        });
+        awards.push({ year: duration, qualificationLevel: finalLevel, qualificationTitle: finalTitle });
+        return awards;
+    }
+
     function _renderDegreeCards(degrees) {
         if (!degrees.length) return '<div class="education-empty-state">No degree programmes yet.</div>';
         return degrees.map(function (degree) {
@@ -636,6 +666,7 @@
             return '<div class="education-panel education-panel-spaced">' +
                 '<div class="edu-degree-card-head"><strong>' + _esc(degree.name) + '</strong>' +
                 '<span class="text-muted text-sm">' + _esc(degree.qualificationTitle) + '</span></div>' +
+                '<div class="text-muted text-sm">' + (degree.awards || []).length + ' qualification award stage(s)</div>' +
                 '<div class="text-muted text-sm">' + degree.durationYears + ' years · ' +
                 count + ' classes · ' + credits + ' ECTS</div>' +
                 '<div class="education-details-actions">' +
@@ -658,7 +689,8 @@
             }).join('') + '</select></label>' +
             '<label class="modal-field-label">Duration (years)<input id="eduDegreeEditDuration" class="modal-field" type="number" min="1" max="20" value="' + degree.durationYears + '"></label>' +
             '</div>' +
-            '<label class="modal-field-label">Award title<input id="eduDegreeEditAward" class="modal-field" value="' + _esc(degree.qualificationTitle) + '"></label>' +
+            '<label class="modal-field-label">Final award title<input id="eduDegreeEditAward" class="modal-field" value="' + _esc(degree.qualificationTitle) + '"></label>' +
+            '<label class="modal-field-label">Earlier mandatory awards (one per line: year | level | title)<textarea id="eduDegreeEditAwards" class="modal-field" rows="4">' + _esc((degree.awards || []).filter(function (a) { return a.year < degree.durationYears; }).map(function (a) { return a.year + ' | ' + a.qualificationLevel + ' | ' + a.qualificationTitle; }).join('\n')) + '</textarea></label>' +
             '<label class="modal-field-label">Academic weeks per year<input id="eduDegreeEditWeeks" class="modal-field" type="number" min="1" max="52" value="' + (degree.academicWeeksPerYear || '') + '" placeholder="Optional"></label>' +
             '<div class="education-section-label">Year-by-year curriculum and timetable</div>' +
             degree.years.map(function (year) {
@@ -912,6 +944,7 @@
                     name: modalEl.querySelector('#eduDegreeEditName').value,
                     qualificationLevel: modalEl.querySelector('#eduDegreeEditLevel').value,
                     qualificationTitle: modalEl.querySelector('#eduDegreeEditAward').value,
+                    awards: _parseAwardLines(modalEl.querySelector('#eduDegreeEditAwards').value, Number(modalEl.querySelector('#eduDegreeEditDuration').value), modalEl.querySelector('#eduDegreeEditLevel').value, modalEl.querySelector('#eduDegreeEditAward').value),
                     durationYears: Number(modalEl.querySelector('#eduDegreeEditDuration').value),
                     academicWeeksPerYear: modalEl.querySelector('#eduDegreeEditWeeks').value || null,
                     years: nextYears
