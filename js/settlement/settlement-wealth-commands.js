@@ -93,6 +93,14 @@
         return typeof value === 'number' && isFinite(value);
     }
 
+    function _resolveYear(options) {
+        if (options && options.year !== undefined && options.year !== null) {
+            return _isFiniteNumber(options.year) && Math.floor(options.year) === options.year
+                ? options.year : null;
+        }
+        return typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null;
+    }
+
     // =========================================================================
     // 3. ADJUST WEALTH
     // =========================================================================
@@ -127,13 +135,28 @@
             });
         }
 
+        var year = _resolveYear(options);
+        if (year === null) return _failure('INVALID_YEAR', { year: options.year });
         var wealthBefore = settlement.wealth;
         var wealthAfter = wealthBefore + delta;
+        var debtBefore = _isFiniteNumber(settlement.totalDebt) ? settlement.totalDebt : 0;
 
         var candidate = _copyWith(settlement, { wealth: wealthAfter });
+        var history = window.SettlementFinancialHistory;
+        if (!history || typeof history.record !== 'function') {
+            return _failure('FINANCIAL_HISTORY_UNAVAILABLE', {});
+        }
+        var ledgerResult = history.record(candidate, year, delta, 0, {
+            type: 'wealth_adjustment',
+            reason: typeof options.reason === 'string' ? options.reason : null
+        }, { wealth: wealthBefore, debt: debtBefore });
+        if (!ledgerResult || ledgerResult.success !== true) {
+            return _failure('FINANCIAL_HISTORY_FAILED', { result: ledgerResult || null });
+        }
 
         var eventPayload = {
             type: 'wealthAdjusted',
+            year: year,
             delta: delta,
             wealthBefore: wealthBefore,
             wealthAfter: wealthAfter
