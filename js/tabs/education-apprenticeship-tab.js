@@ -399,7 +399,7 @@
     // 6. DATA BUILD
     // =========================================================================
 
-    function _buildData(locationId) {
+    function _buildData(locationId, snapshotYear) {
         var Q = _queries();
         if (!Q) {
             return {
@@ -422,7 +422,7 @@
 
         var all;
         try {
-            all = Q.getAllApprenticeships();
+            all = (typeof snapshotYear === 'number' && typeof Q.getAllApprenticeshipsAtYear === 'function')\n                ? Q.getAllApprenticeshipsAtYear(snapshotYear)\n                : Q.getAllApprenticeships();
         } catch (e) {
             return {
                 ok: false,
@@ -992,7 +992,7 @@
         var locationId = context.locationId;
         var filters = _readFilters(locationId);
 
-        var data = _buildData(locationId);
+        var snapshotYear = _currentYear();\n        var data = _buildData(locationId, snapshotYear);
 
         if (!data.ok) {
             var errHtml =
