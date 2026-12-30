@@ -1079,6 +1079,7 @@
             graduations: [],
             finances: null,
             errors: [],
+            persistenceBlocked: false,
             _evaluatedStudentIds: {}
         };
 
@@ -1118,6 +1119,9 @@
                         error: withdrew.reason || 'Student withdrawal failed.',
                         rollbackErrors: withdrew.rollbackErrors || []
                     });
+                    if (withdrew.rollbackErrors && withdrew.rollbackErrors.length) {
+                        results.persistenceBlocked = true;
+                    }
                 }
                 continue;
             }
@@ -1132,6 +1136,9 @@
                     rolledBack: r.rolledBack === true,
                     rollbackErrors: r.rollbackErrors || []
                 });
+                if (r.rollbackErrors && r.rollbackErrors.length) {
+                    results.persistenceBlocked = true;
+                }
                 continue;
             }
 
@@ -1188,7 +1195,17 @@
                         studentCount: fr.studentCount
                     };
                 } else {
-                    results.errors.push({ scope: 'finances', error: fr.reason });
+                    results.errors.push({
+                        scope: 'finances',
+                        error: fr.reason,
+                        partial: fr.partial === true,
+                        compensationSucceeded: fr.compensationSucceeded,
+                        rollbackErrors: fr.rollbackErrors || []
+                    });
+                    if (fr.partial === true || fr.compensationSucceeded === false ||
+                        (fr.rollbackErrors && fr.rollbackErrors.length)) {
+                        results.persistenceBlocked = true;
+                    }
                 }
             } else if (inst.ownershipType === 'private') {
                 var pr = _commands().processPrivateSchoolProfit(inst.id, currentYear);
@@ -1200,7 +1217,17 @@
                         ownerType: pr.ownerType
                     };
                 } else {
-                    results.errors.push({ scope: 'finances', error: pr.reason });
+                    results.errors.push({
+                        scope: 'finances',
+                        error: pr.reason,
+                        partial: pr.partial === true,
+                        compensationSucceeded: pr.compensationSucceeded,
+                        rollbackErrors: pr.rollbackErrors || []
+                    });
+                    if (pr.partial === true || pr.compensationSucceeded === false ||
+                        (pr.rollbackErrors && pr.rollbackErrors.length)) {
+                        results.persistenceBlocked = true;
+                    }
                 }
             }
         } else if (processFinance && !shouldPersist) {
@@ -1210,7 +1237,7 @@
             });
         }
 
-        if (shouldPersist) {
+        if (shouldPersist && !results.persistenceBlocked) {
             try {
                 var institutionPersisted = _commands().persist();
                 if (institutionPersisted === false) {
@@ -1225,6 +1252,11 @@
                     error: persistError.message || 'Institution annual persistence failed.'
                 });
             }
+        } else if (shouldPersist && results.persistenceBlocked) {
+            results.errors.push({
+                scope: 'persist',
+                error: 'Final institution flush skipped because an earlier stage could not confirm rollback.'
+            });
         }
 
         var fatalErrors = results.errors.filter(function (e) {
