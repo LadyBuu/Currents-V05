@@ -1,0 +1,74 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const source = read('js/settlement/settlement-financial-history.js');
+
+function loadHistory() {
+    const context = { window: {} };
+    vm.runInNewContext(source, context);
+    return context.window.SettlementFinancialHistory;
+}
+
+test('settlement financial ledger resolves dated wealth and debt snapshots', () => {
+    const history = loadHistory();
+    const settlement = {};
+    assert.equal(history.record(settlement, 1920, -100, 50, { type: 'interest' }, {
+        wealth: 1000, debt: 500
+    }).success, true);
+    assert.equal(history.record(settlement, 1922, 200, -100, { type: 'adjustment' }, {
+        wealth: 900, debt: 550
+    }).success, true);
+    assert.equal(history.getAtYear(settlement, 1919).known, false);
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(history.getAtYear(settlement, 1920))),
+        { known: true, year: 1920, wealth: 900, debt: 550, baselineYear: 1920 }
+    );
+    assert.equal(history.getAtYear(settlement, 1921).wealth, 900);
+    assert.equal(history.getAtYear(settlement, 1922).wealth, 1100);
+    assert.equal(history.getAtYear(settlement, 1922).debt, 450);
+});
+
+test('backdated settlement events update the baseline without double counting', () => {
+    const history = loadHistory();
+    const settlement = {};
+    history.record(settlement, 1920, 0, 0, { type: 'baseline' }, {
+        wealth: 1000, debt: 500
+    });
+    history.record(settlement, 1918, -200, 75, { type: 'correction' }, {
+        wealth: 1000, debt: 500
+    });
+    assert.equal(settlement.financialLedgerOpeningWealth, 800);
+    assert.equal(settlement.financialLedgerOpeningDebt, 575);
+    assert.equal(history.getAtYear(settlement, 1920).wealth, 800);
+    assert.equal(history.getAtYear(settlement, 1920).debt, 575);
+    assert.equal(settlement.financialLedger[1].includedInOpeningBalance, true);
+});
+
+test('settlement wealth and debt commands write dated ledger events', () => {
+    const wealth = read('js/settlement/settlement-wealth-commands.js');
+    const debt = read('js/settlement/settlement-debt-commands.js');
+    const annual = read('js/settlement/settlement-annual-processor.js');
+    assert.match(wealth, /history\.record\(candidate, year, delta, 0/);
+    assert.match(debt, /_recordFinancial\(/);
+    assert.match(debt, /'borrow'/);
+    assert.match(debt, /'debt_repayment'/);
+    assert.match(debt, /'debt_adjustment'/);
+    assert.match(debt, /'debt_interest'/);
+    assert.match(annual, /financialHistory\.record\(/);
+    assert.match(annual, /annual_debt_interest/);
+});
+
+test('settlement query exposes explicit-year financial snapshots and script loads the ledger first', () => {
+    const queries = read('js/settlement/settlement-queries.js');
+    const html = read('SettlementManager.html');
+    assert.match(queries, /function getFinancialSnapshotAtYear\(locationId, year\)/);
+    assert.match(queries, /getFinancialSnapshotAtYear: getFinancialSnapshotAtYear/);
+    assert.ok(html.indexOf('settlement-financial-history.js') < html.indexOf('settlement-queries.js'));
+});
