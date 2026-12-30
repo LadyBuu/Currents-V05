@@ -142,3 +142,47 @@ test('former member projection respects rejoining after the selected year', () =
     assert.equal(former[0].leftYear, 1920);
     assert.equal(queries.getFormerHouseholdMembersAtYear('h1', 1925).length, 0);
 });
+
+
+test('household member role, type and department projections use dated history', () => {
+    const household = { id: 'h1', members: [
+        { characterId: 'staffer', joinedYear: 1910, role: 'Manager', type: 'staff', departmentId: 'dept-b' }
+    ] };
+    const characters = [{
+        id: 'staffer',
+        name: 'Staffer',
+        birthYear: 1880,
+        householdHistory: [{
+            householdId: 'h1',
+            joinedYear: 1910,
+            leftYear: null,
+            role: 'Manager',
+            type: 'staff',
+            departmentId: 'dept-b',
+            roleHistory: [
+                { year: 1910, sequence: 0, role: 'Servant' },
+                { year: 1920, sequence: 0, role: 'Manager' }
+            ],
+            typeHistory: [
+                { year: 1910, sequence: 0, type: 'family' },
+                { year: 1915, sequence: 0, type: 'staff' }
+            ],
+            departmentHistory: [
+                { year: 1915, sequence: 0, departmentId: 'dept-a' },
+                { year: 1920, sequence: 0, departmentId: 'dept-b' }
+            ]
+        }]
+    }];
+    const queries = loadQueries(household, characters);
+    const before = queries.getHouseholdMembersAtYear('h1', 1914)[0];
+    assert.equal(before.role, 'Servant');
+    assert.equal(before.type, 'family');
+    assert.equal(before.departmentId, null);
+    const after = queries.getHouseholdMembersAtYear('h1', 1916)[0];
+    assert.equal(after.role, 'Servant');
+    assert.equal(after.type, 'staff');
+    assert.equal(after.departmentId, 'dept-a');
+    const later = queries.getHouseholdMembersAtYear('h1', 1920)[0];
+    assert.equal(later.role, 'Manager');
+    assert.equal(later.departmentId, 'dept-b');
+});
