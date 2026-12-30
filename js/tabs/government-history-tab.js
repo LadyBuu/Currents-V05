@@ -281,14 +281,37 @@
         );
     }
 
-    function _getAllLeaderAssignments(place) {
-        if (!place) return [];
-        return Array.isArray(place.leaderAssignments)
-            ? place.leaderAssignments
-            : [];
+    function _getSnapshotYear() {
+        try {
+            var year = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null;
+            return typeof year === 'number' && isFinite(year) && Math.floor(year) === year ? year : null;
+        } catch (e) { return null; }
     }
 
-    function _getAssociatedCharacters(place) {
+    function _isAssignmentInYear(assignment, year) {
+        if (!assignment || year === null) return !!assignment;
+        if (typeof assignment.startYear === 'number' && assignment.startYear > year) return false;
+        if (typeof assignment.endYear === 'number' && assignment.endYear < year) return false;
+        return true;
+    }
+
+    function _getAllLeaderAssignments(place, year) {
+        if (!place) return [];
+        var assignments = Array.isArray(place.leaderAssignments) ? place.leaderAssignments : [];
+        if (year === undefined) year = _getSnapshotYear();
+        if (year === null) return assignments.slice();
+        return assignments.filter(function(assignment) {
+            return _isAssignmentInYear(assignment, year);
+        }).map(function(assignment) {
+            var projected = Object.assign({}, assignment);
+            projected.isActive = typeof assignment.endYear !== 'number' || assignment.endYear >= year;
+            projected.snapshotYear = year;
+            return projected;
+        });
+    }
+
+    function _getAssociatedCharacters(place, year) {
+        if (year === undefined) year = _getSnapshotYear();
         if (!GS || !place) return [];
 
         var depts;
@@ -307,7 +330,7 @@
 
             for (var a = 0; a < dept.assignments.length; a++) {
                 var assignment = dept.assignments[a];
-                if (!assignment || assignment.endYear) continue;
+                if (!_isAssignmentInYear(assignment, year)) continue;
 
                 var charId = assignment.characterId;
                 if (!charId) continue;
@@ -340,6 +363,9 @@
             if (!Object.prototype.hasOwnProperty.call(associated, cid)) continue;
             var char = _getCharacterById(cid);
             if (!char) continue;
+            if (year !== null && typeof window.CharacterQueries?.getCharacterAtYear === 'function') {
+                char = window.CharacterQueries.getCharacterAtYear(cid, year) || char;
+            }
             result.push({
                 characterId: cid,
                 character: char,
@@ -367,9 +393,10 @@
      * is by display name (the object is a temporary key map; the
      * result order is explicitly sorted).
      */
-    function _getAllGovernmentOfficials(place) {
-        var leaders = _getAllLeaderAssignments(place);
-        var associated = _getAssociatedCharacters(place);
+    function _getAllGovernmentOfficials(place, year) {
+        if (year === undefined) year = _getSnapshotYear();
+        var leaders = _getAllLeaderAssignments(place, year);
+        var associated = _getAssociatedCharacters(place, year);
 
         var officials = Object.create(null);
 
@@ -378,6 +405,9 @@
             if (!leader || !leader.characterId) continue;
             var lchar = _getCharacterById(leader.characterId);
             if (!lchar) continue;
+            if (year !== null && typeof window.CharacterQueries?.getCharacterAtYear === 'function') {
+                lchar = window.CharacterQueries.getCharacterAtYear(leader.characterId, year) || lchar;
+            }
 
             officials[leader.characterId] = {
                 characterId: leader.characterId,
@@ -534,15 +564,16 @@
         return html;
     }
 
-    function _renderGovernmentHistory(place) {
+    function _renderGovernmentHistory(place, year) {
+        if (year === undefined) year = _getSnapshotYear();
         if (!place) {
             return '<div class="gh-details-empty">' +
                 'Select a government from the sidebar to view history.' +
                 '</div>';
         }
 
-        var leaders = _getAllLeaderAssignments(place);
-        var officials = _getAllGovernmentOfficials(place);
+        var leaders = _getAllLeaderAssignments(place, year);
+        var officials = _getAllGovernmentOfficials(place, year);
 
         var sortedLeaders = leaders.slice().sort(function (a, b) {
             return (a.startYear || 0) - (b.startYear || 0);
@@ -684,7 +715,7 @@
             ? context.governmentState.place
             : _getPlaceById(locationId);
 
-        container.innerHTML = _renderGovernmentHistory(place);
+        container.innerHTML = _renderGovernmentHistory(place, _getSnapshotYear());
         container.dataset.locationId = locationId;
 
         _bindActions(container);
@@ -1074,6 +1105,7 @@
         // Data accessors, exposed for tests and for any future caller
         // that wants the same projections this tab uses.
         getLeaders: _getAllLeaderAssignments,
+        getSnapshotYear: _getSnapshotYear,
         getOfficials: _getAllGovernmentOfficials,
 
         // Internal helpers, exposed for tests.
