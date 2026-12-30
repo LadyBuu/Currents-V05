@@ -2216,7 +2216,8 @@
 
         var fromHouseholdId = current ? current.id : null;
         if (current) {
-            var wasHead = current.members[currentIdx].isHead === true;
+            var departingHead = Object.assign({}, current.members[currentIdx]);
+            var wasHead = departingHead.isHead === true;
             current.members.splice(currentIdx, 1);
             current.updatedAt = Date.now();
             if (wasHead) {
@@ -2226,9 +2227,17 @@
                         current, successor, year, 'Succession after transfer'
                     );
                 }
+                _recordHouseholdHeadChange(
+                    current, successor || null, year,
+                    successor ? 'Succession after transfer' : 'Head transferred without successor',
+                    departingHead
+                );
             }
         }
 
+        var targetPreviousHead = (target.members || []).filter(function (member) {
+            return member && member.isHead === true;
+        })[0] || null;
         if (carriedIsHead) _clearOtherHeads(target);
         if (!Array.isArray(target.members)) target.members = [];
         target.members.push({
@@ -2243,6 +2252,12 @@
             headSince: carriedIsHead ? year : null,
             notes: options.notes || 'Transferred'
         });
+        if (carriedIsHead) {
+            _recordHouseholdHeadChange(
+                target, characterId, year, reason || 'Head transferred into household',
+                targetPreviousHead
+            );
+        }
         target.updatedAt = Date.now();
 
         if (current) {
@@ -3534,6 +3549,10 @@
                     result.duplicateHeadsResolved++;
                     changed = true;
                 }
+                _recordHouseholdHeadChange(
+                    household, heads[0].characterId, year,
+                    'Repair: duplicate heads resolved', heads[0]
+                );
             }
 
             var hasHead = false;
@@ -3548,6 +3567,9 @@
                     _rules.applyHeadChange(
                         household, successorId, year,
                         'Repair: auto-succession'
+                    );
+                    _recordHouseholdHeadChange(
+                        household, successorId, year, 'Repair: auto-succession', null
                     );
                     result.successorsAssigned++;
                     changed = true;
@@ -3610,6 +3632,7 @@
             // Succession is independent of household closure. A death must
             // still be processed when the deceased was not the household head.
             if (household.members[idx].isHead === true) {
+                var deceasedHead = Object.assign({}, household.members[idx]);
                 var successorId = _rules.pickSuccessor(household, function (id) {
                     return id === characterId ? null : _getCharacterById(id);
                 });
@@ -3620,6 +3643,11 @@
                     household.members[idx].headSince = null;
                     household.members[idx].role = 'Family Member';
                 }
+                _recordHouseholdHeadChange(
+                    household, successorId || null, y,
+                    successorId ? 'Succession after death' : 'Head died without successor',
+                    deceasedHead
+                );
                 changed = true;
                 householdChanged = true;
             }
@@ -3702,7 +3730,8 @@
                 var idx = _findMember(household, characterId);
                 if (idx === -1) continue;
 
-                var wasHead = household.members[idx].isHead === true;
+                var deletedHead = Object.assign({}, household.members[idx]);
+                var wasHead = deletedHead.isHead === true;
                 household.members.splice(idx, 1);
                 household.updatedAt = Date.now();
                 removedCount++;
@@ -3720,6 +3749,11 @@
                             'Succession after character deletion'
                         );
                     }
+                    _recordHouseholdHeadChange(
+                        household, successorId || null, year,
+                        successorId ? 'Succession after character deletion' : 'Head deleted without successor',
+                        deletedHead
+                    );
                 }
 
                 affectedHouseholds.push({
