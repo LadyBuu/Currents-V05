@@ -323,7 +323,7 @@
     // 5. PROFESSIONS SECTION
     // =========================================================================
 
-    function _professionRowHtml(p) {
+    function _professionRowHtml(p, historicalSnapshot) {
         var primaryBadge = p.primary
             ? '<span class="character-tab-history__badge">Primary</span>'
             : '';
@@ -360,7 +360,7 @@
                     specChips +
                 '</div>' +
                 '<div class="character-tab-rank-actions">' +
-                    (model.historicalSnapshot ? '' : (
+                    (historicalSnapshot ? '' : (
                         (p.primary
                             ? ''
                             : '<button type="button" class="character-tab-btn-small" ' +
@@ -402,7 +402,7 @@
             );
         } else {
             for (var i = 0; i < model.professions.length; i++) {
-                html += _professionRowHtml(model.professions[i]);
+                html += _professionRowHtml(model.professions[i], model.historicalSnapshot);
             }
         }
 
