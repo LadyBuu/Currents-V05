@@ -73,14 +73,6 @@ This is the active backlog only. Completed work is removed from active sections;
 - **Reference:** [Job and Role Employment Audit](job-role-employment-audit-2026-12-29.md).
 - **Acceptance:** Government employees and explicitly paid teachers/headmasters appear in the correct settlement's employment totals. Wage totals use annual G consistently; unpaid roles do not inflate payroll; multiple jobs do not inflate person counts; no worker is counted twice. Tests cover each source domain and combined settlement totals.
 - **Boundary:** Settlement consumes read-only employment aggregates. Source managers remain responsible for employment records and payroll terms. This task does not implement payroll disbursement.
-### ROLE-ELIG-01 — Role-level exclusion from automated matchmaking
-
-- **Status:** Planned feature; approved behaviour.
-- **User need:** Some roles (for example, a celibate priesthood) should prevent their holders from being selected by automated romance systems without preventing user-authored relationships.
-- **Work:** Add a role-level boolean such as excludeFromAutomatedMatchmaking (UI label: **Exclude from automated matchmaking**). Centralise eligibility evaluation so Matchmaker candidate discovery, surprise matches and every automatic partner-generation path exclude a character if any currently held role has this flag. Treat the restriction as active only while the character holds the relevant role.
-- **Explicit boundary:** Do not block or hide characters from user-directed romance/relationship creation in Character Manager. Do not invalidate existing relationships, and do not automatically end romances or marriages when the role is acquired. The flag must not be enforced as a blanket relationship-command validation rule.
-- **Acceptance:** Automated candidate lists and generation consistently exclude affected characters; characters become eligible again when no held role carries the restriction; manually directed romance remains available. Add tests for multiple roles, role acquisition/removal, Matchmaker, surprise matches and manual Character Manager actions.
-- **Future extensibility:** Keep this as an automated-eligibility policy, separate from employment. Do not conflate romantic matching with marriage generation, reproduction or pregnancy; those may require independent policy settings if requested later.
 
 ## P2 — Domain modelling and historical correctness
 
