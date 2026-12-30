@@ -609,6 +609,7 @@
                 serviceTypeId: serviceType.id,
                 serviceTypeName: serviceType.name,
                 wage: wage,
+                wageHistory: [{ year: startYear, wage: wage, reason: 'Service started' }],
                 contractTerm: options.contractTerm || 'indefinite',
                 quality: 'average',
                 employerSatisfaction: 70,
@@ -925,8 +926,25 @@
         }
 
         var metadata = relationship.metadata || {};
-        var oldWage = typeof metadata.wage === 'number' ? metadata.wage : 0;
-        if (oldWage === newWage) {
+        var year = _resolveYear(options.year);
+        if (year === null) return _fail('INVALID_YEAR', 'Invalid year');
+        var currentYear = _resolveYear();
+        var wageHistory = Array.isArray(metadata.wageHistory)
+            ? metadata.wageHistory.map(function (entry) {
+                return Object.assign({}, entry);
+            }) : [];
+        var wageAtYear = null;
+        wageHistory.forEach(function (entry) {
+            if (!entry || typeof entry.year !== 'number' || entry.year > year
+                || typeof entry.wage !== 'number' || !isFinite(entry.wage)) return;
+            if (!wageAtYear || entry.year >= wageAtYear.year) wageAtYear = entry;
+        });
+
+        var oldWageKnown = !!wageAtYear
+            || year === currentYear && typeof metadata.wage === 'number';
+        var oldWage = wageAtYear ? wageAtYear.wage
+            : (typeof metadata.wage === 'number' ? metadata.wage : 0);
+        if (oldWageKnown && oldWage === newWage) {
             return _ok({
                 relationshipId: relationship.id,
                 oldWage: oldWage,
@@ -935,14 +953,26 @@
             });
         }
 
-        var year = _resolveYear(options.year);
-        if (year === null) return _fail('INVALID_YEAR', 'Invalid year');
+        // Replace the same effective-year event rather than accumulating
+        // competing wage values. A backdated correction does not overwrite
+        // today's canonical wage.
+        wageHistory = wageHistory.filter(function (entry) {
+            return !entry || entry.year !== year;
+        });
+        wageHistory.push({
+            year: year,
+            wage: newWage,
+            reason: reason || 'Adjustment',
+            timestamp: Date.now()
+        });
+        wageHistory.sort(function (a, b) { return a.year - b.year; });
 
         var updatedMetadata = JSON.parse(JSON.stringify(metadata));
-        updatedMetadata.wage = newWage;
-        updatedMetadata.previousWage = oldWage;
+        updatedMetadata.wageHistory = wageHistory;
+        updatedMetadata.previousWage = oldWageKnown ? oldWage : metadata.wage;
         updatedMetadata.wageAdjustmentYear = year;
         updatedMetadata.wageAdjustmentReason = reason || 'Adjustment';
+        if (year >= currentYear) updatedMetadata.wage = newWage;
 
         var updated = _updateRelationship(relationship.id, {
             metadata: updatedMetadata
@@ -950,7 +980,7 @@
         if (!updated) return _fail('UPDATE_FAILED', 'Failed to update wage');
 
         var delta = newWage - oldWage;
-        if (_loyaltyPresent) {
+        if (oldWageKnown && delta !== 0 && _loyaltyPresent) {
             var amount = delta > 0 ? 5 : -10;
             var note = delta > 0
                 ? 'Wage increased by ' + delta
@@ -969,7 +999,7 @@
             employerId: employerId,
             servantId: servantId,
             relationshipId: relationship.id,
-            oldWage: oldWage,
+            oldWage: oldWageKnown ? oldWage : null,
             newWage: newWage,
             year: year
         });
@@ -977,7 +1007,7 @@
         if (!finish.success) {
             return _fail(finish.code, finish.reason, {
                 relationshipId: relationship.id,
-                oldWage: oldWage,
+                oldWage: oldWageKnown ? oldWage : null,
                 newWage: newWage,
                 householdPersisted: finish.householdPersisted,
                 relationshipPersisted: finish.relationshipPersisted,
@@ -987,8 +1017,9 @@
 
         return _ok({
             relationshipId: relationship.id,
-            oldWage: oldWage,
+            oldWage: oldWageKnown ? oldWage : null,
             newWage: newWage,
+            year: year,
             householdPersisted: finish.data.householdPersisted,
             relationshipPersisted: finish.data.relationshipPersisted
         });
