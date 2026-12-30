@@ -1173,6 +1173,17 @@
             contentHtml: content,
             confirmText: (checkIcon ? checkIcon + ' ' : '') + _esc('Create'),
             cancelText: 'Cancel',
+            onMount: function (modalEl) {
+                var yearInput = modalEl.querySelector('#affCreateYear');
+                var ageA = modalEl.querySelector('#affAgeA');
+                var ageB = modalEl.querySelector('#affAgeB');
+                if (yearInput) yearInput.addEventListener('input', function () {
+                    var selectedYear = parseInt(yearInput.value, 10);
+                    if (!isFinite(selectedYear)) return;
+                    if (ageA) ageA.textContent = _ageAtYear(subject, selectedYear);
+                    if (ageB) ageB.textContent = _ageAtYear(partner, selectedYear);
+                });
+            },
             onConfirm: function (modalEl) {
                 var typeEl = modalEl.querySelector('#affCreateType');
                 var yearEl = modalEl.querySelector('#affCreateYear');
@@ -1184,20 +1195,11 @@
                     return false;
                 }
 
-                var ageA = modalEl.querySelector('#affAgeA');
-                var ageB = modalEl.querySelector('#affAgeB');
-                if (ageA) ageA.textContent = _ageAtYear(subject, startYear);
-                if (ageB) ageB.textContent = _ageAtYear(partner, startYear);
                 var startYear = parseInt(yearEl.value, 10);
                 if (isNaN(startYear)) {
                     _toast('Invalid start year', 'error');
                     return false;
                 }
-                var ageA = modalEl.querySelector('#affAgeA');
-                var ageB = modalEl.querySelector('#affAgeB');
-                if (ageA) ageA.textContent = _ageAtYear(subject, startYear);
-                if (ageB) ageB.textContent = _ageAtYear(partner, startYear);
-
                 var result = window.AffairCommands.createAffair(idA, idB, {
                     affairType: typeEl.value,
                     startYear: startYear,
@@ -1230,13 +1232,13 @@
     function _relationshipHistoryHtml(idA, idB) {
         var records = [];
         try {
-            var all = window.RelationshipQueries && typeof window.RelationshipQueries.getAll === 'function'
-                ? window.RelationshipQueries.getAll() : [];
+            var all = window.RelationshipQueries && typeof window.RelationshipQueries.getBetween === 'function'
+                ? window.RelationshipQueries.getBetween(idA, idB) : [];
             if (Array.isArray(all)) {
                 for (var i = 0; i < all.length; i++) {
                     var r = all[i];
-                    var a = r.characterAId || r.character1Id || r.personAId;
-                    var b = r.characterBId || r.character2Id || r.personBId;
+                    var a = r.participantA;
+                    var b = r.participantB;
                     if ((a === idA && b === idB) || (a === idB && b === idA)) records.push(r);
                 }
             }
