@@ -42,61 +42,16 @@ function createHarness() {
     return { window, localStorage };
 }
 
+// Decode with the real codec from storage.js.
+function decodeSave(value) {
+    const code = fs.readFileSync(path.join(__dirname, '..', 'js', 'core', 'storage.js'), 'utf8');
+    const block = code.slice(code.indexOf('    var _COMPRESSED_PREFIX'), code.indexOf('    // Envelope-level markers'));
+    return new Function(block + '; return _decodeStoredPayload;')()(value);
+}
+
 function readStoredEnvelope(localStorage) {
     let value = localStorage.getItem('stillwaters_master');
-    if (value.startsWith('SWLZW2:')) {
-        const separator = value.indexOf(':', 'SWLZW2:'.length);
-        const codeCount = Number(value.slice('SWLZW2:'.length, separator));
-        const binary = atob(value.slice(separator + 1));
-        const codes = [];
-        for (let i = 0; i < codeCount; i += 2) {
-            const offset = (i / 2) * 3;
-            codes.push((binary.charCodeAt(offset) << 4)
-                | (binary.charCodeAt(offset + 1) >>> 4));
-            if (i + 1 < codeCount) {
-                codes.push(((binary.charCodeAt(offset + 1) & 15) << 8)
-                    | binary.charCodeAt(offset + 2));
-            }
-        }
-        const dictionary = Array.from({ length: 256 }, (_, i) => String.fromCharCode(i));
-        let nextCode = 256;
-        let phrase = dictionary[codes[0]];
-        let output = phrase;
-        for (let i = 1; i < codes.length; i++) {
-            const code = codes[i];
-            const entry = dictionary[code] !== undefined
-                ? dictionary[code]
-                : code === nextCode ? phrase + phrase[0] : undefined;
-            assert.notEqual(entry, undefined);
-            output += entry;
-            if (nextCode < 4096) dictionary[nextCode++] = phrase + entry[0];
-            phrase = entry;
-        }
-        const bytes = Uint8Array.from(output, char => char.charCodeAt(0));
-        value = new TextDecoder().decode(bytes);
-    } else if (value.startsWith('SWLZW1:')) {
-        const binary = atob(value.slice('SWLZW1:'.length));
-        const codes = [];
-        for (let i = 0; i < binary.length; i += 2) {
-            codes.push((binary.charCodeAt(i) << 8) | binary.charCodeAt(i + 1));
-        }
-        const dictionary = Array.from({ length: 256 }, (_, i) => String.fromCharCode(i));
-        let nextCode = 256;
-        let phrase = dictionary[codes[0]];
-        let output = phrase;
-        for (let i = 1; i < codes.length; i++) {
-            const code = codes[i];
-            const entry = dictionary[code] !== undefined
-                ? dictionary[code]
-                : code === nextCode ? phrase + phrase[0] : undefined;
-            assert.notEqual(entry, undefined);
-            output += entry;
-            if (nextCode < 65535) dictionary[nextCode++] = phrase + entry[0];
-            phrase = entry;
-        }
-        const bytes = Uint8Array.from(output, char => char.charCodeAt(0));
-        value = new TextDecoder().decode(bytes);
-    }
+    if (value.startsWith('SWLZW')) value = decodeSave(value);
     return JSON.parse(value);
 }
 
