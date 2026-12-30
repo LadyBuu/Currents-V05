@@ -98,7 +98,7 @@ test('selected historical world year remains editable in family and romance view
     assert.doesNotMatch(family, /historicalSnapshot: historicalYear/);
 
     const romanceStart = viewModels.indexOf('function buildRomanceModel(');
-    const romanceEnd = viewModels.indexOf('function ', romanceStart + 20);
+    const romanceEnd = viewModels.indexOf('\n    function ', romanceStart + 20);
     const romance = viewModels.slice(romanceStart, romanceEnd);
     assert.match(romance, /var snapshotYear = currentYear/);
     assert.match(romance, /var readOnlySnapshot = false/);
