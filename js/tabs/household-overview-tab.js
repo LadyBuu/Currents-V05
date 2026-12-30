@@ -147,9 +147,14 @@
             return { error: 'Current year unavailable: ' + (e && e.message ? e.message : 'time.js missing') };
         }
 
-        var head = T.getHouseholdHead(householdId);
-        var status = T.getHouseholdStatus(householdId);
-        var members = T.getHouseholdMembers(householdId) || [];
+        var members = T.getHouseholdMembers(householdId, { referenceYear: year }) || [];
+        var Q = T.queries();
+        var head = Q && typeof Q.getHouseholdHeadAtYear === 'function'
+            ? Q.getHouseholdHeadAtYear(householdId, year)
+            : members.filter(function (member) { return member.isHead; })[0] || null;
+        var status = Q && typeof Q.getHouseholdStatusAtYear === 'function'
+            ? Q.getHouseholdStatusAtYear(householdId, year)
+            : T.getHouseholdStatus(householdId);
         var departments = T.getHouseholdDepartments(householdId) || [];
         var consolidatedNetWorth = null;
         try {
@@ -170,9 +175,11 @@
         var residenceInfo = null;
         if (summary.residenceId) {
             var RS = T.residence();
-            if (RS && typeof RS.getResidence === 'function') {
+            if (RS && (typeof RS.getResidenceAtYear === 'function' || typeof RS.getResidence === 'function')) {
                 try {
-                    var res = RS.getResidence(summary.residenceId);
+                    var res = typeof RS.getResidenceAtYear === 'function'
+                        ? RS.getResidenceAtYear(summary.residenceId, year)
+                        : RS.getResidence(summary.residenceId);
                     if (res) {
                         residenceInfo = {
                             id: res.id,
@@ -192,7 +199,7 @@
         try {
             var RS = T.residence();
             if (RS && typeof RS.getOccupancyHistory === 'function' &&
-                typeof RS.getResidence === 'function') {
+                (typeof RS.getResidenceAtYear === 'function' || typeof RS.getResidence === 'function')) {
                 var memberIds = {};
                 members.forEach(function(m) { if (m && m.characterId) memberIds[m.characterId] = m.characterName || 'Unknown'; });
                 var byResidence = {};
@@ -206,7 +213,8 @@
                         occupantName = memberIds[o.occupantId];
                     }
                     if (!occupantName) return;
-                    var residence = RS.getResidence(o.residenceId);
+                    var residence = typeof RS.getResidenceAtYear === 'function'
+                        ? RS.getResidenceAtYear(o.residenceId, year) : RS.getResidence(o.residenceId);
                     if (!residence) return;
                     if (!byResidence[o.residenceId]) byResidence[o.residenceId] = {
                         id: o.residenceId, name: residence.name || 'Unnamed residence',
@@ -358,7 +366,7 @@
     function _renderPhysicalResidences(d) {
         var list = d.physicalResidences || [];
         var html = '<section class="hh-kv-list" style="margin-top:0.75rem;">' +
-            '<div class="hh-section-header"><span class="hh-section-title">Current physical residences</span></div>' +
+            '<div class="hh-section-header"><span class="hh-section-title">Physical residences in selected year</span></div>' +
             '<div style="font-size:.65rem;color:var(--dim);margin-bottom:.5rem;">Based on where household members are recorded as living, independently of household membership and principal residence.</div>';
         if (!list.length) {
             html += '<div class="hh-empty">No current physical occupancy records for this household or its members.</div>';
