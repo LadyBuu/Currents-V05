@@ -70,6 +70,13 @@ test('a disaster destroys property but never a household', async (t) => {
             name: 'Future Forge', locationId: 'town', foundedYear: 60,
             typeId: Object.values(window.IndustryState.getAllEnterpriseTypes())[0].id
         });
+        const settlement = data.settlementData && data.settlementData.town;
+        if (!settlement) throw new Error('Expected the school to initialise settlement data');
+        settlement.featureIds = (settlement.featureIds || []).concat(['bridge']);
+        settlement.featureHistory = (settlement.featureHistory || []).concat([
+            { featureId: 'bridge', action: 'built', year: 60 }
+        ]);
+        window.SettlementState.rebuildIndexes();
         window.saveMasterData();
     });
     await page.goto(base + 'EventsManager.html');
@@ -87,6 +94,7 @@ test('a disaster destroys property but never a household', async (t) => {
             stillHoused: !!data.households[0].residenceId,
             schools: (report.data || report).schoolsDestroyed.length,
             enterprises: (report.data || report).enterprisesDestroyed.length,
+            futureFeatureDemolished: (report.data || report).featuresDestroyed.some(item => item.id === 'bridge'),
             futureHomeDemolished: data.residences[1].isDemolished === true,
             futureSchoolDemolished: data.educationalInstitutions.some(s => s.name === 'Future School' && s.status === 'demolished'),
             futureEnterpriseDemolished: data.enterprises.some(e => e.name === 'Future Forge' && e.status === 'demolished'),
@@ -100,6 +108,7 @@ test('a disaster destroys property but never a household', async (t) => {
     assert.equal(result.stillHoused, false);
     assert.equal(result.schools, 1, result.report);
     assert.equal(result.enterprises, 1, result.report);
+    assert.equal(result.futureFeatureDemolished, false, 'a settlement feature built after the disaster must be excluded');
     assert.equal(result.futureHomeDemolished, false, 'a residence built after the disaster must be excluded');
     assert.equal(result.futureSchoolDemolished, false, 'a school founded after the disaster must be excluded');
     assert.equal(result.futureEnterpriseDemolished, false, 'an enterprise founded after the disaster must be excluded');
