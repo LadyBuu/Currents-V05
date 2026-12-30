@@ -566,6 +566,41 @@ test('Skills tab adds and removes a canonical trait through its controls', async
     await context.close();
 });
 
+test('apprenticeship creation and skill progression complete through the modal and domain command', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    const seeded = await page.evaluate(() => {
+        const result = window.CharacterCommands.addProfession('ana', {
+            id: 'profession-master-test', name: 'Master Test', skillLevel: 75, startYear: 10
+        });
+        if (!result || result.success !== true) throw new Error('master profession seed failed');
+        return true;
+    });
+    assert.equal(seeded, true);
+    await page.evaluate(() => window.openCreateApprenticeshipModal(
+        window.getCharacterById('ana'), window.getCharacterById('bo')
+    ));
+    const modal = page.locator('.modal').filter({ hasText: /Create Apprenticeship/ }).last();
+    await modal.waitFor({ timeout: 5000 });
+    const role = await modal.locator('#appRoleSelect option').first().getAttribute('value');
+    assert.ok(role, 'master must expose at least one teachable profession');
+    await modal.locator('#appRoleSelect').selectOption(role);
+    await modal.locator('#appStartYear').fill('20');
+    await modal.locator('#appInitialSkill').fill('10');
+    await modal.getByRole('button', { name: /Create Apprenticeship/ }).click();
+    await page.waitForFunction(() => window.ApprenticeshipQueries
+        .getApprenticeshipRelationships('ana', 'bo').length > 0);
+    const progress = await page.evaluate(roleId =>
+        window.ApprenticeshipCommands.progressApprenticeship('ana', 'bo', 15, roleId), role);
+    assert.equal(progress.success, true, progress.reason);
+    const skill = await page.evaluate(roleId => {
+        const record = window.ApprenticeshipQueries.getApprenticeship('ana', 'bo', roleId);
+        return record && (record.skillLevel || record.currentSkill || record.progress);
+    }, role);
+    assert.ok(Number(skill) >= 10, 'apprenticeship should retain a valid skill/progress value');
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
 test('movement history edit changes the selected record and survives reload', async () => {
     const { context, page, errors } = await openSeededCharacter();
     const seeded = await page.evaluate(() => {
