@@ -48,6 +48,7 @@ test('a disaster destroys property but never a household', async (t) => {
     });
     await page.reload();
     await page.evaluate(() => {
+        const data = window.masterData.data;
         const H = window.HouseholdCommands;
         const id = H.createHousehold({ name: 'Alpha', locationId: 'town' }).data.householdId;
         window.ResidenceSystem.createResidence('Manor', 'town', 'house', { builtYear: 40 });
