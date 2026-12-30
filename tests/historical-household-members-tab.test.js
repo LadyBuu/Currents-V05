@@ -52,7 +52,7 @@ test('household member role, type and department updates are recorded by effecti
     assert.match(commands, /function _updateCharacterMembershipDetails/);
     assert.match(commands, /appendValue\('roleHistory', 'role', updates\.role\)/);
     assert.match(commands, /appendValue\('typeHistory', 'type', updates\.type\)/);
-    assert.match(commands, /appendValue\('departmentHistory', 'departmentId'/);
+    assert.match(commands, /appendValue\(\s*'departmentHistory',\s*'departmentId'/);
     assert.match(commands, /latest known event, not/);
 });
 
