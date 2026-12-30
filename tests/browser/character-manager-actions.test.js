@@ -419,12 +419,18 @@ test('Economy account closure and payment reversal update the stored records', a
             toCharacterId: 'ana', amount: 10, currency: 'G', year: 30,
             category: 'income', description: 'Test income'
         });
+        const asset = window.WealthSystem.createAsset({
+            name: 'Test Property', type: 'other_property', ownerType: 'character',
+            ownerId: 'ana', estimatedValue: 50, currency: 'G', acquiredYear: 20
+        });
         if (!account || account.success !== true) throw new Error('account seed failed');
         if (!payment || payment.success !== true) throw new Error('payment seed failed');
-        return { accountId: account.account.id, transactionId: payment.transaction.id };
+        if (!asset || asset.success !== true) throw new Error('asset seed failed');
+        return { accountId: account.account.id, transactionId: payment.transaction.id, assetId: asset.asset.id };
     });
     assert.ok(seeded.accountId);
     assert.ok(seeded.transactionId);
+    assert.ok(seeded.assetId);
     assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
     await page.reload();
     await page.locator('[data-tab="economy"]').click();
@@ -447,6 +453,9 @@ test('Economy account closure and payment reversal update the stored records', a
     assert.ok(reversed.reversedBy);
     assert.ok(reversed.reversal);
     assert.equal(reversed.wealth, 100);
+
+    await page.locator('[data-action="dispose-asset"][data-id="' + seeded.assetId + '"]').click();
+    assert.equal(await page.evaluate(id => window.WealthSystem.getAsset(id).status, seeded.assetId), 'disposed');
     assert.deepEqual(errors, []);
     await context.close();
 });
