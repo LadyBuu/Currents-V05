@@ -1180,7 +1180,9 @@
         var role = RS.getRole(roleId);
         if (!role) return _fail('Role not found.');
 
-        var result = CC.updateProfession(characterId, roleId, { skillLevel: skillLevel });
+        var result = CC.updateProfession(characterId, roleId, { skillLevel: skillLevel }, {
+            effectiveYear: options.effectiveYear
+        });
         if (!result || result.success !== true) {
             return _fail(result && result.reason ? result.reason : 'Failed to update skill.');
         }
@@ -1197,7 +1199,8 @@
     /**
      * Domain progression. Can raise skill. Never lowers it.
      */
-    function recordCharacterSkillProgress(characterId, roleId, skillLevel) {
+    function recordCharacterSkillProgress(characterId, roleId, skillLevel, options) {
+        options = options || {};
         if (!_validString(characterId)) return _fail('Character id is required.');
         if (!_validString(roleId)) return _fail('Role id is required.');
         if (!_validSkillLevel(skillLevel)) {
