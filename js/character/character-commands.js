@@ -3271,6 +3271,72 @@
         return _ok({ progress: nextEntry });
     }
 
+    /**
+     * Applies multiple subject-progress patches with one CharacterState write.
+     * Graduation uses this to cap an entire curriculum without leaving a
+     * partially updated set of subjects if one item is invalid.
+     */
+    function updateSubjectProgressBatch(characterId, updates) {
+        if (!_hasId(characterId)) return _fail('Character id is required.');
+        if (!Array.isArray(updates)) return _fail('Progress updates must be an array.');
+
+        var character = CS.getLiveCharacterForMutation(characterId);
+        if (!character) return _fail('Character not found.');
+        if (character.isDeleted === true) {
+            return _fail('Character is soft-deleted. Restore first to modify.');
+        }
+
+        var progress = _isPlainObject(character.subjectProgress)
+            ? character.subjectProgress : {};
+        var next = Object.assign({}, progress);
+        var seen = Object.create(null);
+        var changed = 0;
+
+        for (var i = 0; i < updates.length; i++) {
+            var update = updates[i];
+            if (!_isPlainObject(update) || !_hasId(update.key) ||
+                !_isPlainObject(update.patch)) {
+                return _fail('Each progress update requires a key and patch object.');
+            }
+            if (seen[update.key]) {
+                return _fail('Duplicate subject progress key: ' + update.key);
+            }
+            seen[update.key] = true;
+
+            var existing = progress[update.key];
+            if (!_isPlainObject(existing)) {
+                return _fail('Subject progress entry does not exist for key: ' + update.key);
+            }
+            var patch = update.patch;
+            next[update.key] = {
+                level: _isValidProficiencyLevel(patch.level)
+                    ? patch.level
+                    : (_isValidProficiencyLevel(existing.level) ? existing.level : 0),
+                lastStudied: patch.lastStudied !== undefined
+                    ? patch.lastStudied
+                    : (_isMissing(existing.lastStudied) ? null : existing.lastStudied),
+                source: patch.source !== undefined
+                    ? (patch.source === null ? null : String(patch.source))
+                    : (_isMissing(existing.source) ? null : String(existing.source)),
+                type: existing.type === 'role' ? 'role' : 'subject',
+                roleId: existing.roleId || null
+            };
+            changed++;
+        }
+
+        if (changed === 0) return _ok({ updated: 0 });
+        var result = CS.applyDomainFieldPatch(characterId, {
+            subjectProgress: next,
+            updatedAt: Date.now()
+        });
+        if (!result || result.success !== true) {
+            return _fail(result && result.reason
+                ? result.reason
+                : 'CharacterState refused the subject progress batch.');
+        }
+        return _ok({ updated: changed, subjectProgress: next });
+    }
+
     // =========================================================================
     // 19. LITERACY (character.isLiterate)
     // =========================================================================
@@ -3915,6 +3981,7 @@
         getAllSubjectProgress: getAllSubjectProgress,
         ensureSubjectProgress: ensureSubjectProgress,
         updateSubjectProgress: updateSubjectProgress,
+        updateSubjectProgressBatch: updateSubjectProgressBatch,
 
         isLiterate: isLiterate,
         setLiterate: setLiterate,
