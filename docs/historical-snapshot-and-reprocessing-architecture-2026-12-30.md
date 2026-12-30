@@ -319,3 +319,6 @@ The Household Departments tab now groups staff using `getHouseholdMembersAtYear`
 
 
 The headship event writer is also called by transfer-out succession, transfer-in appointment, household integrity repair, death succession/clearance and hard-delete cleanup. This closes the other mutation paths that previously changed `members[].isHead` without adding a dated headship event. Silent correction paths that intentionally do not record a real membership event remain silent; ordinary recorded transfers/removals and lifecycle events now contribute to the historical projection.
+
+
+Dated headship changes also update the role history of members who remain in the household: the appointed head receives a `Head of Household` role event and the former head receives a `Family Member` role event at the same effective year. Departed heads are not reopened in the character membership index; their final role at departure remains attached to the completed membership interval.
