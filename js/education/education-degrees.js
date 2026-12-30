@@ -649,7 +649,10 @@
         String(value || '').split(/\r?\n/).forEach(function (line) {
             if (!line.trim()) return;
             var parts = line.split('|').map(function (part) { return part.trim(); });
-            if (parts.length !== 3) throw new Error('Use year | qualification level | award title for each award line.');
+            if (parts.length !== 3) {
+                awards.push({ year: NaN, qualificationLevel: '', qualificationTitle: '' });
+                return;
+            }
             awards.push({ year: Number(parts[0]), qualificationLevel: parts[1], qualificationTitle: parts[2] });
         });
         awards.push({ year: duration, qualificationLevel: finalLevel, qualificationTitle: finalTitle });
