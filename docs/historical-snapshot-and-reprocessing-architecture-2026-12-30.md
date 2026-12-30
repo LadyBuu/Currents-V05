@@ -214,3 +214,10 @@ The selected-year relationship tabs show relationships that began on or before t
 The Government History tab keeps all leadership records that began by the selected year so former leaders remain visible, while excluding future leaders. It derives whether each leader is current in the selected year. Department officials are filtered to appointments whose intervals include that year. Future end dates are hidden in the snapshot projection, and character ages/death states are resolved against the same year. The generic government appointment query also hides future end dates in its historical projection.
 
 A browser regression fixture that referenced a callback-local `data` variable from a different evaluation scope has been corrected. This was an existing test fixture error surfaced during the migration work, not a production disaster-processing change.
+
+
+## Historical location leadership
+
+Location queries now expose `getLeaderAtYear(placeId, year)` and `getLeaderHistoryAtYear(placeId, year)`. They resolve leadership from dated `place.leaderAssignments`, not the current `place.leaderId` pointer or mutable active flag. The current leader is the latest assignment whose interval includes the requested year. The history query includes all assignments that began by that year, including former leaders, and excludes future assignments. Future end dates are hidden in the projection. The Location Leadership tab now uses these APIs, so a death that clears the current pointer does not erase the leader from an earlier selected year. Canonical assignments and pointers are not changed by the queries.
+
+Rank eligibility still depends on current rank data; a fully historical eligibility check requires dated rank history and remains outside this slice.
