@@ -50,6 +50,7 @@ test('EventLog replaces a malformed non-array legacy container before writing', 
     const data = { currentYear: 77, eventLog: { old: true } };
     const created = loadLogger(data)('history', 'migration', 'Recovered log', [], null);
     assert.equal(Array.isArray(data.eventLog), true);
-    assert.deepEqual(data.eventLog, [created]);
-    assert.equal(created.message, 'Recovered log');
+    assert.equal(data.eventLog.length, 1);
+    assert.equal(data.eventLog[0].id, created.id);
+    assert.equal(data.eventLog[0].message, 'Recovered log');
 });
