@@ -537,3 +537,66 @@ test('rank assignment edit, activation, deprecation and removal controls work', 
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+
+test('profession and employment controls update, end and remove their records', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    const seeded = await page.evaluate(() => {
+        const profession = window.CharacterCommands.addProfession('ana', {
+            id: 'profession-doctor', name: 'Doctor', skillLevel: 70, startYear: 20
+        });
+        const employment = window.CharacterCommands.addEmploymentRecord('ana', {
+            id: 'employment-doctor', employerName: 'Test Hospital', roleName: 'Doctor',
+            startDate: '0020-01-01', employmentType: 'full_time', salary: 100,
+            currency: 'G', paymentFrequency: 'annual'
+        });
+        if (!profession || profession.success !== true) throw new Error('profession seed failed');
+        if (!employment || employment.success !== true) throw new Error('employment seed failed');
+        return true;
+    });
+    assert.equal(seeded, true);
+    assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
+    await page.reload();
+    await page.locator('[data-tab="skills"]').click();
+
+    await page.locator('[data-action="set-profession-level"][data-profession-id="profession-doctor"]').click();
+    const levelModal = page.locator('.modal').filter({ hasText: /Set skill:/ }).last();
+    await levelModal.waitFor({ timeout: 5000 });
+    await levelModal.locator('#skills-level').fill('90');
+    await levelModal.getByRole('button', { name: 'Save' }).click();
+    await page.waitForFunction(() => window.CharacterCommands.getProfessions('ana')
+        .some(profession => profession.id === 'profession-doctor' && profession.skillLevel === 90));
+
+    await page.locator('[data-action="set-primary"][data-profession-id="profession-doctor"]').click();
+    await page.waitForFunction(() => window.CharacterCommands.getProfessions('ana')
+        .some(profession => profession.id === 'profession-doctor' && profession.isPrimary === true));
+
+    await page.locator('[data-action="add-specialization"][data-profession-id="profession-doctor"]').click();
+    const specializationModal = page.locator('.modal').filter({ hasText: /Add Specialization/ }).last();
+    await specializationModal.waitFor({ timeout: 5000 });
+    await specializationModal.locator('#skills-add-spec').fill('Cardiology');
+    await specializationModal.getByRole('button', { name: 'Add' }).click();
+    await page.waitForFunction(() => window.CharacterCommands.getProfessions('ana')
+        .some(profession => profession.id === 'profession-doctor' && profession.specs.includes('Cardiology')));
+
+    await page.locator('[data-action="end-employment"][data-employment-id="employment-doctor"]').click();
+    await page.waitForFunction(() => window.CharacterCommands.getEmploymentHistory('ana')
+        .some(job => job.id === 'employment-doctor' && job.endDate === '30-12-31'));
+
+    await page.locator('[data-action="remove-employment"][data-employment-id="employment-doctor"]').click();
+    const removeEmployment = page.locator('.modal').filter({ hasText: /Remove Employment/ }).last();
+    await removeEmployment.waitFor({ timeout: 5000 });
+    await removeEmployment.locator('.modal-footer .confirm-btn').click();
+    await page.waitForFunction(() => window.CharacterCommands.getEmploymentHistory('ana')
+        .every(job => job.id !== 'employment-doctor'));
+
+    await page.locator('[data-action="remove-profession"][data-profession-id="profession-doctor"]').click();
+    const removeProfession = page.locator('.modal').filter({ hasText: /Remove Profession/ }).last();
+    await removeProfession.waitFor({ timeout: 5000 });
+    await removeProfession.locator('.modal-footer .confirm-btn').click();
+    await page.waitForFunction(() => window.CharacterCommands.getProfessions('ana')
+        .every(profession => profession.id !== 'profession-doctor'));
+
+    assert.deepEqual(errors, []);
+    await context.close();
+});
