@@ -89,10 +89,12 @@ This is the active backlog only. Completed work is removed from active sections;
 
 ### DISASTER-01 — Backdated disaster effects use incomplete historical state
 
-- **Status:** Open.
-- **Known gaps:** Later moves and biological children are accounted for, but later marriages and jobs are not consistently excluded when evaluating a disaster in an earlier year. Structural damage is applied to current features rather than reconstructing what existed in the disaster year.
-- **Work:** Define the historical snapshot rules for residents, relationships, employment and infrastructure. Apply effects against the state that existed in the disaster year.
-- **Acceptance:** A later-created relationship, job, residence or feature cannot alter the historical affected population or damage result for an earlier disaster.
+- **Status:** Implementation complete; browser regression verification is running. Keep open until the targeted browser cases pass.
+- **Implemented:** Historical survivor checks now include later dated employment and relationship records as well as later moves and biological children. Structural damage filters institutions, enterprises and residences by their founding/built year. Settlement features now record build/removal/demolition years in `featureHistory`, and disaster demolition uses the disaster year rather than the current world year.
+- **Historical-data rule:** For backdated disasters, entities without a reliable creation date are excluded rather than assumed to have existed. Current-year disasters remain compatible with legacy records whose creation date is missing. Legacy settlement features created before `featureHistory` existed cannot be dated retrospectively and are therefore excluded from backdated damage.
+- **Regression coverage:** Browser tests cover later employment and relationship records, and future-created residences, schools, enterprises and settlement features. The Node suite is 391/392; its only failure is the unrelated ANNUAL-01 stale UI text assertion.
+- **Audit:** [DISASTER-01 Historical Disaster Correctness Audit](disaster-historical-correctness-audit-2026-12-30.md).
+- **Acceptance:** Pending targeted browser regression results.
 
 ### DATA-01 — Legacy/imported-world integrity fixtures and EventLog retention
 
