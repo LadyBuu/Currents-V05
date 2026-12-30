@@ -55,7 +55,9 @@ test('annual tuition charges continuing students before graduation and is idempo
     assert.match(annual, /Continuing tuition is charged after withdrawals but before graduation/);
     assert.match(annual, /_commands\(\)\.chargeAnnualTuition/);
     assert.match(commands, /alreadyPaid: true/);
-    assert.match(economy, /Annual household economy has already been processed/);
+    assert.doesNotMatch(economy, /Annual household economy has already been processed/);
+    assert.match(economy, /_replaceAnnualWealthEvent\(economy, year, netChange/);
+    assert.match(economy, /Recurring-payment occurrence keys protect actual transfers/);
 });
 
 test('tuition history is treated as an audit ledger rather than a second expense', () => {
