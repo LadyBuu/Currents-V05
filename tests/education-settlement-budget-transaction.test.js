@@ -17,8 +17,22 @@ function loadEducationCommands(options = {}) {
     let pendingNotifications = 0;
     let publishedNotifications = 0;
     let discardedNotifications = 0;
+    let pendingCharacterChanges = 0;
+    let publishedCharacterChanges = 0;
+    let discardedCharacterChanges = 0;
+    let pendingRoleEvents = 0;
+    let publishedRoleEvents = 0;
+    let discardedRoleEvents = 0;
+    let saveCalls = 0;
     let flushPhaseWasCorrect = false;
     let reputationHistoryEntries = 0;
+    const character = {
+        id: 'student-a',
+        education: { 'school-a': { graduated: false } },
+        educationHistory: [],
+        subjectProgress: { literacy: { level: 15 } },
+        isLiterate: false
+    };
     let settlementWealth = 1000;
     let householdWealth = 500;
     let settlementTransferCalls = 0;
@@ -63,7 +77,13 @@ function loadEducationCommands(options = {}) {
             }
         },
         CharacterCommands: {
-            completeEducationGraduation() { return { success: true }; },
+            completeEducationGraduation(characterId, institutionId, data, historyEntry) {
+                if (characterId !== character.id) return { success: false, reason: 'Character missing.' };
+                character.education[institutionId] = Object.assign({}, data, { graduated: true });
+                character.educationHistory.push(historyEntry);
+                pendingCharacterChanges++;
+                return { success: true };
+            },
             // Keep these transaction-focused tests isolated from the separate
             // literacy progression side effect added to graduation.
             getEducationRecords() { return [{ graduated: true }]; },
@@ -71,6 +91,18 @@ function loadEducationCommands(options = {}) {
         },
         EducationState: {
             isHydrated: () => true,
+            _transactionSnapshotInstitution(id) {
+                const institution = institutions.find(item => item.id === id);
+                return institution ? JSON.parse(JSON.stringify(institution)) : null;
+            },
+            _transactionRestoreInstitution(snapshot) {
+                if (options.failRestore) return { success: false, reason: 'Injected Education restore failure.' };
+                const index = institutions.findIndex(item => item.id === snapshot.id);
+                if (index < 0) return { success: false, reason: 'Institution missing.' };
+                institutions[index] = JSON.parse(JSON.stringify(snapshot));
+                pendingNotifications++;
+                return { success: true };
+            },
             _getInstitutionCanonical(id) {
                 return institutions.find(item => item.id === id) || null;
             },
@@ -113,6 +145,38 @@ function loadEducationCommands(options = {}) {
         }
     };
 
+    window.CharacterState = {
+        _transactionSnapshotCharacter(id) {
+            return id === character.id ? JSON.parse(JSON.stringify(character)) : null;
+        },
+        _transactionRestoreCharacter(snapshot) {
+            if (options.failCharacterRestore) return { success: false, reason: 'Injected Character restore failure.' };
+            Object.keys(character).forEach(key => delete character[key]);
+            Object.assign(character, JSON.parse(JSON.stringify(snapshot)));
+            pendingCharacterChanges++;
+            return { success: true };
+        },
+        _transactionDiscardChanges() {
+            pendingCharacterChanges = 0;
+            discardedCharacterChanges++;
+        },
+        _transactionFlushChanges() {
+            flushPhaseWasCorrect =
+                window.CrossDomainTransaction.isActive() === false &&
+                window.CrossDomainTransaction.isAfterCommit() === true;
+            publishedCharacterChanges += pendingCharacterChanges;
+            pendingCharacterChanges = 0;
+        }
+    };
+    window.RoleCommands = {
+        _transactionDiscardEvents() { pendingRoleEvents = 0; discardedRoleEvents++; },
+        _transactionFlushEvents() { publishedRoleEvents += pendingRoleEvents; pendingRoleEvents = 0; }
+    };
+    window.saveMasterData = function () {
+        saveCalls++;
+        return options.failPersist ? false : true;
+    };
+
     const context = { window, module: { exports: {} }, console, getCurrentYear: () => 42 };
     const coordinator = fs.readFileSync(
         path.join(root, 'js/core/cross-domain-transaction.js'), 'utf8'
@@ -128,6 +192,12 @@ function loadEducationCommands(options = {}) {
         get institutions() { return JSON.parse(JSON.stringify(institutions)); },
         get publishedNotifications() { return publishedNotifications; },
         get discardedNotifications() { return discardedNotifications; },
+        get publishedCharacterChanges() { return publishedCharacterChanges; },
+        get discardedCharacterChanges() { return discardedCharacterChanges; },
+        get publishedRoleEvents() { return publishedRoleEvents; },
+        get discardedRoleEvents() { return discardedRoleEvents; },
+        get saveCalls() { return saveCalls; },
+        get character() { return JSON.parse(JSON.stringify(character)); },
         get flushPhaseWasCorrect() { return flushPhaseWasCorrect; },
         get reputationHistoryEntries() { return reputationHistoryEntries; },
         get settlementWealth() { return settlementWealth; },
@@ -276,23 +346,44 @@ test('private school profit reports successful household compensation', () => {
 });
 
 
-test('graduation reports missing Education history and reputation side effects without hiding completed graduation', () => {
-    const harness = loadEducationCommands({
-        failGraduationHistory: true,
-        failReputationUpdate: true
-    });
+test('graduation history failure rolls back institution and character changes', () => {
+    const harness = loadEducationCommands({ failGraduationHistory: true });
 
     const result = harness.commands.graduateStudent('school-a', 'student-a', 42);
 
-    assert.equal(result.success, true);
-    assert.equal(result.historyRecorded, false);
-    assert.equal(result.reputationUpdate.success, false);
-    assert.equal(result.warnings.length, 2);
-    assert.equal(harness.institutions[0].students.length, 0);
-    assert.equal(harness.institutions[0].graduates.length, 1);
+    assert.equal(result.success, false);
+    assert.equal(result.rolledBack, true);
+    assert.match(result.reason, /history event was not recorded/i);
+    assert.equal(harness.institutions[0].students.length, 1);
+    assert.equal(harness.institutions[0].graduates.length, 0);
+    assert.equal(harness.character.education['school-a'].graduated, false);
+    assert.equal(harness.character.educationHistory.length, 0);
+    assert.equal(harness.publishedNotifications, 0);
+    assert.equal(harness.publishedCharacterChanges, 0);
+    assert.equal(harness.discardedNotifications, 1);
+    assert.equal(harness.discardedCharacterChanges, 1);
+    assert.equal(harness.saveCalls, 1);
 });
 
-test('graduation reports successful history and reputation side effects', () => {
+test('graduation reputation failure rolls back the completed graduation and character history', () => {
+    const harness = loadEducationCommands({ failReputationUpdate: true });
+
+    const result = harness.commands.graduateStudent('school-a', 'student-a', 42);
+
+    assert.equal(result.success, false);
+    assert.equal(result.rolledBack, true);
+    assert.match(result.reason, /reputation update failed/i);
+    assert.equal(harness.institutions[0].students.length, 1);
+    assert.equal(harness.institutions[0].graduates.length, 0);
+    assert.equal(harness.character.education['school-a'].graduated, false);
+    assert.equal(harness.character.educationHistory.length, 0);
+    assert.equal(harness.publishedNotifications, 0);
+    assert.equal(harness.publishedCharacterChanges, 0);
+    assert.equal(harness.discardedNotifications, 1);
+    assert.equal(harness.discardedCharacterChanges, 1);
+});
+
+test('successful graduation persists once and publishes staged notifications after commit', () => {
     const harness = loadEducationCommands();
 
     const result = harness.commands.graduateStudent('school-a', 'student-a', 42);
@@ -303,4 +394,30 @@ test('graduation reports successful history and reputation side effects', () => 
     assert.equal(result.warnings.length, 0);
     assert.equal(harness.institutions[0].students.length, 0);
     assert.equal(harness.institutions[0].graduates.length, 1);
+    assert.equal(harness.character.education['school-a'].graduated, true);
+    assert.equal(harness.character.educationHistory.length, 1);
+    assert.ok(harness.publishedNotifications > 0);
+    assert.equal(harness.publishedCharacterChanges, 1);
+    assert.equal(harness.discardedNotifications, 0);
+    assert.equal(harness.discardedCharacterChanges, 0);
+    assert.equal(harness.saveCalls, 1);
+    assert.equal(harness.flushPhaseWasCorrect, true);
 });
+
+test('graduation persistence failure restores institution and character state', () => {
+    const harness = loadEducationCommands({ failPersist: true });
+
+    const result = harness.commands.graduateStudent('school-a', 'student-a', 42);
+
+    assert.equal(result.success, false);
+    assert.equal(result.rolledBack, true);
+    assert.equal(result.transactionCode, 'TRANSACTION_ROLLED_BACK');
+    assert.equal(harness.institutions[0].students.length, 1);
+    assert.equal(harness.institutions[0].graduates.length, 0);
+    assert.equal(harness.character.education['school-a'].graduated, false);
+    assert.equal(harness.character.educationHistory.length, 0);
+    assert.equal(harness.saveCalls, 2, 'the coordinator persists the restored state after a failed save');
+    assert.equal(harness.publishedNotifications, 0);
+    assert.equal(harness.publishedCharacterChanges, 0);
+});
+
