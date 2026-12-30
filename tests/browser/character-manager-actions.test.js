@@ -455,6 +455,11 @@ test('Economy account closure and payment reversal update the stored records', a
     assert.ok(reversed.reversal);
     assert.equal(reversed.wealth, 100);
 
+    const valuation = page.locator('form[data-form="asset-value"][data-id="' + seeded.assetId + '"]');
+    await valuation.locator('input[name="estimatedValue"]').fill('75');
+    await valuation.getByRole('button', { name: 'Update value' }).click();
+    await page.waitForFunction(id => window.WealthSystem.getAsset(id).estimatedValue === 75, seeded.assetId);
+
     await page.locator('[data-action="dispose-asset"][data-id="' + seeded.assetId + '"]').click();
     assert.equal(await page.evaluate(id => window.WealthSystem.getAsset(id).status, seeded.assetId), 'disposed');
     assert.deepEqual(errors, []);
