@@ -2780,6 +2780,89 @@
         return _snapshotResidence(_getResidenceRecord(residenceId));
     }
 
+
+    function getResidenceAtYear(residenceId, referenceYear) {
+        if (typeof referenceYear !== 'number' || !isFinite(referenceYear)
+            || Math.floor(referenceYear) !== referenceYear) return null;
+        var record = _getResidenceRecord(residenceId);
+        if (!record) return null;
+        if (typeof record.builtYear === 'number' && record.builtYear > referenceYear) return null;
+        var result = _snapshotResidence(record);
+        result.snapshotYear = referenceYear;
+        result.isDemolished = typeof record.demolishedYear === 'number'
+            && record.demolishedYear <= referenceYear;
+        result.status = result.isDemolished ? RESIDENCE_STATUS.DEMOLISHED : RESIDENCE_STATUS.ACTIVE;
+
+        // Ownership history is a sequence of effective-year changes. The
+        // latest entry at or before the snapshot determines ownership.
+        var ownership = Array.isArray(record.ownershipHistory) ? record.ownershipHistory : [];
+        var ownerEntry = null;
+        ownership.forEach(function (entry) {
+            if (!entry || typeof entry.year !== 'number' || entry.year > referenceYear) return;
+            if (!ownerEntry || entry.year >= ownerEntry.year) ownerEntry = entry;
+        });
+        if (ownerEntry) {
+            result.ownerType = ownerEntry.ownerType || null;
+            result.ownerId = ownerEntry.ownerId || null;
+            result.ownerName = ownerEntry.ownerName || null;
+            result.ownerSince = ownerEntry.year;
+        } else if (typeof record.ownerSince === 'number' && record.ownerSince > referenceYear) {
+            result.ownerType = null;
+            result.ownerId = null;
+            result.ownerName = null;
+            result.ownerSince = null;
+        }
+
+        var rentals = Array.isArray(record.rentalHistory) ? record.rentalHistory : [];
+        var rentalEntry = null;
+        rentals.forEach(function (entry) {
+            if (!entry || typeof entry.startYear !== 'number' || entry.startYear > referenceYear) return;
+            if (typeof entry.endYear === 'number' && entry.endYear < referenceYear) return;
+            if (!rentalEntry || entry.startYear >= rentalEntry.startYear) rentalEntry = entry;
+        });
+        if (rentalEntry) {
+            result.renterType = rentalEntry.renterType || null;
+            result.renterId = rentalEntry.renterId || null;
+            result.renterName = rentalEntry.renterName || null;
+            result.rentAmount = typeof rentalEntry.rentAmount === 'number' ? rentalEntry.rentAmount : 0;
+            result.rentStartYear = rentalEntry.startYear;
+            result.rentalStatus = RENTAL_STATUS.RENTED;
+        } else if (rentals.length > 0) {
+            result.renterType = null;
+            result.renterId = null;
+            result.renterName = null;
+            result.rentAmount = 0;
+            result.rentStartYear = null;
+            result.rentalStatus = RENTAL_STATUS.VACANT;
+        } else if (typeof record.rentStartYear === 'number' && record.rentStartYear > referenceYear) {
+            result.renterType = null;
+            result.renterId = null;
+            result.renterName = null;
+            result.rentAmount = 0;
+            result.rentStartYear = null;
+            result.rentalStatus = RENTAL_STATUS.VACANT;
+        }
+
+        result.occupancies = getOccupantsAtResidence(residenceId, referenceYear);
+        result.isVacant = result.occupancies.length === 0;
+        return result;
+    }
+
+    function getAllResidencesAtYear(referenceYear, options) {
+        options = options || {};
+        if (typeof referenceYear !== 'number' || !isFinite(referenceYear)
+            || Math.floor(referenceYear) !== referenceYear) return [];
+        return _getAllResidenceRecords({ includeDemolished: true }).filter(function (record) {
+            if (!record || (typeof record.builtYear === 'number' && record.builtYear > referenceYear)) return false;
+            if (record.locationId && options.locationId && record.locationId !== options.locationId) return false;
+            return options.includeDemolished === true
+                || typeof record.demolishedYear !== 'number'
+                || record.demolishedYear > referenceYear;
+        }).map(function (record) {
+            return getResidenceAtYear(record.id, referenceYear);
+        }).filter(Boolean);
+    }
+
     function getAllResidences(options) {
         options = options || {};
         var records = _getAllResidenceRecords({
@@ -3626,6 +3709,8 @@
 
         // Queries
         getResidence: getResidence,
+        getResidenceAtYear: getResidenceAtYear,
+        getAllResidencesAtYear: getAllResidencesAtYear,
         getAllResidences: getAllResidences,
         getResidencesByLocation: getResidencesByLocation,
         getResidencesByOwner: getResidencesByOwner,
