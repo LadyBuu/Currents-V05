@@ -825,6 +825,12 @@
         if (promotionYear === null) {
             return _fail('INVALID_YEAR', 'Invalid promotion year');
         }
+        if (typeof relationship.startYear === 'number' && promotionYear < relationship.startYear) {
+            return _fail('INVALID_YEAR', 'Promotion cannot take effect before service starts');
+        }
+        if (typeof relationship.endYear === 'number' && promotionYear > relationship.endYear) {
+            return _fail('INVALID_YEAR', 'Promotion cannot take effect after service ends');
+        }
 
         var newWage = (options.newWage !== undefined)
             ? options.newWage
@@ -836,7 +842,6 @@
         var metadata = relationship.metadata || {};
         var updatedMetadata = JSON.parse(JSON.stringify(metadata));
         var promotionCurrentYear = _resolveYear();
-        updatedMetadata.previousServiceTypeId = metadata.serviceTypeId || null;
         var hadServiceTypeHistory = Array.isArray(metadata.serviceTypeHistory)
             && metadata.serviceTypeHistory.length > 0;
         var serviceTypeHistory = hadServiceTypeHistory
@@ -850,6 +855,15 @@
                 reason: 'Legacy current-year baseline'
             });
         }
+        var previousServiceType = null;
+        serviceTypeHistory.forEach(function (entry) {
+            if (entry && entry.year <= promotionYear
+                && (!previousServiceType || entry.year >= previousServiceType.year)) {
+                previousServiceType = entry;
+            }
+        });
+        updatedMetadata.previousServiceTypeId = previousServiceType
+            ? previousServiceType.serviceTypeId : null;
         serviceTypeHistory = serviceTypeHistory.filter(function (entry) {
             return !entry || entry.year !== promotionYear;
         });
