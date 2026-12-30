@@ -242,3 +242,6 @@ This is the active backlog only. Completed work is removed from active sections;
 
 
 - **Historical household service payroll (partially implemented):** Annual staff wages now resolve the employer household at the requested year and read the latest dated `metadata.wageHistory` event at or before that year. The mutable `metadata.wage` fallback is restricted to the currently selected world year, preventing today's wage from being projected into earlier budgets. **Remaining:** add a canonical wage-change command that writes `wageHistory`, migrate existing service wage editors to it, and verify historical contract/wage boundaries.
+
+
+- **Service wage history writer (implemented):** Service creation now seeds a wage event at the contract start year. Wage adjustments replace the event for their effective year, preserve later/current canonical wages when a correction is backdated, and avoid applying present-day loyalty deltas when the historical prior wage is unknown. `RelationshipCommands.setServiceWage` is also available as a lower-level effective-year command. Historical payroll can now consume the wage history created by the service domain. **Remaining:** verify all service wage editing paths use the dated command and add browser coverage.
