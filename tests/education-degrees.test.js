@@ -255,3 +255,38 @@ test('allows overlapping sessions in different non-overlapping semesters but rej
     });
     assert.equal(invalid.success, false);
 });
+
+test('normalises staged mandatory awards and preserves a final award for legacy single-award degrees', () => {
+    const { api, institution } = loadEducationDegrees();
+    const staged = api.createDegree(institution.id, {
+        name: 'Integrated Science', durationYears: 5,
+        qualificationLevel: 'masters', qualificationTitle: 'Master of Integrated Science',
+        awards: [
+            { year: 3, qualificationLevel: 'bachelors', qualificationTitle: 'Bachelor of Science' },
+            { year: 5, qualificationLevel: 'masters', qualificationTitle: 'Master of Integrated Science' }
+        ]
+    });
+    assert.equal(staged.success, true);
+    assert.deepEqual(staged.degree.awards.map(a => [a.year, a.qualificationLevel, a.qualificationTitle]), [
+        [3, 'bachelors', 'Bachelor of Science'], [5, 'masters', 'Master of Integrated Science']
+    ]);
+    const legacy = api.createDegree(institution.id, {
+        name: 'Legacy Single Award', durationYears: 2,
+        qualificationLevel: 'diploma', qualificationTitle: 'Diploma in Arts'
+    });
+    assert.equal(legacy.success, true);
+    assert.deepEqual(legacy.degree.awards, [{ year: 2, qualificationLevel: 'diploma', qualificationTitle: 'Diploma in Arts' }]);
+});
+
+test('rejects duplicate qualification award years', () => {
+    const { api, institution } = loadEducationDegrees();
+    const duplicate = api.createDegree(institution.id, {
+        name: 'Duplicate Award', durationYears: 4,
+        awards: [
+            { year: 2, qualificationLevel: 'certificate', qualificationTitle: 'Certificate' },
+            { year: 2, qualificationLevel: 'diploma', qualificationTitle: 'Diploma' }
+        ]
+    });
+    assert.equal(duplicate.success, false);
+    assert.match(duplicate.reason, /one qualification award/i);
+});
