@@ -608,6 +608,11 @@
             metadata: {
                 serviceTypeId: serviceType.id,
                 serviceTypeName: serviceType.name,
+                serviceTypeHistory: [{
+                    year: startYear,
+                    serviceTypeId: serviceType.id,
+                    serviceTypeName: serviceType.name
+                }],
                 wage: wage,
                 wageHistory: [{ year: startYear, wage: wage, reason: 'Service started' }],
                 contractTerm: options.contractTerm || 'indefinite',
@@ -830,10 +835,44 @@
 
         var metadata = relationship.metadata || {};
         var updatedMetadata = JSON.parse(JSON.stringify(metadata));
-        updatedMetadata.previousServiceTypeId = metadata.serviceTypeId || null;
-        updatedMetadata.serviceTypeId = newType.id;
-        updatedMetadata.serviceTypeName = newType.name;
         var promotionCurrentYear = _resolveYear();
+        updatedMetadata.previousServiceTypeId = metadata.serviceTypeId || null;
+        var hadServiceTypeHistory = Array.isArray(metadata.serviceTypeHistory)
+            && metadata.serviceTypeHistory.length > 0;
+        var serviceTypeHistory = hadServiceTypeHistory
+            ? metadata.serviceTypeHistory.map(function (entry) { return Object.assign({}, entry); })
+            : [];
+        if (!hadServiceTypeHistory && metadata.serviceTypeId) {
+            serviceTypeHistory.push({
+                year: promotionCurrentYear,
+                serviceTypeId: metadata.serviceTypeId,
+                serviceTypeName: metadata.serviceTypeName || null,
+                reason: 'Legacy current-year baseline'
+            });
+        }
+        serviceTypeHistory = serviceTypeHistory.filter(function (entry) {
+            return !entry || entry.year !== promotionYear;
+        });
+        serviceTypeHistory.push({
+            year: promotionYear,
+            serviceTypeId: newType.id,
+            serviceTypeName: newType.name,
+            reason: options.notes || 'Promotion',
+            timestamp: Date.now()
+        });
+        serviceTypeHistory.sort(function (a, b) { return a.year - b.year; });
+        updatedMetadata.serviceTypeHistory = serviceTypeHistory;
+        var currentServiceType = null;
+        serviceTypeHistory.forEach(function (entry) {
+            if (entry && entry.year <= promotionCurrentYear
+                && (!currentServiceType || entry.year >= currentServiceType.year)) {
+                currentServiceType = entry;
+            }
+        });
+        if (currentServiceType) {
+            updatedMetadata.serviceTypeId = currentServiceType.serviceTypeId;
+            updatedMetadata.serviceTypeName = currentServiceType.serviceTypeName;
+        }
         var hadPromotionWageHistory = Array.isArray(metadata.wageHistory)
             && metadata.wageHistory.length > 0;
         var promotionWageHistory = hadPromotionWageHistory
@@ -877,7 +916,7 @@
         }
 
         var roleUpdated = false;
-        if (options.updateHouseholdRole !== false) {
+        if (promotionYear === promotionCurrentYear && options.updateHouseholdRole !== false) {
             var employerHousehold = _householdQueries.getCharacterHousehold(employerId);
             if (employerHousehold) {
                 var updResult = _householdCommands.updateMember(
@@ -887,7 +926,7 @@
             }
         }
 
-        if (_trustPresent) {
+        if (promotionYear === promotionCurrentYear && _trustPresent) {
             try {
                 window.modifyTrust(servantId, employerId, 10,
                     'Promoted to ' + newType.name);
@@ -897,7 +936,7 @@
                 }
             }
         }
-        if (_loyaltyPresent) {
+        if (promotionYear === promotionCurrentYear && _loyaltyPresent) {
             try {
                 window.modifyLoyalty(servantId, employerId, 'individual', 15,
                     'Promoted to ' + newType.name);
@@ -928,7 +967,7 @@
         }
 
         var servant = _getCharacterById(servantId);
-        if (typeof window.logEvent === 'function') {
+        if (promotionYear === promotionCurrentYear && typeof window.logEvent === 'function') {
             window.logEvent('service', 'Servant Promoted',
                 (servant ? servant.name : 'Unknown') + ' promoted to ' +
                 newType.name, []);
@@ -1034,7 +1073,7 @@
         if (!updated) return _fail('UPDATE_FAILED', 'Failed to update wage');
 
         var delta = newWage - oldWage;
-        if (oldWageKnown && delta !== 0 && _loyaltyPresent) {
+        if (oldWageKnown && year === currentYear && delta !== 0 && _loyaltyPresent) {
             var amount = delta > 0 ? 5 : -10;
             var note = delta > 0
                 ? 'Wage increased by ' + delta
