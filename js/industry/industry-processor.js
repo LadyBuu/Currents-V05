@@ -208,7 +208,13 @@
         var deceasedWorkersUpdated = (deceasedSync.deceasedWorkerIds || []).length;
         enterprise = IQ.getEnterprise(enterpriseId);
 
-        var currentYear = window.getCurrentYear();
+        var currentYear = options.year === undefined || options.year === null
+            ? window.getCurrentYear()
+            : options.year;
+        if (typeof window.isValidYear === 'function' &&
+            window.isValidYear(currentYear) !== true) {
+            return { success: false, reason: 'Annual processing requires a valid world year.' };
+        }
 
         var transition = IE.calculateAnnualTransition(enterprise, currentYear);
         if (!transition.ok) {
@@ -507,6 +513,7 @@
             }
 
             var result = processAnnualEnterprise(list[i].id, {
+                year: options.year,
                 persist: false,
                 notificationQueue: notificationQueue
             });
