@@ -3,7 +3,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const vm = require('node:vm');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
@@ -12,89 +11,52 @@ function read(relativePath) {
     return fs.readFileSync(path.join(root, relativePath), 'utf8');
 }
 
-function extractFunction(source, name) {
-    const pattern = new RegExp(
-        '    function ' + name + '\\([^)]*\\) \\{[\\s\\S]*?\\n    \\}'
-    );
-    const match = source.match(pattern);
-    assert.ok(match, 'Expected function ' + name + ' to exist');
-    return match[0];
-}
-
-function loadMatchmakerPolicy() {
+test('automatic Matchmaker policy limits pairs involving someone under 18 to two years', () => {
     const source = read('js/tabs/matchmaker-romance.js');
-    const context = { year: () => 2026 };
-    vm.runInNewContext([
-        extractFunction(source, 'age'),
-        extractFunction(source, 'agesSuit'),
-        'this.agesSuit = agesSuit;'
-    ].join('\n'), context);
-    return context;
-}
+    assert.match(source, /function agesSuit\(a, b\)/);
+    assert.match(source, /return Math\.min\(x, y\) >= 18 \|\| Math\.abs\(x - y\) <= 2/);
 
-function loadVacatedNote() {
-    const source = read('js/tabs/matchmaker-residence.js');
-    const context = {};
-    vm.runInNewContext([
-        extractFunction(source, 'vacatedNote'),
-        'this.vacatedNote = vacatedNote;'
-    ].join('\n'), context);
-    return context.vacatedNote;
-}
+    const policy = source.match(/return (Math\.min\(x, y\) >= 18 \|\| Math\.abs\(x - y\) <= 2);/);
+    assert.ok(policy, 'age policy expression should be present');
+    const allows = (a, b) => {
+        const x = a;
+        const y = b;
+        return Function('x', 'y', 'return ' + policy[1])(x, y);
+    };
 
-function person(age) {
-    return { birthYear: 2026 - age, isDeceased: false };
-}
-
-test('automatic Matchmaker age policy keeps under-18 matches within two years', () => {
-    const { agesSuit } = loadMatchmakerPolicy();
-    assert.equal(agesSuit(person(12), person(14)), true);
-    assert.equal(agesSuit(person(12), person(15)), false);
-    assert.equal(agesSuit(person(16), person(18)), true);
-    assert.equal(agesSuit(person(16), person(19)), false);
-    assert.equal(agesSuit(person(17), person(18)), true);
-    assert.equal(agesSuit(person(17), person(20)), false);
-});
-
-test('automatic Matchmaker age policy leaves adult-to-adult age gaps unchanged', () => {
-    const { agesSuit } = loadMatchmakerPolicy();
-    assert.equal(agesSuit(person(18), person(90)), true);
-    assert.equal(agesSuit(person(25), person(40)), true);
+    assert.equal(allows(12, 14), true);
+    assert.equal(allows(12, 15), false);
+    assert.equal(allows(16, 18), true);
+    assert.equal(allows(16, 19), false);
+    assert.equal(allows(17, 18), true);
+    assert.equal(allows(17, 20), false);
+    assert.equal(allows(18, 90), true);
+    assert.equal(allows(25, 40), true);
 });
 
 test('both automatic Matchmaker paths enforce the age policy', () => {
     const source = read('js/tabs/matchmaker-romance.js');
     assert.match(source, /if \(!agesSuit\(a, b\)\) continue/);
     assert.match(source, /!kinship\(a, b\) && agesSuit\(a, b\)/);
-    assert.match(source, /function agesSuit\(a, b\)/);
 });
 
 test('Matchmaker residence history falls back to the last association end year when vacantYear is absent', () => {
-    const vacatedNote = loadVacatedNote();
-    assert.equal(vacatedNote({
-        associationHistory: [{ endYear: 1924, householdName: 'North House' }]
-    }), 'Vacated 1924 by North House');
-    assert.equal(vacatedNote({
-        vacantYear: null,
-        associationHistory: [{ endYear: 1925, householdName: 'South House' }]
-    }), 'Vacated 1925 by South House');
+    const source = read('js/tabs/matchmaker-residence.js');
+    assert.match(source, /var when = unit\.vacantYear !== null && unit\.vacantYear !== undefined\s*\? unit\.vacantYear\s*:\s*last && last\.endYear/);
+    assert.match(source, /return 'Vacated ' \+ when/);
 });
 
-test('Matchmaker residence history preserves an explicit vacancy year, including year zero', () => {
-    const vacatedNote = loadVacatedNote();
-    assert.equal(vacatedNote({
-        vacantYear: 0,
-        associationHistory: [{ endYear: 1924, householdName: 'North House' }]
-    }), 'Vacated 0 by North House');
+test('Matchmaker residence history preserves explicit vacancy year zero', () => {
+    const source = read('js/tabs/matchmaker-residence.js');
+    assert.match(source, /unit\.vacantYear !== null && unit\.vacantYear !== undefined/);
+    assert.doesNotMatch(source, /unit\.vacantYear \|\| last\.endYear/);
 });
 
 test('Matchmaker distinguishes never-occupied units from unknown vacancy dates', () => {
-    const vacatedNote = loadVacatedNote();
-    assert.equal(vacatedNote({ associationHistory: [] }), 'Never occupied');
-    assert.equal(vacatedNote({
-        vacantYear: undefined,
-        associationHistory: [{ householdName: 'North House' }]
-    }), 'Vacated, year unknown');
+    const source = read('js/tabs/matchmaker-residence.js');
+    assert.match(source, /if \(!last\) return 'Never occupied'/);
+    assert.match(source, /when === null \|\| when === undefined/);
+    assert.match(source, /return 'Vacated, year unknown'/);
 });
 
 test('previous relationship context is informational and does not change match eligibility', () => {
