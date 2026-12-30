@@ -360,3 +360,50 @@ test('Create Character modal rejects missing data and saves a valid character', 
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+
+test('existing romance and friendship rows open their view and edit workflows', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    const seeded = await page.evaluate(() => {
+        const romance = window.RomanceCommands.startCommittedRelationship('ana', 'bo', { startYear: 20 });
+        const friendship = window.FriendshipCommands.createFriendship('ana', 'cy', { startYear: 20 });
+        if (!romance || romance.success !== true) throw new Error('romance seed failed: ' + (romance && romance.reason));
+        if (!friendship || friendship.success !== true) throw new Error('friendship seed failed: ' + (friendship && friendship.reason));
+        return true;
+    });
+    assert.equal(seeded, true);
+    assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
+    await page.reload();
+
+    await page.locator('[data-tab="romance"]').click();
+    const viewRomance = page.locator('[data-action="view-romance"]').first();
+    await viewRomance.waitFor({ timeout: 5000 });
+    await viewRomance.click();
+    const romanceDetails = page.locator('.modal').filter({ hasText: /Relationship Details/ }).last();
+    await romanceDetails.waitFor({ timeout: 5000 });
+    assert.match(await romanceDetails.innerText(), /Bo Test/);
+    await romanceDetails.locator('.modal-footer .cancel-btn').click();
+
+    await page.locator('[data-action="edit-romance"]').first().click();
+    const romanceEdit = page.locator('.modal').last();
+    await romanceEdit.waitFor({ timeout: 5000 });
+    assert.match(await romanceEdit.innerText(), /Start Year/);
+    await romanceEdit.locator('.modal-footer .cancel-btn').click();
+
+    await page.locator('[data-tab="friendship"]').click();
+    const viewFriend = page.locator('[data-action="view-friend"]').first();
+    await viewFriend.waitFor({ timeout: 5000 });
+    await viewFriend.click();
+    const friendDetails = page.locator('.modal').last();
+    await friendDetails.waitFor({ timeout: 5000 });
+    assert.match(await friendDetails.innerText(), /Cy Test/);
+    await friendDetails.locator('.modal-footer .cancel-btn').click();
+
+    await page.locator('[data-action="edit-friend"]').first().click();
+    const friendEdit = page.locator('.modal').last();
+    await friendEdit.waitFor({ timeout: 5000 });
+    await friendEdit.locator('.modal-footer .cancel-btn').click();
+
+    assert.deepEqual(errors, []);
+    await context.close();
+});
