@@ -509,8 +509,12 @@
         }
 
         var qualificationAwards = Array.isArray(studentRecord.qualificationAwards) ? studentRecord.qualificationAwards.slice() : [];
-        if (degree && Array.isArray(degree.awards)) {
-            degree.awards.forEach(function (award) {
+        if (degree) {
+            var degreeAwards = Array.isArray(degree.awards) && degree.awards.length
+                ? degree.awards
+                : [{ year: degree.durationYears, qualificationLevel: degree.qualificationLevel || 'bachelors',
+                    qualificationTitle: degree.qualificationTitle || degree.name || 'Qualification' }];
+            degreeAwards.forEach(function (award) {
                 if (qualificationAwards.some(function (earned) { return earned && earned.year === award.year; }) ||
                     award.year < Number(studentRecord.degreeEntryYear || 1) || degreeYear < award.year) return;
                 var stageCredits = 0;
