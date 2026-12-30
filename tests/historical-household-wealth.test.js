@@ -141,3 +141,13 @@ test('external household transfer writer is available for atomic payment settlem
     assert.match(source, /function recordExternalWealthChange/);
     assert.match(source, /recordExternalWealthChange: recordExternalWealthChange/);
 });
+
+
+test('historical economy view hides current enterprise values and future closure snapshots', () => {
+    const tab = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'tabs', 'household-economy-tab.js'),
+        'utf8'
+    );
+    assert.match(tab, /snapshot\.year > d\.year/);
+    assert.match(tab, /Enterprise ownership and valuations are not yet historically resolved/);
+});
