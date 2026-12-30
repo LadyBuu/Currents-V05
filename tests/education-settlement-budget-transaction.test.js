@@ -289,6 +289,23 @@ test('settlement education budget reports rollback failure honestly', () => {
     assert.equal(harness.publishedNotifications, 0);
 });
 
+test('settlement education budget reports persistence and compensation failure honestly', () => {
+    const harness = loadEducationCommands({ failPersist: true });
+
+    const result = harness.commands.receiveSettlementBudget('town-a', 120, 42);
+
+    assert.equal(result.success, false);
+    assert.equal(result.rolledBack, false);
+    assert.equal(result.transactionCode, 'ROLLBACK_FAILED');
+    assert.ok(result.rollbackErrors.some(error => error.participant === 'persistence'));
+    assert.deepEqual(
+        harness.institutions.map(item => [item.id, item.governmentFunding, item.lastFunded]),
+        [['school-a', 10, 1], ['school-b', 20, 1], ['school-c', 30, 1]]
+    );
+    assert.equal(harness.saveCalls, 2);
+    assert.equal(harness.publishedNotifications, 0);
+});
+
 test('settlement education budget rejects invalid totals before mutation', () => {
     const harness = loadEducationCommands();
 
