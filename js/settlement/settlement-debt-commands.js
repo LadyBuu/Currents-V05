@@ -103,6 +103,28 @@
         return typeof value === 'number' && isFinite(value);
     }
 
+    function _resolveYear(options) {
+        if (options && options.year !== undefined && options.year !== null) {
+            return _isFiniteNumber(options.year) && Math.floor(options.year) === options.year
+                ? options.year : null;
+        }
+        return typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null;
+    }
+
+    function _recordFinancial(candidate, year, wealthBefore, debtBefore,
+        wealthDelta, debtDelta, type, reason) {
+        var history = window.SettlementFinancialHistory;
+        if (!history || typeof history.record !== 'function') {
+            return _failure('FINANCIAL_HISTORY_UNAVAILABLE', {});
+        }
+        var result = history.record(candidate, year, wealthDelta, debtDelta, {
+            type: type,
+            reason: typeof reason === 'string' ? reason : null
+        }, { wealth: wealthBefore, debt: debtBefore });
+        return result && result.success === true
+            ? null : _failure('FINANCIAL_HISTORY_FAILED', { result: result || null });
+    }
+
     // =========================================================================
     // 3. BORROW
     // =========================================================================
@@ -134,6 +156,8 @@
             return _failure('SETTLEMENT_NOT_FOUND', { locationId: locationId });
         }
 
+        var year = _resolveYear(options);
+        if (year === null) return _failure('INVALID_YEAR', { year: options.year });
         var debtBefore = _isFiniteNumber(settlement.totalDebt) ? settlement.totalDebt : 0;
         var wealthBefore = _isFiniteNumber(settlement.wealth) ? settlement.wealth : 0;
 
@@ -144,9 +168,15 @@
             totalDebt: debtAfter,
             wealth: wealthAfter
         });
+        var ledgerError = _recordFinancial(
+            candidate, year, wealthBefore, debtBefore, amount, amount,
+            'borrow', options.reason
+        );
+        if (ledgerError) return ledgerError;
 
         var eventPayload = {
             type: 'debtBorrowed',
+            year: year,
             amount: amount,
             debtBefore: debtBefore,
             debtAfter: debtAfter,
@@ -212,6 +242,8 @@
             return _failure('SETTLEMENT_NOT_FOUND', { locationId: locationId });
         }
 
+        var year = _resolveYear(options);
+        if (year === null) return _failure('INVALID_YEAR', { year: options.year });
         var debtBefore = _isFiniteNumber(settlement.totalDebt) ? settlement.totalDebt : 0;
         var wealthBefore = _isFiniteNumber(settlement.wealth) ? settlement.wealth : 0;
 
@@ -231,9 +263,15 @@
             totalDebt: debtAfter,
             wealth: wealthAfter
         });
+        var ledgerError = _recordFinancial(
+            candidate, year, wealthBefore, debtBefore, -actualRepayment,
+            -actualRepayment, 'debt_repayment', options.reason
+        );
+        if (ledgerError) return ledgerError;
 
         var eventPayload = {
             type: 'debtRepaid',
+            year: year,
             requestedAmount: amount,
             appliedAmount: actualRepayment,
             debtBefore: debtBefore,
@@ -297,14 +335,22 @@
             return _failure('SETTLEMENT_NOT_FOUND', { locationId: locationId });
         }
 
+        var year = _resolveYear(options);
+        if (year === null) return _failure('INVALID_YEAR', { year: options.year });
         var debtBefore = _isFiniteNumber(settlement.totalDebt) ? settlement.totalDebt : 0;
         var debtAfterRaw = debtBefore + delta;
         var debtAfter = debtAfterRaw < 0 ? 0 : debtAfterRaw;
 
         var candidate = _copyWith(settlement, { totalDebt: debtAfter });
+        var ledgerError = _recordFinancial(
+            candidate, year, _isFiniteNumber(settlement.wealth) ? settlement.wealth : 0,
+            debtBefore, 0, debtAfter - debtBefore, 'debt_adjustment', options.reason
+        );
+        if (ledgerError) return ledgerError;
 
         var eventPayload = {
             type: 'debtAdjusted',
+            year: year,
             requestedDelta: delta,
             appliedDelta: debtAfter - debtBefore,
             debtBefore: debtBefore,
@@ -347,7 +393,10 @@
      * @param {string} locationId
      * @returns {Object} structured result
      */
-    function applyInterest(locationId) {
+    function applyInterest(locationId, options) {
+        options = options || {};
+        var year = _resolveYear(options);
+        if (year === null) return _failure('INVALID_YEAR', { year: options.year });
         var settlement = _getSettlementQueries().getSettlementData(locationId);
         if (!settlement) {
             return _failure('SETTLEMENT_NOT_FOUND', { locationId: locationId });
@@ -400,9 +449,15 @@
             totalDebt: debtAfter,
             wealth: wealthAfter
         });
+        var ledgerError = _recordFinancial(
+            candidate, year, wealthBefore, debtBefore, -interest, interest,
+            'debt_interest', options.reason
+        );
+        if (ledgerError) return ledgerError;
 
         var publishedEvent = _getCommit().commit(locationId, candidate, {
             type: 'debtInterestApplied',
+            year: year,
             interest: interest,
             debtBefore: debtBefore,
             debtAfter: debtAfter,
