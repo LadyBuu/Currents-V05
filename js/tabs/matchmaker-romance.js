@@ -53,6 +53,13 @@
         return !(window.RoleQueries && window.RoleQueries.isExcludedFromMatchmaking(c.id));
     }
 
+    /** Automatic suggestions: anyone under 18 is only paired within two years of their age. */
+    function agesSuit(a, b) {
+        var x = age(a);
+        var y = age(b);
+        return Math.min(x, y) >= 18 || Math.abs(x - y) <= 2;
+    }
+
     function placeId(c) {
         return (window.getCurrentLocationId && window.getCurrentLocationId(c)) || 'unknown';
     }
@@ -273,6 +280,7 @@
             var a = window.pickRandom(available);
             var partners = available.filter(function (c) { return c.id !== a.id; });
             var b = window.pickRandom(partners);
+            if (!agesSuit(a, b)) continue;
             var gap = Math.abs(age(a) - age(b));
             var ageChance = gap <= 2 ? 1 : gap <= 5 ? 0.3 : gap <= 10 ? 0.1 : 0;
             if (!ageChance) continue;
@@ -348,7 +356,7 @@
                 var a = widowed[i];
                 var b = widowed[j];
                 var exes = history(a).past.some(function (r) { return partnerOf(r, a.id) === b.id; });
-                if (!exes && !kinship(a, b)) return [a, b];
+                if (!exes && !kinship(a, b) && agesSuit(a, b)) return [a, b];
             }
         }
         return null;
