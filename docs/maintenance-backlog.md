@@ -173,7 +173,7 @@ This is the active backlog only. Completed work is removed from active sections;
 - [x] Add an explicit-year apprenticeship projection that derives ongoing/ended status from dated intervals, hides future end dates, and retains former apprenticeships in historical lists.
 - [x] Migrate the Education Apprenticeship tab to the selected world year and resolve participant existence/age against that year where the character historical query is available.
 - [x] Add regression coverage for pre-termination, termination-year, post-termination, future-start and canonical-record nonmutation.
-- [x] Record dated profession skill history on profession creation and every skill-level change, including apprenticeship progression and manual skill overrides.
+- [x] Record dated profession skill history on profession creation and every skill-level change, including apprenticeship progression and manual skill overrides. Explicit effective years now flow through RoleCommands and apprenticeship progression, including annual advancement and rollback.
 - [x] Add `CharacterCommands.getProfessionAtYear` and migrate the Character Skills profession section to the selected world year. Future professions are hidden; skill edits and profession creation are suppressed in historical snapshots.
 - [ ] Historical profession removal, specializations, primary-profession changes, literacy and traits are not yet fully dated. Legacy skill values before their first recorded event remain explicitly unknown rather than being backfilled with today's value.
 - [ ] Audit apprenticeship completion/progression side effects beyond the skill write, and migrate remaining professional relationship consumers before changing death integration.
