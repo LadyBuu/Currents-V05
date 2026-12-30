@@ -710,6 +710,17 @@
                             institutionId: inst.id,
                             reason: r.error
                         });
+                    } else {
+                        results.errors.push({
+                            scope: 'withdrawal',
+                            institutionId: inst.id,
+                            studentId: rec.studentId,
+                            error: withdrew.reason || 'Student withdrawal failed.',
+                            rollbackErrors: withdrew.rollbackErrors || []
+                        });
+                        if (withdrew.rollbackErrors && withdrew.rollbackErrors.length) {
+                            results.persistenceBlocked = true;
+                        }
                     }
                     continue;
                 }
@@ -724,6 +735,9 @@
                         rolledBack: r.rolledBack === true,
                         rollbackErrors: r.rollbackErrors || []
                     });
+                    if (r.rollbackErrors && r.rollbackErrors.length) {
+                        results.persistenceBlocked = true;
+                    }
                     continue;
                 }
 
@@ -771,8 +785,13 @@
                     scope: 'budget',
                     locationId: place.id,
                     locationName: place.displayName,
-                    error: allocated.reason
+                    error: allocated.reason,
+                    transactionCode: allocated.transactionCode || null,
+                    rollbackErrors: allocated.rollbackErrors || []
                 });
+                if (allocated.rollbackErrors && allocated.rollbackErrors.length) {
+                    results.persistenceBlocked = true;
+                }
                 continue;
             }
 
@@ -806,7 +825,13 @@
             errors: finances.errors
         };
         for (var i = 0; i < finances.errors.length; i++) {
-            results.errors.push(Object.assign({ scope: 'finances' }, finances.errors[i]));
+            var financeError = finances.errors[i];
+            results.errors.push(Object.assign({ scope: 'finances' }, financeError));
+            if (financeError && (financeError.partial === true ||
+                financeError.compensationSucceeded === false ||
+                (financeError.rollbackErrors && financeError.rollbackErrors.length))) {
+                results.persistenceBlocked = true;
+            }
         }
     }
 
@@ -851,6 +876,7 @@
             finances: null,
             budgetProcessing: null,
             errors: [],
+            persistenceBlocked: false,
             _evaluatedStudentIds: {}
         };
 
@@ -893,8 +919,15 @@
                         scope: 'tuition',
                         institutionId: tuitionInstitution.id,
                         studentId: tuitionStudent.studentId,
-                        error: tuitionResult.reason || 'Tuition charge failed'
+                        error: tuitionResult.reason || 'Tuition charge failed',
+                        rolledBack: tuitionResult.rolledBack === true,
+                        rollbackErrors: tuitionResult.rollbackErrors || [],
+                        partial: tuitionResult.partial === true
                     });
+                    if (tuitionResult.partial === true ||
+                        (tuitionResult.rollbackErrors && tuitionResult.rollbackErrors.length)) {
+                        results.persistenceBlocked = true;
+                    }
                 }
             }
         }
@@ -927,8 +960,13 @@
                         scope: 'graduation',
                         institutionId: ready.institutionId,
                         studentId: ready.studentId,
-                        error: grad.reason
+                        error: grad.reason,
+                        transactionCode: grad.transactionCode || null,
+                        rollbackErrors: grad.rollbackErrors || []
                     });
+                    if (grad.rollbackErrors && grad.rollbackErrors.length) {
+                        results.persistenceBlocked = true;
+                    }
                 }
             }
         }
@@ -944,7 +982,7 @@
         }
 
         // Step 5: persist once.
-        if (shouldPersist) {
+        if (shouldPersist && !results.persistenceBlocked) {
             try {
                 var persistOk = _commands().persist();
                 if (persistOk === false) {
@@ -961,6 +999,11 @@
                     error: e.message || 'Unknown persistence error'
                 });
             }
+        } else if (shouldPersist && results.persistenceBlocked) {
+            results.errors.push({
+                scope: 'persist',
+                error: 'Final flush skipped because an earlier stage could not confirm rollback.'
+            });
         }
 
         // Fatal vs non-fatal error classification.
