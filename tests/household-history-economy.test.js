@@ -112,7 +112,10 @@ test('household annual staff expenses use active annual service wages, not a fla
   const helperEnd = economy.indexOf('function calculateAnnualExpenses', helperStart);
   const helper = economy.slice(helperStart, helperEnd);
   assert.ok(helper.includes("relationships.getByType('service'"));
-  assert.ok(helper.includes('householdQueries.getCharacterHousehold'));
+  assert.ok(helper.includes('householdQueries.getCharacterHouseholdAtYear'));
+  assert.ok(helper.includes("relationships.getByType('service')"));
+  assert.ok(!helper.includes("{ activeOnly: true }"));
+  assert.ok(!helper.includes("relationship.status !== 'ongoing'"));
   assert.ok(helper.includes('relationship.startYear > year'));
   assert.ok(helper.includes('relationship.endYear < year'));
   assert.ok(helper.includes('relationship.metadata.wage'));
@@ -122,4 +125,12 @@ test('household annual staff expenses use active annual service wages, not a fla
   assert.ok(expenses.includes('calculateAnnualStaffWages(householdId, year)'));
   assert.ok(!expenses.includes('expenses += 8'));
   assert.ok(economy.includes('calculateAnnualStaffWages: calculateAnnualStaffWages'));
+});
+
+
+test('historical employer household lookup reconstructs membership at the wage year', () => {
+  const queries = read('js/households/household-queries.js');
+  assert.match(queries, /function getCharacterHouseholdAtYear\(characterId, referenceYear\)/);
+  assert.match(queries, /getHouseholdMembersAtYear\(household\.id, referenceYear\)/);
+  assert.match(queries, /getCharacterHouseholdAtYear: getCharacterHouseholdAtYear/);
 });
