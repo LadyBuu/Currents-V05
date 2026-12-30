@@ -346,6 +346,18 @@
             wealth: wealthAfter,
             annualHistory: candidateHistory
         });
+        var financialHistory = window.SettlementFinancialHistory;
+        if (!financialHistory || typeof financialHistory.record !== 'function') {
+            throw new Error('SettlementFinancialHistory is required for dated settlement balances.');
+        }
+        var ledgerResult = financialHistory.record(
+            candidate, year, wealthAfter - wealthBefore, debtAfter - debtBefore,
+            { type: 'annual_debt_interest', interest: interest },
+            { wealth: wealthBefore, debt: debtBefore }
+        );
+        if (!ledgerResult || ledgerResult.success !== true) {
+            throw new Error('Could not record settlement financial history.');
+        }
 
         // SettlementCommandCommit.commit throws on persist failure. See
         // PER-SETTLEMENT FAILURE ISOLATION in the module header. A
