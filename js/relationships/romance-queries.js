@@ -142,8 +142,10 @@
         return {
             relationshipId: _getRelId(record),
             type: record.type,
-            status: typeof year === 'number' && (record.endYear == null || record.endYear >= year)
-                ? STATUS.ONGOING : record.status,
+            status: typeof year === 'number' && typeof record.endYear === 'number'
+                ? (record.endYear >= year ? STATUS.ONGOING
+                    : (record.status === STATUS.WIDOWED ? STATUS.WIDOWED : STATUS.ENDED))
+                : record.status,
             participantA: record.participantA,
             participantB: record.participantB,
             partnerId: perspectiveId ? _partnerId(record, perspectiveId) : null,
