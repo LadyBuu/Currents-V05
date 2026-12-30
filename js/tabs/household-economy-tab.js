@@ -1084,20 +1084,21 @@
         catch (e) { T.toastError('Could not read economy: ' + (e && e.message)); return; }
         if (d.error) { T.toastError(d.error); return; }
 
-        var netColor = d.net >= 0 ? 'var(--success)' : 'var(--warn)';
+        var net = d.annualEstimateNet;
+        var netColor = net >= 0 ? 'var(--success)' : 'var(--warn)';
 
         var content =
             '<div class="hh-modal-form">' +
                 '<div class="hh-econ-grid hh-econ-grid-3 hh-econ-grid--spaced">' +
                     T.statCell('Current Wealth', d.currentWealth + 'g') +
-                    T.statCell('Income', '+' + d.income + 'g', 'var(--success)') +
-                    T.statCell('Expenses', '−' + d.expenses + 'g', 'var(--warn)') +
+                    T.statCell('Estimated Income', '+' + d.annualEstimateIncome + 'g', 'var(--success)') +
+                    T.statCell('Estimated Expenses', '−' + d.annualEstimateExpenses + 'g', 'var(--warn)') +
                 '</div>' +
                 '<div class="hh-econ-net" style="color:' + netColor + ';">' +
-                    'Net Change: ' + (d.net >= 0 ? '+' : '') + d.net + 'g' +
+                    'Estimated Net Change: ' + (net >= 0 ? '+' : '') + net + 'g' +
                 '</div>' +
                 '<div class="hh-form-hint">' +
-                    'New wealth will be <strong>' + (d.currentWealth + d.net) + 'g</strong>. ' +
+                    'This is a legacy annual estimate, not a fully historical cashflow calculation. New wealth would be <strong>' + (d.currentWealth + net) + 'g</strong>. ' +
                     'Processing also consumes food based on member count ' +
                     'and may trigger the bankruptcy status check.' +
                 '</div>' +
