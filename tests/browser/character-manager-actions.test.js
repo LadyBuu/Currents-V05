@@ -477,7 +477,7 @@ test('surname history edit and delete controls update the character and history'
     await edit.locator('#tab-se-surname').fill('Newer');
     await edit.locator('#tab-se-year').fill('21');
     await edit.getByRole('button', { name: 'Save' }).click();
-    await page.waitForFunction(() => window.getCharacterById('ana').surname === 'Newer');
+    await page.waitForFunction(() => window.getCharacterById('ana').surnameHistory.entries[0].surname === 'Newer');
     assert.equal(await page.locator('.modal').count(), 0);
 
     page.removeAllListeners('dialog');
