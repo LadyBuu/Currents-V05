@@ -95,6 +95,31 @@ test('all eight Character Manager tabs activate their matching panes', async () 
     await context.close();
 });
 
+test('Character Manager tabs support arrow, Home and End keyboard navigation on narrow screens', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    await page.setViewportSize({ width: 320, height: 740 });
+    const strip = page.locator('#characterTabStrip');
+    const tabs = strip.locator('[role="tab"]');
+    await tabs.nth(0).focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await tabs.nth(1).getAttribute('aria-selected'), 'true');
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('data-tab')), 'location');
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await tabs.nth(0).getAttribute('aria-selected'), 'true');
+    await page.keyboard.press('End');
+    assert.equal(await tabs.nth(7).getAttribute('aria-selected'), 'true');
+    await page.keyboard.press('Home');
+    assert.equal(await tabs.nth(0).getAttribute('aria-selected'), 'true');
+    const dimensions = await strip.evaluate(el => ({
+        client: el.clientWidth, scroll: el.scrollWidth,
+        overflow: getComputedStyle(el).overflowX
+    }));
+    assert.equal(dimensions.overflow, 'auto');
+    assert.ok(dimensions.scroll >= dimensions.client);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
 test('sidebar search, filters and filter-collapse controls respond', async () => {
     const { context, page, errors } = await openSeededCharacter();
     const list = page.locator('#characterListContainer');
