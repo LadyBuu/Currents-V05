@@ -32,6 +32,23 @@ function setup() {
       _transactionDiscardChanges() { return { success: true }; }
     },
     HouseholdState: { _internal: { getHouseholdRecord(id) { return households.find(h => h.id === id) || null; } } },
+    HouseholdEconomy: {
+      recordExternalWealthChange(record, year, delta, metadata, balanceBefore) {
+        const economy = record.economy || (record.economy = {});
+        if (!Array.isArray(economy.wealthLedger)) economy.wealthLedger = [];
+        if (typeof economy.wealthLedgerStartYear !== 'number') {
+          economy.wealthLedgerStartYear = year;
+          economy.wealthLedgerOpeningBalance = balanceBefore;
+        }
+        const included = year < economy.wealthLedgerStartYear;
+        if (included) economy.wealthLedgerOpeningBalance += delta;
+        economy.wealthLedger.push({
+          year, amount: delta, includedInOpeningBalance: included,
+          metadata: metadata || {}
+        });
+        return { success: true };
+      }
+    },
     HouseholdCommands: { commitTransactionUpdate() { return window.CrossDomainTransaction.isAfterCommit() ? { success: true } : { success: false, reason: 'not after commit' }; } },
     saveMasterData() { return true; },
     getCurrentYear() { return 2019; },
@@ -54,6 +71,9 @@ test('one-off household-to-character transfer moves balances without creating in
   assert.equal(data.financialTransfers.length, 1);
   assert.equal(data.financialTransfers[0].type, 'transfer');
   assert.equal(data.financialTransfers[0].status, 'paid');
+  assert.equal(households[0].economy.wealthLedger[0].amount, -400);
+  assert.equal(households[0].economy.wealthLedger[0].year, 2019);
+  assert.equal(households[0].economy.wealthLedger[0].metadata.direction, 'outgoing');
 });
 
 test('one-off transfers support personal bank accounts', () => {
@@ -125,6 +145,9 @@ test('a paid transfer can be reversed once with a linked counter-transfer', () =
   assert.equal(data.financialTransfers.length, 2);
   assert.equal(data.financialTransfers[0].reversedBy, data.financialTransfers[1].id);
   assert.equal(data.financialTransfers[1].reversalOf, data.financialTransfers[0].id);
+  assert.equal(households[0].economy.wealthLedger.length, 2);
+  assert.equal(households[0].economy.wealthLedger[0].amount, -300);
+  assert.equal(households[0].economy.wealthLedger[1].amount, 300);
   assert.equal(R.reverseTransfer(original.transfer.id).success, false);
 });
 
