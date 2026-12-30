@@ -39,13 +39,13 @@ function loadTuitionHarness(options = {}) {
         HouseholdState: {
             _internal: {
                 transactionSnapshotHousehold(id) {
-                    return id === household.id ? JSON.parse(JSON.stringify(household)) : null;
+                    return id === household.id ? { householdId: id, record: JSON.parse(JSON.stringify(household)) } : null;
                 },
                 transactionRestoreHousehold(snapshot) {
                     if (options.failHouseholdRestore) {
                         return { success: false, reason: 'Injected household restore failure.' };
                     }
-                    household = JSON.parse(JSON.stringify(snapshot));
+                    household = JSON.parse(JSON.stringify(snapshot.record));
                     return true;
                 }
             }
