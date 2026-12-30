@@ -775,6 +775,25 @@
         return event;
     }
 
+    // Annual economy results are derived records, not one-way payments.
+    // Replacing a year's result removes its previous contribution before the
+    // new result is recorded, including when that event was folded into a
+    // later-established opening balance.
+    function _replaceAnnualWealthEvent(economy, year, delta, metadata, balanceBefore) {
+        if (!economy || !_isFiniteNumber(year) || !_isFiniteNumber(delta)) return null;
+        if (!Array.isArray(economy.wealthLedger)) economy.wealthLedger = [];
+        economy.wealthLedger = economy.wealthLedger.filter(function (event) {
+            if (!event || event.type !== 'annual_economy' || event.year !== year) return true;
+            if (event.includedInOpeningBalance === true
+                && _isFiniteNumber(economy.wealthLedgerOpeningBalance)
+                && _isFiniteNumber(event.amount)) {
+                economy.wealthLedgerOpeningBalance -= event.amount;
+            }
+            return false;
+        });
+        return _recordWealthLedger(economy, year, delta, 'annual_economy', metadata, balanceBefore);
+    }
+
     function _recordDatedBalanceLedger(economy, key, year, delta, type, metadata, balanceBefore) {
         if (!economy || typeof economy !== 'object'
             || !_isFiniteNumber(year) || !_isFiniteNumber(delta)
@@ -2028,19 +2047,9 @@
             return _fail('TRANSFER_PROCESSING_FAILED', transferProcessing && transferProcessing.reason || 'Recurring transfers could not be processed.');
         }
 
-        var stateForGuard = window.HouseholdState;
-        var storedForGuard = stateForGuard && stateForGuard._internal &&
-            stateForGuard._internal.getHouseholdRecord
-            ? stateForGuard._internal.getHouseholdRecord(householdId) : null;
-        var economyForGuard = storedForGuard && storedForGuard.economy || {};
-        var processedYears = Array.isArray(economyForGuard.processedYears)
-            ? economyForGuard.processedYears : [];
-        if (processedYears.indexOf(year) !== -1 ||
-            (_isFiniteNumber(economyForGuard.processedThrough) && economyForGuard.processedThrough >= year)) {
-            return { success: true, skipped: true, code: 'YEAR_ALREADY_PROCESSED',
-                reason: 'Annual household economy has already been processed for ' + year,
-                year: year, householdId: householdId };
-        }
+        // A year may be reconciled again after its source records change.
+        // Recurring-payment occurrence keys protect actual transfers; the
+        // annual budget itself is replaced below rather than duplicated.
 
         var oldWealth = _isFiniteNumber(h.wealth) ? h.wealth : 0;
         var income = calculateAnnualIncome(householdId, { year: year });
@@ -2064,19 +2073,22 @@
             var computedWealth = currentWealth + netChange;
 
             var economy = _copyEconomy(record);
-            // Record exact processed years; processedThrough alone cannot protect
-            // against rerunning an older year after a newer year.
+            // Keep the legacy marker for catch-up compatibility, but never
+            // use it to block a corrected annual result.
             if (!Array.isArray(economy.processedYears)) economy.processedYears = [];
             if (economy.processedYears.indexOf(year) === -1) economy.processedYears.push(year);
             economy.processedYears.sort(function(a,b){return a-b;});
-            // Retain the legacy high-water mark for existing catch-up readers.
-            if (!_isFiniteNumber(economy.processedThrough) ||
-                    economy.processedThrough < year) {
+            if (!_isFiniteNumber(economy.processedThrough) || economy.processedThrough < year) {
                 economy.processedThrough = year;
             }
-            _recordWealthLedger(economy, year, netChange, 'annual_economy', {
-                income: income, expenses: expenses
+            _replaceAnnualWealthEvent(economy, year, netChange, {
+                income: income, expenses: expenses, derived: true
             }, currentWealth);
+            economy.transactions = economy.transactions.filter(function (entry) {
+                return !entry || entry.type !== 'annual_economy' || entry.year !== year;
+            });
+            var annualSnapshot = _calculateWealthAtYear(economy, year);
+            computedWealth = annualSnapshot.known ? annualSnapshot.wealth : currentWealth + netChange;
             _pushTransaction(economy, {
                 year: year,
                 type: 'annual_economy',
@@ -2090,7 +2102,11 @@
 
             // Append event-log entries.
             var eventLog = Array.isArray(record.eventLog)
-                ? record.eventLog.slice()
+                ? record.eventLog.filter(function (entry) {
+                    return !entry || entry.year !== year ||
+                        ['enterprise_profit', 'enterprise_loss', 'rent_income', 'rent_expense']
+                            .indexOf(entry.type) === -1;
+                })
                 : [];
 
             for (var i = 0; i < enterpriseSummaries.length; i++) {
