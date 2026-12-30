@@ -31,6 +31,10 @@
         var end = c.isDeceased && c.deathYear !== null && c.deathYear !== undefined ? Number(c.deathYear) : year();
         return end - born;
     }
+    function born(c) {
+        var n = Number(c.birthYear);
+        return c.birthYear === null || c.birthYear === undefined || c.birthYear === '' || !Number.isFinite(n) ? null : n;
+    }
     function placeName(c) {
         var id = window.getCurrentLocationId && window.getCurrentLocationId(c);
         var p = id && window.getPlaceById && window.getPlaceById(id);
@@ -84,6 +88,7 @@
         var open = !closed[id];
         var since = couple.rel.startYear;
         var kids = children(couple);
+        var lastBorn = kids.length && born(kids[0]) !== null ? ' · last child born ' + born(kids[0]) : '';
         function who(c) {
             var n = age(c);
             return esc(fullName(c)) + ' ' + badges(c) + (n === null ? '' : ' (' + n + 'y)');
@@ -93,7 +98,8 @@
                 var n = age(k);
                 return '<p>' + esc(fullName(k)) + ' ' + badges(k) +
                     (i === 0 ? ' <small class="rm-badge-youngest">Youngest</small>' : '') +
-                    '<small> · ' + (n === null ? 'age unknown' : years(n)) + ' · born ' + esc(k.birthYear) + '</small></p>';
+                    '<small> · ' + (n === null ? 'age unknown' : years(n)) +
+                    (born(k) === null ? '' : ' · born ' + born(k)) + '</small></p>';
             }).join('')
             : '<p class="rm-empty">No children from this union</p>';
         return '<section class="rm-place mm-location">' +
@@ -101,7 +107,7 @@
             '" aria-expanded="' + open + '"><span class="rm-place-title"><strong>' + who(couple.a) +
             ' <span class="rm-rank">♡</span> ' + who(couple.b) + '</strong><small>' + esc(typeName(couple.rel)) +
             (since ? ' · ' + years(year() - since) + ' (since ' + since + ')' : '') + ' · ' + esc(placeName(couple.a)) +
-            (placeName(couple.a) === placeName(couple.b) ? '' : ' / ' + esc(placeName(couple.b))) +
+            (placeName(couple.a) === placeName(couple.b) ? '' : ' / ' + esc(placeName(couple.b))) + lastBorn +
             '</small></span><span class="rm-place-chevron">' + (open ? '▼' : '▶') + '</span></button>' +
             (open ? '<div class="rm-place-content">' + body +
                 '<button type="button" class="rm-danger" data-hb="end" data-id="' + esc(id) + '">✗ ' +
