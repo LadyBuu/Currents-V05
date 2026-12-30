@@ -1145,34 +1145,29 @@
             '</option>';
         }
 
+        var subject = _getCharacterProjection(idA);
+        var partner = _getCharacterProjection(idB);
+        if (!subject || !partner) {
+            _toast('Could not load both participants.', 'error');
+            return;
+        }
+        var subjectAge = _ageAtYear(subject, currentYear);
+        var partnerAge = _ageAtYear(partner, currentYear);
+        var history = _relationshipHistoryHtml(idA, idB);
         var content = '' +
-            '<div class="modal-mb-12">' +
-                '<label class="modal-field-label">Affair Type</label>' +
-                '<select id="affCreateType" class="modal-field">' +
-                    typeOptions +
-                '</select>' +
-                '<small class="text-xs text-muted">' + infoIcon +
-                    ' The relationship will be marked SECRET regardless of the label; the type is metadata for UI display.</small>' +
+            '<div class="romance-affair-participants">' +
+                '<div><strong>' + _esc(subject.name || subject.id) + '</strong><span>Age in selected year: <b id="affAgeA">' + _esc(subjectAge) + '</b></span></div>' +
+                '<div><strong>' + _esc(partner.name || partner.id) + '</strong><span>Age in selected year: <b id="affAgeB">' + _esc(partnerAge) + '</b></span></div>' +
             '</div>' +
-            '<div class="modal-mb-12 rom-edit-field rom-edit-field--year">' +
-                '<label class="modal-field-label">Start Year</label>' +
-                '<input type="number" id="affCreateYear" value="' + currentYear + '" ' +
-                    'min="1" max="' + (currentYear + 10) + '" ' +
-                    'class="modal-field">' +
-            '</div>' +
-            (rec.status === 'ongoing' ? '' : '<div class="modal-mb-12 rom-edit-field rom-edit-field--year"><label class="modal-field-label">Break-up / End Year</label><input type="number" id="romEditEndYear" value="' + endYear + '" min="' + startYear + '" max="' + (currentYear + 10) + '" class="modal-field"></div>') +
-            '<div class="modal-mb-12 rom-edit-field rom-edit-field--notes">'
-                '<label class="modal-field-label">Notes (optional)</label>' +
-                '<textarea id="affCreateNotes" rows="2" ' +
-                    'class="modal-field"></textarea>' +
-            '</div>' +
-            '<div class="modal-mb-12 rom-edit-field rom-edit-field--toggle">' +
-                '<label class="romance-checkbox-label">' +
-                    '<input type="checkbox" id="affCreateScandalous">' +
-                    'Scandalous if discovered' +
-                '</label>' +
-            '</div>';
-
+            '<div class="modal-mb-12"><label class="modal-field-label">Affair Type</label>' +
+                '<select id="affCreateType" class="modal-field">' + typeOptions + '</select>' +
+                '<small class="text-xs text-muted">' + infoIcon + ' The relationship is marked SECRET regardless of this display label.</small></div>' +
+            '<div class="modal-mb-12"><label class="modal-field-label">Start Year</label>' +
+                '<input type="number" id="affCreateYear" value="' + currentYear + '" min="1" max="' + (currentYear + 10) + '" class="modal-field"></div>' +
+            '<div class="romance-affair-history"><strong>Other relationship history between these characters</strong>' +
+                history + '</div>' +
+            '<div class="modal-mb-12"><label class="modal-field-label">Notes (optional)</label><textarea id="affCreateNotes" rows="2" class="modal-field"></textarea></div>' +
+            '<div class="modal-mb-12"><label class="romance-checkbox-label"><input type="checkbox" id="affCreateScandalous"> Scandalous if discovered</label></div>';
         window.openModal({
             titleHtml: (lockIcon ? lockIcon + ' ' : '') + _esc('Create Affair'),
             contentHtml: content,
@@ -1189,11 +1184,19 @@
                     return false;
                 }
 
+                var ageA = modalEl.querySelector('#affAgeA');
+                var ageB = modalEl.querySelector('#affAgeB');
+                if (ageA) ageA.textContent = _ageAtYear(subject, startYear);
+                if (ageB) ageB.textContent = _ageAtYear(partner, startYear);
                 var startYear = parseInt(yearEl.value, 10);
                 if (isNaN(startYear)) {
                     _toast('Invalid start year', 'error');
                     return false;
                 }
+                var ageA = modalEl.querySelector('#affAgeA');
+                var ageB = modalEl.querySelector('#affAgeB');
+                if (ageA) ageA.textContent = _ageAtYear(subject, startYear);
+                if (ageB) ageB.textContent = _ageAtYear(partner, startYear);
 
                 var result = window.AffairCommands.createAffair(idA, idB, {
                     affairType: typeEl.value,
@@ -1215,6 +1218,39 @@
                 return true;
             }
         });
+    }
+
+    function _ageAtYear(character, year) {
+        if (!character || typeof character.birthYear !== 'number' || !isFinite(year)) return 'Unknown';
+        var endYear = character.isDeceased === true && typeof character.deathYear === 'number'
+            ? Math.min(year, character.deathYear) : year;
+        return Math.max(0, endYear - character.birthYear);
+    }
+
+    function _relationshipHistoryHtml(idA, idB) {
+        var records = [];
+        try {
+            var all = window.RelationshipQueries && typeof window.RelationshipQueries.getAll === 'function'
+                ? window.RelationshipQueries.getAll() : [];
+            if (Array.isArray(all)) {
+                for (var i = 0; i < all.length; i++) {
+                    var r = all[i];
+                    var a = r.characterAId || r.character1Id || r.personAId;
+                    var b = r.characterBId || r.character2Id || r.personBId;
+                    if ((a === idA && b === idB) || (a === idB && b === idA)) records.push(r);
+                }
+            }
+        } catch (e) {}
+        if (!records.length) return '<p>No previous relationship records found between these participants.</p>';
+        var html = '<ul>';
+        for (var j = 0; j < records.length; j++) {
+            var r2 = records[j];
+            html += '<li>' + _esc(r2.type || 'Relationship') + ': started ' +
+                _esc(typeof r2.startYear === 'number' ? _year(r2.startYear) : 'unknown year') +
+                (typeof r2.endYear === 'number' ? ', ended ' + _esc(_year(r2.endYear)) : ', ongoing') +
+            '</li>';
+        }
+        return html + '</ul>';
     }
 
     /**
