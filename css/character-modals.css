@@ -110,3 +110,27 @@
   .character-modal__birthplace-levels { grid-template-columns: minmax(0, 1fr); }
   .character-modal__parent-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Chronology context shown in death, murder and execution dialogs. */
+.character-modal__timeline-note {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: .2rem;
+  padding: .65rem .8rem;
+  border: 1px solid var(--accent);
+  border-left-width: 3px;
+  border-radius: var(--radius);
+  background: var(--accent-dim);
+  color: var(--text);
+  font-size: .72rem;
+  line-height: 1.5;
+}
+.character-modal__timeline-note-label {
+  color: var(--accent-light);
+  font-size: .58rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.character-modal__timeline-note strong { color: var(--accent-light); }
