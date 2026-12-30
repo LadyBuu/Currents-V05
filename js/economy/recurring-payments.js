@@ -251,6 +251,10 @@
                     snapshot = {
                         sourceBalance: resolved.source.object[resolved.source.field],
                         destinationBalance: resolved.destination.object[resolved.destination.field],
+                        sourceHouseholdEconomy: resolved.payer.type === 'household'
+                            ? clone(resolved.payer.record.economy) : null,
+                        destinationHouseholdEconomy: resolved.recipient.type === 'household'
+                            ? clone(resolved.recipient.record.economy) : null,
                         transfersLength: list(TRANSFERS).length,
                         originalTransfer: options.reversalOf && !options.legacyTransactionId ? list(TRANSFERS).filter(function(t) { return t && t.id === options.reversalOf; })[0] : null,
                         originalReversedBy: options.reversalOf && !options.legacyTransactionId ? (list(TRANSFERS).filter(function(t) { return t && t.id === options.reversalOf; })[0] || {}).reversedBy : null,
@@ -264,6 +268,31 @@
                     if (!insufficient) {
                         resolved.source.object[resolved.source.field] = round(sourceBalance - resolved.amount);
                         resolved.destination.object[resolved.destination.field] = round(destinationBalance + resolved.amount);
+                        var householdEconomy = w.HouseholdEconomy;
+                        if (resolved.payer.type === 'household') {
+                            if (!householdEconomy || typeof householdEconomy.recordExternalWealthChange !== 'function') {
+                                return fail('HOUSEHOLD_LEDGER_UNAVAILABLE', 'Household wealth ledger writer is required for household transfers.');
+                            }
+                            var payerLedger = householdEconomy.recordExternalWealthChange(
+                                resolved.payer.record, resolved.year, -resolved.amount,
+                                { transferId: transfer.id, counterpartType: resolved.recipient.type,
+                                    counterpartId: resolved.recipient.id, direction: 'outgoing' },
+                                sourceBalance
+                            );
+                            if (!payerLedger || payerLedger.success !== true) return payerLedger || fail('HOUSEHOLD_LEDGER_FAILED', 'Could not record payer household ledger event.');
+                        }
+                        if (resolved.recipient.type === 'household') {
+                            if (!householdEconomy || typeof householdEconomy.recordExternalWealthChange !== 'function') {
+                                return fail('HOUSEHOLD_LEDGER_UNAVAILABLE', 'Household wealth ledger writer is required for household transfers.');
+                            }
+                            var recipientLedger = householdEconomy.recordExternalWealthChange(
+                                resolved.recipient.record, resolved.year, resolved.amount,
+                                { transferId: transfer.id, counterpartType: resolved.payer.type,
+                                    counterpartId: resolved.payer.id, direction: 'incoming' },
+                                destinationBalance
+                            );
+                            if (!recipientLedger || recipientLedger.success !== true) return recipientLedger || fail('HOUSEHOLD_LEDGER_FAILED', 'Could not record recipient household ledger event.');
+                        }
                     }
                     list(TRANSFERS).push(transfer);
                     var characterIds = [];
@@ -305,6 +334,14 @@
                 rollback: function (saved) {
                     resolved.source.object[resolved.source.field] = saved.sourceBalance;
                     resolved.destination.object[resolved.destination.field] = saved.destinationBalance;
+                    if (resolved.payer.type === 'household') {
+                        if (saved.sourceHouseholdEconomy === null) delete resolved.payer.record.economy;
+                        else resolved.payer.record.economy = clone(saved.sourceHouseholdEconomy);
+                    }
+                    if (resolved.recipient.type === 'household') {
+                        if (saved.destinationHouseholdEconomy === null) delete resolved.recipient.record.economy;
+                        else resolved.recipient.record.economy = clone(saved.destinationHouseholdEconomy);
+                    }
                     list(TRANSFERS).length = saved.transfersLength;
                     if (saved.originalTransfer) saved.originalTransfer.reversedBy = saved.originalReversedBy;
                     if (saved.originalLegacy) saved.originalLegacy.reversedBy = saved.originalLegacyReversedBy;
