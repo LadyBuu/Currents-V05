@@ -1957,7 +1957,6 @@
         // Literacy rises with completed schooling: 15 points per
         // graduated institution, capped at 100. Derive the target from the
         // complete education record set so repeated calls cannot double-award.
-        var literacyWarning = null;
         try {
             var educationRecords = _cc('getEducationRecords')(studentId);
             var completedSchools = (educationRecords || []).filter(function (entry) {
@@ -2040,9 +2039,9 @@
             graduationYear: year,
             roleGrantError: roleGrantError,
             historyRecorded: !!graduationHistoryEvent,
-            literacyIncrease: literacyWarning ? null : nextLiteracy,
+            literacyIncrease: nextLiteracy,
             reputationUpdate: reputationResult,
-            warnings: graduationWarnings.concat(literacyWarning ? [literacyWarning] : [])
+            warnings: graduationWarnings
         });
     }
 
