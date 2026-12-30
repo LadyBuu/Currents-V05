@@ -102,4 +102,5 @@ test('historical residence projections resolve build, demolition, ownership, ren
     assert.match(source, /getAllResidencesAtYear: getAllResidencesAtYear/);
     assert.match(source, /historicalOwnerUnknown/);
     assert.match(source, /historicalRentalUnknown/);
+    assert.match(source, /historicalDemolitionUnknown/);
 });
