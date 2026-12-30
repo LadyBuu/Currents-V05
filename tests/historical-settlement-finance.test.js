@@ -51,6 +51,27 @@ test('backdated settlement events update the baseline without double counting', 
     assert.equal(settlement.financialLedger[1].includedInOpeningBalance, true);
 });
 
+test('settlement replay recalculates capped repayments and later interest after earlier debt corrections', () => {
+    const history = loadHistory();
+    const settlement = {};
+    history.establishBaseline(settlement, 1920, { wealth: 1000, debt: 100 });
+    history.record(settlement, 1921, 0, 50, {
+        type: 'debt_adjustment', requestedDelta: 50
+    });
+    history.record(settlement, 1922, -100, -100, {
+        type: 'debt_repayment', requestedAmount: 120
+    });
+    history.record(settlement, 1923, -10, 10, {
+        type: 'debt_interest', interestRate: 0.1
+    });
+
+    const snapshot = history.getAtYear(settlement, 1923);
+    assert.equal(snapshot.debt, 33);
+    assert.equal(snapshot.wealth, 877);
+    assert.equal(history.getAtYear(settlement, 1921).debt, 150);
+    assert.equal(history.getAtYear(settlement, 1922).debt, 30);
+});
+
 test('settlement wealth and debt commands write dated ledger events', () => {
     const wealth = read('js/settlement/settlement-wealth-commands.js');
     const debt = read('js/settlement/settlement-debt-commands.js');
