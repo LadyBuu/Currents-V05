@@ -28,7 +28,7 @@ function loadMatchmakerPolicy() {
         extractFunction(source, 'age'),
         extractFunction(source, 'agesSuit'),
         'this.agesSuit = agesSuit;'
-    ].join('\\n'), context);
+    ].join('\n'), context);
     return context;
 }
 
@@ -38,7 +38,7 @@ function loadVacatedNote() {
     vm.runInNewContext([
         extractFunction(source, 'vacatedNote'),
         'this.vacatedNote = vacatedNote;'
-    ].join('\\n'), context);
+    ].join('\n'), context);
     return context.vacatedNote;
 }
 
