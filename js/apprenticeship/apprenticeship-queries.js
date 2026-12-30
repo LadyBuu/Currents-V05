@@ -657,7 +657,7 @@
         for (var i = 0; i < records.length; i++) {
             var rel = records[i];
             if (typeof rel.startYear === 'number' && rel.startYear > year) continue;
-            if (typeof rel.endYear === 'number' && rel.endYear < year) continue;
+
             var historical = Object.assign({}, rel, {
                 status: (typeof rel.endYear === 'number' && rel.endYear < year)
                     ? (rel.status || STATUS.ENDED)
