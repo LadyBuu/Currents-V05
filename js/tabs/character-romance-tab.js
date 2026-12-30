@@ -1164,7 +1164,7 @@
                 '<small class="text-xs text-muted">' + infoIcon + ' The relationship is marked SECRET regardless of this display label.</small></div>' +
             '<div class="modal-mb-12"><label class="modal-field-label">Start Year</label>' +
                 '<input type="number" id="affCreateYear" value="' + currentYear + '" min="1" max="' + (currentYear + 10) + '" class="modal-field"></div>' +
-            '<div class="romance-affair-history"><strong>Other relationship history between these characters</strong>' +
+            '<div class="romance-affair-history"><strong>Existing and past relationship history</strong>' +
                 history + '</div>' +
             '<div class="modal-mb-12"><label class="modal-field-label">Notes (optional)</label><textarea id="affCreateNotes" rows="2" class="modal-field"></textarea></div>' +
             '<div class="modal-mb-12"><label class="romance-checkbox-label"><input type="checkbox" id="affCreateScandalous"> Scandalous if discovered</label></div>';
@@ -1230,29 +1230,41 @@
     }
 
     function _relationshipHistoryHtml(idA, idB) {
-        var records = [];
-        try {
-            var all = window.RelationshipQueries && typeof window.RelationshipQueries.getBetween === 'function'
-                ? window.RelationshipQueries.getBetween(idA, idB) : [];
-            if (Array.isArray(all)) {
-                for (var i = 0; i < all.length; i++) {
-                    var r = all[i];
-                    var a = r.participantA;
-                    var b = r.participantB;
-                    if ((a === idA && b === idB) || (a === idB && b === idA)) records.push(r);
+        var groups = [
+            { id: idA, label: 'Other relationships for this character' },
+            { id: idB, label: 'Other relationships for the affair partner' }
+        ];
+        var html = '';
+        for (var g = 0; g < groups.length; g++) {
+            var group = groups[g];
+            var records = [];
+            try {
+                if (window.RelationshipQueries &&
+                    typeof window.RelationshipQueries.getForCharacter === 'function') {
+                    records = window.RelationshipQueries.getForCharacter(group.id) || [];
                 }
+            } catch (e) { records = []; }
+            html += '<div class="romance-affair-history__group"><strong>' + _esc(group.label) + '</strong>';
+            if (!records.length) {
+                html += '<p>No other relationship records.</p>';
+            } else {
+                html += '<ul>';
+                for (var i = 0; i < records.length; i++) {
+                    var r = records[i];
+                    var otherId = r.participantA === group.id ? r.participantB : r.participantA;
+                    var other = _getCharacterProjection(otherId);
+                    var otherName = other ? ((other.name || '') + (other.surname ? ' ' + other.surname : '')).trim() : otherId;
+                    html += '<li>' + _esc(otherName || 'Unknown participant') + ' · ' +
+                        _esc(r.type || 'Relationship') + ' · started ' +
+                        _esc(typeof r.startYear === 'number' ? _year(r.startYear) : 'unknown year') +
+                        (typeof r.endYear === 'number' ? ' · ended ' + _esc(_year(r.endYear)) : ' · ongoing') +
+                    '</li>';
+                }
+                html += '</ul>';
             }
-        } catch (e) {}
-        if (!records.length) return '<p>No previous relationship records found between these participants.</p>';
-        var html = '<ul>';
-        for (var j = 0; j < records.length; j++) {
-            var r2 = records[j];
-            html += '<li>' + _esc(r2.type || 'Relationship') + ': started ' +
-                _esc(typeof r2.startYear === 'number' ? _year(r2.startYear) : 'unknown year') +
-                (typeof r2.endYear === 'number' ? ', ended ' + _esc(_year(r2.endYear)) : ', ongoing') +
-            '</li>';
+            html += '</div>';
         }
-        return html + '</ul>';
+        return html;
     }
 
     /**
