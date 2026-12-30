@@ -702,6 +702,9 @@ test('movement history edit changes the selected record and survives reload', as
     }));
     assert.equal(moveState.editor, 'function', JSON.stringify(moveState));
     assert.equal(moveState.moves, 1, JSON.stringify(moveState));
+    // Re-select explicitly after reload. The editor API and stored move history
+    // being present do not guarantee the tab shell has restored its selection.
+    await page.locator('#characterListContainer [data-action="select-character"]').filter({ hasText: 'Ana Test' }).click();
     await page.locator('#characterTabStrip [data-tab="location"]').click();
     const moveSection = page.locator('#character-pane-location [data-section="moves"]');
     await moveSection.waitFor({ state: 'visible', timeout: 10000 });
