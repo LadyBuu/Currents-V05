@@ -63,6 +63,26 @@
         return { success: true, event: event };
     }
 
+    function establishBaseline(settlement, year, balances) {
+        if (!settlement || typeof settlement !== 'object' || !finite(year)
+            || Math.floor(year) !== year || !balances
+            || !finite(balances.wealth) || !finite(balances.debt)) {
+            return { success: false, code: 'INVALID_FINANCIAL_BASELINE' };
+        }
+        if (finite(settlement.financialLedgerStartYear)
+            || finite(settlement.financialLedgerOpeningWealth)
+            || finite(settlement.financialLedgerOpeningDebt)
+            || (Array.isArray(settlement.financialLedger) && settlement.financialLedger.length)) {
+            return { success: false, code: 'BASELINE_ALREADY_EXISTS' };
+        }
+        settlement.financialLedgerStartYear = year;
+        settlement.financialLedgerOpeningWealth = balances.wealth;
+        settlement.financialLedgerOpeningDebt = balances.debt;
+        settlement.financialLedgerNextSequence = 0;
+        settlement.financialLedger = [];
+        return { success: true, year: year, wealth: balances.wealth, debt: balances.debt };
+    }
+
     function getAtYear(settlement, year) {
         if (!settlement || !finite(year) || Math.floor(year) !== year
             || !finite(settlement.financialLedgerStartYear)
@@ -96,6 +116,7 @@
 
     window.SettlementFinancialHistory = Object.freeze({
         record: record,
+        establishBaseline: establishBaseline,
         getAtYear: getAtYear
     });
 })();
