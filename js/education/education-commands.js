@@ -2051,7 +2051,9 @@
      * must either commit together or be restored together. Persistence is
      * owned here so callers cannot accidentally save a partial graduation.
      */
-    function graduateStudent(institutionId, studentId, graduationYear, selectedRoleId) {
+    function graduateStudent(institutionId, studentId, graduationYear, selectedRoleId, options) {
+        options = options || {};
+        var shouldPersist = options.persist !== false;
         var TX = window.CrossDomainTransaction;
         var ES = window.EducationState;
         var CS = window.CharacterState;
@@ -2134,9 +2136,9 @@
                     RC._transactionFlushEvents();
                 }
             }],
-            persist: function () {
+            persist: shouldPersist ? function () {
                 return _persist();
-            }
+            } : undefined
         });
 
         if (!transaction || transaction.success !== true) {
