@@ -1,7 +1,7 @@
 # Character Manager Button and Workflow Audit
 
 **Date:** 2026-12-30  
-**Status:** Expanded workflow verification and targeted fixes committed; final Chromium run is pending.  
+**Status:** Expanded workflow verification and targeted fixes committed; Node regression tests pass and final Chromium verification is running.  
 **Primary task:** CHAR-01 in [the maintenance backlog](maintenance-backlog.md).
 
 ## Method
@@ -49,12 +49,14 @@ Latest fully green baseline remains commit 7a4e23682e28dd58e6cab2bf9906efd87f0bc
 - Valid world and Story Organiser export/import round-trips, plus parseable-but-invalid payload rejection without changing the seeded character count.
 - Successful apprenticeship creation from the modal and recorded skill progression through `ApprenticeshipCommands`.
 
-- Romance: edit an ended affair's end year, save, flush, reload and verify the corrected year (Chromium regression pending).\n- Location: cancel move-history deletion and verify the record remains untouched.\n- Family: edit adoption type, status, year, end year and notes, then verify after reload.
+- Romance: edit an ended affair's end year, save, flush, reload and verify the corrected year (Chromium regression pending).
+- Location: cancel move-history deletion and verify the record remains untouched.\n- Family: edit adoption type, status, year, end year and notes, then verify after reload.
 - Family: foster child, ward, foster parent, guardian, biological sibling, adoptive parent and adoptive sibling creation, including adoption metadata; correct end-action wiring for foster and guardianship relationships on both parent and child views, including direction-aware edge identifiers.
 - Movement: edit a seeded move through the Location tab and verify the edited record after reload.
 - Skills: trait add/remove and apprenticeship selector/eligibility guard.
 - Economy: asset valuation update; recurring payment edit, pause and resume.
-- Sidebar: location, life-status, relationship-status and include-deceased filter combinations.\n- Tabs: ArrowLeft/ArrowRight, Home and End activation plus horizontal overflow at a 320px viewport.
+- Sidebar: location, life-status, relationship-status and include-deceased filter combinations.
+- Tabs: ArrowLeft/ArrowRight, Home and End activation plus horizontal overflow at a 320px viewport.
 
 ## Remaining CHAR-01 scope
 
