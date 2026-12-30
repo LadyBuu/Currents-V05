@@ -556,8 +556,7 @@
             && window.openModal
             && typeof window.openModal === 'function';
 
-        var editEnabled = active
-            && _hasId(relId)
+        var editEnabled = _hasId(relId)
             && window.RelationshipCommands
             && typeof window.RelationshipCommands.update === 'function';
 
@@ -594,12 +593,12 @@
                 'data-relationship-id="' + _esc(relId || '') + '" ' +
                 viewAttrs + '>View</button>';
 
-        if (active) {
-            actions += '<button type="button" class="character-tab-btn-small" ' +
+        actions += '<button type="button" class="character-tab-btn-small" ' +
                 'data-action="edit-romance" ' +
                 'data-relationship-id="' + _esc(relId || '') + '" ' +
                 editAttrs + '>Edit</button>';
 
+        if (active) {
             if (isAffair) {
                 actions += '<button type="button" class="character-tab-btn-small" ' +
                     'data-action="reveal-affair" ' +
@@ -1161,7 +1160,8 @@
                     'min="1" max="' + (currentYear + 10) + '" ' +
                     'class="modal-field">' +
             '</div>' +
-            '<div class="modal-mb-12 rom-edit-field rom-edit-field--notes">' +
+            (rec.status === 'ongoing' ? '' : '<div class="modal-mb-12 rom-edit-field rom-edit-field--year"><label class="modal-field-label">Break-up / End Year</label><input type="number" id="romEditEndYear" value="' + endYear + '" min="' + startYear + '" max="' + (currentYear + 10) + '" class="modal-field"></div>') +
+            '<div class="modal-mb-12 rom-edit-field rom-edit-field--notes">'
                 '<label class="modal-field-label">Notes (optional)</label>' +
                 '<textarea id="affCreateNotes" rows="2" ' +
                     'class="modal-field"></textarea>' +
@@ -1413,12 +1413,10 @@
             _toast('Relationship not found.', 'error');
             return;
         }
-        if (rec.status !== 'ongoing') {
-            _toast('This relationship is no longer active.', 'error');
-            return;
-        }
+        
 
         var startYear = (typeof rec.startYear === 'number') ? rec.startYear : 0;
+        var endYear = (typeof rec.endYear === 'number') ? rec.endYear : '';
         var notes = (rec.metadata && typeof rec.metadata.notes === 'string')
             ? rec.metadata.notes
             : '';
@@ -1463,7 +1461,7 @@
             '@media(max-width:480px){.rom-edit-compact{grid-template-columns:1fr;gap:7px;}.rom-edit-compact .rom-edit-field--notes,.rom-edit-compact .rom-edit-field--discovery,.rom-edit-compact .rom-edit-field--attributes,.rom-edit-compact .romance-delete-row{grid-column:1;}}' +
             '</style><div class="rom-edit-compact">';
 
-        // Start year + notes
+        // Start year, end year and notes. End year is editable for ended records.
         html +=
             '<div class="modal-mb-12 rom-edit-field rom-edit-field--year">' +
                 '<label class="modal-field-label">Start Year</label>' +
@@ -1610,6 +1608,7 @@
                     relationshipId,
                     {
                         startYear: newYear,
+                        endYear: (function () { var endEl = modalEl.querySelector('#romEditEndYear'); return endEl ? (parseInt(endEl.value, 10) || null) : undefined; })(),
                         metadata: metaPatch
                     }
                 );
