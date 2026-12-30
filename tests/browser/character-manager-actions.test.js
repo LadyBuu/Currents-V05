@@ -123,6 +123,40 @@ test('sidebar search, filters and filter-collapse controls respond', async () =>
     await context.close();
 });
 
+
+test('sidebar location, life-status, relationship and deceased filters compose correctly', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    await page.evaluate(() => {
+        const death = window.CharacterCommands.markDeceased('cy', {
+            deathYear: 25, deathCause: 'natural'
+        });
+        if (!death || death.success !== true) throw new Error('death fixture failed: ' + (death && death.reason));
+        const relation = window.RomanceCommands.startCommittedRelationship('ana', 'bo', { startYear: 20 });
+        if (!relation || relation.success !== true) throw new Error('relationship fixture failed');
+    });
+    await page.reload();
+    const list = page.locator('#characterListContainer');
+    await page.locator('#characterLocation1').selectOption('town');
+    await page.locator('#characterRelationshipFilter').selectOption('committed');
+    await page.waitForTimeout(100);
+    assert.equal(await list.locator('[data-action="select-character"]').count(), 2);
+
+    await page.locator('#characterRelationshipFilter').selectOption('');
+    await page.locator('#characterLifeStatusFilter').selectOption('deceased');
+    await page.waitForTimeout(100);
+    assert.equal(await list.locator('[data-action="select-character"]').count(), 0,
+        'deceased characters remain excluded until Include deceased is enabled');
+    await page.locator('#characterIncludeDeceased').check();
+    await page.waitForTimeout(100);
+    assert.equal(await list.locator('[data-action="select-character"]').count(), 1);
+    assert.match(await list.innerText(), /Cy Test/);
+    await page.locator('#characterLifeStatusFilter').selectOption('living');
+    await page.waitForTimeout(100);
+    assert.equal(await list.locator('[data-action="select-character"]').count(), 2);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
 test('topbar year, random-character and create-character buttons work', async () => {
     const { context, page, errors } = await openSeededCharacter();
 
