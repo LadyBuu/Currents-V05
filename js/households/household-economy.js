@@ -906,6 +906,45 @@
         return _getHouseholdBalanceAtYear(householdId, year, resourceType);
     }
 
+    function establishHouseholdFinancialBaseline(householdId, year) {
+        if (!_isFiniteNumber(year) || Math.floor(year) !== year) {
+            return _fail('INVALID_YEAR', 'A whole-number year is required');
+        }
+        var state = window.HouseholdState;
+        if (!state || !state._internal
+            || typeof state._internal.getHouseholdRecord !== 'function') {
+            return _fail('STATE_UNAVAILABLE', 'HouseholdState is not available');
+        }
+        var record = state._internal.getHouseholdRecord(householdId);
+        if (!record) return _fail('NOT_FOUND', 'Household not found');
+        var currentResources = record.resources && typeof record.resources === 'object'
+            ? record.resources : {};
+        var balances = {
+            wealth: _isFiniteNumber(record.wealth) ? record.wealth : 0,
+            debt: _isFiniteNumber(record.debt) ? record.debt : 0,
+            food: _isFiniteNumber(currentResources.food) ? currentResources.food : 0,
+            livestock: _isFiniteNumber(currentResources.livestock) ? currentResources.livestock : 0,
+            goods: _isFiniteNumber(currentResources.goods) ? currentResources.goods : 0
+        };
+        var economy = _copyEconomy(record);
+        var baselineKeys = [
+            'wealthLedgerStartYear', 'debtLedgerStartYear',
+            'foodLedgerStartYear', 'livestockLedgerStartYear', 'goodsLedgerStartYear'
+        ];
+        if (baselineKeys.some(function (key) { return _isFiniteNumber(economy[key]); })) {
+            return _fail('BASELINE_ALREADY_EXISTS', 'A household financial baseline already exists');
+        }
+        ['wealth', 'debt', 'food', 'livestock', 'goods'].forEach(function (key) {
+            economy[key + 'LedgerStartYear'] = year;
+            economy[key + 'LedgerOpeningBalance'] = balances[key];
+            economy[key + 'LedgerNextSequence'] = 0;
+            economy[key + 'Ledger'] = [];
+        });
+        return _applyMutation(householdId, function () {
+            return { economy: economy };
+        }, { year: year, openingBalances: balances });
+    }
+
     function recordExternalWealthChange(record, year, delta, metadata, balanceBefore) {
         if (!record || typeof record !== 'object') {
             return _fail('INVALID_HOUSEHOLD_RECORD', 'A canonical household record is required');
@@ -2302,6 +2341,7 @@
         // ===== Pure calculations =====
         getEconomicTier: getEconomicTier,
         getHouseholdWealth: getHouseholdWealth,
+        establishHouseholdFinancialBaseline: establishHouseholdFinancialBaseline,
         recordExternalWealthChange: recordExternalWealthChange,
         getHouseholdWealthAtYear: getHouseholdWealthAtYear,
         getHouseholdDebtAtYear: getHouseholdDebtAtYear,
