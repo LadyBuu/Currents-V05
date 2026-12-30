@@ -863,6 +863,18 @@ test('Family tab creates biological and adoptive sibling relationships', async (
     await biologicalModal.locator('#asib-list [data-character-id="dan"]').click();
     await biologicalModal.getByRole('button', { name: 'Add Sibling' }).click();
 
+    // Add an adoptive parent through the Family tab's parent-side control.
+    await page.evaluate(() => {
+        window.CharacterUIState.setSelectedCharacterId('dan');
+        window.CharacterManagerBootstrap.renderActive();
+    });
+    await page.waitForTimeout(100);
+    await page.locator('[data-action="add-adoptive-parent"]').click();
+    const adoptiveParentModal = page.locator('.modal').filter({ hasText: 'Add Adoptive Parent' }).last();
+    await adoptiveParentModal.waitFor({ timeout: 5000 });
+    await adoptiveParentModal.locator('#adoption-pick-list [data-character-id="gia"]').click();
+    await adoptiveParentModal.getByRole('button', { name: 'Select' }).click();
+
     await page.evaluate(() => {
         window.CharacterUIState.setSelectedCharacterId('cy');
         window.CharacterManagerBootstrap.renderActive();
@@ -876,10 +888,12 @@ test('Family tab creates biological and adoptive sibling relationships', async (
 
     const siblings = await page.evaluate(() => ({
         biological: window.FamilyQueries.getSiblings('bo').map(item => item.siblingId),
-        adopted: window.FamilyQueries.getSiblings('cy').map(item => item.siblingId)
+        adopted: window.FamilyQueries.getSiblings('cy').map(item => item.siblingId),
+        danAdoptions: window.ChildrenQueries.getAdoptionsForChild('dan').map(item => item.type)
     }));
     assert.ok(siblings.biological.includes('dan'), 'biological sibling edge missing');
     assert.ok(siblings.adopted.includes('eve'), 'adoptive sibling edge missing');
+    assert.ok(siblings.danAdoptions.includes('legal'), 'adoptive parent metadata missing');
     assert.deepEqual(errors, []);
     await context.close();
 });
