@@ -100,9 +100,12 @@ This is the active backlog only. Completed work is removed from active sections;
 
 ### DATA-01 — Legacy/imported-world integrity fixtures and EventLog retention
 
-- **Status:** Open.
-- **Work:** Add clean, malformed, legacy and partially missing fixtures for imported worlds across Government, Education, Settlement, Crime/Vendetta, Disaster, EventLog and cross-domain references. Decide whether the 5,000-entry EventLog cap is sufficient or whether archival/export is required.
-- **Acceptance:** Integrity diagnostics produce stable findings for representative legacy/imported saves without mutating data. Retention policy is documented and tested.
+- **Status:** Implemented; automated verification pending.
+- **Implemented:** Added clean minimal legacy, partially missing imported-world, and malformed legacy fixtures against the production read-only integrity report. Coverage checks omitted optional collections, dangling live references across Household/Education/Industry, historical EventLog subject provenance, malformed record/container shapes, stable issue identities and no mutation of imported payloads.
+- **EventLog decision:** The 5,000-entry cap is accepted as a bounded recent-history feed, not a lifetime archive. New events evict the oldest entries first. Full-world JSON exports include only retained entries; evicted entries are not recoverable. No automatic archival is currently provided.
+- **Tests:** Added boundary tests for oldest-first eviction at 5,001 entries, no trimming below the cap, and malformed legacy EventLog container recovery.
+- **Audit:** [DATA-01 Legacy/Imported-World Integrity and EventLog Retention Audit](data-01-legacy-import-integrity-audit-2026-12-30.md). [EventLog Retention Policy](event-log-retention-policy.md).
+- **Acceptance:** Representative fixtures and retention policy are implemented. Keep open until Node, Chromium and Pages CI pass. Exhaustive compatibility across every historic export revision is explicitly outside this task's representative-fixture acceptance boundary.
 
 ## P2 — Integration and maintainability
 
