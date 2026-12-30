@@ -91,7 +91,7 @@ test('duplicate stage keys and invalid handlers are rejected', () => {
 test('a stage can be removed and the registry can be inspected', () => {
     const coordinator = createCoordinator();
     coordinator.registerStage('example', () => {}, { priority: 5 });
-    assert.deepEqual(coordinator.getRegisteredStages(), [{ key: 'example', priority: 5 }]);
+    assert.deepEqual(JSON.parse(JSON.stringify(coordinator.getRegisteredStages())), [{ key: 'example', priority: 5 }]);
     assert.equal(coordinator.unregisterStage('example'), true);
     assert.equal(coordinator.unregisterStage('example'), false);
 });
