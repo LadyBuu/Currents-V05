@@ -44,6 +44,8 @@ const disabledStages = {
     collectTaxes: false,
     processHouseholdEconomy: false,
     processResidences: false,
+    processIndustry: false,
+    processSettlements: false,
     showToast: false
 };
 
@@ -92,4 +94,13 @@ test('annual workflow loads every referenced local script from the repository', 
     for (const script of scripts) {
         assert.ok(fs.existsSync(path.join(root, script)), 'Missing annual workflow script: ' + script);
     }
+});
+
+test('full annual processor includes industry and settlement stages for the selected year', () => {
+    const annual = read('js/events/annualProcessing.js');
+    const industry = read('js/industry/industry-processor.js');
+    assert.match(annual, /IndustryProcessor\.processAllEnterprises\(\{ year: processYear \}\)/);
+    assert.match(annual, /SettlementAnnualProcessor\.processAllSettlementsAnnual\(\{ year: processYear \}\)/);
+    assert.match(industry, /year: options\.year,[\s\S]*?persist: false/);
+    assert.match(industry, /options\.year === undefined \|\| options\.year === null/);
 });
