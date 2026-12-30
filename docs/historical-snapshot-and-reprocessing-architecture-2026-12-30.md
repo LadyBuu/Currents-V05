@@ -231,3 +231,8 @@ The Character Skills Employment section now presents character-owned employment 
 ## Historical rivalry and enmity projections
 
 `RivalryQueries.getRivalriesAtYear`, `getEnmitiesAtYear` and `getConflictsAtYear` now provide conflict projections for an explicit snapshot year. Conflicts beginning after the selected year are omitted. A conflict with a later end year is represented as ongoing and its future end date is hidden; once the selected year reaches/passes the end year, its recorded terminal status is shown. These projections do not mutate canonical relationship records. This is query infrastructure only; consumers and the death cascade still require migration.
+
+
+## Historical Character Overview consumer
+
+The Character Overview view model accepts an explicit snapshot year, and the tab passes the selected world year. Its relationship collection uses `RelationshipQueries.getForCharacterAtYear` when available, rather than the present-day relationship list. Counterpart visibility and age are resolved through `CharacterQueries.getCharacterAtYear` when available. Relationship status is derived from the dated end year, preserving an ongoing status before a later termination and showing the terminal status once the selected year reaches it. The canonical relationship and character records are not changed. Family links and other Character tabs remain separate migration work.
