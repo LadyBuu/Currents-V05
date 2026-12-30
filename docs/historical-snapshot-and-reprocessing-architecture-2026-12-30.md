@@ -355,3 +355,8 @@ The settlement ledger does not yet seed historical baselines from legacy annualH
 ### Explicit baseline establishment for existing records
 
 Both household and settlement economy screens now offer an explicit baseline-establishment action when no dated balance baseline exists. The user confirms that the current canonical balances should be treated as opening balances at the start of the selected year. This is intentionally not automatic: copying current balances into an arbitrary historical year would silently fabricate history. Baseline setup refuses to overwrite an existing baseline or non-empty ledger. After establishment, later dated events and reversals can reconstruct snapshots from that year onward; earlier years remain unknown unless further source records are added.
+
+
+### Remaining financial replay requirement
+
+The current household and settlement ledgers are dated signed-delta projections. They correctly include backdated events in later snapshots and preserve reversals as new opposite events. They do **not** yet recompute dependent operations whose outcomes were capped or derived from an earlier balance. For example, if an earlier debt correction changes the debt available at the time of a repayment, the recorded repayment amount and later interest may need to be recalculated. Current canonical balances are still adjusted additively when a backdated event is entered. Full financial correctness therefore requires deterministic replay of dependent events from a stable opening balance, with stable transaction identity and idempotent replacement of derived outcomes. Do not treat the current ledger foundation as complete historical finance reconciliation.
