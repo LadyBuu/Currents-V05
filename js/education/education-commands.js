@@ -2130,9 +2130,6 @@
         });
 
         if (!transaction || transaction.success !== true) {
-            ES._transactionDiscardNotifications();
-            CS._transactionDiscardChanges();
-            RC._transactionDiscardEvents();
             return _fail(
                 'Graduation transaction failed: ' +
                 (transaction && transaction.reason
