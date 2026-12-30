@@ -37,7 +37,7 @@ test.after(async () => {
     server?.close();
 });
 
-async function openSeededCharacter() {
+async function openSeededCharacter(pageName) {
     const context = await browser.newContext();
     await context.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort());
     const page = await context.newPage();
@@ -48,7 +48,7 @@ async function openSeededCharacter() {
         dialogs++;
         await dialog.dismiss();
     });
-    await page.goto(base + 'CharacterManager.html');
+    await page.goto(base + (pageName || 'CharacterManager.html'));
     await page.evaluate(() => {
         const data = window.masterData.data;
         data.locationTypes = [{ id: 'town-type', name: 'Town', displayName: 'Town', priority: 1 }];
@@ -64,7 +64,7 @@ async function openSeededCharacter() {
         ];
         window.masterData.currentYear = 30;
         if (window.saveMasterData() !== true) throw new Error('seed save failed');
-        window.CharacterUIState.setSelectedCharacterId('ana');
+        if (window.CharacterUIState) window.CharacterUIState.setSelectedCharacterId('ana');
     });
     await page.reload();
     return { context, page, errors, getDialogs: () => dialogs };
@@ -267,6 +267,71 @@ test('remaining topbar controls open, export, import and recover saves', async (
     assert.equal(await page.locator('#saveStatus').getAttribute('data-state'), 'saved');
     assert.equal(await page.locator('#saveRetryBtn').isVisible(), false);
 
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
+
+test('Culture character mortality filter reflects Character Manager death changes', async () => {
+    const { context, page, errors } = await openSeededCharacter('CultureManager.html');
+    const created = await page.evaluate(() => {
+        const result = window.CultureCommands.createCulture({
+            name: 'Test Culture', displayName: 'Test Culture'
+        });
+        if (!result || result.success !== true) throw new Error('culture creation failed: ' + (result && result.reason));
+        const assigned = window.CharacterCommands.updateCharacterFields('ana', { cultureId: result.data.id });
+        if (!assigned || assigned.success !== true) throw new Error('culture assignment failed');
+        if (window.saveMasterData() !== true) throw new Error('culture seed save failed');
+        return result.data.id;
+    });
+    assert.ok(created);
+    await page.reload();
+    await page.locator('[data-tab="characters"]').click();
+    const pane = page.locator('[data-tab-content="characters"]');
+    await pane.locator('.ct-character-row').waitFor({ timeout: 5000 });
+    assert.match(await pane.innerText(), /Ana Test/);
+
+    const death = await page.evaluate(() => window.CharacterLifecycle.killCharacter('ana', {
+        deathCause: 'natural', deathYear: 30
+    }));
+    assert.equal(death.success, true, death.reason);
+    await page.reload();
+    await page.locator('[data-tab="characters"]').click();
+    const status = page.locator('.ct-characters-status-filter');
+    await status.selectOption('deceased');
+    assert.match(await pane.innerText(), /Ana Test/);
+    assert.match(await pane.innerText(), /Deceased/);
+    await status.selectOption('living');
+    assert.doesNotMatch(await pane.innerText(), /Ana Test/);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
+test('Matchmaker Surprise Me can be accepted, cancelled and manually created', async () => {
+    const { context, page, errors } = await openSeededCharacter('Matchmaker.html');
+    await page.locator('[data-rm="surprise"]').click();
+    const surprise = page.locator('.modal').filter({ hasText: /Surprise Matches/ }).last();
+    await surprise.waitFor({ timeout: 5000 });
+    assert.ok(await surprise.locator('[data-accept]').count() > 0);
+
+    await surprise.locator('[data-accept]').first().click();
+    const create = page.locator('.modal').filter({ hasText: /Create Relationship/ }).last();
+    await create.waitFor({ timeout: 5000 });
+    await create.getByRole('button', { name: 'Cancel' }).click();
+    assert.equal(await page.evaluate(() => window.RelationshipQueries.getAll().length), 0);
+    await page.locator('.modal').filter({ hasText: /Surprise Matches/ }).last()
+        .getByRole('button', { name: 'Close' }).click();
+
+    await page.locator('[data-rm="pick"][data-id="ana"]').click();
+    await page.locator('[data-rm="pick"][data-id="bo"]').click();
+    const createButton = page.locator('[data-rm="create"]');
+    assert.equal(await createButton.isEnabled(), true);
+    await createButton.click();
+    const manual = page.locator('.modal').filter({ hasText: /Create Relationship/ }).last();
+    await manual.waitFor({ timeout: 5000 });
+    await manual.locator('#relStartYear').fill('30');
+    await manual.getByRole('button', { name: 'Create' }).click();
+    await page.waitForFunction(() => window.RelationshipQueries.getAll().length === 1);
     assert.deepEqual(errors, []);
     await context.close();
 });
