@@ -177,3 +177,10 @@ The coordinator is infrastructure, not proof that the domains have migrated. Cha
 `RelationshipQueries.getForCharacterAtYear(characterId, year)` and `getActiveForCharacterAtYear(characterId, year)` now expose relationships that existed during an explicitly selected year. They deliberately derive activity from `startYear` and `endYear`, not the mutable present-day `status` field. The end year is inclusive, because a relationship terminated by a death recorded in year N existed during that year. Legacy records with no start year remain eligible; future starts and past end dates are excluded. Results are defensive copies and do not mutate canonical records.
 
 This is a read-model foundation only. It does not yet change the destructive death cascade, current-state query behaviour, or any UI consumer. Those callers must be migrated deliberately, with domain-specific handling for relationship types and their consequences.
+
+
+### Expanded year-aware relationship query surface
+
+Relationship query filtering now accepts an explicit `year` option across the existing query families (`getBetween`, `getForCharacter`, `getByType`, and `getAll`). Convenience methods `getBetweenAtYear` and `getAllAtYear` are also exposed. Year filtering uses the same inclusive dated-interval rule and ignores the current mutable status when deciding whether a record existed in the requested year. Invalid years produce empty results. Existing current-state calls without `year` retain their previous semantics.
+
+This expands the read model, but it does not yet replace the death integration's writes. The next migration needs to move relationship consumers onto year-aware reads before disabling relationship termination on death. Apprenticeship termination is a separate domain side effect and must not be silently treated as an ordinary relationship edge.
