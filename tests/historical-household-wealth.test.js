@@ -350,3 +350,25 @@ test('executeTrade assigns one shared id to both household sides and ledger entr
     assert.match(trade, /type: 'import',[\s\S]*?tradeId: tradeId/);
     assert.match(trade, /tradeId: tradeEntry\.tradeId/);
 });
+
+
+test('annual household economy replaces a prior result for the same year', () => {
+    const start = source.indexOf('function processAnnualEconomy(');
+    const end = source.indexOf('var MAX_CATCH_UP_YEARS', start);
+    const annual = source.slice(start, end);
+    assert.match(source, /function _replaceAnnualWealthEvent\(/);
+    assert.match(source, /event\.type !== 'annual_economy' \|\| event\.year !== year/);
+    assert.match(annual, /_replaceAnnualWealthEvent\(economy, year, netChange/);
+    assert.match(annual, /annualSnapshot = _calculateWealthAtYear\(economy, year\)/);
+    assert.match(annual, /entry\.type !== 'annual_economy' \|\| entry\.year !== year/);
+    assert.doesNotMatch(annual, /YEAR_ALREADY_PROCESSED/);
+    assert.match(annual, /nowBankrupt = R\.evaluateBankruptcy\(computedWealth\)/);
+});
+
+test('annual household event-log projections are replaced instead of duplicated', () => {
+    const start = source.indexOf('function processAnnualEconomy(');
+    const end = source.indexOf('var MAX_CATCH_UP_YEARS', start);
+    const annual = source.slice(start, end);
+    assert.match(annual, /entry\.year !== year/);
+    assert.match(annual, /enterprise_profit', 'enterprise_loss', 'rent_income', 'rent_expense/);
+});
