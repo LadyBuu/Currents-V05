@@ -170,3 +170,10 @@ The initial pure character-state helper and repository-wide caller inventory are
  The next code boundary is the selected-year reconciliation coordinator. It is connected to the year selector, but deliberately does not invoke the legacy annual pipeline. Domain stages must register only after their calculations are proven repeatable and corrective.
 
 The coordinator is infrastructure, not proof that the domains have migrated. Character, finance, education, mortality and other stages still need explicit adapters and historical-state tests. This gives the application a safe migration seam without falsely claiming that the whole application is already historically reversible.
+
+
+## Historical relationship read-model slice
+
+`RelationshipQueries.getForCharacterAtYear(characterId, year)` and `getActiveForCharacterAtYear(characterId, year)` now expose relationships that existed during an explicitly selected year. They deliberately derive activity from `startYear` and `endYear`, not the mutable present-day `status` field. The end year is inclusive, because a relationship terminated by a death recorded in year N existed during that year. Legacy records with no start year remain eligible; future starts and past end dates are excluded. Results are defensive copies and do not mutate canonical records.
+
+This is a read-model foundation only. It does not yet change the destructive death cascade, current-state query behaviour, or any UI consumer. Those callers must be migrated deliberately, with domain-specific handling for relationship types and their consequences.
