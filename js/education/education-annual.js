@@ -888,7 +888,8 @@
                     ready.institutionId,
                     ready.studentId,
                     currentYear,
-                    roleToGrant
+                    roleToGrant,
+                    { persist: false }
                 );
                 if (grad.success) {
                     results.graduations.push({
