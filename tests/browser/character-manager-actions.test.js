@@ -723,3 +723,38 @@ test('adoption edit and end controls support cancellation and confirmed terminat
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+test('friendship deletion supports cancellation, confirmation and persisted removal', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    const seeded = await page.evaluate(() => {
+        const result = window.FriendshipCommands.createFriendship('ana', 'cy', { startYear: 20 });
+        if (!result || result.success !== true) throw new Error('friendship seed failed: ' + (result && result.reason));
+        return result.relationship && (result.relationship.id || result.relationship.relationshipId)
+            || result.relationshipId || result.id;
+    });
+    assert.ok(seeded, 'friendship relationship id was not returned');
+    assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
+    await page.reload();
+    await page.locator('[data-tab="friendship"]').click();
+
+    const remove = page.locator('[data-action="delete-relationship"][data-relationship-id="' + seeded + '"]').first();
+    await remove.waitFor({ timeout: 5000 });
+    await remove.click();
+    const cancel = page.locator('.modal').filter({ hasText: /Delete Relationship/ }).last();
+    await cancel.waitFor({ timeout: 5000 });
+    await cancel.locator('.modal-footer .cancel-btn').click();
+    assert.ok(await page.evaluate(id => window.RelationshipQueries.getById(id), seeded),
+        'cancelling deletion must preserve the friendship');
+
+    await page.locator('[data-action="delete-relationship"][data-relationship-id="' + seeded + '"]').first().click();
+    const confirm = page.locator('.modal').filter({ hasText: /Delete Relationship/ }).last();
+    await confirm.waitFor({ timeout: 5000 });
+    await confirm.locator('.modal-footer .confirm-btn').click();
+    await page.waitForFunction(id => window.RelationshipQueries.getById(id) === null, seeded);
+    assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
+    await page.reload();
+    assert.equal(await page.evaluate(id => window.RelationshipQueries.getById(id), seeded), null,
+        'confirmed deletion must survive reload');
+    assert.deepEqual(errors, []);
+    await context.close();
+});
