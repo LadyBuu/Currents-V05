@@ -69,11 +69,12 @@ Tests cover:
 
 ## Verification
 
-GitHub Actions: [JavaScript regression tests](https://github.com/LadyBuu/Currents-V05/actions/runs/52779985294)
+GitHub Actions: [JavaScript regression tests](https://github.com/LadyBuu/Currents-V05/actions/runs/52780171871)
 
 - Node: **387 passed, 0 failed**.
-- Chromium: pending at the time this report was prepared.
-- The existing Story Organiser export/import browser test remains deferred to INTEROP-01 and is outside EDU-02.
+- Chromium: **84 passed, 0 failed, 1 skipped**.
+- The one skipped test is Story Organiser export/import, deferred to INTEROP-01 and outside EDU-02.
+- GitHub Pages build and deployment: **passed**.
 
 ## Boundary
 
