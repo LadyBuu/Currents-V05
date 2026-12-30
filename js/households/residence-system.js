@@ -2831,6 +2831,15 @@
             result.renterName = rentalEntry.renterName || null;
             result.rentAmount = typeof rentalEntry.rentAmount === 'number' ? rentalEntry.rentAmount : 0;
             result.rentStartYear = rentalEntry.startYear;
+            // Rent adjustments are dated events within the active tenancy.
+            rentals.forEach(function (entry) {
+                if (!entry || entry.action !== 'rent_adjusted'
+                    || typeof entry.year !== 'number'
+                    || entry.year < rentalEntry.startYear || entry.year > referenceYear) return;
+                if (typeof entry.newRentAmount === 'number') {
+                    result.rentAmount = entry.newRentAmount;
+                }
+            });
             result.rentalStatus = RENTAL_STATUS.RENTED;
         } else if (rentals.length > 0) {
             result.renterType = null;
