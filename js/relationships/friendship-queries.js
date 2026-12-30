@@ -161,13 +161,14 @@
         var historicalYear = typeof options.year === 'number' && isFinite(options.year) && Math.floor(options.year) === options.year
             ? options.year : null;
         var records = historicalYear !== null
-            ? RQ.getForCharacter(characterId, { type: FRIENDSHIP, year: historicalYear })
+            ? RQ.getForCharacter(characterId, { type: FRIENDSHIP })
             : (options.includeEnded
                 ? RQ.getForCharacter(characterId, { type: FRIENDSHIP })
                 : RQ.getForCharacter(characterId, { type: FRIENDSHIP, activeOnly: true }));
 
         var out = [];
         for (var i = 0; i < records.length; i++) {
+            if (historicalYear !== null && typeof records[i].startYear === 'number' && records[i].startYear > historicalYear) continue;
             out.push(_project(records[i], characterId, historicalYear));
         }
         return out;
