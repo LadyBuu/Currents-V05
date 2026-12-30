@@ -271,14 +271,24 @@
         var dominantStatus = _getReligionQueries().getDominantReligionStatus(locationId);
 
         var lawCount = _getLawQueries().getCivilLawCount(locationId);
+        var snapshotYear = typeof window.getCurrentYear === 'function'
+            ? window.getCurrentYear() : null;
+        var financialSnapshot = snapshotYear !== null
+            && typeof _getSettlementQueries().getFinancialSnapshotAtYear === 'function'
+            ? _getSettlementQueries().getFinancialSnapshotAtYear(locationId, snapshotYear)
+            : null;
 
         return {
             locationId: locationId,
             name: _placeName(locationId),
             rank: currentRank,
             population: populationValue,
-            wealth: _isFiniteNumber(settlement.wealth) ? settlement.wealth : null,
-            totalDebt: _isFiniteNumber(settlement.totalDebt) ? settlement.totalDebt : null,
+            wealth: financialSnapshot && financialSnapshot.known === true
+                ? financialSnapshot.wealth : null,
+            totalDebt: financialSnapshot && financialSnapshot.known === true
+                ? financialSnapshot.debt : null,
+            financialSnapshot: financialSnapshot,
+            financialSnapshotYear: snapshotYear,
             taxRate: _isFiniteNumber(settlement.taxRate) ? settlement.taxRate : null,
             tradeTariff: _isFiniteNumber(settlement.tradeTariff) ? settlement.tradeTariff : null,
             industryTaxRate: _isFiniteNumber(settlement.industryTaxRate) ? settlement.industryTaxRate : null,
