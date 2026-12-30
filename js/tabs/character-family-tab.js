@@ -269,22 +269,35 @@
         var canEndAdoption = kind === 'adoption'
             && window.FamilyCommands
             && typeof window.FamilyCommands.removeAdoption === 'function';
-        var canEditAdoption = kind === 'adoption'
+        var canEditAdoption = (kind === 'adoption' || kind === 'foster'
+            || kind === 'guardian' || kind === 'foster-parent'
+            || kind === 'guardian-parent')
             && typeof window.openEditAdoptionModal === 'function'
             && window.ChildrenQueries
             && typeof window.ChildrenQueries.getAdoptionRecordForPair === 'function';
 
         var buttons = '';
 
-        if (kind === 'child' || kind === 'parent') {
-            var edgeParentId = kind === 'parent' ? member.id : characterId;
-            var edgeChildId = kind === 'parent' ? characterId : member.id;
+        if (kind === 'child' || kind === 'parent' || kind === 'foster'
+            || kind === 'guardian' || kind === 'foster-parent'
+            || kind === 'guardian-parent') {
+            var edgeParentId = kind === 'parent' || kind === 'foster-parent'
+                || kind === 'guardian-parent' ? member.id : characterId;
+            var edgeChildId = kind === 'parent' || kind === 'foster-parent'
+                || kind === 'guardian-parent' ? characterId : member.id;
             buttons += '<button type="button" class="character-tab-btn-small danger" ' +
                 'data-action="remove-child" ' +
                 'data-parent-id="' + _esc(edgeParentId || '') + '" ' +
                 'data-child-id="' + _esc(edgeChildId || '') + '" ' +
                 (canRemoveParent ? '' : 'disabled title="FamilyCommands.removeParent is not loaded"') +
                 '>Remove</button>';
+            if (kind === 'foster' || kind === 'guardian'
+                || kind === 'foster-parent' || kind === 'guardian-parent') {
+                buttons += '<button type="button" class="character-tab-btn-small" ' +
+                    'data-action="edit-adoption" data-child-id="' + _esc(member.id) + '" ' +
+                    (canEditAdoption ? '' : 'disabled title="Relationship editor is not loaded"') +
+                    '>Edit details</button>';
+            }
         }
 
         if (kind === 'adoption') {
@@ -426,7 +439,7 @@
                 var fyear = c.foster[k].adoptionYear;
                 html += _memberRowHtml(c.foster[k], {
                     showActions: true,
-                    actionsKind: 'child',
+                    actionsKind: 'foster',
                     extra: (typeof fyear === 'number') ? 'fostered ' + _year(fyear) : ''
                 });
             }
@@ -438,7 +451,7 @@
                 var gyear = c.guardianship[m].adoptionYear;
                 html += _memberRowHtml(c.guardianship[m], {
                     showActions: true,
-                    actionsKind: 'child',
+                    actionsKind: 'guardian',
                     extra: (typeof gyear === 'number') ? 'ward since ' + _year(gyear) : ''
                 });
             }
@@ -627,7 +640,7 @@
                 var year = entries[i].adoptionYear;
                 html += _memberRowHtml(entries[i], {
                     showActions: true,
-                    actionsKind: 'parent',
+                    actionsKind: 'foster-parent',
                     characterId: characterId,
                     extra: (typeof year === 'number') ? 'since ' + _year(year) : ''
                 });
@@ -654,7 +667,7 @@
                 var year = entries[i].adoptionYear;
                 html += _memberRowHtml(entries[i], {
                     showActions: true,
-                    actionsKind: 'parent',
+                    actionsKind: 'guardian-parent',
                     characterId: characterId,
                     extra: (typeof year === 'number') ? 'since ' + _year(year) : ''
                 });
@@ -1014,10 +1027,11 @@
         if (!_hasId(memberId)) return;
 
         var section = btn.closest('[data-section]');
-        var isAdoptiveParentList = section
-            && section.getAttribute('data-section') === 'adoptiveParents';
-        var childId = isAdoptiveParentList ? characterId : memberId;
-        var adopterId = isAdoptiveParentList ? memberId : characterId;
+        var sectionKey = section ? section.getAttribute('data-section') : '';
+        var isParentSide = sectionKey === 'adoptiveParents'
+            || sectionKey === 'fosterAsChild' || sectionKey === 'wardAsChild';
+        var childId = isParentSide ? characterId : memberId;
+        var adopterId = isParentSide ? memberId : characterId;
         var record = window.ChildrenQueries.getAdoptionRecordForPair(adopterId, childId);
 
         if (!record || !_hasId(record.id)) {
