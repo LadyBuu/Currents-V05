@@ -186,3 +186,31 @@ test('household member role, type and department projections use dated history',
     assert.equal(later.role, 'Manager');
     assert.equal(later.departmentId, 'dept-b');
 });
+
+
+test('legacy member detail histories remain unknown before their first dated event', () => {
+    const household = { id: 'h1', members: [
+        { characterId: 'legacy', joinedYear: 1900, role: 'Director', type: 'staff', departmentId: 'dept-now' }
+    ] };
+    const characters = [{
+        id: 'legacy',
+        name: 'Legacy',
+        birthYear: 1880,
+        householdHistory: [{
+            householdId: 'h1',
+            joinedYear: 1900,
+            leftYear: null,
+            role: 'Director',
+            type: 'staff',
+            departmentId: 'dept-now',
+            roleHistory: [],
+            typeHistory: [],
+            departmentHistory: []
+        }]
+    }];
+    const queries = loadQueries(household, characters);
+    const projection = queries.getHouseholdMembersAtYear('h1', 1910)[0];
+    assert.equal(projection.role, null);
+    assert.equal(projection.type, null);
+    assert.equal(projection.departmentId, null);
+});
