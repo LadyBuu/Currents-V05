@@ -159,7 +159,10 @@
         var assignments;
         try {
             departments = T.getHouseholdDepartments(householdId) || [];
-            members = T.getHouseholdMembers(householdId) || [];
+            var queryApi = T.queries();
+            members = queryApi && typeof queryApi.getHouseholdMembersAtYear === 'function'
+                ? queryApi.getHouseholdMembersAtYear(householdId, year)
+                : T.getHouseholdMembers(householdId, { referenceYear: year }) || [];
             positions = T.getHouseholdPositions({ householdId: householdId }) || [];
             assignments = T.getAssignmentsForHousehold(householdId, true) || [];
         } catch (e) {
