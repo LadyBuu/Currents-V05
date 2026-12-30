@@ -414,3 +414,13 @@ test('historical service payroll uses dated wage history instead of current wage
     assert.match(source, /year === _getCurrentYearSafe\(\) && _isFiniteNumber\(metadata\.wage\)/);
     assert.match(source, /_getServiceWageAtYear\(relationship, year\)/);
 });
+
+
+test('service wage corrections are stored as replaceable effective-year history', () => {
+    const commands = fs.readFileSync(path.join(__dirname, '..', 'js', 'relationships', 'relationship-commands.js'), 'utf8');
+    assert.match(commands, /function setServiceWage\(id, wage, effectiveYear\)/);
+    assert.match(commands, /entry\.year !== effectiveYear/);
+    assert.match(commands, /metadata\.wageHistory = history/);
+    assert.match(commands, /if \(latestCurrent\) metadata\.wage = latestCurrent\.wage/);
+    assert.match(commands, /setServiceWage: setServiceWage/);
+});
