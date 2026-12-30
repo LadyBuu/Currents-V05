@@ -115,7 +115,7 @@ test('annual tuition debits the household and records payment in one durable tra
 
     const result = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
 
-    assert.equal(result.success, true);
+    assert.equal(result.success, true, JSON.stringify(result));
     assert.equal(result.amount, 100);
     assert.equal(harness.household.wealth, 400);
     assert.equal(harness.household.economy.tuitionExpenses, 100);
