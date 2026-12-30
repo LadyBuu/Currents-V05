@@ -201,3 +201,6 @@ This is the active backlog only. Completed work is removed from active sections;
 
 
 - **Historical former household membership (implemented, verification pending):** Added `getFormerHouseholdMembersAtYear`, which excludes departures after the selected year and handles members who left and later rejoined. A person appears as former during the gap, then returns to the active roster from the rejoin year. The Members tab now uses this projection rather than filtering the present-day former-member list, which incorrectly omitted people who had since rejoined. Added regression coverage for leave/rejoin boundaries.
+
+
+- **Historical household member details (implemented, verification pending):** Role, member type and department assignment changes now append effective-year events to the character's open household-history entry. Historical membership projections resolve each value from the latest event at or before the selected year. Backdated edits preserve later known values in the canonical current member record. Legacy records without dated detail events return unknown for years before their first trustworthy recorded change rather than inventing a baseline. Added query and command-contract tests. **Remaining:** department definitions, department heads, positions and assignments still need their own dated histories and selected-year projections.
