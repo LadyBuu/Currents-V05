@@ -578,7 +578,7 @@
         if (options.includeDemolished) return all.slice();
         var result = [];
         for (var j = 0; j < all.length; j++) {
-            if (all[j].isDemolished !== true) result.push(all[j]);
+            if (all[j] && all[j].isDemolished !== true) result.push(all[j]);
         }
         return result;
     }
