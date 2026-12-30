@@ -1458,17 +1458,23 @@
         }, errors);
     }
 
-    function _buildPartnerForBabyBlock(subjectId, errors) {
+    function _buildPartnerForBabyBlock(subjectId, errors, snapshotYear) {
         return _safe('partnerForBaby', function () {
             var active;
-            try { active = RQm.getActiveCommittedPartners(subjectId); }
-            catch (e) { return null; }
+            try {
+                active = typeof snapshotYear === 'number'
+                    ? RQm.getRomanticRelationships(subjectId, { year: snapshotYear }).filter(function (rel) {
+                        return rel && rel.isCommitted && rel.status === 'ongoing';
+                    })
+                    : RQm.getActiveCommittedPartners(subjectId);
+            } catch (e) { return null; }
             if (!Array.isArray(active) || active.length === 0) return null;
             if (active.length > 1) return null;
             var p = active[0];
             if (!p || !_hasId(p.partnerId)) return null;
             var summary = null;
-            try { summary = CQ.getCharacterSummary(p.partnerId); }
+            try { summary = (typeof snapshotYear === 'number' && CQ.getCharacterAtYear)
+                ? CQ.getCharacterAtYear(p.partnerId, snapshotYear) : CQ.getCharacterSummary(p.partnerId); }
             catch (e) { summary = null; }
             if (!summary) return null;
             return {
@@ -1523,7 +1529,7 @@
 
         var asChildFG = _buildAsChildFosterAndGuardianBlock(characterId, errors, historicalYear ? snapshotYear : null)
             || { fosterParents: [], guardians: [] };
-        var partnerForBaby = _buildPartnerForBabyBlock(characterId, errors);
+        var partnerForBaby = _buildPartnerForBabyBlock(characterId, errors, historicalYear ? snapshotYear : null);
 
         var isOrphan = false;
         try {
@@ -1543,6 +1549,8 @@
 
         return {
             characterId: characterId,
+            snapshotYear: historicalYear ? snapshotYear : null,
+            historicalSnapshot: historicalYear,
             identity: identityBlock,
             parents: parents,
             children: children,
