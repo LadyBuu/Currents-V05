@@ -1500,6 +1500,10 @@
 
         var year = _effectiveYear(options);
         if (year === null) return _fail('INVALID_YEAR', 'Invalid year');
+        // Both household sides share one stable operation identifier. Their
+        // dated ledger deltas are exact opposites, so replay preserves the
+        // transfer without independently clamping either party's holdings.
+        var tradeId = 'trade-' + year + '-' + Date.now();
 
         var sourceGives = trade.sourceGives === undefined ? {} : trade.sourceGives;
         var targetGives = trade.targetGives === undefined ? {} : trade.targetGives;
@@ -1613,6 +1617,7 @@
                 year: year,
                 partnerId: targetId,
                 type: 'export',
+                tradeId: tradeId,
                 gave: JSON.parse(JSON.stringify(sourceGives)),
                 received: JSON.parse(JSON.stringify(targetGives))
             }
@@ -1659,6 +1664,7 @@
                 year: year,
                 partnerId: sourceId,
                 type: 'import',
+                tradeId: tradeId,
                 gave: JSON.parse(JSON.stringify(targetGives)),
                 received: JSON.parse(JSON.stringify(sourceGives))
             }
@@ -1730,7 +1736,8 @@
             var currentWealth = _isFiniteNumber(record.wealth) ? record.wealth : 0;
             _recordWealthLedger(
                 economy, tradeEntry.year, newWealth - currentWealth,
-                'trade', { partnerId: tradeEntry.partnerId, tradeType: tradeEntry.type },
+                'trade', { partnerId: tradeEntry.partnerId, tradeType: tradeEntry.type,
+                    tradeId: tradeEntry.tradeId, counterpartyRole: tradeEntry.type },
                 currentWealth
             );
             if (!Array.isArray(economy.trades)) economy.trades = [];
@@ -1754,7 +1761,8 @@
                 _recordDatedBalanceLedger(
                     economy, resource, tradeEntry.year,
                     resourcesCopy[resource] - before, 'trade',
-                    { partnerId: tradeEntry.partnerId }, before
+                    { partnerId: tradeEntry.partnerId, tradeId: tradeEntry.tradeId,
+                        counterpartyRole: tradeEntry.type }, before
                 );
             });
 
