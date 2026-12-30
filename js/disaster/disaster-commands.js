@@ -417,7 +417,7 @@
             ? character.employmentHistory : [];
         for (var e = 0; e < employment.length; e++) {
             var startDate = employment[e] && employment[e].startDate;
-            if (typeof startDate === 'string' && /^-?\\d{4,}/.test(startDate)) {
+            if (typeof startDate === 'string' && /^-?\d{4,}/.test(startDate)) {
                 var employmentYear = parseInt(startDate.slice(0, 5), 10);
                 if (isFinite(employmentYear) && employmentYear > year) return true;
             }
@@ -427,7 +427,7 @@
             var relationships = window.RelationshipState.all() || [];
             for (var r = 0; r < relationships.length; r++) {
                 var relationship = relationships[r];
-                if (!relationship || relationship.startYear <= year) continue;
+                if (!relationship || typeof relationship.startYear !== 'number' || !isFinite(relationship.startYear) || relationship.startYear <= year) continue;
                 if (relationship.participantA === character.id ||
                     relationship.participantB === character.id) return true;
             }
