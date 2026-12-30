@@ -882,6 +882,22 @@
         return _getHouseholdBalanceAtYear(householdId, year, resourceType);
     }
 
+    function recordExternalWealthChange(record, year, delta, metadata, balanceBefore) {
+        if (!record || typeof record !== 'object') {
+            return _fail('INVALID_HOUSEHOLD_RECORD', 'A canonical household record is required');
+        }
+        if (!_isFiniteNumber(year) || Math.floor(year) !== year || !_isFiniteNumber(delta)) {
+            return _fail('INVALID_LEDGER_EVENT', 'A whole-number year and finite delta are required');
+        }
+        var economy = _copyEconomy(record);
+        _recordWealthLedger(
+            economy, year, delta, 'financial_transfer', metadata || {},
+            _isFiniteNumber(balanceBefore) ? balanceBefore : (Number(record.wealth) || 0) - delta
+        );
+        record.economy = economy;
+        return _ok({ year: year, delta: delta });
+    }
+
     function getHouseholdWealthAtYear(householdId, year) {
         if (!_isFiniteNumber(year) || Math.floor(year) !== year) {
             return { known: false, wealth: null, year: year, reason: 'A whole-number year is required' };
@@ -2262,6 +2278,7 @@
         // ===== Pure calculations =====
         getEconomicTier: getEconomicTier,
         getHouseholdWealth: getHouseholdWealth,
+        recordExternalWealthChange: recordExternalWealthChange,
         getHouseholdWealthAtYear: getHouseholdWealthAtYear,
         getHouseholdDebtAtYear: getHouseholdDebtAtYear,
         getHouseholdResourceAtYear: getHouseholdResourceAtYear,
