@@ -38,12 +38,16 @@ test('historical relationship queries use dated intervals rather than present-da
     assert.deepEqual(queries.getActiveForCharacterAtYear('a', 1920).map(r => r.id), ['ended', 'open']);
     assert.deepEqual(queries.getActiveForCharacterAtYear('a', 1921).map(r => r.id), ['open']);
     assert.deepEqual(queries.getActiveForCharacterAtYear('a', 1922).map(r => r.id), ['future', 'open']);
+    assert.deepEqual(queries.getBetweenAtYear('a', 'b', 1919).map(r => r.id), ['ended']);
+    assert.deepEqual(queries.getBetweenAtYear('a', 'b', 1921).map(r => r.id), []);
+    assert.deepEqual(queries.getAllAtYear(1919).map(r => r.id), ['ended', 'open']);
 });
 
 test('historical relationship queries reject invalid years and return defensive records', () => {
     const records = [{ id: 'r1', participantA: 'a', participantB: 'b', startYear: 1900, endYear: null }];
     const queries = loadQueries(records);
     assert.deepEqual(queries.getForCharacterAtYear('a', 1920.5), []);
+    assert.deepEqual(queries.getAllAtYear(1920.5), []);
     const result = queries.getForCharacterAtYear('a', 1920);
     result[0].endYear = 1900;
     assert.equal(records[0].endYear, null);
