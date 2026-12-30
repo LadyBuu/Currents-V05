@@ -62,7 +62,9 @@
                 <div class="wpm-grid">
                     <section class="wpm-card">
                         <h2>1. Original world export</h2>
-                        <p>Select the JSON export you want to patch. Use the exact original file that the patch was prepared against.</p>
+                        <p>Patch an exported world file, or use the world currently loaded in this browser.</p>
+                        <button id="wpm-load-current" class="btn" type="button">Use current browser world</button>
+                        <p class="wpm-status">Or choose an exported world JSON:</p>
                         <label class="wpm-file-label"><span>Choose world JSON</span><input id="wpm-original-file" type="file" accept=".json,application/json"></label>
                         <p id="wpm-original-status" class="wpm-status" aria-live="polite">No world file loaded.</p>
                     </section>
@@ -84,7 +86,8 @@
                     <div id="wpm-preview" aria-live="polite"><p class="wpm-status">Load an original world and a valid patch to see the review.</p></div>
                     <div class="wpm-export-row">
                         <input id="wpm-output-name" class="wpm-output-name" type="text" aria-label="Output filename" placeholder="Optional output filename">
-                        <button id="wpm-apply" class="btn primary" type="button" disabled>Apply patch and export JSON</button>
+                        <button id="wpm-apply" class="btn" type="button" disabled>Apply patch and export JSON</button>
+                        <button id="wpm-apply-storage" class="btn primary" type="button" disabled>Apply patch to browser storage</button>
                     </div>
                     <p id="wpm-export-status" class="wpm-status" aria-live="polite"></p>
                 </section>
