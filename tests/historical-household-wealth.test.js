@@ -183,3 +183,24 @@ test('copying household economy isolates dated ledger arrays before a transactio
     assert.equal(original.economy.wealthLedger.length, 1);
     assert.equal(original.economy.debtLedger[0].amount, 5);
 });
+
+
+test('public wealth snapshot query reads the canonical dated ledger without mutation', () => {
+    const ctx = loadLedger();
+    ctx.record.economy = {
+        wealthLedgerStartYear: 1920,
+        wealthLedgerOpeningBalance: 700,
+        wealthLedger: [
+            { year: 1920, sequence: 0, amount: 25, includedInOpeningBalance: false },
+            { year: 1922, sequence: 1, amount: -10, includedInOpeningBalance: false }
+        ]
+    };
+    const before = JSON.stringify(ctx.record.economy);
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(ctx.query('h1', 1921))),
+        { known: true, wealth: 725, year: 1921, baselineYear: 1920, openingBalance: 700 }
+    );
+    assert.equal(JSON.stringify(ctx.record.economy), before);
+    assert.equal(ctx.query('h1', 1919).known, false);
+    assert.equal(ctx.query('h1', 1920.5).known, false);
+});
