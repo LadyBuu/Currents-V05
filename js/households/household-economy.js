@@ -715,6 +715,97 @@
         return economy;
     }
 
+    /**
+     * Records a dated wealth event independently of the mutable current
+     * balance. The opening balance is a baseline at the start of the first
+     * tracked year. Events entered before that baseline adjust the baseline
+     * and remain marked as already incorporated, so later snapshots do not
+     * count them twice. Years before the baseline remain explicitly unknown.
+     */
+    function _recordWealthLedger(economy, year, delta, type, metadata, balanceBefore) {
+        if (!economy || typeof economy !== 'object'
+            || !_isFiniteNumber(year) || !_isFiniteNumber(delta)) return null;
+        if (!Array.isArray(economy.wealthLedger)) economy.wealthLedger = [];
+        if (!_isFiniteNumber(economy.wealthLedgerStartYear)
+            || !_isFiniteNumber(economy.wealthLedgerOpeningBalance)) {
+            economy.wealthLedgerStartYear = year;
+            economy.wealthLedgerOpeningBalance = _isFiniteNumber(balanceBefore)
+                ? balanceBefore : 0;
+        }
+        var incorporated = year < economy.wealthLedgerStartYear;
+        if (incorporated) economy.wealthLedgerOpeningBalance += delta;
+        var sequence = _isFiniteNumber(economy.wealthLedgerNextSequence)
+            ? economy.wealthLedgerNextSequence : 0;
+        economy.wealthLedgerNextSequence = sequence + 1;
+        var event = {
+            id: 'wealth-' + sequence,
+            sequence: sequence,
+            year: year,
+            type: type || 'adjustment',
+            amount: delta,
+            includedInOpeningBalance: incorporated,
+            timestamp: Date.now()
+        };
+        if (metadata && typeof metadata === 'object') {
+            Object.keys(metadata).forEach(function (key) {
+                if (key !== 'id' && key !== 'sequence' && key !== 'year'
+                    && key !== 'amount' && key !== 'includedInOpeningBalance') {
+                    event[key] = metadata[key];
+                }
+            });
+        }
+        economy.wealthLedger.push(event);
+        return event;
+    }
+
+    function _calculateWealthAtYear(economy, year) {
+        if (!_isFiniteNumber(year) || !economy
+            || !_isFiniteNumber(economy.wealthLedgerStartYear)
+            || !_isFiniteNumber(economy.wealthLedgerOpeningBalance)
+            || !Array.isArray(economy.wealthLedger)) {
+            return { known: false, wealth: null, year: year, reason: 'No dated wealth baseline exists' };
+        }
+        if (year < economy.wealthLedgerStartYear) {
+            return {
+                known: false,
+                wealth: null,
+                year: year,
+                baselineYear: economy.wealthLedgerStartYear,
+                reason: 'The wealth ledger does not establish a balance before its baseline year'
+            };
+        }
+        var wealth = economy.wealthLedgerOpeningBalance;
+        var events = economy.wealthLedger.slice().sort(function (a, b) {
+            return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
+        });
+        for (var i = 0; i < events.length; i++) {
+            var event = events[i];
+            if (!event || event.includedInOpeningBalance === true || event.year > year) continue;
+            if (_isFiniteNumber(event.amount)) wealth += event.amount;
+        }
+        return {
+            known: true,
+            wealth: wealth,
+            year: year,
+            baselineYear: economy.wealthLedgerStartYear,
+            openingBalance: economy.wealthLedgerOpeningBalance
+        };
+    }
+
+    function getHouseholdWealthAtYear(householdId, year) {
+        if (!_isFiniteNumber(year) || Math.floor(year) !== year) {
+            return { known: false, wealth: null, year: year, reason: 'A whole-number year is required' };
+        }
+        var state = window.HouseholdState;
+        if (!state || !state._internal
+            || typeof state._internal.getHouseholdRecord !== 'function') {
+            return { known: false, wealth: null, year: year, reason: 'Household state is unavailable' };
+        }
+        var record = state._internal.getHouseholdRecord(householdId);
+        if (!record) return { known: false, wealth: null, year: year, reason: 'Household not found' };
+        return _calculateWealthAtYear(record.economy || {}, year);
+    }
+
     // =========================================================================
     // 5. WEALTH / DEBT / RESOURCE MUTATIONS
     // =========================================================================
@@ -729,18 +820,6 @@
         var year = _effectiveYear(options);
         if (year === null) return _fail('INVALID_YEAR', 'Invalid year');
 
-        var historyBeforeCharge = h.economy && Array.isArray(h.economy.tuitionExpensesHistory)
-            ? h.economy.tuitionExpensesHistory : [];
-        var alreadyCharged = historyBeforeCharge.some(function(entry) {
-            return entry && entry.institutionId === (institutionId || null) &&
-                entry.studentId === (studentId || null) && Number(entry.year) === Number(y);
-        });
-        if (alreadyCharged) {
-            return { success: true, skipped: true, alreadyPaid: true,
-                amount: tuition, year: y, institutionId: institutionId || null,
-                studentId: studentId || null };
-        }
-
         var oldWealth = _isFiniteNumber(h.wealth) ? h.wealth : 0;
 
         return _applyMutation(householdId, function(record) {
@@ -748,6 +827,9 @@
             var newWealth = currentWealth + delta;
 
             var economy = _copyEconomy(record);
+            _recordWealthLedger(economy, year, delta, 'wealth_change', {
+                reason: reason || 'Wealth adjustment'
+            }, currentWealth);
             _pushTransaction(economy, {
                 year: year,
                 type: 'wealth_change',
@@ -892,6 +974,9 @@
 
             var economy = _copyEconomy(record);
 
+            _recordWealthLedger(economy, y, salary, 'salary_received', {
+                characterId: characterId, roleId: roleId || null
+            }, currentWealth);
             economy.salaryIncome = (_isFiniteNumber(economy.salaryIncome)
                 ? economy.salaryIncome : 0) + salary;
 
@@ -993,6 +1078,9 @@
 
             var economy = _copyEconomy(record);
 
+            _recordWealthLedger(economy, y, -tuition, 'tuition_paid', {
+                institutionId: institutionId || null, studentId: studentId || null
+            }, currentWealth);
             economy.tuitionExpenses = (_isFiniteNumber(economy.tuitionExpenses)
                 ? economy.tuitionExpenses : 0) + tuition;
 
@@ -1083,6 +1171,9 @@
 
             var economy = _copyEconomy(record);
 
+            _recordWealthLedger(economy, y, amount, 'school_profit', {
+                institutionId: institutionId || null
+            }, currentWealth);
             economy.schoolProfits = (_isFiniteNumber(economy.schoolProfits)
                 ? economy.schoolProfits : 0) + amount;
 
@@ -1403,6 +1494,12 @@
     function _applyTradeSide(householdId, newWealth, newResources, tradeEntry) {
         return _applyMutation(householdId, function(record) {
             var economy = _copyEconomy(record);
+            var currentWealth = _isFiniteNumber(record.wealth) ? record.wealth : 0;
+            _recordWealthLedger(
+                economy, tradeEntry.year, newWealth - currentWealth,
+                'trade', { partnerId: tradeEntry.partnerId, tradeType: tradeEntry.type },
+                currentWealth
+            );
             if (!Array.isArray(economy.trades)) economy.trades = [];
             economy.trades.push(tradeEntry);
             var cap = C.THRESHOLDS.MAX_TRANSACTION_HISTORY;
@@ -1529,6 +1626,9 @@
             var newWealth = currentWealth + delta;
 
             var economy = _copyEconomy(record);
+            _recordWealthLedger(economy, year, delta, 'economic_event', {
+                eventId: event.id, eventName: event.name
+            }, currentWealth);
             _pushTransaction(economy, {
                 year: year,
                 type: 'economic_event',
@@ -1724,6 +1824,9 @@
                     economy.processedThrough < year) {
                 economy.processedThrough = year;
             }
+            _recordWealthLedger(economy, year, netChange, 'annual_economy', {
+                income: income, expenses: expenses
+            }, currentWealth);
             _pushTransaction(economy, {
                 year: year,
                 type: 'annual_economy',
@@ -1937,6 +2040,9 @@
             currentResources.livestock = computedNewLivestock;
 
             var economy = _copyEconomy(r);
+            _recordWealthLedger(economy, year, -emergencyCost, 'food_consumption', {
+                foodUsed: foodUsed, livestockUsed: livestockUsed
+            }, currentWealth);
             _pushTransaction(economy, {
                 year: year,
                 type: 'food_consumption',
@@ -1980,6 +2086,10 @@
         var oldDebt = h && _isFiniteNumber(h.debt) ? h.debt : 0;
 
         return _applyMutation(householdId, function(record) {
+            var economy = _copyEconomy(record);
+            _recordWealthLedger(economy, year, -oldWealth, 'bankruptcy', {
+                oldDebt: oldDebt
+            }, oldWealth);
             var eventLog = Array.isArray(record.eventLog)
                 ? record.eventLog.slice()
                 : [];
@@ -1998,6 +2108,7 @@
                 wealth: 0,
                 debt: 0,
                 status: 'bankrupt',
+                economy: economy,
                 eventLog: eventLog
             };
         }, {
@@ -2034,6 +2145,7 @@
         // ===== Pure calculations =====
         getEconomicTier: getEconomicTier,
         getHouseholdWealth: getHouseholdWealth,
+        getHouseholdWealthAtYear: getHouseholdWealthAtYear,
         getHouseholdDisposableCash: getHouseholdDisposableCash,
         getHouseholdNetWorth: getHouseholdNetWorth,
         getHouseholdFinancialSummary: getHouseholdFinancialSummary,
