@@ -17,7 +17,7 @@ This is deliberately not treated as proof that controls hidden until a relations
 | Tab navigation | All eight tabs activate the matching pane, with exactly one active pane. | Keyboard navigation and narrow-screen tab overflow still need a separate pass. |
 | Sidebar | Search, gender filter, filter collapse/expand, and character selection workflows. | Full location, role, life-status, relationship-status, and include-deceased filter combinations. |
 | Topbar | Year update and reload persistence; random character; create modal cancel, validation and successful submit; theme menu; mobile burger; world/story export; invalid world/story import feedback; save retry after a forced failure. | Valid import round-trips and malformed-but-parseable payload validation. |
-| Identity | Every enabled action button rendered in the baseline fixture; create, death, deletion, restore, religion-history row actions and literacy controls have dedicated browser coverage. | Conditional surname-history editing/deletion, rank assignment/edit/deprecation, and other controls that require populated history or rank data. |
+| Identity | Every enabled action button rendered in the baseline fixture; create, death, deletion, restore, religion-history row actions, literacy controls and surname-history edit/delete have dedicated browser coverage. | Conditional surname-history editing/deletion, rank assignment/edit/deprecation, and other controls that require populated history or rank data. |
 | Location | Tab activation and every enabled action button rendered by the baseline fixture. | Move-history add/edit/delete and historical-location edge cases need populated movement fixtures. |
 | Family | Add Biological Child selector filters candidates, cancels cleanly with Escape, and commits a valid parent-child link. Existing tests cover parent-age validation, adoption rules, and surrogacy workflows. | UI-level adoption/foster/guardian/sibling edit and end flows need dedicated populated fixtures. |
 | Romance | Baseline action buttons; existing romance view/edit modals open and cancel cleanly; Matchmaker Surprise Me opens candidate cards, accept opens the relationship modal, cancellation leaves no relationship, and manual selection successfully creates one. | Breakup, relationship deletion, affair discovery/end and their persistence paths need populated relationship fixtures. |
@@ -34,11 +34,11 @@ This is deliberately not treated as proof that controls hidden until a relations
 
 ## Automated verification
 
-Latest verified run for commit bdb1c8dc945fb57d4e17cb03ddf92690e9ebf133:
+Latest verified run for commit 188b33957d46900e7902ebe097215ff109392004:
 
 - Node regression suite: **359 passed, 0 failed**.
-- Chromium browser suite: **63 passed, 0 failed**.
-- The new action audit includes tab activation, sidebar controls, topbar workflows, baseline action-button smoke coverage, handler mapping, Culture mortality, Matchmaker, create-modal validation/submission, populated romance/friendship view/edit modals, and Economy account/transaction/asset actions.
+- Chromium browser suite: **64 passed, 0 failed**.
+- The new action audit includes tab activation, sidebar controls, topbar workflows, baseline action-button smoke coverage, handler mapping, Culture mortality, Matchmaker, create-modal validation/submission, populated romance/friendship view/edit modals, Economy account/transaction/asset actions, and surname-history edit/delete with current-surname restoration.
 - The Character Manager browser suite also verifies death/delete office release, restoration, religion history, literacy, overview navigation, family selector submit/cancel, adoption rules, surrogacy and bank-account deposit.
 
 ## Outstanding CHAR-01 work
