@@ -522,6 +522,54 @@
         return _ok({ relationship: Queries.getById(id) });
     }
 
+    // Record a service wage as an effective-year event. Replacing the
+    // same year makes backdated corrections deterministic; metadata.wage
+    // remains the value for the currently selected world year.
+    function setServiceWage(id, wage, effectiveYear) {
+        if (typeof id !== 'string' || id.length === 0) {
+            return _fail('MISSING_ID', 'id required');
+        }
+        if (typeof wage !== 'number' || !Number.isFinite(wage) || wage < 0) {
+            return _fail('INVALID_WAGE', 'wage must be a non-negative finite number');
+        }
+        if (typeof effectiveYear !== 'number' || !Number.isFinite(effectiveYear)
+            || Math.floor(effectiveYear) !== effectiveYear) {
+            return _fail('INVALID_YEAR', 'effectiveYear must be a whole number');
+        }
+        var current = State.getRecordCopy(id);
+        if (!current) return _fail('NOT_FOUND', 'relationship not found');
+        if (current.type !== 'service') {
+            return _fail('INVALID_RELATIONSHIP_TYPE', 'wage history applies only to service relationships');
+        }
+        if (typeof current.startYear === 'number' && effectiveYear < current.startYear) {
+            return _fail('INVALID_YEAR', 'wage cannot take effect before the service starts');
+        }
+        if (typeof current.endYear === 'number' && effectiveYear > current.endYear) {
+            return _fail('INVALID_YEAR', 'wage cannot take effect after the service ends');
+        }
+
+        var metadata = Object.assign({}, current.metadata || {});
+        var history = Array.isArray(metadata.wageHistory)
+            ? metadata.wageHistory.filter(function (entry) {
+                return entry && entry.year !== effectiveYear;
+            }).map(function (entry) { return Object.assign({}, entry); })
+            : [];
+        history.push({ year: effectiveYear, wage: wage });
+        history.sort(function (a, b) { return a.year - b.year; });
+        metadata.wageHistory = history;
+
+        var currentYear = typeof window.getCurrentYear === 'function'
+            ? window.getCurrentYear() : effectiveYear;
+        var latestCurrent = null;
+        history.forEach(function (entry) {
+            if (entry.year <= currentYear
+                && (!latestCurrent || entry.year >= latestCurrent.year)) latestCurrent = entry;
+        });
+        if (latestCurrent) metadata.wage = latestCurrent.wage;
+
+        return update(id, { metadata: metadata });
+    }
+
     // =========================================================================
     // 6. END
     //
@@ -897,6 +945,7 @@
         create: create,
         createBatch: createBatch,
         update: update,
+        setServiceWage: setServiceWage,
         end: end,
         setWidowed: setWidowed,
         remove: remove,
