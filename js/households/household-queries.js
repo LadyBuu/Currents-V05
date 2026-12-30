@@ -686,6 +686,58 @@
      * person remains visible after removeMember/transferMember removes
      * them from the household's current members array.
      */
+    function getFormerHouseholdMembersAtYear(householdId, referenceYear) {
+        if (!householdId || typeof referenceYear !== 'number' || !isFinite(referenceYear)
+            || Math.floor(referenceYear) !== referenceYear) return [];
+        var characters = _getCharacters() || [];
+        var result = [];
+        characters.forEach(function (character) {
+            if (!character || !character.id || !Array.isArray(character.householdHistory)) return;
+            var active = false;
+            var latestDeparture = null;
+            character.householdHistory.forEach(function (entry) {
+                if (!entry || entry.householdId !== householdId) return;
+                var joined = typeof entry.joinedYear === 'number' ? entry.joinedYear : null;
+                if (joined !== null && joined > referenceYear) return;
+                var left = typeof entry.leftYear === 'number' ? entry.leftYear : null;
+                if (left === null || left > referenceYear) {
+                    active = true;
+                    return;
+                }
+                if (!latestDeparture || left > latestDeparture.leftYear) {
+                    latestDeparture = Object.assign({}, entry, { leftYear: left });
+                }
+            });
+            if (active || !latestDeparture) return;
+            var projectedCharacter = _characterAtYear(character.id, referenceYear);
+            if (!projectedCharacter) return;
+            result.push({
+                characterId: character.id,
+                character: _snapshotCharacter(projectedCharacter),
+                characterName: (projectedCharacter.name || '') +
+                    (projectedCharacter.surname ? ' ' + projectedCharacter.surname : ''),
+                type: latestDeparture.type || 'family',
+                role: latestDeparture.role || null,
+                departmentId: latestDeparture.departmentId || null,
+                isHead: false,
+                joinedYear: latestDeparture.joinedYear !== undefined ? latestDeparture.joinedYear : null,
+                leftYear: latestDeparture.leftYear,
+                leftReason: latestDeparture.leftReason || null,
+                notes: latestDeparture.notes || '',
+                age: _ageAt(projectedCharacter, referenceYear),
+                isDeceased: projectedCharacter.isDeceased === true,
+                isFormer: true,
+                isMissing: false,
+                snapshotYear: referenceYear
+            });
+        });
+        result.sort(function (a, b) {
+            return Number(b.leftYear) - Number(a.leftYear)
+                || String(a.characterName).localeCompare(String(b.characterName));
+        });
+        return result;
+    }
+
     function getFormerHouseholdMembers(householdId) {
         if (!householdId) return [];
         var household = _internal.getHouseholdRecord(householdId);
@@ -1618,6 +1670,7 @@
         getHouseholdMembers: getHouseholdMembers,
         getHouseholdMembersAtYear: getHouseholdMembersAtYear,
         getFormerHouseholdMembers: getFormerHouseholdMembers,
+        getFormerHouseholdMembersAtYear: getFormerHouseholdMembersAtYear,
         getHouseholdHead: getHouseholdHead,
         getDemographics: getDemographics,
 
