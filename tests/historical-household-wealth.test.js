@@ -443,4 +443,6 @@ test('service creation and wage adjustment preserve effective-year wage history'
     assert.match(servants, /currentServiceType = entry/);
     assert.match(servants, /promotionYear === promotionCurrentYear && options\.updateHouseholdRole/);
     assert.match(servants, /promotionYear === promotionCurrentYear && _trustPresent/);
+    assert.match(servants, /Promotion cannot take effect before service starts/);
+    assert.match(servants, /entry\.year < promotionYear/);
 });
