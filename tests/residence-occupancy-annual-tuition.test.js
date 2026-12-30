@@ -46,8 +46,11 @@ test('annual tuition charges continuing students before graduation and is idempo
     const commands = read('js/education/education-commands.js');
     const annual = read('js/education/education-annual.js');
     const economy = read('js/households/household-economy.js');
-    assert.match(commands, /function chargeAnnualTuition\(institutionId, studentId, year\)/);
-    assert.match(commands, /student\.tuitionPayments\.find/);
+    assert.match(commands, /function chargeAnnualTuition\(institutionId, studentId, year, options\)/);
+    assert.match(commands, /priorPayments\.find/);
+    assert.match(commands, /tuition-household/);
+    assert.match(commands, /tuition-institution/);
+    assert.match(commands, /skipPersist: true/);
     assert.match(commands, /chargeAnnualTuition: chargeAnnualTuition/);
     assert.match(annual, /Continuing tuition is charged after withdrawals but before graduation/);
     assert.match(annual, /_commands\(\)\.chargeAnnualTuition/);
