@@ -581,7 +581,7 @@ test('profession and employment controls update, end and remove their records', 
 
     await page.locator('[data-action="end-employment"][data-employment-id="employment-doctor"]').click();
     await page.waitForFunction(() => window.CharacterCommands.getEmploymentHistory('ana')
-        .some(job => job.id === 'employment-doctor' && job.endDate === '30-12-31'));
+        .some(job => job.id === 'employment-doctor' && job.endDate === '0030-12-31'));
 
     await page.locator('[data-action="remove-employment"][data-employment-id="employment-doctor"]').click();
     const removeEmployment = page.locator('.modal').filter({ hasText: /Remove Employment/ }).last();
