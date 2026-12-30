@@ -674,3 +674,42 @@ test('romance breakup and permanent deletion support cancellation and confirmati
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+
+test('adoption edit and end controls support cancellation and confirmed termination', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    const seeded = await page.evaluate(() => {
+        const result = window.FamilyCommands.createAdoption('cy', 'ana', {
+            startYear: 20, parentRole: 'mother', bypassConsent: true, notes: 'Test adoption'
+        });
+        if (!result || result.success !== true) throw new Error('adoption seed failed: ' + (result && result.reason));
+        return result.edgeId;
+    });
+    assert.ok(seeded);
+    assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
+    await page.reload();
+    await page.locator('[data-tab="family"]').click();
+
+    await page.locator('[data-action="edit-adoption"][data-child-id="cy"]').click();
+    const edit = page.locator('.modal').filter({ hasText: /Edit Adoption/ }).last();
+    await edit.waitFor({ timeout: 5000 });
+    await edit.locator('.modal-footer .cancel-btn').click();
+    assert.ok(await page.evaluate(() => window.FamilyQueries.getEdgesForChild('cy', { status: 'ongoing' })
+        .some(edge => edge.id === arguments[0]), seeded));
+
+    await page.locator('[data-action="end-adoption"][data-child-id="cy"]').click();
+    const cancel = page.locator('.modal').filter({ hasText: /End Adoption/ }).last();
+    await cancel.waitFor({ timeout: 5000 });
+    await cancel.locator('.modal-footer .cancel-btn').click();
+    assert.ok(await page.evaluate(id => window.FamilyQueries.getEdgesForChild('cy', { status: 'ongoing' })
+        .some(edge => edge.id === id), seeded));
+
+    await page.locator('[data-action="end-adoption"][data-child-id="cy"]').click();
+    const confirm = page.locator('.modal').filter({ hasText: /End Adoption/ }).last();
+    await confirm.waitFor({ timeout: 5000 });
+    await confirm.locator('.modal-footer .confirm-btn').click();
+    await page.waitForFunction(id => !window.FamilyQueries.getEdgesForChild('cy', { status: 'ongoing' })
+        .some(edge => edge.id === id), seeded);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
