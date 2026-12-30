@@ -3202,6 +3202,11 @@
             });
         }
 
+        var institutionSnapshot = _state()._transactionSnapshotInstitution(institutionId);
+        if (!institutionSnapshot) {
+            return _fail('Could not snapshot the public institution before funding.');
+        }
+
         // Move money first. Do not write a successful funding record if the
         // settlement debit fails.
         var debitResult;
@@ -3247,6 +3252,52 @@
             }
             return _fail('Funding record failed; settlement debit was successfully reversed', {
                 compensationSucceeded: true
+            });
+        }
+
+        var persisted = false;
+        try {
+            persisted = _persist() === true;
+        } catch (persistError) {
+            persisted = false;
+        }
+        if (!persisted) {
+            var institutionRestore = _state()._transactionRestoreInstitution(institutionSnapshot);
+            if (!institutionRestore || institutionRestore.success !== true) {
+                return _fail('Public funding record persistence failed and institution restoration could not be confirmed.', {
+                    partial: true,
+                    compensationSucceeded: false,
+                    rollbackErrors: [{
+                        participant: 'education-institution',
+                        reason: institutionRestore && institutionRestore.reason
+                            ? institutionRestore.reason : 'Institution restoration failed.'
+                    }]
+                });
+            }
+
+            var fundingCompensation;
+            try {
+                fundingCompensation = _updateSettlementWealth(
+                    inst.locationId, funding,
+                    'Rollback unpersisted education funding for ' + inst.name
+                );
+            } catch (compensationError) {
+                return _fail('Public funding record persistence failed and settlement compensation threw.', {
+                    partial: true,
+                    compensationSucceeded: false,
+                    compensationError: compensationError.message || 'unknown error'
+                });
+            }
+            if (!fundingCompensation || fundingCompensation.success !== true) {
+                return _fail('Public funding record persistence failed and settlement compensation was rejected.', {
+                    partial: true,
+                    compensationSucceeded: false,
+                    compensationResult: fundingCompensation || null
+                });
+            }
+            return _fail('Public funding record persistence failed; settlement debit was reversed.', {
+                compensationSucceeded: true,
+                partial: false
             });
         }
 
