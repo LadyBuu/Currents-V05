@@ -904,7 +904,8 @@ test('malformed legacy collection and record shapes are reported without mutatio
     const signature = report => report.issues.map(issue =>
         [issue.code, issue.domain, issue.recordType, issue.recordId, issue.field, issue.targetId]
     );
-    assert.deepEqual(signature(first), signature(second), 'same imported payload must produce stable issue identities');
+    assert.equal(JSON.stringify(signature(first)), JSON.stringify(signature(second)),
+        'same imported payload must produce stable issue identities');
     assert.equal(first.issues.some(issue => issue.code === 'event-log-year-invalid'), true);
     assert.equal(first.issues.some(issue => issue.code === 'event-log-subjects-shape'), true);
     assert.equal(first.issues.some(issue => issue.code === 'education-students-shape'), true);
