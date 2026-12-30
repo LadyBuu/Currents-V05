@@ -171,12 +171,17 @@
                 '</div>';
         }
 
+        var baselineAction = wealth === null || debt === null
+            ? '<div class="st-row__meta">No dated opening balance has been established for this settlement. Current balances are hidden rather than copied into an earlier year.</div>' +
+                '<button type="button" class="st-btn st-btn--accent" data-action="financial-baseline">Establish opening balance for ' +
+                esc(String(s.financialSnapshotYear)) + '</button>'
+            : '';
         return '<div class="st-stats">' +
             cell('Wealth', fmtGold(wealth), wealthClass, 'COIN') +
             cell('Debt', fmtGold(debt), debtClass, null) +
             cell('Debt Ratio', fmtPercent(debtRatio), ratioClass, null) +
             cell('Net Worth', fmtGold(netWorth), netClass, null) +
-            '</div>';
+            '</div>' + baselineAction;
     }
 
     // -------------------------------------------------------------------
@@ -468,6 +473,23 @@
     function _handleAction(action, locationId) {
         switch (action) {
             case 'refresh':
+                refresh();
+                return;
+            case 'financial-baseline':
+                var year = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null;
+                if (year === null || !window.SettlementWealthCommands
+                    || typeof window.SettlementWealthCommands.establishFinancialBaseline !== 'function') {
+                    H().toastError('Settlement financial baseline command is unavailable.');
+                    return;
+                }
+                if (typeof window.confirm === 'function'
+                    && !window.confirm('Treat the current settlement wealth and debt as opening balances at the start of ' + year + '?')) return;
+                var baselineResult = window.SettlementWealthCommands.establishFinancialBaseline(locationId, year);
+                if (!baselineResult || baselineResult.success !== true) {
+                    H().toastError('Could not establish financial baseline: ' +
+                        (baselineResult && baselineResult.code || 'unknown error'));
+                    return;
+                }
                 refresh();
                 return;
             case 'tax-rates':
