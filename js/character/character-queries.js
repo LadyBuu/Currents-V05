@@ -388,6 +388,57 @@
         );
     }
 
+    /**
+     * Resolves a defensive character projection for an explicit historical
+     * year. The canonical character record is never changed.
+     *
+     * Characters not yet born in the requested year are absent (null).
+     * The returned isDeceased flag and age describe the requested year,
+     * not the canonical record's present-day status.
+     */
+    function getCharacterAtYear(characterId, year) {
+        if (!_hasId(characterId) || !window.isValidYear(year)) return null;
+        var projection = _readCharacter(characterId);
+        if (!projection) return null;
+
+        var lifeState = window.getCharacterLifeStateAtYear(projection, year);
+        if (!lifeState || lifeState.exists !== true) return null;
+
+        var historical = Object.assign({}, projection);
+        historical.snapshotYear = year;
+        historical.lifeState = lifeState.status;
+        historical.isDeceased = lifeState.deceased;
+        historical.age = window.calculateAge(
+            projection.birthYear,
+            lifeState.deceased,
+            projection.deathYear,
+            year
+        );
+        return historical;
+    }
+
+    /**
+     * Returns characters who existed in the explicit year.
+     * options.includeDeceased defaults to true; deleted records are omitted.
+     */
+    function getAllCharactersAtYear(year, options) {
+        if (!window.isValidYear(year)) return [];
+        options = options || {};
+        var includeDeceased = options.includeDeceased !== false;
+        var all = _readAll();
+        var result = [];
+
+        for (var i = 0; i < all.length; i++) {
+            var projection = all[i];
+            if (!projection || projection.isDeleted === true) continue;
+            var historical = getCharacterAtYear(projection.id, year);
+            if (!historical) continue;
+            if (!includeDeceased && historical.isDeceased) continue;
+            result.push(historical);
+        }
+        return result;
+    }
+
     function _fullName(projection) {
         if (!projection) return '';
         var name = typeof projection.name === 'string' ? projection.name : '';
@@ -981,6 +1032,8 @@
         getAllCharacters: getAllCharacters,
         getCharacter: getCharacter,
         getCharacterById: getCharacterById,
+        getCharacterAtYear: getCharacterAtYear,
+        getAllCharactersAtYear: getAllCharactersAtYear,
         getCharacterDisplayName: getCharacterDisplayName,
         getCurrentLocationId: getCurrentLocationId,
         getCharactersInLocations: getCharactersInLocations,
