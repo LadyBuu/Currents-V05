@@ -314,6 +314,63 @@
         return records;
     }
 
+
+    function _validAdoptionSnapshotYear(year) {
+        return typeof year === 'number' && isFinite(year) && Math.floor(year) === year;
+    }
+
+    function _adoptionsAtYear(records, year) {
+        if (!_validAdoptionSnapshotYear(year)) return [];
+        var out = [];
+        for (var i = 0; i < records.length; i++) {
+            var record = records[i];
+            if (!record) continue;
+            var startYear = typeof record.year === 'number' ? record.year
+                : (typeof record.startYear === 'number' ? record.startYear : null);
+            if (startYear !== null && startYear > year) continue;
+            var copy = Object.assign({}, record);
+            copy.snapshotYear = year;
+            if (typeof record.endYear === 'number') {
+                if (record.endYear < year) continue;
+                copy.status = 'active';
+                copy.historicalStatusUnknown = false;
+                if (record.endYear > year) copy.endYear = null;
+            } else if (record.status === 'active') {
+                copy.status = 'active';
+                copy.historicalStatusUnknown = false;
+            } else {
+                // An ended legacy record without an end year cannot safely be
+                // placed on either side of the selected snapshot.
+                copy.status = 'unknown';
+                copy.historicalStatusUnknown = true;
+            }
+            out.push(copy);
+        }
+        return out;
+    }
+
+    function getAdoptionsForChildAtYear(childId, year) {
+        if (!_hasId(childId) || !_validAdoptionSnapshotYear(year)) return [];
+        return _adoptionsAtYear(getAdoptionsForChild(childId), year);
+    }
+
+    function getActiveAdoptionsForChildAtYear(childId, year) {
+        return getAdoptionsForChildAtYear(childId, year).filter(function (record) {
+            return record.status === 'active';
+        });
+    }
+
+    function getAdoptionsForAdopterAtYear(adopterId, year) {
+        if (!_hasId(adopterId) || !_validAdoptionSnapshotYear(year)) return [];
+        return _adoptionsAtYear(getAdoptionsForAdopter(adopterId), year);
+    }
+
+    function getActiveAdoptionsForAdopterAtYear(adopterId, year) {
+        return getAdoptionsForAdopterAtYear(adopterId, year).filter(function (record) {
+            return record.status === 'active';
+        });
+    }
+
     function getActiveAdoptionsForChild(childId) {
         return getAdoptionsForChild(childId).filter(function (r) {
             return r.status === 'active';
@@ -553,6 +610,10 @@
         // Adoption metadata
         getAdoptionRecord: getAdoptionRecord,
         getAdoptionsForChild: getAdoptionsForChild,
+        getAdoptionsForChildAtYear: getAdoptionsForChildAtYear,
+        getActiveAdoptionsForChildAtYear: getActiveAdoptionsForChildAtYear,
+        getAdoptionsForAdopterAtYear: getAdoptionsForAdopterAtYear,
+        getActiveAdoptionsForAdopterAtYear: getActiveAdoptionsForAdopterAtYear,
         getActiveAdoptionsForChild: getActiveAdoptionsForChild,
         getAdoptionsForAdopter: getAdoptionsForAdopter,
         getActiveAdoptionsForAdopter: getActiveAdoptionsForAdopter,
