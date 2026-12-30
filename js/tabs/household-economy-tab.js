@@ -406,7 +406,7 @@
 
     function _renderTerminalWealthSnapshot(d) {
         var snapshot = d.household && d.household.terminalWealthSnapshot;
-        if (!snapshot) return '';
+        if (!snapshot || typeof snapshot.year !== 'number' || snapshot.year > d.year) return '';
         return '' +
             '<div class="hh-econ-closure-note" role="note">' +
                 '<strong>Wealth at household closure</strong>' +
@@ -481,6 +481,11 @@
     }
 
     function _renderEnterpriseSection(d) {
+        if (d.historicalFinance === true) {
+            return '<section class="hh-econ-enterprise-empty"><div class="hh-econ-panel-heading">Enterprises</div>' +
+                'Enterprise ownership and valuations are not yet historically resolved, so current figures are hidden in this snapshot.' +
+                '</section>';
+        }
         if (d.enterpriseSummaries.length === 0) {
             return '' +
                 '<div class="hh-econ-enterprise-empty"><div class="hh-econ-panel-heading">Enterprises</div>' +
