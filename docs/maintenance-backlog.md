@@ -82,10 +82,12 @@ This is the active backlog only. Completed work is removed from active sections;
 
 ### EDU-03 — Mandatory multi-award degree pathways
 
-- **Status:** Confirmed model limitation.
-- **Evidence:** A degree currently stores one `qualificationLevel` and one `qualificationTitle`. It cannot model a mandatory sequence of separately awarded qualifications, such as a Bachelor's followed by a Master's.
-- **Work:** Design staged awards and progression rules before extending the editor. Define award timing, exit awards, transcript/history representation, and backward migration for existing single-award degrees.
-- **Acceptance:** A student can progress through a multi-stage programme and receive each mandatory award exactly once, with correct history and qualification state.
+- **Status:** Implemented; final CI and targeted annual award-progression verification pending.
+- **Implemented:** Degree programmes support ordered award stages with programme year, qualification level and title. The editor accepts earlier mandatory awards while retaining the existing final-award fields. Duplicate stage years and invalid stage years are rejected.
+- **Progression:** The annual Education pipeline records a stage once the student reaches its programme year and has earned the required non-optional credits through that stage. Later-entry students are not granted earlier exit awards retroactively. Award history is stored on the character education record and exposed in student/graduate projections.
+- **Compatibility:** Existing single-award degree records remain valid and are treated as a single terminal award at the programme duration; no destructive migration is required.
+- **Audit:** [EDU-03 Multi-Award Degree Pathways Audit](education-multi-award-degree-pathways-audit-2026-12-30.md).
+- **Acceptance:** Pending passing CI and targeted annual progression verification.
 
 ### DISASTER-01 — Backdated disaster effects use incomplete historical state
 
