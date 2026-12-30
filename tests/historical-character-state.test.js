@@ -83,3 +83,34 @@ test('selected-year reconciliation restores dated character life state without c
     assert.match(commands, /'character-life-state'/);
     assert.match(commands, /reconcileLifeStateAtYear: reconcileLifeStateAtYear/);
 });
+
+
+test('selected historical world year remains editable in family and romance views', () => {
+    const viewModels = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-view-models.js'),
+        'utf8'
+    );
+    const familyStart = viewModels.indexOf('function buildFamilyModel(');
+    const familyEnd = viewModels.indexOf('function buildSkillsModel(', familyStart);
+    const family = viewModels.slice(familyStart, familyEnd);
+    assert.match(family, /var readOnlySnapshot = historicalYear && selectedWorldYear !== null && snapshotYear !== selectedWorldYear/);
+    assert.match(family, /historicalSnapshot: readOnlySnapshot/);
+    assert.doesNotMatch(family, /historicalSnapshot: historicalYear/);
+
+    const romanceStart = viewModels.indexOf('function buildRomanceModel(');
+    const romanceEnd = viewModels.indexOf('function ', romanceStart + 20);
+    const romance = viewModels.slice(romanceStart, romanceEnd);
+    assert.match(romance, /var snapshotYear = currentYear/);
+    assert.match(romance, /var readOnlySnapshot = false/);
+    assert.match(romance, /historicalSnapshot: readOnlySnapshot/);
+});
+
+test('Skills tab passes the canonical selected world year instead of calling an undefined helper', () => {
+    const skillsTab = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'tabs', 'character-skills-tab.js'),
+        'utf8'
+    );
+    assert.match(skillsTab, /var snapshotYear = typeof window\.getCurrentYear === 'function'/);
+    assert.match(skillsTab, /VM\.buildSkillsModel\(context\.characterId, snapshotYear\)/);
+    assert.doesNotMatch(skillsTab, /VM\.buildSkillsModel\(context\.characterId, _currentYear\(\)\)/);
+});
