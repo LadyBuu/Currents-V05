@@ -83,12 +83,12 @@ test('Events Manager loads the shared character modal layouts and chronology sty
     const modalCss = fs.readFileSync(path.join(root, 'css/character-modals.css'), 'utf8');
     assert.match(modalCss, /\.character-modal__timeline-note/);
     const death = fs.readFileSync(path.join(root, 'js/character/modals-death.js'), 'utf8');
-    assert.match(death, /FamilyQueries\.getBiologicalChildIds/);
+    assert.match(death, /family\.getBiologicalChildIds/);
     assert.match(death, /Latest biological child born:/);
     assert.match(death, /minimumDeathYear/);
     assert.match(death, /deathYear < minimumDeathYear/);
-    assert.match(death, /murderYear/); // Murder's year field remains a separate validated input.
-    assert.match(death, /executionYear/); // Execution's year field remains a separate validated input.
+    assert.match(death, /id="murder-year"/); // Murder's year field remains a separate validated input.
+    assert.match(death, /id="execution-year"/); // Execution's year field remains a separate validated input.
 });
 
 test('Events Hub modal and all-tab styling includes responsive forms and educational/crime facets', () => {
