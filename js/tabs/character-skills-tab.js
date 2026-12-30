@@ -488,7 +488,7 @@
                     '<span class="character-tab-note">From ' + _esc(record.startDate) + '</span>' +
                 '</div>' +
                 '<div class="character-tab-rank-actions">' +
-                    (!record.endDate
+                    (!record.endDate && record.canEnd !== false
                         ? '<button type="button" class="character-tab-btn-small" data-action="end-employment" data-employment-id="' + _esc(record.id) + '">End</button>'
                         : '') +
                     '<button type="button" class="character-tab-btn-small danger" data-action="remove-employment" data-employment-id="' + _esc(record.id) + '">Remove</button>' +
@@ -503,6 +503,29 @@
         }
         var records = CC.getEmploymentHistory(characterId);
         if (!Array.isArray(records)) records = [];
+        var year = null;
+        try {
+            year = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null;
+            if (typeof year !== 'number' || !isFinite(year) || Math.floor(year) !== year) year = null;
+        } catch (e) { year = null; }
+        if (year !== null) {
+            records = records.filter(function(record) {
+                if (!record) return false;
+                var startYear = typeof record.startDate === 'string'
+                    ? parseInt(record.startDate.slice(0, 4), 10) : null;
+                return typeof startYear !== 'number' || !isFinite(startYear) || startYear <= year;
+            }).map(function(record) {
+                var projected = Object.assign({}, record);
+                var endYear = typeof record.endDate === 'string'
+                    ? parseInt(record.endDate.slice(0, 4), 10) : null;
+                if (typeof endYear === 'number' && isFinite(endYear) && endYear > year) {
+                    projected.endDate = null;
+                    projected.canEnd = false;
+                }
+                projected.snapshotYear = year;
+                return projected;
+            });
+        }
         var html = '';
         if (records.length === 0) {
             html += _empty('No employment history recorded.');
