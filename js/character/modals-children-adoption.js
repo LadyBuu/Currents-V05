@@ -268,7 +268,7 @@
                         }
 
                         html += '<div class="character-tab-history__row character-modal__interactive-row" '
-                            + 'data-character-id="' + _esc(s.id) + '">';
+                            + 'data-character-id="' + _esc(s.id) + '">'
                             + '<div class="character-tab-history__main character-modal__inline-row">'
                             + window.CharacterPickerKit.badges(s.id, window.CharacterPickerKit.anchor())
                             + '<span class="character-tab-history__value">' + _esc(name || s.id) + '</span>'
