@@ -1267,7 +1267,11 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
         window.CharacterUIState.setSelectedCharacterId('bo');
         window.CharacterManagerBootstrap.renderActive();
     });
-    await page.waitForTimeout(100);
+    await page.waitForFunction(() => {
+        const model = window.CharacterViewModels.buildFamilyModel('bo');
+        return model && model.fosterAsChild.some(parent => parent.id === 'far');
+    }, null, { timeout: 5000 });
+    await page.evaluate(() => window.CharacterManagerBootstrap.renderActive());
     const boParentRows = page.locator('#character-pane-family [data-section="fosterAsChild"]');
     if (await boParentRows.locator('[data-action="toggle-section"]').getAttribute('aria-expanded') === 'false') {
         await boParentRows.locator('[data-action="toggle-section"]').click();
