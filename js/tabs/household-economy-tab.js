@@ -1092,7 +1092,7 @@
                     'Net Change: ' + (d.net >= 0 ? '+' : '') + d.net + 'g' +
                 '</div>' +
                 '<div class="hh-form-hint">' +
-                    'New wealth will be <strong>' + (d.wealth + d.net) + 'g</strong>. ' +
+                    'New wealth will be <strong>' + (d.currentWealth + d.net) + 'g</strong>. ' +
                     'Processing also consumes food based on member count ' +
                     'and may trigger the bankruptcy status check.' +
                 '</div>' +
