@@ -847,7 +847,16 @@
         });
         promotionWageHistory.sort(function (a, b) { return a.year - b.year; });
         updatedMetadata.wageHistory = promotionWageHistory;
-        if (promotionYear >= _resolveYear()) updatedMetadata.wage = newWage;
+        var promotionCurrentYear = _resolveYear();
+        var latestPromotionWage = null;
+        promotionWageHistory.forEach(function (entry) {
+            if (entry && entry.year <= promotionCurrentYear
+                && (!latestPromotionWage || entry.year >= latestPromotionWage.year)) {
+                latestPromotionWage = entry;
+            }
+        });
+        if (latestPromotionWage) updatedMetadata.wage = latestPromotionWage.wage;
+        else if (promotionYear === promotionCurrentYear) updatedMetadata.wage = newWage;
         updatedMetadata.promotionYear = promotionYear;
         updatedMetadata.promotionNotes = options.notes || '';
 
@@ -992,7 +1001,19 @@
         updatedMetadata.previousWage = oldWageKnown ? oldWage : metadata.wage;
         updatedMetadata.wageAdjustmentYear = year;
         updatedMetadata.wageAdjustmentReason = reason || 'Adjustment';
-        if (year >= currentYear) updatedMetadata.wage = newWage;
+        if (wageHistory.length && Array.isArray(metadata.wageHistory)
+            && metadata.wageHistory.length) {
+            var latestCurrentWage = null;
+            wageHistory.forEach(function (entry) {
+                if (entry && entry.year <= currentYear
+                    && (!latestCurrentWage || entry.year >= latestCurrentWage.year)) {
+                    latestCurrentWage = entry;
+                }
+            });
+            if (latestCurrentWage) updatedMetadata.wage = latestCurrentWage.wage;
+        } else if (year === currentYear) {
+            updatedMetadata.wage = newWage;
+        }
 
         var updated = _updateRelationship(relationship.id, {
             metadata: updatedMetadata
