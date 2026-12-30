@@ -1792,7 +1792,8 @@
         return _ok({ profession: newProfession });
     }
 
-    function updateProfession(characterId, professionId, updates) {
+    function updateProfession(characterId, professionId, updates, options) {
+        options = options || {};
         if (!_hasId(characterId)) return _fail('Character id is required.');
         if (!_hasId(professionId)) return _fail('Profession id is required.');
         if (!_isPlainObject(updates)) return _fail('Updates must be a plain object.');
@@ -1823,7 +1824,8 @@
                 return _fail('Skill level must be a number between 0 and 100.');
             }
             if (updates.skillLevel !== current.skillLevel) {
-                var skillYear = _professionCurrentYear();
+                var skillYear = options.effectiveYear !== undefined
+                    ? options.effectiveYear : _professionCurrentYear();
                 if (typeof skillYear !== 'number' || !isFinite(skillYear) || Math.floor(skillYear) !== skillYear) {
                     return _fail('A valid current world year is required to record skill history.');
                 }
