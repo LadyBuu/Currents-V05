@@ -91,22 +91,36 @@ test('overview relationship names open the selected character identity profile',
     await context.close();
 });
 
-test('Add Biological Child opens the shared filtered Character Selector', async () => {
+test('Add Biological Child selector supports cancellation and commits a valid child link', async () => {
     const { context, page, errors } = await seededPage('CharacterManager.html');
-    await page.evaluate(() => {
-        window.CharacterCreationCommands.createCharacter(
+    const childId = await page.evaluate(() => {
+        const made = window.CharacterCreationCommands.createCharacter(
             { name: 'eligible', surname: 'Child', gender: 'female', birthYear: 20 });
         window.CharacterUIState.setSelectedCharacterId('ana');
+        return made.data.id;
     });
     await page.click('[data-tab="family"]');
-    await page.locator('[data-action="add-biological-child"]').click();
-    const selector = page.locator('.selector-container[data-selector="character"]');
-    await selector.waitFor({ timeout: 5000 });
+    const openSelector = async () => {
+        await page.locator('[data-action="add-biological-child"]').click();
+        const selector = page.locator('.selector-container[data-selector="character"]');
+        await selector.waitFor({ timeout: 5000 });
+        return selector;
+    };
+    let selector = await openSelector();
     assert.equal(await selector.locator('#charGender').count(), 1);
     assert.equal(await selector.locator('#charStatus').count(), 1);
     assert.equal(await selector.locator('#charAgeGroup').count(), 1);
     assert.match(await selector.innerText(), /eligible Child/);
     assert.doesNotMatch(await selector.innerText(), /ana Test/);
+
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelector('.selector-container[data-selector="character"]') === null);
+    assert.deepEqual(await page.evaluate(() => window.FamilyQueries.getBiologicalChildIds('ana')), []);
+
+    selector = await openSelector();
+    await selector.locator('.selector-item[data-id="' + childId + '"]').click();
+    await page.waitForFunction(id => window.FamilyQueries.getBiologicalChildIds('ana').includes(id), childId);
+    assert.equal(await page.locator('.selector-container[data-selector="character"]').count(), 0);
     assert.deepEqual(errors, []);
     await context.close();
 });
