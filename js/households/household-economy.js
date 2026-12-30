@@ -931,7 +931,13 @@
             'wealthLedgerStartYear', 'debtLedgerStartYear',
             'foodLedgerStartYear', 'livestockLedgerStartYear', 'goodsLedgerStartYear'
         ];
-        if (baselineKeys.some(function (key) { return _isFiniteNumber(economy[key]); })) {
+        var ledgerKeys = [
+            'wealthLedger', 'debtLedger', 'foodLedger', 'livestockLedger', 'goodsLedger'
+        ];
+        if (baselineKeys.some(function (key) { return _isFiniteNumber(economy[key]); })
+            || ledgerKeys.some(function (key) {
+                return Array.isArray(economy[key]) && economy[key].length > 0;
+            })) {
             return _fail('BASELINE_ALREADY_EXISTS', 'A household financial baseline already exists');
         }
         ['wealth', 'debt', 'food', 'livestock', 'goods'].forEach(function (key) {
