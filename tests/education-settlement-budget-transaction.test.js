@@ -362,7 +362,7 @@ test('graduation history failure rolls back institution and character changes', 
     assert.equal(harness.publishedCharacterChanges, 0);
     assert.equal(harness.discardedNotifications, 1);
     assert.equal(harness.discardedCharacterChanges, 1);
-    assert.equal(harness.saveCalls, 1);
+    assert.equal(harness.saveCalls, 0, 'a failed apply never reaches durable persistence');
 });
 
 test('graduation reputation failure rolls back the completed graduation and character history', () => {
