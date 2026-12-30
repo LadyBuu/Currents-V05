@@ -336,3 +336,24 @@ test('Matchmaker Surprise Me can be accepted, cancelled and manually created', a
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+
+test('Create Character modal rejects missing data and saves a valid character', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    await page.locator('#addCharacterBtn').click();
+    const modal = page.locator('.modal').filter({ hasText: /Create Character/ }).last();
+    await modal.waitFor({ timeout: 5000 });
+
+    await modal.getByRole('button', { name: 'Create' }).click();
+    assert.equal(await modal.isVisible(), true);
+    assert.equal(await page.evaluate(() => window.getCharacters().length), 3);
+
+    await modal.locator('#char-first-name').fill('Dara');
+    await modal.locator('#char-surname').fill('Test');
+    await modal.locator('#char-birth-year').fill('10');
+    await modal.getByRole('button', { name: 'Create' }).click();
+    await page.waitForFunction(() => window.getCharacters().length === 4);
+    assert.equal(await page.locator('.modal').count(), 0);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
