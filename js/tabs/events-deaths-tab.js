@@ -227,14 +227,17 @@
     }
 
     function _readCollapsed(panelId) {
+        // Until the user chooses, filters start closed on phones only.
+        var narrow = window.matchMedia('(max-width: 768px)').matches;
         var U = _uiState();
-        if (!U) return false;
-        return U.getCollapsed(panelId) === true;
+        if (!U) return narrow;
+        return U.getData(panelId, 'filtersToggled', false) ? U.getCollapsed(panelId) === true : narrow;
     }
 
     function _writeCollapsed(panelId, collapsed) {
         var U = _uiState();
         if (!U) return;
+        U.setData(panelId, 'filtersToggled', true);
         U.setCollapsed(panelId, collapsed === true);
     }
 

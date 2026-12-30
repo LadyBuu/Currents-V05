@@ -524,6 +524,10 @@
                 copy[key] = base[key];
             }
         }
+        // On phones the filters start closed so the list is visible.
+        if ('collapsed' in copy && window.matchMedia && window.matchMedia('(max-width: 768px)').matches) {
+            copy.collapsed = true;
+        }
         return copy;
     }
 
