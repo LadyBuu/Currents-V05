@@ -251,6 +251,19 @@
         return getSettlementData(locationId) !== null;
     }
 
+    function getFinancialSnapshotAtYear(locationId, year) {
+        var settlement = getSettlementData(locationId);
+        if (!settlement) return null;
+        var history = window.SettlementFinancialHistory;
+        if (!history || typeof history.getAtYear !== 'function') {
+            return {
+                known: false, year: year, wealth: null, debt: null,
+                reason: 'SettlementFinancialHistory is unavailable'
+            };
+        }
+        return history.getAtYear(settlement, year);
+    }
+
     function getAllSettlements() {
         var store = _getCanonicalStore();
         if (!store) return [];
@@ -1116,6 +1129,7 @@
     window.SettlementQueries = Object.freeze({
         // Basic
         getSettlementData: getSettlementData,
+        getFinancialSnapshotAtYear: getFinancialSnapshotAtYear,
         hasSettlement: hasSettlement,
         getAllSettlements: getAllSettlements,
         getSettlementCount: getSettlementCount,
