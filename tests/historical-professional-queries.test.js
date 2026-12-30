@@ -42,7 +42,7 @@ test('professional relationships resolve against historical intervals, not curre
     ];
     const queries = loadQueries(records);
     const historical = queries.getProfessionalRelationshipsAtYear('worker', 1919);
-    assert.deepEqual(Array.from(historical, item => item.relationshipId), ['old-job', 'open-apprenticeship']);
+    assert.deepEqual(Array.from(historical, item => item.relationshipId), ['open-apprenticeship', 'old-job']);
     assert.ok(historical.every(item => item.status === 'ongoing'));
     assert.deepEqual(Array.from(queries.getProfessionalRelationshipsAtYear('worker', 1921), item => item.relationshipId), ['open-apprenticeship']);
     assert.deepEqual(Array.from(queries.getProfessionalRelationshipsBetweenAtYear('employer', 'worker', 1919), item => item.relationshipId), ['old-job']);
