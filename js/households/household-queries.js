@@ -165,6 +165,20 @@
         };
     }
 
+    function _membershipValueAtYear(events, referenceYear, valueKey, fallback) {
+        if (!Array.isArray(events) || events.length === 0) return fallback;
+        var latest = null;
+        events.forEach(function (event) {
+            if (!event || typeof event.year !== 'number' || event.year > referenceYear) return;
+            if (!latest || event.year > latest.year
+                || (event.year === latest.year
+                    && (Number(event.sequence) || 0) >= (Number(latest.sequence) || 0))) {
+                latest = event;
+            }
+        });
+        return latest ? latest[valueKey] : null;
+    }
+
     function _ageAt(character, referenceYear) {
         if (!character) return null;
         if (character.birthYear === undefined || character.birthYear === null) {
@@ -586,9 +600,18 @@
                 var historical = matching[matching.length - 1];
                 member = Object.assign({}, member || {}, {
                     characterId: character.id,
-                    type: historical.type || (member && member.type) || 'family',
-                    role: historical.role || (member && member.role) || null,
-                    departmentId: historical.departmentId || (member && member.departmentId) || null,
+                    type: _membershipValueAtYear(
+                        historical.typeHistory, referenceYear, 'type',
+                        historical.type || (member && member.type) || 'family'
+                    ),
+                    role: _membershipValueAtYear(
+                        historical.roleHistory, referenceYear, 'role',
+                        historical.role || (member && member.role) || null
+                    ),
+                    departmentId: _membershipValueAtYear(
+                        historical.departmentHistory, referenceYear, 'departmentId',
+                        historical.departmentId || (member && member.departmentId) || null
+                    ),
                     isHead: historical.isHead === true,
                     joinedYear: historical.joinedYear !== undefined ? historical.joinedYear : null,
                     headSince: historical.headSince !== undefined ? historical.headSince : null,
