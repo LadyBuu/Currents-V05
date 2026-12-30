@@ -126,22 +126,22 @@
  *   write attempted) and a console.error is logged. The roster entry
  *   may be left in place; caller must inspect the failure result.
  *
- * GRADUATION PROGRESS CAP
+ * GRADUATION TRANSACTION
  *
- *   graduateStudent caps every curriculum item's proficiency at 100 via
- *   _cc('updateSubjectProgress'), iterating inst.curriculum item by
- *   item. If a mid-loop call throws, the loop aborts, leaving some
- *   items at 100 and others at their pre-graduation level. The
- *   graduation record on the character side has already been written
- *   by this point (recordEducationGraduation + appendEducationHistory
- *   run before the cap loop).
+ *   graduateStudent coordinates the institution roster, character
+ *   education/history/progress/literacy fields, granted role and
+ *   institution history/reputation under CrossDomainTransaction. It
+ *   snapshots the canonical institution and character before mutation,
+ *   stages domain notifications, and restores both snapshots if any
+ *   required side effect or the durable save fails.
  *
- *   This is a known partial-failure mode. The fix is a
- *   CharacterCommands.updateSubjectProgressBatch command that applies
- *   the cap atomically; no such command exists today, so the loop
- *   remains item-by-item. A per-item failure is logged (not thrown)
- *   so the rest of the loop continues — a single bad curriculum item
- *   does not prevent the remaining items from being capped.
+ *   Curriculum proficiency caps use CharacterCommands.updateSubjectProgressBatch
+ *   so every curriculum key is validated before one CharacterState write.
+ *   A failed cap, literacy update, Education history event or reputation
+ *   update aborts the graduation instead of leaving a partial completion.
+ *   The modal uses the command's save boundary. Annual auto-graduation
+ *   passes persist:false so EducationAnnual can retain its one-save batch
+ *   boundary; EDU-02 owns the broader annual pipeline transaction.
  *
  * TUITION HISTORY
  *
@@ -204,10 +204,11 @@
  *       guards against a missing window.HISTORY_EVENT_TYPES: the event is
  *       skipped with a console.warn rather than throwing a TypeError after
  *       the skill write. See HISTORY EVENT TYPES.
- *     - graduateStudent's curriculum proficiency cap loop now logs and
- *       continues on individual failures rather than aborting the whole
- *       loop. Graduation has already been recorded by that point; a single
- *       failed cap should not prevent the rest. See GRADUATION PROGRESS CAP.
+ *     - Graduation now snapshots institution and character state,
+ *       batches curriculum proficiency caps, stages domain notifications,
+ *       and rolls back required character, role, history and reputation
+ *       effects when any stage or persistence fails. See GRADUATION
+ *       TRANSACTION.
  *     - TUITION HISTORY section added (the tuition-dedup behaviour was
  *       introduced in the previous revision; this adds the header
  *       documentation).
