@@ -226,3 +226,8 @@ Rank eligibility still depends on current rank data; a fully historical eligibil
 ## Historical employment presentation
 
 The Character Skills Employment section now presents character-owned employment records against the selected world year. Records beginning after the selected year are omitted. Records ending after the selected year are shown as active with their future end date hidden, while the canonical end date remains intact. Former employment remains visible. The End action is suppressed for records with a future canonical end date, preventing an earlier snapshot from accidentally attempting to terminate an already-ended record. This does not yet migrate payroll, salary accrual or employment-derived finance; those remain separate reconciliation tasks.
+
+
+## Historical rivalry and enmity projections
+
+`RivalryQueries.getRivalriesAtYear`, `getEnmitiesAtYear` and `getConflictsAtYear` now provide conflict projections for an explicit snapshot year. Conflicts beginning after the selected year are omitted. A conflict with a later end year is represented as ongoing and its future end date is hidden; once the selected year reaches/passes the end year, its recorded terminal status is shown. These projections do not mutate canonical relationship records. This is query infrastructure only; consumers and the death cascade still require migration.
