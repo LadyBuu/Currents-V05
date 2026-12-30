@@ -430,7 +430,8 @@
             genderRestriction: gender,
             baseSalary: baseSalary,
             requiresLiteracy: requiresLiteracy,
-            literacyLevel: literacyLevel
+            literacyLevel: literacyLevel,
+            excludeFromMatchmaking: data.excludeFromMatchmaking === true
         });
 
         _notify('roleCreated', { roleId: role.id, roleName: role.name });
@@ -505,6 +506,10 @@
                 }
             }
             patch.specializations = cleaned;
+        }
+
+        if (updates.excludeFromMatchmaking !== undefined) {
+            patch.excludeFromMatchmaking = updates.excludeFromMatchmaking === true;
         }
 
         var requiresLiteracy = updates.requiresLiteracy !== undefined

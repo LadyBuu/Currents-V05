@@ -488,6 +488,14 @@
                     '</div>' +
 
                     '<div style="margin-bottom:12px;">' +
+                        '<label style="display:flex;align-items:center;gap:8px;font-size:0.65rem;cursor:pointer;">' +
+                            '<input type="checkbox" id="roleDetailNoMatch"' +
+                                    (role.excludeFromMatchmaking ? ' checked' : '') + '>' +
+                            '<span>Excluded from automatic matchmaking (e.g. celibate)</span>' +
+                        '</label>' +
+                    '</div>' +
+
+                    '<div style="margin-bottom:12px;">' +
                         '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Specializations</label>' +
                         '<div id="roleDetailSpecsList" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">' +
                             _renderSpecializationsChips(draftSpecs) +
@@ -630,6 +638,7 @@
                     baseSalary: _readNumber('roleDetailSalary', role.baseSalary),
                     requiresLiteracy: requires,
                     literacyLevel: litLevel,
+                    excludeFromMatchmaking: _readChecked('roleDetailNoMatch'),
                     specializations: draftSpecs.slice(),
                     notes: _readValue('roleDetailNotes')
                 });

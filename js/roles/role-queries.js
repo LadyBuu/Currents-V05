@@ -268,7 +268,8 @@
             genderRestriction: role.genderRestriction,
             baseSalary: role.baseSalary,
             requiresLiteracy: role.requiresLiteracy,
-            literacyLevel: role.literacyLevel
+            literacyLevel: role.literacyLevel,
+            excludeFromMatchmaking: role.excludeFromMatchmaking
         };
     }
 
@@ -295,7 +296,8 @@
             genderRestriction: 'both',
             baseSalary: 0,
             requiresLiteracy: false,
-            literacyLevel: null
+            literacyLevel: null,
+            excludeFromMatchmaking: false
         };
         var fromState;
         try {
@@ -1029,7 +1031,21 @@
     // 9. EXPORTS
     // =========================================================================
 
+    /** True while the character holds any role marked as not to be auto-matched. */
+    function isExcludedFromMatchmaking(characterId) {
+        var professions = window.CharacterCommands.getProfessions(characterId) || [];
+        // Read the canonical records: pages such as Matchmaker never
+        // initialise RoleState.
+        var roles = (window.masterData && window.masterData.data && window.masterData.data.roles) || [];
+        return professions.some(function (p) {
+            return !!p && roles.some(function (r) {
+                return r.id === p.id && r.excludeFromMatchmaking === true;
+            });
+        });
+    }
+
     window.RoleQueries = {
+        isExcludedFromMatchmaking: isExcludedFromMatchmaking,
         findRoleById: findRoleById,
         findRoleByName: findRoleByName,
 

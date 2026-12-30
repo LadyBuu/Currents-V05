@@ -44,6 +44,10 @@ Lists ongoing couples (committed or courting, both alive) with their shared chil
 
 Matches households that have living members but no home to vacant residence units, with up to five suggestions scored on room, location and condition. Assignment is confirmed by the user and goes through `ResidenceSystem.assignHouseholdToUnit`. It has its own search; the shared age filter is hidden.
 
+## Automatic matchmaking
+
+A role can be marked **Excluded from automatic matchmaking**. Anyone holding such a role is skipped by Surprise Me, Late Spring and `MatchmakingQueries`, and is labelled "no auto-match" in the Romance list. Manual pairing and existing relationships are unaffected.
+
 ## Selection controls
 
 Romance uses its own two-person selection bar. Friendship uses the shared floating Match / Unselect all bar. Polygamy uses its rank-eligible and single-character selectors rather than the multi-select floating bar.
