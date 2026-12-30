@@ -283,7 +283,8 @@
                 : 'both',
             baseSalary: _normaliseSalary(raw.baseSalary, raw.category),
             requiresLiteracy: raw.requiresLiteracy === true,
-            literacyLevel: null
+            literacyLevel: null,
+            excludeFromMatchmaking: raw.excludeFromMatchmaking === true
         };
 
         if (role.requiresLiteracy && typeof raw.literacyLevel === 'string' &&
@@ -650,7 +651,8 @@
             genderRestriction: role.genderRestriction,
             baseSalary: role.baseSalary,
             requiresLiteracy: role.requiresLiteracy,
-            literacyLevel: role.literacyLevel
+            literacyLevel: role.literacyLevel,
+            excludeFromMatchmaking: role.excludeFromMatchmaking
         };
     }
 
@@ -669,7 +671,8 @@
             genderRestriction: role.genderRestriction,
             baseSalary: role.baseSalary,
             requiresLiteracy: role.requiresLiteracy,
-            literacyLevel: role.literacyLevel
+            literacyLevel: role.literacyLevel,
+            excludeFromMatchmaking: role.excludeFromMatchmaking
         });
     }
 
@@ -790,7 +793,10 @@
                 : role.requiresLiteracy,
             literacyLevel: updates.literacyLevel !== undefined
                 ? updates.literacyLevel
-                : role.literacyLevel
+                : role.literacyLevel,
+            excludeFromMatchmaking: updates.excludeFromMatchmaking !== undefined
+                ? updates.excludeFromMatchmaking
+                : role.excludeFromMatchmaking
         };
 
         var normalised = _normaliseRole(candidate);
@@ -900,7 +906,8 @@
                 genderRestriction: _roles[i].genderRestriction,
                 baseSalary: _roles[i].baseSalary,
                 requiresLiteracy: _roles[i].requiresLiteracy,
-                literacyLevel: _roles[i].literacyLevel
+                literacyLevel: _roles[i].literacyLevel,
+                excludeFromMatchmaking: _roles[i].excludeFromMatchmaking
             };
             _roles[i] = _normaliseRole(candidate);
             touched.push(_roles[i].id);

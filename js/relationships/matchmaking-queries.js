@@ -146,6 +146,11 @@
     // Deterministic given the same rolls, same population, same options.
     // -------------------------------------------------------------------------
 
+    function _autoMatchable(character) {
+        return !(window.RoleQueries && window.RoleQueries.isExcludedFromMatchmaking
+            && window.RoleQueries.isExcludedFromMatchmaking(character.id));
+    }
+
     function findSurpriseMatches(options) {
         options = options || {};
 
@@ -173,7 +178,7 @@
             return null;
         }
 
-        var all = _getCharacters();
+        var all = _getCharacters().filter(_autoMatchable);
         var singles = [];
         for (var i = 0; i < all.length; i++) {
             var facts = _buildCandidateFacts(all[i], year);
@@ -333,7 +338,7 @@
             ? options.preference
             : MR.PREFERENCE.ANY;
 
-        var all = _getCharacters();
+        var all = _getCharacters().filter(_autoMatchable);
         var widowed = [];
         for (var i = 0; i < all.length; i++) {
             var facts = _buildCandidateFacts(all[i], year);

@@ -48,6 +48,11 @@
         });
     }
 
+    /** Holders of an excluded role are never picked automatically. */
+    function autoMatchable(c) {
+        return !(window.RoleQueries && window.RoleQueries.isExcludedFromMatchmaking(c.id));
+    }
+
     function placeId(c) {
         return (window.getCurrentLocationId && window.getCurrentLocationId(c)) || 'unknown';
     }
@@ -129,6 +134,7 @@
             (window.CharacterPickerKit
                 ? window.CharacterPickerKit.badges(c.id, null)
                 : genderSign(c)) + ' · ' + status +
+            (autoMatchable(c) ? '' : ' · no auto-match') +
             (last ? ' · last ended ' + esc(last) : '') + '</small></button>';
     }
 
@@ -254,7 +260,7 @@
     /** Opposite-sex suggestions are preferred; same-sex suggestions remain possible at a lower rate. */
     function surpriseMatches(limit) {
         var singles = eligibleCharacters().filter(function (c) {
-            return !c.isDeceased && history(c).status !== 'partnered';
+            return !c.isDeceased && autoMatchable(c) && history(c).status !== 'partnered';
         });
         var used = new Set();
         var found = [];
@@ -335,7 +341,7 @@
     function widowedPair() {
         var widowed = eligibleCharacters().filter(function (c) {
             var h = history(c);
-            return !c.isDeceased && h.widowedFrom && h.status !== 'partnered';
+            return !c.isDeceased && autoMatchable(c) && h.widowedFrom && h.status !== 'partnered';
         });
         for (var i = 0; i < widowed.length; i++) {
             for (var j = i + 1; j < widowed.length; j++) {

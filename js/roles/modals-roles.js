@@ -461,6 +461,12 @@
                 '</div>' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
+                '<label style="display:flex;align-items:center;gap:8px;font-size:0.65rem;cursor:pointer;">' +
+                    '<input type="checkbox" id="newRoleNoMatch"' + '>' +
+                    '<span>Excluded from automatic matchmaking (e.g. celibate)</span>' +
+                '</label>' +
+            '</div>' +
+            '<div class="form-group" style="margin-bottom:12px;">' +
                 '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Specializations (comma-separated)</label>' +
                 '<input type="text" id="newRoleSpecs" placeholder="e.g. Surgery, Herbalism" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
             '</div>' +
@@ -514,6 +520,7 @@
                     baseSalary: _readNumber(modalEl, 'newRoleSalary', RC.DEFAULT_SALARY),
                     requiresLiteracy: requires,
                     literacyLevel: literacyLevel,
+                    excludeFromMatchmaking: _readChecked(modalEl, 'newRoleNoMatch'),
                     specializations: specializations,
                     notes: _readInput(modalEl, 'newRoleNotes')
                 });
@@ -593,6 +600,12 @@
                         _buildLiteracyOptions(role.literacyLevel || '') +
                     '</select>' +
                 '</div>' +
+            '</div>' +
+            '<div class="form-group" style="margin-bottom:12px;">' +
+                '<label style="display:flex;align-items:center;gap:8px;font-size:0.65rem;cursor:pointer;">' +
+                    '<input type="checkbox" id="editRoleNoMatch"' + (role.excludeFromMatchmaking ? ' checked' : '') + '>' +
+                    '<span>Excluded from automatic matchmaking (e.g. celibate)</span>' +
+                '</label>' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
                 '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Specializations</label>' +
@@ -680,6 +693,7 @@
                     baseSalary: _readNumber(modalEl, 'editRoleSalary', role.baseSalary),
                     requiresLiteracy: requires,
                     literacyLevel: literacyLevel,
+                    excludeFromMatchmaking: _readChecked(modalEl, 'editRoleNoMatch'),
                     specializations: draftSpecs.slice(),
                     notes: _readInput(modalEl, 'editRoleNotes')
                 });
