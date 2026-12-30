@@ -243,3 +243,14 @@ The Character Overview view model accepts an explicit snapshot year, and the tab
 `ApprenticeshipQueries.getAllApprenticeshipsAtYear(year)` now projects apprenticeship records into an explicit selected year. Future starts are excluded; relationships with a later end year are shown as ongoing with the future end date hidden; relationships whose end year has been reached are shown with their recorded terminal status. Former apprenticeships remain visible in historical lists. The query accepts only integer years and does not mutate canonical relationship records. Duration is calculated against the selected year.
 
 The Education Apprenticeship tab now requests this historical projection using the selected world year. Where `CharacterQueries.getCharacterAtYear` is available, participant visibility and ages are resolved against that same year. This does not yet make profession skill levels historical: the projection still reads the current canonical profession record. Progression/completion commands and apprenticeship death consequences remain separate lifecycle work and must not be disabled as part of this read-model migration.
+
+
+## Dated profession skill history
+
+Profession records now carry an optional `skillHistory` array of dated skill-level events. New professions receive an initial event at their declared `startYear`, or at the selected world year when no start year is supplied. Every later skill-level change through `CharacterCommands.updateProfession` appends an event for the selected world year. This covers both administrative skill edits and domain progression routed through the profession writer, including apprenticeship skill progression. Same-year changes retain sequence order, with the last event determining that year's resulting level.
+
+`CharacterCommands.getProfessionAtYear(characterId, professionId, year)` returns a defensive projection. It excludes professions whose dated start is in the future, selects the last skill event at or before the requested year, and does not mutate canonical records. The Character Skills profession section now uses the selected year and is read-only when viewing a historical year.
+
+**Legacy-data boundary:** Existing profession records without skill history are not assigned invented historical levels. Their current level remains available in the current year, but earlier years are marked unknown until an actual dated event exists. The first subsequent skill change records the pre-change value as a baseline in that year and then records the new value. No bulk backfill is performed.
+
+This is deliberately a partial profession snapshot. Profession removal, specializations, primary-profession selection, literacy, traits and other character skill-panel fields are not yet fully historical. Apprenticeship completion side effects and remaining professional relationship consumers also require separate migration before death integration can safely change.
