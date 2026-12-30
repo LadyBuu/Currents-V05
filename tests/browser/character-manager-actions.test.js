@@ -789,7 +789,7 @@ test('adoption metadata editor updates type, status, year, end year and notes', 
 
 test('foster relationship details can be edited from both family directions', async () => {
     const { context, page, errors } = await openSeededCharacter();
-    const adoptionId = await page.evaluate(() => {
+    await page.evaluate(() => {
         const data = window.masterData.data;
         data.characters.push({
             id: 'dan', name: 'Dan', surname: 'Test', gender: 'male', birthYear: 20,
