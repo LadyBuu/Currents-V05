@@ -1213,6 +1213,8 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
         const modal = page.locator('.modal').filter({ hasText: modalTitle }).last();
         await modal.waitFor({ timeout: 5000 });
         await modal.locator('#' + pickerList + ' [data-character-id="' + candidateId + '"]').click();
+        const selectedId = await modal.locator('#' + pickerList + ' .is-current').getAttribute('data-character-id');
+        assert.equal(selectedId, candidateId, modalTitle + ' selected the wrong character');
         await modal.getByRole('button', { name: confirmLabel || /^Add / }).click();
         await page.waitForTimeout(100);
     }
@@ -1229,6 +1231,12 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
         await boFosterParents.locator('[data-action="toggle-section"]').click();
     }
     await addViaPicker('add-foster-parent', 'Add Foster Parent', 'adoption-pick-list', 'far', 'Select');
+    const fosterParentRecord = await page.evaluate(() =>
+        window.ChildrenQueries.getAdoptionsForChild('bo')
+            .map(record => ({ adopterId: record.adopterId, type: record.type, status: record.status }))
+    );
+    assert.ok(fosterParentRecord.some(record => record.adopterId === 'far' && record.type === 'foster'),
+        'Add Foster Parent saved unexpected metadata: ' + JSON.stringify(fosterParentRecord));
 
     // Reboot the tab between parent-side pickers so each action is bound to
     // the newly selected character, not a prior render's context.
