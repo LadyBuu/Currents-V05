@@ -310,3 +310,43 @@ test('dated debt and resource mutations reconcile canonical balances only when t
     assert.match(debtMutation, /year <= reconciliationYear/);
     assert.match(resourceMutation, /year <= reconciliationYear/);
 });
+
+
+test('paired household trade ledger entries share an operation id and conserve each transfer', () => {
+    const ctx = loadLedger();
+    const source = {};
+    const target = {};
+    const tradeId = 'trade-1924-test';
+    // A trade is replayed as its recorded signed transfer, not as two
+    // independent zero-floor operations. Backdated changes can alter each
+    // opening balance without changing the amount transferred between them.
+    ctx.recordBalance(source, 'food', 1920, 0, 'baseline', {}, 100);
+    ctx.recordBalance(target, 'food', 1920, 0, 'baseline', {}, 20);
+    ctx.recordBalance(source, 'food', 1924, -30, 'trade', {
+        tradeId, partnerId: 'target', counterpartyRole: 'export'
+    }, 100);
+    ctx.recordBalance(target, 'food', 1924, 30, 'trade', {
+        tradeId, partnerId: 'source', counterpartyRole: 'import'
+    }, 20);
+    ctx.recordBalance(source, 'food', 1922, 15, 'resource_change', {
+        requestedDelta: 15, replayPolicy: 'clamp-at-zero'
+    }, 100);
+    const sourceAtTrade = ctx.calculateBalance(source, 'food', 1924).value;
+    const targetAtTrade = ctx.calculateBalance(target, 'food', 1924).value;
+    assert.equal(sourceAtTrade, 85);
+    assert.equal(targetAtTrade, 50);
+    const sourceEvent = source.foodLedger.find(event => event.tradeId === tradeId);
+    const targetEvent = target.foodLedger.find(event => event.tradeId === tradeId);
+    assert.ok(sourceEvent && targetEvent);
+    assert.equal(sourceEvent.amount + targetEvent.amount, 0);
+});
+
+test('executeTrade assigns one shared id to both household sides and ledger entries', () => {
+    const start = source.indexOf('function executeTrade(');
+    const end = source.indexOf('function getTradePartners(', start);
+    const trade = source.slice(start, end);
+    assert.match(trade, /var tradeId = 'trade-' \+ year \+ '-' \+ Date\.now\(\)/);
+    assert.match(trade, /type: 'export',[\s\S]*?tradeId: tradeId/);
+    assert.match(trade, /type: 'import',[\s\S]*?tradeId: tradeId/);
+    assert.match(trade, /tradeId: tradeEntry\.tradeId/);
+});
