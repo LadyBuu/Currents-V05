@@ -1,0 +1,169 @@
+# Historical Snapshot and Reprocessing Architecture
+
+**Date:** 2026-12-30  
+**Status:** Architecture baseline for implementation  
+**Parent task:** ANNUAL-01 — Replace irreversible annual processing with year-addressable historical state
+
+## 1. Product semantics
+
+The selected world year is a historical context, not a one-way simulation cursor.
+
+Each year is a living, editable snapshot: users may return to an earlier year to add or correct records, and the application must show the world as it stood in that year. Moving backwards is a navigation/bookkeeping operation. It does not erase later events or imply that they did not happen.
+
+Examples:
+
+- A character born in 1900 and dying in 1920 is alive in 1919, has the recorded death in 1920, and is dead in 1921.
+- Selecting 1919 again makes that character alive in the resolved 1919 state. Selecting 1921 makes them dead again.
+- A salary, tax, tuition charge or recurring payment belongs to its effective year. Returning to an earlier year must show the earlier financial state, not carry later payments backwards.
+- Editing a 1920 source record and recalculating 1920 must update the 1920 outcome without duplicating payments or corrupting 1919/1921.
+
+The system must preserve later records while resolving the selected year's state. It must not implement historical navigation by reversing committed history or by permanently mutating one undated current-state object.
+
+## 2. Architectural distinction
+
+Three concepts must remain separate:
+
+1. **Dated source facts:** user-authored events and intervals, such as birth, death, employment start/end, residence occupancy, appointment, relationship start/end, enrolment and contract terms.
+2. **Resolved historical state:** a read model calculated for a requested year from applicable source facts and rules.
+3. **Year-specific derived outcomes:** results that require calculation or persistence, such as annual payroll, taxes, recurring transfers, tuition, enterprise results and treasury movements.
+
+Changing the selected year should select a different resolved state. It should not itself execute a chain of irreversible financial mutations.
+
+A year may be recalculated repeatedly. Recalculation must reconcile that year's derived outcomes against the current source facts, using stable operation identities and explicit correction semantics. A global "year already processed" lock is not acceptable.
+
+## 3. Initial source inspection
+
+### 3.1 Time and age
+
+`js/core/time.js` is already a useful pure temporal foundation: it validates explicit years, resolves the selected world year, calculates age, and provides inclusive year-range helpers.
+
+However, `calculateAge(birthYear, isDeceased, deathYear, currentYear)` accepts a permanent boolean as an input. When callers pass a character's stored `isDeceased` value, that flag can override the selected historical year. The function therefore does not independently resolve mortality from a death year.
+
+`getAgeAtEvent` similarly checks `char.isDeceased === true` before applying its death cap. A character whose death is recorded in a later year can consequently be treated as deceased for an earlier event if the stored flag is true.
+
+The intended rule is year-based:
+- not born when selected year is before birth year;
+- alive when selected year is on or after birth and before death;
+- deceased when selected year is on or after the death year.
+
+The exact same-year convention must be consistent across character visibility, age, eligibility and event validation. Existing records with `isDeceased` but no valid `deathYear` require a compatibility/repair policy; they must not be silently assigned an invented date.
+
+### 3.2 Character lifecycle
+
+`js/character/character-lifecycle.js` currently describes mortality as a multi-year simulation that delegates death to `CharacterCommands.markDeceased` and dispatches cross-domain cleanup to family, relationship, rank and location handlers.
+
+That is a real-world mutation workflow, not a historical snapshot resolver. If those handlers permanently close relationships, remove appointments or rewrite current assignments, moving to an earlier year cannot reliably restore the earlier state.
+
+Mortality generation and historical death resolution must be separated:
+- a generated or user-entered death is a dated source fact;
+- historical reads derive whether the character is alive in the selected year;
+- consequences must be dated or derived, not irreversible undated cleanup.
+
+Any random mortality outcome must be recorded with a stable event identity and effective year. Recalculating the same year must not roll a different death merely because the user reopened the year. Editing or removing a generated event must be an explicit source-record correction.
+
+### 3.3 Annual financial processing
+
+`js/settlement/settlement-annual-processor.js` applies annual debt interest and appends a transition to `annualHistory`. Its documented model is an incremental mutation of current debt and wealth. It does not yet provide a general historical balance resolver or a safe reconciliation model for changed inputs.
+
+The wider annual pipeline combines lifecycle, salary, tuition, education, household, industry, residence and settlement stages. These stages have different mutation semantics. They cannot safely share one permanent year lock, nor can they all be made repeatable merely by deleting that lock.
+
+Financial state needs a year-specific source/outcome model. A selected year's closing balance must be reproducible from its opening state and the transactions effective in that year. Corrections must not duplicate receipts or expenses, and later-year balances must remain intact.
+
+The exploratory canonical-ledger proposal is not an approved requirement. The product goal remains a lightweight, explainable simulation, not a universal double-entry accounting platform.
+
+### 3.4 Existing historical mechanisms
+
+The repository already contains dated or historical mechanisms in several domains, including employment history, residence occupancy/history, relationship records, settlement feature history, and backdated disaster filtering. These should be reused where their semantics are sound.
+
+The DISASTER-01 work demonstrates why historical existence matters: later-created entities must not be affected by earlier events. It is a useful precedent, but it does not establish a universal historical-state contract for every domain.
+
+## 4. Target contracts
+
+### 4.1 Historical resolver
+
+Introduce a shared, pure year-resolution contract before broad UI migration. Conceptually:
+
+`resolveEntityAtYear(entity, year)`
+
+It must:
+- require a valid explicit year;
+- use effective start/end dates with documented inclusive/exclusive boundaries;
+- return a derived view without mutating canonical source records;
+- distinguish not-yet-existing, active, ended and deceased states where relevant;
+- preserve source IDs so actions can target canonical records;
+- avoid treating missing dates as proof that an entity existed in a backdated year.
+
+Domain-specific resolvers should own their rules. A shared temporal utility should provide validation and interval semantics, not contain every domain's business logic.
+
+### 4.2 Character lifecycle
+
+Character existence is determined by birth and death years, not by a global boolean alone. The legacy `isDeceased` field may remain temporarily for compatibility, but must not be the authority for historical reads when a valid `deathYear` exists.
+
+Death-related family, relationship, rank, location and employment effects must either:
+- be represented as dated source events/intervals and resolved for the selected year; or
+- be derived in historical read models from the dated death event.
+
+Do not run irreversible cleanup handlers just because the user selected a year after a death.
+
+### 4.3 Historical employment, residence and relationships
+
+Records with start/end years must be filtered against the requested year. Reassignment should close one interval and open another rather than overwrite the only current assignment. The historical resolver must not use current membership/assignment as evidence of past membership/assignment.
+
+Existing records lacking effective dates need an explicit legacy fallback. Do not silently invent historical dates.
+
+### 4.4 Annual outcomes and finances
+
+Annual processing becomes a year-specific calculation/reconciliation operation:
+- input: explicit year, scope and source-data revision/context;
+- output: structured per-domain results and stable operation references;
+- repeat execution: safe and deterministic for unchanged inputs;
+- changed inputs: update/reconcile only affected outcomes for that year;
+- later years: preserved and not silently rewritten;
+- failure: report partial work and allow safe retry.
+
+A permanent year-level lock is replaced by per-operation identity and reconciliation. This does not mean every historical transaction is freely overwritten. Committed outcomes need explicit correction semantics, but the application must support ordinary bookkeeping edits to historical source data and recomputation.
+
+### 4.5 Navigation
+
+Changing `masterData.data.currentYear` selects the context. It must not:
+- reverse payments;
+- delete later records;
+- resurrect a character by rewriting their canonical record;
+- rerun mortality or random events;
+- automatically pay or collect anything.
+
+Historical views resolve from dated records. Explicit recalculation actions process the selected year where derived outcomes are required.
+
+## 5. Migration strategy
+
+Do not replace the entire annual pipeline in one change. Migrate by domain with compatibility tests:
+
+1. Establish shared temporal interval and historical-resolution contracts.
+2. Correct character existence/age resolution and add regression tests for moving 1919 → 1921 → 1919 → 1921.
+3. Convert death consequences from permanent cleanup to dated/derived effects, preserving existing relationship and succession rules.
+4. Audit employment, residence, relationship, education and institutional assignments for overwritten current-only state.
+5. Introduce year-specific outcome reconciliation and stable operation identities for financial stages.
+6. Replace annual UI semantics with selected-year review/recalculation and truthful per-stage results.
+7. Remove obsolete year locks and legacy orchestration only after all callers and tests have migrated.
+
+Each stage must preserve existing imported worlds and define how undated legacy records are interpreted. No broad schema migration should be introduced until compatibility fixtures and rollback/repair behaviour are specified.
+
+## 6. Required regression scenarios
+
+- A character with deathYear 1920 is alive in 1919, deceased in 1920 and 1921, and alive again when the selected year returns to 1919.
+- A character born after the selected year is not treated as an existing resident, employee, partner or student.
+- A death recorded later does not terminate a relationship or appointment in an earlier year.
+- Moving between years never changes canonical death, birth, employment or relationship source records.
+- Recalculating an unchanged year does not duplicate salary, tax, tuition, recurring transfer, interest or other transactions.
+- Editing a source record for one year changes the corresponding derived outcome without changing unrelated years.
+- A later-year payment does not appear in an earlier-year balance.
+- A failed year recalculation can be retried without duplicating already successful operations.
+- Legacy records with missing dates follow explicit, tested compatibility rules.
+
+## 7. Immediate implementation boundary
+
+The first code change should be a pure historical character-state contract in the time/character query layer, with focused tests. It should not yet rewrite mortality generation, death handlers, financial processing or the annual UI.
+
+Before changing callers, inventory all reads of `isDeceased`, `deathYear`, `calculateAge` and `getAgeAtEvent`, and classify whether each is a current-year view, an explicit historical event calculation, or a source-record edit/validation. Migrate callers deliberately.
+
+This gives the project a testable foundation without falsely claiming that the whole application is historically reversible.
