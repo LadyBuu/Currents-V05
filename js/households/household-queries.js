@@ -270,6 +270,48 @@
         };
     }
 
+
+    function getHouseholdStatusAtYear(householdId, referenceYear) {
+        var household = _internal.getHouseholdRecord(householdId);
+        if (!household || typeof referenceYear !== 'number' || !isFinite(referenceYear)
+            || Math.floor(referenceYear) !== referenceYear) return _emptyStatus();
+        var members = getHouseholdMembersAtYear(householdId, referenceYear);
+        var livingCount = 0, deceasedCount = 0, missingCount = 0;
+        members.forEach(function (member) {
+            if (member.isMissing) missingCount++;
+            else if (member.isDeceased) deceasedCount++;
+            else livingCount++;
+        });
+        var totalMembers = members.length;
+        var status = _rules.calculateHouseholdStatus({
+            livingCount: livingCount,
+            deceasedCount: deceasedCount,
+            missingCount: missingCount,
+            totalMembers: totalMembers
+        }, null);
+        return {
+            exists: true,
+            status: status,
+            persistedStatus: null,
+            livingCount: livingCount,
+            deceasedCount: deceasedCount,
+            missingCount: missingCount,
+            totalMembers: totalMembers,
+            isEmpty: totalMembers === 0,
+            isVacant: livingCount === 0 && totalMembers > 0,
+            isDeclining: livingCount > 0 && totalMembers > 3 && (livingCount / totalMembers) <= 0.5,
+            snapshotYear: referenceYear
+        };
+    }
+
+    function getHouseholdHeadAtYear(householdId, referenceYear) {
+        var members = getHouseholdMembersAtYear(householdId, referenceYear);
+        for (var i = 0; i < members.length; i++) {
+            if (members[i].isHead) return members[i];
+        }
+        return null;
+    }
+
     function getHouseholdStatus(householdId) {
         var household = _internal.getHouseholdRecord(householdId);
         if (!household) return _emptyStatus();
@@ -1587,6 +1629,8 @@
 
         // Status
         getHouseholdStatus: getHouseholdStatus,
+        getHouseholdStatusAtYear: getHouseholdStatusAtYear,
+        getHouseholdHeadAtYear: getHouseholdHeadAtYear,
         getHouseholdStatuses: getHouseholdStatuses,
 
         // Members
