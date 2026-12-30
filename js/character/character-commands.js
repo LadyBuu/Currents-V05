@@ -1506,8 +1506,26 @@
         }
         var saved = persist();
         if (!saved || saved.success !== true) {
-            return _fail(saved && saved.reason
-                ? saved.reason : 'Could not persist the historical life-state update.');
+            // Keep canonical memory aligned with storage if the snapshot write
+            // cannot be saved. updateCharacters validates the whole rollback
+            // batch before applying any of it.
+            var rollback = changes.map(function (change) {
+                return {
+                    id: change.id,
+                    updates: { isDeceased: !change.updates.isDeceased }
+                };
+            });
+            var restored = CS.updateCharacters(rollback, {
+                reason: 'year-reconciliation-rollback'
+            });
+            return _fail(
+                (saved && saved.reason
+                    ? saved.reason
+                    : 'Could not persist the historical life-state update.')
+                + (restored && restored.success === true
+                    ? ' In-memory life state was restored.'
+                    : ' In-memory rollback failed.')
+            );
         }
         return _ok({
             year: year,
