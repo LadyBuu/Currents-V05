@@ -876,7 +876,8 @@
 
         // aggregate
         getAllApprenticeships: getAllApprenticeships,
-        getActiveApprenticeships: getActiveApprenticeships,\n        getAllApprenticeshipsAtYear: getAllApprenticeshipsAtYear,
+        getActiveApprenticeships: getActiveApprenticeships,
+        getAllApprenticeshipsAtYear: getAllApprenticeshipsAtYear,
         getApprenticeshipsByMaster: getApprenticeshipsByMaster,
         getApprenticeshipsByApprentice: getApprenticeshipsByApprentice,
         getApprenticeshipBetween: getApprenticeshipBetween,
