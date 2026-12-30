@@ -1,0 +1,153 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.join(__dirname, '..');
+
+function loadTuitionHarness(options = {}) {
+    let institution = {
+        id: 'school-a',
+        name: 'Private School',
+        type: 'town_school',
+        ownershipType: 'private',
+        customTuition: 100,
+        students: [{
+            studentId: 'student-a',
+            enrollmentYear: 40,
+            tuitionPayments: [],
+            tuitionPaid: 0
+        }]
+    };
+    let household = {
+        id: 'house-a',
+        wealth: 500,
+        economy: { tuitionExpenses: 0, tuitionExpensesHistory: [], transactions: [] }
+    };
+    let saveCalls = 0;
+    let householdWrites = 0;
+    let educationWrites = 0;
+
+    const window = {
+        INSTITUTION_TYPES: { TOWN_SCHOOL: { id: 'town_school', baseTuition: 10 } },
+        TUITION_DEFAULTS: { defaultTuition: 10 },
+        TUITION_TYPE_MULTIPLIERS: { town_school: 1 },
+        getCurrentYear: () => 42,
+        getCharacterById: id => id === 'student-a' ? { id, name: 'Student A' } : null,
+        getCharacterHousehold: id => id === 'student-a' ? { id: 'house-a' } : null,
+        HouseholdState: {
+            _internal: {
+                transactionSnapshotHousehold(id) {
+                    return id === household.id ? JSON.parse(JSON.stringify(household)) : null;
+                },
+                transactionRestoreHousehold(snapshot) {
+                    if (options.failHouseholdRestore) {
+                        return { success: false, reason: 'Injected household restore failure.' };
+                    }
+                    household = JSON.parse(JSON.stringify(snapshot));
+                    return true;
+                }
+            }
+        },
+        HouseholdEconomy: {
+            getHouseholdWealth() { return household.wealth; },
+            trackTuitionExpense(id, amount, institutionId, studentId, year, mutationOptions) {
+                householdWrites++;
+                household.wealth -= amount;
+                household.economy.tuitionExpenses += amount;
+                household.economy.tuitionExpensesHistory.push({
+                    year, institutionId, studentId, amount, settled: true
+                });
+                return { success: true, skippedPersist: mutationOptions.skipPersist === true };
+            }
+        },
+        EducationState: {
+            _getInstitutionCanonical(id) {
+                return id === institution.id ? institution : null;
+            },
+            _transactionSnapshotInstitution(id) {
+                return id === institution.id ? JSON.parse(JSON.stringify(institution)) : null;
+            },
+            _transactionRestoreInstitution(snapshot) {
+                if (options.failEducationRestore) {
+                    return { success: false, reason: 'Injected institution restore failure.' };
+                }
+                institution = JSON.parse(JSON.stringify(snapshot));
+                return { success: true };
+            },
+            _updateInstitution(id, patch) {
+                if (options.failInstitutionUpdate) return null;
+                if (id !== institution.id) return null;
+                institution = Object.assign({}, institution, patch);
+                educationWrites++;
+                return institution;
+            }
+        },
+        saveMasterData() {
+            saveCalls++;
+            return options.failPersist !== true;
+        }
+    };
+
+    const context = { window, module: { exports: {} }, console, Date, getCurrentYear: () => 42 };
+    for (const file of [
+        'js/core/cross-domain-transaction.js',
+        'js/education/education-commands.js'
+    ]) {
+        vm.runInNewContext(fs.readFileSync(path.join(root, file), 'utf8'), context, {
+            filename: file
+        });
+    }
+
+    return {
+        commands: window.EducationCommands,
+        get institution() { return JSON.parse(JSON.stringify(institution)); },
+        get household() { return JSON.parse(JSON.stringify(household)); },
+        get saveCalls() { return saveCalls; },
+        get householdWrites() { return householdWrites; },
+        get educationWrites() { return educationWrites; }
+    };
+}
+
+test('annual tuition debits the household and records payment in one durable transaction', () => {
+    const harness = loadTuitionHarness();
+
+    const result = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+
+    assert.equal(result.success, true);
+    assert.equal(result.amount, 100);
+    assert.equal(harness.household.wealth, 400);
+    assert.equal(harness.household.economy.tuitionExpenses, 100);
+    assert.equal(harness.institution.students[0].tuitionPayments.length, 1);
+    assert.equal(harness.institution.students[0].tuitionPaid, 100);
+    assert.equal(harness.saveCalls, 1);
+});
+
+test('annual tuition restores the household when the institution payment record fails', () => {
+    const harness = loadTuitionHarness({ failInstitutionUpdate: true });
+
+    const result = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+
+    assert.equal(result.success, false);
+    assert.equal(result.rolledBack, true);
+    assert.equal(harness.household.wealth, 500);
+    assert.equal(harness.household.economy.tuitionExpenses, 0);
+    assert.equal(harness.institution.students[0].tuitionPayments.length, 0);
+    assert.equal(harness.saveCalls, 0);
+});
+
+test('annual tuition does not claim rollback when household restoration fails', () => {
+    const harness = loadTuitionHarness({
+        failInstitutionUpdate: true,
+        failHouseholdRestore: true
+    });
+
+    const result = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+
+    assert.equal(result.success, false);
+    assert.equal(result.rolledBack, false);
+    assert.equal(result.partial, true);
+    assert.ok(result.rollbackErrors.some(error => error.participant === 'tuition-household'));
+    assert.equal(harness.household.wealth, 400);
+});
