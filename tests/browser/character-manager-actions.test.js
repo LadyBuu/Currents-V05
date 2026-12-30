@@ -694,8 +694,8 @@ test('adoption edit and end controls support cancellation and confirmed terminat
     const edit = page.locator('.modal').filter({ hasText: /Edit Adoption/ }).last();
     await edit.waitFor({ timeout: 5000 });
     await edit.locator('.modal-footer .cancel-btn').click();
-    assert.ok(await page.evaluate(() => window.FamilyQueries.getEdgesForChild('cy', { status: 'ongoing' })
-        .some(edge => edge.id === arguments[0]), seeded));
+    assert.ok(await page.evaluate(id => window.FamilyQueries.getEdgesForChild('cy', { status: 'ongoing' })
+        .some(edge => edge.id === id), seeded));
 
     await page.locator('[data-action="end-adoption"][data-child-id="cy"]').click();
     const cancel = page.locator('.modal').filter({ hasText: /End Adoption/ }).last();
