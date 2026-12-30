@@ -251,8 +251,12 @@
                     snapshot = {
                         sourceBalance: resolved.source.object[resolved.source.field],
                         destinationBalance: resolved.destination.object[resolved.destination.field],
+                        sourceHadEconomy: resolved.payer.type === 'household'
+                            ? Object.prototype.hasOwnProperty.call(resolved.payer.record, 'economy') : false,
                         sourceHouseholdEconomy: resolved.payer.type === 'household'
                             ? clone(resolved.payer.record.economy) : null,
+                        destinationHadEconomy: resolved.recipient.type === 'household'
+                            ? Object.prototype.hasOwnProperty.call(resolved.recipient.record, 'economy') : false,
                         destinationHouseholdEconomy: resolved.recipient.type === 'household'
                             ? clone(resolved.recipient.record.economy) : null,
                         transfersLength: list(TRANSFERS).length,
@@ -335,11 +339,11 @@
                     resolved.source.object[resolved.source.field] = saved.sourceBalance;
                     resolved.destination.object[resolved.destination.field] = saved.destinationBalance;
                     if (resolved.payer.type === 'household') {
-                        if (saved.sourceHouseholdEconomy === null) delete resolved.payer.record.economy;
+                        if (!saved.sourceHadEconomy) delete resolved.payer.record.economy;
                         else resolved.payer.record.economy = clone(saved.sourceHouseholdEconomy);
                     }
                     if (resolved.recipient.type === 'household') {
-                        if (saved.destinationHouseholdEconomy === null) delete resolved.recipient.record.economy;
+                        if (!saved.destinationHadEconomy) delete resolved.recipient.record.economy;
                         else resolved.recipient.record.economy = clone(saved.destinationHouseholdEconomy);
                     }
                     list(TRANSFERS).length = saved.transfersLength;
