@@ -20,10 +20,10 @@ This is deliberately not treated as proof that controls hidden until a relations
 | Identity | Every enabled action button rendered in the baseline fixture; create, death, deletion, restore, religion-history row actions and literacy controls have dedicated browser coverage. | Conditional surname-history editing/deletion, rank assignment/edit/deprecation, and other controls that require populated history or rank data. |
 | Location | Tab activation and every enabled action button rendered by the baseline fixture. | Move-history add/edit/delete and historical-location edge cases need populated movement fixtures. |
 | Family | Add Biological Child selector filters candidates, cancels cleanly with Escape, and commits a valid parent-child link. Existing tests cover parent-age validation, adoption rules, and surrogacy workflows. | UI-level adoption/foster/guardian/sibling edit and end flows need dedicated populated fixtures. |
-| Romance | Baseline action buttons; Matchmaker Surprise Me opens candidate cards, accept opens the relationship modal, cancellation leaves no relationship, and manual selection successfully creates one. | Existing relationship edit, breakup, deletion, affair discovery/end and their persistence paths need populated relationship fixtures. |
-| Friendship | Every enabled action button rendered in the baseline fixture. | Existing friendship view/edit/delete controls need a populated friendship fixture. |
+| Romance | Baseline action buttons; existing romance view/edit modals open and cancel cleanly; Matchmaker Surprise Me opens candidate cards, accept opens the relationship modal, cancellation leaves no relationship, and manual selection successfully creates one. | Breakup, relationship deletion, affair discovery/end and their persistence paths need populated relationship fixtures. |
+| Friendship | Baseline action buttons; existing friendship view/edit modals open and cancel cleanly. | Friendship deletion and persistence need a populated workflow fixture. |
 | Skills | Every enabled action button rendered in the baseline fixture; literacy controls have dedicated coverage. | Profession specialisation, primary-profession changes, apprenticeship and employment end/remove flows need populated fixtures. |
-| Economy | Every enabled action button rendered in the baseline fixture; account creation and cash deposit have dedicated browser coverage. | Account closure, transaction reversal, asset disposal and full wealth/recurring-payment editing need additional fixtures. |
+| Economy | Baseline action buttons; account creation, cash deposit, account closure, payment reversal and asset disposal are verified against stored records. | Asset-value form submission and full recurring-payment editing still need dedicated UI fixtures. |
 | Culture mortality | A persisted character death appears in the Culture Characters deceased filter and disappears from the living filter. | Further population changes and multiple-culture edge cases. |
 
 ## Defects found and fixed
@@ -34,15 +34,15 @@ This is deliberately not treated as proof that controls hidden until a relations
 
 ## Automated verification
 
-Latest verified run for commit 3078a076d4beac0cc2ef4452d1700ec2d34cc575:
+Latest verified run for commit bdb1c8dc945fb57d4e17cb03ddf92690e9ebf133:
 
 - Node regression suite: **359 passed, 0 failed**.
-- Chromium browser suite: **61 passed, 0 failed**.
-- The new action audit includes tab activation, sidebar controls, topbar workflows, baseline action-button smoke coverage, handler mapping, Culture mortality, Matchmaker, and create-modal validation/submission.
+- Chromium browser suite: **63 passed, 0 failed**.
+- The new action audit includes tab activation, sidebar controls, topbar workflows, baseline action-button smoke coverage, handler mapping, Culture mortality, Matchmaker, create-modal validation/submission, populated romance/friendship view/edit modals, and Economy account/transaction/asset actions.
 - The Character Manager browser suite also verifies death/delete office release, restoration, religion history, literacy, overview navigation, family selector submit/cancel, adoption rules, surrogacy and bank-account deposit.
 
 ## Outstanding CHAR-01 work
 
-CHAR-01 remains open. The next pass must seed representative data to expose controls that are not present in the baseline fixture, then verify their click, modal submit/cancel, validation, feedback and reload persistence. Priority gaps are relationship/friendship editing and termination, affair controls, adoption and guardian workflows, rank and surname-history controls, profession/employment changes, and account/transaction/asset actions.
+CHAR-01 remains open. The next pass must seed representative data to expose controls that are not present in the baseline fixture, then verify their click, modal submit/cancel, validation, feedback and reload persistence. Priority gaps are relationship/friendship termination and deletion, affair controls, adoption and guardian workflows, rank and surname-history controls, profession/employment changes, and the remaining asset-value and recurring-payment forms.
 
 No unverified conditional control is being counted as complete merely because its tab loaded or its baseline sibling button worked.
