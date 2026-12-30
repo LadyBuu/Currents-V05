@@ -594,9 +594,10 @@
         // If no historical baseline exists, today's debt is not a valid
         // substitute for a past year.
         var debtSnapshot = getHouseholdDebtAtYear(householdId, year);
+        var hasDebtBaseline = _isFiniteNumber((record.economy || {}).debtLedgerStartYear);
         var debtForYear = debtSnapshot && debtSnapshot.known
             ? debtSnapshot.value
-            : (year === _getCurrentYearSafe() ? record.debt : null);
+            : (year === _getCurrentYearSafe() && !hasDebtBaseline ? record.debt : null);
         if (_isFiniteNumber(debtForYear)) {
             expenses += R.calculateAnnualDebtInterest(debtForYear);
         }
