@@ -3618,33 +3618,45 @@
             .map(function(a){return JSON.parse(JSON.stringify(a));})
             .sort(function(a,b){return Number(a.startYear)-Number(b.startYear);});
     }
-    function _financialHousehold(type,id) {
+    function _financialHousehold(type,id,year) {
         if(type==='household') return id;
         var h=null;
-        if(typeof window.getCharacterHousehold==='function') h=window.getCharacterHousehold(id);
-        if(!h&&_householdQueriesAvailable()&&window.HouseholdQueries.getCharacterHousehold)
-            h=window.HouseholdQueries.getCharacterHousehold(id);
+        if (_householdQueriesAvailable()
+            && typeof window.HouseholdQueries.getCharacterHouseholdAtYear === 'function') {
+            h = window.HouseholdQueries.getCharacterHouseholdAtYear(id, year);
+        } else if (year === _getCurrentYear()
+            && typeof window.getCharacterHousehold === 'function') {
+            h = window.getCharacterHousehold(id);
+        } else if (year === _getCurrentYear()
+            && _householdQueriesAvailable()
+            && typeof window.HouseholdQueries.getCharacterHousehold === 'function') {
+            h = window.HouseholdQueries.getCharacterHousehold(id);
+        }
         if(Array.isArray(h)) h=h[0];
         return h&&h.id?h.id:null;
     }
+
     function getAnnualRentTotals(householdId,year) {
         var d=_occupancyStore(); _migrateLegacyOccupancy();
         var y=_resolveYear(year),income=0,expenses=0;
         if(y===null) return {income:0,expenses:0};
         d.residenceRentalAgreements.forEach(function(a){
             if(!a||a.startYear>y||(a.endYear!==null&&a.endYear!==undefined&&a.endYear<y))return;
-            a.tenantParties.forEach(function(t){
-                if(_financialHousehold(t.type,t.id)===householdId) expenses+=a.rentAmount*t.share;
+            (a.tenantParties || []).forEach(function(t){
+                if(_financialHousehold(t.type,t.id,y)===householdId) expenses+=a.rentAmount*t.share;
             });
-            if(a.landlordId&&_financialHousehold(a.landlordType,a.landlordId)===householdId) income+=a.rentAmount;
+            if(a.landlordId&&_financialHousehold(a.landlordType,a.landlordId,y)===householdId) income+=a.rentAmount;
         });
-        // Legacy rentals remain supported until explicitly replaced by agreements.
+        // Legacy rental history is projected through the selected year.
+        // Never use the current renter/owner pointers for an earlier year.
         _getAllResidenceRecords({includeDemolished:true}).forEach(function(r){
-            if(!r.renterId||d.residenceRentalAgreements.some(function(a){return a.residenceId===r.id;}))return;
-            var active=(r.rentStartYear===null||r.rentStartYear===undefined||r.rentStartYear<=y);
-            if(!active)return;
-            if(_financialHousehold(r.renterType,r.renterId)===householdId) expenses+=Number(r.rentAmount||0);
-            if(r.ownerId&&_financialHousehold(r.ownerType,r.ownerId)===householdId) income+=Number(r.rentAmount||0);
+            if(d.residenceRentalAgreements.some(function(a){return a.residenceId===r.id;}))return;
+            var snapshot = getResidenceAtYear(r.id, y);
+            if(!snapshot || snapshot.historicalRentalUnknown || !snapshot.renterId) return;
+            var rent = Number(snapshot.rentAmount || 0);
+            if(_financialHousehold(snapshot.renterType,snapshot.renterId,y)===householdId) expenses+=rent;
+            if(snapshot.ownerId && !snapshot.historicalOwnerUnknown
+                && _financialHousehold(snapshot.ownerType,snapshot.ownerId,y)===householdId) income+=rent;
         });
         return {income:income,expenses:expenses};
     }
