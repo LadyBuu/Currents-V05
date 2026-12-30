@@ -702,7 +702,7 @@ test('movement history edit changes the selected record and survives reload', as
     }));
     assert.equal(moveState.editor, 'function', JSON.stringify(moveState));
     assert.equal(moveState.moves, 1, JSON.stringify(moveState));
-    await page.locator('[data-tab="location"]').click();
+    await page.locator('#characterTabStrip [data-tab="location"]').click();
     const moveSection = page.locator('#character-pane-location [data-section="moves"]');
     await moveSection.waitFor({ state: 'visible', timeout: 10000 });
     await moveSection.locator('[data-action="toggle-section"]').waitFor({ state: 'visible', timeout: 10000 });
