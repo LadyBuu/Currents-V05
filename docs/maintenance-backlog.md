@@ -165,3 +165,5 @@ This is the active backlog only. Completed work is removed from active sections;
 
 
 - **Historical rivalry/enmity projections:** Added selected-year projections for rivalry and enmity records. Historical reads include conflicts that began by the requested year, derive ongoing/ended status from dated intervals, hide future end years and preserve canonical records. Added regression coverage for earlier/later snapshots, future conflicts, invalid years and non-mutation. Remaining work: migrate actual conflict consumers and audit death-triggered consequences before changing the death cascade.
+
+- **Historical Character Overview projection:** The Character Overview tab now passes the selected world year into its view model. Relationship rows are sourced from the year-aware relationship query, and counterpart ages/existence use the explicit-year character projection where available. Relationship status is derived from dated end years, so later death-related termination does not leak into earlier snapshots. This is a read-only UI migration; family history and all other character panels still need their own historical audit.
