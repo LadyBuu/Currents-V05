@@ -602,15 +602,21 @@
                     characterId: character.id,
                     type: _membershipValueAtYear(
                         historical.typeHistory, referenceYear, 'type',
-                        historical.type || (member && member.type) || 'family'
+                        Array.isArray(historical.typeHistory)
+                            ? historical.type
+                            : (historical.type || (member && member.type) || 'family')
                     ),
                     role: _membershipValueAtYear(
                         historical.roleHistory, referenceYear, 'role',
-                        historical.role || (member && member.role) || null
+                        Array.isArray(historical.roleHistory)
+                            ? historical.role
+                            : (historical.role || (member && member.role) || null)
                     ),
                     departmentId: _membershipValueAtYear(
                         historical.departmentHistory, referenceYear, 'departmentId',
-                        historical.departmentId || (member && member.departmentId) || null
+                        Array.isArray(historical.departmentHistory)
+                            ? historical.departmentId
+                            : (historical.departmentId || (member && member.departmentId) || null)
                     ),
                     isHead: historical.isHead === true,
                     joinedYear: historical.joinedYear !== undefined ? historical.joinedYear : null,
