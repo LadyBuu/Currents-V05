@@ -11,13 +11,13 @@ This is the active backlog only. Completed work is removed from active sections;
 
 ### CHAR-01 — Complete Character Manager workflow verification
 
-- **Status:** In progress. Baseline action-button coverage plus data-backed relationship, friendship, economy and cross-manager workflows now pass Chromium; remaining conditional actions stay open.
-- **Already fixed:** Stale character cache, broken Delete/Kill paths, role/rank hydration, Government office release on death/deletion, Culture Characters filter state resetting on rerender, uncaught modal submit-validation errors, stale current surname after editing the latest surname-history entry, and unpadded employment end dates.
-- **Verified:** All eight tabs; every baseline rendered action-button instance and handler mapping; sidebar/topbar workflows; create-modal cancel/validation/submit; family child-selector cancel/submit and adoption edit/end; Culture mortality; Matchmaker surprise/manual relationship creation; romance/friendship view/edit; breakup/deletion and affair discovery/end; rank assignment lifecycle; profession skill level, primary profession, specialisation and employment end/remove; account closure, payment reversal, asset disposal; surname-history edit/delete with current-surname restoration. Node 359/359 and Chromium 69/69 pass on the recorded audit commit.
-- **Work remaining:** Seed representative records and verify friendship deletion, foster/guardian/sibling and adoptive-sibling flows, apprenticeship/trait controls, valid import round-trips, full sidebar filter combinations, movement-history editing, reload persistence across all data-backed workflows, and the remaining asset-value and recurring-payment forms.
+- **Status:** In progress; expanded browser coverage is committed and final Chromium verification is pending.
+- **Already fixed:** Stale character cache, broken Delete/Kill paths, role/rank hydration, Government office release on death/deletion, Culture Characters filter state resetting on rerender, uncaught modal submit-validation errors, stale current surname after editing the latest surname-history entry, unpadded employment end dates, and the biological-sibling button calling a non-existent modal function.
+- **Expanded browser coverage:** Friendship deletion with cancellation and reload persistence; foster child, ward, foster parent, guardian, biological sibling, adoptive parent and adoptive sibling creation; movement-history editing; trait add/remove; apprenticeship selector and teaching-eligibility guard; sidebar location/life/relationship/deceased filter combinations; asset valuation update; recurring schedule edit/pause/resume.
+- **Existing verified coverage:** All eight tabs and baseline rendered action buttons; topbar workflows; create/death/delete/restore; surname and religion history; literacy; Matchmaker; romance/friendship view/edit; affair and breakup lifecycle; adoption edit/end; rank and profession workflows; account/payment/asset lifecycle; Culture mortality integration.
+- **Remaining:** Valid world/story import round-trips and malformed-but-parseable payload validation; role-filter combinations with populated roles; successful apprenticeship creation/progression; broader reload-persistence and less common domain edge cases.
 - **Coverage matrix:** [Character Manager button and workflow audit](character-manager-button-audit-2026-12-30.md).
 - **Acceptance:** Every visible action has a verified working path, validation/cancellation behaviour and truthful result. No action silently leaves partially updated domain state.
-
 ### ROLE-ELIG-01 — Exclude designated roles from automated matchmaking
 
 - **Status:** Approved; implementation not started.
