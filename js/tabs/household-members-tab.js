@@ -176,12 +176,33 @@
         var status;
         var departments;
         try {
-            members = T.getHouseholdMembers(householdId) || [];
             var queryApi = T.queries();
+            members = queryApi && typeof queryApi.getHouseholdMembersAtYear === 'function'
+                ? queryApi.getHouseholdMembersAtYear(householdId, year)
+                : T.getHouseholdMembers(householdId, { referenceYear: year }) || [];
             formerMembers = queryApi && typeof queryApi.getFormerHouseholdMembers === 'function'
-                ? queryApi.getFormerHouseholdMembers(householdId) : [];
-            head = T.getHouseholdHead(householdId);
-            status = T.getHouseholdStatus(householdId);
+                ? queryApi.getFormerHouseholdMembers(householdId).filter(function (member) {
+                    return member && typeof member.leftYear === 'number' && member.leftYear <= year;
+                }).map(function (member) {
+                    var projected = Object.assign({}, member);
+                    var characterQueries = window.CharacterQueries;
+                    if (characterQueries && typeof characterQueries.getCharacterAtYear === 'function') {
+                        var character = characterQueries.getCharacterAtYear(member.characterId, year);
+                        if (!character) return null;
+                        projected.character = character;
+                        projected.characterName = (character.name || '') +
+                            (character.surname ? ' ' + character.surname : '');
+                        projected.isDeceased = character.isDeceased === true;
+                        projected.age = character.age;
+                    }
+                    return projected;
+                }).filter(Boolean) : [];
+            head = queryApi && typeof queryApi.getHouseholdHeadAtYear === 'function'
+                ? queryApi.getHouseholdHeadAtYear(householdId, year)
+                : T.getHouseholdHead(householdId);
+            status = queryApi && typeof queryApi.getHouseholdStatusAtYear === 'function'
+                ? queryApi.getHouseholdStatusAtYear(householdId, year)
+                : T.getHouseholdStatus(householdId);
             departments = T.getHouseholdDepartments(householdId) || [];
         } catch (e) {
             return {
@@ -208,10 +229,8 @@
     function _computeAge(member, year) {
         var ch = member.character;
         if (!ch || ch.birthYear === null || ch.birthYear === undefined) return null;
-        var referenceYear = member && member.leftYear !== null && member.leftYear !== undefined
-            ? member.leftYear
-            : (ch.isDeceased && ch.deathYear !== null && ch.deathYear !== undefined
-                ? ch.deathYear : year);
+        var referenceYear = ch.isDeceased && ch.deathYear !== null && ch.deathYear !== undefined
+            ? Math.min(year, ch.deathYear) : year;
         return referenceYear - ch.birthYear;
     }
 
