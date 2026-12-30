@@ -76,3 +76,28 @@ test('Adoption workspace includes committed couples only, filters by child count
     assert.match(adoptionTab, /window\.requestAnimationFrame\(restoreWindowScroll\)/);
     assert.match(adoptionTab, /window\.scrollTo\(0, saved\.windowY\)/);
 });
+
+
+test('Events Manager loads the shared character modal layouts and chronology styling', () => {
+    assert.match(html, /css\/character-modals\.css/);
+    const modalCss = fs.readFileSync(path.join(root, 'css/character-modals.css'), 'utf8');
+    assert.match(modalCss, /\.character-modal__timeline-note/);
+    const death = fs.readFileSync(path.join(root, 'js/character/modals-death.js'), 'utf8');
+    assert.match(death, /FamilyQueries\.getBiologicalChildIds/);
+    assert.match(death, /Latest biological child born:/);
+    assert.match(death, /minimumDeathYear/);
+    assert.match(death, /deathYear < minimumDeathYear/);
+    assert.match(death, /murderYear/); // Murder's year field remains a separate validated input.
+    assert.match(death, /executionYear/); // Execution's year field remains a separate validated input.
+});
+
+test('Events Hub modal and all-tab styling includes responsive forms and educational/crime facets', () => {
+    const css = fs.readFileSync(path.join(root, 'css/events.css'), 'utf8');
+    assert.match(css, /\.modal-container/);
+    assert.match(css, /\.modal-body input/);
+    assert.match(css, /@media \(max-width: 560px\)/);
+    assert.match(css, /\.events-educational__row/);
+    assert.match(css, /\.events-crime__filters/);
+    assert.match(css, /\.events-adoption-age-warning/);
+    assert.match(css, /\.events-surrogacy-aids/);
+});
