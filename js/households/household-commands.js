@@ -809,6 +809,37 @@
         household.headHistory.sort(function (a, b) {
             return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
         });
+
+        // Headship changes also alter the household role. Preserve those
+        // role changes in the character reverse index instead of leaving
+        // the former/new head's role frozen at its earlier value.
+        if (previousHead && previousHead.characterId
+            && previousHead.characterId !== newHeadId) {
+            var formerResult = _updateCharacterMembershipDetails(
+                previousHead.characterId, household.id,
+                { role: 'Family Member' }, year, previousHead
+            );
+            if (formerResult.success) {
+                for (var p = 0; p < (household.members || []).length; p++) {
+                    if (household.members[p].characterId === previousHead.characterId) {
+                        household.members[p].role = formerResult.data.role;
+                        break;
+                    }
+                }
+            }
+        }
+        if (newHeadId) {
+            var newHeadMember = (household.members || []).filter(function (member) {
+                return member && member.characterId === newHeadId;
+            })[0];
+            if (newHeadMember) {
+                var appointedResult = _updateCharacterMembershipDetails(
+                    newHeadId, household.id,
+                    { role: 'Head of Household' }, year, newHeadMember
+                );
+                if (appointedResult.success) newHeadMember.role = appointedResult.data.role;
+            }
+        }
     }
 
     function _updateCharacterMembershipDetails(characterId, householdId, updates, effectiveYear, memberFallback) {
@@ -2252,12 +2283,6 @@
             headSince: carriedIsHead ? year : null,
             notes: options.notes || 'Transferred'
         });
-        if (carriedIsHead) {
-            _recordHouseholdHeadChange(
-                target, characterId, year, reason || 'Head transferred into household',
-                targetPreviousHead
-            );
-        }
         target.updatedAt = Date.now();
 
         if (current) {
@@ -2287,6 +2312,12 @@
                     toHouseholdId: targetHouseholdId,
                     rollbackFailed: !characterRestored
                 }
+            );
+        }
+        if (carriedIsHead) {
+            _recordHouseholdHeadChange(
+                target, characterId, year, reason || 'Head transferred into household',
+                targetPreviousHead
             );
         }
 
