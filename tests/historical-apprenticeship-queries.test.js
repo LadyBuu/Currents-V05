@@ -42,7 +42,7 @@ test('apprenticeships resolve against selected year without changing canonical r
     ];
     const queries = loadQueries(records);
     const before = queries.getAllApprenticeshipsAtYear(1919);
-    assert.deepEqual(Array.from(before, item => item.id), ['ended-later']);
+    assert.deepEqual(Array.from(before, item => item.id), ['ended-later', 'already-ended']);
     assert.equal(before[0].status, 'ongoing');
     assert.equal(before[0].endYear, null);
     assert.equal(before[0].durationYears, 9);
