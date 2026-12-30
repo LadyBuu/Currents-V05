@@ -90,7 +90,12 @@
         var copy = {};
         for (var key in source) {
             if (!Object.prototype.hasOwnProperty.call(source, key)) continue;
-            copy[key] = source[key];
+            copy[key] = key === 'financialLedger' && Array.isArray(source[key])
+                ? source[key].map(function (entry) {
+                    return entry && typeof entry === 'object'
+                        ? Object.assign({}, entry) : entry;
+                })
+                : source[key];
         }
         for (var overrideKey in overrides) {
             if (!Object.prototype.hasOwnProperty.call(overrides, overrideKey)) continue;
