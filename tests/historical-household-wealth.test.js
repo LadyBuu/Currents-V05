@@ -135,3 +135,9 @@ test('household economy tab renders dated balances and labels unknown history', 
     assert.match(tab, /Current balances are deliberately not copied into earlier years/);
     assert.match(tab, /WealthSystem currently reads mutable cash, debt, assets/);
 });
+
+
+test('external household transfer writer is available for atomic payment settlement', () => {
+    assert.match(source, /function recordExternalWealthChange/);
+    assert.match(source, /recordExternalWealthChange: recordExternalWealthChange/);
+});
