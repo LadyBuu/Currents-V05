@@ -77,6 +77,8 @@ test('selected-year reconciliation restores dated character life state without c
     assert.match(implementation, /updates: \{ isDeceased: shouldBeDeceased \}/);
     assert.match(implementation, /CS\.updateCharacters\(changes/);
     assert.match(implementation, /var saved = persist\(\)/);
+    assert.match(implementation, /year-reconciliation-rollback/);
+    assert.match(implementation, /In-memory life state was restored/);
     assert.doesNotMatch(implementation, /deathYear: null/);
     assert.match(commands, /'character-life-state'/);
     assert.match(commands, /reconcileLifeStateAtYear: reconcileLifeStateAtYear/);
