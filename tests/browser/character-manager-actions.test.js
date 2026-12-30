@@ -787,6 +787,61 @@ test('adoption metadata editor updates type, status, year, end year and notes', 
     await context.close();
 });
 
+test('foster relationship details can be edited from both family directions', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    const adoptionId = await page.evaluate(() => {
+        const data = window.masterData.data;
+        data.characters.push({
+            id: 'dan', name: 'Dan', surname: 'Test', gender: 'male', birthYear: 20,
+            birthplaceId: 'town', moves: [], isDeceased: false
+        });
+        const edge = window.FamilyCommands.setParent('dan', 'ana', {
+            parentType: 'social', parentRole: 'foster', startYear: 20
+        });
+        if (!edge || edge.success !== true) throw new Error('foster edge fixture failed');
+        const record = window.ChildrenCommands.recordAdoptionMetadata('dan', 'ana', {
+            type: 'foster', year: 20, notes: 'Initial foster note'
+        });
+        if (!record || record.success !== true) throw new Error('foster metadata fixture failed');
+        return record.adoptionId || (record.adoption && record.adoption.id);
+    });
+    assert.ok(adoptionId);
+    await page.evaluate(() => window.flushPendingSave());
+    await page.reload();
+    await page.locator('[data-tab="family"]').click();
+
+    async function editFrom(sectionKey, characterId, expectedAction) {
+        await page.evaluate(id => {
+            window.CharacterUIState.setSelectedCharacterId(id);
+            window.CharacterManagerBootstrap.renderActive();
+        }, characterId);
+        const section = page.locator('#character-pane-family [data-section="' + sectionKey + '"]');
+        if (await section.locator('[data-action="toggle-section"]').getAttribute('aria-expanded') === 'false') {
+            await section.locator('[data-action="toggle-section"]').click();
+        }
+        const edit = section.locator('[data-action="edit-adoption"]');
+        assert.equal(await edit.count(), 1, expectedAction + ' edit action missing');
+        await edit.click();
+        const modal = page.locator('.modal').filter({ hasText: /Edit Adoption/ }).last();
+        await modal.waitFor({ timeout: 5000 });
+        await modal.locator('#edit-adoption-notes').fill(expectedAction);
+        await modal.getByRole('button', { name: 'Save' }).click();
+        await page.waitForFunction(({ id, notes }) => {
+            const record = window.ChildrenQueries.getAdoptionRecord(id);
+            return record && record.notes === notes;
+        }, { id: adoptionId, notes: expectedAction });
+    }
+
+    await editFrom('children', 'ana', 'Edited from child-side view');
+    await editFrom('fosterAsChild', 'dan', 'Edited from parent-side view');
+    assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
+    await page.reload();
+    assert.equal(await page.evaluate(id => window.ChildrenQueries.getAdoptionRecord(id).notes, adoptionId),
+        'Edited from parent-side view');
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
 test('surname history edit and delete controls update the character and history', async () => {
     const { context, page, errors } = await openSeededCharacter();
     const recorded = await page.evaluate(() =>
