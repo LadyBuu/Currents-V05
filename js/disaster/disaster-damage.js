@@ -91,6 +91,41 @@
         return typeof v === 'number' && isFinite(v);
     }
 
+    // Historical damage must only consider entities that existed by the
+    // disaster year. Unknown creation dates are tolerated for current-year
+    // disasters (legacy saves), but excluded from backdated calculations.
+    function _existedByYear(item, year) {
+        if (!item || !_isFiniteNumber(year)) return false;
+        var fields = ['builtYear', 'foundedYear', 'establishedYear',
+            'createdYear', 'constructionYear', 'yearBuilt', 'yearFounded'];
+        for (var i = 0; i < fields.length; i++) {
+            if (_isFiniteNumber(item[fields[i]])) return item[fields[i]] <= year;
+        }
+        var currentYear = typeof window.getCurrentYearSafe === 'function'
+            ? window.getCurrentYearSafe()
+            : (typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null);
+        return !_isFiniteNumber(currentYear) || year >= currentYear;
+    }
+
+    function _featuresExistingInYear(settlement, featureIds, year) {
+        var history = settlement && Array.isArray(settlement.featureHistory)
+            ? settlement.featureHistory : [];
+        return featureIds.filter(function(featureId) {
+            var relevant = history.filter(function(entry) {
+                return entry && entry.featureId === featureId &&
+                    _isFiniteNumber(entry.year) && entry.year <= year;
+            });
+            if (relevant.length === 0) {
+                var currentYear = typeof window.getCurrentYearSafe === 'function'
+                    ? window.getCurrentYearSafe()
+                    : (typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null);
+                return !_isFiniteNumber(currentYear) || year >= currentYear;
+            }
+            relevant.sort(function(a, b) { return a.year - b.year; });
+            return relevant[relevant.length - 1].action === 'built';
+        });
+    }
+
     /**
      * Picks items from `items` to destroy, given a base chance plus
      * disaster-type and system-type multipliers. Chance is clamped to
@@ -186,7 +221,7 @@
                 return { destroyed: destroyed, errors: errors, skipped: true };
             }
 
-            var featureIds = settlement.featureIds || [];
+            var featureIds = _featuresExistingInYear(settlement, settlement.featureIds || [], disaster.year);
             if (featureIds.length === 0) {
                 return { destroyed: destroyed, errors: errors, skipped: false };
             }
@@ -270,6 +305,9 @@
                 return { destroyed: destroyed, errors: errors, skipped: false };
             }
 
+            institutions = institutions.filter(function(inst) {
+                return _existedByYear(inst, disaster.year);
+            });
             var toDestroy = _selectItemsToDestroy(
                 institutions,
                 chance,
@@ -334,6 +372,9 @@
                 return { destroyed: destroyed, errors: errors, skipped: false };
             }
 
+            enterprises = enterprises.filter(function(enterprise) {
+                return _existedByYear(enterprise, disaster.year);
+            });
             var toDestroy = _selectItemsToDestroy(
                 enterprises,
                 chance,
@@ -400,7 +441,8 @@
 
             var active = [];
             for (var i = 0; i < residences.length; i++) {
-                if (!residences[i].isDemolished) active.push(residences[i]);
+                if (!residences[i].isDemolished &&
+                    _existedByYear(residences[i], disaster.year)) active.push(residences[i]);
             }
             if (active.length === 0) {
                 return { demolished: demolished, errors: errors, skipped: false };
