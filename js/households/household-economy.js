@@ -428,7 +428,7 @@
         if (Array.isArray(economy.incomeSources)) {
             for (var i = 0; i < economy.incomeSources.length; i++) {
                 var source = economy.incomeSources[i];
-                if (_sourceAppliesToYear(source, year)) income += source.amount || 0;
+                if (_sourceAppliesToYear(source, year) && _isFiniteNumber(source.amount)) income += source.amount;
             }
         }
 
@@ -570,7 +570,7 @@
         if (Array.isArray(economy.expenses)) {
             for (var i = 0; i < economy.expenses.length; i++) {
                 var expense = economy.expenses[i];
-                if (_sourceAppliesToYear(expense, year)) expenses += expense.amount || 0;
+                if (_sourceAppliesToYear(expense, year) && _isFiniteNumber(expense.amount)) expenses += expense.amount;
             }
         }
 
