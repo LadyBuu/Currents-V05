@@ -881,6 +881,11 @@
         var livingCount = members.filter(function (member) { return member.aliveAtSnapshot; }).length;
         var totalMembers = members.length;
 
+        if (Array.isArray(household.nameHistory) && household.nameHistory.length > 0
+            && !periodAtTime && household.nameHistory[0].oldName) {
+            nameAtTime = household.nameHistory[0].oldName;
+        }
+
         var terminalWealthSnapshot = _snapshotTerminalWealth(household);
         var wealthAtSnapshot = household.wealth !== undefined ? household.wealth : null;
         if (terminalWealthSnapshot && Number(year) === Number(terminalWealthSnapshot.year)) {
@@ -889,7 +894,7 @@
 
         return {
             householdId: householdId,
-            householdName: household.name || '',
+            householdName: nameAtTime,
             nameAtTime: nameAtTime,
             periodName: nameAtTime,
             period: periodAtTime,
