@@ -637,6 +637,8 @@
         var canChildbed = _canRouteToChildbed(summary);
         var latestChildBirthYear = _latestBiologicalChildBirthYear(characterId);
         var minimumDeathYear = _minimumDeathYear(characterId, summary.birthYear);
+        var suggestedDeathYear = Math.max(currentYear, minimumDeathYear);
+        if (Number.isInteger(summary.birthYear)) age = Math.max(age, suggestedDeathYear - summary.birthYear);
 
         // Routing guard for the childbed-fever path. See ROUTING GUARD
         // in the module header.
@@ -698,9 +700,9 @@
         content += '<div class="character-modal__form-field">'
                  + '<label class="character-modal__form-label" for="death-year">Year of Death</label>'
                  + '<input type="number" id="death-year" class="character-modal__form-input" '
-                 + 'value="' + _esc(currentYear) + '" '
+                 + 'value="' + _esc(suggestedDeathYear) + '" '
                  + 'min="' + minimumDeathYear + '" '
-                 + 'max="' + (currentYear + 10) + '">'
+                 + 'max="' + Math.max(currentYear + 10, minimumDeathYear) + '">'
                  + '</div>';
         content += '</div>';
 
@@ -948,6 +950,8 @@
         var victimAge = victim.age === null ? 0 : victim.age;
         var latestChildBirthYear = _latestBiologicalChildBirthYear(victimId);
         var minimumDeathYear = _minimumDeathYear(victimId, victim.birthYear);
+        var suggestedDeathYear = Math.max(currentYear, minimumDeathYear);
+        if (Number.isInteger(victim.birthYear)) victimAge = Math.max(victimAge, suggestedDeathYear - victim.birthYear);
 
         var content = '<div class="character-modal">';
 
@@ -974,9 +978,9 @@
         content += '<div class="character-modal__form-field">'
                  + '<label class="character-modal__form-label" for="murder-year">Year of Murder</label>'
                  + '<input type="number" id="murder-year" class="character-modal__form-input" '
-                 + 'value="' + _esc(currentYear) + '" '
+                 + 'value="' + _esc(suggestedDeathYear) + '" '
                  + 'min="' + minimumDeathYear + '" '
-                 + 'max="' + (currentYear + 10) + '">'
+                 + 'max="' + Math.max(currentYear + 10, minimumDeathYear) + '">'
                  + '</div>';
         content += '</div>';
 
@@ -1110,6 +1114,8 @@
         var condemnedAge = condemned.age === null ? 0 : condemned.age;
         var latestChildBirthYear = _latestBiologicalChildBirthYear(condemnedId);
         var minimumDeathYear = _minimumDeathYear(condemnedId, condemned.birthYear);
+        var suggestedDeathYear = Math.max(currentYear, minimumDeathYear);
+        if (Number.isInteger(condemned.birthYear)) condemnedAge = Math.max(condemnedAge, suggestedDeathYear - condemned.birthYear);
 
         var content = '<div class="character-modal">';
 
@@ -1129,9 +1135,9 @@
         content += '<div class="character-modal__form-field">'
                  + '<label class="character-modal__form-label" for="execution-year">Year of Execution</label>'
                  + '<input type="number" id="execution-year" class="character-modal__form-input" '
-                 + 'value="' + _esc(currentYear) + '" '
+                 + 'value="' + _esc(suggestedDeathYear) + '" '
                  + 'min="' + minimumDeathYear + '" '
-                 + 'max="' + (currentYear + 10) + '">'
+                 + 'max="' + Math.max(currentYear + 10, minimumDeathYear) + '">'
                  + '</div>';
         content += '</div>';
 
