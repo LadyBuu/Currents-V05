@@ -417,8 +417,10 @@
             ? character.employmentHistory : [];
         for (var e = 0; e < employment.length; e++) {
             var startDate = employment[e] && employment[e].startDate;
-            if (typeof startDate === 'string' && /^-?\d{4,}/.test(startDate)) {
-                var employmentYear = parseInt(startDate.slice(0, 5), 10);
+            var employmentMatch = typeof startDate === 'string'
+                ? /^(-?\d{4,})/.exec(startDate) : null;
+            if (employmentMatch) {
+                var employmentYear = parseInt(employmentMatch[1], 10);
                 if (isFinite(employmentYear) && employmentYear > year) return true;
             }
         }
