@@ -177,7 +177,7 @@
         var historicalYear = typeof options.year === 'number' && isFinite(options.year) && Math.floor(options.year) === options.year
             ? options.year : null;
         var records = historicalYear !== null
-            ? RQ.getForCharacter(characterId, { year: historicalYear })
+            ? RQ.getForCharacter(characterId)
             : (options.activeOnly
                 ? RQ.getActiveForCharacter(characterId)
                 : RQ.getForCharacter(characterId));
@@ -185,6 +185,7 @@
         var out = [];
         for (var i = 0; i < records.length; i++) {
             if (!_isRomantic(records[i])) continue;
+            if (historicalYear !== null && typeof records[i].startYear === 'number' && records[i].startYear > historicalYear) continue;
             out.push(_project(records[i], characterId, historicalYear));
         }
         return out;
@@ -220,10 +221,13 @@
         options = options || {};
         var historicalYear = typeof options.year === 'number' && isFinite(options.year) && Math.floor(options.year) === options.year
             ? options.year : null;
-        var records = RQ.getBetween(aId, bId, options);
+        var queryOptions = Object.assign({}, options);
+        if (historicalYear !== null) delete queryOptions.year;
+        var records = RQ.getBetween(aId, bId, queryOptions);
         var out = [];
         for (var i = 0; i < records.length; i++) {
             if (!_isRomantic(records[i])) continue;
+            if (historicalYear !== null && typeof records[i].startYear === 'number' && records[i].startYear > historicalYear) continue;
             out.push(_project(records[i], aId, historicalYear));
         }
         return out;
