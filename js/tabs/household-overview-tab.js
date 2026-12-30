@@ -147,8 +147,16 @@
             return { error: 'Current year unavailable: ' + (e && e.message ? e.message : 'time.js missing') };
         }
 
-        var members = T.getHouseholdMembers(householdId, { referenceYear: year }) || [];
         var Q = T.queries();
+        // The flat household record carries the present-day name. Resolve
+        // the name from its dated history before using it in snapshot labels.
+        if (Q && typeof Q.getHouseholdSnapshot === 'function') {
+            var householdSnapshot = Q.getHouseholdSnapshot(householdId, year);
+            if (householdSnapshot && householdSnapshot.householdName) {
+                summary = Object.assign({}, summary, { name: householdSnapshot.householdName });
+            }
+        }
+        var members = T.getHouseholdMembers(householdId, { referenceYear: year }) || [];
         var head = Q && typeof Q.getHouseholdHeadAtYear === 'function'
             ? Q.getHouseholdHeadAtYear(householdId, year)
             : members.filter(function (member) { return member.isHead; })[0] || null;
