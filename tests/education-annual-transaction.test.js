@@ -151,3 +151,14 @@ test('annual tuition does not claim rollback when household restoration fails', 
     assert.ok(result.rollbackErrors.some(error => error.participant === 'tuition-household'));
     assert.equal(harness.household.wealth, 400);
 });
+
+test('annual pipeline passes persistence ownership into every Education stage', () => {
+    const source = fs.readFileSync(path.join(root, 'js/education/education-annual.js'), 'utf8');
+    assert.match(source, /function _advanceStudentYear\(studentRecord, institution, currentYear, shouldPersist\)/);
+    assert.match(source, /persist: shouldPersist === true \? function \(\)/);
+    assert.match(source, /chargeAnnualTuition\([\s\S]*?\{ persist: shouldPersist \}/);
+    assert.match(source, /graduateStudent\([\s\S]*?\{ persist: shouldPersist \}/);
+    assert.match(source, /_stepBudgetAllocation\(currentYear, results, shouldPersist\)/);
+    assert.match(source, /receiveSettlementBudget\([\s\S]*?\{ persist: shouldPersist !== false \}/);
+});
+
