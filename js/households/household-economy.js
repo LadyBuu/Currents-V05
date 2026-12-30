@@ -359,10 +359,15 @@
      * Enterprise net income/expense. Delegates to HouseholdRules.
      * Returns {income, expense}. Missing IndustryQueries → 0/0.
      */
-    function calculateEnterpriseNet(householdId) {
+    function calculateEnterpriseNet(householdId, year) {
         var summaries = [];
+        var industry = window.IndustryQueries;
         try {
-            summaries = _queries.getHouseholdEnterpriseSummaries(householdId);
+            if (industry && typeof industry.getHouseholdEnterpriseSummariesAtYear === 'function') {
+                summaries = industry.getHouseholdEnterpriseSummariesAtYear(householdId, year);
+            } else if (year === undefined || year === null || year === _getCurrentYearSafe()) {
+                summaries = _queries.getHouseholdEnterpriseSummaries(householdId);
+            }
         } catch (e) {
             // Household has enterprises but Industry is not loaded.
             // Return 0/0 rather than throwing — annual processing should
@@ -371,6 +376,22 @@
             return { income: 0, expense: 0 };
         }
         return R.calculateEnterpriseNet(summaries);
+    }
+
+    // Legacy standing sources have no trustworthy historical start date.
+    // They remain usable in the currently selected year, but are not projected
+    // backwards as though today's configuration had always existed.
+    function _sourceAppliesToYear(source, year) {
+        if (!source || typeof source !== 'object') return false;
+        if (_isFiniteNumber(source.year)) return source.year === year;
+        var start = _isFiniteNumber(source.startYear) ? source.startYear
+            : (_isFiniteNumber(source.effectiveYear) ? source.effectiveYear : null);
+        var end = _isFiniteNumber(source.endYear) ? source.endYear
+            : (_isFiniteNumber(source.throughYear) ? source.throughYear : null);
+        if (start !== null && year < start) return false;
+        if (end !== null && year > end) return false;
+        if (start !== null || end !== null) return true;
+        return year === _getCurrentYearSafe();
     }
 
     /**
@@ -401,11 +422,13 @@
         var income = 0;
         var economy = record.economy || {};
 
-        // Explicit income sources (year-agnostic; they represent standing
-        // streams of revenue, not per-year entries).
+        // Explicit sources are included only when their effective interval
+        // covers the requested year. Undated legacy sources are current-year
+        // only because their historical start cannot be reconstructed.
         if (Array.isArray(economy.incomeSources)) {
             for (var i = 0; i < economy.incomeSources.length; i++) {
-                income += economy.incomeSources[i].amount || 0;
+                var source = economy.incomeSources[i];
+                if (_sourceAppliesToYear(source, year)) income += source.amount || 0;
             }
         }
 
@@ -417,9 +440,10 @@
             if (memberEmployment && memberEmployment.success === true) income += memberEmployment.amount;
         }
 
-        // Enterprise profit (year-agnostic — annualProfit is the standing
-        // annual figure per enterprise).
-        var ent = calculateEnterpriseNet(householdId);
+        // Enterprise summaries are mutable current-state figures. Use them
+        // only for the current year unless the industry domain supplies a
+        // dedicated historical projection.
+        var ent = calculateEnterpriseNet(householdId, year);
         income += ent.income;
 
         // Rent income (year-agnostic — current contract rent).
@@ -501,7 +525,8 @@
 
             var employerHousehold = typeof householdQueries.getCharacterHouseholdAtYear === 'function'
                 ? householdQueries.getCharacterHouseholdAtYear(relationship.participantA, year)
-                : householdQueries.getCharacterHousehold(relationship.participantA);
+                : (year === _getCurrentYearSafe()
+                    ? householdQueries.getCharacterHousehold(relationship.participantA) : null);
             if (!employerHousehold || employerHousehold.id !== householdId) continue;
 
             var wage = relationship.metadata && relationship.metadata.wage;
@@ -527,7 +552,8 @@
 
         if (Array.isArray(economy.expenses)) {
             for (var i = 0; i < economy.expenses.length; i++) {
-                expenses += economy.expenses[i].amount || 0;
+                var expense = economy.expenses[i];
+                if (_sourceAppliesToYear(expense, year)) expenses += expense.amount || 0;
             }
         }
 
@@ -537,7 +563,7 @@
         expenses += calculateAnnualStaffWages(householdId, year);
 
         // Enterprise loss.
-        var ent = calculateEnterpriseNet(householdId);
+        var ent = calculateEnterpriseNet(householdId, year);
         expenses += ent.expense;
 
         // Rent expenses.
@@ -547,8 +573,16 @@
         // an audit ledger, not a second annual expense source. Counting it here
         // would charge both enrolment and annual tuition twice.
 
-        // Debt interest. Delegated to HouseholdRules.
-        expenses += R.calculateAnnualDebtInterest(record.debt);
+        // Debt interest must use the balance that existed in this year.
+        // If no historical baseline exists, today's debt is not a valid
+        // substitute for a past year.
+        var debtSnapshot = getHouseholdDebtAtYear(householdId, year);
+        var debtForYear = debtSnapshot && debtSnapshot.known
+            ? debtSnapshot.value
+            : (year === _getCurrentYearSafe() ? record.debt : null);
+        if (_isFiniteNumber(debtForYear)) {
+            expenses += R.calculateAnnualDebtInterest(debtForYear);
+        }
 
         return expenses;
     }
