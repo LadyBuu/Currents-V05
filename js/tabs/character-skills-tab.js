@@ -1023,7 +1023,9 @@
         }
 
         var model;
-        try { model = VM.buildSkillsModel(context.characterId, _currentYear()); }
+        var snapshotYear = typeof window.getCurrentYear === 'function'
+            ? window.getCurrentYear() : null;
+        try { model = VM.buildSkillsModel(context.characterId, snapshotYear); }
         catch (e) { model = null; }
 
         if (!model) {
