@@ -775,6 +775,42 @@
     /**
      * Updates only the role of the open householdHistory entry.
      */
+    // Records effective-year household headship independently of the
+    // mutable current member flags. The first recorded transition seeds the
+    // previous head from the pre-change member snapshot so older years remain
+    // resolvable after the first succession event.
+    function _recordHouseholdHeadChange(household, newHeadId, year, reason, previousHead) {
+        if (!household || typeof year !== 'number' || !isFinite(year)
+            || Math.floor(year) !== year) return;
+        if (!Array.isArray(household.headHistory)) household.headHistory = [];
+        if (household.headHistory.length === 0 && previousHead && previousHead.isHead === true) {
+            var baselineYear = typeof previousHead.headSince === 'number'
+                ? previousHead.headSince
+                : (typeof previousHead.joinedYear === 'number' ? previousHead.joinedYear : year);
+            household.headHistory.push({
+                characterId: previousHead.characterId,
+                year: baselineYear,
+                reason: 'Initial recorded head',
+                sequence: 0
+            });
+        }
+        var sequence = 0;
+        household.headHistory.forEach(function (entry) {
+            if (entry && entry.year === year && typeof entry.sequence === 'number') {
+                sequence = Math.max(sequence, entry.sequence + 1);
+            }
+        });
+        household.headHistory.push({
+            characterId: newHeadId || null,
+            year: year,
+            reason: reason || 'Headship changed',
+            sequence: sequence
+        });
+        household.headHistory.sort(function (a, b) {
+            return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
+        });
+    }
+
     function _updateCharacterMembershipRole(characterId, householdId, role) {
         var history = _getCharacterHistory(characterId);
         for (var i = history.length - 1; i >= 0; i--) {
@@ -1809,6 +1845,11 @@
                     'Succession after removal'
                 );
             }
+            _recordHouseholdHeadChange(
+                household, successorId, year,
+                successorId ? 'Succession after removal' : 'Head removed without successor',
+                member
+            );
         }
 
         _commit('householdMemberRemoved', {
@@ -1925,10 +1966,17 @@
             changed.push('notes');
         }
         if (updates.isHead === true && !member.isHead) {
+            var previousHead = (household.members || []).filter(function (candidate) {
+                return candidate && candidate.isHead === true;
+            })[0] || null;
+            var headChangeYear = options.year !== undefined ? options.year : _getCurrentYear();
             _rules.applyHeadChange(
-                household, characterId,
-                options.year !== undefined ? options.year : _getCurrentYear(),
+                household, characterId, headChangeYear,
                 options.reason || 'Appointed'
+            );
+            _recordHouseholdHeadChange(
+                household, characterId, headChangeYear,
+                options.reason || 'Appointed', previousHead
             );
             changed.push('isHead');
         }
@@ -2197,16 +2245,19 @@
         // ---- Clear head path ----
         if (characterId === null) {
             var oldHeadId = null;
+            var previousHead = null;
             if (Array.isArray(household.members)) {
                 for (var i = 0; i < household.members.length; i++) {
                     if (household.members[i].isHead) {
                         oldHeadId = household.members[i].characterId;
+                        previousHead = Object.assign({}, household.members[i]);
                         household.members[i].isHead = false;
                         household.members[i].headSince = null;
                         household.members[i].role = 'Family Member';
                     }
                 }
             }
+            _recordHouseholdHeadChange(household, null, year, reason, previousHead);
             household.updatedAt = Date.now();
 
             _commit('householdHeadCleared', {
@@ -2239,6 +2290,9 @@
 
         // Apply the head change (clears previous heads, sets the new one,
         // appends eventLog).
+        var previousHead = (household.members || []).filter(function (member) {
+            return member && member.isHead === true;
+        })[0] || null;
         var applied = _rules.applyHeadChange(household, characterId, year, reason);
         if (!applied) {
             // Should be unreachable after the add or the pre-existing
@@ -2248,6 +2302,7 @@
                 'Head change could not be applied to the household record');
         }
 
+        _recordHouseholdHeadChange(household, characterId, year, reason, previousHead);
         household.updatedAt = Date.now();
 
         _commit('householdHeadSet', {
@@ -2292,9 +2347,16 @@
             });
         }
 
+        var previousHead = (household.members || []).filter(function (member) {
+            return member && member.isHead === true;
+        })[0] || null;
         _rules.applyHeadChange(
             household, successorId, year,
             options.reason || 'Auto-succession'
+        );
+        _recordHouseholdHeadChange(
+            household, successorId, year,
+            options.reason || 'Auto-succession', previousHead
         );
         household.updatedAt = Date.now();
 
