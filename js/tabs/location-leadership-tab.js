@@ -209,33 +209,22 @@
             return;
         }
 
+        var year = _currentYear();
         var currentLeader = null;
-        var GQ = _governmentQueries();
         try {
-            currentLeader = GQ && typeof GQ.getCurrentLeader === 'function'
-                ? GQ.getCurrentLeader(context.locationId)
+            currentLeader = year !== null && typeof Q.getLeaderAtYear === 'function'
+                ? Q.getLeaderAtYear(context.locationId, year)
                 : Q.getCurrentLeader(context.locationId);
-            if (currentLeader && (!GQ || typeof GQ.getCurrentLeader !== 'function')) {
-                currentLeader.rankEligibility = {
-                    status: 'unknown',
-                    eligible: null,
-                    warning: 'Government rank eligibility could not be checked because GovernmentQueries is unavailable.'
-                };
-            }
         } catch (e) {
-            currentLeader = Q.getCurrentLeader(context.locationId);
-            if (currentLeader) {
-                currentLeader.rankEligibility = {
-                    status: 'unknown',
-                    eligible: null,
-                    warning: 'Government rank eligibility could not be checked.'
-                };
-            }
+            currentLeader = null;
         }
 
         var allHistory = [];
-        try { allHistory = Q.getLeaderHistory(context.locationId) || []; }
-        catch (e) { allHistory = []; }
+        try {
+            allHistory = year !== null && typeof Q.getLeaderHistoryAtYear === 'function'
+                ? (Q.getLeaderHistoryAtYear(context.locationId, year) || [])
+                : (Q.getLeaderHistory(context.locationId) || []);
+        } catch (e) { allHistory = []; }
 
         var past = [];
         for (var i = 0; i < allHistory.length; i++) {
