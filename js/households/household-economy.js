@@ -970,7 +970,7 @@
             : 0;
     }
 
-    function trackTuitionExpense(householdId, tuition, institutionId, studentId, year) {
+    function trackTuitionExpense(householdId, tuition, institutionId, studentId, year, options) {
         if (!_isFiniteNumber(tuition)) {
             return _fail('INVALID_TUITION', 'tuition must be a finite number');
         }
@@ -1033,7 +1033,7 @@
             studentId: studentId || null,
             amount: tuition,
             year: y
-        });
+        }, options || {});
     }
 
     function getTuitionExpenses(householdId, year) {
