@@ -511,7 +511,8 @@
         var qualificationAwards = Array.isArray(studentRecord.qualificationAwards) ? studentRecord.qualificationAwards.slice() : [];
         if (degree && Array.isArray(degree.awards)) {
             degree.awards.forEach(function (award) {
-                if (qualificationAwards.some(function (earned) { return earned && earned.year === award.year; }) || degreeYear < award.year) return;
+                if (qualificationAwards.some(function (earned) { return earned && earned.year === award.year; }) ||
+                    award.year < Number(studentRecord.degreeEntryYear || 1) || degreeYear < award.year) return;
                 var stageCredits = 0;
                 (degree.years || []).forEach(function (plan) {
                     if (plan.year < Number(studentRecord.degreeEntryYear || 1) || plan.year > award.year) return;
