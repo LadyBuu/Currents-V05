@@ -134,7 +134,8 @@ test('sidebar location, life-status, relationship and deceased filters compose c
         const relation = window.RomanceCommands.startCommittedRelationship('ana', 'bo', { startYear: 20 });
         if (!relation || relation.success !== true) throw new Error('relationship fixture failed');
     });
-    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.reload({ waitUntil: 'commit' });
+    await page.waitForFunction(() => window.CharacterQueries && window.CharacterUIState);
     const list = page.locator('#characterListContainer');
     await page.locator('#characterLocation1').selectOption('town');
     await page.locator('#characterRelationshipFilter').selectOption('committed');
@@ -552,7 +553,8 @@ test('movement history edit changes the selected record and survives reload', as
     });
     assert.equal(seeded, true);
     assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
-    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.reload({ waitUntil: 'commit' });
+    await page.waitForFunction(() => window.CharacterQueries && typeof window.openEditMoveModal === 'function');
     const moveState = await page.evaluate(() => ({
         editor: typeof window.openEditMoveModal,
         moves: window.CharacterQueries.getMoveHistory('ana').length
