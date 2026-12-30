@@ -54,7 +54,7 @@ test('annual tuition charges continuing students before graduation and is idempo
     assert.match(commands, /chargeAnnualTuition: chargeAnnualTuition/);
     assert.match(annual, /Continuing tuition is charged after withdrawals but before graduation/);
     assert.match(annual, /_commands\(\)\.chargeAnnualTuition/);
-    assert.match(economy, /alreadyCharged/);
+    assert.match(commands, /alreadyPaid: true/);
     assert.match(economy, /Annual household economy has already been processed/);
 });
 
