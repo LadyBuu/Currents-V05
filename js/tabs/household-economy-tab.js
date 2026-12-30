@@ -203,27 +203,41 @@
             };
         }
 
-        // Core numbers. Every one is a canonical read; none are computed
-        // inline.
-        var wealth, debt, resources, tier, financialSummary;
+        // Current balances remain available to the legacy action dialogs,
+        // but the displayed financial position must come from dated ledgers.
+        var currentWealth, wealth, debt, resources, tier, financialSummary;
+        var wealthSnapshot, debtSnapshot, resourceSnapshots;
         var income, expenses;
         var salaryIncome = 0;
         var tuition = 0;
         try {
-            wealth = HE.getHouseholdWealth(householdId);
-            debt = HE.getHouseholdDebt(householdId);
-            resources = HE.getHouseholdResources(householdId);
-            financialSummary = typeof HE.getHouseholdFinancialSummary === 'function'
-                ? HE.getHouseholdFinancialSummary(householdId, { year: year }) : null;
-            if (financialSummary && financialSummary.success === true) {
-                financialSummary = financialSummary.data;
-            } else {
-                financialSummary = null;
-            }
-            var tierResult = typeof HE.getHouseholdEconomicTier === 'function'
-                ? HE.getHouseholdEconomicTier(householdId, { year: year }) : null;
-            tier = tierResult && tierResult.success === true
-                ? tierResult.data.tier : HE.getEconomicTier(wealth);
+            currentWealth = HE.getHouseholdWealth(householdId);
+            wealthSnapshot = typeof HE.getHouseholdWealthAtYear === 'function'
+                ? HE.getHouseholdWealthAtYear(householdId, year) : null;
+            debtSnapshot = typeof HE.getHouseholdDebtAtYear === 'function'
+                ? HE.getHouseholdDebtAtYear(householdId, year) : null;
+            resourceSnapshots = {};
+            ['food', 'livestock', 'goods'].forEach(function (resource) {
+                resourceSnapshots[resource] = typeof HE.getHouseholdResourceAtYear === 'function'
+                    ? HE.getHouseholdResourceAtYear(householdId, resource, year) : null;
+            });
+            wealth = wealthSnapshot && wealthSnapshot.known === true
+                ? wealthSnapshot.wealth : null;
+            debt = debtSnapshot && debtSnapshot.known === true
+                ? debtSnapshot.value : null;
+            resources = {
+                food: resourceSnapshots.food && resourceSnapshots.food.known === true
+                    ? resourceSnapshots.food.value : null,
+                livestock: resourceSnapshots.livestock && resourceSnapshots.livestock.known === true
+                    ? resourceSnapshots.livestock.value : null,
+                goods: resourceSnapshots.goods && resourceSnapshots.goods.known === true
+                    ? resourceSnapshots.goods.value : null
+            };
+            // WealthSystem currently reads mutable cash, debt, assets and
+            // property ownership even when passed a year. Do not present its
+            // result as a historical consolidated net-worth calculation.
+            financialSummary = null;
+            tier = wealth !== null ? HE.getEconomicTier(wealth) : null;
             income = HE.calculateAnnualIncome(householdId, { year: year });
             expenses = HE.calculateAnnualExpenses(householdId, { year: year });
             var employmentIncomeResult = typeof HE.calculateMemberEmploymentIncome === 'function'
@@ -269,11 +283,16 @@
         return {
             household: summary,
             wealth: wealth,
+            currentWealth: currentWealth,
+            wealthSnapshot: wealthSnapshot,
             debt: debt,
+            debtSnapshot: debtSnapshot,
+            resourceSnapshots: resourceSnapshots,
+            historicalFinance: true,
             financialSummary: financialSummary,
             transfers: typeof HE.getFinancialTransfers === 'function'
                 ? HE.getFinancialTransfers(householdId, { year: year }) : [],
-            netWorth: financialSummary ? financialSummary.netWorth : wealth - debt,
+            netWorth: wealth !== null && debt !== null ? wealth - debt : null,
             resources: resources,
             tier: tier,
             income: income,
@@ -342,17 +361,21 @@
 
     function _renderWealthRow(d) {
         var summary = d.financialSummary;
-        var wealthColor = d.netWorth >= 0 ? 'var(--success)' : 'var(--danger)';
-        var debtColor = d.debt > 0 ? 'var(--warn)' : null;
-        var tierLabel = d.tier ? d.tier.label : '—';
+        var wealthColor = d.netWorth === null ? null
+            : (d.netWorth >= 0 ? 'var(--success)' : 'var(--danger)');
+        var debtColor = d.debt !== null && d.debt > 0 ? 'var(--warn)' : null;
+        var tierLabel = d.tier ? d.tier.label : 'Unknown';
+        var wealthLabel = d.wealth === null ? 'Unknown' : d.wealth + 'g';
+        var debtLabel = d.debt === null ? 'Unknown' : d.debt + 'g';
+        var cashAfterDebt = d.netWorth === null ? 'Unknown' : d.netWorth + 'g';
         var rows = '' +
             '<div class="hh-econ-grid hh-econ-grid-3">' +
-                T.statCell('Consolidated Net Worth', d.netWorth + 'g', wealthColor) +
-                T.statCell('Household Cash', d.wealth + 'g') +
-                T.statCell('Economic Tier', tierLabel) +
+                T.statCell('Cash after Debt', cashAfterDebt, wealthColor) +
+                T.statCell('Household Cash', wealthLabel) +
+                T.statCell('Household Debt', debtLabel, debtColor) +
             '</div>';
         if (!summary) {
-            return rows + '<div class="hh-econ-ownership-note">Consolidated member assets are unavailable. Household cash remains shown separately.</div>';
+            return rows + '<div class="hh-econ-ownership-note">Only dated household balance ledgers are shown here. Consolidated assets, personal balances and property values are not yet historically resolved.</div>';
         }
         var excludedCurrencies = summary.excludedOtherCurrencies || [];
         var currencyNote = excludedCurrencies.length
@@ -395,12 +418,16 @@
     }
 
     function _renderResourcesRow(d) {
+        function value(key) {
+            return d.resources[key] === null ? 'Unknown' : d.resources[key];
+        }
         return '' +
             '<div class="hh-econ-grid hh-econ-grid-3">' +
-                T.statCell('Food', d.resources.food || 0) +
-                T.statCell('Livestock', d.resources.livestock || 0) +
-                T.statCell('Goods', d.resources.goods || 0) +
-            '</div>';
+                T.statCell('Food', value('food')) +
+                T.statCell('Livestock', value('livestock')) +
+                T.statCell('Goods', value('goods')) +
+            '</div>' +
+            '<div class="hh-econ-ownership-note">Unknown means no dated opening balance has been established for that resource. Current balances are deliberately not copied into earlier years.</div>';
     }
 
     function _renderMemberEmploymentBreakdown(d) {
@@ -1057,7 +1084,7 @@
         var content =
             '<div class="hh-modal-form">' +
                 '<div class="hh-econ-grid hh-econ-grid-3 hh-econ-grid--spaced">' +
-                    T.statCell('Current Wealth', d.wealth + 'g') +
+                    T.statCell('Current Wealth', d.currentWealth + 'g') +
                     T.statCell('Income', '+' + d.income + 'g', 'var(--success)') +
                     T.statCell('Expenses', '−' + d.expenses + 'g', 'var(--warn)') +
                 '</div>' +
