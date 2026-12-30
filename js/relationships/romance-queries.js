@@ -150,7 +150,8 @@
             participantB: record.participantB,
             partnerId: perspectiveId ? _partnerId(record, perspectiveId) : null,
             startYear: record.startYear,
-            endYear: record.endYear,
+            endYear: typeof year === 'number' && typeof record.endYear === 'number' && record.endYear > year
+                ? null : record.endYear,
             attributes: record.attributes.slice(),
             institution: institution,
             isCommitted: isCommitted,
