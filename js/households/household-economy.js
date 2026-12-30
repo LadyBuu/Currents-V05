@@ -736,6 +736,13 @@
         if (incorporated) economy.wealthLedgerOpeningBalance += delta;
         var sequence = _isFiniteNumber(economy.wealthLedgerNextSequence)
             ? economy.wealthLedgerNextSequence : 0;
+        if (!_isFiniteNumber(economy.wealthLedgerNextSequence)) {
+            economy.wealthLedger.forEach(function (existing) {
+                if (existing && _isFiniteNumber(existing.sequence)) {
+                    sequence = Math.max(sequence, existing.sequence + 1);
+                }
+            });
+        }
         economy.wealthLedgerNextSequence = sequence + 1;
         var event = {
             id: 'wealth-' + sequence,
@@ -774,6 +781,13 @@
         var incorporated = year < economy[startKey];
         if (incorporated) economy[openingKey] += delta;
         var sequence = _isFiniteNumber(economy[sequenceKey]) ? economy[sequenceKey] : 0;
+        if (!_isFiniteNumber(economy[sequenceKey])) {
+            economy[ledgerKey].forEach(function (existing) {
+                if (existing && _isFiniteNumber(existing.sequence)) {
+                    sequence = Math.max(sequence, existing.sequence + 1);
+                }
+            });
+        }
         economy[sequenceKey] = sequence + 1;
         var event = {
             id: key + '-' + sequence,
