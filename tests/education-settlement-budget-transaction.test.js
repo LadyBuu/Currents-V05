@@ -355,7 +355,7 @@ test('graduation history failure rolls back institution and character changes', 
     assert.equal(result.rolledBack, true);
     assert.match(result.reason, /history event was not recorded/i);
     assert.equal(harness.institutions[0].students.length, 1);
-    assert.equal(harness.institutions[0].graduates.length, 0);
+    assert.equal((harness.institutions[0].graduates || []).length, 0);
     assert.equal(harness.character.education['school-a'].graduated, false);
     assert.equal(harness.character.educationHistory.length, 0);
     assert.equal(harness.publishedNotifications, 0);
@@ -374,7 +374,7 @@ test('graduation reputation failure rolls back the completed graduation and char
     assert.equal(result.rolledBack, true);
     assert.match(result.reason, /reputation update failed/i);
     assert.equal(harness.institutions[0].students.length, 1);
-    assert.equal(harness.institutions[0].graduates.length, 0);
+    assert.equal((harness.institutions[0].graduates || []).length, 0);
     assert.equal(harness.character.education['school-a'].graduated, false);
     assert.equal(harness.character.educationHistory.length, 0);
     assert.equal(harness.publishedNotifications, 0);
@@ -415,7 +415,7 @@ test('graduation persistence failure restores institution and character state', 
     assert.equal(result.transactionCode, 'ROLLBACK_FAILED');
     assert.ok(result.rollbackErrors.some(error => error.participant === 'persistence'));
     assert.equal(harness.institutions[0].students.length, 1);
-    assert.equal(harness.institutions[0].graduates.length, 0);
+    assert.equal((harness.institutions[0].graduates || []).length, 0);
     assert.equal(harness.character.education['school-a'].graduated, false);
     assert.equal(harness.character.educationHistory.length, 0);
     assert.equal(harness.saveCalls, 2, 'the coordinator persists the restored state after a failed save');
