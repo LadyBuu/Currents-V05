@@ -349,7 +349,7 @@
                     '</span>' +
                     primaryBadge +
                     '<span class="character-skills-accent-small">' +
-                        _esc(p.skillLevel + '%') +
+                        _esc(typeof p.skillLevel === 'number' ? p.skillLevel + '%' : 'Unknown') +
                     '</span>' +
                     '<span class="character-tab-note">' +
                         _esc(p.tierLabel) +
@@ -360,28 +360,30 @@
                     specChips +
                 '</div>' +
                 '<div class="character-tab-rank-actions">' +
-                    (p.primary
-                        ? ''
-                        : '<button type="button" class="character-tab-btn-small" ' +
-                              'data-action="set-primary" ' +
-                              'data-profession-id="' + _esc(p.id) + '">' +
-                              'Make primary' +
-                          '</button>') +
-                    '<button type="button" class="character-tab-btn-small" ' +
-                        'data-action="set-profession-level" ' +
-                        'data-profession-id="' + _esc(p.id) + '">' +
-                        'Set skill' +
-                    '</button>' +
-                    '<button type="button" class="character-tab-btn-small" ' +
-                        'data-action="add-specialization" ' +
-                        'data-profession-id="' + _esc(p.id) + '">' +
-                        'Add spec' +
-                    '</button>' +
-                    '<button type="button" class="character-tab-btn-small danger" ' +
-                        'data-action="remove-profession" ' +
-                        'data-profession-id="' + _esc(p.id) + '">' +
-                        'Remove' +
-                    '</button>' +
+                    (model.historicalSnapshot ? '' : (
+                        (p.primary
+                            ? ''
+                            : '<button type="button" class="character-tab-btn-small" ' +
+                                  'data-action="set-primary" ' +
+                                  'data-profession-id="' + _esc(p.id) + '">' +
+                                  'Make primary' +
+                              '</button>') +
+                        '<button type="button" class="character-tab-btn-small" ' +
+                            'data-action="set-profession-level" ' +
+                            'data-profession-id="' + _esc(p.id) + '">' +
+                            'Set skill' +
+                        '</button>' +
+                        '<button type="button" class="character-tab-btn-small" ' +
+                            'data-action="add-specialization" ' +
+                            'data-profession-id="' + _esc(p.id) + '">' +
+                            'Add spec' +
+                        '</button>' +
+                        '<button type="button" class="character-tab-btn-small danger" ' +
+                            'data-action="remove-profession" ' +
+                            'data-profession-id="' + _esc(p.id) + '">' +
+                            'Remove' +
+                        '</button>'
+                    )) +
                 '</div>' +
             '</div>';
     }
@@ -1017,7 +1019,7 @@
         }
 
         var model;
-        try { model = VM.buildSkillsModel(context.characterId); }
+        try { model = VM.buildSkillsModel(context.characterId, _currentYear()); }
         catch (e) { model = null; }
 
         if (!model) {
