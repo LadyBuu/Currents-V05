@@ -3535,7 +3535,10 @@
                 afterCommit: function () {
                     ES._transactionFlushNotifications();
                 }
-            }]
+            }],
+            persist: function () {
+                return _persist();
+            }
         });
 
         if (!transaction || transaction.success !== true) {
