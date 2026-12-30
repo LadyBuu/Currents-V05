@@ -467,6 +467,7 @@
             : 'Unknown';
         var isActive = assignment.isActive === true;
         var age = char ? _calculateCharacterAge(char, year) : null;
+        var isDeceased = !!(char && char.isDeceased === true);
 
         var html = '<div class="gh-leader-card" ' +
             'data-leader-id="' + _esc(assignment.id) + '">';
@@ -555,7 +556,7 @@
         }
         if (age !== null) {
             html += '<div class="gh-official-age">Age: ' +
-                (char.isDeceased === true ? age + ' (at death)' : age) +
+                (isDeceased ? age + ' (at death)' : age) +
                 ' years</div>';
         }
         if (isDeceased) {
