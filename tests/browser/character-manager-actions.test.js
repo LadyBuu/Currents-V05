@@ -762,6 +762,7 @@ test('friendship deletion supports cancellation, confirmation and persisted remo
 test('Family tab creates foster children, wards, foster parents and guardians with metadata', async () => {
     const { context, page, errors } = await openSeededCharacter();
     await page.evaluate(() => {
+        const data = window.masterData.data;
         const bo = data.characters.find(character => character.id === 'bo');
         const cy = data.characters.find(character => character.id === 'cy');
         bo.birthYear = 20;
