@@ -652,6 +652,224 @@
         return result.valid ? result.value : null;
     }
 
+
+    // Historical family reads use inclusive end years, matching the rest of
+    // the relationship model. Undated legacy edges remain visible because
+    // their effective interval cannot safely be reconstructed.
+    function _validSnapshotYear(year) {
+        return typeof year === 'number' && isFinite(year) && Math.floor(year) === year;
+    }
+
+    function _edgeAtYear(edge, year) {
+        if (!edge || !_validSnapshotYear(year)) return null;
+        if (typeof edge.startYear === 'number' && edge.startYear > year) return null;
+        if (typeof edge.endYear === 'number' && edge.endYear < year) return null;
+        var copy = Object.assign({}, edge);
+        copy.snapshotYear = year;
+        copy.status = 'ongoing';
+        copy.isActive = true;
+        if (typeof copy.endYear === 'number' && copy.endYear > year) copy.endYear = null;
+        return copy;
+    }
+
+    function _edgesAtYear(ids, year) {
+        if (!_validSnapshotYear(year)) return [];
+        var out = [];
+        for (var i = 0; i < ids.length; i++) {
+            var edge = _edgeAtYear(_readEdge(ids[i]), year);
+            if (edge) out.push(edge);
+        }
+        return out;
+    }
+
+    function getEdgesForParentAtYear(parentId, year, options) {
+        if (!_hasId(parentId) || !_validSnapshotYear(year)) return [];
+        options = options || {};
+        var edges = _edgesAtYear(FS.idsForParent(parentId), year);
+        return edges.filter(function (edge) {
+            return (!options.parentType || edge.parentType === options.parentType)
+                && (!options.parentRole || edge.parentRole === options.parentRole);
+        });
+    }
+
+    function getEdgesForChildAtYear(childId, year, options) {
+        if (!_hasId(childId) || !_validSnapshotYear(year)) return [];
+        options = options || {};
+        var edges = _edgesAtYear(FS.idsForChild(childId), year);
+        return edges.filter(function (edge) {
+            return (!options.parentType || edge.parentType === options.parentType)
+                && (!options.parentRole || edge.parentRole === options.parentRole);
+        });
+    }
+
+    function getParentsAtYear(childId, year, options) {
+        return getEdgesForChildAtYear(childId, year, options);
+    }
+
+    function getChildrenAtYear(parentId, year, options) {
+        return getEdgesForParentAtYear(parentId, year, options);
+    }
+
+    function _uniqueIds(edges, field) {
+        var out = [], seen = {};
+        for (var i = 0; i < edges.length; i++) {
+            var id = edges[i] && edges[i][field];
+            if (_hasId(id) && !seen[id]) { seen[id] = true; out.push(id); }
+        }
+        return out;
+    }
+
+    function getParentIdsAtYear(childId, year, parentType) {
+        return _uniqueIds(getEdgesForChildAtYear(childId, year,
+            parentType ? { parentType: parentType } : {}), 'parentId');
+    }
+
+    function getBiologicalParentIdsAtYear(childId, year) {
+        return getParentIdsAtYear(childId, year, FR.PARENT_TYPE.BIOLOGICAL);
+    }
+
+    function getLegalParentIdsAtYear(childId, year) {
+        return getParentIdsAtYear(childId, year, FR.PARENT_TYPE.LEGAL);
+    }
+
+    function getSocialParentIdsAtYear(childId, year) {
+        return getParentIdsAtYear(childId, year, FR.PARENT_TYPE.SOCIAL);
+    }
+
+    function getAllParentIdsAtYear(childId, year) {
+        return getParentIdsAtYear(childId, year, null);
+    }
+
+    function getChildIdsAtYear(parentId, year, parentType) {
+        return _uniqueIds(getEdgesForParentAtYear(parentId, year,
+            parentType ? { parentType: parentType } : {}), 'childId');
+    }
+
+    function getBiologicalChildIdsAtYear(parentId, year) {
+        return getChildIdsAtYear(parentId, year, FR.PARENT_TYPE.BIOLOGICAL);
+    }
+
+    function getLegalChildIdsAtYear(parentId, year) {
+        return getChildIdsAtYear(parentId, year, FR.PARENT_TYPE.LEGAL);
+    }
+
+    function getSiblingFactsAtYear(childId, year) {
+        return {
+            biologicalParents: getBiologicalParentIdsAtYear(childId, year),
+            legalParents: getLegalParentIdsAtYear(childId, year),
+            socialParents: getSocialParentIdsAtYear(childId, year)
+        };
+    }
+
+    function getSiblingsAtYear(childId, year) {
+        if (!_hasId(childId) || !_validSnapshotYear(year)) return [];
+        var facts = getSiblingFactsAtYear(childId, year);
+        var parentIds = facts.biologicalParents.concat(facts.legalParents, facts.socialParents);
+        var candidates = {};
+        for (var i = 0; i < parentIds.length; i++) {
+            getChildIdsAtYear(parentIds[i], year).forEach(function (id) {
+                if (id !== childId) candidates[id] = true;
+            });
+        }
+        var out = [];
+        Object.keys(candidates).forEach(function (siblingId) {
+            var classification = FR.deriveSiblingship(facts, getSiblingFactsAtYear(siblingId, year));
+            if (!classification) return;
+            out.push({
+                siblingId: siblingId,
+                primaryType: classification.primaryType,
+                sharedBiologicalParents: classification.sharedBiologicalParents,
+                sharedLegalParents: classification.sharedLegalParents,
+                sharedSocialParents: classification.sharedSocialParents
+            });
+        });
+        return out;
+    }
+
+    function getGrandparentIdsAtYear(childId, year, generation) {
+        if (!_hasId(childId) || !_validSnapshotYear(year)) return [];
+        generation = generation === undefined || generation === null ? 1 : generation;
+        if (generation < 1 || Math.floor(generation) !== generation) return [];
+        var current = getBiologicalParentIdsAtYear(childId, year);
+        for (var g = 0; g < generation; g++) {
+            var next = [], seen = {};
+            current.forEach(function (id) {
+                getBiologicalParentIdsAtYear(id, year).forEach(function (parentId) {
+                    if (!seen[parentId]) { seen[parentId] = true; next.push(parentId); }
+                });
+            });
+            current = next;
+            if (!current.length) break;
+        }
+        return current;
+    }
+
+    function getGrandchildIdsAtYear(parentId, year, generation) {
+        if (!_hasId(parentId) || !_validSnapshotYear(year)) return [];
+        generation = generation === undefined || generation === null ? 1 : generation;
+        if (generation < 1 || Math.floor(generation) !== generation) return [];
+        var current = getBiologicalChildIdsAtYear(parentId, year);
+        for (var g = 0; g < generation; g++) {
+            var next = [], seen = {};
+            current.forEach(function (id) {
+                getBiologicalChildIdsAtYear(id, year).forEach(function (childId) {
+                    if (!seen[childId]) { seen[childId] = true; next.push(childId); }
+                });
+            });
+            current = next;
+            if (!current.length) break;
+        }
+        return current;
+    }
+
+    function getAncestorProviderAtYear(year) {
+        if (!_validSnapshotYear(year)) return function () { return null; };
+        return function (characterId) {
+            if (!_hasId(characterId)) return null;
+            return { id: characterId, parents: getBiologicalParentIdsAtYear(characterId, year) };
+        };
+    }
+
+    function classifyKinshipAtYear(aId, bId, year) {
+        if (!_hasId(aId) || !_hasId(bId) || !_validSnapshotYear(year)) return null;
+        return FR.classifyKinship(aId, bId, getAncestorProviderAtYear(year));
+    }
+
+    function getCousinsAtYear(characterId, year) {
+        if (!_hasId(characterId) || !_validSnapshotYear(year)) return [];
+        var out = [];
+        _allCharacterIds().forEach(function (candidateId) {
+            if (candidateId === characterId) return;
+            var kinship = classifyKinshipAtYear(characterId, candidateId, year);
+            if (kinship && kinship.type === FR.KINSHIP.COUSIN) {
+                out.push({ cousinId: candidateId, degree: kinship.degree, removed: kinship.removed });
+            }
+        });
+        return out;
+    }
+
+    function getAuntAndUncleIdsAtYear(characterId, year) {
+        if (!_hasId(characterId) || !_validSnapshotYear(year)) return [];
+        var out = [];
+        _allCharacterIds().forEach(function (candidateId) {
+            if (candidateId === characterId) return;
+            var kinship = classifyKinshipAtYear(characterId, candidateId, year);
+            if (kinship && kinship.type === FR.KINSHIP.AUNT_UNCLE) out.push(candidateId);
+        });
+        return out;
+    }
+
+    function getNieceAndNephewIdsAtYear(characterId, year) {
+        if (!_hasId(characterId) || !_validSnapshotYear(year)) return [];
+        var out = [];
+        _allCharacterIds().forEach(function (candidateId) {
+            if (candidateId === characterId) return;
+            var kinship = classifyKinshipAtYear(characterId, candidateId, year);
+            if (kinship && kinship.type === FR.KINSHIP.NIECE_NEPHEW) out.push(candidateId);
+        });
+        return out;
+    }
+
     // =========================================================================
     // 11. EXPORTS
     // =========================================================================
@@ -661,6 +879,29 @@
         getEdge: getEdge,
         getEdgesForParent: getEdgesForParent,
         getEdgesForChild: getEdgesForChild,
+
+        // Explicit-year historical family projections
+        getEdgesForParentAtYear: getEdgesForParentAtYear,
+        getEdgesForChildAtYear: getEdgesForChildAtYear,
+        getParentsAtYear: getParentsAtYear,
+        getChildrenAtYear: getChildrenAtYear,
+        getParentIdsAtYear: getParentIdsAtYear,
+        getBiologicalParentIdsAtYear: getBiologicalParentIdsAtYear,
+        getLegalParentIdsAtYear: getLegalParentIdsAtYear,
+        getSocialParentIdsAtYear: getSocialParentIdsAtYear,
+        getAllParentIdsAtYear: getAllParentIdsAtYear,
+        getChildIdsAtYear: getChildIdsAtYear,
+        getBiologicalChildIdsAtYear: getBiologicalChildIdsAtYear,
+        getLegalChildIdsAtYear: getLegalChildIdsAtYear,
+        getSiblingFactsAtYear: getSiblingFactsAtYear,
+        getSiblingsAtYear: getSiblingsAtYear,
+        getGrandparentIdsAtYear: getGrandparentIdsAtYear,
+        getGrandchildIdsAtYear: getGrandchildIdsAtYear,
+        getAncestorProviderAtYear: getAncestorProviderAtYear,
+        classifyKinshipAtYear: classifyKinshipAtYear,
+        getCousinsAtYear: getCousinsAtYear,
+        getAuntAndUncleIdsAtYear: getAuntAndUncleIdsAtYear,
+        getNieceAndNephewIdsAtYear: getNieceAndNephewIdsAtYear,
 
         // Parents
         getParents: getParents,
