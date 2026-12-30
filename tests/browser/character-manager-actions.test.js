@@ -347,6 +347,7 @@ test('Create Character modal rejects missing data and saves a valid character', 
 
     await modal.getByRole('button', { name: 'Create' }).click();
     assert.equal(await modal.isVisible(), true);
+    assert.match(await modal.locator('.modal-validation-error').innerText(), /first name/i);
     assert.equal(await page.evaluate(() => window.getCharacters().length), 3);
 
     await modal.locator('#char-first-name').fill('Dara');
