@@ -758,21 +758,23 @@ test('adoption metadata editor updates type, status, year, end year and notes', 
     await page.locator('[data-action="edit-adoption"]').first().click();
     const modal = page.locator('.modal').filter({ hasText: /Edit Adoption/ }).last();
     await modal.waitFor({ timeout: 5000 });
+    await modal.locator('#edit-adoption-type').selectOption('foster');
+    await modal.locator('#edit-adoption-status').selectOption('ended');
     await modal.locator('#edit-adoption-year').fill('16');
     await modal.locator('#edit-adoption-end-year').fill('27');
     await modal.locator('#edit-adoption-notes').fill('Corrected adoption note');
     await modal.getByRole('button', { name: 'Save' }).click();
     await page.waitForFunction(id => {
         const record = window.ChildrenQueries.getAdoptionRecord(id);
-        return record && record.year === 16 && record.endYear === 27 && record.notes === 'Corrected adoption note';
+        return record && record.type === 'foster' && record.status === 'ended' && record.year === 16 && record.endYear === 27 && record.notes === 'Corrected adoption note';
     }, adoptionId);
     assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
     await page.reload();
     const persisted = await page.evaluate(id => {
         const record = window.ChildrenQueries.getAdoptionRecord(id);
-        return record && { year: record.year, endYear: record.endYear, notes: record.notes };
+        return record && { type: record.type, status: record.status, year: record.year, endYear: record.endYear, notes: record.notes };
     }, adoptionId);
-    assert.deepEqual(persisted, { year: 16, endYear: 27, notes: 'Corrected adoption note' });
+    assert.deepEqual(persisted, { type: 'foster', status: 'ended', year: 16, endYear: 27, notes: 'Corrected adoption note' });
     assert.deepEqual(errors, []);
     await context.close();
 });
