@@ -476,6 +476,54 @@
         };
     }
 
+    function getLeaderAtYear(placeId, year) {
+        if (typeof year !== 'number' || !isFinite(year) || Math.floor(year) !== year) return null;
+        var place = LS.getPlaceById(placeId);
+        if (!place || !Array.isArray(place.leaderAssignments)) return null;
+        var candidates = [];
+        for (var i = 0; i < place.leaderAssignments.length; i++) {
+            var assignment = place.leaderAssignments[i];
+            if (!assignment) continue;
+            if (typeof assignment.startYear === 'number' && assignment.startYear > year) continue;
+            if (typeof assignment.endYear === 'number' && assignment.endYear < year) continue;
+            candidates.push(assignment);
+        }
+        if (candidates.length === 0) return null;
+        candidates.sort(function(a, b) {
+            var ay = typeof a.startYear === 'number' ? a.startYear : -Infinity;
+            var by = typeof b.startYear === 'number' ? b.startYear : -Infinity;
+            if (ay !== by) return by - ay;
+            return String(b.id || '').localeCompare(String(a.id || ''));
+        });
+        var projected = _projectLeaderAssignment(candidates[0]);
+        projected.isActive = true;
+        if (typeof projected.endYear === 'number' && projected.endYear > year) projected.endYear = null;
+        projected.snapshotYear = year;
+        return projected;
+    }
+
+    function getLeaderHistoryAtYear(placeId, year) {
+        if (typeof year !== 'number' || !isFinite(year) || Math.floor(year) !== year) return [];
+        var place = LS.getPlaceById(placeId);
+        if (!place || !Array.isArray(place.leaderAssignments)) return [];
+        var out = [];
+        for (var i = 0; i < place.leaderAssignments.length; i++) {
+            var assignment = place.leaderAssignments[i];
+            if (!assignment || (typeof assignment.startYear === 'number' && assignment.startYear > year)) continue;
+            var projected = _projectLeaderAssignment(assignment);
+            projected.isActive = typeof assignment.endYear !== 'number' || assignment.endYear >= year;
+            if (typeof assignment.endYear === 'number' && assignment.endYear > year) projected.endYear = null;
+            projected.snapshotYear = year;
+            out.push(projected);
+        }
+        out.sort(function(a, b) {
+            var ay = a.startYear !== null ? a.startYear : -Infinity;
+            var by = b.startYear !== null ? b.startYear : -Infinity;
+            return by - ay;
+        });
+        return out;
+    }
+
     function getCurrentLeader(placeId) {
         var place = LS.getPlaceById(placeId);
         if (!place || !Array.isArray(place.leaderAssignments)) return null;
@@ -977,6 +1025,8 @@
         getLocationAtYear: getLocationAtYear,
 
         getCurrentLeader: getCurrentLeader,
+        getLeaderAtYear: getLeaderAtYear,
+        getLeaderHistoryAtYear: getLeaderHistoryAtYear,
         getLeaderHistory: getLeaderHistory,
         getActiveLeaderCount: getActiveLeaderCount,
         getLeadersByLocation: getLeadersByLocation,
