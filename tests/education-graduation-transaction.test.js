@@ -23,7 +23,7 @@ test('graduation coordinates institution, character and role side effects in one
     assert.match(wrapper, /_transactionFlushNotifications\(\)/);
     assert.match(wrapper, /_transactionFlushChanges\(\)/);
     assert.match(wrapper, /_transactionFlushEvents\(\)/);
-    assert.match(wrapper, /persist:\s*function\s*\(\)\s*\{\s*return _persist\(\)/);
+    assert.match(wrapper, /shouldPersist\s*\?\s*function\s*\(\)\s*\{\s*return _persist\(\)/);
 });
 
 test('graduation side-effect failures abort instead of committing a partial graduation', () => {
@@ -53,6 +53,14 @@ test('graduation applies curriculum proficiency caps through one character batch
 
     const education = fs.readFileSync(commandsPath, 'utf8');
     assert.match(education, /_cc\('updateSubjectProgressBatch'\)\(studentId, progressUpdates\)/);
+});
+
+test('annual auto-graduation delegates its one durable save to the annual pipeline', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js/education/education-annual.js'),
+        'utf8'
+    );
+    assert.match(source, /roleToGrant,\s*\{\s*persist:\s*false\s*\}\s*\)/);
 });
 
 test('graduation modal does not perform a second save after the command commits', () => {
