@@ -1,7 +1,7 @@
 # Matchmaker
 
 **Main page:** `Matchmaker.html`  
-**Tab logic:** `js/tabs/matchmaker-tabs.js` `js/tabs/matchmaker-romance.js` and `js/tabs/matchmaker-heartbreak.js`
+**Tab logic:** `js/tabs/matchmaker-tabs.js` `js/tabs/matchmaker-romance.js` `js/tabs/matchmaker-heartbreak.js` and `js/tabs/matchmaker-residence.js`
 
 ## Romance tab age eligibility
 
@@ -39,6 +39,10 @@ The shared filter is not the Romance tab's filter. Romance renders its own age c
 ## Heartbreak
 
 Lists ongoing couples (committed or courting, both alive) with their shared children, youngest first, and ends a relationship by divorce or breakup with a year and reason. It has its own search and age filters; the shared age filter is hidden.
+
+## Residence
+
+Matches households that have living members but no home to vacant residence units, with up to five suggestions scored on room, location and condition. Assignment is confirmed by the user and goes through `ResidenceSystem.assignHouseholdToUnit`. It has its own search; the shared age filter is hidden.
 
 ## Selection controls
 
