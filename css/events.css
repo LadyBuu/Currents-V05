@@ -1803,3 +1803,192 @@ body{display:flex;flex-direction:column;background:var(--bg);color:var(--text);f
   .modal-footer { padding: .65rem .85rem; }
   .modal-footer .btn { flex: 1 1 auto; justify-content: center; }
 }
+
+
+/* Educational timeline: give the read-only facet the same visual
+   hierarchy as the other event lists instead of browser-default text. */
+.events-educational {
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+  min-width: 0;
+}
+.events-educational > div,
+.events-educational > p {
+  margin: 0;
+}
+.events-educational > div {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .65rem .75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg2);
+}
+.events-educational label {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--dim);
+  font-size: .68rem;
+  font-weight: 600;
+}
+.events-educational select {
+  min-width: 12rem;
+  max-width: 100%;
+  padding: .4rem .55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.events-educational > p {
+  color: var(--dim);
+  font-size: .68rem;
+}
+.events-educational__row {
+  display: grid;
+  grid-template-columns: minmax(9rem, .35fr) minmax(0, 1fr);
+  gap: .5rem .85rem;
+  align-items: start;
+  padding: .7rem .8rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--bg2);
+}
+.events-educational__row strong {
+  color: var(--accent);
+  font: 600 .7rem/1.45 var(--f-display);
+}
+.events-educational__row div {
+  min-width: 0;
+  color: var(--text);
+  font-size: .74rem;
+  overflow-wrap: anywhere;
+}
+.events-educational > p:last-child {
+  padding: 1.25rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  text-align: center;
+}
+.events-crime__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem .8rem;
+  align-items: end;
+  padding: .65rem .75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg2);
+}
+.events-crime__filters label {
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  min-width: min(100%, 10rem);
+  color: var(--dim);
+  font-size: .62rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.events-crime__filters select {
+  min-width: 10rem;
+}
+.events-crime__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .6rem;
+  line-height: 1.5;
+}
+.events-crime__row strong {
+  color: var(--accent);
+  font-family: var(--f-display);
+  text-transform: capitalize;
+}
+.events-crime__row > div {
+  flex: 1 1 100%;
+  color: var(--dim);
+}
+.events-crime__row button {
+  min-height: 1.9rem;
+  cursor: pointer;
+}
+.events-crime__row button:hover {
+  border-color: var(--accent);
+  color: var(--accent-light);
+}
+.events-adoption-aid {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  padding: .15rem .4rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg3);
+  color: var(--dim);
+  font-size: .58rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.events-adoption-age-warning {
+  border-color: var(--warning);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-weight: 650;
+}
+.events-surrogacy-aids {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+  margin-top: .2rem;
+}
+.events-surrogacy-aid {
+  display: inline-flex;
+  width: fit-content;
+  padding: .12rem .35rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg3);
+  color: var(--dim);
+  font-size: .56rem;
+  line-height: 1.35;
+}
+.events-surrogacy-pick-grid--couples,
+.events-surrogacy-pick-grid--singles {
+  margin-top: .55rem;
+}
+.events-surrogacy-new__hint {
+  margin: 0;
+  padding: .5rem .65rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--accent-dim);
+  color: var(--dim);
+  font-size: .66rem;
+  line-height: 1.5;
+}
+@media (max-width: 620px) {
+  .events-educational__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .2rem;
+  }
+  .events-educational select {
+    min-width: 0;
+    width: 100%;
+  }
+  .events-educational label {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .events-crime__filters,
+  .events-crime__filters label,
+  .events-crime__filters select {
+    width: 100%;
+    min-width: 0;
+  }
+}
