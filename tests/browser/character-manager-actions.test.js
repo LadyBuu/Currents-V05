@@ -260,6 +260,7 @@ test('remaining topbar controls open, export, import and recover saves', async (
     await page.waitForTimeout(100);
     assert.match(await page.locator('body').innerText(), /Story import failed/i);
 
+    await page.setViewportSize({ width: 1280, height: 900 });
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('masterDataSaveStatus', {
         detail: { status: 'error', error: 'test failure' }
     })));
@@ -321,7 +322,7 @@ test('Matchmaker Surprise Me can be accepted, cancelled and manually created', a
     await create.getByRole('button', { name: 'Cancel' }).click();
     assert.equal(await page.evaluate(() => window.RelationshipQueries.getAll().length), 0);
     await page.locator('.modal').filter({ hasText: /Surprise Matches/ }).last()
-        .getByRole('button', { name: 'Close' }).click();
+        .locator('.modal-footer .cancel-btn').click();
 
     await page.locator('[data-rm="pick"][data-id="ana"]').click();
     await page.locator('[data-rm="pick"][data-id="bo"]').click();
