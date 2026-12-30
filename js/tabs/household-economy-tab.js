@@ -238,8 +238,13 @@
             // result as a historical consolidated net-worth calculation.
             financialSummary = null;
             tier = wealth !== null ? HE.getEconomicTier(wealth) : null;
-            income = HE.calculateAnnualIncome(householdId, { year: year });
-            expenses = HE.calculateAnnualExpenses(householdId, { year: year });
+            var annualEstimateIncome = HE.calculateAnnualIncome(householdId, { year: year });
+            var annualEstimateExpenses = HE.calculateAnnualExpenses(householdId, { year: year });
+            // These calculations still contain year-agnostic standing income,
+            // enterprise and debt inputs. Keep them for the legacy action
+            // preview only; do not present them as a historical annual result.
+            income = null;
+            expenses = null;
             var employmentIncomeResult = typeof HE.calculateMemberEmploymentIncome === 'function'
                 ? HE.calculateMemberEmploymentIncome(householdId, year, { currency: 'G' }) : null;
             var memberEmploymentIncome = employmentIncomeResult && employmentIncomeResult.success === true
@@ -260,7 +265,8 @@
         }
 
         if (!resources) resources = { food: 0, livestock: 0, goods: 0 };
-        var net = income - expenses;
+        var annualEstimateNet = annualEstimateIncome - annualEstimateExpenses;
+        var net = null;
 
         // Enterprise section — reads are soft. HouseholdQueries throws
         // when the household has enterprises but Industry is not
@@ -296,6 +302,9 @@
             resources: resources,
             tier: tier,
             income: income,
+            annualEstimateIncome: annualEstimateIncome,
+            annualEstimateExpenses: annualEstimateExpenses,
+            annualEstimateNet: annualEstimateNet,
             memberEmploymentIncome: memberEmploymentIncome || 0,
             memberEmploymentBreakdown: memberEmploymentBreakdown || [],
             expenses: expenses,
@@ -443,16 +452,7 @@
     }
 
     function _renderIncomeExpenseRow(d) {
-        var netColor = d.net >= 0 ? 'var(--success)' : 'var(--warn)';
-
-        return '' +
-            '<div class="hh-econ-grid hh-econ-grid-2">' +
-                T.statCell('Annual Income', '+' + d.income + 'g', 'var(--success)') +
-                T.statCell('Annual Expenses', '−' + d.expenses + 'g', 'var(--warn)') +
-            '</div>' +
-            '<div class="hh-econ-net" style="color:' + netColor + ';">' +
-                'Net Change: ' + (d.net >= 0 ? '+' : '') + d.net + 'g' +
-            '</div>';
+        return '<div class="hh-econ-ownership-note">Historical annual income and expenses are not yet fully resolved. Standing income sources, enterprise profit/loss and debt interest still contain current-state inputs, so no annual total is shown as fact.</div>';
     }
 
     function _renderTransferHistory(d) {
