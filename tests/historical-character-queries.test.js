@@ -59,17 +59,17 @@ test('year collections exclude not-yet-born characters and can filter deceased c
     ]);
 
     const all = queries.getAllCharactersAtYear(1919);
-    assert.deepEqual(all.map(item => item.id), ['born', 'legacy']);
+    assert.deepEqual(Array.from(all, item => item.id), ['born', 'legacy']);
     assert.equal(all[0].isDeceased, false);
     assert.equal(all[1].lifeState, 'deceased_undated');
 
     const living = queries.getAllCharactersAtYear(1919, { includeDeceased: false });
-    assert.deepEqual(living.map(item => item.id), ['born']);
+    assert.deepEqual(Array.from(living, item => item.id), ['born']);
 });
 
 test('invalid years and missing characters return empty results', () => {
     const queries = loadQueries([{ id: 'c1', birthYear: 1900, isDeceased: false }]);
     assert.equal(queries.getCharacterAtYear('c1', 1919.5), null);
     assert.equal(queries.getCharacterAtYear('missing', 1919), null);
-    assert.deepEqual(queries.getAllCharactersAtYear(null), []);
+    assert.equal(queries.getAllCharactersAtYear(null).length, 0);
 });
