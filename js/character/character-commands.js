@@ -1670,7 +1670,7 @@
             return {
                 profession: profession,
                 skillLevel: (currentYear === year && history.length === 0) ? profession.skillLevel : null,
-                historicalSkillUnknown: history.length === 0 && currentYear !== year,
+                historicalSkillUnknown: currentYear !== year,
                 snapshotYear: year
             };
         }
