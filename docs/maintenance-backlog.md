@@ -159,3 +159,6 @@ This is the active backlog only. Completed work is removed from active sections;
 
 
 - **Historical location leadership:** Added `LocationQueries.getLeaderAtYear` and `getLeaderHistoryAtYear`. They derive the leader from dated `leaderAssignments`, not the mutable `place.leaderId` pointer or present-day `isActive` flag. The Location Leadership tab now uses these projections for the selected year. Future leaders are excluded, past leaders remain in history, future end dates are hidden, and canonical assignments are untouched. Added regression tests for year boundaries, future assignments, ended leaders and defensive projections.
+
+
+- **Historical employment tab projection:** Character Skills now filters employment records that begin after the selected year and hides end dates that occur in the future. A future-ended record is shown as active in an earlier snapshot without mutating its canonical end date, and its End action is suppressed so the UI cannot accidentally overwrite a later termination. Former employment remains visible. This is a presentation/read-model migration; payroll and employment-derived finance still require their own historical reconciliation work.
