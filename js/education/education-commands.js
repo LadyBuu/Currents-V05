@@ -3428,7 +3428,10 @@
                         errors.push({
                             institutionId: inst.id,
                             institutionName: inst.name,
-                            error: fr.reason
+                            error: fr.reason,
+                            partial: fr.partial === true,
+                            compensationSucceeded: fr.compensationSucceeded,
+                            rollbackErrors: fr.rollbackErrors || []
                         });
                     }
                 } else if (inst.ownershipType === 'private') {
@@ -3446,7 +3449,10 @@
                         errors.push({
                             institutionId: inst.id,
                             institutionName: inst.name,
-                            error: pr.reason
+                            error: pr.reason,
+                            partial: pr.partial === true,
+                            compensationSucceeded: pr.compensationSucceeded,
+                            rollbackErrors: pr.rollbackErrors || []
                         });
                     }
                 }
