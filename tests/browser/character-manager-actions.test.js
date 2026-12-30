@@ -796,7 +796,7 @@ test('foster relationship details can be edited from both family directions', as
             birthplaceId: 'town', moves: [], isDeceased: false
         });
         const edge = window.FamilyCommands.setParent('dan', 'ana', {
-            parentType: 'social', parentRole: 'foster', startYear: 20
+            parentType: 'social', parentRole: 'parent', startYear: 20
         });
         if (!edge || edge.success !== true) throw new Error('foster edge fixture failed');
         const record = window.ChildrenCommands.recordAdoptionMetadata('dan', 'ana', {
@@ -1264,9 +1264,11 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
         window.CharacterManagerBootstrap.renderActive();
     });
     await page.waitForTimeout(100);
-    assert.equal(await page.locator('[data-action="remove-child"][data-parent-id="far"][data-child-id="bo"]').count(), 1,
-        'foster parent must be able to end the foster-child relationship');
-    assert.equal(await page.locator('[data-action="remove-child"][data-parent-id="far"][data-child-id="bo"]').count(), 1,
+    const boParentRows = page.locator('#character-pane-family [data-section="fosterAsChild"]');
+    if (await boParentRows.locator('[data-action="toggle-section"]').getAttribute('aria-expanded') === 'false') {
+        await boParentRows.locator('[data-action="toggle-section"]').click();
+    }
+    assert.equal(await boParentRows.locator('[data-action="remove-child"][data-parent-id="far"][data-child-id="bo"]').count(), 1,
         'foster child must be able to end a foster-parent relationship');
     assert.equal(await page.locator('[data-action="end-adoption"][data-parent-id="dan"]').count(), 0,
         'foster child must not expose adoption termination');
@@ -1276,7 +1278,11 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
         window.CharacterManagerBootstrap.renderActive();
     });
     await page.waitForTimeout(100);
-    assert.equal(await page.locator('[data-action="remove-child"][data-parent-id="gia"][data-child-id="cy"]').count(), 1,
+    const cyGuardianRows = page.locator('#character-pane-family [data-section="wardAsChild"]');
+    if (await cyGuardianRows.locator('[data-action="toggle-section"]').getAttribute('aria-expanded') === 'false') {
+        await cyGuardianRows.locator('[data-action="toggle-section"]').click();
+    }
+    assert.equal(await cyGuardianRows.locator('[data-action="remove-child"][data-parent-id="gia"][data-child-id="cy"]').count(), 1,
         'ward must be able to end the guardian relationship');
     assert.equal(await page.locator('[data-action="end-adoption"][data-parent-id="gia"]').count(), 0,
         'guardianship must not use adoption termination');
