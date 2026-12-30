@@ -407,3 +407,46 @@ test('existing romance and friendship rows open their view and edit workflows', 
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+
+test('Economy account closure and payment reversal update the stored records', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    const seeded = await page.evaluate(() => {
+        const account = window.CharacterEconomy.addBankAccount('ana', {
+            name: 'Empty Test Account', currency: 'G', openedYear: 20
+        });
+        const payment = window.CharacterEconomy.recordPayment({
+            toCharacterId: 'ana', amount: 10, currency: 'G', year: 30,
+            category: 'income', description: 'Test income'
+        });
+        if (!account || account.success !== true) throw new Error('account seed failed');
+        if (!payment || payment.success !== true) throw new Error('payment seed failed');
+        return { accountId: account.account.id, transactionId: payment.transaction.id };
+    });
+    assert.ok(seeded.accountId);
+    assert.ok(seeded.transactionId);
+    assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
+    await page.reload();
+    await page.locator('[data-tab="economy"]').click();
+
+    await page.locator('[data-action="close-account"][data-id="' + seeded.accountId + '"]').click();
+    assert.equal(await page.evaluate(id =>
+        window.CharacterEconomy.getBankAccounts('ana', { includeClosed: true })
+            .find(account => account.id === id).status, seeded.accountId), 'closed');
+
+    await page.locator('[data-action="reverse"][data-id="' + seeded.transactionId + '"]').click();
+    const reversed = await page.evaluate(id => {
+        const transactions = window.CharacterEconomy.getTransactions('ana');
+        const original = transactions.find(item => item.id === id);
+        return {
+            reversedBy: original && original.reversedBy,
+            reversal: transactions.find(item => item.reversalOf === id),
+            wealth: window.getCharacterById('ana').wealth
+        };
+    }, seeded.transactionId);
+    assert.ok(reversed.reversedBy);
+    assert.ok(reversed.reversal);
+    assert.equal(reversed.wealth, 100);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
