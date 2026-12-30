@@ -539,6 +539,23 @@
         return candidates[0];
     }
 
+    function getCharacterHouseholdAtYear(characterId, referenceYear) {
+        if (!characterId || typeof referenceYear !== 'number'
+            || !isFinite(referenceYear) || Math.floor(referenceYear) !== referenceYear) return null;
+        var all = _internal.getAllHouseholdRecords({ includeDeprecated: true });
+        for (var i = 0; i < all.length; i++) {
+            var household = all[i];
+            if (!household || !household.id) continue;
+            var members = getHouseholdMembersAtYear(household.id, referenceYear);
+            for (var j = 0; j < members.length; j++) {
+                if (members[j] && members[j].characterId === characterId) {
+                    return getHouseholdSnapshot(household.id, referenceYear);
+                }
+            }
+        }
+        return null;
+    }
+
     // =========================================================================
     // 5. MEMBER PROJECTIONS
     // =========================================================================
@@ -1688,6 +1705,7 @@
         getHouseholdsByMember: getHouseholdsByMember,
         getHouseholdsHeadedBy: getHouseholdsHeadedBy,
         getCharacterHousehold: getCharacterHousehold,
+        getCharacterHouseholdAtYear: getCharacterHouseholdAtYear,
 
         // Status
         getHouseholdStatus: getHouseholdStatus,
