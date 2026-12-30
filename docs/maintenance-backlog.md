@@ -1,6 +1,6 @@
 # Maintenance Backlog
 
-**Last reconciled:** 2026-12-30 (backlog cleanup and priority reset)  
+**Last reconciled:** 2026-12-30 (CHAR-01 closeout and dashboard backlog cleanup)  
 **Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
@@ -11,11 +11,11 @@ This is the active backlog only. Completed work is removed from active sections;
 
 ### CHAR-01 — Complete Character Manager workflow verification
 
-- **Status:** Expanded navigation, location-cancellation and adoption-metadata regressions are committed; final Chromium verification is pending.
+- **Status:** Core fixes and regression coverage are committed. Final Chromium verification is pending; the latest run is being checked for failures before closure.
 - **Already fixed:** Stale character cache, broken Delete/Kill paths, role/rank hydration, Government office release on death/deletion, Culture Characters filter state resetting on rerender, uncaught modal submit-validation errors, stale current surname after editing the latest surname-history entry, unpadded employment end dates, the biological-sibling button calling a non-existent modal function, and the movement edit modal calling a missing destination-options helper, and foster/ward rows incorrectly using adoption actions while foster-parent/guardian views lacked end controls.
 - **Expanded browser coverage:** Friendship deletion with cancellation and reload persistence; foster child, ward, foster parent, guardian, biological sibling, adoptive parent and adoptive sibling creation, plus correct foster/guardianship end actions from both sides; movement-history editing; trait add/remove; apprenticeship selector and teaching-eligibility guard; sidebar location/life/relationship/deceased filter combinations; asset valuation update; recurring schedule edit/pause/resume; populated role filtering; valid world/story export-import round-trips; malformed-but-parseable import rejection; successful apprenticeship creation and skill progression; tab keyboard navigation and narrow-screen overflow; move-delete cancellation; adoption metadata editing across type, status, year, end year and notes.
 - **Existing verified coverage:** All eight tabs and baseline rendered action buttons; topbar workflows; create/death/delete/restore; surname and religion history; literacy; Matchmaker; romance/friendship view/edit; affair and breakup lifecycle; adoption edit/end; rank and profession workflows; account/payment/asset lifecycle; Culture mortality integration.
-- **Remaining:** Final Chromium confirmation of the newly committed regressions and the new foster/guardian metadata editor; broader reload-persistence and less common domain edge cases.
+- **Remaining:** Final Chromium confirmation of the newly committed regressions and foster/guardian metadata editor; resolve any reproducible failures, then close CHAR-01. Broader reload-persistence and less common domain edge cases remain covered only where practical, not as an open-ended blocker.
 - **Coverage matrix:** [Character Manager button and workflow audit](character-manager-button-audit-2026-12-30.md).
 - **Acceptance:** Every visible action has a verified working path, validation/cancellation behaviour and truthful result. No action silently leaves partially updated domain state.
 ### EDU-01 — Graduation transaction boundary
@@ -104,12 +104,6 @@ This is the active backlog only. Completed work is removed from active sections;
 - **Status:** In progress; Matchmaker Romance identity markers now use the shared CharacterPickerKit. Role and rank assignment already open the shared character selector; remaining review is residence staff/owner candidate lists and any other bespoke pickers.
 - **Verification:** Regression tests cover Matchmaker markers, shared staff markers and residence owner selector integration. GitHub Actions run [52607439614](https://github.com/LadyBuu/Currents-V05/actions/runs/52607439614) passed both Node and Chromium browser-storage jobs.
 - **Acceptance:** Equivalent character pickers expose consistent identity markers and relevant filters without changing their domain-specific selection rules.
-
-### UI-03 — Dashboard information architecture
-
-- **Status:** Awaiting author decision.
-- **Work:** Propose a revised dashboard grouping and hierarchy before changing layout. Preserve all current manager entry points and mobile usability.
-- **Acceptance:** The proposed grouping and prominence of primary tools are agreed before implementation.
 
 ### FEATURE-01 — Dashboard Bulk Importer
 
