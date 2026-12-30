@@ -13,6 +13,10 @@ const overview = fs.readFileSync(
     path.join(__dirname, '..', 'js', 'tabs', 'household-overview-tab.js'),
     'utf8'
 );
+const commands = fs.readFileSync(
+    path.join(__dirname, '..', 'js', 'households', 'household-commands.js'),
+    'utf8'
+);
 
 test('Household Members reads membership, headship and status for the selected year', () => {
     assert.match(source, /getHouseholdMembersAtYear\(householdId, year\)/);
@@ -25,4 +29,12 @@ test('Household Members reads membership, headship and status for the selected y
 test('Household Overview resolves its displayed household name from the selected-year snapshot', () => {
     assert.match(overview, /getHouseholdSnapshot\(householdId, year\)/);
     assert.match(overview, /name: householdSnapshot\.householdName/);
+});
+
+
+test('household head changes are written as effective-year history events', () => {
+    assert.match(commands, /function _recordHouseholdHeadChange/);
+    assert.match(commands, /_recordHouseholdHeadChange\(household, characterId, year, reason, previousHead\)/);
+    assert.match(commands, /_recordHouseholdHeadChange\(household, null, year, reason, previousHead\)/);
+    assert.match(commands, /'Succession after removal'/);
 });
