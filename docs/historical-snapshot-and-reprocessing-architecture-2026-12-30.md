@@ -316,3 +316,6 @@ Department definitions, department heads, positions and assignments remain separ
 
 
 The Household Departments tab now groups staff using `getHouseholdMembersAtYear`, so staff membership and dated department IDs follow the selected year. Department definitions, department heads, position records and assignment intervals are still read from current-state structures; the tab is therefore only partially historical until those structures receive effective-year histories and query projections.
+
+
+The headship event writer is also called by transfer-out succession, transfer-in appointment, household integrity repair, death succession/clearance and hard-delete cleanup. This closes the other mutation paths that previously changed `members[].isHead` without adding a dated headship event. Silent correction paths that intentionally do not record a real membership event remain silent; ordinary recorded transfers/removals and lifecycle events now contribute to the historical projection.
