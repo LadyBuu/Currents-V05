@@ -2,10 +2,10 @@
  * STILL WATERS - EDUCATION ANNUAL
  * js/systems/education/education-annual.js
  *
- * Annual processing orchestrator. Owns sequence, not mutations. Calls
- * EducationCommands for writes, EducationQueries for reads, and commits at
- * the end via EducationCommands.persist(). Returns structured results.
- * No toasts.
+ * Annual processing orchestrator. Owns sequence, not domain mutations.
+ * Each domain command owns its durable stage; the orchestrator reports
+ * committed and failed work without pretending the entire year is atomic.
+ * Returns structured results. No toasts.
  *
  * Pipeline order (frozen):
  *   1. Learning advancement (per student, per curriculum item)
@@ -117,15 +117,32 @@
  *   mortality event ever makes this a hotspot, the fix is a batch
  *   withdrawal command; that is not a change to this module.
  *
- * PERSISTENCE
+ * PERSISTENCE AND DURABLE STAGES
  *
- *   EducationState writes masterData.data.educationalInstitutions and
- *   marks the data dirty on every mutation. EducationCommands.persist()
- *   is the FLUSH. This pipeline calls persist() exactly once at the end
- *   and inspects the boolean return. A false return is recorded in
- *   errors[] with scope 'persist' and (after step 5) contributes to
- *   status = 'partial'. It does NOT roll back the in-memory work; the
- *   debounced save will retry on the next mutation or manual flush.
+ *   The annual workflow is not one giant in-memory batch. Each operation
+ *   that crosses a domain boundary owns an explicit durable stage:
+ *
+ *     - Student learning: one CrossDomainTransaction per student, with
+ *       CharacterState and EducationState snapshots and one Education
+ *       persistence call when persist is enabled.
+ *     - Tuition: one transaction per payment, covering the household
+ *       debit, tuition expense ledger and institution payment record.
+ *       Household notifications are staged until commit.
+ *     - Auto-graduation: one EDU-01 transaction per student, with its
+ *       own persistence boundary when enabled.
+ *     - Settlement budget allocation: one transaction per settlement,
+ *       covering all institutions at that location and one persistence.
+ *     - School finances: existing Settlement and Household commands own
+ *       their individual durable commits and compensation behaviour.
+ *     - The final Education persist flushes remaining annual writes,
+ *       including successful withdrawals and any stage intentionally
+ *       configured not to persist immediately.
+ *
+ *   A failure in a durable stage is reported against that stage. Earlier
+ *   committed stages remain committed; the pipeline never reports the
+ *   whole year as rolled back when only a later stage failed. A false
+ *   final persist is reported as scope 'persist'. This is a staged
+ *   completion contract, not global rollback across every domain.
  *
  * AUTO-GRADUATION
  *
