@@ -489,3 +489,51 @@ test('surname history edit and delete controls update the character and history'
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+
+test('rank assignment edit, activation, deprecation and removal controls work', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    const seeded = await page.evaluate(() => {
+        const first = window.CharacterCommands.addRankAssignment('ana', {
+            rankId: 'rank-duke', customTitle: 'Duke', assignedYear: 20, isActive: true, order: 1
+        });
+        const second = window.CharacterCommands.addRankAssignment('ana', {
+            rankId: 'rank-count', customTitle: 'Count', assignedYear: 21, order: 2
+        });
+        if (!first || first.success !== true) throw new Error('first rank seed failed');
+        if (!second || second.success !== true) throw new Error('second rank seed failed');
+        return true;
+    });
+    assert.equal(seeded, true);
+    assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
+    await page.reload();
+    await page.locator('[data-tab="identity"]').click();
+
+    await page.locator('[data-action="edit-rank"][data-rank-id="rank-count"]').click();
+    const edit = page.locator('.modal').filter({ hasText: /Edit Rank:/ }).last();
+    await edit.waitFor({ timeout: 5000 });
+    await edit.locator('#tab-er-title').fill('Countess');
+    await edit.getByRole('button', { name: 'Save' }).click();
+    await page.waitForFunction(() => window.getCharacterById('ana').rankAssignments
+        .some(rank => rank.rankId === 'rank-count' && rank.customTitle === 'Countess'));
+
+    await page.locator('[data-action="set-active-rank"][data-rank-id="rank-count"]').click();
+    await page.waitForFunction(() => window.getCharacterById('ana').activeRankId === 'rank-count');
+
+    page.removeAllListeners('dialog');
+    page.once('dialog', dialog => dialog.accept());
+    await page.locator('[data-action="deprecate-rank"][data-rank-id="rank-duke"]').click();
+    await page.waitForFunction(() => window.getCharacterById('ana').rankAssignments
+        .some(rank => rank.rankId === 'rank-duke' && rank.isDeprecated === true));
+
+    page.once('dialog', dialog => dialog.accept());
+    await page.locator('[data-action="remove-rank"][data-rank-id="rank-duke"]').click();
+    await page.waitForFunction(() => !window.getCharacterById('ana').rankAssignments
+        .some(rank => rank.rankId === 'rank-duke'));
+
+    page.once('dialog', dialog => dialog.accept());
+    await page.locator('[data-action="remove-rank"][data-rank-id="rank-count"]').click();
+    await page.waitForFunction(() => window.getCharacterById('ana').rankAssignments.length === 0);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
