@@ -196,3 +196,12 @@ This is still a read-model slice. Existing consumers and the death cascade have 
 ## Historical government appointment projections
 
 `GovernmentQueries.getAssignmentsForCharacterAtYear(characterId, year)` now returns appointments whose dated intervals include the requested year. It reads the full assignment history rather than relying on the present-day active-only index, and returns a projection with `isActive: true` and `snapshotYear` for that historical context. End years are inclusive. The canonical assignment, including its later `endYear` and `endReason`, remains unchanged. This provides a historical read path for government office appointments; current UI consumers and the death-release handler have not yet been migrated.
+
+
+## Selected-year relationship and government UI consumers
+
+The Character Friendship and Romance view models now pass the selected year into their domain queries. Historical projections classify a relationship as ongoing when its end year has not yet been reached, and as ended/widowed only after that year. The view models also resolve partner mortality with `CharacterQueries.getCharacterAtYear`, avoiding present-day death flags in earlier snapshots. Friendship and romance query calls without a year retain current-state behaviour.
+
+The Government History tab now projects leader assignments and department appointments into the selected year. Future appointments are excluded, later-ended appointments remain active in earlier snapshots, and character age/death display is resolved against that same year. These are read-only projections; canonical assignments and death records are unchanged.
+
+This migrates the principal Character relationship tabs and Government History tab, not every consumer. Other relationship panels, government statistics/succession logic, and the destructive death handlers still require audit and migration. In particular, death-triggered apprenticeship termination remains a domain operation and cannot be removed merely because its relationship edge is now queryable historically.
