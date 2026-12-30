@@ -758,3 +758,59 @@ test('friendship deletion supports cancellation, confirmation and persisted remo
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+test('Family tab creates foster children, wards, foster parents and guardians with metadata', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    await page.evaluate(() => {
+        window.masterData.data.characters.push(
+            { id: 'dan', name: 'Dan', surname: 'Test', gender: 'male', birthYear: 20,
+                birthplaceId: 'town', moves: [], isDeceased: false },
+            { id: 'eve', name: 'Eve', surname: 'Test', gender: 'female', birthYear: 22,
+                birthplaceId: 'town', moves: [], isDeceased: false },
+            { id: 'far', name: 'Far', surname: 'Test', gender: 'male', birthYear: -20,
+                birthplaceId: 'town', moves: [], isDeceased: false },
+            { id: 'gia', name: 'Gia', surname: 'Test', gender: 'female', birthYear: -18,
+                birthplaceId: 'town', moves: [], isDeceased: false }
+        );
+        window.saveMasterData();
+    });
+    await page.reload();
+    await page.locator('[data-tab="family"]').click();
+
+    async function addViaPicker(action, modalTitle, pickerList, candidateId) {
+        await page.locator('[data-action="' + action + '"]').click();
+        const modal = page.locator('.modal').filter({ hasText: modalTitle }).last();
+        await modal.waitFor({ timeout: 5000 });
+        await modal.locator('[data-character-id="' + candidateId + '"]').click();
+        await modal.locator('.modal-footer .confirm-btn').click();
+        await page.waitForTimeout(100);
+    }
+
+    await addViaPicker('add-foster-child', 'Add Foster Child', 'afw-list', 'dan');
+    await addViaPicker('add-ward', 'Add Ward', 'afw-list', 'eve');
+
+    // Add a foster parent and guardian to different children to avoid
+    // deliberately conflicting legal-parent roles.
+    await page.locator('[data-tab="overview"]').click();
+    await page.locator('[data-tab="family"]').click();
+    await page.evaluate(() => window.CharacterUIState.setSelectedCharacterId('bo'));
+    await page.waitForTimeout(100);
+    await addViaPicker('add-foster-parent', 'Add Foster Parent', 'afp-list', 'far');
+
+    await page.evaluate(() => window.CharacterUIState.setSelectedCharacterId('cy'));
+    await page.waitForTimeout(100);
+    await addViaPicker('add-guardian', 'Add Guardian', 'ag-list', 'gia');
+
+    const records = await page.evaluate(() => ({
+        dan: window.ChildrenQueries.getAdoptionsForChild('dan').map(x => x.type),
+        eve: window.ChildrenQueries.getAdoptionsForChild('eve').map(x => x.type),
+        bo: window.ChildrenQueries.getAdoptionsForChild('bo').map(x => x.type),
+        cy: window.ChildrenQueries.getAdoptionsForChild('cy').map(x => x.type)
+    }));
+    assert.ok(records.dan.includes('foster'), 'foster child metadata missing');
+    assert.ok(records.eve.includes('guardianship'), 'ward metadata missing');
+    assert.ok(records.bo.includes('foster'), 'foster parent metadata missing');
+    assert.ok(records.cy.includes('guardianship'), 'guardian metadata missing');
+    assert.deepEqual(errors, []);
+    await context.close();
+});
