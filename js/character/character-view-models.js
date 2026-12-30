@@ -500,7 +500,7 @@
     function buildIdentityModel(characterId) {
         if (!_hasId(characterId)) return null;
         var summary;
-        try { summary = CQ.getCharacterSummary(characterId); }
+        try { summary = historicalYear && CQ.getCharacterAtYear ? CQ.getCharacterAtYear(characterId, snapshotYear) : CQ.getCharacterSummary(characterId); }
         catch (e) { return null; }
         if (!summary) return null;
         var errors = {};
@@ -929,6 +929,8 @@
 
         return {
             characterId: characterId,
+            snapshotYear: historicalYear ? snapshotYear : null,
+            historicalSnapshot: historicalYear,
             identity: identityBlock,
             current:  currentBlock,
             affairs:  affairsBlock,
@@ -942,11 +944,13 @@
     // FAMILY
     // =========================================================================
 
-    function _enrichFamilyMember(targetId, relType, relClass, extra) {
+    function _enrichFamilyMember(targetId, relType, relClass, extra, snapshotYear) {
         if (!_hasId(targetId)) return null;
         var summary = null;
-        try { summary = CQ.getCharacterSummary(targetId); }
-        catch (e) { summary = null; }
+        try {
+            summary = (typeof snapshotYear === 'number' && typeof CQ.getCharacterAtYear === 'function')
+                ? CQ.getCharacterAtYear(targetId, snapshotYear) : CQ.getCharacterSummary(targetId);
+        } catch (e) { summary = null; }
         if (!summary) return null;
 
         var name = (typeof summary.fullName === 'string' && summary.fullName.length > 0)
@@ -955,7 +959,7 @@
 
         var computedAge = null;
         if (typeof summary.birthYear === 'number') {
-            var now = _getCurrentYear();
+            var now = (typeof snapshotYear === 'number') ? snapshotYear : _getCurrentYear();
             computedAge = _computeAgeFromBirthYear(
                 summary.birthYear,
                 summary.isDeceased === true,
@@ -990,9 +994,10 @@
         return out;
     }
 
-    function _buildParentGroups(childId, errors, childBirthYear) {
+    function _buildParentGroups(childId, errors, childBirthYear, snapshotYear) {
         return _safe('parents', function () {
-            var parentEdges = FQ.getParents(childId);
+            var parentEdges = (typeof snapshotYear === 'number' && FQ.getParentsAtYear)
+                ? FQ.getParentsAtYear(childId, snapshotYear) : FQ.getParents(childId);
             var grouped = {
                 biological: [], legal: [], social: [], all: [],
                 father: null, mother: null,
@@ -1016,7 +1021,8 @@
 
                 var parentAgeAtBirth = null;
                 var parentSummary = null;
-                try { parentSummary = CQ.getCharacterSummary(edge.parentId); }
+                try { parentSummary = (typeof snapshotYear === 'number' && CQ.getCharacterAtYear)
+                    ? CQ.getCharacterAtYear(edge.parentId, snapshotYear) : CQ.getCharacterSummary(edge.parentId); }
                 catch (e) { parentSummary = null; }
                 if (parentSummary && typeof parentSummary.birthYear === 'number'
                     && typeof childBirthYear === 'number') {
@@ -1027,7 +1033,7 @@
                     parentType: parentType,
                     parentRole: parentRole,
                     ageAtChildBirth: parentAgeAtBirth
-                });
+                }, snapshotYear);
                 if (!entry) continue;
 
                 if (parentType === 'biological') grouped.biological.push(entry);
@@ -1076,10 +1082,11 @@
         return typeName + ' ' + roleName;
     }
 
-    function _classifyChildCoverage(childId, adoptedBySubject) {
+    function _classifyChildCoverage(childId, adoptedBySubject, snapshotYear) {
         if (adoptedBySubject) return 'adopted';
         var bioParents;
-        try { bioParents = FQ.getBiologicalParentIds(childId); }
+        try { bioParents = (typeof snapshotYear === 'number' && FQ.getBiologicalParentIdsAtYear)
+            ? FQ.getBiologicalParentIdsAtYear(childId, snapshotYear) : FQ.getBiologicalParentIds(childId); }
         catch (e) { bioParents = []; }
         if (!Array.isArray(bioParents) || bioParents.length === 0) return 'unknown';
         var hasMother = false, hasFather = false;
@@ -1097,10 +1104,12 @@
         return 'unknown';
     }
 
-    function _buildChildGroups(parentId, errors, parentBirthYear) {
+    function _buildChildGroups(parentId, errors, parentBirthYear, snapshotYear) {
         return _safe('children', function () {
-            var biologicalIds = FQ.getBiologicalChildIds(parentId);
-            var legalIds = FQ.getLegalChildIds(parentId);
+            var biologicalIds = (typeof snapshotYear === 'number' && FQ.getBiologicalChildIdsAtYear)
+                ? FQ.getBiologicalChildIdsAtYear(parentId, snapshotYear) : FQ.getBiologicalChildIds(parentId);
+            var legalIds = (typeof snapshotYear === 'number' && FQ.getLegalChildIdsAtYear)
+                ? FQ.getLegalChildIdsAtYear(parentId, snapshotYear) : FQ.getLegalChildIds(parentId);
 
             var bioSet = {};
             for (var i = 0; i < biologicalIds.length; i++) {
@@ -1111,7 +1120,9 @@
             var adoptionYearByChild = {};
             try {
                 if (typeof ChQ.getActiveAdoptionsForAdopter === 'function') {
-                    var adoptions = ChQ.getActiveAdoptionsForAdopter(parentId);
+                    var adoptions = (typeof snapshotYear === 'number' && ChQ.getActiveAdoptionsForAdopterAtYear)
+                        ? ChQ.getActiveAdoptionsForAdopterAtYear(parentId, snapshotYear)
+                        : ChQ.getActiveAdoptionsForAdopter(parentId);
                     if (Array.isArray(adoptions)) {
                         for (var a = 0; a < adoptions.length; a++) {
                             var rec = adoptions[a];
@@ -1128,9 +1139,10 @@
 
             var biological = [];
             for (var b = 0; b < biologicalIds.length; b++) {
-                var coverage = _classifyChildCoverage(biologicalIds[b], false);
+                var coverage = _classifyChildCoverage(biologicalIds[b], false, snapshotYear);
                 var childSummary = null;
-                try { childSummary = CQ.getCharacterSummary(biologicalIds[b]); }
+                try { childSummary = (typeof snapshotYear === 'number' && CQ.getCharacterAtYear)
+                    ? CQ.getCharacterAtYear(biologicalIds[b], snapshotYear) : CQ.getCharacterSummary(biologicalIds[b]); }
                 catch (e) { childSummary = null; }
                 var parentAgeAtBirth = null;
                 if (childSummary && typeof childSummary.birthYear === 'number'
@@ -1141,7 +1153,7 @@
                     childType: 'biological',
                     parentCoverage: coverage,
                     ageAtChildBirth: parentAgeAtBirth
-                });
+                }, snapshotYear);
                 if (bioEntry) biological.push(bioEntry);
             }
 
@@ -1159,15 +1171,15 @@
 
                 if (adoptionType === 'foster') {
                     var fosterEntry = _enrichFamilyMember(cid, 'Foster child', 'child-foster',
-                        { childType: 'foster', adoptionYear: adoptionYear !== undefined ? adoptionYear : null });
+                        { childType: 'foster', adoptionYear: adoptionYear !== undefined ? adoptionYear : null }, snapshotYear);
                     if (fosterEntry) foster.push(fosterEntry);
                 } else if (adoptionType === 'guardianship') {
                     var wardEntry = _enrichFamilyMember(cid, 'Ward', 'child-guardianship',
-                        { childType: 'guardianship', adoptionYear: adoptionYear !== undefined ? adoptionYear : null });
+                        { childType: 'guardianship', adoptionYear: adoptionYear !== undefined ? adoptionYear : null }, snapshotYear);
                     if (wardEntry) guardianship.push(wardEntry);
                 } else {
                     var adoptedEntry = _enrichFamilyMember(cid, 'Adopted child', 'child-legal',
-                        { childType: 'legal', parentCoverage: 'adopted', adoptionYear: adoptionYear !== undefined ? adoptionYear : null });
+                        { childType: 'legal', parentCoverage: 'adopted', adoptionYear: adoptionYear !== undefined ? adoptionYear : null }, snapshotYear);
                     if (adoptedEntry) adopted.push(adoptedEntry);
                 }
             }
@@ -1195,9 +1207,10 @@
         }, errors);
     }
 
-    function _buildSiblingGroup(childId, errors) {
+    function _buildSiblingGroup(childId, errors, snapshotYear) {
         return _safe('siblings', function () {
-            var wrappers = FQ.getSiblings(childId);
+            var wrappers = (typeof snapshotYear === 'number' && FQ.getSiblingsAtYear)
+                ? FQ.getSiblingsAtYear(childId, snapshotYear) : FQ.getSiblings(childId);
             wrappers = Array.isArray(wrappers) ? wrappers.slice() : [];
 
             // Adoption metadata and parent edges are two representations of
@@ -1235,17 +1248,23 @@
             });
 
             // Canonical legal parent edges.
-            (FQ.getLegalParentIds(childId) || []).forEach(addLegalParent);
+            ((typeof snapshotYear === 'number' && FQ.getLegalParentIdsAtYear)
+                ? FQ.getLegalParentIdsAtYear(childId, snapshotYear) : FQ.getLegalParentIds(childId) || []).forEach(addLegalParent);
 
             // Adoption metadata is also authoritative for legal adoptions.
             // Read the active records for this child, then resolve siblings
             // from each adopter's active records.
-            if (ChQ && typeof ChQ.getActiveAdoptionsForChild === 'function'
-                && typeof ChQ.getActiveAdoptionsForAdopter === 'function') {
-                (ChQ.getActiveAdoptionsForChild(childId) || []).forEach(function (adoption) {
+            if (ChQ && (typeof ChQ.getActiveAdoptionsForChild === 'function' || ChQ.getActiveAdoptionsForChildAtYear)
+                && (typeof ChQ.getActiveAdoptionsForAdopter === 'function' || ChQ.getActiveAdoptionsForAdopterAtYear)) {
+                var childAdoptions = (typeof snapshotYear === 'number' && ChQ.getActiveAdoptionsForChildAtYear)
+                    ? ChQ.getActiveAdoptionsForChildAtYear(childId, snapshotYear) : ChQ.getActiveAdoptionsForChild(childId);
+                (childAdoptions || []).forEach(function (adoption) {
                     if (!adoption || adoption.type !== 'legal') return;
                     addLegalParent(adoption.adopterId);
-                    (ChQ.getActiveAdoptionsForAdopter(adoption.adopterId) || []).forEach(function (otherAdoption) {
+                    var adopterAdoptions = (typeof snapshotYear === 'number' && ChQ.getActiveAdoptionsForAdopterAtYear)
+                        ? ChQ.getActiveAdoptionsForAdopterAtYear(adoption.adopterId, snapshotYear)
+                        : ChQ.getActiveAdoptionsForAdopter(adoption.adopterId);
+                    (adopterAdoptions || []).forEach(function (otherAdoption) {
                         if (!otherAdoption || otherAdoption.type !== 'legal') return;
                         addSibling(otherAdoption.childId, adoption.adopterId);
                     });
@@ -1260,7 +1279,8 @@
                 var allCharacters = window.CharacterState.getAllCharacters() || [];
                 allCharacters.forEach(function (candidate) {
                     if (!candidate || !_hasId(candidate.id) || candidate.id === childId) return;
-                    var candidateParents = FQ.getLegalParentIds(candidate.id) || [];
+                    var candidateParents = (typeof snapshotYear === 'number' && FQ.getLegalParentIdsAtYear)
+                        ? FQ.getLegalParentIdsAtYear(candidate.id, snapshotYear) : FQ.getLegalParentIds(candidate.id) || [];
                     candidateParents.forEach(function (parentId) {
                         if (legalParentIds.indexOf(parentId) !== -1) addSibling(candidate.id, parentId);
                     });
@@ -1271,11 +1291,13 @@
                 return { all: [], counts: { full: 0, halfMother: 0, halfFather: 0, adoptive: 0, step: 0 } };
             }
 
-            var bioParents = FQ.getBiologicalParentIds(childId);
+            var bioParents = (typeof snapshotYear === 'number' && FQ.getBiologicalParentIdsAtYear)
+                ? FQ.getBiologicalParentIdsAtYear(childId, snapshotYear) : FQ.getBiologicalParentIds(childId);
             var bioFatherId = null, bioMotherId = null;
             for (var bp = 0; bp < bioParents.length; bp++) {
                 var parent = null;
-                try { parent = CQ.getCharacterSummary(bioParents[bp]); }
+                try { parent = (typeof snapshotYear === 'number' && CQ.getCharacterAtYear)
+                    ? CQ.getCharacterAtYear(bioParents[bp], snapshotYear) : CQ.getCharacterSummary(bioParents[bp]); }
                 catch (e) { parent = null; }
                 if (!parent) continue;
                 if (parent.gender === 'female' && bioMotherId === null) bioMotherId = bioParents[bp];
@@ -1327,7 +1349,7 @@
                     sharedBiologicalParents: sharedBio.slice(),
                     sharedLegalParents: sharedLegal.slice(),
                     sharedSocialParents: sharedSocial.slice()
-                });
+                }, snapshotYear);
                 if (!entry) continue;
                 entries.push(entry);
                 counts[countKey] = (counts[countKey] || 0) + 1;
@@ -1338,13 +1360,14 @@
         }, errors);
     }
 
-    function _buildGrandchildrenGroup(parentId, errors) {
+    function _buildGrandchildrenGroup(parentId, errors, snapshotYear) {
         return _safe('grandchildren', function () {
-            var ids = FQ.getGrandchildIds(parentId, 1);
+            var ids = (typeof snapshotYear === 'number' && FQ.getGrandchildIdsAtYear)
+                ? FQ.getGrandchildIdsAtYear(parentId, snapshotYear, 1) : FQ.getGrandchildIds(parentId, 1);
             if (!Array.isArray(ids) || ids.length === 0) return [];
             var enriched = [];
             for (var i = 0; i < ids.length; i++) {
-                var entry = _enrichFamilyMember(ids[i], 'Grandchild', 'grandchild', { generation: 1 });
+                var entry = _enrichFamilyMember(ids[i], 'Grandchild', 'grandchild', { generation: 1 }, snapshotYear);
                 if (entry) enriched.push(entry);
             }
             enriched.sort(_sortByBirthYearAsc);
@@ -1352,13 +1375,13 @@
         }, errors);
     }
 
-    function _buildSurrogacyChildrenGroup(characterId, errors) {
+    function _buildSurrogacyChildrenGroup(characterId, errors, snapshotYear) {
         return _safe('surrogacyChildren', function () {
-            var ids = ChQ.getSurrogacyChildrenForIntendedParent(characterId);
+            var ids = ChQ.getSurrogacyChildrenForIntendedParent(characterId); // Legacy surrogacy records are not yet year-resolved.
             if (!Array.isArray(ids) || ids.length === 0) return [];
             var enriched = [];
             for (var i = 0; i < ids.length; i++) {
-                var entry = _enrichFamilyMember(ids[i], 'Child (via surrogacy)', 'child-surrogacy', { childType: 'surrogacy' });
+                var entry = _enrichFamilyMember(ids[i], 'Child (via surrogacy)', 'child-surrogacy', { childType: 'surrogacy' }, snapshotYear);
                 if (entry) enriched.push(entry);
             }
             enriched.sort(_sortByBirthYearAsc);
@@ -1366,10 +1389,11 @@
         }, errors);
     }
 
-    function _buildAdoptedParentsGroup(childId, errors) {
+    function _buildAdoptedParentsGroup(childId, errors, snapshotYear) {
         return _safe('adoptedParents', function () {
             var records = [];
-            try { records = ChQ.getActiveAdoptionsForChild(childId); }
+            try { records = (typeof snapshotYear === 'number' && ChQ.getActiveAdoptionsForChildAtYear)
+                ? ChQ.getActiveAdoptionsForChildAtYear(childId, snapshotYear) : ChQ.getActiveAdoptionsForChild(childId); }
             catch (e) { records = []; }
             if (!Array.isArray(records) || records.length === 0) {
                 return { all: [], adopted: [], guardianship: [], foster: [] };
@@ -1389,7 +1413,7 @@
                 else continue;
 
                 var entry = _enrichFamilyMember(rec.adopterId, relType, relClass,
-                    { adoptionType: rec.type, adoptionYear: rec.year });
+                    { adoptionType: rec.type, adoptionYear: rec.year }, snapshotYear);
                 if (!entry) continue;
 
                 all.push(entry);
@@ -1401,10 +1425,11 @@
         }, errors);
     }
 
-    function _buildAsChildFosterAndGuardianBlock(childId, errors) {
+    function _buildAsChildFosterAndGuardianBlock(childId, errors, snapshotYear) {
         return _safe('asChildFosterGuardian', function () {
             var records = [];
-            try { records = ChQ.getActiveAdoptionsForChild(childId); }
+            try { records = (typeof snapshotYear === 'number' && ChQ.getActiveAdoptionsForChildAtYear)
+                ? ChQ.getActiveAdoptionsForChildAtYear(childId, snapshotYear) : ChQ.getActiveAdoptionsForChild(childId); }
             catch (e) { records = []; }
             if (!Array.isArray(records)) return { fosterParents: [], guardians: [] };
 
@@ -1423,7 +1448,7 @@
                 var relClass = rec.type === 'foster' ? 'adoptive-parent-foster' : 'adoptive-parent-guardianship';
 
                 var entry = _enrichFamilyMember(rec.adopterId, relType, relClass,
-                    { adoptionType: rec.type, adoptionYear: rec.year });
+                    { adoptionType: rec.type, adoptionYear: rec.year }, snapshotYear);
                 if (!entry) continue;
 
                 if (rec.type === 'foster') fosterParents.push(entry);
@@ -1454,7 +1479,9 @@
         }, errors);
     }
 
-    function buildFamilyModel(characterId) {
+    function buildFamilyModel(characterId, snapshotYear) {
+        if (typeof snapshotYear !== 'number' || !isFinite(snapshotYear) || Math.floor(snapshotYear) !== snapshotYear) snapshotYear = _getCurrentYear();
+        var historicalYear = typeof snapshotYear === 'number' && isFinite(snapshotYear);
         if (!_hasId(characterId)) return null;
         var summary;
         try { summary = CQ.getCharacterSummary(characterId); }
@@ -1473,27 +1500,27 @@
             };
         }, errors);
 
-        var parents = _buildParentGroups(characterId, errors, summary.birthYear) || {
+        var parents = _buildParentGroups(characterId, errors, summary.birthYear, historicalYear ? snapshotYear : null) || {
             biological: [], legal: [], social: [], all: [],
             father: null, mother: null, counts: { biological: 0, legal: 0, social: 0 }
         };
 
-        var children = _buildChildGroups(characterId, errors, summary.birthYear) || {
+        var children = _buildChildGroups(characterId, errors, summary.birthYear, historicalYear ? snapshotYear : null) || {
             biological: [], adopted: [], foster: [], guardianship: [],
             all: [], counts: { biological: 0, adopted: 0, foster: 0, guardianship: 0 }
         };
 
-        var siblings = _buildSiblingGroup(characterId, errors) || {
+        var siblings = _buildSiblingGroup(characterId, errors, historicalYear ? snapshotYear : null) || {
             all: [], counts: { full: 0, halfMother: 0, halfFather: 0, adoptive: 0, step: 0 }
         };
 
-        var grandchildren = _buildGrandchildrenGroup(characterId, errors) || [];
-        var surrogacyChildren = _buildSurrogacyChildrenGroup(characterId, errors) || [];
-        var adoptedParents = _buildAdoptedParentsGroup(characterId, errors) || {
+        var grandchildren = _buildGrandchildrenGroup(characterId, errors, historicalYear ? snapshotYear : null) || [];
+        var surrogacyChildren = _buildSurrogacyChildrenGroup(characterId, errors, historicalYear ? snapshotYear : null) || [];
+        var adoptedParents = _buildAdoptedParentsGroup(characterId, errors, historicalYear ? snapshotYear : null) || {
             all: [], adopted: [], guardianship: [], foster: []
         };
 
-        var asChildFG = _buildAsChildFosterAndGuardianBlock(characterId, errors)
+        var asChildFG = _buildAsChildFosterAndGuardianBlock(characterId, errors, historicalYear ? snapshotYear : null)
             || { fosterParents: [], guardians: [] };
         var partnerForBaby = _buildPartnerForBabyBlock(characterId, errors);
 
@@ -1504,7 +1531,12 @@
                     var s = CQ.getCharacterSummary(id);
                     return !!(s && s.isDeceased !== true);
                 };
-                isOrphan = FQ.isOrphan(characterId, livingIds) === true;
+                isOrphan = historicalYear && FQ.isOrphanAtYear
+                    ? FQ.isOrphanAtYear(characterId, snapshotYear, function (id) {
+                        var historical = CQ.getCharacterAtYear(id, snapshotYear);
+                        return !!historical && historical.isDeceased !== true;
+                    }) === true
+                    : FQ.isOrphan(characterId, livingIds) === true;
             }
         } catch (e) { isOrphan = false; }
 
@@ -1993,7 +2025,7 @@
             });
         }
         try {
-            var family = buildFamilyModel(characterId);
+            var family = buildFamilyModel(characterId, snapshotYear);
             var FQ = window.FamilyQueries;
             if (family) {
                 addFamilyRows(family.parents && family.parents.all, 'parents', 'Parent');
@@ -2001,18 +2033,18 @@
                 addFamilyRows(family.surrogacyChildren, 'children', 'Surrogacy child');
                 addFamilyRows(family.siblings && family.siblings.all, 'siblings', 'Sibling');
                 addFamilyRows(family.grandchildren, 'grandchildren', 'Grandchild');
-                if (FQ && typeof FQ.getGrandparentIds === 'function') {
-                    FQ.getGrandparentIds(characterId, 1).forEach(function (id) {
+                if (FQ && typeof (historicalYear ? FQ.getGrandparentIdsAtYear : FQ.getGrandparentIds) === 'function') {
+                    (historicalYear ? FQ.getGrandparentIdsAtYear(characterId, snapshotYear, 1) : FQ.getGrandparentIds(characterId, 1)).forEach(function (id) {
                         addFamily(id, 'Grandparent', 'grandparents');
                     });
                 }
-                if (FQ && typeof FQ.getAuntAndUncleIds === 'function') {
-                    FQ.getAuntAndUncleIds(characterId).forEach(function (id) {
+                if (FQ && typeof (historicalYear ? FQ.getAuntAndUncleIdsAtYear : FQ.getAuntAndUncleIds) === 'function') {
+                    (historicalYear ? FQ.getAuntAndUncleIdsAtYear(characterId, snapshotYear) : FQ.getAuntAndUncleIds(characterId)).forEach(function (id) {
                         addFamily(id, 'Aunt / Uncle', 'auntsUncles');
                     });
                 }
-                if (FQ && typeof FQ.getCousins === 'function') {
-                    FQ.getCousins(characterId).forEach(function (item) {
+                if (FQ && typeof (historicalYear ? FQ.getCousinsAtYear : FQ.getCousins) === 'function') {
+                    (historicalYear ? FQ.getCousinsAtYear(characterId, snapshotYear) : FQ.getCousins(characterId)).forEach(function (item) {
                         var label = item.degree === 1 && item.removed === 0
                             ? 'First cousin'
                             : (item.degree ? item.degree + '° cousin' : 'Cousin');
@@ -2025,8 +2057,8 @@
                 addFamilyRows(family.adoptedParents && family.adoptedParents.all, 'everyoneElse', 'Adoptive parent');
                 addFamilyRows(family.fosterAsChild, 'everyoneElse', 'Foster parent');
                 addFamilyRows(family.wardAsChild, 'everyoneElse', 'Ward / guardian');
-                if (FQ && typeof FQ.getNieceAndNephewIds === 'function') {
-                    FQ.getNieceAndNephewIds(characterId).forEach(function (id) {
+                if (FQ && typeof (historicalYear ? FQ.getNieceAndNephewIdsAtYear : FQ.getNieceAndNephewIds) === 'function') {
+                    (historicalYear ? FQ.getNieceAndNephewIdsAtYear(characterId, snapshotYear) : FQ.getNieceAndNephewIds(characterId)).forEach(function (id) {
                         addFamily(id, 'Niece / Nephew', 'everyoneElse');
                     });
                 }
