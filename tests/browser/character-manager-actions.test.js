@@ -600,3 +600,37 @@ test('profession and employment controls update, end and remove their records', 
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+
+test('affair discovery and end controls provide their modal and persistence paths', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    const seeded = await page.evaluate(() => {
+        const result = window.AffairCommands.createAffair('ana', 'cy', { startYear: 20 });
+        if (!result || result.success !== true) throw new Error('affair seed failed: ' + (result && result.reason));
+        return result.relationship.id || result.relationship.relationshipId;
+    });
+    assert.ok(seeded);
+    assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
+    await page.reload();
+    await page.locator('[data-tab="romance"]').click();
+
+    await page.locator('[data-action="reveal-affair"][data-relationship-id="' + seeded + '"]').click();
+    assert.ok(await page.evaluate(id => {
+        const relation = window.RelationshipQueries.getById(id);
+        return relation && relation.status === 'ongoing';
+    }, seeded));
+
+    await page.locator('[data-action="end-affair"][data-relationship-id="' + seeded + '"]').click();
+    const cancel = page.locator('.modal').filter({ hasText: /End Affair/ }).last();
+    await cancel.waitFor({ timeout: 5000 });
+    await cancel.locator('.modal-footer .cancel-btn').click();
+    assert.equal(await page.evaluate(id => window.RelationshipQueries.getById(id).status, seeded), 'ongoing');
+
+    await page.locator('[data-action="end-affair"][data-relationship-id="' + seeded + '"]').click();
+    const confirm = page.locator('.modal').filter({ hasText: /End Affair/ }).last();
+    await confirm.waitFor({ timeout: 5000 });
+    await confirm.locator('.modal-footer .confirm-btn').click();
+    await page.waitForFunction(id => window.RelationshipQueries.getById(id).status === 'ended', seeded);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
