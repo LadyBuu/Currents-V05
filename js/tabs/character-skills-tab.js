@@ -412,12 +412,16 @@
             ? ''
             : ' disabled title="Role catalogue and addProfession command are required"';
 
-        html += '<div class="character-tab-actions">' +
-            '<button type="button" class="character-tab-btn" ' +
-                'data-action="add-profession"' + addAttrs + '>' +
-                '+ Add Profession' +
-            '</button>' +
-        '</div>';
+        if (model.historicalSnapshot) {
+            html += _readonlyNote('Profession skill levels are shown as recorded for this year. Historical snapshots are read-only.');
+        } else {
+            html += '<div class="character-tab-actions">' +
+                '<button type="button" class="character-tab-btn" ' +
+                    'data-action="add-profession"' + addAttrs + '>' +
+                    '+ Add Profession' +
+                '</button>' +
+            '</div>';
+        }
 
         return html;
     }
