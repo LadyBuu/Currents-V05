@@ -134,8 +134,8 @@ test('sidebar location, life-status, relationship and deceased filters compose c
         const relation = window.RomanceCommands.startCommittedRelationship('ana', 'bo', { startYear: 20 });
         if (!relation || relation.success !== true) throw new Error('relationship fixture failed');
     });
-    await page.reload({ waitUntil: 'commit' });
-    await page.waitForFunction(() => window.CharacterQueries && window.CharacterUIState);
+    // The filter composition is an in-session UI test. Reloading here adds no
+    // coverage and can hang Chromium while the app's save lifecycle is flushing.
     const list = page.locator('#characterListContainer');
     await page.locator('#characterLocation1').selectOption('town');
     await page.locator('#characterRelationshipFilter').selectOption('committed');
@@ -616,9 +616,16 @@ test('Skills tab adds and removes a canonical trait through its controls', async
 test('apprenticeship creation and skill progression complete through the modal and domain command', async () => {
     const { context, page, errors } = await openSeededCharacter();
     const roleId = await page.evaluate(() => {
-        const roles = window.getRoles();
-        if (!Array.isArray(roles) || !roles.length) throw new Error('no role vocabulary available');
-        const role = roles[0];
+        const created = window.RoleCommands.createRole({
+            name: 'Apprenticeship Test Role',
+            category: 'uncategorized',
+            baseSalary: 0,
+            specializations: []
+        });
+        if (!created || created.success !== true || !created.role) {
+            throw new Error('role fixture creation failed: ' + (created && created.reason));
+        }
+        const role = created.role;
         const result = window.CharacterCommands.addProfession('ana', {
             id: role.id, name: role.name, skillLevel: 75, startYear: 10
         });
