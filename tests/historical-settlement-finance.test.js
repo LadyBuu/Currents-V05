@@ -82,3 +82,27 @@ test('settlement view model and debt ratio do not leak mutable current balances'
     assert.match(economy, /getFinancialSnapshotAtYear\(locationId, year\)/);
     assert.match(economy, /if \(!snapshot \|\| snapshot\.known !== true\) return null/);
 });
+
+
+test('existing settlement can explicitly establish a dated opening balance', () => {
+    const history = loadHistory();
+    const settlement = { wealth: 900, totalDebt: 250 };
+    assert.equal(history.establishBaseline(settlement, 1920, {
+        wealth: settlement.wealth, debt: settlement.totalDebt
+    }).success, true);
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(history.getAtYear(settlement, 1920))),
+        { known: true, year: 1920, wealth: 900, debt: 250, baselineYear: 1920 }
+    );
+    assert.equal(history.establishBaseline(settlement, 1920, {
+        wealth: 900, debt: 250
+    }).code, 'BASELINE_ALREADY_EXISTS');
+});
+
+test('settlement economy tab offers explicit baseline establishment for legacy records', () => {
+    const tab = read('js/tabs/settlement-economy-tab.js');
+    const commands = read('js/settlement/settlement-wealth-commands.js');
+    assert.match(tab, /data-action="financial-baseline"/);
+    assert.match(tab, /Treat the current settlement wealth and debt as opening balances/);
+    assert.match(commands, /establishFinancialBaseline: establishFinancialBaseline/);
+});
