@@ -357,9 +357,7 @@ test('valid world and Story Organiser exports can be imported back without corru
     const storyChooserPromise = page.waitForEvent('filechooser');
     await page.locator('#storyImportBtn').click();
     await (await storyChooserPromise).setFiles(storyPath);
-    await page.waitForFunction(() => document.body.innerText.includes('Story import complete')
-        || document.body.innerText.includes('Story import finished')
-        || document.body.innerText.includes('Imported'));
+    await page.waitForFunction(() => document.body.innerText.includes('Story merge complete'));
     assert.equal(await page.evaluate(() => window.getCharacters().length), before);
     assert.deepEqual(errors, []);
     await context.close();
