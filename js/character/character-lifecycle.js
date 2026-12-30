@@ -496,6 +496,81 @@
         return age >= 0 ? age : null;
     }
 
+    /**
+     * Historical age read. Unlike _ageOfProjection, this resolves mortality
+     * against the requested year and never mutates the canonical character.
+     */
+    function getAgeAtYear(characterOrId, year) {
+        if (!window.isValidYear || !window.isValidYear(year)) return null;
+        var character = typeof characterOrId === 'string'
+            ? CS.getCharacter(characterOrId)
+            : characterOrId;
+        if (!character || typeof window.getCharacterLifeStateAtYear !== 'function') return null;
+
+        var lifeState = window.getCharacterLifeStateAtYear(character, year);
+        if (!lifeState || lifeState.exists !== true) return null;
+
+        return window.calculateAge(
+            character.birthYear,
+            lifeState.deceased,
+            character.deathYear,
+            year
+        );
+    }
+
+    function getLifeStageAtYear(characterOrId, year) {
+        var age = getAgeAtYear(characterOrId, year);
+        return age === null ? null : getLifeStage(age);
+    }
+
+    function getAgeGroupAtYear(characterOrId, year) {
+        var age = getAgeAtYear(characterOrId, year);
+        return age === null ? null : getAgeGroup(age);
+    }
+
+    function isElderlyAtYear(characterOrId, year) {
+        var age = getAgeAtYear(characterOrId, year);
+        return age === null ? null : age >= 60;
+    }
+
+    function groupCharactersByAgeGroupAtYear(characters, year, includeDeceased) {
+        if (!Array.isArray(characters) || !window.isValidYear || !window.isValidYear(year)) {
+            return {};
+        }
+        if (includeDeceased === undefined) includeDeceased = false;
+
+        var groups = {};
+        var ageGroups = window.AGE_GROUPS;
+        if (Array.isArray(ageGroups)) {
+            for (var i = 0; i < ageGroups.length; i++) groups[ageGroups[i]] = [];
+        }
+
+        for (var j = 0; j < characters.length; j++) {
+            var character = characters[j];
+            if (!character) continue;
+            var lifeState = window.getCharacterLifeStateAtYear(character, year);
+            if (!lifeState || !lifeState.exists) continue;
+            if (!includeDeceased && lifeState.deceased) continue;
+
+            var age = getAgeAtYear(character, year);
+            if (age === null) continue;
+            var group = getAgeGroup(age);
+            if (!group) continue;
+            if (!groups[group]) groups[group] = [];
+            groups[group].push(Object.assign({}, character, {
+                snapshotYear: year,
+                lifeState: lifeState.status,
+                isDeceased: lifeState.deceased,
+                age: age
+            }));
+        }
+
+        Object.keys(groups).forEach(function (key) {
+            groups[key].sort(function (a, b) { return a.age - b.age; });
+        });
+        return groups;
+    }
+
     // =========================================================================
     // 2. CROSS-DOMAIN DEATH DISPATCH
     // =========================================================================
@@ -1461,6 +1536,11 @@
     // =========================================================================
 
     window.CharacterLifecycle = {
+        getAgeAtYear: getAgeAtYear,
+        getLifeStageAtYear: getLifeStageAtYear,
+        getAgeGroupAtYear: getAgeGroupAtYear,
+        isElderlyAtYear: isElderlyAtYear,
+        groupCharactersByAgeGroupAtYear: groupCharactersByAgeGroupAtYear,
         getLifeStage: getLifeStage,
         getLifeStageName: getLifeStageName,
         getAgeGroup: getAgeGroup,
