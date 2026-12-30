@@ -254,3 +254,6 @@ This is the active backlog only. Completed work is removed from active sections;
 
 
 - **Character snapshot persistence safety (implemented):** The character life-state stage now restores the pre-reconciliation `isDeceased` flags in memory if the snapshot write fails, rather than leaving memory and storage disagreeing. The death record remains untouched in either direction.
+
+
+- **Local save quota mitigation (implemented, awaiting CI):** Replaced the 16-bit-per-code LZW save encoding with a packed 12-bit format (`SWLZW2`), reducing the encoded code stream by up to 25% before base64 overhead. The decoder remains backward-compatible with existing `SWLZW1` compressed saves and raw JSON. Added round-trip, legacy compatibility and raw JSON tests. This reduces localStorage pressure but cannot guarantee a save if the underlying world payload itself exceeds the browser's total origin quota; IndexedDB migration remains the durable solution for worlds that outgrow localStorage.
