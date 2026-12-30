@@ -717,9 +717,11 @@
                             institutionId: inst.id,
                             studentId: rec.studentId,
                             error: withdrew.reason || 'Student withdrawal failed.',
-                            rollbackErrors: withdrew.rollbackErrors || []
+                            rollbackErrors: withdrew.rollbackErrors || [],
+                            characterRollback: withdrew.characterRollback || null
                         });
-                        if (withdrew.rollbackErrors && withdrew.rollbackErrors.length) {
+                        if ((withdrew.rollbackErrors && withdrew.rollbackErrors.length) ||
+                            (withdrew.characterRollback && withdrew.characterRollback.success !== true)) {
                             results.persistenceBlocked = true;
                         }
                     }
@@ -1117,9 +1119,11 @@
                         institutionId: inst.id,
                         studentId: rec.studentId,
                         error: withdrew.reason || 'Student withdrawal failed.',
-                        rollbackErrors: withdrew.rollbackErrors || []
+                        rollbackErrors: withdrew.rollbackErrors || [],
+                        characterRollback: withdrew.characterRollback || null
                     });
-                    if (withdrew.rollbackErrors && withdrew.rollbackErrors.length) {
+                    if ((withdrew.rollbackErrors && withdrew.rollbackErrors.length) ||
+                        (withdrew.characterRollback && withdrew.characterRollback.success !== true)) {
                         results.persistenceBlocked = true;
                     }
                 }
