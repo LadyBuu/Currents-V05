@@ -21,6 +21,22 @@ function setup() {
     HouseholdState: { _internal: { getHouseholdRecord(id) { return households.find(h => h.id === id) || null; } } },
     HouseholdQueries: { getHousehold(id) { return households.find(h => h.id === id) || null; }, getHouseholdMembers(id) { return id === 'parents' ? [{ characterId: 'celeste', type: 'family', isDeceased: false }] : []; } },
     HouseholdCommands: { commitTransactionUpdate() { return window.CrossDomainTransaction.isAfterCommit() ? { success: true } : { success: false }; } },
+    HouseholdEconomy: {
+      recordExternalWealthChange(record, year, delta, metadata, balanceBefore) {
+        if (!record.economy) record.economy = {};
+        const economy = record.economy;
+        if (!Number.isFinite(economy.wealthLedgerStartYear)) {
+          economy.wealthLedgerStartYear = year;
+          economy.wealthLedgerOpeningBalance = balanceBefore;
+          economy.wealthLedgerNextSequence = 0;
+          economy.wealthLedger = [];
+        }
+        const sequence = economy.wealthLedgerNextSequence || 0;
+        economy.wealthLedgerNextSequence = sequence + 1;
+        economy.wealthLedger.push({ id: 'wealth-' + sequence, sequence, year, type: 'external_transfer', amount: delta, metadata: metadata || null });
+        return { success: true };
+      }
+    },
     IndustryQueries: { getAllEnterprises() { return []; } },
     ResidenceSystem: { getAllResidences() { return []; } },
     saveMasterData() { return true; },
