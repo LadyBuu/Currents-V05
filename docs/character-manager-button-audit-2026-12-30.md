@@ -1,7 +1,7 @@
 # Character Manager Button and Workflow Audit
 
 **Date:** 2026-12-30  
-**Status:** Expanded workflow verification and targeted fixes committed; Node regression tests pass and final Chromium verification is running.  
+**Status:** Expanded workflow verification and targeted fixes committed; Node regression tests pass. Final Chromium verification is running against the latest family and location regressions.  
 **Primary task:** CHAR-01 in [the maintenance backlog](maintenance-backlog.md).
 
 ## Method
@@ -19,7 +19,7 @@ This is deliberately not treated as proof that controls hidden until a relations
 | Topbar | Year update and reload persistence; random character; create modal cancel, validation and successful submit; theme menu; mobile burger; world/story export; invalid world/story import feedback; save retry after a forced failure. | Valid world and Story Organiser export/import round-trips and malformed-but-parseable world/story payload validation are now covered. |
 | Identity | Every enabled action button rendered in the baseline fixture; create, death, deletion, restore, religion-history row actions, literacy controls and surname-history edit/delete have dedicated browser coverage. | Other controls that require populated history or rank data, including less common rank-definition and rank-inheritance edge cases. |
 | Location | Movement history editing now has a seeded UI regression test. The test exposed a missing destination-options helper in the edit modal, which has been restored; corrected year and note are checked after reload. | Movement history editing and deletion-cancellation coverage are now present; final Chromium confirmation is pending. Less common historical-location edge cases remain. |
-| Family | Biological child, foster child, ward, foster parent, guardian, biological sibling, adoptive parent and adoptive sibling workflows have seeded browser fixtures. Foster/ward rows use parent-edge removal rather than adoption termination. Foster-parent/guardian rows expose end actions with the correct parent/child edge IDs, including removal initiated from the child's view. A browser regression checks both directions. | Adoption metadata editing now has a seeded UI regression covering type, status, start year, end year and notes, including reload persistence. Foster/guardian metadata editing and the broader persistence sweep remain separate cases. |
+| Family | Biological child, foster child, ward, foster parent, guardian, biological sibling, adoptive parent and adoptive sibling workflows have seeded browser fixtures. Foster/ward rows use parent-edge removal rather than adoption termination. Foster-parent/guardian rows expose end actions with the correct parent/child edge IDs, including removal initiated from the child's view. A browser regression checks both directions. | Adoption metadata editing now has a seeded UI regression covering type, status, start year, end year and notes, including reload persistence. A dedicated regression now edits foster metadata from both the child-side and parent-side family views and checks reload persistence. Final Chromium confirmation is pending; broader reload-persistence and less common metadata combinations remain outside this pass. |
 | Romance | Baseline action buttons; existing romance view/edit modals open and cancel cleanly; Matchmaker Surprise Me opens candidate cards, accept opens the relationship modal, cancellation leaves no relationship, and manual selection successfully creates one. | Breakup, relationship deletion, affair discovery and ending are exercised. An additional regression now covers editing an ended affair's end year and verifying persistence after reload; its Chromium run is pending. Other reload-persistence and less common relationship-type edge cases still need a separate pass. |
 | Friendship | Existing friendship view/edit and populated deletion cancellation, confirmation and reload persistence. | Less common friendship metadata and relationship-type edge cases. |
 | Skills | Profession skill-level changes, primary-profession selection, specialisation add, employment end/remove, trait add/remove and apprenticeship selector/teaching-eligibility guard have browser fixtures. | Successful apprenticeship creation and skill progression are now covered through the creation modal and domain command; unusual trait persistence cases remain. |
@@ -36,7 +36,7 @@ This is deliberately not treated as proof that controls hidden until a relations
 
 ## Automated verification
 
-Latest fully green baseline remains commit 7a4e23682e28dd58e6cab2bf9906efd87f0bcd89. The expanded tests below are committed on `main`; the newest Chromium run is still in progress.
+The expanded tests below are committed on `main`. The latest Node regression run passed; Chromium verification of the collapsed-section fixes and foster metadata editor is in progress.
 
 - Node regression suite: **359 passed, 0 failed**.
 - Chromium browser suite: **69 passed, 0 failed**.
@@ -60,4 +60,4 @@ Latest fully green baseline remains commit 7a4e23682e28dd58e6cab2bf9906efd87f0bc
 
 ## Remaining CHAR-01 scope
 
-CHAR-01 is not being closed until the expanded Chromium suite is green. Final Chromium confirmation of the newly added valid import, malformed payload, populated role-filter and apprenticeship progression cases is pending. Broader keyboard navigation, unusual metadata combinations and a full reload-persistence sweep remain outside this pass. No control is counted complete merely because its tab loaded or its baseline button responded.
+CHAR-01 is not being closed until the expanded Chromium suite is green. Final Chromium confirmation of the collapsed-section move/foster action checks and bidirectional foster metadata editor is pending. The valid import, malformed payload, populated role-filter and apprenticeship progression cases are also included in the suite. Broader unusual metadata combinations and a full reload-persistence sweep remain outside this pass. No control is counted complete merely because its tab loaded or its baseline button responded.
