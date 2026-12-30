@@ -1269,22 +1269,18 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
         window.CharacterUIState.setSelectedCharacterId('bo');
         window.CharacterManagerBootstrap.renderActive();
     });
-    await page.waitForFunction(() => {
-        const model = window.CharacterViewModels.buildFamilyModel('bo');
-        const active = window.ChildrenQueries.getActiveAdoptionsForChild('bo');
-        return (model && model.fosterAsChild.some(parent => parent.id === 'far'))
-            || (active && active.some(record => record.adopterId === 'far' && record.type === 'foster'));
-    }, null, { timeout: 5000 });
     const fosterProjection = await page.evaluate(() => {
         const model = window.CharacterViewModels.buildFamilyModel('bo');
         return {
             parents: model && model.fosterAsChild.map(parent => parent.id),
             errors: model && model.errors,
+            all: window.ChildrenQueries.getAdoptionsForChild('bo')
+                .map(record => ({ adopterId: record.adopterId, type: record.type, status: record.status })),
             active: window.ChildrenQueries.getActiveAdoptionsForChild('bo')
                 .map(record => ({ adopterId: record.adopterId, type: record.type, status: record.status }))
         };
     });
-    assert.ok(fosterProjection.parents.includes('far'),
+    assert.ok(fosterProjection.parents && fosterProjection.parents.includes('far'),
         'foster parent projection missing: ' + JSON.stringify(fosterProjection));
     await page.evaluate(() => window.CharacterManagerBootstrap.renderActive());
     const boParentRows = page.locator('#character-pane-family [data-section="fosterAsChild"]');
