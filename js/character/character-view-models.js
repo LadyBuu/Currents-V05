@@ -584,8 +584,8 @@
         var label = includeEnded ? 'former' : 'active';
         return _safe(label, function () {
             var list = includeEnded
-                ? FrQ.getFriendshipsForCharacter(subjectId, { includeEnded: true })
-                : FrQ.getFriendshipsForCharacter(subjectId);
+                ? FrQ.getFriendshipsForCharacter(subjectId, { includeEnded: true, year: currentYear })
+                : FrQ.getFriendshipsForCharacter(subjectId, { year: currentYear });
             var enriched = [];
             for (var i = 0; i < list.length; i++) {
                 var raw = list[i];
@@ -615,7 +615,14 @@
 
     function _buildBestFriendBlock(subjectId, currentYear, errors) {
         return _safe('best', function () {
-            var best = FrQ.getBestFriend(subjectId);
+            var candidates = FrQ.getFriendshipsForCharacter(subjectId, { year: currentYear });
+            candidates = candidates.filter(function(item) { return item && item.status === 'ongoing'; });
+            candidates.sort(function(a, b) {
+                var sa = typeof a.strength === 'number' ? a.strength : -1;
+                var sb = typeof b.strength === 'number' ? b.strength : -1;
+                return sb - sa;
+            });
+            var best = candidates.length ? candidates[0] : null;
             if (!best) return null;
             return _enrichFriend(best, subjectId, currentYear);
         }, errors);
@@ -785,7 +792,8 @@
 
     function _buildRomanceCurrentBlock(subjectId, subjectDeceased, currentYear, errors) {
         return _safe('current', function () {
-            var list = RQm.getActiveRomanticRelationships(subjectId);
+            var list = RQm.getRomanticRelationships(subjectId, { year: currentYear });
+            list = list.filter(function(item) { return item && item.status === 'ongoing'; });
             var enriched = [];
             for (var i = 0; i < list.length; i++) {
                 var entry = _enrichRomance(list[i], subjectId, subjectDeceased, currentYear);
@@ -806,7 +814,7 @@
 
     function _buildRomanceFormerBlock(subjectId, subjectDeceased, currentYear, errors) {
         return _safe('former', function () {
-            var list = RQm.getRomanticRelationships(subjectId, { activeOnly: false });
+            var list = RQm.getRomanticRelationships(subjectId, { year: currentYear });
             var enriched = [];
             for (var i = 0; i < list.length; i++) {
                 var raw = list[i];
@@ -880,7 +888,11 @@
             try { currentYear = window.getCurrentYear(); } catch (e) { currentYear = 0; }
         }
         var errors = {};
-        var subjectDeceased = summary.isDeceased === true;
+        var historicalSubject = null;
+        try {
+            if (typeof CQ.getCharacterAtYear === 'function') historicalSubject = CQ.getCharacterAtYear(characterId, currentYear);
+        } catch (e) { historicalSubject = null; }
+        var subjectDeceased = historicalSubject ? historicalSubject.isDeceased === true : summary.isDeceased === true;
         var identityBlock = _safe('identity', function () {
             var allowsMultiple = false;
             if (_hasId(summary.rankId)) {
