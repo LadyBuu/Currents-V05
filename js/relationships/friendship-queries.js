@@ -67,7 +67,7 @@
      * The `friendId` is the other participant relative to the given
      * character. Pass null to omit a perspective.
      */
-    function _project(record, perspectiveId) {
+    function _project(record, perspectiveId, year) {
         if (!record) return null;
         var strength = _strengthOf(record);
         var tier = strength !== null ? FR.strengthTier(strength) : FR.TIER_UNKNOWN;
@@ -78,7 +78,8 @@
             friendId: perspectiveId ? _partnerId(record, perspectiveId) : null,
             startYear: record.startYear,
             endYear: record.endYear,
-            status: record.status,
+            status: typeof year === 'number' && (record.endYear == null || record.endYear >= year)
+                ? STATUS.ONGOING : record.status,
             strength: strength,
             tier: tier,
             notes: _notesOf(record),
@@ -157,13 +158,17 @@
      */
     function getFriendshipsForCharacter(characterId, options) {
         options = options || {};
-        var records = options.includeEnded
-            ? RQ.getForCharacter(characterId, { type: FRIENDSHIP })
-            : RQ.getForCharacter(characterId, { type: FRIENDSHIP, activeOnly: true });
+        var historicalYear = typeof options.year === 'number' && isFinite(options.year) && Math.floor(options.year) === options.year
+            ? options.year : null;
+        var records = historicalYear !== null
+            ? RQ.getForCharacter(characterId, { type: FRIENDSHIP, year: historicalYear })
+            : (options.includeEnded
+                ? RQ.getForCharacter(characterId, { type: FRIENDSHIP })
+                : RQ.getForCharacter(characterId, { type: FRIENDSHIP, activeOnly: true }));
 
         var out = [];
         for (var i = 0; i < records.length; i++) {
-            out.push(_project(records[i], characterId));
+            out.push(_project(records[i], characterId, historicalYear));
         }
         return out;
     }
