@@ -834,7 +834,20 @@
             if (btn.disabled) return;
 
             e.preventDefault();
-            _dispatchAction(action, btn, characterId, model);
+            // The selected character can change while this tab container
+            // remains mounted. Resolve it at click time rather than trusting
+            // the characterId captured by an earlier render.
+            var ui = _uiState();
+            var activeCharacterId = ui && typeof ui.getSelectedCharacterId === 'function'
+                ? ui.getSelectedCharacterId() : characterId;
+            if (!_hasId(activeCharacterId)) activeCharacterId = characterId;
+            var activeModel = model;
+            if (activeCharacterId !== characterId && window.CharacterViewModels
+                && typeof window.CharacterViewModels.buildFamilyModel === 'function') {
+                try { activeModel = window.CharacterViewModels.buildFamilyModel(activeCharacterId) || model; }
+                catch (ignore) { activeModel = model; }
+            }
+            _dispatchAction(action, btn, activeCharacterId, activeModel);
         };
 
         container[HANDLER_KEY] = handler;
