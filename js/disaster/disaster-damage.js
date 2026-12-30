@@ -258,7 +258,7 @@
                     var result = window.SettlementFeatureCommands.demolishFeature(
                         locationId,
                         f.id,
-                        { reason: 'Destroyed by ' + (disaster && disaster.disasterType || 'disaster') }
+                        { reason: 'Destroyed by ' + (disaster && disaster.disasterType || 'disaster'), year: disaster && disaster.year }
                     );
                     if (result && result.success === true) {
                         destroyed.push({
