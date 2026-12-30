@@ -512,6 +512,7 @@
             if (typeof assignment.endYear === 'number' && assignment.endYear < year) continue;
             var projected = _projectAssignment(pairs[i].departmentId, assignment);
             projected.isActive = true;
+            if (typeof assignment.endYear === 'number' && assignment.endYear > year) projected.endYear = null;
             projected.snapshotYear = year;
             out.push(projected);
         }
