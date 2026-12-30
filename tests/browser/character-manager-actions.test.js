@@ -777,29 +777,33 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
     await page.reload();
     await page.locator('[data-tab="family"]').click();
 
-    async function addViaPicker(action, modalTitle, pickerList, candidateId) {
+    async function addViaPicker(action, modalTitle, pickerList, candidateId, confirmLabel) {
         await page.locator('[data-action="' + action + '"]').click();
         const modal = page.locator('.modal').filter({ hasText: modalTitle }).last();
         await modal.waitFor({ timeout: 5000 });
-        await modal.locator('[data-character-id="' + candidateId + '"]').click();
-        await modal.locator('.modal-footer .confirm-btn').click();
+        await modal.locator('#' + pickerList + ' [data-character-id="' + candidateId + '"]').click();
+        await modal.getByRole('button', { name: confirmLabel || /^Add / }).click();
         await page.waitForTimeout(100);
     }
 
-    await addViaPicker('add-foster-child', 'Add Foster Child', 'afw-list', 'dan');
-    await addViaPicker('add-ward', 'Add Ward', 'afw-list', 'eve');
+    await addViaPicker('add-foster-child', 'Add Foster Child', 'afw-list', 'dan', 'Add Foster Child');
+    await addViaPicker('add-ward', 'Add Ward', 'afw-list', 'eve', 'Add Ward');
 
     // Add a foster parent and guardian to different children to avoid
     // deliberately conflicting legal-parent roles.
-    await page.locator('[data-tab="overview"]').click();
-    await page.locator('[data-tab="family"]').click();
-    await page.evaluate(() => window.CharacterUIState.setSelectedCharacterId('bo'));
+    await page.evaluate(() => {
+        window.CharacterUIState.setSelectedCharacterId('bo');
+        window.CharacterManagerBootstrap.renderActive();
+    });
     await page.waitForTimeout(100);
-    await addViaPicker('add-foster-parent', 'Add Foster Parent', 'afp-list', 'far');
+    await addViaPicker('add-foster-parent', 'Add Foster Parent', 'adoption-pick-list', 'far', 'Select');
 
-    await page.evaluate(() => window.CharacterUIState.setSelectedCharacterId('cy'));
+    await page.evaluate(() => {
+        window.CharacterUIState.setSelectedCharacterId('cy');
+        window.CharacterManagerBootstrap.renderActive();
+    });
     await page.waitForTimeout(100);
-    await addViaPicker('add-guardian', 'Add Guardian', 'ag-list', 'gia');
+    await addViaPicker('add-guardian', 'Add Guardian', 'adoption-pick-list', 'gia', 'Select');
 
     const records = await page.evaluate(() => ({
         dan: window.ChildrenQueries.getAdoptionsForChild('dan').map(x => x.type),
