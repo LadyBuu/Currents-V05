@@ -1183,14 +1183,20 @@
         }
         if (saveRetryBtn) saveRetryBtn.classList.toggle('is-visible', state === 'error');
     }
+    // One action can attempt several saves; warn once until one succeeds.
+    var saveFailureShown = false;
     window.addEventListener('masterDataSaveStatus', function (event) {
         var detail = event && event.detail ? event.detail : {};
         if (detail.status === 'error') {
             _setSaveStatus('error', 'Save failed');
-            _toast('Save failed. Your changes remain in memory. ' + (detail.error || ''), 'error');
+            if (!saveFailureShown) {
+                _toast('Save failed. Your changes remain in memory. ' + (detail.error || ''), 'error');
+            }
+            saveFailureShown = true;
         } else if (detail.status === 'pending') {
             _setSaveStatus('pending', 'Saving…');
         } else if (detail.status === 'saved') {
+            saveFailureShown = false;
             _setSaveStatus('saved', 'Saved');
         }
     });
