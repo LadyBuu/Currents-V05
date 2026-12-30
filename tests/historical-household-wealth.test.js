@@ -372,3 +372,23 @@ test('annual household event-log projections are replaced instead of duplicated'
     assert.match(annual, /entry\.year !== year/);
     assert.match(annual, /enterprise_profit', 'enterprise_loss', 'rent_income', 'rent_expense/);
 });
+
+
+test('annual household budgets do not project undated present-day sources into earlier years', () => {
+    assert.match(source, /function _sourceAppliesToYear\(source, year\)/);
+    assert.match(source, /return year === _getCurrentYearSafe\(\)/);
+    assert.match(source, /if \(_sourceAppliesToYear\(source, year\)\) income \+= source\.amount/);
+    assert.match(source, /if \(_sourceAppliesToYear\(expense, year\)\) expenses \+= expense\.amount/);
+    assert.match(source, /calculateEnterpriseNet\(householdId, year\)/);
+    assert.match(source, /getHouseholdEnterpriseSummariesAtYear/);
+    assert.match(source, /year === _getCurrentYearSafe\(\) \? record\.debt : null/);
+});
+
+test('historical staff payroll does not fall back to current household membership', () => {
+    const start = source.indexOf('function calculateAnnualStaffWages(');
+    const end = source.indexOf('function calculateAnnualExpenses(', start);
+    const payroll = source.slice(start, end);
+    assert.match(payroll, /getCharacterHouseholdAtYear\(relationship\.participantA, year\)/);
+    assert.match(payroll, /year === _getCurrentYearSafe\(\)/);
+    assert.match(payroll, /: null/);
+});
