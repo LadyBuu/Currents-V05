@@ -160,5 +160,8 @@ test('annual pipeline passes persistence ownership into every Education stage', 
     assert.match(source, /graduateStudent\([\s\S]*?\{ persist: shouldPersist \}/);
     assert.match(source, /_stepBudgetAllocation\(currentYear, results, shouldPersist\)/);
     assert.match(source, /receiveSettlementBudget\([\s\S]*?\{ persist: shouldPersist !== false \}/);
+    assert.match(source, /if \(shouldPersist && !results\.persistenceBlocked\)/);
+    assert.match(source, /Final flush skipped because an earlier stage could not confirm rollback/);
+    assert.match(source, /School finance stage was skipped because it requires durable persistence/);
 });
 
