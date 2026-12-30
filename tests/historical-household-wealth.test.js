@@ -424,3 +424,14 @@ test('service wage corrections are stored as replaceable effective-year history'
     assert.match(commands, /if \(latestCurrent\) metadata\.wage = latestCurrent\.wage/);
     assert.match(commands, /setServiceWage: setServiceWage/);
 });
+
+
+test('service creation and wage adjustment preserve effective-year wage history', () => {
+    const servants = fs.readFileSync(path.join(__dirname, '..', 'js', 'households', 'household-servant.js'), 'utf8');
+    assert.match(servants, /wageHistory: \[\{ year: startYear, wage: wage/);
+    assert.match(servants, /wageHistory = wageHistory\.filter\(function \(entry\)/);
+    assert.match(servants, /entry\.year !== year/);
+    assert.match(servants, /year >= currentYear\) updatedMetadata\.wage = newWage/);
+    assert.match(servants, /Wage cannot take effect before service starts/);
+    assert.match(servants, /oldWageKnown && delta !== 0/);
+});
