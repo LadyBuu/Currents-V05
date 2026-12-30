@@ -502,6 +502,23 @@
      * Household staff roster entries without a service wage contract are
      * appointments only and do not create an assumed expense.
      */
+    function _getServiceWageAtYear(relationship, year) {
+        var metadata = relationship && relationship.metadata || {};
+        var history = Array.isArray(metadata.wageHistory) ? metadata.wageHistory : [];
+        var selected = null;
+        history.forEach(function (entry) {
+            if (!entry || !_isFiniteNumber(entry.year) || entry.year > year) return;
+            var amount = _isFiniteNumber(entry.wage) ? entry.wage : entry.amount;
+            if (!_isFiniteNumber(amount) || amount < 0) return;
+            if (!selected || entry.year >= selected.year) {
+                selected = { year: entry.year, wage: amount };
+            }
+        });
+        if (selected) return selected.wage;
+        return year === _getCurrentYearSafe() && _isFiniteNumber(metadata.wage)
+            ? metadata.wage : null;
+    }
+
     function calculateAnnualStaffWages(householdId, year) {
         if (!_isFiniteNumber(year)) return 0;
         var relationships = window.RelationshipQueries;
@@ -529,7 +546,7 @@
                     ? householdQueries.getCharacterHousehold(relationship.participantA) : null);
             if (!employerHousehold || employerHousehold.id !== householdId) continue;
 
-            var wage = relationship.metadata && relationship.metadata.wage;
+            var wage = _getServiceWageAtYear(relationship, year);
             if (_isFiniteNumber(wage) && wage > 0) total += wage;
         }
         return total;
