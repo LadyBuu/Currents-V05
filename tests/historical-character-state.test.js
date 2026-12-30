@@ -104,3 +104,14 @@ test('selected historical world year remains editable in family and romance view
     assert.match(romance, /var readOnlySnapshot = false/);
     assert.match(romance, /historicalSnapshot: readOnlySnapshot/);
 });
+
+
+test('Skills tab passes the canonical selected world year instead of calling an undefined helper', () => {
+    const skillsTab = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'tabs', 'character-skills-tab.js'),
+        'utf8'
+    );
+    assert.match(skillsTab, /var snapshotYear = typeof window\.getCurrentYear === 'function'/);
+    assert.match(skillsTab, /VM\.buildSkillsModel\(context\.characterId, snapshotYear\)/);
+    assert.doesNotMatch(skillsTab, /VM\.buildSkillsModel\(context\.characterId, _currentYear\(\)\)/);
+});
