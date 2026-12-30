@@ -15,17 +15,9 @@ This is the active backlog only. Completed work is removed from active sections;
 - **Already fixed:** Stale character cache, broken Delete/Kill paths, role/rank hydration, Government office release on death/deletion, Culture Characters filter state resetting on rerender, uncaught modal submit-validation errors, stale current surname after editing the latest surname-history entry, unpadded employment end dates, the biological-sibling button calling a non-existent modal function, and the movement edit modal calling a missing destination-options helper, and foster/ward rows incorrectly using adoption actions while foster-parent/guardian views lacked end controls.
 - **Expanded browser coverage:** Friendship deletion with cancellation and reload persistence; foster child, ward, foster parent, guardian, biological sibling, adoptive parent and adoptive sibling creation, plus correct foster/guardianship end actions from both sides; movement-history editing; trait add/remove; apprenticeship selector and teaching-eligibility guard; sidebar location/life/relationship/deceased filter combinations; asset valuation update; recurring schedule edit/pause/resume; populated role filtering; valid world/story export-import round-trips; malformed-but-parseable import rejection; successful apprenticeship creation and skill progression; tab keyboard navigation and narrow-screen overflow; move-delete cancellation; adoption metadata editing across type, status, year, end year and notes.
 - **Existing verified coverage:** All eight tabs and baseline rendered action buttons; topbar workflows; create/death/delete/restore; surname and religion history; literacy; Matchmaker; romance/friendship view/edit; affair and breakup lifecycle; adoption edit/end; rank and profession workflows; account/payment/asset lifecycle; Culture mortality integration.
-- **Remaining:** Final Chromium confirmation of the newly committed regressions; foster/guardian metadata editing, broader reload-persistence and less common domain edge cases.
+- **Remaining:** Final Chromium confirmation of the newly committed regressions and the new foster/guardian metadata editor; broader reload-persistence and less common domain edge cases.
 - **Coverage matrix:** [Character Manager button and workflow audit](character-manager-button-audit-2026-12-30.md).
 - **Acceptance:** Every visible action has a verified working path, validation/cancellation behaviour and truthful result. No action silently leaves partially updated domain state.
-### ROLE-ELIG-01 — Exclude designated roles from automated matchmaking
-
-- **Status:** Approved; implementation not started.
-- **User need:** Characters holding roles marked as celibate or otherwise ineligible must not be selected by automated romance matching.
-- **Work:** Add a role-level exclusion setting and enforce it consistently in Matchmaker candidate discovery, surprise matches and all automatic partner-generation paths.
-- **Boundary:** Applies only to automated matchmaking. Manual relationship creation remains available. Existing relationships are not invalidated, and acquiring the role does not end an existing romance or marriage.
-- **Acceptance:** A character is excluded while holding any role with the setting and becomes eligible again when no held role has it. Tests cover multiple roles, role changes, Matchmaker, surprise matches and manual relationship creation.
-
 ### EDU-01 — Graduation transaction boundary
 
 - **Status:** Open.
