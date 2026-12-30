@@ -162,3 +162,6 @@ This is the active backlog only. Completed work is removed from active sections;
 
 
 - **Historical employment tab projection:** Character Skills now filters employment records that begin after the selected year and hides end dates that occur in the future. A future-ended record is shown as active in an earlier snapshot without mutating its canonical end date, and its End action is suppressed so the UI cannot accidentally overwrite a later termination. Former employment remains visible. This is a presentation/read-model migration; payroll and employment-derived finance still require their own historical reconciliation work.
+
+
+- **Historical rivalry/enmity projections:** Added selected-year projections for rivalry and enmity records. Historical reads include conflicts that began by the requested year, derive ongoing/ended status from dated intervals, hide future end years and preserve canonical records. Added regression coverage for earlier/later snapshots, future conflicts, invalid years and non-mutation. Remaining work: migrate actual conflict consumers and audit death-triggered consequences before changing the death cascade.
