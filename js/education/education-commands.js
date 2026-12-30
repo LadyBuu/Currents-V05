@@ -3565,7 +3565,9 @@
                 errors.push({
                     institutionId: inst.id,
                     institutionName: inst.name,
-                    error: e.message || 'Unknown error'
+                    error: e.message || 'Unknown error',
+                    partial: true,
+                    compensationSucceeded: false
                 });
             }
         }
