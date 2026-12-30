@@ -549,17 +549,22 @@
         }
 
         var metadata = Object.assign({}, current.metadata || {});
-        var history = Array.isArray(metadata.wageHistory)
-            ? metadata.wageHistory.filter(function (entry) {
-                return entry && entry.year !== effectiveYear;
-            }).map(function (entry) { return Object.assign({}, entry); })
+        var currentYear = typeof window.getCurrentYear === 'function'
+            ? window.getCurrentYear() : effectiveYear;
+        var hasHistory = Array.isArray(metadata.wageHistory) && metadata.wageHistory.length > 0;
+        var history = hasHistory
+            ? metadata.wageHistory.map(function (entry) { return Object.assign({}, entry); })
             : [];
+        if (!hasHistory && typeof metadata.wage === 'number') {
+            history.push({ year: currentYear, wage: metadata.wage, reason: 'Legacy current-year baseline' });
+        }
+        history = history.filter(function (entry) {
+            return !entry || entry.year !== effectiveYear;
+        });
         history.push({ year: effectiveYear, wage: wage });
         history.sort(function (a, b) { return a.year - b.year; });
         metadata.wageHistory = history;
 
-        var currentYear = typeof window.getCurrentYear === 'function'
-            ? window.getCurrentYear() : effectiveYear;
         var latestCurrent = null;
         history.forEach(function (entry) {
             if (entry.year <= currentYear
