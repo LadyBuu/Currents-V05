@@ -833,7 +833,21 @@
         updatedMetadata.previousServiceTypeId = metadata.serviceTypeId || null;
         updatedMetadata.serviceTypeId = newType.id;
         updatedMetadata.serviceTypeName = newType.name;
-        updatedMetadata.wage = newWage;
+        var promotionWageHistory = Array.isArray(metadata.wageHistory)
+            ? metadata.wageHistory.map(function (entry) { return Object.assign({}, entry); })
+            : [];
+        promotionWageHistory = promotionWageHistory.filter(function (entry) {
+            return !entry || entry.year !== promotionYear;
+        });
+        promotionWageHistory.push({
+            year: promotionYear,
+            wage: newWage,
+            reason: 'Promotion',
+            timestamp: Date.now()
+        });
+        promotionWageHistory.sort(function (a, b) { return a.year - b.year; });
+        updatedMetadata.wageHistory = promotionWageHistory;
+        if (promotionYear >= _resolveYear()) updatedMetadata.wage = newWage;
         updatedMetadata.promotionYear = promotionYear;
         updatedMetadata.promotionNotes = options.notes || '';
 
