@@ -857,7 +857,7 @@
         }
         var previousServiceType = null;
         serviceTypeHistory.forEach(function (entry) {
-            if (entry && entry.year <= promotionYear
+            if (entry && entry.year < promotionYear
                 && (!previousServiceType || entry.year >= previousServiceType.year)) {
                 previousServiceType = entry;
             }
