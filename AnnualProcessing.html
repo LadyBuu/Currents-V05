@@ -46,7 +46,7 @@
       <li>Private-school tuition</li><li>Education learning and graduation readiness</li>
       <li>Apprenticeship progression</li><li>Education funding and private-school profit</li>
       <li>Government salaries</li><li>Household tax collection</li>
-      <li>Household annual economy</li><li>Residence vacancy processing</li>
+      <li>Household annual economy</li><li>Industry annual economy</li><li>Settlement annual finance</li><li>Residence vacancy processing</li>
     </ul>
   </section>
   <section id="annualReport" class="annual-panel" aria-live="polite" hidden>
@@ -269,6 +269,8 @@ function renderReport(result){
  if(result.educationFinances)lines.push('<p><strong>Education finance:</strong> '+esc(result.educationFinances.totalFunding)+' G funding, '+esc(result.educationFinances.totalProfit)+' G profit.</p>');
  if(result.government)lines.push('<p><strong>Government:</strong> '+esc(result.government.salariesPaid)+' salaries, '+esc(result.government.taxesCollected)+' households taxed; '+esc(result.government.totalTaxCollected)+' G collected.</p>');
  if(result.households)lines.push('<p><strong>Households:</strong> '+esc(result.households.processed)+' processed, '+esc(result.households.bankruptcies)+' bankruptcies.</p>');
+ if(result.industry)lines.push('<p><strong>Industry:</strong> '+esc(result.industry.processed)+' enterprises processed, '+esc(result.industry.skipped)+' skipped, '+esc(result.industry.failed)+' failed.</p>');
+ if(result.settlements)lines.push('<p><strong>Settlements:</strong> '+esc(result.settlements.processed)+' processed, '+esc(result.settlements.skipped)+' already processed, '+esc(result.settlements.failed)+' failed.</p>');
  if(result.persistence)lines.push('<p><strong>Persistence:</strong> '+(result.persistence.saved?'Saved successfully.':'Save failed. Changes may exist only in memory.')+'</p>');
  var errors=Array.isArray(result.errors)?result.errors:[];
  if(errors.length){lines.push('<p><strong>Reported errors ('+errors.length+')</strong></p><ul class="annual-errors">'+errors.map(function(e){return '<li><strong>'+esc(e.system||'Processing')+':</strong> '+esc(e.error||e.reason||'Unknown error')+'</li>';}).join('')+'</ul>');}
