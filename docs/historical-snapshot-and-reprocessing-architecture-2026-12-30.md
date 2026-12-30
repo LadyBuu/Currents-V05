@@ -205,3 +205,12 @@ The Character Friendship and Romance view models now pass the selected year into
 The Government History tab now projects leader assignments and department appointments into the selected year. Future appointments are excluded, later-ended appointments remain active in earlier snapshots, and character age/death display is resolved against that same year. These are read-only projections; canonical assignments and death records are unchanged.
 
 This migrates the principal Character relationship tabs and Government History tab, not every consumer. Other relationship panels, government statistics/succession logic, and the destructive death handlers still require audit and migration. In particular, death-triggered apprenticeship termination remains a domain operation and cannot be removed merely because its relationship edge is now queryable historically.
+
+
+## Historical relationship and government UI migration details
+
+The selected-year relationship tabs show relationships that began on or before the snapshot year, not only those still active in that year. This is intentional: the former-relationship section must continue to show relationships that ended before the selected year. Their status is derived from the dated end year. A relationship ending after the selected year is presented as ongoing, with its future end date hidden; once the selected year reaches/passes that end date, its recorded terminal status is shown. Canonical records are untouched.
+
+The Government History tab keeps all leadership records that began by the selected year so former leaders remain visible, while excluding future leaders. It derives whether each leader is current in the selected year. Department officials are filtered to appointments whose intervals include that year. Future end dates are hidden in the snapshot projection, and character ages/death states are resolved against the same year. The generic government appointment query also hides future end dates in its historical projection.
+
+A browser regression fixture that referenced a callback-local `data` variable from a different evaluation scope has been corrected. This was an existing test fixture error surfaced during the migration work, not a production disaster-processing change.
