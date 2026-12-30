@@ -859,6 +859,24 @@
         return { known: true, value: value, year: year, baselineYear: economy[startKey] };
     }
 
+    // Reconcile only balances backed by an explicit ledger baseline.
+    // The selected world year is the canonical balance horizon; a future-dated
+    // event must not be pulled into the currently selected snapshot.
+    function _reconcileDatedBalancePatch(economy, year) {
+        var patch = {};
+        if (!_isFiniteNumber(year) || Math.floor(year) !== year || !economy) return patch;
+        ['debt', 'food', 'livestock', 'goods'].forEach(function (key) {
+            var snapshot = _calculateDatedBalanceAtYear(economy, key, year);
+            if (!snapshot.known) return;
+            if (key === 'debt') patch.debt = snapshot.value;
+            else {
+                if (!patch.resources) patch.resources = {};
+                patch.resources[key] = snapshot.value;
+            }
+        });
+        return patch;
+    }
+
     function _calculateWealthAtYear(economy, year) {
         if (!_isFiniteNumber(year) || !economy
             || !_isFiniteNumber(economy.wealthLedgerStartYear)
@@ -1068,8 +1086,14 @@
                 timestamp: Date.now()
             });
 
+            var reconciliationYear = _getCurrentYearSafe();
+            var reconciled = _isFiniteNumber(reconciliationYear)
+                && Math.floor(reconciliationYear) === reconciliationYear
+                && year <= reconciliationYear
+                ? _reconcileDatedBalancePatch(economy, reconciliationYear)
+                : {};
             return {
-                debt: newDebt,
+                debt: reconciled.debt !== undefined ? reconciled.debt : newDebt,
                 economy: economy
             };
         }, {
@@ -1130,6 +1154,19 @@
             }
 
             currentResources[resourceType] = newVal;
+            var reconciliationYear = _getCurrentYearSafe();
+            var reconciled = _isFiniteNumber(reconciliationYear)
+                && Math.floor(reconciliationYear) === reconciliationYear
+                && year <= reconciliationYear
+                ? _reconcileDatedBalancePatch(economy, reconciliationYear)
+                : {};
+            if (reconciled.resources) {
+                ['food', 'livestock', 'goods'].forEach(function (key) {
+                    if (reconciled.resources[key] !== undefined) {
+                        currentResources[key] = reconciled.resources[key];
+                    }
+                });
+            }
 
             return {
                 resources: currentResources,
