@@ -62,7 +62,7 @@ async function openSeededCharacter() {
             { id: 'cy', name: 'Cy', surname: 'Test', gender: 'unknown', birthYear: 3,
                 birthplaceId: 'town', moves: [], isDeceased: false, wealth: 25 }
         ];
-        data.currentYear = 30;
+        window.masterData.currentYear = 30;
         if (window.saveMasterData() !== true) throw new Error('seed save failed');
         window.CharacterUIState.setSelectedCharacterId('ana');
     });
@@ -135,11 +135,11 @@ test('topbar year, random-character and create-character buttons work', async ()
     assert.equal(await page.evaluate(() => window.getCharacters().length), 4);
 
     await page.locator('#addCharacterBtn').click();
-    const modal = page.locator('.modal-overlay').filter({ hasText: /Create Character/ }).first();
+    const modal = page.locator('.modal').filter({ hasText: /Create Character/ }).first();
     await modal.waitFor({ timeout: 5000 });
     assert.equal(await modal.getByRole('button', { name: 'Cancel' }).count(), 1);
     await modal.getByRole('button', { name: 'Cancel' }).click();
-    assert.equal(await page.locator('.modal-overlay').count(), 0);
+    assert.equal(await page.locator('.modal').count(), 0);
 
     assert.deepEqual(errors, []);
     await context.close();
