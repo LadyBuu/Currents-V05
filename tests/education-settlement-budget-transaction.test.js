@@ -344,7 +344,7 @@ test('public school funding reports an unconfirmed settlement compensation after
     assert.equal(result.success, false);
     assert.equal(result.partial, true);
     assert.equal(result.compensationSucceeded, false);
-    assert.equal(harness.settlementWealth, 900);
+    assert.equal(harness.settlementWealth, 992, 'the eight-unit funding debit remains when compensation is rejected');
 });
 
 test('private school profit reverses the owner transfer when the profit record cannot persist', () => {
