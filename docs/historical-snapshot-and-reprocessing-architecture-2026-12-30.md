@@ -306,3 +306,10 @@ Headship history does not solve all household personnel history. Existing role u
 
 
 Former household membership is resolved separately by `getFormerHouseholdMembersAtYear`. It considers all dated membership intervals for each character, excludes people active in the selected year, and selects the latest departure at or before that year. This correctly represents a character who left and later rejoined: former during the gap, active again from the rejoin year. The Household Members tab uses this explicit-year projection instead of filtering the current former-member list, whose present-day active-member exclusion would otherwise erase earlier former periods.
+
+
+### Historical household member details
+
+The open character `householdHistory` entry now supports dated `roleHistory`, `typeHistory` and `departmentHistory` event arrays. `HouseholdCommands.updateMember` records changes at the effective year, and `HouseholdQueries.getHouseholdMembersAtYear` resolves each field from the latest event at or before the selected year. Same-year updates are sequence ordered. Backdated edits do not replace a later known event in the mutable current member record. For legacy entries with no dated detail history, the first trustworthy update is recorded at its effective year; earlier values are returned as unknown rather than assuming today's value was always true. Regression coverage checks role, type and department boundaries.
+
+Department definitions, department heads, positions and assignments remain separate current-state structures and are not made historical by this member-detail event history. Those structures need their own effective-year lifecycle before the Departments tab can claim a complete historical projection.
