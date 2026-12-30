@@ -358,6 +358,46 @@
         return result;
     }
 
+    // Historical enterprise profit is available only where a single-year
+    // annual-processing record captured the income and expense inputs. A
+    // multi-year aggregate cannot honestly be assigned to each year.
+    function getHouseholdEnterpriseSummariesAtYear(householdId, year) {
+        if (!householdId || typeof year !== 'number' || !Number.isFinite(year)
+            || Math.floor(year) !== year) return [];
+        var enterprises = IS.getEnterprisesByOwner(householdId, 'household') || [];
+        var currentYear = typeof window.getCurrentYear === 'function'
+            ? window.getCurrentYear() : null;
+        var result = [];
+        for (var i = 0; i < enterprises.length; i++) {
+            var enterprise = enterprises[i];
+            if (!enterprise || (typeof enterprise.foundedYear === 'number'
+                && enterprise.foundedYear > year)) continue;
+            var summary = getEnterpriseSummary(enterprise.id);
+            if (!summary) continue;
+            if (year === currentYear) {
+                result.push(summary);
+                continue;
+            }
+            var history = Array.isArray(enterprise.history) ? enterprise.history : [];
+            var annual = null;
+            history.forEach(function (entry) {
+                if (!entry || entry.type !== 'annual_processing' || entry.year !== year
+                    || entry.yearsProcessed !== 1
+                    || typeof entry.annualIncome !== 'number'
+                    || typeof entry.annualExpenses !== 'number') return;
+                if (!annual || (entry.timestamp || 0) >= (annual.timestamp || 0)) annual = entry;
+            });
+            if (!annual) continue;
+            summary.annualIncome = annual.annualIncome;
+            summary.annualExpenses = annual.annualExpenses;
+            summary.annualProfit = annual.annualIncome - annual.annualExpenses;
+            summary.historicalSnapshot = true;
+            summary.snapshotYear = year;
+            result.push(summary);
+        }
+        return result;
+    }
+
     // =========================================================================
     // 7. SEARCH
     // =========================================================================
@@ -477,6 +517,7 @@
 
         getEnterpriseSummary: getEnterpriseSummary,
         getOwnerEnterprisesSummary: getOwnerEnterprisesSummary,
+        getHouseholdEnterpriseSummariesAtYear: getHouseholdEnterpriseSummariesAtYear,
         getLocationEnterprisesSummary: getLocationEnterprisesSummary,
 
         searchEnterprises: searchEnterprises,
