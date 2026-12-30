@@ -173,7 +173,7 @@
             yearEnd: null,
             sortBy: 'year',
             showAllLocations: true,
-            collapsed: false
+            collapsed: !!(window.matchMedia && window.matchMedia('(max-width: 768px)').matches)
         };
     }
 

@@ -349,7 +349,30 @@
     // but the pane below stays display:none. That is the playbook
     // §4 bug this function exists to prevent.
 
+    // Plain-language "what is this tab for", shown above the pane. On phones
+    // the tabs are icons only, so this is also where the tab gets its name.
+    var TAB_INTROS = Object.freeze({
+        deaths: ['Deaths', 'Record who has died, and how. Press \u201cRecord death\u201d next to a name.'],
+        stork: ['Births', 'Couples who can have children. Add a child yourself, or let chance decide with \u201cSurprise birth\u201d.'],
+        adoption: ['Adoption', 'Place someone with new parents: pick the person, then the couple or single adopting.'],
+        surrogacy: ['Surrogacy', 'Arrange for a child to be carried for a couple or a single parent, and follow it through.'],
+        disasters: ['Disasters', 'Fires, floods, plagues and worse. Create your own or roll a random one.'],
+        crime: ['Crime', 'Pick a location to record its crimes and feuds.'],
+        social: ['Social', 'Friendships, rivalries, feuds between households, and people moving away.'],
+        educational: ['Education', 'A timeline of schooling and apprenticeships.']
+    });
+
+    function _syncIntro(tabId) {
+        var intro = TAB_INTROS[tabId];
+        var title = _byId('eventsIntroTitle');
+        var text = _byId('eventsIntroText');
+        if (!intro || !title || !text) return;
+        title.textContent = intro[0];
+        text.textContent = intro[1];
+    }
+
     function _syncTabStrip(activeTabId) {
+        _syncIntro(activeTabId);
         var strip = _byId(ID_TAB_STRIP);
         var panel = _byId(ID_PANEL);
         if (!strip || !panel) return;
@@ -358,6 +381,10 @@
         for (var i = 0; i < buttons.length; i++) {
             var btn = buttons[i];
             var tabId = btn.getAttribute('data-tab');
+            if (TAB_INTROS[tabId]) {
+                btn.setAttribute('aria-label', TAB_INTROS[tabId][0]);
+                btn.setAttribute('title', TAB_INTROS[tabId][0]);
+            }
             var isActive = (tabId === activeTabId);
             if (isActive) {
                 btn.classList.add('active');
