@@ -3453,7 +3453,8 @@
     // 13. SETTLEMENT BUDGET
     // =========================================================================
 
-    function receiveSettlementBudget(locationId, amount, year) {
+    function receiveSettlementBudget(locationId, amount, year, options) {
+        options = options || {};
         if (!locationId) return _fail('locationId is required');
 
         var y = year !== undefined ? year : _getCurrentYear();
@@ -3537,7 +3538,7 @@
                     ES._transactionFlushNotifications();
                 }
             }],
-            persist: function () {
+            persist: options.persist === false ? undefined : function () {
                 return _persist();
             }
         });
