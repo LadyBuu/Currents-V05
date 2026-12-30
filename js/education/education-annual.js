@@ -1201,7 +1201,17 @@
 
         if (processFinance && shouldPersist) {
             if (inst.ownershipType === 'public') {
-                var fr = _commands().applyGovernmentFunding(inst.id, currentYear);
+                var fr = null;
+                try {
+                    fr = _commands().applyGovernmentFunding(inst.id, currentYear);
+                } catch (fundingError) {
+                    fr = {
+                        success: false,
+                        reason: fundingError.message || 'Public funding processing threw.',
+                        partial: true,
+                        compensationSucceeded: false
+                    };
+                }
                 if (fr.success) {
                     results.finances = {
                         type: 'public',
@@ -1222,7 +1232,17 @@
                     }
                 }
             } else if (inst.ownershipType === 'private') {
-                var pr = _commands().processPrivateSchoolProfit(inst.id, currentYear);
+                var pr = null;
+                try {
+                    pr = _commands().processPrivateSchoolProfit(inst.id, currentYear);
+                } catch (profitError) {
+                    pr = {
+                        success: false,
+                        reason: profitError.message || 'Private school profit processing threw.',
+                        partial: true,
+                        compensationSucceeded: false
+                    };
+                }
                 if (pr.success) {
                     results.finances = {
                         type: 'private',
