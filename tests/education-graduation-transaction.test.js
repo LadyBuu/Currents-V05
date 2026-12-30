@@ -1,0 +1,50 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const commandsPath = path.join(__dirname, '..', 'js/education/education-commands.js');
+const modalPath = path.join(__dirname, '..', 'js/education/modals-education.js');
+
+test('graduation coordinates institution, character and role side effects in one transaction', () => {
+    const source = fs.readFileSync(commandsPath, 'utf8');
+    const start = source.indexOf('function graduateStudent(');
+    const end = source.indexOf('function withdrawStudent(', start);
+    assert.ok(start !== -1 && end > start, 'graduation transaction wrapper is present');
+    const wrapper = source.slice(start, end);
+
+    assert.match(wrapper, /CrossDomainTransaction/);
+    assert.match(wrapper, /_transactionSnapshotInstitution\(institutionId\)/);
+    assert.match(wrapper, /_transactionSnapshotCharacter\(studentId\)/);
+    assert.match(wrapper, /_transactionRestoreInstitution\(snapshot\.institution\)/);
+    assert.match(wrapper, /_transactionRestoreCharacter\(snapshot\.character\)/);
+    assert.match(wrapper, /_transactionFlushNotifications\(\)/);
+    assert.match(wrapper, /_transactionFlushChanges\(\)/);
+    assert.match(wrapper, /_transactionFlushEvents\(\)/);
+    assert.match(wrapper, /persist:\s*function\s*\(\)\s*\{\s*return _persist\(\)/);
+});
+
+test('graduation side-effect failures abort instead of committing a partial graduation', () => {
+    const source = fs.readFileSync(commandsPath, 'utf8');
+    const start = source.indexOf('function _graduateStudentMutation(');
+    const end = source.indexOf('function graduateStudent(', start);
+    assert.ok(start !== -1 && end > start, 'graduation mutation is isolated behind the transaction wrapper');
+    const mutation = source.slice(start, end);
+
+    assert.match(mutation, /throw new Error\('Graduation proficiency cap failed/);
+    assert.match(mutation, /throw new Error\('Graduation literacy progression failed/);
+    assert.match(mutation, /throw new Error\('Graduation Education history write failed/);
+    assert.match(mutation, /throw new Error\('Graduation reputation update failed/);
+});
+
+test('graduation modal does not perform a second save after the command commits', () => {
+    const source = fs.readFileSync(modalPath, 'utf8');
+    const start = source.indexOf('function openGraduateStudentModal(');
+    const end = source.indexOf('// 11. DELETE INSTITUTION MODAL', start);
+    assert.ok(start !== -1 && end > start, 'graduation modal is present');
+    const modal = source.slice(start, end);
+    assert.match(modal, /graduateStudent\(/);
+    assert.doesNotMatch(modal, /_persistAndWarn\(/);
+});
