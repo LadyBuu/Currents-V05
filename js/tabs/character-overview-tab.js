@@ -4,7 +4,8 @@ function esc(v){return window.escapeHtml(String(v==null?'':v));}
 function render(container,context){
  if(!container)return;
  var vm=window.CharacterViewModels;
- var model=context&&context.characterId&&vm&&vm.buildOverviewModel(context.characterId);
+ var snapshotYear=context&&typeof context.currentYear==='number'?context.currentYear:(typeof window.getCurrentYear==='function'?window.getCurrentYear():null);
+ var model=context&&context.characterId&&vm&&vm.buildOverviewModel(context.characterId,snapshotYear);
  if(!model){container.innerHTML='<div class="character-tab-empty">Select a character to view relationships.</div>';return;}
  var labels={romantic:'Romantic',social:'Social',professional:'Professional'},html='';
  var familySections=Array.isArray(model.familySections)?model.familySections:[];
