@@ -224,6 +224,33 @@
         return { eligible: true, reason: null };
     }
 
+    /**
+     * Returns qualification stages newly earned by a student in the supplied
+     * programme year. A later-entry student cannot receive earlier exit awards.
+     */
+    function getEligibleQualificationAwards(degree, entryYear, currentDegreeYear, earnedCredits, alreadyAwarded) {
+        if (!degree || !Array.isArray(degree.years) || !Array.isArray(degree.awards)) return [];
+        entryYear = Number(entryYear || 1);
+        currentDegreeYear = Number(currentDegreeYear);
+        earnedCredits = Number(earnedCredits || 0);
+        alreadyAwarded = Array.isArray(alreadyAwarded) ? alreadyAwarded : [];
+        if (!Number.isInteger(entryYear) || !Number.isInteger(currentDegreeYear) ||
+            !isFinite(earnedCredits) || earnedCredits < 0) return [];
+        return degree.awards.filter(function (award) {
+            var year = Number(award && award.year);
+            if (!Number.isInteger(year) || year < entryYear || year > currentDegreeYear ||
+                alreadyAwarded.some(function (earned) { return earned && Number(earned.year) === year; })) return false;
+            var required = 0;
+            degree.years.forEach(function (plan) {
+                if (!plan || Number(plan.year) < entryYear || Number(plan.year) > year) return;
+                (plan.disciplines || []).forEach(function (item) {
+                    if (item && item.classType !== 'optional') required += Number(item.credits || 0);
+                });
+            });
+            return earnedCredits >= required;
+        });
+    }
+
     // =========================================================================
     // 4. SUBJECT KEY CONVENTION
     // =========================================================================
@@ -262,6 +289,7 @@
         calculateLearningResult: calculateLearningResult,
         isGraduationEligible: isGraduationEligible,
         isDegreeGraduationEligible: isDegreeGraduationEligible,
+        getEligibleQualificationAwards: getEligibleQualificationAwards,
         progressKeyFor: progressKeyFor
     };
 
