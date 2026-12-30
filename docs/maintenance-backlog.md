@@ -167,3 +167,11 @@ This is the active backlog only. Completed work is removed from active sections;
 - **Historical rivalry/enmity projections:** Added selected-year projections for rivalry and enmity records. Historical reads include conflicts that began by the requested year, derive ongoing/ended status from dated intervals, hide future end years and preserve canonical records. Added regression coverage for earlier/later snapshots, future conflicts, invalid years and non-mutation. Remaining work: migrate actual conflict consumers and audit death-triggered consequences before changing the death cascade.
 
 - **Historical Character Overview projection:** The Character Overview tab now passes the selected world year into its view model. Relationship rows are sourced from the year-aware relationship query, and counterpart ages/existence use the explicit-year character projection where available. Relationship status is derived from dated end years, so later death-related termination does not leak into earlier snapshots. This is a read-only UI migration; family history and all other character panels still need their own historical audit.
+
+
+### Historical apprenticeship consumer migration
+- [x] Add an explicit-year apprenticeship projection that derives ongoing/ended status from dated intervals, hides future end dates, and retains former apprenticeships in historical lists.
+- [x] Migrate the Education Apprenticeship tab to the selected world year and resolve participant existence/age against that year where the character historical query is available.
+- [x] Add regression coverage for pre-termination, termination-year, post-termination, future-start and canonical-record nonmutation.
+- [ ] Audit apprenticeship progression/completion commands and skill/profession history. Current skill levels are present-day canonical values, not yet year-specific.
+- [ ] Migrate remaining professional relationship consumers and apprenticeship lifecycle side effects before changing death integration.
