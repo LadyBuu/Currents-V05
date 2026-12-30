@@ -2684,7 +2684,10 @@
             degreeStartYear: incoming.degreeStartYear !== undefined ? incoming.degreeStartYear : (base.degreeStartYear || null),
             qualificationLevel: incoming.qualificationLevel !== undefined ? incoming.qualificationLevel : (base.qualificationLevel || null),
             qualificationTitle: incoming.qualificationTitle !== undefined ? incoming.qualificationTitle : (base.qualificationTitle || null),
-            qualificationAwarded: incoming.qualificationAwarded !== undefined ? incoming.qualificationAwarded : (base.qualificationAwarded || null)
+            qualificationAwarded: incoming.qualificationAwarded !== undefined ? incoming.qualificationAwarded : (base.qualificationAwarded || null),
+            qualificationAwards: Array.isArray(incoming.qualificationAwards)
+                ? incoming.qualificationAwards.map(function (award) { return Object.assign({}, award); })
+                : (Array.isArray(base.qualificationAwards) ? base.qualificationAwards.map(function (award) { return Object.assign({}, award); }) : [])
         };
     }
 
