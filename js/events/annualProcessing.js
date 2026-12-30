@@ -598,6 +598,8 @@
                     bankruptcies: 0,
                     details: []
                 },
+                industry: { attempted: 0, processed: 0, skipped: 0, failed: 0, failures: [] },
+                settlements: { processed: 0, skipped: 0, failed: 0, failures: [] },
                 government: {
                     salariesPaid: 0,
                     totalSalaryPaid: 0,
@@ -838,7 +840,37 @@
             }
 
             // =====================================================================
-            // 8. PROCESS HOUSEHOLD ECONOMY
+            // 8. PROCESS INDUSTRY ANNUAL ECONOMY
+            // =====================================================================
+            if (options.processIndustry !== false) {
+                try {
+                    if (window.IndustryProcessor &&
+                        typeof window.IndustryProcessor.processAllEnterprises === 'function') {
+                        var industryResults = window.IndustryProcessor.processAllEnterprises({ year: processYear });
+                        results.industry.attempted = industryResults.attempted || 0;
+                        results.industry.processed = industryResults.processed || 0;
+                        results.industry.skipped = industryResults.skipped || 0;
+                        results.industry.failed = industryResults.failed || 0;
+                        results.industry.failures = industryResults.failures || [];
+                        if (industryResults.success !== true) {
+                            results.errors = results.errors.concat(results.industry.failures.map(function (failure) {
+                                return { system: 'industry', enterpriseId: failure.enterpriseId || null,
+                                    error: failure.reason || failure.code || 'Industry annual processing failed.' };
+                            }));
+                            if (!results.industry.failures.length) results.errors.push({
+                                system: 'industry', error: 'Industry annual processing did not complete successfully.'
+                            });
+                        }
+                    } else {
+                        results.errors.push({ system: 'industry', error: 'IndustryProcessor.processAllEnterprises is not available.' });
+                    }
+                } catch (industryError) {
+                    results.errors.push({ system: 'industry', error: industryError.message || 'Annual industry processing failed.' });
+                }
+            }
+
+            // =====================================================================
+            // 9. PROCESS HOUSEHOLD ECONOMY
             // =====================================================================
             if (options.processHouseholdEconomy !== false) {
                 try {
@@ -892,7 +924,36 @@
             }
 
             // =====================================================================
-            // 10. SAVE AND FINALIZE
+            // 11. PROCESS SETTLEMENT ANNUAL FINANCE
+            // =====================================================================
+            if (options.processSettlements !== false) {
+                try {
+                    if (window.SettlementAnnualProcessor &&
+                        typeof window.SettlementAnnualProcessor.processAllSettlementsAnnual === 'function') {
+                        var settlementResults = window.SettlementAnnualProcessor.processAllSettlementsAnnual({ year: processYear });
+                        results.settlements.processed = settlementResults.processed || 0;
+                        results.settlements.skipped = settlementResults.skipped || 0;
+                        results.settlements.failed = settlementResults.failed || 0;
+                        results.settlements.failures = settlementResults.failures || [];
+                        if (settlementResults.success !== true) {
+                            results.errors = results.errors.concat(results.settlements.failures.map(function (failure) {
+                                return { system: 'settlements', locationId: failure.locationId || null,
+                                    error: failure.message || failure.code || 'Settlement annual processing failed.' };
+                            }));
+                            if (!results.settlements.failures.length) results.errors.push({
+                                system: 'settlements', error: 'Settlement annual processing did not complete successfully.'
+                            });
+                        }
+                    } else {
+                        results.errors.push({ system: 'settlements', error: 'SettlementAnnualProcessor.processAllSettlementsAnnual is not available.' });
+                    }
+                } catch (settlementError) {
+                    results.errors.push({ system: 'settlements', error: settlementError.message || 'Annual settlement processing failed.' });
+                }
+            }
+
+            // =====================================================================
+            // 12. SAVE AND FINALIZE
             // =====================================================================
             if (!dryRun) {
                 var summaryMsg = 'Annual processing complete for year ' + processYear + ': ' +
