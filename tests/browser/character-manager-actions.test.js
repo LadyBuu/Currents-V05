@@ -221,6 +221,7 @@ test('every rendered action has a matching delegated handler in its tab module',
 
 test('remaining topbar controls open, export, import and recover saves', async () => {
     const { context, page, errors } = await openSeededCharacter();
+    await page.setViewportSize({ width: 390, height: 844 });
 
     await page.locator('#menuToggle').click();
     assert.equal(await page.locator('#characterSidebar').evaluate(el => el.classList.contains('visible')), true);
