@@ -464,7 +464,7 @@
      * cannot be updated. Character skill is owned by CharacterCommands;
      * this module may restore only the exact pre-write skill value.
      */
-    function _restoreProfessionSkill(characterId, roleId, previousProfession) {
+    function _restoreProfessionSkill(characterId, roleId, previousProfession, effectiveYear) {
         if (!previousProfession ||
             typeof previousProfession.skillLevel !== 'number') {
             return {
@@ -476,7 +476,8 @@
             var result = _characterCommands().updateProfession(
                 characterId,
                 roleId,
-                { skillLevel: previousProfession.skillLevel }
+                { skillLevel: previousProfession.skillLevel },
+                { effectiveYear: effectiveYear }
             );
             if (result && result.success === true) return { success: true };
             return {
@@ -1032,7 +1033,7 @@
         if (!metaResult.success) {
             var rollback = progressResult.unchanged === true
                 ? { success: true }
-                : _restoreProfessionSkill(apprenticeId, meta.roleId, previousProfession);
+                : _restoreProfessionSkill(apprenticeId, meta.roleId, previousProfession, progressYear);
             return fail(
                 metaResult.code || 'METADATA_UPDATE_FAILED',
                 _skillRollbackFailure(
@@ -1117,10 +1118,12 @@
             roll: _roll()
         });
 
+        var teachingYear = _getCurrentYear();
         var effectiveNewSkill = currentSkill;
         if (outcome.success) {
             var progressResult = _roleCommands().recordCharacterSkillProgress(
-                apprenticeId, meta.roleId, outcome.newSkill
+                apprenticeId, meta.roleId, outcome.newSkill,
+                { effectiveYear: teachingYear }
             );
             if (!progressResult || progressResult.success !== true) {
                 return fail(
@@ -1142,14 +1145,14 @@
             success: outcome.success,
             gain: effectiveNewSkill - currentSkill,
             newLevel: effectiveNewSkill,
-            year: _getCurrentYear()
+            year: teachingYear
         });
 
         var metaResult = _metadataWrite(rel.id, meta);
         if (!metaResult.success) {
             var rollback = !outcome.success || effectiveNewSkill === currentSkill
                 ? { success: true }
-                : _restoreProfessionSkill(apprenticeId, meta.roleId, previousProfession);
+                : _restoreProfessionSkill(apprenticeId, meta.roleId, previousProfession, teachingYear);
             return fail(
                 metaResult.code || 'METADATA_UPDATE_FAILED',
                 _skillRollbackFailure(
@@ -1614,7 +1617,8 @@
                 var missingEdgeRollback = _restoreProfessionSkill(
                     projected.apprenticeId,
                     projected.roleId,
-                    previousProfession
+                    previousProfession,
+                    year
                 );
                 failed.push({
                     apprenticeshipId: projected.id,
@@ -1640,7 +1644,8 @@
                 var rollback = _restoreProfessionSkill(
                     projected.apprenticeId,
                     projected.roleId,
-                    previousProfession
+                    previousProfession,
+                    year
                 );
                 failed.push({
                     apprenticeshipId: rel.id,
