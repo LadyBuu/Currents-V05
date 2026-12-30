@@ -1,6 +1,6 @@
 # Unified integrity diagnostics contract
 
-**Status:** Phase 2 broad implementation complete; exhaustive legacy/imported-world coverage remains out of scope  
+**Status:** Phase 2 broad implementation complete; representative clean, malformed and partially missing legacy/imported-world fixtures are covered; exhaustive historical-format coverage remains out of scope  
 **Owner:** `js/core/integrity.js` and the Diagnostics page  
 **Plan:** [Repository audit and remediation plan](repository-audit-action-plan.md)
 
@@ -66,8 +66,8 @@ A future repair workflow must:
 
 ## Known coverage limits
 
-This is the first unified report, not yet an exhaustive schema-wide foreign-key validator. Older/imported Education and Government fixtures, Government eligibility snapshots after position requirements change, Settlement disaster/crime-impact/demolition history structure, Disaster victim and location provenance, EventLog record semantics, and any remaining domain-specific associations still require source-backed inventory and fixtures. Active place-level `leaderAssignments` are canonical and are validated; inactive leader history is deliberately excluded. Crime actor/location IDs and resolved Vendetta participant/household/death IDs are historical provenance; only unresolved Vendetta household links are live dependencies. Disaster and EventLog lifecycle semantics still require source-backed resolution.
+This is the first unified report, not yet an exhaustive schema-wide foreign-key validator. Older/imported Education and Government fixtures, Government eligibility snapshots after position requirements change, Settlement disaster/crime-impact/demolition history structure, Disaster victim and location provenance, EventLog record semantics, and any remaining domain-specific associations still require source-backed inventory and fixtures. Active place-level `leaderAssignments` are canonical and are validated; inactive leader history is deliberately excluded. Crime actor/location IDs and resolved Vendetta participant/household/death IDs are historical provenance; only unresolved Vendetta household links are live dependencies. Disaster lifecycle semantics still require source-backed resolution. EventLog retention is separately specified as a bounded recent-history window in [EventLog retention policy](event-log-retention-policy.md).
 
-The completeness checklist remains a separate set of quality prompts (for example missing birth year or gender). Those are not automatically classified as integrity errors.
+The completeness checklist remains a separate set of quality prompts (for example missing birth year or gender). Those are not automatically classified as integrity errors. Representative legacy/imported-world fixtures now cover omitted optional collections, dangling live references, historical EventLog subjects, malformed collection/record shapes, stable issue identities and read-only behaviour. These fixtures demonstrate resilience for the covered shapes, not compatibility with every historical export version.
 
 Every new persisted reference field must be classified as live, historical, reusable, or intentionally detached and added to the validator or an explicit exclusion with regression fixtures.
