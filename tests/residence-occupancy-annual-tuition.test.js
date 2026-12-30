@@ -106,3 +106,15 @@ test('historical residence projections resolve build, demolition, ownership, ren
     assert.match(source, /historicalRentalUnknown/);
     assert.match(source, /historicalDemolitionUnknown/);
 });
+
+
+test('historical rent totals resolve dated tenants, landlords and rent adjustments', () => {
+    const source = read('js/households/residence-system.js');
+    assert.match(source, /function _financialHousehold\(type,id,year\)/);
+    assert.match(source, /getCharacterHouseholdAtYear\(id, year\)/);
+    assert.match(source, /getResidenceAtYear\(r\.id, y\)/);
+    assert.match(source, /historicalRentalUnknown/);
+    assert.match(source, /entry\.action !== 'rent_adjusted'/);
+    assert.match(source, /entry\.newRentAmount/);
+    assert.match(source, /_financialHousehold\(t\.type,t\.id,y\)/);
+});
