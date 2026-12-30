@@ -255,6 +255,7 @@ test('settlement education budget updates all matching institutions and flushes 
     assert.equal(harness.publishedNotifications, 2);
     assert.equal(harness.discardedNotifications, 0);
     assert.equal(harness.flushPhaseWasCorrect, true);
+    assert.equal(harness.saveCalls, 1, 'the budget stage persists inside its transaction');
 });
 
 test('settlement education budget rolls back earlier institutions when a later update fails', () => {
@@ -270,6 +271,7 @@ test('settlement education budget rolls back earlier institutions when a later u
     );
     assert.equal(harness.publishedNotifications, 0);
     assert.equal(harness.discardedNotifications, 1);
+    assert.equal(harness.saveCalls, 0, 'a rejected budget stage never reaches persistence');
 });
 
 test('settlement education budget reports rollback failure honestly', () => {
