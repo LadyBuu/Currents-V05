@@ -264,9 +264,9 @@
             actionHtml =
                 '<button type="button" class="events-row__action events-row__action--kill" ' +
                 'data-action="kill" data-character-id="' + _esc(vm.id) + '" ' +
-                'aria-label="Kill ' + _esc(vm.displayName) + '">' +
+                'aria-label="Record death of ' + _esc(vm.displayName) + '">' +
                 _icon('SWORD') +
-                '<span>Kill</span>' +
+                '<span>Record death</span>' +
                 '</button>';
         }
 
@@ -276,11 +276,12 @@
                 _icon(vm.relationshipIconName || 'HEART') + '</span>';
         }
         if (vm.childCount > 0) {
+            var childWord = vm.childCount === 1 ? 'child' : 'children';
             familyIndicators += '<span class="events-row__family-indicator" title="' +
-                _esc(vm.childCount + ' children') + '" aria-label="' +
-                _esc(vm.childCount + ' children') + '">' +
+                _esc(vm.childCount + ' ' + childWord) + '" aria-label="' +
+                _esc(vm.childCount + ' ' + childWord) + '">' +
                 _icon('CHILD') + '<span>' + _esc(String(vm.childCount)) + '</span>' +
-                '<span class="events-row__family-label">children</span>' +
+                '<span class="events-row__family-label">' + childWord + '</span>' +
                 '</span>';
         }
 
@@ -524,11 +525,13 @@
         html += '<div class="events-stork-couple__stats">';
         html += '<span class="events-stork-couple__fertility" ' +
             'title="Fertility modifier">' +
-            _esc(String(vm.fertilityPercent)) + '%</span>';
+            _esc(String(vm.fertilityPercent)) + '% fertility</span>';
 
         var countText = String(vm.existingChildCount);
         if (typeof vm.expectedTotal === 'number') {
-            countText += ' / ' + vm.expectedTotal;
+            countText += ' of ' + vm.expectedTotal + ' expected children';
+        } else {
+            countText += vm.existingChildCount === 1 ? ' child' : ' children';
         }
         html += '<span class="events-stork-couple__count" ' +
             'title="Children / expected total">' +
@@ -551,12 +554,12 @@
             'data-action="add-child" ' +
             'data-woman-id="' + _esc(vm.womanId) + '" ' +
             'aria-label="Add child">' +
-            _icon('STORK') + '<span>+ Child</span></button>';
+            _icon('STORK') + '<span>Add child</span></button>';
         html += '<button type="button" class="events-stork-couple__action events-stork-couple__action--surprise" ' +
             'data-action="surprise-birth" ' +
             'data-woman-id="' + _esc(vm.womanId) + '" ' +
             'aria-label="Surprise birth">' +
-            _icon('EVENTS') + '<span>Surprise</span></button>';
+            _icon('EVENTS') + '<span>Surprise birth</span></button>';
         html += '</div>';
 
         html += '</div>';
@@ -598,10 +601,9 @@
         html += '<span class="events-stork-man__stats">' +
             _esc(String(vm.partnerCount)) + ' partner' +
             (vm.partnerCount === 1 ? '' : 's') + ' \u00b7 ' +
-            _esc(String(vm.totalChildren)) + ' children' +
             (typeof vm.totalExpected === 'number'
-                ? ' / ' + _esc(String(vm.totalExpected))
-                : '') +
+                ? _esc(vm.totalChildren + ' of ' + vm.totalExpected) + ' expected children'
+                : _esc(String(vm.totalChildren)) + (vm.totalChildren === 1 ? ' child' : ' children')) +
             '</span>';
 
         html += '</div>'; // header

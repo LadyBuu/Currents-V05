@@ -534,7 +534,7 @@
     function _candidateCard(label, ids, child, people, hasChildren, startYear, kind) {
         var shared = child && people.length && people.every(function(p){return child.locationId && p.locationId === child.locationId;});
         var familyIndicator = kind === 'couple'
-            ? '<span class="events-adoption-couple-children" title="Children shared or recorded for either partner">'+_icon('FAMILY_TREE')+'<span>'+String((people && people.length) ? (function(){ var FQ=window.FamilyQueries, ids={}; if(FQ&&typeof FQ.getChildIds==='function') people.forEach(function(p){(FQ.getChildIds(p.id)||[]).forEach(function(id){ids[id]=true;});}); return Object.keys(ids).length; })() : 0)+' children</span></span>'
+            ? '<span class="events-adoption-couple-children" title="Children shared or recorded for either partner">'+_icon('FAMILY_TREE')+'<span>'+(function(n){return n+(n===1?' child':' children');})((people && people.length) ? (function(){ var FQ=window.FamilyQueries, ids={}; if(FQ&&typeof FQ.getChildIds==='function') people.forEach(function(p){(FQ.getChildIds(p.id)||[]).forEach(function(id){ids[id]=true;});}); return Object.keys(ids).length; })() : 0)+'</span></span>'
             : '';
         var kin = child ? people.map(function(p){return _kinshipLabel(child.id,p.id);}).filter(Boolean) : [];
         var aids = [];

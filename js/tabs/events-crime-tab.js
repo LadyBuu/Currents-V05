@@ -26,7 +26,7 @@ function render(container,context){
  '<button data-crime-action="create" '+(!selected?'disabled':'')+'>Record Crime</button>'+
  '<button data-crime-action="stats" '+(!selected?'disabled':'')+'>Statistics</button>'+
  '<button data-crime-action="vendetta" '+(!selected?'disabled':'')+'>Record Vendetta</button><button data-crime-action="refresh">Refresh</button></div>';
- if(!selected)html+='<p>Select a location to view or record crimes.</p>';
+ if(!selected)html+='<p class="events-crime__empty">Choose a location above to see its crimes, or to record a new one.</p>';
  else {
  html+='<div class="events-crime__filters"><label>Type <select data-crime-type>'+typeOptions+'</select></label> <label>Status <select data-crime-status><option value="all">All statuses</option><option value="unsolved" '+(status==='unsolved'?'selected':'')+'>Unsolved</option><option value="solved" '+(status==='solved'?'selected':'')+'>Solved</option></select></label></div>';
  html+='<p>'+crimes.length+' of '+all.length+' crime(s)</p><div class="events-crime__list">'+(crimes.length?crimes.map(function(c){return '<article class="events-crime__row"><strong>'+esc(M&&M.formatCrimeType?M.formatCrimeType(c.type):c.type)+'</strong> · '+esc(c.year)+' · '+(c.solved?'Solved':'Unsolved')+' · '+esc(name(c.perpetratorId))+(c.victimId?' → '+esc(name(c.victimId)):'')+(c.reason?'<div>'+esc(c.reason)+'</div>':'')+'<button data-crime-action="details" data-id="'+esc(c.id)+'">Details</button></article>';}).join(''):'<p>No crimes match these filters.</p>')+'</div>';
