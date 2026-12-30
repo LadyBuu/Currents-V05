@@ -225,3 +225,6 @@ This is the active backlog only. Completed work is removed from active sections;
 
 
 - **Settlement treasury/debt ledger foundation (implemented, CI verification pending):** Added a dated settlement financial ledger for wealth and debt, including explicit-year manual wealth adjustments, borrowing, repayment, debt corrections and annual interest. Settlement summaries and debt ratio now read the dated snapshot rather than mutable current balances. The ledger utility is loaded before settlement queries and commands. Existing settlements without a baseline return unknown until a dated opening balance is established. **Remaining:** settlement baseline seeding UI, fiscal policy histories, annual tax/industry income and budget expenditure, enterprise ownership/valuation history, and any other direct treasury/debt mutations.
+
+
+- **Explicit financial baseline setup (implemented, CI verification pending):** Household Economy and Settlement Economy now offer an explicit action to establish current canonical balances as opening balances at the start of the selected year. The action is guarded against overwriting an existing ledger or existing ledger events. This gives legacy records a deliberate migration point; the user must confirm the year and opening-balance assumption.
