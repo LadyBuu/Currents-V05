@@ -1462,6 +1462,61 @@
         });
     }
 
+    // Reconcile the canonical life-state flag to a selected historical year.
+    // Death details remain intact: this is a snapshot projection write, not
+    // restoreLiving() and not a replay of death consequences.
+    function reconcileLifeStateAtYear(year, options) {
+        options = options || {};
+        var valid = typeof window.isValidYear === 'function'
+            ? window.isValidYear(year) === true
+            : typeof year === 'number' && isFinite(year) && Math.floor(year) === year;
+        if (!valid) return _fail('A valid selected year is required.');
+
+        var characters = CS.getAllCharacters();
+        var changes = [];
+        for (var i = 0; i < characters.length; i++) {
+            var character = characters[i];
+            if (!character || character.isDeleted === true
+                || typeof character.deathYear !== 'number'
+                || !isFinite(character.deathYear)) continue;
+            var shouldBeDeceased = character.deathYear <= year;
+            if (character.isDeceased === shouldBeDeceased) continue;
+            changes.push({
+                id: character.id,
+                updates: { isDeceased: shouldBeDeceased }
+            });
+        }
+
+        if (options.dryRun === true) {
+            return _ok({
+                year: year,
+                changedCount: changes.length,
+                characterIds: changes.map(function (change) { return change.id; }),
+                dryRun: true
+            });
+        }
+        if (changes.length === 0) {
+            return _ok({ year: year, changedCount: 0, persisted: false });
+        }
+
+        var write = CS.updateCharacters(changes, { reason: 'year-reconciliation' });
+        if (!write || write.success !== true) {
+            return _fail(write && write.reason
+                ? write.reason : 'CharacterState refused the historical life-state update.');
+        }
+        var saved = persist();
+        if (!saved || saved.success !== true) {
+            return _fail(saved && saved.reason
+                ? saved.reason : 'Could not persist the historical life-state update.');
+        }
+        return _ok({
+            year: year,
+            changedCount: changes.length,
+            characterIds: changes.map(function (change) { return change.id; }),
+            persisted: true
+        });
+    }
+
     // =========================================================================
     // 9B. EMPLOYMENT HISTORY
     // =========================================================================
@@ -3988,6 +4043,20 @@
     // 24. EXPORTS
     // =========================================================================
 
+    // DataManager loads YearReconciliation before CharacterCommands. Register
+    // the first domain stage there so changing the selected year restores the
+    // correct alive/deceased flag without firing mortality side effects.
+    if (window.YearReconciliation
+        && typeof window.YearReconciliation.registerStage === 'function') {
+        window.YearReconciliation.registerStage(
+            'character-life-state',
+            function (year, context) {
+                return reconcileLifeStateAtYear(year, context || {});
+            },
+            { priority: 10 }
+        );
+    }
+
     window.CharacterCommands = {
         persist: persist,
         updateCharacterFields: updateCharacterFields,
@@ -4000,6 +4069,7 @@
         markDeceased: markDeceased,
         updateDeathRecord: updateDeathRecord,
         restoreLiving: restoreLiving,
+        reconcileLifeStateAtYear: reconcileLifeStateAtYear,
 
         setReligion: setReligion,
         updateReligionHistoryEntry: updateReligionHistoryEntry,
