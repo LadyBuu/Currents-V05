@@ -1619,6 +1619,7 @@
             name: data.name,
             skillLevel: data.skillLevel,
             startYear: _isMissing(data.startYear) ? null : data.startYear,
+            skillHistory: Array.isArray(data.skillHistory) ? data.skillHistory.map(function (entry) { return Object.assign({}, entry); }) : [],
             primary: data.primary === true,
             notes: typeof data.notes === 'string' ? data.notes : '',
             specs: Array.isArray(data.specs) ? data.specs.slice() : [],
@@ -1631,6 +1632,53 @@
                 ? null
                 : data.salaryLastCalculated,
             paysSalary: data.paysSalary === undefined ? true : data.paysSalary === true
+        };
+    }
+
+    function _professionCurrentYear() {
+        return typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null;
+    }
+
+    function _normaliseSkillHistory(history) {
+        if (!Array.isArray(history)) return [];
+        return history.filter(function (entry) {
+            return entry && typeof entry.year === 'number' && isFinite(entry.year) &&
+                Math.floor(entry.year) === entry.year &&
+                typeof entry.skillLevel === 'number' && isFinite(entry.skillLevel) &&
+                entry.skillLevel >= 0 && entry.skillLevel <= 100;
+        }).map(function (entry, index) {
+            return { year: entry.year, skillLevel: entry.skillLevel,
+                sequence: typeof entry.sequence === 'number' ? entry.sequence : index,
+                source: typeof entry.source === 'string' ? entry.source : 'recorded' };
+        }).sort(function (a, b) { return a.year - b.year || a.sequence - b.sequence; });
+    }
+
+    function getProfessionAtYear(characterId, professionId, year) {
+        if (!_hasId(characterId) || !_hasId(professionId) ||
+            typeof year !== 'number' || !isFinite(year) || Math.floor(year) !== year) return null;
+        var profession = getProfession(characterId, professionId);
+        if (!profession) return null;
+        if (typeof profession.startYear === 'number' && profession.startYear > year) return null;
+        var history = _normaliseSkillHistory(profession.skillHistory);
+        var selected = null;
+        for (var i = 0; i < history.length; i++) {
+            if (history[i].year > year) break;
+            selected = history[i];
+        }
+        if (!selected) {
+            var currentYear = _professionCurrentYear();
+            return {
+                profession: profession,
+                skillLevel: (currentYear === year && history.length === 0) ? profession.skillLevel : null,
+                historicalSkillUnknown: history.length === 0 && currentYear !== year,
+                snapshotYear: year
+            };
+        }
+        return {
+            profession: profession,
+            skillLevel: selected.skillLevel,
+            historicalSkillUnknown: false,
+            snapshotYear: year
         };
     }
 
@@ -1726,6 +1774,16 @@
 
         var next = existing.slice();
         var newProfession = _normaliseNewProfession(professionData);
+        if (newProfession.skillHistory.length === 0) {
+            var initialSkillYear = typeof newProfession.startYear === 'number'
+                ? newProfession.startYear : _professionCurrentYear();
+            if (typeof initialSkillYear === 'number' && isFinite(initialSkillYear)) {
+                newProfession.skillHistory.push({
+                    year: initialSkillYear, skillLevel: newProfession.skillLevel,
+                    sequence: 0, source: 'profession-created'
+                });
+            }
+        }
         next.push(newProfession);
 
         var writeResult = _writeProfessions(characterId, next);
@@ -1763,6 +1821,26 @@
         if (updates.skillLevel !== undefined) {
             if (!_isValidSkillLevel(updates.skillLevel)) {
                 return _fail('Skill level must be a number between 0 and 100.');
+            }
+            if (updates.skillLevel !== current.skillLevel) {
+                var skillYear = _professionCurrentYear();
+                if (typeof skillYear !== 'number' || !isFinite(skillYear) || Math.floor(skillYear) !== skillYear) {
+                    return _fail('A valid current world year is required to record skill history.');
+                }
+                next.skillHistory = _normaliseSkillHistory(current.skillHistory);
+                if (next.skillHistory.length === 0) {
+                    next.skillHistory.push({
+                        year: skillYear, skillLevel: current.skillLevel,
+                        sequence: 0, source: 'legacy-baseline'
+                    });
+                }
+                var lastSequence = next.skillHistory.reduce(function (max, entry) {
+                    return Math.max(max, entry.sequence || 0);
+                }, 0);
+                next.skillHistory.push({
+                    year: skillYear, skillLevel: updates.skillLevel,
+                    sequence: lastSequence + 1, source: 'skill-updated'
+                });
             }
             next.skillLevel = updates.skillLevel;
         }
@@ -3940,6 +4018,7 @@
         replaceEmploymentHistory: replaceEmploymentHistory,
 
         getProfession: getProfession,
+        getProfessionAtYear: getProfessionAtYear,
         getProfessions: getProfessions,
         addProfession: addProfession,
         updateProfession: updateProfession,
