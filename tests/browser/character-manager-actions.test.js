@@ -334,6 +334,37 @@ test('remaining topbar controls open, export, import and recover saves', async (
 });
 
 
+test('valid world and Story Organiser exports can be imported back without corrupting characters', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    const before = await page.evaluate(() => window.getCharacters().length);
+
+    const worldDownloadPromise = page.waitForEvent('download');
+    await page.locator('#exportBtn').click();
+    const worldDownload = await worldDownloadPromise;
+    const worldPath = await worldDownload.path();
+    page.removeAllListeners('dialog');
+    page.once('dialog', dialog => dialog.accept());
+    const worldChooserPromise = page.waitForEvent('filechooser');
+    await page.locator('#importBtn').click();
+    await (await worldChooserPromise).setFiles(worldPath);
+    await page.waitForFunction(() => document.body.innerText.includes('Import complete.'));
+    assert.equal(await page.evaluate(() => window.getCharacters().length), before);
+
+    const storyDownloadPromise = page.waitForEvent('download');
+    await page.locator('#storyExportBtn').click();
+    const storyDownload = await storyDownloadPromise;
+    const storyPath = await storyDownload.path();
+    const storyChooserPromise = page.waitForEvent('filechooser');
+    await page.locator('#storyImportBtn').click();
+    await (await storyChooserPromise).setFiles(storyPath);
+    await page.waitForFunction(() => document.body.innerText.includes('Story import complete')
+        || document.body.innerText.includes('Story import finished')
+        || document.body.innerText.includes('Imported'));
+    assert.equal(await page.evaluate(() => window.getCharacters().length), before);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
 test('Culture character mortality filter reflects Character Manager death changes', async () => {
     const { context, page, errors } = await openSeededCharacter('CultureManager.html');
     const created = await page.evaluate(() => {
