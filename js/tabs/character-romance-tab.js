@@ -1519,6 +1519,14 @@
                     'min="1" max="' + (currentYear + 10) + '" ' +
                     'class="modal-field">' +
             '</div>' +
+            (endYear !== '' ? (
+                '<div class="modal-mb-12 rom-edit-field rom-edit-field--end-year">' +
+                    '<label class="modal-field-label">End Year</label>' +
+                    '<input type="number" id="romEditEndYear" value="' + endYear + '" ' +
+                        'min="' + Math.max(1, startYear) + '" max="' + (currentYear + 10) + '" ' +
+                        'class="modal-field">' +
+                '</div>'
+            ) : '') +
             '<div class="modal-mb-12 rom-edit-field rom-edit-field--notes">' +
                 '<label class="modal-field-label">Notes (optional)</label>' +
                 '<textarea id="romEditNotes" rows="2" ' +
@@ -1654,14 +1662,20 @@
                     metaPatch.publicBehavior = !!(pubEl && pubEl.checked);
                 }
 
-                var updateResult = window.RelationshipCommands.update(
-                    relationshipId,
-                    {
-                        startYear: newYear,
-                        endYear: (function () { var endEl = modalEl.querySelector('#romEditEndYear'); return endEl ? (parseInt(endEl.value, 10) || null) : undefined; })(),
-                        metadata: metaPatch
+                var endYearPatch;
+                var endYearEl = modalEl.querySelector('#romEditEndYear');
+                if (endYearEl) {
+                    var editedEndYear = parseInt(endYearEl.value, 10);
+                    if (!isFinite(editedEndYear) || editedEndYear < newYear) {
+                        _toast('End year must be a valid year on or after the start year.', 'error');
+                        return false;
                     }
-                );
+                    endYearPatch = editedEndYear;
+                }
+
+                var updatePayload = { startYear: newYear, metadata: metaPatch };
+                if (endYearPatch !== undefined) updatePayload.endYear = endYearPatch;
+                var updateResult = window.RelationshipCommands.update(relationshipId, updatePayload);
                 if (!updateResult || updateResult.success !== true) {
                     var reason = (updateResult && (updateResult.message || updateResult.reason))
                         ? (updateResult.message || updateResult.reason)
