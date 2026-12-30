@@ -336,3 +336,10 @@ This is a ledger foundation, not a complete finance migration. Direct writes out
 
 
 Recurring and manual cross-domain transfers now participate in the household wealth ledger. When a household is the payer, the transaction records a negative event; when a household is the recipient, it records a positive event. These ledger writes occur inside the same CrossDomainTransaction participant as the balance changes. A failed transfer or failed persistence restores the original household economy object and balances. Reversals preserve the original transfer and append an opposite signed event using the reversal's own effective year; they do not erase or rewrite the original historical payment. Character cash and personal bank-account balances are not household cash and therefore do not enter this ledger.
+
+
+### Household cashflow and historical service wages
+
+HouseholdQueries now exposes getCharacterHouseholdAtYear(characterId, year), which reconstructs membership from dated household history and returns the household snapshot for that year. Household annual staff wage calculation now reads all service relationships and applies their start/end interval, including contracts that have since ended. It resolves the employer's household at the requested year rather than using only the employer's current household.
+
+The Household Economy tab deliberately suppresses annual income and expense totals as historical facts for now. The calculation still includes year-agnostic standing income sources, current enterprise annual profit/loss and current debt interest. These values cannot safely be shown as a historical annual cashflow total. The old calculation remains available only as an estimate for the legacy process-year action preview. The tab also hides current enterprise valuations and future closure snapshots when viewing earlier years.
