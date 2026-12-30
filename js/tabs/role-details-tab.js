@@ -723,7 +723,7 @@
                 // Specializations are edited in the same canonical edit
                 // modal. There is no separate specialization modal. See
                 // SPECIALIZATIONS ARE READ-ONLY HERE in the header.
-                _openEditModal(role.id, callbacks.onRerender);
+                _openEditModal(currentRole.id, currentCallbacks.onRerender);
                 return;
             }
 
