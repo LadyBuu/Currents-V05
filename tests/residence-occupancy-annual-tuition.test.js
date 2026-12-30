@@ -80,7 +80,7 @@ test('Household and Settlement Managers expose occupancy and multi-tenant rental
     assert.match(occupancyModal, /Create Rental Agreement/);
     assert.match(occupancyModal, /tenantParties|tenants/);
     assert.match(occupancyModal, /Landlord \(optional\)/);
-    assert.match(overview, /Current physical residences/);
+    assert.match(overview, /Physical residences in selected year/);
     assert.match(overview, /getOccupancyHistory/);
     assert.match(overview, /manage-occupancy/);
 });
