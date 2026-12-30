@@ -712,6 +712,15 @@
         economy.transactions = Array.isArray(economy.transactions)
             ? economy.transactions.slice()
             : [];
+        ['wealthLedger', 'debtLedger', 'foodLedger', 'livestockLedger', 'goodsLedger']
+            .forEach(function (key) {
+                economy[key] = Array.isArray(economy[key])
+                    ? economy[key].map(function (event) {
+                        return event && typeof event === 'object'
+                            ? Object.assign({}, event) : event;
+                    })
+                    : [];
+            });
         return economy;
     }
 
