@@ -481,7 +481,14 @@
 
         // --- Select and reconcile year ---
         document.getElementById('setYearBtn').addEventListener('click', function() {
-            var val = Number(document.getElementById('yearInput').value);
+            var rawYear = document.getElementById('yearInput').value;
+            if (rawYear === '' || !/^-?\\d+$/.test(rawYear)) {
+                if (typeof window.showToast === 'function') {
+                    window.showToast('Enter a valid whole world year.', 'warning');
+                }
+                return;
+            }
+            var val = Number(rawYear);
             if (!window.isValidYear || !window.isValidYear(val)) {
                 if (typeof window.showToast === 'function') {
                     window.showToast('Enter a valid whole world year.', 'warning');
