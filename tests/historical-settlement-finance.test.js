@@ -106,3 +106,14 @@ test('settlement economy tab offers explicit baseline establishment for legacy r
     assert.match(tab, /Treat the current settlement wealth and debt as opening balances/);
     assert.match(commands, /establishFinancialBaseline: establishFinancialBaseline/);
 });
+
+
+test('settlement financial ledger is cloned before command-side mutation', () => {
+    const wealth = read('js/settlement/settlement-wealth-commands.js');
+    const debt = read('js/settlement/settlement-debt-commands.js');
+    const annual = read('js/settlement/settlement-annual-processor.js');
+    for (const source of [wealth, debt, annual]) {
+        assert.match(source, /key === 'financialLedger' && Array\.isArray\(source\[key\]\)/);
+        assert.match(source, /source\[key\]\.map\(function \(entry\)/);
+    }
+});
