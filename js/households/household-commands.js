@@ -825,13 +825,9 @@
 
         function appendValue(historyKey, valueKey, value) {
             var events = Array.isArray(entry[historyKey]) ? entry[historyKey] : [];
-            if (events.length === 0) {
-                events.push({
-                    year: typeof entry.joinedYear === 'number' ? entry.joinedYear : effectiveYear,
-                    sequence: 0,
-                    [valueKey]: entry[valueKey] !== undefined ? entry[valueKey] : null
-                });
-            }
+            // Do not invent a baseline for legacy records: the present
+            // value may already include undated historical edits. The first
+            // trustworthy value is the new effective-year event.
             var latest = null;
             events.forEach(function (event) {
                 if (!event || typeof event.year !== 'number' || event.year > effectiveYear) return;
@@ -856,13 +852,21 @@
                 return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
             });
             entry[historyKey] = events;
-            entry[valueKey] = value;
+            entry[valueKey] = events.length ? events[events.length - 1][valueKey] : value;
+            return entry[valueKey];
         }
 
-        if (updates.role !== undefined) appendValue('roleHistory', 'role', updates.role);
-        if (updates.type !== undefined) appendValue('typeHistory', 'type', updates.type);
+        var currentValues = {};
+        if (updates.role !== undefined) {
+            currentValues.role = appendValue('roleHistory', 'role', updates.role);
+        }
+        if (updates.type !== undefined) {
+            currentValues.type = appendValue('typeHistory', 'type', updates.type);
+        }
         if (updates.departmentId !== undefined) {
-            appendValue('departmentHistory', 'departmentId', updates.departmentId || null);
+            currentValues.departmentId = appendValue(
+                'departmentHistory', 'departmentId', updates.departmentId || null
+            );
         }
 
         var update = _cc.updateCharacterFields(characterId, { householdHistory: history });
@@ -874,7 +878,7 @@
                     : 'CharacterCommands.updateCharacterFields refused the write.'
             );
         }
-        return _ok(null);
+        return _ok(currentValues);
     }
 
     /** Updates the joined year on the open character household-history entry. */
@@ -2057,6 +2061,17 @@
             );
             if (!detailsResult.success) {
                 return _fail(detailsResult.code, detailsResult.reason);
+            }
+            // Keep the mutable member record at the latest known event, not
+            // at a backdated value that would overwrite a later assignment.
+            if (detailsResult.data && detailsResult.data.role !== undefined) {
+                member.role = detailsResult.data.role;
+            }
+            if (detailsResult.data && detailsResult.data.type !== undefined) {
+                member.type = detailsResult.data.type;
+            }
+            if (detailsResult.data && detailsResult.data.departmentId !== undefined) {
+                member.departmentId = detailsResult.data.departmentId;
             }
         }
 
