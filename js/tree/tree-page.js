@@ -64,60 +64,32 @@
 
     // ---------------------------------------------------------------- drawing
 
-    // Children with the same two parents share one visible family branch.
-    // This is the conventional tree junction: couple bar -> sibling bar -> children.
-    function drawSharedFamilyBranches(layer, links, pos, pathLinks) {
-        var parentSets = new Map();
-        links.forEach(function (link) {
-            if (link.kind !== 'parent') return;
-            var child = link.b;
-            if (!parentSets.has(child)) parentSets.set(child, []);
-            parentSets.get(child).push(link);
+    /** The family tab's right-angled lines, worked out by FamilyLayout. */
+    function drawFamilyLines(layer, lines, pathLinks) {
+        var rank = function (line) {
+            if (line.links.some(function (l) { return pathLinks.has(l); })) return 3;
+            if (line.type === 'couple') return 2;
+            return line.links.some(function (l) { return l.type === 'legal'; }) ? 0 : 1;
+        };
+        lines.slice().sort(function (a, b) { return rank(a) - rank(b); }).forEach(function (line) {
+            var d = line.points.map(function (p, i) { return (i ? 'L' : 'M') + p[0] + ' ' + p[1]; }).join(' ');
+            var cls = 'link ';
+            if (line.type === 'couple') {
+                cls += line.link.kind === 'committed' ? 'link-couple' : 'link-couple link-fling';
+                if (line.link.ended) cls += ' is-ended';
+            } else {
+                cls += 'link-family tone-' + line.tone;
+                if (line.links.length && line.links.every(function (l) { return l.type === 'legal'; })) cls += ' is-adopted';
+            }
+            if (rank(line) === 3) cls += ' on-path';
+            var path = el('path', { d: d, 'class': cls });
+            var words = line.links.map(function (l) {
+                return state.graph.people.get(l.a).name + ' is ' + state.graph.people.get(l.b).name
+                    + "'s " + KinGraph.linkTerm(state.graph, l.a, l);
+            }).join('; ');
+            if (words) path.appendChild(el('title', {}, words));
+            layer.appendChild(path);
         });
-
-        var families = new Map();
-        parentSets.forEach(function (childLinks, childId) {
-            var parentIds = childLinks.map(function (l) { return l.a; }).sort();
-            if (parentIds.length < 2) return;
-            var key = parentIds.join('|');
-            if (!families.has(key)) families.set(key, { parents: parentIds, children: [], links: [] });
-            var family = families.get(key);
-            family.children.push(childId);
-            family.links = family.links.concat(childLinks);
-        });
-
-        var grouped = new Set();
-        families.forEach(function (family) {
-            if (family.children.length < 2) return;
-            var parents = family.parents.map(function (id) { return pos.get(id); });
-            var children = family.children.map(function (id) { return { id: id, p: pos.get(id) }; })
-                .sort(function (a, b) { return a.p.x - b.p.x; });
-            if (parents.some(function (p) { return !p; }) || children.some(function (c) { return !c.p; })) return;
-
-            var parentY = Math.max.apply(null, parents.map(function (p) { return p.y + NODE_H / 2; }));
-            var childY = Math.min.apply(null, children.map(function (c) { return c.p.y - NODE_H / 2; }));
-            var coupleLeft = Math.min.apply(null, parents.map(function (p) { return p.x; }));
-            var coupleRight = Math.max.apply(null, parents.map(function (p) { return p.x; }));
-            var coupleMid = (coupleLeft + coupleRight) / 2;
-            var coupleBarY = parentY + 12;
-            var siblingBarY = Math.max(coupleBarY + 12, childY - 12);
-            var firstX = children[0].p.x;
-            var lastX = children[children.length - 1].p.x;
-            var d = 'M' + coupleLeft + ' ' + parentY + ' V' + coupleBarY
-                + ' M' + coupleLeft + ' ' + coupleBarY + ' H' + coupleRight
-                + ' M' + coupleMid + ' ' + coupleBarY + ' V' + siblingBarY
-                + ' M' + firstX + ' ' + siblingBarY + ' H' + lastX;
-            children.forEach(function (child) {
-                d += ' M' + child.p.x + ' ' + siblingBarY + ' V' + (child.p.y - NODE_H / 2);
-            });
-            var highlighted = family.links.some(function (l) { return pathLinks.has(l); });
-            layer.appendChild(el('path', {
-                d: d,
-                'class': 'link link-family link-family-branch' + (highlighted ? ' on-path' : '')
-            }));
-            family.links.forEach(function (l) { grouped.add(l); });
-        });
-        return grouped;
     }
 
     function drawLink(layer, link, pos, onPath) {
@@ -173,7 +145,9 @@
         $('treeWorld').setAttribute('transform', 'translate(' + v.x + ' ' + v.y + ') scale(' + v.k + ')');
     }
 
-    function fit() {
+    var READABLE = 0.6;
+
+    function fit(everything) {
         var box = $('treeSvg').getBoundingClientRect();
         var xs = [], ys = [];
         state.positions.forEach(function (p) { xs.push(p.x); ys.push(p.y); });
@@ -181,7 +155,17 @@
         var minX = Math.min.apply(null, xs) - NODE_W, maxX = Math.max.apply(null, xs) + NODE_W;
         var minY = Math.min.apply(null, ys) - NODE_H * 2, maxY = Math.max.apply(null, ys) + NODE_H * 2;
         var k = Math.min(1.2, box.width / (maxX - minX), box.height / (maxY - minY));
-        state.view = { k: k, x: (box.width - (minX + maxX) * k) / 2, y: (box.height - (minY + maxY) * k) / 2 };
+        var focus = state.positions.get(state.focusCharacter);
+        if (everything !== true && k < READABLE && focus && !state.selected.length) {
+            // Too big to read whole: open on the chosen person instead.
+            // Keep the top of the tree near the top of the screen when
+            // the chosen person is up there.
+            var top = Math.min.apply(null, ys) - NODE_H / 2;
+            state.view = { k: READABLE, x: box.width / 2 - focus.x * READABLE,
+                y: Math.min(box.height / 2 - focus.y * READABLE, 32 - top * READABLE) };
+        } else {
+            state.view = { k: k, x: (box.width - (minX + maxX) * k) / 2, y: (box.height - (minY + maxY) * k) / 2 };
+        }
         applyView();
     }
 
@@ -190,7 +174,9 @@
         var ids = visibleIds(links);
         var inView = new Set(ids);
         links = links.filter(function (l) { return inView.has(l.a) && inView.has(l.b); });
-        state.positions = TreeLayout.layout(state.graph, ids, links).pos;
+        var family = state.activeTab === 'family';
+        var plan = (family ? FamilyLayout : TreeLayout).layout(state.graph, ids, links);
+        state.positions = plan.pos;
 
         var path = new Set();
         state.results.forEach(function (r) { r.links.forEach(function (l) { path.add(l); }); });
@@ -198,13 +184,13 @@
         var world = $('treeWorld');
         world.textContent = '';
         var lines = el('g', {}), nodes = el('g', {});
-        // Shared-parent siblings use a single family junction rather than
-        // a bundle of unrelated parent-to-child curves.
-        var groupedFamilyLinks = drawSharedFamilyBranches(lines, links, state.positions, path);
-        // Highlighted links are drawn last so they sit on top.
-        links.filter(function (l) { return !groupedFamilyLinks.has(l); })
-            .slice().sort(function (a, b) { return (path.has(a) ? 1 : 0) - (path.has(b) ? 1 : 0); })
-            .forEach(function (l) { drawLink(lines, l, state.positions, path.has(l)); });
+        if (family) {
+            drawFamilyLines(lines, plan.lines, path);
+        } else {
+            // Highlighted links are drawn last so they sit on top.
+            links.slice().sort(function (a, b) { return (path.has(a) ? 1 : 0) - (path.has(b) ? 1 : 0); })
+                .forEach(function (l) { drawLink(lines, l, state.positions, path.has(l)); });
+        }
         ids.forEach(function (id) { drawNode(nodes, state.graph.people.get(id), state.positions.get(id)); });
         world.appendChild(lines);
         world.appendChild(nodes);
@@ -392,7 +378,7 @@
         }
         $('zoomIn').addEventListener('click', function () { centreZoom(1.25); });
         $('zoomOut').addEventListener('click', function () { centreZoom(0.8); });
-        $('zoomFit').addEventListener('click', fit);
+        $('zoomFit').addEventListener('click', function () { fit(true); });
     }
 
     function wireSidebar() {

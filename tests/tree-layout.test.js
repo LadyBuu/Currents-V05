@@ -45,6 +45,8 @@ test('children of the same two parents are kept together as a sibling group', ()
     const siblingXs = ['child-1', 'child-2', 'child-3'].map((id) => pos.get(id).x).sort((a, b) => a - b);
     assert.ok(siblingXs[2] - siblingXs[0] <= TreeLayout.COL * 2,
         'siblings should occupy a compact, adjacent section of their generation');
-    assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/tree/tree-page.js'), 'utf8'),
-        /drawSharedFamilyBranches/);
+    // The Family tree tab itself is drawn by FamilyLayout.
+    const family = require('../js/tree/family-layout.js').layout(g, ids, g.links).pos;
+    const xs = ['child-1', 'child-2', 'child-3'].map((id) => family.get(id).x).sort((a, b) => a - b);
+    assert.ok(xs[2] - xs[0] <= 500, 'siblings should stand together on the family tab');
 });
