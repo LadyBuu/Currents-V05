@@ -811,7 +811,7 @@
         });
     }
 
-    function _updateCharacterMembershipDetails(characterId, householdId, updates, effectiveYear) {
+    function _updateCharacterMembershipDetails(characterId, householdId, updates, effectiveYear, memberFallback) {
         var history = _getCharacterHistory(characterId);
         var entry = null;
         for (var i = history.length - 1; i >= 0; i--) {
@@ -819,6 +819,22 @@
                 entry = history[i];
                 break;
             }
+        }
+        if (!entry && memberFallback) {
+            entry = {
+                householdId: householdId,
+                householdName: null,
+                joinedYear: typeof memberFallback.joinedYear === 'number'
+                    ? memberFallback.joinedYear : effectiveYear,
+                leftYear: null,
+                leftReason: null,
+                role: memberFallback.role || null,
+                type: memberFallback.type || null,
+                departmentId: memberFallback.departmentId || null,
+                isHead: memberFallback.isHead === true,
+                timestamp: Date.now()
+            };
+            history.push(entry);
         }
         if (!entry) return _fail('MEMBERSHIP_HISTORY_NOT_FOUND',
             'Open household membership history entry was not found');
@@ -2057,7 +2073,7 @@
                     role: changed.indexOf('role') !== -1 ? member.role : undefined,
                     type: changed.indexOf('type') !== -1 ? member.type : undefined,
                     departmentId: changed.indexOf('departmentId') !== -1 ? member.departmentId : undefined
-                }, effectiveYear
+                }, effectiveYear, member
             );
             if (!detailsResult.success) {
                 return _fail(detailsResult.code, detailsResult.reason);
