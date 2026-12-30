@@ -1202,6 +1202,12 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
     await page.reload();
     await page.locator('[data-tab="family"]').click();
 
+    async function selectCharacter(id) {
+        await page.locator('#characterListContainer [data-action="select-character"][data-character-id="' + id + '"]').click();
+        await page.waitForFunction(selectedId => window.CharacterUIState.getSelectedCharacterId() === selectedId, id);
+    }
+
+
     async function addViaPicker(action, modalTitle, pickerList, candidateId, confirmLabel) {
         await page.locator('[data-action="' + action + '"]').click();
         const modal = page.locator('.modal').filter({ hasText: modalTitle }).last();
@@ -1216,10 +1222,7 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
 
     // Add a foster parent and guardian to different children to avoid
     // deliberately conflicting legal-parent roles.
-    await page.evaluate(() => {
-        window.CharacterUIState.setSelectedCharacterId('bo');
-        window.CharacterManagerBootstrap.renderActive();
-    });
+    await selectCharacter('bo');
     await page.waitForTimeout(100);
     const boFosterParents = page.locator('#character-pane-family [data-section="fosterAsChild"]');
     if (await boFosterParents.locator('[data-action="toggle-section"]').getAttribute('aria-expanded') === 'false') {
@@ -1227,10 +1230,7 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
     }
     await addViaPicker('add-foster-parent', 'Add Foster Parent', 'adoption-pick-list', 'far', 'Select');
 
-    await page.evaluate(() => {
-        window.CharacterUIState.setSelectedCharacterId('cy');
-        window.CharacterManagerBootstrap.renderActive();
-    });
+    await selectCharacter('cy');
     await page.waitForTimeout(100);
     const cyGuardians = page.locator('#character-pane-family [data-section="wardAsChild"]');
     if (await cyGuardians.locator('[data-action="toggle-section"]').getAttribute('aria-expanded') === 'false') {
@@ -1251,10 +1251,7 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
 
     // Foster and guardianship are social parent edges, not adoptions. Their
     // rows must expose the parent-edge removal action, never adoption actions.
-    await page.evaluate(() => {
-        window.CharacterUIState.setSelectedCharacterId('dan');
-        window.CharacterManagerBootstrap.renderActive();
-    });
+    await selectCharacter('dan');
     await page.waitForTimeout(100);
     const danChildren = page.locator('#character-pane-family [data-section="children"]');
     if (await danChildren.locator('[data-action="toggle-section"]').getAttribute('aria-expanded') === 'false') {
@@ -1265,10 +1262,7 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
     assert.equal(await page.locator('[data-action="end-adoption"][data-child-id="bo"]').count(), 0,
         'foster relationship must not use adoption termination');
 
-    await page.evaluate(() => {
-        window.CharacterUIState.setSelectedCharacterId('bo');
-        window.CharacterManagerBootstrap.renderActive();
-    });
+    await selectCharacter('bo');
     const fosterProjection = await page.evaluate(() => {
         const model = window.CharacterViewModels.buildFamilyModel('bo');
         return {
@@ -1292,10 +1286,7 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
     assert.equal(await page.locator('[data-action="end-adoption"][data-parent-id="dan"]').count(), 0,
         'foster child must not expose adoption termination');
 
-    await page.evaluate(() => {
-        window.CharacterUIState.setSelectedCharacterId('cy');
-        window.CharacterManagerBootstrap.renderActive();
-    });
+    await selectCharacter('cy');
     await page.waitForTimeout(100);
     const cyGuardianRows = page.locator('#character-pane-family [data-section="wardAsChild"]');
     if (await cyGuardianRows.locator('[data-action="toggle-section"]').getAttribute('aria-expanded') === 'false') {
