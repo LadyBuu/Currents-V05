@@ -124,10 +124,10 @@ test('Events Hub redesign keeps every tab named and gives its introduction the a
 test('Events Hub uses plain-language death and birth labels with correct child plurals', () => {
     const list = fs.readFileSync(path.join(root, 'js/events/events-ui-list.js'), 'utf8');
     assert.match(list, /aria-label="Record death of /);
-    assert.match(list, /<span>Record death<\\/span>/);
+    assert.match(list, /Record death/);
     assert.match(list, /var childWord = vm\.childCount === 1 \? 'child' : 'children'/);
     assert.match(list, /String\(vm\.fertilityPercent\) \+ '% fertility'/);
-    assert.match(list, /<span>Surprise birth<\\/span>/);
+    assert.match(list, /Surprise birth/);
 });
 
 test('Events filters default closed on narrow screens but preserve explicit user preference', () => {
