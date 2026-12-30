@@ -243,7 +243,7 @@
 
         var actions = '';
         if (options.showActions) {
-            actions = _memberActionsHtml(member, options.actionsKind);
+            actions = _memberActionsHtml(member, options.actionsKind, options.characterId);
         }
 
         return '' +
@@ -262,7 +262,7 @@
             '</div>';
     }
 
-    function _memberActionsHtml(member, kind) {
+    function _memberActionsHtml(member, kind, characterId) {
         var canRemoveParent = kind === 'child'
             && window.FamilyCommands
             && typeof window.FamilyCommands.removeParent === 'function';
@@ -276,10 +276,13 @@
 
         var buttons = '';
 
-        if (kind === 'child') {
+        if (kind === 'child' || kind === 'parent') {
+            var edgeParentId = kind === 'parent' ? member.id : characterId;
+            var edgeChildId = kind === 'parent' ? characterId : member.id;
             buttons += '<button type="button" class="character-tab-btn-small danger" ' +
                 'data-action="remove-child" ' +
-                'data-child-id="' + _esc(member.id) + '" ' +
+                'data-parent-id="' + _esc(edgeParentId || '') + '" ' +
+                'data-child-id="' + _esc(edgeChildId || '') + '" ' +
                 (canRemoveParent ? '' : 'disabled title="FamilyCommands.removeParent is not loaded"') +
                 '>Remove</button>';
         }
@@ -624,7 +627,8 @@
                 var year = entries[i].adoptionYear;
                 html += _memberRowHtml(entries[i], {
                     showActions: true,
-                    actionsKind: 'child',
+                    actionsKind: 'parent',
+                    characterId: characterId,
                     extra: (typeof year === 'number') ? 'since ' + _year(year) : ''
                 });
             }
@@ -649,6 +653,9 @@
             for (var i = 0; i < entries.length; i++) {
                 var year = entries[i].adoptionYear;
                 html += _memberRowHtml(entries[i], {
+                    showActions: true,
+                    actionsKind: 'parent',
+                    characterId: characterId,
                     extra: (typeof year === 'number') ? 'since ' + _year(year) : ''
                 });
             }
@@ -958,7 +965,8 @@
         var childId = btn.getAttribute('data-child-id');
         if (!_hasId(childId)) return;
 
-        var edgeId = _findActiveParentEdge(characterId, childId);
+        var parentId = btn.getAttribute('data-parent-id') || characterId;
+        var edgeId = _findActiveParentEdge(parentId, childId);
         if (!edgeId) {
             _toast('Could not find the parent edge to remove.', 'error'); return;
         }
