@@ -457,7 +457,7 @@
      * Those fields are present on both the projection and the live
      * entity. See CHARACTER PROJECTION CONTRACT in the module header.
      */
-    function projectApprenticeship(rel) {
+    function projectApprenticeship(rel, snapshotYear) {
         if (!rel) return null;
 
         var master = _getCharacterById(rel.participantA);
@@ -476,7 +476,7 @@
 
         var stage = window.ApprenticeshipRules.getStageForSkill(skillLevel);
 
-        var currentYear = _getCurrentYear();
+        var currentYear = (typeof snapshotYear === 'number' && isFinite(snapshotYear) && Math.floor(snapshotYear) === snapshotYear) ? snapshotYear : _getCurrentYear();
         var startYear = rel.startYear != null ? rel.startYear : null;
         var endYear = rel.endYear != null ? rel.endYear : null;
         var durationYears = null;
@@ -642,6 +642,34 @@
 
     function getActiveApprenticeships() {
         return getAllApprenticeships({ status: STATUS.ONGOING });
+    }
+
+    /**
+     * All apprenticeship records projected into an explicit historical year.
+     * The interval end is inclusive. A later termination is hidden and the
+     * relationship is shown as ongoing until its recorded end year is reached.
+     * Canonical relationship records and current profession data are untouched.
+     */
+    function getAllApprenticeshipsAtYear(year, filter) {
+        if (typeof year !== 'number' || !isFinite(year) || Math.floor(year) !== year) return [];
+        var records = RQ.getByType(APPRENTICESHIP);
+        var results = [];
+        for (var i = 0; i < records.length; i++) {
+            var rel = records[i];
+            if (typeof rel.startYear === 'number' && rel.startYear > year) continue;
+            if (typeof rel.endYear === 'number' && rel.endYear < year) continue;
+            var historical = Object.assign({}, rel, {
+                status: (typeof rel.endYear === 'number' && rel.endYear < year)
+                    ? (rel.status || STATUS.ENDED)
+                    : STATUS.ONGOING,
+                endYear: (typeof rel.endYear === 'number' && rel.endYear > year)
+                    ? null : rel.endYear
+            });
+            var projected = projectApprenticeship(historical, year);
+            if (filter && filter.status && projected.status !== filter.status) continue;
+            results.push(projected);
+        }
+        return results;
     }
 
     function getApprenticeshipsByMaster(masterId) {
@@ -848,7 +876,7 @@
 
         // aggregate
         getAllApprenticeships: getAllApprenticeships,
-        getActiveApprenticeships: getActiveApprenticeships,
+        getActiveApprenticeships: getActiveApprenticeships,\n        getAllApprenticeshipsAtYear: getAllApprenticeshipsAtYear,
         getApprenticeshipsByMaster: getApprenticeshipsByMaster,
         getApprenticeshipsByApprentice: getApprenticeshipsByApprentice,
         getApprenticeshipBetween: getApprenticeshipBetween,
