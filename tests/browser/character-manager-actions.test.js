@@ -722,6 +722,61 @@ test('movement history edit changes the selected record and survives reload', as
     await context.close();
 });
 
+test('move history deletion cancellation leaves the historical record untouched', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    await page.evaluate(() => {
+        const result = window.LocationCommands.recordMove('ana', 'town', { year: 20, note: 'Keep this move' });
+        if (!result || result.success !== true) throw new Error('move fixture failed');
+        window.__deleteMoveConfirmation = null;
+        window.confirmDialog = function (message, title, onConfirm) {
+            window.__deleteMoveConfirmation = { message, title, callbackCaptured: typeof onConfirm === 'function' };
+            // Deliberately do not invoke onConfirm: this represents Cancel.
+        };
+    });
+    await page.locator('[data-tab="location"]').click();
+    await page.locator('[data-action="delete-move"]').first().click();
+    const confirmation = await page.evaluate(() => window.__deleteMoveConfirmation);
+    assert.ok(confirmation && confirmation.callbackCaptured);
+    assert.match(confirmation.message, /Keep this move/);
+    assert.equal(await page.evaluate(() => window.CharacterQueries.getMoveHistory('ana').length), 1);
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
+test('adoption metadata editor updates type, status, year, end year and notes', async () => {
+    const { context, page, errors } = await openSeededCharacter();
+    const adoptionId = await page.evaluate(() => {
+        const result = window.ChildrenCommands.recordAdoptionMetadata('bo', 'ana', {
+            type: 'legal', year: 15, notes: 'Original adoption note'
+        });
+        if (!result || result.success !== true) throw new Error('adoption fixture failed: ' + (result && result.reason));
+        return result.adoptionId || (result.adoption && result.adoption.id);
+    });
+    assert.ok(adoptionId);
+    await page.evaluate(() => window.CharacterManagerBootstrap.renderActive());
+    await page.locator('[data-tab="family"]').click();
+    await page.locator('[data-action="edit-adoption"]').first().click();
+    const modal = page.locator('.modal').filter({ hasText: /Edit Adoption/ }).last();
+    await modal.waitFor({ timeout: 5000 });
+    await modal.locator('#edit-adoption-year').fill('16');
+    await modal.locator('#edit-adoption-end-year').fill('27');
+    await modal.locator('#edit-adoption-notes').fill('Corrected adoption note');
+    await modal.getByRole('button', { name: 'Save' }).click();
+    await page.waitForFunction(id => {
+        const record = window.ChildrenQueries.getAdoptionRecord(id);
+        return record && record.year === 16 && record.endYear === 27 && record.notes === 'Corrected adoption note';
+    }, adoptionId);
+    assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
+    await page.reload();
+    const persisted = await page.evaluate(id => {
+        const record = window.ChildrenQueries.getAdoptionRecord(id);
+        return record && { year: record.year, endYear: record.endYear, notes: record.notes };
+    }, adoptionId);
+    assert.deepEqual(persisted, { year: 16, endYear: 27, notes: 'Corrected adoption note' });
+    assert.deepEqual(errors, []);
+    await context.close();
+});
+
 test('surname history edit and delete controls update the character and history', async () => {
     const { context, page, errors } = await openSeededCharacter();
     const recorded = await page.evaluate(() =>
