@@ -2776,37 +2776,161 @@
         if (!isFinite(y)) return _fail('Invalid academic year');
         var roster = Array.isArray(inst.students) ? inst.students.slice() : [];
         var index = -1, student = null;
-        for (var i=0;i<roster.length;i++) if (roster[i] && roster[i].studentId===studentId) {index=i;student=roster[i];break;}
+        for (var i = 0; i < roster.length; i++) {
+            if (roster[i] && roster[i].studentId === studentId) {
+                index = i;
+                student = roster[i];
+                break;
+            }
+        }
         if (!student) return _fail('Active student not found');
-        if (student.graduated || student.withdrawn) return {success:true,skipped:true,reason:'Student is not active'};
-        if (y <= Number(student.enrollmentYear)) return {success:true,skipped:true,reason:'Enrolment year tuition is charged at enrolment'};
-        if (student.tuitionWaived === true || inst.waiveTuition === true || inst.ownershipType === 'public')
-            return {success:true,skipped:true,reason:'Tuition is waived'};
-        if (!Array.isArray(student.tuitionPayments)) student.tuitionPayments=[];
-        var prior=student.tuitionPayments.find(function(p){return p&&Number(p.year)===y&&p.status==='paid';});
-        if(prior) return {success:true,skipped:true,alreadyPaid:true,amount:prior.amount};
-        var tuition=_calculateTuition(inst,y);
-        if(!tuition||tuition.success!==true) return _fail(tuition&&tuition.reason||'Tuition calculation failed');
-        if(!(tuition.tuition>0)) return {success:true,skipped:true,reason:'No tuition due'};
-        var character=_getCharacterById(studentId);
-        if(!character) return _fail('Student character not found');
-        var household=_getCharacterHousehold(studentId);
-        if(!household) return {success:true,skipped:true,unpaid:true,reason:'Student has no financial household',amount:tuition.tuition};
+        if (student.graduated || student.withdrawn) {
+            return { success: true, skipped: true, reason: 'Student is not active' };
+        }
+        if (y <= Number(student.enrollmentYear)) {
+            return { success: true, skipped: true, reason: 'Enrolment year tuition is charged at enrolment' };
+        }
+        if (student.tuitionWaived === true || inst.waiveTuition === true ||
+            inst.ownershipType === 'public') {
+            return { success: true, skipped: true, reason: 'Tuition is waived' };
+        }
+
+        var priorPayments = Array.isArray(student.tuitionPayments) ? student.tuitionPayments : [];
+        var prior = priorPayments.find(function (payment) {
+            return payment && Number(payment.year) === y && payment.status === 'paid';
+        });
+        if (prior) {
+            return { success: true, skipped: true, alreadyPaid: true, amount: prior.amount };
+        }
+
+        var tuition = _calculateTuition(inst, y);
+        if (!tuition || tuition.success !== true) {
+            return _fail(tuition && tuition.reason || 'Tuition calculation failed');
+        }
+        if (!(tuition.tuition > 0)) return { success: true, skipped: true, reason: 'No tuition due' };
+
+        var character = _getCharacterById(studentId);
+        if (!character) return _fail('Student character not found');
+        var household = _getCharacterHousehold(studentId);
+        if (!household) {
+            return { success: true, skipped: true, unpaid: true,
+                reason: 'Student has no financial household', amount: tuition.tuition };
+        }
         var availableWealth = _getHouseholdWealth(household.id);
         if (Number(availableWealth) < tuition.tuition) {
-            return {success:true,skipped:true,unpaid:true,reason:'Household cannot afford annual tuition',
-                amount:tuition.tuition,availableWealth:Number(availableWealth)||0,householdId:household.id};
+            return { success: true, skipped: true, unpaid: true,
+                reason: 'Household cannot afford annual tuition',
+                amount: tuition.tuition, availableWealth: Number(availableWealth) || 0,
+                householdId: household.id };
         }
-        var paymentResult=_trackTuitionExpense(household.id,tuition.tuition,institutionId,studentId,y);
-        if(!paymentResult||paymentResult.success!==true)
-            return _fail(paymentResult&&paymentResult.reason||'Tuition payment failed',{unpaid:true,amount:tuition.tuition});
-        student.tuitionPayments.push({year:y,amount:tuition.tuition,householdId:household.id,status:'paid',paidAt:Date.now()});
-        student.tuitionPaid=Number(student.tuitionPaid||0)+tuition.tuition;
-        student.tuitionYear=y;
-        roster[index]=student;
-        if(!_state()._updateInstitution(institutionId,{students:roster}))
-            return _fail('Tuition was debited but the student payment record could not be saved',{partial:true,amount:tuition.tuition});
-        return {success:true,amount:tuition.tuition,householdId:household.id,year:y};
+
+        var TX = window.CrossDomainTransaction;
+        var ES = _state();
+        var HS = window.HouseholdState;
+        if (!TX || typeof TX.execute !== 'function' ||
+            !ES || typeof ES._transactionSnapshotInstitution !== 'function' ||
+            typeof ES._transactionRestoreInstitution !== 'function' ||
+            !HS || !HS._internal ||
+            typeof HS._internal.transactionSnapshotHousehold !== 'function' ||
+            typeof HS._internal.transactionRestoreHousehold !== 'function') {
+            return _fail('Tuition transaction support is unavailable; no payment was taken.');
+        }
+
+        var householdSnapshot = null;
+        var institutionSnapshot = null;
+        var paymentTime = Date.now();
+        var transaction = TX.execute({
+            id: 'education-annual-tuition-' + institutionId + '-' + studentId + '-' + y,
+            context: {
+                institutionId: institutionId,
+                studentId: studentId,
+                householdId: household.id,
+                year: y,
+                amount: tuition.tuition
+            },
+            participants: [{
+                name: 'tuition-household',
+                prepare: function () {
+                    return { success: true };
+                },
+                snapshot: function () {
+                    householdSnapshot = HS._internal.transactionSnapshotHousehold(household.id);
+                    if (!householdSnapshot) throw new Error('Household snapshot unavailable.');
+                    return householdSnapshot;
+                },
+                apply: function (context) {
+                    var payment = _trackTuitionExpense(
+                        context.householdId, context.amount, context.institutionId,
+                        context.studentId, context.year, { skipPersist: true }
+                    );
+                    if (!payment || payment.success !== true) {
+                        return { success: false,
+                            reason: payment && payment.reason || 'Household tuition debit failed.' };
+                    }
+                    return { success: true };
+                },
+                rollback: function (snapshot) {
+                    return HS._internal.transactionRestoreHousehold(snapshot);
+                }
+            }, {
+                name: 'tuition-institution',
+                snapshot: function () {
+                    institutionSnapshot = ES._transactionSnapshotInstitution(institutionId);
+                    if (!institutionSnapshot) throw new Error('Institution snapshot unavailable.');
+                    return institutionSnapshot;
+                },
+                apply: function (context) {
+                    var updatedStudent = Object.assign({}, student, {
+                        tuitionPayments: priorPayments.concat([{
+                            year: context.year,
+                            amount: context.amount,
+                            householdId: context.householdId,
+                            status: 'paid',
+                            paidAt: paymentTime
+                        }]),
+                        tuitionPaid: Number(student.tuitionPaid || 0) + context.amount,
+                        tuitionYear: context.year
+                    });
+                    var updatedRoster = roster.slice();
+                    updatedRoster[index] = updatedStudent;
+                    var updated = ES._updateInstitution(institutionId, {
+                        students: updatedRoster
+                    });
+                    if (!updated) {
+                        return { success: false,
+                            reason: 'Student tuition payment record could not be saved.' };
+                    }
+                    return { success: true };
+                },
+                rollback: function (snapshot) {
+                    return ES._transactionRestoreInstitution(snapshot);
+                }
+            }],
+            persist: function () {
+                return _persist();
+            }
+        });
+
+        if (!transaction || transaction.success !== true) {
+            return _fail(
+                transaction && transaction.reason
+                    ? transaction.reason
+                    : 'Annual tuition transaction failed.',
+                {
+                    transactionCode: transaction && transaction.code,
+                    rolledBack: transaction && transaction.rolledBack === true,
+                    rollbackErrors: transaction && transaction.rollbackErrors || [],
+                    partial: !!(transaction && transaction.rollbackErrors && transaction.rollbackErrors.length)
+                }
+            );
+        }
+
+        return {
+            success: true,
+            amount: tuition.tuition,
+            householdId: household.id,
+            year: y
+        };
     }
 
     function updateTuition(institutionId, newTuition, reason) {
