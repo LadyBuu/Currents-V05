@@ -41,6 +41,10 @@ test('household head changes are written as effective-year history events', () =
     assert.match(commands, /_recordHouseholdHeadChange\(household, characterId, year, reason, previousHead\)/);
     assert.match(commands, /_recordHouseholdHeadChange\(household, null, year, reason, previousHead\)/);
     assert.match(commands, /'Succession after removal'/);
+    assert.match(commands, /'Succession after transfer'/);
+    assert.match(commands, /'Succession after death'/);
+    assert.match(commands, /'Succession after character deletion'/);
+    assert.match(commands, /'Repair: auto-succession'/);
 });
 
 
