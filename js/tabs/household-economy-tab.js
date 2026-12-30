@@ -383,8 +383,13 @@
                 T.statCell('Household Cash', wealthLabel) +
                 T.statCell('Household Debt', debtLabel, debtColor) +
             '</div>';
+        var baselineAction = d.wealth === null || d.debt === null
+            ? '<button type="button" class="hh-btn hh-btn--secondary" data-action="establish-financial-baseline">Establish opening balances for ' +
+                T.esc(String(d.year)) + '</button>'
+            : '';
         if (!summary) {
-            return rows + '<div class="hh-econ-ownership-note">Only dated household balance ledgers are shown here. Consolidated assets, personal balances and property values are not yet historically resolved.</div>';
+            return rows + baselineAction +
+                '<div class="hh-econ-ownership-note">Only dated household balance ledgers are shown here. Consolidated assets, personal balances and property values are not yet historically resolved.</div>';
         }
         var excludedCurrencies = summary.excludedOtherCurrencies || [];
         var currencyNote = excludedCurrencies.length
@@ -629,6 +634,23 @@
                 if (window.EconomyManagementUI && typeof window.EconomyManagementUI.openRecurringPaymentsManager === 'function') {
                     window.EconomyManagementUI.openRecurringPaymentsManager({ partyType: 'household', partyId: householdId });
                 } else { T.toastError('Recurring payment manager is unavailable.'); }
+            },
+            '[data-action="establish-financial-baseline"]': function () {
+                var year = T.requireCurrentYear();
+                if (typeof window.confirm === 'function'
+                    && !window.confirm('Treat the current household wealth, debt and resources as opening balances at the start of ' + year + '?')) return;
+                var HE = T.economy();
+                if (!HE || typeof HE.establishHouseholdFinancialBaseline !== 'function') {
+                    T.toastError('Household financial baseline command is unavailable.');
+                    return;
+                }
+                var result = HE.establishHouseholdFinancialBaseline(householdId, year);
+                if (!result || result.success !== true) {
+                    T.toastError('Could not establish baseline: ' + (result && result.reason || result && result.code || 'unknown error'));
+                    return;
+                }
+                T.toastSuccess('Opening balances established for ' + year + '.');
+                _rerender(householdId);
             }
         });
     }
