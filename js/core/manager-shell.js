@@ -15,6 +15,7 @@
         details: 'BOOK', hierarchy: 'FAMILY_TREE', population: 'PERSON', movement: 'TIMELINE',
         leadership: 'CROWN', 'data-audit': 'DIAGNOSTICS', 'data-wipe': 'TRASH',
         romance: 'HEART', friendship: 'FRIENDSHIP', polygamy: 'MARRIAGE',
+        heartbreak: 'HEART_OUTLINE',
         overview: 'HOME', economy: 'RANK', features: 'STAR_4', roles: 'ROLES',
         locationtypes: 'LOCATION', governmenttypes: 'SOVEREIGN', ranks: 'RANK', categories: 'RANK_ASSIGNMENT',
         industry: 'GEAR', residence: 'HOUSEHOLD', education: 'BOOK',
