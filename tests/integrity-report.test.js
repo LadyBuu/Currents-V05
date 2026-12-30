@@ -803,3 +803,112 @@ test('Disaster and EventLog records validate structure while preserving historic
     assert.equal(report.issues.some(issue => issue.code === 'disaster-location-provenance' &&
         issue.historical === true && issue.repair === 'preserve-provenance'), true);
 });
+
+
+test('legacy imported worlds with omitted optional collections remain auditable and unchanged', () => {
+    const data = {
+        currentYear: 42,
+        characters: [{ id: 'legacy-char', name: 'Ada' }],
+        places: [{ id: 'legacy-place', name: 'Old Town' }],
+        households: [],
+        roles: [],
+        ranks: [],
+        cultures: [],
+        religions: [],
+        educationalInstitutions: [],
+        enterprises: [],
+        enterpriseTypes: [],
+        governmentDepartments: [],
+        residences: [],
+        relationships: [],
+        parentChildEdges: []
+    };
+    const before = JSON.stringify(data);
+    const report = loadIntegrity(data).audit();
+    assert.equal(report.summary.validatorsFailed, 0);
+    assert.equal(Array.isArray(report.issues), true);
+    assert.equal(JSON.stringify(data), before, 'legacy audit must not seed or rewrite missing fields');
+});
+
+test('partially missing imported-world collections produce stable findings rather than crashing', () => {
+    const data = makeWorld({
+        characters: [
+            { id: 'legacy-char', name: 'Ada', currentLocationId: 'deleted-place' },
+            { id: 'broken-char', name: 'Bea', currentLocationId: 'place-1' }
+        ],
+        households: [{ id: 'legacy-house', members: [{ characterId: 'deleted-character' }] }],
+        educationalInstitutions: [{
+            id: 'legacy-school',
+            students: [{ studentId: 'deleted-student' }],
+            teachers: [],
+            curriculum: []
+        }],
+        enterprises: [{
+            id: 'legacy-enterprise',
+            ownerType: 'none',
+            ownershipType: 'public',
+            workerList: ['deleted-worker']
+        }],
+        eventLog: [{
+            id: 'legacy-event',
+            year: 12,
+            category: 'history',
+            type: 'migration',
+            message: 'Imported event',
+            subjects: ['deleted-character'],
+            subjectNames: ['Former resident'],
+            timestamp: 123456
+        }]
+    });
+    delete data.governmentTypes;
+    delete data.placesOfWorship;
+    delete data.householdPositions;
+    delete data.householdAssignments;
+    const before = JSON.stringify(data);
+    const report = loadIntegrity(data).audit();
+    const codes = new Set(report.issues.map(issue => issue.code));
+    for (const code of ['household-member', 'education-roster', 'enterprise-worker']) {
+        assert.equal(codes.has(code), true, 'expected stable finding: ' + code);
+    }
+    assert.equal(report.issues.some(issue =>
+        issue.domain === 'locations' && issue.targetId === 'deleted-place'
+    ), true);
+    assert.equal(report.issues.some(issue =>
+        issue.domain === 'characters' && issue.targetId === 'deleted-character' &&
+        issue.recordType === 'event-log'
+    ), false, 'historical EventLog subject IDs must remain provenance');
+    assert.equal(report.summary.validatorsFailed, 0);
+    assert.equal(JSON.stringify(data), before, 'audit must not mutate imported data');
+});
+
+test('malformed legacy collection and record shapes are reported without mutation', () => {
+    const data = makeWorld({
+        characters: [{ id: 'legacy-char', name: 'Ada', professions: 'Farmer', rankAssignments: null }],
+        households: [{ id: 'legacy-house', members: [{ characterId: 'missing-member' }] }],
+        educationalInstitutions: [{ id: 'legacy-school', students: {}, teachers: null, curriculum: 'History' }],
+        enterprises: [{ id: 'legacy-enterprise', ownerType: 'none', ownershipType: 'public', workerList: {} }],
+        eventLog: [{
+            id: 'legacy-event',
+            year: 'unknown',
+            category: 4,
+            type: 'migration',
+            message: null,
+            subjects: {},
+            subjectNames: [],
+            timestamp: 'invalid'
+        }]
+    });
+    const before = JSON.stringify(data);
+    const first = loadIntegrity(data).audit();
+    const second = loadIntegrity(data).audit();
+    const signature = report => report.issues.map(issue =>
+        [issue.code, issue.domain, issue.recordType, issue.recordId, issue.field, issue.targetId]
+    );
+    assert.deepEqual(signature(first), signature(second), 'same imported payload must produce stable issue identities');
+    assert.equal(first.issues.some(issue => issue.code === 'event-log-year-invalid'), true);
+    assert.equal(first.issues.some(issue => issue.code === 'event-log-subjects-shape'), true);
+    assert.equal(first.issues.some(issue => issue.code === 'education-students-shape'), true);
+    assert.equal(first.issues.some(issue => issue.code === 'enterprise-workers-shape'), true);
+    assert.equal(first.summary.validatorsFailed, 0);
+    assert.equal(JSON.stringify(data), before, 'malformed records must not be normalised during audit');
+});
