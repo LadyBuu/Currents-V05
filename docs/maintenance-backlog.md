@@ -82,7 +82,7 @@ This is the active backlog only. Completed work is removed from active sections;
 
 ### EDU-03 — Mandatory multi-award degree pathways
 
-- **Status:** Implemented; final CI and targeted annual award-progression verification pending.
+- **Status:** Implemented; browser verification pending. Node CI reports 394 passed and one unrelated pre-existing ANNUAL-01 UI text assertion failure.
 - **Implemented:** Degree programmes support ordered award stages with programme year, qualification level and title. The editor accepts earlier mandatory awards while retaining the existing final-award fields. Duplicate stage years and invalid stage years are rejected.
 - **Progression:** The annual Education pipeline records a stage once the student reaches its programme year and has earned the required non-optional credits through that stage. Later-entry students are not granted earlier exit awards retroactively. Award history is stored on the character education record and exposed in student/graduate projections.
 - **Compatibility:** Existing single-award degree records remain valid and are treated as a single terminal award at the programme duration; no destructive migration is required.
