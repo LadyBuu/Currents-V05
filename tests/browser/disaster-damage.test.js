@@ -115,3 +115,38 @@ test('a disaster destroys property but never a household', async (t) => {
     assert.deepEqual(saved, [1, null, true]);
     assert.deepEqual(errors, []);
 });
+
+test('backdated disaster previews exclude people with later employment or relationships', async (t) => {
+    const context = await browser.newContext();
+    t.after(() => context.close());
+    await context.route(/fonts\\.(googleapis|gstatic)\\.com/, route => route.abort());
+    const page = await context.newPage();
+    await page.goto(base + 'EventsManager.html');
+    const result = await page.evaluate(() => {
+        const data = window.masterData.data;
+        data.currentYear = 80;
+        data.locationTypes = [{ id: 'type-town', name: 'Town', displayName: 'Town', priority: 1 }];
+        data.places = [{ id: 'town', name: 'Harbour', displayName: 'Harbour', typeId: 'type-town', status: 'active' }];
+        data.characters = [
+            { id: 'job-survivor', name: 'Job Survivor', birthYear: 0, birthplaceId: 'town', moves: [],
+                isDeceased: false, employmentHistory: [{ id: 'job-1', startDate: '0060-01-01', endDate: null }] },
+            { id: 'relationship-survivor', name: 'Relationship Survivor', birthYear: 0, birthplaceId: 'town', moves: [], isDeceased: false },
+            { id: 'relationship-partner', name: 'Relationship Partner', birthYear: 0, birthplaceId: 'town', moves: [], isDeceased: false }
+        ];
+        const types = window.RELATIONSHIP_TYPES.getAllArchetypes();
+        const relationship = window.RelationshipCommands.create({
+            type: 'committed',
+            status: 'ongoing',
+            participantA: 'relationship-survivor',
+            participantB: 'relationship-partner',
+            startYear: 60
+        });
+        if (!relationship.success) throw new Error(relationship.reason || 'Could not seed later relationship');
+        const preview = window.DisasterCommands.previewDisaster('town', 'fire', 50);
+        if (!preview.success) throw new Error(preview.reason || 'Could not preview disaster');
+        return { laterHistoryExcluded: preview.data.laterHistoryExcluded, residentCount: preview.data.residentCount };
+    });
+    assert.equal(result.residentCount, 3);
+    assert.equal(result.laterHistoryExcluded, 3,
+        'a later job and a later relationship must prove survival in the disaster year');
+});
