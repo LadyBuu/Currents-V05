@@ -166,6 +166,19 @@ test('annual tuition debits the household and records payment in one durable tra
     assert.equal(harness.saveCalls, 1);
 });
 
+test('annual tuition can stage in-memory changes without taking ownership of persistence', () => {
+    const harness = loadTuitionHarness();
+
+    const result = harness.commands.chargeAnnualTuition(
+        'school-a', 'student-a', 42, { persist: false }
+    );
+
+    assert.equal(result.success, true);
+    assert.equal(harness.household.wealth, 400);
+    assert.equal(harness.institution.students[0].tuitionPayments.length, 1);
+    assert.equal(harness.saveCalls, 0);
+});
+
 test('annual tuition restores the household when the institution payment record fails', () => {
     const harness = loadTuitionHarness({ failInstitutionUpdate: true });
 
