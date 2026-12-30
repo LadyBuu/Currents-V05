@@ -217,6 +217,46 @@
     // =========================================================================
 
     /**
+     * Build the flat destination list used by move-edit forms.
+     * Keep this adapter local to the modal module: the Location query
+     * contract returns place records, while the form consumes display rows.
+     */
+    function _getDestinationOptions(excludePlaceId) {
+        var places = [];
+        if (window.LocationQueries
+            && typeof window.LocationQueries.getAllPlaces === 'function') {
+            places = window.LocationQueries.getAllPlaces({ includeDeprecated: false }) || [];
+        } else if (typeof window.getPlaces === 'function') {
+            places = window.getPlaces() || [];
+        }
+        if (!Array.isArray(places)) return [];
+
+        var out = [];
+        for (var i = 0; i < places.length; i++) {
+            var place = places[i];
+            if (!place || typeof place.id !== 'string' || !place.id) continue;
+            if (place.id === excludePlaceId) continue;
+            var typeName = null;
+            if (window.LocationQueries
+                && typeof window.LocationQueries.getLocationTypeName === 'function'
+                && place.typeId) {
+                try { typeName = window.LocationQueries.getLocationTypeName(place.typeId); }
+                catch (e) { typeName = null; }
+            }
+            out.push({
+                id: place.id,
+                label: place.displayName || place.name || place.id,
+                depth: 0,
+                typeName: typeName || null
+            });
+        }
+        out.sort(function (a, b) {
+            return String(a.label).localeCompare(String(b.label));
+        });
+        return out;
+    }
+
+    /**
      * Returns a display name for a place id, or null.
      */
     function _resolvePlaceName(placeId) {
