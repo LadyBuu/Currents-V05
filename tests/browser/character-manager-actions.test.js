@@ -1073,11 +1073,11 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
         window.CharacterManagerBootstrap.renderActive();
     });
     await page.waitForTimeout(100);
-    assert.equal(await page.locator('[data-action="remove-child"][data-child-id="dan"]').count(), 1,
+    assert.equal(await page.locator('[data-action="remove-child"][data-parent-id="dan"][data-child-id="bo"]').count(), 1,
         'foster parent must be able to end the foster-child relationship');
-    assert.equal(await page.locator('[data-action="remove-child"][data-child-id="far"]').count(), 1,
+    assert.equal(await page.locator('[data-action="remove-child"][data-parent-id="far"][data-child-id="bo"]').count(), 1,
         'foster child must be able to end a foster-parent relationship');
-    assert.equal(await page.locator('[data-action="end-adoption"][data-child-id="dan"]').count(), 0,
+    assert.equal(await page.locator('[data-action="end-adoption"][data-parent-id="dan"]').count(), 0,
         'foster child must not expose adoption termination');
 
     await page.evaluate(() => {
@@ -1085,9 +1085,9 @@ test('Family tab creates foster children, wards, foster parents and guardians wi
         window.CharacterManagerBootstrap.renderActive();
     });
     await page.waitForTimeout(100);
-    assert.equal(await page.locator('[data-action="remove-child"][data-child-id="gia"]').count(), 1,
+    assert.equal(await page.locator('[data-action="remove-child"][data-parent-id="gia"][data-child-id="cy"]').count(), 1,
         'ward must be able to end the guardian relationship');
-    assert.equal(await page.locator('[data-action="end-adoption"][data-child-id="gia"]').count(), 0,
+    assert.equal(await page.locator('[data-action="end-adoption"][data-parent-id="gia"]').count(), 0,
         'guardianship must not use adoption termination');
 
     assert.deepEqual(errors, []);
