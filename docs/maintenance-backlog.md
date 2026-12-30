@@ -11,9 +11,11 @@ This is the active backlog only. Completed work is removed from active sections;
 
 ### CHAR-01 — Complete Character Manager workflow verification
 
-- **Status:** Partial audit complete; full interaction coverage remains open.
-- **Already fixed:** Stale character cache, broken Delete/Kill paths, role/rank hydration and Government office release on death/deletion.
-- **Work:** Systematically test every visible Character Manager button and workflow, including modal submit/cancel paths, validation failures, family and children flows, Culture mortality and Matchmaker actions. Verify success/error feedback and reload persistence in Chromium. Record a button-by-button coverage matrix and fix defects found.
+- **Status:** In progress. Baseline action-button coverage and major cross-manager workflows now pass Chromium; conditional data-dependent actions remain open.
+- **Already fixed:** Stale character cache, broken Delete/Kill paths, role/rank hydration, Government office release on death/deletion, Culture Characters filter state resetting on rerender, and uncaught modal submit-validation errors.
+- **Verified:** All eight tabs; baseline enabled action buttons and handler mapping; sidebar and topbar workflows; create-modal cancel/validation/submit; family child-selector cancel/submit; Culture mortality filtering; Matchmaker surprise/manual relationship creation. Node 359/359 and Chromium 61/61 pass on the recorded audit commit.
+- **Work remaining:** Seed representative records and verify conditional relationship/friendship/affair, adoption/foster/guardian, rank/surname-history, profession/employment, account/transaction/asset controls, including modal submit/cancel, validation, feedback and reload persistence.
+- **Coverage matrix:** [Character Manager button and workflow audit](character-manager-button-audit-2026-12-30.md).
 - **Acceptance:** Every visible action has a verified working path, validation/cancellation behaviour and truthful result. No action silently leaves partially updated domain state.
 
 ### ROLE-ELIG-01 — Exclude designated roles from automated matchmaking
