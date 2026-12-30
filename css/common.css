@@ -389,6 +389,17 @@ svg {
     min-height: 60px;
 }
 
+.modal-validation-error {
+    margin: 0 0 12px;
+    padding: 9px 11px;
+    border: 1px solid var(--danger);
+    border-radius: var(--radius);
+    background: var(--danger-lt);
+    color: var(--danger);
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
 .modal-footer {
     display: flex;
     justify-content: flex-end;
