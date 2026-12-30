@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Currents V05",
+  "short_name": "Currents",
+  "description": "World-building and simulation workspace",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#06152f",
+  "theme_color": "#06152f",
+  "icons": [
+    {
+      "src": "./icons/currents-app.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
