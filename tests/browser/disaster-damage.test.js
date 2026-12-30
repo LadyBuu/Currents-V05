@@ -57,7 +57,17 @@ test('a disaster destroys property but never a household', async (t) => {
             name: 'Little School', typeId: 'hut_school', locationId: 'town', foundedYear: 40
         });
         window.IndustryCommands.createEnterprise({
-            name: 'Forge', locationId: 'town',
+            name: 'Forge', locationId: 'town', foundedYear: 40,
+            typeId: Object.values(window.IndustryState.getAllEnterpriseTypes())[0].id
+        });
+        // These entities did not exist in the disaster year and must not be
+        // selected merely because they are present in the current world.
+        window.ResidenceSystem.createResidence('Future House', 'town', 'house', { builtYear: 60 });
+        window.EducationCommands.createInstitution({
+            name: 'Future School', typeId: 'hut_school', locationId: 'town', foundedYear: 60
+        });
+        window.IndustryCommands.createEnterprise({
+            name: 'Future Forge', locationId: 'town', foundedYear: 60,
             typeId: Object.values(window.IndustryState.getAllEnterpriseTypes())[0].id
         });
         window.saveMasterData();
@@ -77,6 +87,9 @@ test('a disaster destroys property but never a household', async (t) => {
             stillHoused: !!data.households[0].residenceId,
             schools: (report.data || report).schoolsDestroyed.length,
             enterprises: (report.data || report).enterprisesDestroyed.length,
+            futureHomeDemolished: data.residences[1].isDemolished === true,
+            futureSchoolDemolished: data.educationalInstitutions.some(s => s.name === 'Future School' && s.status === 'demolished'),
+            futureEnterpriseDemolished: data.enterprises.some(e => e.name === 'Future Forge' && e.status === 'demolished'),
             demolished: data.residences[0].isDemolished === true
         };
     });
@@ -87,6 +100,9 @@ test('a disaster destroys property but never a household', async (t) => {
     assert.equal(result.stillHoused, false);
     assert.equal(result.schools, 1, result.report);
     assert.equal(result.enterprises, 1, result.report);
+    assert.equal(result.futureHomeDemolished, false, 'a residence built after the disaster must be excluded');
+    assert.equal(result.futureSchoolDemolished, false, 'a school founded after the disaster must be excluded');
+    assert.equal(result.futureEnterpriseDemolished, false, 'an enterprise founded after the disaster must be excluded');
 
     // What the player sees after saving and reopening the page.
     await page.evaluate(() => window.DisasterCommands.persist());
