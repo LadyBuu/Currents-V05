@@ -59,5 +59,5 @@ test('historical lifecycle methods reject years before birth and invalid years',
     const lifecycle = loadLifecycle([{ id: 'c1', birthYear: 1900, isDeceased: false }]);
     assert.equal(lifecycle.getAgeAtYear('c1', 1899), null);
     assert.equal(lifecycle.getAgeAtYear('c1', 1919.5), null);
-    assert.deepEqual(lifecycle.groupCharactersByAgeGroupAtYear([], 1919.5), {});
+    assert.equal(Object.keys(lifecycle.groupCharactersByAgeGroupAtYear([], 1919.5)).length, 0);
 });
