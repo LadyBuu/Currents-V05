@@ -2,10 +2,16 @@
  * STILL WATERS - EDUCATION COMMANDS
  * js/systems/education/education-commands.js
  *
- * All write operations for education. Commands mutate education state via
- * EducationState._* primitives and write character-owned fields through
- * CharacterCommands. Return results; no toasts; no history saves beyond
- * the education history records. Callers own the save boundary.
+ * All write operations for Education. Commands mutate institution state
+ * through EducationState._* primitives and character-owned fields through
+ * CharacterCommands. Return structured results; no toasts.
+ *
+ * Persistence is command-specific. Simple mutations leave the save boundary
+ * to their caller. Cross-domain operations involving tuition, graduation,
+ * settlement budgets and school finance own an explicit durable transaction
+ * or compensation boundary. Annual callers pass persist options where the
+ * command supports deferred persistence; school-finance commands commit
+ * through their owning Household or Settlement domain.
  *
  * OWNERSHIP
  *
@@ -47,15 +53,17 @@
  *   primitive calls _syncToMasterData, which writes masterData and
  *   marks the data dirty. That is the memory-write boundary.
  *
- *   EducationCommands.persist() is the FLUSH boundary. It calls
- *   saveMasterData(), which writes the current masterData to
- *   localStorage. It does NOT copy state into masterData because
- *   state already did that.
+ *   EducationCommands.persist() is the explicit FLUSH boundary. It calls
+ *   saveMasterData(), which writes the current masterData to localStorage.
+ *   It does NOT copy state into masterData because state already does that.
  *
- *   Callers (modals, annual pipeline) call persist() once per batch,
- *   after every mutation in the batch has succeeded. Failing to call
- *   persist() means the debounced save will eventually run on its own
- *   schedule; calling it makes the save happen synchronously.
+ *   Commands that coordinate multiple domains may own a transaction-level
+ *   persistence call and compensation. Annual learning, tuition, graduation
+ *   and budget commands accept persist:false when their caller deliberately
+ *   defers durability. Public funding and private school profit persist their
+ *   institution record after the money movement and reverse the transfer if
+ *   that record cannot be saved. The annual orchestrator performs a final
+ *   flush for successful writes that do not own an earlier durable stage.
  *
  * ROLE READS
  *
