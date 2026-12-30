@@ -89,3 +89,17 @@ test('legacy renter modal no longer requires a residence owner', () => {
     const rentalModal = read('js/households/modals-residence-rental.js');
     assert.doesNotMatch(rentalModal, /Residence must have an owner before it can be rented/);
 });
+
+test('historical residence projections resolve build, demolition, ownership, rental and occupancy years', () => {
+    const source = read('js/households/residence-system.js');
+    assert.match(source, /function getResidenceAtYear\(residenceId, referenceYear\)/);
+    assert.match(source, /record\.builtYear > referenceYear/);
+    assert.match(source, /record\.demolishedYear <= referenceYear/);
+    assert.match(source, /entry\.year > referenceYear/);
+    assert.match(source, /entry\.endYear < referenceYear/);
+    assert.match(source, /getOccupantsAtResidence\(residenceId, referenceYear\)/);
+    assert.match(source, /getResidenceAtYear: getResidenceAtYear/);
+    assert.match(source, /getAllResidencesAtYear: getAllResidencesAtYear/);
+    assert.match(source, /historicalOwnerUnknown/);
+    assert.match(source, /historicalRentalUnknown/);
+});
