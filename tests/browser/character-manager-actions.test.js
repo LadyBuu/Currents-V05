@@ -168,6 +168,9 @@ test('sidebar role filter includes only characters holding the selected professi
         return true;
     });
     assert.equal(seeded, true);
+    assert.equal(await page.evaluate(() => window.flushPendingSave()), true);
+    await page.reload({ waitUntil: 'commit' });
+    await page.waitForFunction(() => window.CharacterQueries && document.querySelector('#characterRoleFilter option[value="profession-role-filter"]'));
     await page.locator('#characterRoleFilter').selectOption('profession-role-filter');
     const list = page.locator('#characterListContainer');
     await page.waitForFunction(() => document.querySelectorAll('#characterListContainer [data-action="select-character"]').length === 1);
