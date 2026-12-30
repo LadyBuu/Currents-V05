@@ -122,7 +122,7 @@ test('backdated disaster previews exclude people with later employment or relati
     await context.route(/fonts\\.(googleapis|gstatic)\\.com/, route => route.abort());
     const page = await context.newPage();
     await page.goto(base + 'EventsManager.html');
-    const result = await page.evaluate(() => {
+    await page.evaluate(() => {
         const data = window.masterData.data;
         data.currentYear = 80;
         data.locationTypes = [{ id: 'type-town', name: 'Town', displayName: 'Town', priority: 1 }];
@@ -133,7 +133,10 @@ test('backdated disaster previews exclude people with later employment or relati
             { id: 'relationship-survivor', name: 'Relationship Survivor', birthYear: 0, birthplaceId: 'town', moves: [], isDeceased: false },
             { id: 'relationship-partner', name: 'Relationship Partner', birthYear: 0, birthplaceId: 'town', moves: [], isDeceased: false }
         ];
-        const types = window.RELATIONSHIP_TYPES.getAllArchetypes();
+        window.saveMasterData();
+    });
+    await page.reload();
+    const result = await page.evaluate(() => {
         const relationship = window.RelationshipCommands.create({
             type: 'committed',
             status: 'ongoing',
