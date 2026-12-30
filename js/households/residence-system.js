@@ -2239,10 +2239,29 @@
             return _fail('SAME_RENT', 'New rent equals current rent');
         }
 
+        if (!Array.isArray(r.rentalHistory)) r.rentalHistory = [];
+        // Legacy residences may have a current renter and rentStartYear but
+        // no rental-history entry. Seed the last trustworthy state before
+        // recording the adjustment so the selected-year projection remains
+        // coherent from that point onward.
+        if (!r.rentalHistory.some(function (entry) {
+            return entry && typeof entry.startYear === 'number';
+        })) {
+            r.rentalHistory.push({
+                renterType: r.renterType,
+                renterId: r.renterId,
+                renterName: r.renterName,
+                rentAmount: oldRent,
+                startYear: typeof r.rentStartYear === 'number' ? r.rentStartYear : y,
+                endYear: null,
+                action: 'rent_started',
+                source: 'legacy_rent_baseline',
+                timestamp: Date.now()
+            });
+        }
+
         r.rentAmount = newRentAmount;
         r.rentEffectiveYear = y;
-
-        if (!Array.isArray(r.rentalHistory)) r.rentalHistory = [];
         r.rentalHistory.push({
             renterType: r.renterType,
             renterId: r.renterId,
