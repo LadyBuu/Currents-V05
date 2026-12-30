@@ -567,7 +567,7 @@
             }
 
             var progressResult = _roleCommands().recordCharacterSkillProgress(
-                characterId, roleId, skillLevel
+                characterId, roleId, skillLevel, { effectiveYear: startYear }
             );
             if (!progressResult || progressResult.success !== true) {
                 return {
@@ -836,7 +836,7 @@
             var errors = [];
             if (skillWritten) {
                 var skillRollback = _restoreProfessionSkill(
-                    apprenticeId, meta.roleId, previousProfession
+                    apprenticeId, meta.roleId, previousProfession, _getCurrentYear()
                 );
                 if (!skillRollback.success) errors.push('skill: ' + skillRollback.reason);
             }
