@@ -62,6 +62,7 @@ async function openSeededCharacter(pageName) {
             { id: 'cy', name: 'Cy', surname: 'Test', gender: 'unknown', birthYear: 3,
                 birthplaceId: 'town', moves: [], isDeceased: false, wealth: 25 }
         ];
+        data.currentYear = 30;
         window.masterData.currentYear = 30;
         if (window.saveMasterData() !== true) throw new Error('seed save failed');
         if (window.CharacterUIState) window.CharacterUIState.setSelectedCharacterId('ana');
@@ -626,7 +627,7 @@ test('affair discovery and end controls provide their modal and persistence path
     await cancel.locator('.modal-footer .cancel-btn').click();
     assert.equal(await page.evaluate(id => window.RelationshipQueries.getById(id).status, seeded), 'ongoing');
 
-    await page.locator('[data-action="end-affair"][data-relationship-id="' + seeded + '"]').click();
+    await page.locator('[data-action="end-affair"][data-relationship-id="' + seeded + '"]').first().click();
     const confirm = page.locator('.modal').filter({ hasText: /End Affair/ }).last();
     await confirm.waitFor({ timeout: 5000 });
     await confirm.locator('.modal-footer .confirm-btn').click();
