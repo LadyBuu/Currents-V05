@@ -191,3 +191,8 @@ This expands the read model, but it does not yet replace the death integration's
 The professional relationship read model now exposes `getProfessionalRelationshipsAtYear(characterId, year, options)` and `getProfessionalRelationshipsBetweenAtYear(aId, bId, year, options)`. These return employment, apprenticeship, mastership and guild-membership projections whose dated intervals include the requested year. A record ended in a later year is represented as ongoing in the historical projection; the canonical relationship's current status is not changed. End years are inclusive and missing start years remain compatible with legacy undated records. Invalid years return an empty collection.
 
 This is still a read-model slice. Existing consumers and the death cascade have not been globally migrated, and apprenticeship termination still has its own lifecycle consequences. Do not disable the death handler until those consumers and side effects have their own dated historical representation.
+
+
+## Historical government appointment projections
+
+`GovernmentQueries.getAssignmentsForCharacterAtYear(characterId, year)` now returns appointments whose dated intervals include the requested year. It reads the full assignment history rather than relying on the present-day active-only index, and returns a projection with `isActive: true` and `snapshotYear` for that historical context. End years are inclusive. The canonical assignment, including its later `endYear` and `endReason`, remains unchanged. This provides a historical read path for government office appointments; current UI consumers and the death-release handler have not yet been migrated.
