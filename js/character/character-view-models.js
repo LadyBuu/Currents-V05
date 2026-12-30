@@ -930,7 +930,7 @@
         return {
             characterId: characterId,
             snapshotYear: historicalYear ? snapshotYear : null,
-            historicalSnapshot: historicalYear,
+            historicalSnapshot: readOnlySnapshot,
             identity: identityBlock,
             current:  currentBlock,
             affairs:  affairsBlock,
@@ -1488,6 +1488,8 @@
     function buildFamilyModel(characterId, snapshotYear) {
         if (typeof snapshotYear !== 'number' || !isFinite(snapshotYear) || Math.floor(snapshotYear) !== snapshotYear) snapshotYear = _getCurrentYear();
         var historicalYear = typeof snapshotYear === 'number' && isFinite(snapshotYear);
+        var selectedWorldYear = _getCurrentYear();
+        var readOnlySnapshot = historicalYear && selectedWorldYear !== null && snapshotYear !== selectedWorldYear;
         if (!_hasId(characterId)) return null;
         var summary;
         try { summary = historicalYear && CQ.getCharacterAtYear
