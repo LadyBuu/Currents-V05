@@ -377,8 +377,8 @@ test('annual household event-log projections are replaced instead of duplicated'
 test('annual household budgets do not project undated present-day sources into earlier years', () => {
     assert.match(source, /function _sourceAppliesToYear\(source, year\)/);
     assert.match(source, /return year === _getCurrentYearSafe\(\)/);
-    assert.match(source, /if \(_sourceAppliesToYear\(source, year\)\) income \+= source\.amount/);
-    assert.match(source, /if \(_sourceAppliesToYear\(expense, year\)\) expenses \+= expense\.amount/);
+    assert.match(source, /_sourceAppliesToYear\(source, year\) && _isFiniteNumber\(source\.amount\)/);
+    assert.match(source, /_sourceAppliesToYear\(expense, year\) && _isFiniteNumber\(expense\.amount\)/);
     assert.match(source, /calculateEnterpriseNet\(householdId, year\)/);
     assert.match(source, /if \(year === undefined \|\| year === null\) year = _getCurrentYearSafe\(\)/);
     assert.match(source, /getHouseholdEnterpriseSummariesAtYear/);
@@ -436,7 +436,7 @@ test('service creation and wage adjustment preserve effective-year wage history'
     assert.match(servants, /latestCurrentWage = entry/);
     assert.match(servants, /Legacy current-year baseline/);
     assert.match(servants, /Wage cannot take effect before service starts/);
-    assert.match(servants, /oldWageKnown && delta !== 0/);
+    assert.match(servants, /oldWageKnown && year === currentYear && delta !== 0/);
     assert.match(servants, /var promotionWageHistory = Array\.isArray\(metadata\.wageHistory\)/);
     assert.match(servants, /latestPromotionWage = entry/);
     assert.match(servants, /promotionCurrentYear,\s*wage: metadata\.wage/);
