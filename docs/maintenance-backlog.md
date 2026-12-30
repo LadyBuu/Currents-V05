@@ -245,3 +245,6 @@ This is the active backlog only. Completed work is removed from active sections;
 
 
 - **Service wage history writer (implemented):** Service creation now seeds a wage event at the contract start year. Wage adjustments replace the event for their effective year, preserve later/current canonical wages when a correction is backdated, and avoid applying present-day loyalty deltas when the historical prior wage is unknown. `RelationshipCommands.setServiceWage` is also available as a lower-level effective-year command. Historical payroll can now consume the wage history created by the service domain. **Remaining:** verify all service wage editing paths use the dated command and add browser coverage.
+
+
+- **Historical service promotions (partially implemented):** Service type and wage changes now carry effective-year histories. Backdated promotions update historical records without overwriting the currently selected service type/wage, changing current household roles, or applying present-day trust/loyalty side effects. Promotion and wage effective years are validated against the service contract interval. **Remaining:** migrate service-type display/read models to selected-year projections and audit any other service metadata mutations that currently overwrite present state.
