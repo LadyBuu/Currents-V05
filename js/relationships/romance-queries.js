@@ -120,7 +120,7 @@
         return null;
     }
 
-    function _project(record, perspectiveId) {
+    function _project(record, perspectiveId, year) {
         if (!record) return null;
 
         var institution = null;
@@ -142,7 +142,8 @@
         return {
             relationshipId: _getRelId(record),
             type: record.type,
-            status: record.status,
+            status: typeof year === 'number' && (record.endYear == null || record.endYear >= year)
+                ? STATUS.ONGOING : record.status,
             participantA: record.participantA,
             participantB: record.participantB,
             partnerId: perspectiveId ? _partnerId(record, perspectiveId) : null,
@@ -173,14 +174,18 @@
 
     function getRomanticRelationships(characterId, options) {
         options = options || {};
-        var records = options.activeOnly
-            ? RQ.getActiveForCharacter(characterId)
-            : RQ.getForCharacter(characterId);
+        var historicalYear = typeof options.year === 'number' && isFinite(options.year) && Math.floor(options.year) === options.year
+            ? options.year : null;
+        var records = historicalYear !== null
+            ? RQ.getForCharacter(characterId, { year: historicalYear })
+            : (options.activeOnly
+                ? RQ.getActiveForCharacter(characterId)
+                : RQ.getForCharacter(characterId));
 
         var out = [];
         for (var i = 0; i < records.length; i++) {
             if (!_isRomantic(records[i])) continue;
-            out.push(_project(records[i], characterId));
+            out.push(_project(records[i], characterId, historicalYear));
         }
         return out;
     }
@@ -212,11 +217,14 @@
     function getRomanticRelationshipsBetween(aId, bId, options) {
         if (typeof aId !== 'string' || typeof bId !== 'string') return [];
         if (aId === bId) return [];
+        options = options || {};
+        var historicalYear = typeof options.year === 'number' && isFinite(options.year) && Math.floor(options.year) === options.year
+            ? options.year : null;
         var records = RQ.getBetween(aId, bId, options);
         var out = [];
         for (var i = 0; i < records.length; i++) {
             if (!_isRomantic(records[i])) continue;
-            out.push(_project(records[i], aId));
+            out.push(_project(records[i], aId, historicalYear));
         }
         return out;
     }
