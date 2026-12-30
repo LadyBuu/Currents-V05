@@ -247,6 +247,7 @@
     // =========================================================================
 
     var _localState = {
+        cultureId: null,
         search: '',
         gender: 'all',
         status: 'all',
@@ -273,7 +274,10 @@
             return;
         }
 
-        _resetState();
+        if (_localState.cultureId !== culture.id) {
+            _resetState();
+            _localState.cultureId = culture.id;
+        }
 
         var all = _getCharacters();
         var inCulture = [];
