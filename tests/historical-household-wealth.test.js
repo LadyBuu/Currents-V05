@@ -439,4 +439,8 @@ test('service creation and wage adjustment preserve effective-year wage history'
     assert.match(servants, /var promotionWageHistory = Array\.isArray\(metadata\.wageHistory\)/);
     assert.match(servants, /latestPromotionWage = entry/);
     assert.match(servants, /promotionCurrentYear,\s*wage: metadata\.wage/);
+    assert.match(servants, /serviceTypeHistory = serviceTypeHistory\.filter/);
+    assert.match(servants, /currentServiceType = entry/);
+    assert.match(servants, /promotionYear === promotionCurrentYear && options\.updateHouseholdRole/);
+    assert.match(servants, /promotionYear === promotionCurrentYear && _trustPresent/);
 });
