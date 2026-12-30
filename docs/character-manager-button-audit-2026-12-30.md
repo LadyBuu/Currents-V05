@@ -46,7 +46,7 @@ The expanded tests below are committed on `main`. The latest Node regression run
 ## Expanded verification added
 
 - Populated role filter: a character with a profession is isolated by the sidebar role selector and cleared back to the full list.
-- Valid world and Story Organiser export/import round-trips, plus parseable-but-invalid payload rejection without changing the seeded character count.
+- Valid world export/import round-trip, plus parseable-but-invalid world payload rejection without changing the seeded character count.
 - Successful apprenticeship creation from the modal and recorded skill progression through `ApprenticeshipCommands`.
 
 - Romance: edit an ended affair's end year, save, flush, reload and verify the corrected year (Chromium regression pending).
