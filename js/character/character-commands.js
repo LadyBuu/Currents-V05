@@ -2018,6 +2018,10 @@
             if (!_isValidYearOrMissing(updates.startYear)) {
                 return _fail('startYear must be a valid world year or null.');
             }
+            if (!_isMissing(next.endYear) && !_isMissing(updates.startYear) &&
+                next.endYear < updates.startYear) {
+                return _fail('startYear cannot be later than the existing endYear.');
+            }
             next.startYear = updates.startYear;
         }
         if (updates.endYear !== undefined) {
