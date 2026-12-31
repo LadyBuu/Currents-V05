@@ -77,9 +77,8 @@ test('Department membership pickers use selected-year members', () => {
 test('Household Overview does not fall back to present-day status or residence for historical years', () => {
     assert.match(overview, /getHouseholdStatusAtYear\(householdId, year\)/);
     assert.match(overview, /: null;/);
-    assert.match(overview, /typeof summary\.associatedYear === 'number'/);
-    assert.match(overview, /summary\.associatedYear <= year/);
-    assert.match(overview, /getResidenceAtYear\(summary\.residenceId, year\)/);
+    assert.match(overview, /getHouseholdResidencesAtYear\(householdId, year\)/);
+    assert.doesNotMatch(overview, /summary\.residenceId/);
     assert.doesNotMatch(overview, /: T\.getHouseholdStatus\(householdId\)/);
     assert.doesNotMatch(overview, /: RS\.getResidence\(summary\.residenceId\)/);
     assert.match(overview, /getHouseholdWealthAtYear\(householdId, year\)/);
