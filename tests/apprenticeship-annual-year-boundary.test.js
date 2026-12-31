@@ -21,3 +21,20 @@ test('annual apprenticeship advancement rejects historical years before reading 
     assert.match(annual, /HISTORICAL_PROGRESSION_NOT_SUPPORTED/);
     assert.match(annual, /skill gains and completion outcomes support year-keyed replacement and reversal/);
 });
+
+
+test('annual apprenticeship skill writes carry a stable cross-domain operation identity', () => {
+    const apprenticeship = fs.readFileSync(
+        path.join(__dirname, '..', 'js/apprenticeship/apprenticeship-commands.js'), 'utf8'
+    );
+    const roles = fs.readFileSync(
+        path.join(__dirname, '..', 'js/roles/role-commands.js'), 'utf8'
+    );
+    const characters = fs.readFileSync(
+        path.join(__dirname, '..', 'js/character/character-commands.js'), 'utf8'
+    );
+    assert.match(apprenticeship, /operationId: 'apprenticeship:' \\+ projected\\.id \\+ ':annual_advance:' \\+ year/);
+    assert.match(roles, /operationId: options\\.operationId/);
+    assert.match(characters, /operationId: typeof options\\.operationId === 'string'/);
+    assert.match(characters, /operationId: typeof entry\\.operationId === 'string'/);
+});
