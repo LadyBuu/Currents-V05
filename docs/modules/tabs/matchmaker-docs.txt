@@ -193,6 +193,8 @@ pairs in sibling locations sharing the nearest parent are considered next,
 then pairs whose nearest shared ancestor is progressively higher. The
 LocationHierarchy distance supports arbitrary hierarchy depth and custom
 location types. Unknown or disconnected locations form the final fallback
-tier. Age-gap and gender-preference rules remain mandatory within each tier.
-Once a pair is accepted, both characters are removed from the remaining
-candidate pool for that batch.
+tier for adult pairs. If either person is under 20, both must have the same
+exact, known current location; two unknown locations do not count as a match.
+This rule applies in both the Romance tab and the shared matchmaking query.
+Age-gap and gender-preference rules remain mandatory. Once a pair is accepted,
+both characters are removed from the remaining candidate pool for that batch.
