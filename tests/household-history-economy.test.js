@@ -78,7 +78,7 @@ test('former members are projected from completed character household history', 
 
 test('members tab separates departed people from current members', () => {
   const source = read('js/tabs/household-members-tab.js');
-  assert.ok(source.includes('queryApi.getFormerHouseholdMembers(householdId)'));
+  assert.ok(source.includes('queryApi.getFormerHouseholdMembersAtYear(householdId, year)'));
   assert.ok(source.includes('(d.formerMembers || []).concat(deceased)'));
   assert.ok(source.includes("? 'Left'"));
   assert.ok(source.includes('member.leftReason'));
