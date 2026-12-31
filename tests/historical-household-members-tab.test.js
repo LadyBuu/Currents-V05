@@ -133,8 +133,9 @@ test('Household Departments uses dated definition projections, not current defin
     );
     assert.match(tab, /getHouseholdDepartmentsAtYear\(householdId, year\)/);
     assert.match(tab, /getHouseholdPositionsAtYear\(\{ householdId: householdId \}, year\)/);
-    assert.doesNotMatch(tab, /departments = T\.getHouseholdDepartments\(householdId\)/);
-    assert.doesNotMatch(tab, /positions = T\.getHouseholdPositions\(\{ householdId: householdId \}\)/);
+    const collect = tab.slice(tab.indexOf('function _collect('), tab.indexOf('function _activeCount('));
+    assert.doesNotMatch(collect, /T\\.getHouseholdDepartments\\(/);
+    assert.doesNotMatch(collect, /T\\.getHouseholdPositions\\(/);
 });
 
 
