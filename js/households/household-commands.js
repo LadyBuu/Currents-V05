@@ -3735,9 +3735,20 @@
             if (livingCount === 0) {
                 var economy = household.economy && typeof household.economy === 'object'
                     ? Object.assign({}, household.economy) : {};
+                var terminalHistory = Array.isArray(economy.terminalWealthHistory)
+                    ? economy.terminalWealthHistory.slice() : [];
+                if (economy.terminalWealthSnapshot &&
+                    !terminalHistory.some(function (snapshot) {
+                        return snapshot && snapshot.year === economy.terminalWealthSnapshot.year;
+                    })) {
+                    terminalHistory.push(Object.assign({}, economy.terminalWealthSnapshot));
+                }
+                var hasSnapshotForYear = terminalHistory.some(function (snapshot) {
+                    return snapshot && snapshot.year === y;
+                });
                 var createdTerminalSnapshot = false;
                 var preserveCurrentWealth = true;
-                if (!economy.terminalWealthSnapshot) {
+                if (!hasSnapshotForYear) {
                     var wealthResult = window.HouseholdEconomy &&
                         typeof window.HouseholdEconomy.getHouseholdWealthAtYear === 'function'
                         ? window.HouseholdEconomy.getHouseholdWealthAtYear(household.id, y)
@@ -3773,7 +3784,7 @@
                     });
                     preserveCurrentWealth = !wealthKnown || hasLaterWealthEvents || hasLaterMembers;
 
-                    economy.terminalWealthSnapshot = {
+                    var terminalSnapshot = {
                         year: y,
                         wealth: wealthKnown ? wealthResult.wealth : null,
                         wealthKnown: wealthKnown,
@@ -3784,6 +3795,12 @@
                         currentWealthPreserved: preserveCurrentWealth,
                         recordedAt: Date.now()
                     };
+                    terminalHistory.push(terminalSnapshot);
+                    terminalHistory.sort(function (a, b) {
+                        return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
+                    });
+                    economy.terminalWealthHistory = terminalHistory;
+                    economy.terminalWealthSnapshot = terminalHistory[terminalHistory.length - 1];
                     household.economy = economy;
                     closedHouseholds.push(household.id);
                     changed = true;
