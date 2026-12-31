@@ -649,8 +649,7 @@ test('future-dated profession endings remain active before their ending year', (
         CS: { getLiveCharacterForMutation: () => character }
     };
     vm.runInNewContext(
-        extractFunction(source, '_normaliseNewProfession') +
-        '\n' + extractFunction(source, 'getProfessions') +
+        extractFunction(source, 'getProfessions') +
         '\nthis.getProfessions = getProfessions;',
         context
     );
