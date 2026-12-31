@@ -1770,69 +1770,124 @@
         return total;
     }
 
-    function receiveSchoolProfit(householdId, amount, institutionId, year) {
+    function receiveSchoolProfit(householdId, amount, institutionId, year, options) {
+        options = options || {};
         if (!_isFiniteNumber(amount)) {
-            return _fail('INVALID_AMOUNT', 'amount must be a finite number');
+            return _fail('INVALID_AMOUNT', 'amount must be finite');
         }
 
         var h = _queries.getHousehold(householdId);
         if (!h) return _fail('NOT_FOUND', 'Household not found');
-
-        var y = (year === undefined || year === null)
-            ? _getCurrentYearSafe()
-            : year;
-        if (!_isFiniteNumber(y)) {
-            return _fail('INVALID_YEAR', 'Invalid year');
+        var y = (year === undefined || year === null) ? _getCurrentYearSafe() : year;
+        if (!_isFiniteNumber(y) || Math.floor(y) !== y) return _fail('INVALID_YEAR', 'Invalid year');
+        var sourceKey = typeof options.sourceKey === 'string' && options.sourceKey
+            ? options.sourceKey : null;
+        var state = window.HouseholdState;
+        if (sourceKey && state && typeof state.getAllHouseholds === 'function' &&
+            state._internal && typeof state._internal.getHouseholdRecord === 'function') {
+            var all = state.getAllHouseholds();
+            for (var hi = 0; hi < all.length; hi++) {
+                if (!all[hi] || all[hi].id === householdId) continue;
+                var otherRecord = state._internal.getHouseholdRecord(all[hi].id);
+                var otherHistory = otherRecord && otherRecord.economy && otherRecord.economy.schoolProfitHistory;
+                if (Array.isArray(otherHistory) && otherHistory.some(function(entry) {
+                    return entry && entry.sourceKey === sourceKey;
+                })) {
+                    return _fail('SCHOOL_PROFIT_RECIPIENT_CHANGED',
+                        'This annual school profit is already recorded against another household; coordinated recipient migration is required.');
+                }
+            }
         }
-
-        var oldWealth = _isFiniteNumber(h.wealth) ? h.wealth : 0;
 
         return _applyMutation(householdId, function(record) {
             var currentWealth = _isFiniteNumber(record.wealth) ? record.wealth : 0;
             var newWealth = currentWealth + amount;
-
             var economy = _copyEconomy(record);
-
-            _recordWealthLedger(economy, y, amount, 'school_profit', {
-                institutionId: institutionId || null
-            }, currentWealth);
-            economy.schoolProfits = (_isFiniteNumber(economy.schoolProfits)
-                ? economy.schoolProfits : 0) + amount;
-
-            if (!Array.isArray(economy.schoolProfitHistory)) {
-                economy.schoolProfitHistory = [];
-            }
-            economy.schoolProfitHistory.push({
-                year: y,
-                institutionId: institutionId || null,
-                amount: amount,
-                timestamp: Date.now()
+            if (!Array.isArray(economy.schoolProfitHistory)) economy.schoolProfitHistory = [];
+            var matches = economy.schoolProfitHistory.filter(function(entry) {
+                return entry && (sourceKey
+                    ? entry.sourceKey === sourceKey ||
+                        (!entry.sourceKey && entry.year === y && entry.institutionId === institutionId)
+                    : entry.year === y && entry.institutionId === institutionId);
             });
+            if (matches.length > 1) {
+                return { __abort: true, code: 'AMBIGUOUS_SCHOOL_PROFIT',
+                    reason: 'Multiple school profit records match this institution and year; refusing an unsafe merge.' };
+            }
+            var historyEntry = matches.length ? matches[0] : null;
+            var previousAmount = historyEntry && _isFiniteNumber(historyEntry.amount)
+                ? historyEntry.amount : 0;
+            var delta = amount - previousAmount;
+            newWealth = currentWealth + delta;
+
+            var ledgerMatches = economy.wealthLedger.filter(function(entry) {
+                return entry && (sourceKey ? entry.sourceKey === sourceKey :
+                    entry.type === 'school_profit' && entry.year === y && entry.institutionId === institutionId);
+            });
+            if (ledgerMatches.length > 1) {
+                return { __abort: true, code: 'AMBIGUOUS_SCHOOL_PROFIT_LEDGER',
+                    reason: 'Multiple school profit ledger entries match this operation; refusing an unsafe merge.' };
+            }
+            var ledgerEntry = ledgerMatches.length ? ledgerMatches[0] : null;
+            if (ledgerEntry) {
+                if (ledgerEntry.includedInOpeningBalance === true &&
+                    _isFiniteNumber(economy.wealthLedgerOpeningBalance)) {
+                    economy.wealthLedgerOpeningBalance += delta;
+                }
+                ledgerEntry.amount = delta;
+                ledgerEntry.reconciledAmount = amount;
+                ledgerEntry.sourceKey = sourceKey || ledgerEntry.sourceKey;
+            } else {
+                var event = _recordWealthLedger(economy, y, historyEntry ? delta : amount,
+                    historyEntry ? 'school_profit_adjustment' : 'school_profit',
+                    { institutionId: institutionId || null, sourceKey: sourceKey }, currentWealth);
+                if (event && historyEntry) event.reconciledAmount = amount;
+            }
+
+            if (historyEntry) {
+                historyEntry.amount = amount;
+                historyEntry.sourceKey = sourceKey || historyEntry.sourceKey;
+                historyEntry.timestamp = Date.now();
+            } else {
+                economy.schoolProfitHistory.push({
+                    year: y, institutionId: institutionId || null,
+                    amount: amount, sourceKey: sourceKey, timestamp: Date.now()
+                });
+            }
             var cap = C.THRESHOLDS.MAX_SCHOOL_PROFIT_HISTORY;
             if (economy.schoolProfitHistory.length > cap) {
-                economy.schoolProfitHistory =
-                    economy.schoolProfitHistory.slice(-cap);
+                economy.schoolProfitHistory = economy.schoolProfitHistory.slice(-cap);
             }
+            economy.schoolProfits = (_isFiniteNumber(economy.schoolProfits)
+                ? economy.schoolProfits : 0) + delta;
 
-            _pushTransaction(economy, {
-                year: y,
-                type: 'school_profit',
-                amount: amount,
-                institutionId: institutionId || null,
-                oldWealth: currentWealth,
-                newWealth: newWealth,
-                timestamp: Date.now()
+            var transaction = null;
+            var txMatches = economy.transactions.filter(function(entry) {
+                return entry && entry.type === 'school_profit' &&
+                    (sourceKey ? entry.sourceKey === sourceKey :
+                        entry.year === y && entry.institutionId === institutionId);
             });
-
-            return {
-                wealth: newWealth,
-                economy: economy
-            };
-        }, {
-            institutionId: institutionId || null,
-            amount: amount,
-            year: y
-        });
+            if (txMatches.length > 1) {
+                return { __abort: true, code: 'AMBIGUOUS_SCHOOL_PROFIT_TRANSACTION',
+                    reason: 'Multiple school profit transactions match this operation; refusing an unsafe merge.' };
+            }
+            transaction = txMatches.length ? txMatches[0] : null;
+            if (transaction) {
+                transaction.amount = amount;
+                transaction.sourceKey = sourceKey || transaction.sourceKey;
+                transaction.oldWealth = currentWealth;
+                transaction.newWealth = newWealth;
+                transaction.timestamp = Date.now();
+            } else {
+                _pushTransaction(economy, {
+                    year: y, type: 'school_profit', amount: amount,
+                    institutionId: institutionId || null, sourceKey: sourceKey,
+                    oldWealth: currentWealth, newWealth: newWealth,
+                    timestamp: Date.now()
+                });
+            }
+            return { wealth: newWealth, economy: economy };
+        }, { institutionId: institutionId || null, amount: amount, year: y, sourceKey: sourceKey }, options);
     }
 
     function getSchoolProfits(householdId, year) {
