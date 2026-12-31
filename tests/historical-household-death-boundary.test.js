@@ -68,7 +68,7 @@ function loadDeathHandler(household, historicalMembers, assignments) {
         isFinite
     };
     vm.runInNewContext(
-        extractFunction(source, 'handleCharacterDeath') + '\nthis.handle = handleCharacterDeath;',
+        extractFunction(source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g, ''), 'handleCharacterDeath') + '\nthis.handle = handleCharacterDeath;',
         context
     );
     return { handle: context.handle, get commits() { return commits; } };
