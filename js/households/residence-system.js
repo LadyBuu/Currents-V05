@@ -2888,6 +2888,41 @@
         return result;
     }
 
+    function getHouseholdResidencesAtYear(householdId, referenceYear) {
+        if (!householdId || typeof referenceYear !== 'number' || !isFinite(referenceYear)
+            || Math.floor(referenceYear) !== referenceYear) return null;
+        var residences = getAllResidencesAtYear(referenceYear, { includeDemolished: true });
+        var result = [];
+        residences.forEach(function (residence) {
+            if (!residence || !Array.isArray(residence.occupancies)) return;
+            residence.occupancies.forEach(function (occupancy) {
+                if (!occupancy || occupancy.occupantType !== 'household'
+                    || occupancy.occupantId !== householdId) return;
+                var unitNumber = null;
+                var units = Array.isArray(residence.units) ? residence.units : [];
+                for (var i = 0; i < units.length; i++) {
+                    if (occupancy.unitId && units[i].id === occupancy.unitId) {
+                        unitNumber = units[i].unitNumber;
+                        break;
+                    }
+                }
+                result.push({
+                    residenceId: residence.id,
+                    residenceName: residence.name || '',
+                    unitId: occupancy.unitId || null,
+                    unitNumber: unitNumber,
+                    associatedYear: occupancy.startYear,
+                    snapshotYear: referenceYear,
+                    occupancyId: occupancy.id
+                });
+            });
+        });
+        result.sort(function (a, b) {
+            return (a.associatedYear || 0) - (b.associatedYear || 0);
+        });
+        return result;
+    }
+
     function getAllResidencesAtYear(referenceYear, options) {
         options = options || {};
         if (typeof referenceYear !== 'number' || !isFinite(referenceYear)
@@ -3763,6 +3798,7 @@
         getResidence: getResidence,
         getResidenceAtYear: getResidenceAtYear,
         getAllResidencesAtYear: getAllResidencesAtYear,
+        getHouseholdResidencesAtYear: getHouseholdResidencesAtYear,
         getAllResidences: getAllResidences,
         getResidencesByLocation: getResidencesByLocation,
         getResidencesByOwner: getResidencesByOwner,
