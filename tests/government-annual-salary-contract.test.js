@@ -61,6 +61,7 @@ test('Government position priority and salary override inputs retain effective y
     const economy = read('js/government/government-economy.js');
     assert.match(commands, /priorityHistory:\s*\[\{\s*year:\s*_now\(\),\s*priority:/);
     assert.match(commands, /updates\.year/);
+    assert.match(commands, /Position priority must be a finite number/);
     assert.match(commands, /latestCurrentPriorityYear/);
     assert.match(commands, /Salary override year must be a valid world year/);
     assert.match(queries, /function getPositionPriorityAtYear/);
