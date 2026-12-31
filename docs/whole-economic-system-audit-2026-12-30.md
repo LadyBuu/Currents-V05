@@ -63,9 +63,9 @@ Source paths include `settlement-economy-queries.js`, `settlement-annual-process
 - Settlement Economy queries calculate projected tax, trade and industry income, state/public enterprise income, maintenance, wages and spending. These queries are read-only.
 - General tax is currently a rank base amount scaled by population and tax rate. It is not derived from individual household income or wealth.
 - Trade income is currently derived from the calculated general-tax income using a fixed multiplier and tariff factor. It is not based on recorded trade activity.
-- Private industry tax is calculated from positive annual enterprise profit.
+- Private industry tax is calculated from positive annual profit of private enterprises only. State and public enterprise results are reported through their separate contribution categories.
 - State and public enterprise income are calculated from positive annual enterprise profit and added to the settlement's projected income.
-- **Potential classification overlap:** state-enterprise income selects `ownerType === 'state'`; public-enterprise income selects `ownerType === 'settlement' || ownershipType === 'public'`. An enterprise satisfying both conditions can be included in both totals. Classification needs to be mutually exclusive or deduplicated.
+- **Enterprise income classification:** Settlement now applies mutually exclusive categories: state ownership takes precedence, public ownership is counted separately, and private industry tax applies only to private enterprises. The prior state/public overlap and public/state taxation through the private industry-tax path are covered by regression tests in PR #148.
 - Maintenance is read from settlement feature effects. Wage costs are estimated from state-employed headcount multiplied by average wage. Military, infrastructure and education spending are read from stored spending fields. Government salary expense is a separate stored field.
 - Budget allocations are planned values, not actual transfers or proof that the treasury has paid them.
 - Settlement annual processing currently applies debt interest and records an annual history snapshot. It does not settle the Economy query's projected income and expenses into settlement wealth.
