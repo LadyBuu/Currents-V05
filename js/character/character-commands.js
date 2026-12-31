@@ -1431,6 +1431,7 @@
             return _fail('MortalityRules.validateDeathRecord is required.');
         }
 
+        var previousDeathYear = character.deathYear;
         var next = {
             characterId: characterId,
             deathYear: character.deathYear,
@@ -1601,7 +1602,7 @@
         // cascade; handlers now distinguish death-ended intervals from
         // independent later endings and preserve unrelated history.
         var cascadeReconciliation = null;
-        if (next.deathYear !== character.deathYear &&
+        if (next.deathYear !== previousDeathYear &&
             window.CharacterLifecycle &&
             typeof window.CharacterLifecycle.retryDeathCascade === 'function') {
             try {
