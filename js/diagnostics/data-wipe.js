@@ -1052,7 +1052,7 @@
         if (event.target && event.target.id === 'wipeExport') {
             backupButton = event.target;
             document.getElementById('exportBtn').click();
-            backupButton.textContent = 'Backup downloaded';
+            backupButton.textContent = 'Export requested';
         }
     });
     document.addEventListener('keydown', function (event) {
@@ -1081,8 +1081,10 @@
             document.body.appendChild(anchor);
             anchor.click();
             anchor.remove();
-            URL.revokeObjectURL(url);
-            status.textContent = 'Full master data backup exported.';
+            // The browser does not expose a reliable completion signal for an
+            // anchor-triggered download. Report the request, not a successful save.
+            window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+            status.textContent = 'Backup download requested. Check your browser downloads to confirm it was saved.';
         } catch (error) {
             status.textContent = 'Export failed: ' + error.message;
         }

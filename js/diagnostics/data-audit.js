@@ -3,6 +3,18 @@
 
     var root = document.getElementById('auditGroups');
     var status = document.getElementById('auditStatus');
+    function activeAtSelectedYear(record, year) {
+        if (!record || !Number.isInteger(year)) return false;
+        var hasStart = record.startYear !== null && record.startYear !== undefined && record.startYear !== '';
+        var hasEnd = record.endYear !== null && record.endYear !== undefined && record.endYear !== '';
+        var start = hasStart ? Number(record.startYear) : null;
+        var end = hasEnd ? Number(record.endYear) : null;
+        if (hasStart && (!Number.isInteger(start) || start > year)) return false;
+        if (hasEnd && (!Number.isInteger(end) || end < year)) return false;
+        if (!hasEnd && record.isActive === false) return false;
+        return true;
+    }
+
     var checks = [
         {
             id: 'no-parents',
@@ -12,10 +24,10 @@
             detail: 'Family tab',
             test: function (c, d) {
                 var edges = Array.isArray(d.parentChildEdges) ? d.parentChildEdges : [];
+                var year = Number(d.currentYear);
                 return !edges.some(function (edge) {
                     return edge && edge.childId === c.id && edge.parentId &&
-                        edge.isActive !== false &&
-                        (edge.endYear === null || edge.endYear === undefined);
+                        activeAtSelectedYear(edge, year);
                 });
             }
         },
@@ -53,13 +65,12 @@
             manager: 'GovernmentManager.html',
             tab: 'details',
             detail: 'Government details',
-            test: function (place) {
+            test: function (place, data) {
                 if (!place.governmentTypeId) return false;
+                var year = Number(data.currentYear);
                 var assignments = Array.isArray(place.leaderAssignments) ? place.leaderAssignments : [];
                 return !assignments.some(function (assignment) {
-                    return assignment && (assignment.isActive === true ||
-                        (assignment.isActive !== false &&
-                        (assignment.endYear === null || assignment.endYear === undefined)));
+                    return activeAtSelectedYear(assignment, year);
                 });
             }
         }
