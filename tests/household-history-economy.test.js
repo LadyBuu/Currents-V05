@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -32,6 +33,29 @@ test('household closure history is projected only through the selected year', ()
   assert.ok(helper.includes('candidate.year > referenceYear'));
   assert.ok(helper.includes('legacySnapshot.year <= referenceYear'));
   assert.ok(queries.includes('_snapshotTerminalWealth(household, year)'));
+});
+
+test('household closure history selects the latest snapshot not later than the requested year', () => {
+  const queries = read('js/households/household-queries.js');
+  const start = queries.indexOf('function _snapshotTerminalWealth');
+  const end = queries.indexOf('function _snapshotHousehold', start);
+  const helperSource = queries.slice(start, end).trim().replace(/;$/, '');
+  const snapshotAtYear = vm.runInNewContext('(' + helperSource + ')');
+  const household = {
+    economy: {
+      terminalWealthHistory: [
+        { year: 1920, wealth: 100, resources: { food: 10 } },
+        { year: 1930, wealth: 25, resources: { food: 2 } }
+      ],
+      terminalWealthSnapshot: { year: 1930, wealth: 25, resources: { food: 2 } }
+    }
+  };
+
+  assert.equal(snapshotAtYear(household, 1925).year, 1920);
+  assert.equal(snapshotAtYear(household, 1925).wealth, 100);
+  assert.equal(snapshotAtYear(household, 1935).year, 1930);
+  assert.equal(snapshotAtYear(household, 1910), null);
+  assert.equal(household.economy.terminalWealthHistory.length, 2);
 });
 
 test('former members are projected from completed character household history', () => {
