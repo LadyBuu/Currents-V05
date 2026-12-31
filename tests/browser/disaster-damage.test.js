@@ -71,14 +71,19 @@ test('a disaster destroys property but never a household', async (t) => {
             name: 'Future Forge', locationId: 'town', foundedYear: 60,
             typeId: Object.values(window.IndustryState.getAllEnterpriseTypes())[0].id
         });
-        // Settlement creation is an explicit prerequisite for adding settlement
-        // feature history. Institution creation does not guarantee that a
-        // settlement record already exists for every eligible location.
+        window.saveMasterData();
+    });
+    await page.goto(base + 'EventsManager.html');
+    await page.evaluate(() => {
+        // Settlement services are loaded by EventsManager, not HouseholdManager.
+        // Create the settlement in the page that owns the factory, then add a
+        // feature whose build date is after the disaster year.
         const ensured = window.SettlementFactory.ensureSettlement('town');
         if (!ensured || ensured.success !== true) {
             throw new Error('Could not initialise settlement data: ' + (ensured && ensured.code));
         }
-        const settlement = data.settlementData && data.settlementData.town;
+        const settlement = window.masterData.data.settlementData &&
+            window.masterData.data.settlementData.town;
         if (!settlement) throw new Error('Expected SettlementFactory to initialise settlement data');
         settlement.featureIds = (settlement.featureIds || []).concat(['bridge']);
         settlement.featureHistory = (settlement.featureHistory || []).concat([
@@ -87,7 +92,6 @@ test('a disaster destroys property but never a household', async (t) => {
         window.SettlementState.rebuildIndexes();
         window.saveMasterData();
     });
-    await page.goto(base + 'EventsManager.html');
     const result = await page.evaluate(() => {
         Math.random = () => 0;
         const occupied = window.masterData.data.residences[0].units.some(u => u.householdId);
