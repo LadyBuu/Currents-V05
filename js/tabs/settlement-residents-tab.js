@@ -77,9 +77,16 @@
 
             var name = ((character.name || '') + ' ' +
                 (character.surname || '')).trim() || 'Unnamed character';
+            var age = typeof character.age === 'number' ? character.age : null;
+            if (age === null && typeof character.birthYear === 'number'
+                && typeof window.getCurrentYear === 'function') {
+                var currentYear = window.getCurrentYear();
+                if (typeof currentYear === 'number') age = Math.max(0, currentYear - character.birthYear);
+            }
             residents.push({
                 id: character.id,
                 name: name,
+                age: age,
                 gender: character.gender || '',
                 locationId: currentLocationId,
                 locationName: _locationName(currentLocationId)
@@ -112,11 +119,17 @@
 
         var html = '<div class="st-rows">';
         for (var i = 0; i < rows.length; i++) {
-            var meta = [rows[i].locationName, rows[i].gender || 'Gender unknown']
+            var meta = [rows[i].age === null ? 'Age unknown' : rows[i].age + ' years',
+                rows[i].locationName, rows[i].gender || 'Gender unknown']
                 .filter(Boolean).join(' · ');
+            var genderMarker = typeof window.getGenderIcon === 'function'
+                ? window.getGenderIcon(rows[i].gender) : '';
             html += '<div class="st-row">' +
                 '<div class="st-row__body">' +
-                    '<div class="st-row__title">' + esc(rows[i].name) + '</div>' +
+                    '<div class="st-row__title">' +
+                        (genderMarker ? '<span class="st-resident-gender-marker" aria-label="' + esc(rows[i].gender || 'Gender unknown') + '">' + genderMarker + '</span> ' : '') +
+                        esc(rows[i].name) +
+                    '</div>' +
                     '<div class="st-row__meta">' + esc(meta) + '</div>' +
                 '</div>' +
             '</div>';
