@@ -121,7 +121,7 @@ test('corrected earlier death backdates only relationships previously ended by t
         id, type, status: type === 'committed' ? 'widowed' : 'ended',
         startYear: 1910, endYear: 1930, metadata: { endReason }
     });
-    const romance = makeRecord('romance-death-ended', 'committed', 'death_of_participant');
+    const romance = makeRecord('romance-death-ended', 'committed', 'death_of_partner');
     const breakup = makeRecord('romance-user-ended', 'committed', 'breakup');
     const friendship = makeRecord('friendship-death-ended', 'friendship', 'death_of_participant');
     const rivalry = makeRecord('rivalry-death-ended', 'rivalry', 'death_of_participant');
