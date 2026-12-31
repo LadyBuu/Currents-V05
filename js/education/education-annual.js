@@ -714,7 +714,7 @@
     // 3. PIPELINE STEPS
     // =========================================================================
 
-    function _stepLearningAndReadiness(currentYear, results) {
+    function _stepLearningAndReadiness(currentYear, results, shouldPersist) {
         var institutions = _state()._getAllInstitutionsCanonical();
 
         for (var i = 0; i < institutions.length; i++) {
@@ -917,7 +917,7 @@
         };
 
         // Step 1+2: learning and readiness.
-        _stepLearningAndReadiness(currentYear, results);
+        _stepLearningAndReadiness(currentYear, results, shouldPersist);
 
         // Continuing tuition is charged after withdrawals but before graduation,
         // so the final academic year is paid and no post-graduation year is billed.
