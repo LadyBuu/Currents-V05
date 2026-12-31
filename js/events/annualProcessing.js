@@ -265,12 +265,26 @@
 
             for (var j = 0; j < inst.students.length; j++) {
                 var studentRecord = inst.students[j];
-                if (studentRecord.graduated) continue;
+                if (!studentRecord) continue;
 
-                var student = _getCharacterById(studentRecord.studentId);
-                if (!student || student.isDeceased) continue;
+                var enrollmentYear = typeof studentRecord.enrollmentYear === 'number'
+                    ? studentRecord.enrollmentYear : null;
+                var graduationYear = typeof studentRecord.graduationYear === 'number'
+                    ? studentRecord.graduationYear : null;
+                if (enrollmentYear !== null && year <= enrollmentYear) continue;
+                if (graduationYear !== null && year > graduationYear) continue;
+                if (studentRecord.graduated === true && graduationYear === null) continue;
 
-                var household = _getCharacterHousehold(student.id);
+                var student = window.CharacterQueries &&
+                    typeof window.CharacterQueries.getCharacterAtYear === 'function'
+                    ? window.CharacterQueries.getCharacterAtYear(studentRecord.studentId, year)
+                    : null;
+                if (!student || student.isDeceased === true || student.isDeleted === true) continue;
+
+                var household = window.HouseholdQueries &&
+                    typeof window.HouseholdQueries.getCharacterHouseholdAtYear === 'function'
+                    ? window.HouseholdQueries.getCharacterHouseholdAtYear(student.id, year)
+                    : null;
                 if (!household) continue;
 
                 var actualTuition = tuition;
@@ -294,8 +308,21 @@
                     });
 
                     if (!dryRun) {
-                        _trackTuitionExpense(household.id, actualTuition, inst.id, student.id, year);
-                        _updateHouseholdWealth(household.id, -actualTuition, 'Tuition for ' + inst.name + ' - ' + student.name);
+                        // trackTuitionExpense is itself the wealth mutation.
+                        // Applying updateHouseholdWealth as well charged the
+                        // same tuition twice and wrote two ledger entries.
+                        var tuitionPayment = _trackTuitionExpense(
+                            household.id, actualTuition, inst.id, student.id, year
+                        );
+                        if (!tuitionPayment || tuitionPayment.success !== true) {
+                            results.errors.push({
+                                institutionId: inst.id,
+                                studentId: student.id,
+                                error: tuitionPayment && tuitionPayment.reason
+                                    ? tuitionPayment.reason
+                                    : 'Tuition expense could not be recorded.'
+                            });
+                        }
                     }
                 }
 
@@ -407,8 +434,9 @@
     // =========================================================================
 
     function _processAllHouseholdEconomy(year, options) {
+        options = options || {};
         var households = [];
-        if (typeof window.HouseholdState !== 'undefined' && 
+        if (typeof window.HouseholdState !== 'undefined' &&
             typeof window.HouseholdState.getAllHouseholds === 'function') {
             households = window.HouseholdState.getAllHouseholds({ includeDeprecated: false });
         }
@@ -421,28 +449,42 @@
             errors: []
         };
 
+        if (!window.HouseholdEconomy ||
+            typeof window.HouseholdEconomy.processAnnualEconomy !== 'function') {
+            results.errors.push({
+                system: 'household_economy',
+                error: 'HouseholdEconomy.processAnnualEconomy is not available.'
+            });
+            return results;
+        }
+
         for (var i = 0; i < households.length; i++) {
             var household = households[i];
             try {
-                if (typeof window.HouseholdEconomy !== 'undefined' && 
-                    typeof window.HouseholdEconomy.processAnnualEconomy === 'function') {
-                    var result = window.HouseholdEconomy.processAnnualEconomy(
-                        household.id, { year: year });
-                    if (result && result.success) {
-                        results.updated++;
-                        if (result.bankrupt) {
-                            results.bankruptcies++;
-                        }
-                        results.details.push({
-                            householdId: household.id,
-                            name: household.name,
-                            oldWealth: result.oldWealth,
-                            newWealth: result.newWealth,
-                            netChange: result.netChange,
-                            bankrupt: result.bankrupt || false,
-                            event: result.event ? result.event.name : null
-                        });
+                var result = window.HouseholdEconomy.processAnnualEconomy(
+                    household.id, { year: year });
+                if (result && result.success) {
+                    results.updated++;
+                    if (result.bankrupt) {
+                        results.bankruptcies++;
                     }
+                    results.details.push({
+                        householdId: household.id,
+                        name: household.name,
+                        oldWealth: result.oldWealth,
+                        newWealth: result.newWealth,
+                        netChange: result.netChange,
+                        bankrupt: result.bankrupt || false,
+                        event: result.event ? result.event.name : null
+                    });
+                } else {
+                    results.errors.push({
+                        householdId: household.id,
+                        name: household.name || 'Unknown',
+                        reason: result && result.reason
+                            ? result.reason
+                            : 'Annual household economy returned no successful result.'
+                    });
                 }
             } catch (err) {
                 results.errors.push({
@@ -833,7 +875,7 @@
             // =====================================================================
             if (options.collectTaxes !== false) {
                 try {
-                    if (typeof window.GovernmentCommands !== 'undefined' && 
+                    if (typeof window.GovernmentCommands !== 'undefined' &&
                         typeof window.GovernmentCommands.collectAllHouseholdTaxes === 'function') {
                         var taxResults = window.GovernmentCommands.collectAllHouseholdTaxes(processYear, {
                             showToast: false,
@@ -844,12 +886,32 @@
                             results.government.totalTaxCollected = taxResults.totalCollected || 0;
                             if (taxResults.errors && taxResults.errors.length > 0) {
                                 results.errors = results.errors.concat(
-                                    taxResults.errors.map(function(e) { 
-                                        return { system: 'tax_collection', error: e.reason, locationId: e.locationId };
+                                    taxResults.errors.map(function(e) {
+                                        return {
+                                            system: 'tax_collection',
+                                            error: e.reason || e.error || 'Household tax collection failed.',
+                                            locationId: e.locationId || null
+                                        };
                                     })
                                 );
                             }
+                            if (taxResults.success === false && (!taxResults.errors || !taxResults.errors.length)) {
+                                results.errors.push({
+                                    system: 'tax_collection',
+                                    error: taxResults.reason || 'Household tax collection did not complete successfully.'
+                                });
+                            }
+                        } else {
+                            results.errors.push({
+                                system: 'tax_collection',
+                                error: 'Household tax collection returned no result.'
+                            });
                         }
+                    } else {
+                        results.errors.push({
+                            system: 'tax_collection',
+                            error: 'GovernmentCommands.collectAllHouseholdTaxes is not available.'
+                        });
                     }
                 } catch (err) {
                     results.errors.push({ system: 'tax_collection', error: err.message });

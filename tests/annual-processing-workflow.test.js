@@ -189,3 +189,120 @@ test('annual character salaries use historical life state and household membersh
         year: 1431
     }]);
 });
+
+
+test('annual tuition charges a selected-year student once and uses historical household membership', () => {
+    const harness = loadProcessor();
+    const tuitionCalls = [];
+    const wealthCalls = [];
+    harness.context.EducationState = {
+        getAllInstitutions: () => [{
+            id: 'school-a',
+            name: 'School A',
+            ownershipType: 'private',
+            waiveTuition: false,
+            students: [
+                {
+                    studentId: 'student-graduated-later',
+                    enrollmentYear: 1400,
+                    graduated: true,
+                    graduationYear: 1460
+                },
+                {
+                    studentId: 'student-not-enrolled-yet',
+                    enrollmentYear: 1455,
+                    graduated: false
+                }
+            ]
+        }]
+    };
+    harness.context.calculateTuition = () => ({ success: true, tuition: 200 });
+    harness.context.CharacterQueries = {
+        getCharacterAtYear: id => ({
+            id,
+            name: 'Student',
+            isDeceased: false,
+            isDeleted: false
+        })
+    };
+    harness.context.HouseholdQueries = {
+        getCharacterHouseholdAtYear: (id, year) => {
+            assert.equal(year, 1450);
+            return { id: 'historical-household', name: 'Historical House' };
+        }
+    };
+    harness.context.trackTuitionExpense = (householdId, amount, institutionId, studentId, year) => {
+        tuitionCalls.push({ householdId, amount, institutionId, studentId, year });
+        return { success: true };
+    };
+    harness.context.updateHouseholdWealth = (...args) => wealthCalls.push(args);
+
+    const result = harness.context._processTuitionPayments(1450, { showToast: false });
+
+    assert.equal(result.processed, 1);
+    assert.equal(result.totalAmount, 200);
+    assert.equal(tuitionCalls.length, 1);
+    assert.deepEqual(tuitionCalls[0], {
+        householdId: 'historical-household',
+        amount: 200,
+        institutionId: 'school-a',
+        studentId: 'student-graduated-later',
+        year: 1450
+    });
+    assert.equal(wealthCalls.length, 0, 'tuition tracking already applies the wealth debit');
+});
+
+test('annual workflow reports unavailable household tax collection instead of silently reporting zero tax', () => {
+    const harness = loadProcessor();
+    const result = harness.context.processFullAnnualUpdate(1440, {
+        dryRun: true,
+        processAging: false,
+        processSalaries: false,
+        processTuition: false,
+        processEducation: false,
+        processApprenticeships: false,
+        processEducationFinances: false,
+        processGovernmentSalaries: false,
+        collectTaxes: true,
+        processHouseholdEconomy: false,
+        processResidences: false,
+        processIndustry: false,
+        processSettlements: false,
+        showToast: false
+    });
+
+    assert.equal(result.success, false);
+    assert.ok(result.errors.some(error =>
+        error.system === 'tax_collection' &&
+        /collectAllHouseholdTaxes is not available/.test(error.error)
+    ));
+});
+
+
+test('annual household processing reports failed household transactions', () => {
+    const harness = loadProcessor();
+    harness.context.HouseholdState = {
+        getAllHouseholds: () => [
+            { id: 'household-failed', name: 'Failed House' },
+            { id: 'household-ok', name: 'Working House' }
+        ]
+    };
+    harness.context.HouseholdEconomy = {
+        processAnnualEconomy: householdId => householdId === 'household-failed'
+            ? { success: false, reason: 'Recurring transfer failed.' }
+            : {
+                success: true,
+                oldWealth: 100,
+                newWealth: 120,
+                netChange: 20,
+                bankrupt: false
+            }
+    };
+
+    const result = harness.context._processAllHouseholdEconomy(1431, {});
+
+    assert.equal(result.updated, 1);
+    assert.equal(result.errors.length, 1);
+    assert.equal(result.errors[0].householdId, 'household-failed');
+    assert.match(result.errors[0].reason, /Recurring transfer failed/);
+});
