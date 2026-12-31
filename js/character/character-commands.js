@@ -1957,8 +1957,10 @@
                 referenceYear !== null && referenceYear !== undefined &&
                 p.startYear > referenceYear) continue;
             if (typeof p.endYear === 'number' &&
-                (!explicitYear || (referenceYear !== null && referenceYear !== undefined &&
-                    referenceYear > p.endYear))) continue;
+                ((explicitYear && referenceYear !== null && referenceYear !== undefined &&
+                    referenceYear > p.endYear) ||
+                    (!explicitYear && referenceYear !== null && referenceYear !== undefined &&
+                        referenceYear >= p.endYear))) continue;
             if (explicitYear) {
                 var projection = getProfessionAtYear(characterId, p.id, referenceYear);
                 if (projection && projection.profession) out.push(projection.profession);
