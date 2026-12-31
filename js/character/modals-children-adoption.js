@@ -131,6 +131,12 @@
         return age < 0 ? 0 : age;
     }
 
+    function _ageAtYearLabel(person, year) {
+        if (!person || typeof person.birthYear !== 'number' || !Number.isInteger(year)) return 'Unknown age';
+        var age = year - person.birthYear;
+        return age < 0 ? 'Not yet born' : age + (age === 1 ? ' year' : ' years');
+    }
+
     function _genderSvg(gender) {
         if (gender === 'male') return _icon('MALE');
         if (gender === 'female') return _icon('FEMALE');
@@ -330,9 +336,27 @@
         content+='<div class="character-modal__grid">';
         adopters.forEach(function(person,index){var roleId='adoption-role-'+index;var gender=String(person.gender||'').toLowerCase();var defaultRole=gender==='male'?'father':gender==='female'?'mother':'parent';content+='<div class="character-modal__form-field"><label class="character-modal__form-label" for="'+roleId+'">Role for '+_esc(_fullName(person))+'</label><select id="'+roleId+'" class="character-modal__form-input"><option value="father"'+(defaultRole==='father'?' selected':'')+'>Father</option><option value="mother"'+(defaultRole==='mother'?' selected':'')+'>Mother</option><option value="parent"'+(defaultRole==='parent'?' selected':'')+'>Parent</option></select></div>';});
         content+='<div class="character-modal__form-field"><label class="character-modal__form-label" for="adoption-year">Year</label><input type="number" id="adoption-year" class="character-modal__form-input" value="'+_esc(currentYear)+'" min="1" max="'+(currentYear+10)+'"></div></div>';
+        content+='<div class="character-modal__section" id="adoption-age-preview"><strong>Ages in selected year</strong><div><span>'+_esc(_fullName(child))+'</span>: <strong id="adoption-child-age">'+_esc(_ageAtYearLabel(child,currentYear))+'</strong></div>';
+        adopters.forEach(function(person,index){content+='<div><span>'+_esc(_fullName(person))+'</span>: <strong id="adoption-parent-age-'+index+'">'+_esc(_ageAtYearLabel(person,currentYear))+'</strong></div>';});
+        content+='</div>';
         content+='<div class="character-modal__form-field"><label class="character-modal__form-label" for="adoption-notes">Notes</label><textarea id="adoption-notes" class="character-modal__form-input" rows="2"></textarea></div></div>';
         
-        var modal = window.openModal({titleHtml:'Record placement',contentHtml:content,confirmText:'Record placement',cancelText:'Cancel',onConfirm:function(){
+        var modal = window.openModal({titleHtml:'Record placement',contentHtml:content,confirmText:'Record placement',cancelText:'Cancel',
+            onOpen:function(modalElement){
+                var yearInput=modalElement.querySelector('#adoption-year');
+                function refreshAges(){
+                    var selectedYear=parseInt(yearInput.value,10);
+                    var childAge=modalElement.querySelector('#adoption-child-age');
+                    if(childAge) childAge.textContent=_ageAtYearLabel(child,selectedYear);
+                    adopters.forEach(function(person,index){
+                        var ageEl=modalElement.querySelector('#adoption-parent-age-'+index);
+                        if(ageEl) ageEl.textContent=_ageAtYearLabel(person,selectedYear);
+                    });
+                }
+                yearInput.addEventListener('input',refreshAges);
+                refreshAges();
+            },
+            onConfirm:function(){
             var type=modal.element.querySelector('#adoption-type').value;
             var roles=adopterIds.map(function(id,index){var field=modal.element.querySelector('#adoption-role-'+index);return field?field.value:'parent';});
             var year=parseInt(modal.element.querySelector('#adoption-year').value,10);
