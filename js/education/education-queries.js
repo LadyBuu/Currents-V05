@@ -640,38 +640,65 @@
     // canonical education record remains on the character for historical reads.
     function getInstitutionWithdrawals(institutionId, includeCharacterData) {
         if (!institutionId) return [];
-        var characters = _getCharacters(), out = [];
-        for (var i = 0; i < characters.length; i++) {
-            var character = characters[i];
-            if (!character || !character.id || !character.education) continue;
-            var record = character.education[institutionId];
-            if (!record || record.withdrawn !== true || record.graduated === true) continue;
-            var isDeceased = character.isDeceased === true;
-            out.push(Object.freeze({
-                studentId: character.id,
-                studentName: record.studentName || _formatName(character),
-                enrollmentYear: typeof record.enrolledYear === 'number' ? record.enrolledYear :
-                    (typeof record.enrollmentYear === 'number' ? record.enrollmentYear : null),
-                withdrawnYear: typeof record.withdrawnYear === 'number' ? record.withdrawnYear : null,
-                withdrawnReason: record.withdrawnReason || 'Withdrew',
+        var institution = _getEducationState().getInstitution(institutionId);
+        var characters = _getCharacters();
+        var out = [];
+        var seenEpisodes = Object.create(null);
+
+        function appendWithdrawal(record, character, isArchived) {
+            if (!record || !record.studentId) return;
+            var withdrawnYear = record.withdrawalYear !== undefined
+                ? record.withdrawalYear : record.withdrawnYear;
+            var episodeKey = record.studentId + ':' +
+                (withdrawnYear === undefined || withdrawnYear === null ? 'unknown' : String(withdrawnYear));
+            if (seenEpisodes[episodeKey]) return;
+            seenEpisodes[episodeKey] = true;
+            var isDeceased = !!(character && character.isDeceased === true);
+            var payments = isArchived && Array.isArray(record.tuitionPayments)
+                ? record.tuitionPayments.map(function (payment) { return _freeze(payment); })
+                : [];
+            out.push(_freeze({
+                studentId: record.studentId,
+                studentName: record.studentName ||
+                    (character ? _formatName(character) : 'Unknown student'),
+                enrollmentYear: typeof record.enrollmentYear === 'number'
+                    ? record.enrollmentYear
+                    : (typeof record.enrolledYear === 'number' ? record.enrolledYear : null),
+                withdrawnYear: typeof withdrawnYear === 'number' ? withdrawnYear : null,
+                withdrawnReason: record.withdrawalReason || record.withdrawnReason || 'Withdrew',
                 degreeId: record.degreeId || null,
                 degreeName: record.degreeName || null,
                 degreeYear: record.degreeYear || null,
                 earnedCredits: Number(record.earnedCredits || 0),
                 qualificationTitle: record.qualificationTitle || null,
-                tuitionPayments: (function () {
-                    var institution = _getEducationState().getInstitution(institutionId);
-                    var archived = institution && Array.isArray(institution.withdrawals)
-                        ? institution.withdrawals.find(function (entry) { return entry && entry.studentId === character.id; })
-                        : null;
-                    return archived && Array.isArray(archived.tuitionPayments)
-                        ? archived.tuitionPayments.map(function (payment) { return _freeze(payment); })
-                        : [];
-                })(),
-                age: includeCharacterData ? _calculateAge(character.birthYear, isDeceased, isDeceased ? character.deathYear : null) : null,
-                gender: includeCharacterData ? (character.gender || null) : null,
+                tuitionPayments: payments,
+                age: includeCharacterData && character
+                    ? _calculateAge(character.birthYear, isDeceased, isDeceased ? character.deathYear : null)
+                    : null,
+                gender: includeCharacterData && character ? (character.gender || null) : null,
                 isDeceased: isDeceased
             }));
+        }
+
+        // Canonical institution archives preserve every withdrawal episode and
+        // its tuition ledger, including episodes followed by re-enrolment.
+        var archived = institution && Array.isArray(institution.withdrawals)
+            ? institution.withdrawals : [];
+        for (var a = 0; a < archived.length; a++) {
+            var archivedRecord = archived[a];
+            var archivedCharacter = archivedRecord
+                ? _getCharacterById(archivedRecord.studentId) : null;
+            appendWithdrawal(archivedRecord, archivedCharacter, true);
+        }
+
+        // Legacy character-only withdrawal records remain visible when no
+        // matching institution archive exists.
+        for (var i = 0; i < characters.length; i++) {
+            var character = characters[i];
+            if (!character || !character.id || !character.education) continue;
+            var record = character.education[institutionId];
+            if (!record || record.withdrawn !== true || record.graduated === true) continue;
+            appendWithdrawal(Object.assign({}, record, { studentId: character.id }), character, false);
         }
         return out;
     }
