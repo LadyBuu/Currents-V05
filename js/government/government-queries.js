@@ -979,11 +979,11 @@
         if (!_validSnapshotYear(year)) return null;
         var position = State.getPositionById(departmentId, positionId);
         if (!position) return null;
-        if (year === _currentYear()) {
-            return typeof position.priority === 'number' ? position.priority : null;
-        }
         if (typeof position.createdYear === 'number' && year < position.createdYear) return null;
-        if (!Array.isArray(position.priorityHistory)) return null;
+        if (!Array.isArray(position.priorityHistory)) {
+            return year === _currentYear() && typeof position.priority === 'number'
+                ? position.priority : null;
+        }
         var selected = null;
         for (var i = 0; i < position.priorityHistory.length; i++) {
             var event = position.priorityHistory[i];
@@ -992,7 +992,9 @@
                 typeof event.priority !== 'number' || event.year > year) continue;
             if (!selected || event.year >= selected.year) selected = event;
         }
-        return selected ? selected.priority : null;
+        if (selected) return selected.priority;
+        return year === _currentYear() && typeof position.priority === 'number'
+            ? position.priority : null;
     }
 
     function getPositionStatisticsAtYear(departmentId, positionId, year) {
