@@ -88,4 +88,5 @@ test('Government History excludes undated legacy appointments from selected-year
     assert.match(source, /typeof assignment\.startYear !== 'number'/);
     assert.match(source, /Math\.floor\(assignment\.startYear\) !== assignment\.startYear/);
     assert.match(source, /assignment\.startYear <= year/);
+    assert.match(source, /assignment\.endYear < assignment\.startYear/);
 });
