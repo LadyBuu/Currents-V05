@@ -208,3 +208,55 @@ test('household money catches up once for each year that passes', async (t) => {
     assert.deepEqual(await years(), [51, 52, 53, 54]);
     assert.deepEqual(errors, []);
 });
+
+
+test('backdated residence ownership and valuation preserve later current facts', async (t) => {
+    const { page, errors } = await householdPage(t);
+    const result = await page.evaluate(() => {
+        const H = window.HouseholdCommands;
+        const RS = window.ResidenceSystem;
+        const first = H.createHousehold({ name: 'First household', locationId: 'town' }).data.householdId;
+        const second = H.createHousehold({ name: 'Second household', locationId: 'town' }).data.householdId;
+        const created = RS.createResidence('Dated home', 'town', 'house', {
+            builtYear: 40, estimatedValue: 100
+        });
+        if (!created || !created.success) throw new Error(created && created.reason || 'Residence creation failed');
+        const id = created.data.residenceId;
+        if (!RS.setResidenceOwner(id, 'household', first, { ownerSince: 50 }).success) {
+            throw new Error('Initial residence ownership failed');
+        }
+        if (!RS.updateResidence(id, { estimatedValue: 200, year: 60 }).success) {
+            throw new Error('Dated residence valuation failed');
+        }
+        if (!RS.setResidenceOwner(id, 'household', second, { ownerSince: 70 }).success) {
+            throw new Error('Later residence ownership failed');
+        }
+        if (!RS.updateResidence(id, { estimatedValue: 150, year: 55 }).success) {
+            throw new Error('Backdated residence valuation failed');
+        }
+        if (!RS.setResidenceOwner(id, 'household', first, { ownerSince: 60 }).success) {
+            throw new Error('Backdated residence ownership failed');
+        }
+        const at55 = RS.getResidenceAtYear(id, 55);
+        const at65 = RS.getResidenceAtYear(id, 65);
+        const at75 = RS.getResidenceAtYear(id, 75);
+        const current = RS.getResidence(id);
+        return {
+            value55: at55.estimatedValue,
+            value65: at65.estimatedValue,
+            owner65: at65.ownerId,
+            owner75: at75.ownerId,
+            currentOwner: current.ownerId,
+            currentValue: current.estimatedValue,
+            first: first,
+            second: second
+        };
+    });
+    assert.equal(result.value55, 150);
+    assert.equal(result.value65, 200);
+    assert.equal(result.owner65, result.first);
+    assert.equal(result.owner75, result.second);
+    assert.equal(result.currentOwner, result.second);
+    assert.equal(result.currentValue, 200);
+    assert.deepEqual(errors, []);
+});
