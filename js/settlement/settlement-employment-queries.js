@@ -182,8 +182,11 @@
                 if (!department || !department.id || seenDepartments[department.id]) continue;
                 seenDepartments[department.id] = true;
 
+                // Read the full dated history. The Government "activeOnly"
+                // filter treats any endYear as inactive, even when that end
+                // year is still in the future relative to this snapshot.
                 var assignments = government.getAssignmentsForDepartment(
-                    department.id, { activeOnly: true }) || [];
+                    department.id, { activeOnly: false }) || [];
                 for (var k = 0; k < assignments.length; k++) {
                     var assignment = assignments[k];
                     if (!assignment || !assignment.characterId) continue;
