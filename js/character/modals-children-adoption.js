@@ -118,6 +118,11 @@
     function _readSummary(id) { return _hasId(id) ? CQ.getCharacterSummary(id) : null; }
     function _fullName(s) { return s ? (s.fullName || s.name || '').trim() : ''; }
 
+    function _tooYoungToParent(parent, child) {
+        return !!parent && !!child && typeof parent.birthYear === 'number' && typeof child.birthYear === 'number'
+            && child.birthYear - parent.birthYear < MIN_PARENT_CHILD_AGE_GAP;
+    }
+
     function _computeAge(birthYear, isDeceased, deathYear) {
         if (typeof birthYear !== 'number') return null;
         var now = window.getCurrentYear();
@@ -317,6 +322,7 @@
         if (!child || child.isDeceased===true) return {success:false,reason:'Living adoptee not found.'};
         var adopters = adopterIds.map(_readSummary);
         if (adopters.some(function(p){return !p || p.isDeceased===true;})) return {success:false,reason:'Living adopter not found.'};
+        if (adopters.some(function(p){return _tooYoungToParent(p, child);})) return {success:false,reason:'A parent must be at least '+MIN_PARENT_CHILD_AGE_GAP+' years older than the child.'};
         var currentYear = window.getCurrentYear();
         var content = '<div class="character-modal"><div class="character-modal__section"><strong>Adoptee: '+_esc(_fullName(child))+'</strong><br>'+_esc(child.age==null?'Unknown age':child.age+' years');
         adopters.forEach(function(p){content+='<br><strong>Adopter: '+_esc(_fullName(p))+'</strong> · '+_esc(p.age==null?'Unknown age':p.age+' years');});
@@ -770,6 +776,10 @@
                  + '</div></div>';
         content += '</div>';
 
+        var oldEnoughIds = childBirthYear === null ? null : window.getCharacters()
+            .filter(function (c) { return c && !_tooYoungToParent(c, child); })
+            .map(function (c) { return c.id; });
+
         var newFatherId = fatherId || null;
         var newMotherId = motherId || null;
 
@@ -790,6 +800,7 @@
                             title: 'Select Father',
                             filters: { gender: 'male' },
                             excludeIds: [childId],
+                            allowedIds: oldEnoughIds,
                             onSelect: function (selected) {
                                 if (!selected || !_hasId(selected.id)) return;
                                 newFatherId = selected.id;
@@ -806,6 +817,7 @@
                             title: 'Select Mother',
                             filters: { gender: 'female' },
                             excludeIds: [childId],
+                            allowedIds: oldEnoughIds,
                             onSelect: function (selected) {
                                 if (!selected || !_hasId(selected.id)) return;
                                 newMotherId = selected.id;
@@ -826,6 +838,12 @@
                 var existingMotherId = current.mothers.length > 0 ? current.mothers[0].parentId : null;
 
                 var errors = [];
+
+                // Only newly chosen parents are checked, so old records stay editable.
+                if ((newFatherId && newFatherId !== existingFatherId && _tooYoungToParent(_readSummary(newFatherId), child)) ||
+                    (newMotherId && newMotherId !== existingMotherId && _tooYoungToParent(_readSummary(newMotherId), child))) {
+                    throw new Error('A parent must be at least ' + MIN_PARENT_CHILD_AGE_GAP + ' years older than the child.');
+                }
 
                 if (newFatherId !== existingFatherId) {
                     if (newFatherId) {
