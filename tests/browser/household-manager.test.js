@@ -228,13 +228,13 @@ test('backdated residence ownership and valuation preserve later current facts',
         if (!RS.updateResidence(id, { estimatedValue: 200, year: 60 }).success) {
             throw new Error('Dated residence valuation failed');
         }
-        if (!RS.setResidenceOwner(id, 'household', second, { ownerSince: 70 }).success) {
+        if (!RS.setResidenceOwner(id, 'household', second, { ownerSince: 60 }).success) {
             throw new Error('Later residence ownership failed');
         }
         if (!RS.updateResidence(id, { estimatedValue: 150, year: 55 }).success) {
             throw new Error('Backdated residence valuation failed');
         }
-        if (!RS.setResidenceOwner(id, 'household', first, { ownerSince: 60 }).success) {
+        if (!RS.setResidenceOwner(id, 'household', first, { ownerSince: 55 }).success) {
             throw new Error('Backdated residence ownership failed');
         }
         const at55 = RS.getResidenceAtYear(id, 55);
@@ -254,7 +254,7 @@ test('backdated residence ownership and valuation preserve later current facts',
     });
     assert.equal(result.value55, 150);
     assert.equal(result.value65, 200);
-    assert.equal(result.owner65, result.first);
+    assert.equal(result.owner65, result.second);
     assert.equal(result.owner75, result.second);
     assert.equal(result.currentOwner, result.second);
     assert.equal(result.currentValue, 200);
