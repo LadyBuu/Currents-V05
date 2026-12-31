@@ -83,7 +83,15 @@
         }
 
         reconciling = true;
-        var ordered = getRegisteredStages();
+        // Freeze handler references for this run. Registry changes made by a
+        // stage apply to the next reconciliation, not the current sequence.
+        var ordered = getRegisteredStages().map(function (stage) {
+            return {
+                key: stage.key,
+                priority: stage.priority,
+                handler: stages[stage.key].handler
+            };
+        });
         var results = [];
         var errors = [];
         var context = {
@@ -97,7 +105,7 @@
         try {
             ordered.forEach(function (stage) {
                 try {
-                    var result = stages[stage.key].handler(year, context);
+                    var result = stage.handler(year, context);
                     if (result && result.success === false) {
                         errors.push({
                             stage: stage.key,

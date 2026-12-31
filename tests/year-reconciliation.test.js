@@ -95,3 +95,27 @@ test('a stage can be removed and the registry can be inspected', () => {
     assert.equal(coordinator.unregisterStage('example'), true);
     assert.equal(coordinator.unregisterStage('example'), false);
 });
+
+test('stage registry changes during reconciliation take effect on the next run', () => {
+    const coordinator = createCoordinator();
+    const calls = [];
+    coordinator.registerStage('first', () => {
+        calls.push('first');
+        coordinator.unregisterStage('second');
+        coordinator.registerStage('third', () => calls.push('third'));
+        return { success: true };
+    }, { priority: 1 });
+    coordinator.registerStage('second', () => {
+        calls.push('second');
+        return { success: true };
+    }, { priority: 2 });
+
+    const firstRun = coordinator.reconcile(1920);
+    assert.equal(firstRun.success, true);
+    assert.deepEqual(calls, ['first', 'second']);
+
+    calls.length = 0;
+    const secondRun = coordinator.reconcile(1920);
+    assert.equal(secondRun.success, true);
+    assert.deepEqual(calls, ['first', 'third']);
+});
