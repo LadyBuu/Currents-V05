@@ -382,3 +382,106 @@ test('private school annual profit does not pay the same owner twice on a rerun'
     assert.equal(harness.household.wealth, 598);
     assert.equal(harness.institution.profitHistory.length, 1);
 });
+
+
+test('annual tuition reverses a prior payment when graduation predates the selected year', () => {
+    const priorPayment = {
+        year: 42, amount: 100, householdId: 'house-a', status: 'paid',
+        sourceKey: 'annual-tuition:school-a:student-a:42'
+    };
+    const harness = loadTuitionHarness({
+        graduated: true,
+        graduationYear: 41,
+        priorPayment
+    });
+
+    const result = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+    assert.equal(result.success, true, JSON.stringify(result));
+    assert.equal(result.reversed, true);
+    assert.equal(result.refundedAmount, 100);
+    assert.equal(harness.household.wealth, 500);
+    assert.equal(harness.household.economy.tuitionExpenses, 0);
+    assert.equal(harness.household.economy.tuitionExpensesHistory[0].amount, 0);
+    assert.equal(harness.institution.students[0].tuitionPayments[0].status, 'reversed');
+    assert.equal(harness.institution.students[0].tuitionPaid, 0);
+    assert.equal(harness.saveCalls, 1);
+
+    const repeated = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+    assert.equal(repeated.success, true);
+    assert.equal(repeated.skipped, true);
+    assert.equal(harness.household.wealth, 500);
+    assert.equal(harness.saveCalls, 1);
+});
+
+test('graduation in the selected year remains eligible for annual tuition', () => {
+    const harness = loadTuitionHarness({
+        graduated: true,
+        graduationYear: 42
+    });
+
+    const result = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+    assert.equal(result.success, true, JSON.stringify(result));
+    assert.equal(result.amount, 100);
+    assert.equal(harness.household.wealth, 400);
+    assert.equal(harness.institution.students[0].tuitionPaid, 100);
+});
+
+test('annual tuition refuses to guess when a graduated student has a prior payment but no graduation year', () => {
+    const priorPayment = {
+        year: 42, amount: 100, householdId: 'house-a', status: 'paid',
+        sourceKey: 'annual-tuition:school-a:student-a:42'
+    };
+    const harness = loadTuitionHarness({
+        graduated: true,
+        priorPayment
+    });
+
+    const result = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+    assert.equal(result.success, false);
+    assert.match(result.reason, /Graduation year is unknown/);
+    assert.equal(harness.household.wealth, 400);
+    assert.equal(harness.institution.students[0].tuitionPayments[0].status, 'paid');
+    assert.equal(harness.saveCalls, 0);
+});
+
+test('withdrawal in the selected year does not invent a partial-year tuition refund', () => {
+    const priorPayment = {
+        year: 42, amount: 100, householdId: 'house-a', status: 'paid',
+        sourceKey: 'annual-tuition:school-a:student-a:42'
+    };
+    const harness = loadTuitionHarness({
+        withdrawn: true,
+        withdrawalYear: 42,
+        priorPayment
+    });
+
+    const result = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+    assert.equal(result.success, true);
+    assert.equal(result.skipped, true);
+    assert.equal(result.alreadyPaid, true);
+    assert.equal(harness.household.wealth, 400);
+    assert.equal(harness.institution.students[0].tuitionPayments[0].status, 'paid');
+    assert.equal(harness.saveCalls, 0);
+});
+
+test('annual tuition reversal restores the household if the institution refund record fails', () => {
+    const priorPayment = {
+        year: 42, amount: 100, householdId: 'house-a', status: 'paid',
+        sourceKey: 'annual-tuition:school-a:student-a:42'
+    };
+    const harness = loadTuitionHarness({
+        graduated: true,
+        graduationYear: 41,
+        priorPayment,
+        failInstitutionUpdate: true
+    });
+
+    const result = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+    assert.equal(result.success, false);
+    assert.equal(result.rolledBack, true);
+    assert.equal(harness.household.wealth, 400);
+    assert.equal(harness.household.economy.tuitionExpenses, 100);
+    assert.equal(harness.institution.students[0].tuitionPayments[0].status, 'paid');
+    assert.equal(harness.institution.students[0].tuitionPaid, 100);
+    assert.equal(harness.saveCalls, 0);
+});
