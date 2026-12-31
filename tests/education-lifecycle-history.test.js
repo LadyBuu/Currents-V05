@@ -321,3 +321,28 @@ test('historical tuition waiver or zero-rate correction reverses an existing pai
     assert.match(tuition, /_reverseAnnualTuitionPayment\([\s\S]*?zeroTuitionReason/);
     assert.match(tuition, /if \(tuition\.tuition === 0\)/);
 });
+
+
+test('tuition policy writes replace duplicate entries for the same effective year', () => {
+    const commandSource = fs.readFileSync(path.join(root, 'js/education/education-commands.js'), 'utf8');
+    const writerSource = extractFunction(commandSource, '_recordTuitionPolicyHistory')
+        .replace('function _recordTuitionPolicyHistory', 'function');
+    const writer = vm.runInNewContext('(' + writerSource + ')');
+    const institution = {
+        ownershipType: 'private',
+        waiveTuition: false,
+        customTuition: null,
+        type: 'town_school',
+        reputation: 50,
+        tuitionPerYear: 10,
+        tuitionPolicyHistory: [
+            { year: 1400, ownershipType: 'private', waiveTuition: false },
+            { year: 1405, ownershipType: 'private', waiveTuition: false },
+            { year: 1405, ownershipType: 'private', waiveTuition: false }
+        ]
+    };
+    const history = writer(institution, { waiveTuition: true }, 1405);
+    assert.equal(history.filter(entry => entry.year === 1405).length, 1);
+    assert.equal(history.find(entry => entry.year === 1405).waiveTuition, true);
+    assert.equal(history.find(entry => entry.year === 1400).waiveTuition, false);
+});
