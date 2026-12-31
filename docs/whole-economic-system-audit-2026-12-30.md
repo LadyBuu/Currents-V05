@@ -95,7 +95,7 @@ Source paths include `household-economy.js`, household commands/queries, `econom
 - Household annual processing calculates income and expenses, applies the net result to household wealth and records annual processing data.
 - It processes recurring transfers through the selected year-end checkpoint.
 - Household income can include employment and enterprise-related projections. This creates a risk of crediting income that has already been paid by a Government or enterprise command unless the inputs distinguish projected from received income.
-- The annual orchestrator's inspected call to household annual processing does not forward its explicit selected year. This must be corrected or proven harmless before historical-year processing is considered reliable.
+- **Resolved in PR #147:** the annual orchestrator now forwards its explicit selected year to every household annual processing call. A Node regression test confirms all households receive the selected year; Node and Chromium CI passed.
 - Recurring payments are actual scheduled transfers, not merely annual estimates. They need a stable occurrence identity so processing a checkpoint again cannot debit or credit the same occurrence twice.
 - Household wealth's exact semantic boundary (liquid cash versus broader wealth) must be explicit. A cash-flow calculation should not silently be applied to a net-worth figure that includes non-cash assets.
 
@@ -191,7 +191,7 @@ For **annual coordination**, keep progression, payroll, tax collection, enterpri
 | P1 | Settlement income is a projection, not actual treasury movement | Define and implement a simple annual treasury close |
 | P1 | State/public enterprise classification can overlap | Make categories mutually exclusive or deduplicate by enterprise ID |
 | P1 | Settlement projected tax and Government household tax collection may represent overlapping liabilities | Choose one assessment/collection path and one destination |
-| P1 | Household annual processing does not pass the orchestrator's selected year at the inspected call site | Propagate explicit year and test backdated/multi-year runs |
+| P1 | Household annual processing did not pass the orchestrator's selected year | **Resolved in PR #147:** explicit year is forwarded and regression-tested |
 | P1 | Household annual income may include projected salary already credited by payroll | Separate forecast income from received transactions |
 | P1 | Government salary helper can credit the same annual salary more than once | Add payment-year/assignment idempotency or a correction workflow |
 | P1 | Public enterprise net contribution is projected but not transferred into Settlement wealth | Define whether public enterprises remit all/part of surplus and post it once |
