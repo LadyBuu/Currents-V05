@@ -151,3 +151,24 @@ test('same-year life events use recorded order to resolve the final state', () =
     };
     assert.equal(resolve(character, 1920).status, 'alive');
 });
+
+test('character commands preserve death facts and append a dated resurrection event', () => {
+    const commands = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    const restoreStart = commands.indexOf('function restoreLiving(characterId)');
+    const reconcileStart = commands.indexOf('function reconcileLifeStateAtYear(', restoreStart);
+    const restore = commands.slice(restoreStart, reconcileStart);
+    assert.match(restore, /lifeEvents\.push\(\{ type: 'resurrection', year: resurrectionYear \}\)/);
+    assert.match(restore, /lifeEvents: lifeEvents/);
+    assert.doesNotMatch(restore, /deathYear: null/);
+    assert.match(commands, /type: 'death',[\s\S]{0,180}year: deathData\.deathYear/);
+
+    const state = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-state.js'),
+        'utf8'
+    );
+    assert.match(state, /lifeEvents: true/);
+    assert.match(state, /lifeEvents: Array\.isArray\(c\.lifeEvents\)/);
+});
