@@ -411,7 +411,7 @@
         historical.age = window.calculateAge(
             projection.birthYear,
             lifeState.deceased,
-            projection.deathYear,
+            lifeState.deathYear !== undefined ? lifeState.deathYear : projection.deathYear,
             year
         );
         return historical;
