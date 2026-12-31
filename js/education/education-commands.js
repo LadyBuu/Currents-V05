@@ -2343,9 +2343,10 @@
             withdrawnReason: withdrawalReason
         });
         students.splice(idx, 1);
-        var withdrawals = previousWithdrawals.filter(function (entry) {
-            return entry && entry.studentId !== studentId;
-        });
+        // Keep separate withdrawal episodes. A student may re-enrol and
+        // withdraw again; replacing by studentId would erase the earlier
+        // episode's tuition ledger and historical boundary.
+        var withdrawals = previousWithdrawals.slice();
         withdrawals.push(withdrawnStudent);
         var institutionUpdate = null;
         try {
@@ -3143,13 +3144,41 @@
         var y = year === undefined ? _getCurrentYear() : Number(year);
         if (!isFinite(y)) return _fail('Invalid academic year');
         var studentRosterKey = 'students';
-        var roster = Array.isArray(inst.students) ? inst.students.slice() : [];
-        var index = -1, student = null;
-        for (var i = 0; i < roster.length; i++) {
-            if (roster[i] && roster[i].studentId === studentId) {
-                index = i;
-                student = roster[i];
-                break;
+        var roster = [];
+        var index = -1;
+        var student = null;
+
+        // Prefer a withdrawal episode that owns a paid record for this exact
+        // year. Re-enrolled students may also have a current roster entry.
+        var archivedRoster = Array.isArray(inst.withdrawals) ? inst.withdrawals : [];
+        var archivedMatches = [];
+        for (var wi = 0; wi < archivedRoster.length; wi++) {
+            var archivedEntry = archivedRoster[wi];
+            if (!archivedEntry || archivedEntry.studentId !== studentId) continue;
+            var ownsYearPayment = (archivedEntry.tuitionPayments || []).some(function (payment) {
+                return payment && Number(payment.year) === y && payment.status === 'paid';
+            });
+            if (ownsYearPayment) archivedMatches.push({ entry: archivedEntry, index: wi });
+        }
+        if (archivedMatches.length > 1) {
+            return _fail('Multiple withdrawn-student tuition records exist for this student and year; reconcile the records before retrying.');
+        }
+        if (archivedMatches.length === 1) {
+            studentRosterKey = 'withdrawals';
+            roster = archivedRoster.slice();
+            index = archivedMatches[0].index;
+            student = roster[index];
+        }
+
+        if (!student) {
+            studentRosterKey = 'students';
+            roster = Array.isArray(inst.students) ? inst.students.slice() : [];
+            for (var i = 0; i < roster.length; i++) {
+                if (roster[i] && roster[i].studentId === studentId) {
+                    index = i;
+                    student = roster[i];
+                    break;
+                }
             }
         }
         if (!student) {
@@ -3159,17 +3188,6 @@
                 if (roster[gi] && roster[gi].studentId === studentId) {
                     index = gi;
                     student = roster[gi];
-                    break;
-                }
-            }
-        }
-        if (!student) {
-            studentRosterKey = 'withdrawals';
-            roster = Array.isArray(inst.withdrawals) ? inst.withdrawals.slice() : [];
-            for (var wi = 0; wi < roster.length; wi++) {
-                if (roster[wi] && roster[wi].studentId === studentId) {
-                    index = wi;
-                    student = roster[wi];
                     break;
                 }
             }
