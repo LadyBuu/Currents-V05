@@ -382,13 +382,23 @@
                     continue;
                 }
 
-                var reconciliation = window.HouseholdEconomy.reconcileAnnualSalary(
-                    household.id,
-                    characterId,
-                    entry.roleId || null,
-                    0,
-                    year
-                );
+                var reconciliation;
+                try {
+                    reconciliation = window.HouseholdEconomy.reconcileAnnualSalary(
+                        household.id,
+                        characterId,
+                        entry.roleId || null,
+                        0,
+                        year
+                    );
+                } catch (reconciliationError) {
+                    reconciliation = {
+                        success: false,
+                        reason: reconciliationError && reconciliationError.message
+                            ? reconciliationError.message
+                            : 'Stale annual salary reconciliation threw an unknown error.'
+                    };
+                }
                 if (reconciliation && reconciliation.success === true) {
                     results.staleSalaryReconciled++;
                 } else {
