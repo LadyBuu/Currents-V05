@@ -6,6 +6,28 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
+function extractFunction(source, name) {
+    const start = source.indexOf('    function ' + name + '(');
+    assert.notEqual(start, -1, 'function ' + name + ' exists');
+    const brace = source.indexOf('{', start);
+    let depth = 0;
+    let quote = null;
+    let escaped = false;
+    for (let i = brace; i < source.length; i++) {
+        const ch = source[i];
+        if (quote) {
+            if (escaped) escaped = false;
+            else if (ch === '\\\\') escaped = true;
+            else if (ch === quote) quote = null;
+            continue;
+        }
+        if (ch === "'" || ch === '"' || ch === '`') { quote = ch; continue; }
+        if (ch === '{') depth++;
+        if (ch === '}' && --depth === 0) return source.slice(start, i + 1);
+    }
+    throw new Error('Unclosed function: ' + name);
+}
+
 function loadLifecycle(records) {
     const timeSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'core', 'time.js'), 'utf8');
     const lifecycleSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'), 'utf8');
