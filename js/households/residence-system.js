@@ -3645,7 +3645,35 @@
                 }
                 var occupied = !!u.householdId && !u.isVacant && !u.isDemolished;
                 if (active && (!occupied || active.occupantId !== u.householdId)) {
-                    active.endYear = _getCurrentYear();
+                    // Legacy unit association history already carries the
+                    // effective vacancy/move year. Prefer that dated fact over
+                    // the current simulation year, otherwise migrating a unit
+                    // vacated in 1920 while the world is in 1930 would make
+                    // the old household appear resident for another decade.
+                    var historicalEndYear = null;
+                    var associationHistory = Array.isArray(u.associationHistory)
+                        ? u.associationHistory : [];
+                    for (var ah = associationHistory.length - 1; ah >= 0; ah--) {
+                        var association = associationHistory[ah];
+                        if (!association || association.householdId !== active.occupantId) continue;
+                        var associationStart = Number(association.year);
+                        var associationEnd = Number(association.endedYear);
+                        if (Number.isInteger(associationEnd)
+                            && Number.isInteger(associationStart)
+                            && associationStart <= active.startYear
+                            && associationEnd >= active.startYear) {
+                            historicalEndYear = associationEnd;
+                            break;
+                        }
+                    }
+                    if (historicalEndYear === null
+                        && !occupied
+                        && Number.isInteger(u.vacantYear)
+                        && u.vacantYear >= active.startYear) {
+                        historicalEndYear = u.vacantYear;
+                    }
+                    active.endYear = historicalEndYear !== null
+                        ? historicalEndYear : _getCurrentYear();
                     active.endReason = 'Legacy unit assignment changed';
                     active = null;
                     changed = true;
