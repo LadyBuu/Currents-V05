@@ -385,3 +385,34 @@ test('specialization history rejects changes outside the profession interval', (
     assert.match(result.reason, /only change while the profession is active/);
     assert.deepEqual(Array.from(character.professions[0].specs), ['General']);
 });
+
+
+test('future-dated profession endings remain active before their ending year', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    const character = {
+        id: 'c1',
+        professions: [{
+            id: 'future-end', name: 'Smith', skillLevel: 40,
+            startYear: 1900, endYear: 1925, skillHistory: []
+        }]
+    };
+    const context = {
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isMissing: value => value === undefined || value === null,
+        _professionCurrentYear: () => 1920,
+        _normaliseNewProfession: value => Object.assign({}, value),
+        CS: { getLiveCharacterForMutation: () => character }
+    };
+    vm.runInNewContext(
+        extractFunction(source, '_normaliseNewProfession') +
+        '\n' + extractFunction(source, 'getProfessions') +
+        '\nthis.getProfessions = getProfessions;',
+        context
+    );
+    assert.equal(context.getProfessions('c1').length, 1);
+    assert.equal(context.getProfessions('c1', 1920).length, 1);
+    assert.equal(context.getProfessions('c1', 1926).length, 0);
+});
