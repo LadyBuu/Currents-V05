@@ -135,9 +135,16 @@ test('annual Education reports when a later student progression blocks backdated
         'utf8'
     );
     const context = {
-        _getCharacterById: () => ({ id: 'student-a', isDeceased: false })
+        _getCharacterById: () => ({ id: 'student-a', isDeceased: false }),
+        _getCurrentYear: () => 1440,
+        window: {
+            CharacterQueries: {
+                getCharacterAtYear: id => ({ id, isDeceased: false })
+            }
+        }
     };
     vm.runInNewContext(
+        extractFunction(source, '_getStudentLifeAtYear') + '\n' +
         extractFunction(source, '_advanceStudentYearWithinTransaction') +
         '\nthis.advance = _advanceStudentYearWithinTransaction;',
         context
