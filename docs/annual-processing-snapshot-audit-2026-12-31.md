@@ -50,6 +50,7 @@ File: `js/government/government-commands.js`.
 - PR #159 implements the missing stage using assignments active in the selected year, historical character state and historical household membership. It supports dry-run reporting and surfaces payment errors.
 - The payment is still a one-time annual transfer. It is not yet a reversible, source-keyed payroll reconciliation operation.
 - Salary calculation uses dated assignment experience and salary overrides, but its prosperity modifier comes from the current Settlement prosperity projection. Settlement prosperity currently has no year-indexed query, so historical salary values can still differ from the true historical snapshot.
+- The current payment path credits the receiving household but does not debit a corresponding Government/Settlement treasury. This is a one-sided transfer and must not be mistaken for a fully funded payroll flow. The source of Government payroll funds and its treasury posting remain an ECON-FLOW-01 policy/implementation gap.
 
 ### 5a. Resident tax collection
 
