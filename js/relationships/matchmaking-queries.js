@@ -213,6 +213,10 @@
                     if (used[b.id]) continue;
 
                     var ageGap = Math.abs(a.age - b.age);
+                    // Any pair involving someone under 20 must share an exact,
+                    // known current location. Unknown locations are not a match.
+                    if ((a.age < 20 || b.age < 20) &&
+                        (!a.locationId || !b.locationId || a.locationId !== b.locationId)) continue;
                     if (!MR.passesAgeGap({ ageGap: ageGap, maxAgeGap: maxAgeGap })) continue;
                     if (!MR.passesGenderPreference({
                         subjectGender: a.gender,
