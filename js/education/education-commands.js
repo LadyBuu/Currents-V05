@@ -2894,7 +2894,8 @@
                         context.studentId, context.year, {
                             skipPersist: true,
                             sourceKey: 'annual-tuition:' + context.institutionId + ':' +
-                                context.studentId + ':' + context.year
+                                context.studentId + ':' + context.year,
+                            expectedPriorAmount: prior ? prior.amount : 0
                         }
                     );
                     if (!payment || payment.success !== true) {
