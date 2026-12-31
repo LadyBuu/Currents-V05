@@ -475,7 +475,26 @@
         return new TextDecoder().decode(decodedBytes);
     }
 
+    // The saved world lives in IndexedDB (world-store.js) when the page has
+    // prepared it, otherwise in localStorage.
+    function _worldStore() {
+        return window.WorldStore && window.WorldStore.active() ? window.WorldStore : null;
+    }
+
+    function _readStored() {
+        var store = _worldStore();
+        return store ? store.getItem() : localStorage.getItem(STORAGE_CONFIG.STORAGE_KEY);
+    }
+
+    function _writeStored(value, force) {
+        var store = _worldStore();
+        if (store) store.setItem(value, force);
+        else localStorage.setItem(STORAGE_CONFIG.STORAGE_KEY, value);
+    }
+
     function _encodeStoredPayload(text) {
+        // IndexedDB has no tight quota, so compression would only cost time.
+        if (_worldStore()) return text;
         try {
             var compressed = _lzwCompress(text);
             return compressed.length < text.length ? compressed : text;
@@ -809,7 +828,7 @@
         _isLoading = true;
 
         try {
-            var stored = localStorage.getItem(STORAGE_CONFIG.STORAGE_KEY);
+            var stored = _readStored();
 
             if (stored === null) {
                 window.masterData = createDefaultMasterData();
@@ -885,7 +904,7 @@
                 try {
                     window.masterData.savedAt = new Date().toISOString();
                     var migratedPayload = _encodeStoredPayload(_serializeWithoutMarkers(window.masterData));
-                    localStorage.setItem(STORAGE_CONFIG.STORAGE_KEY, migratedPayload);
+                    _writeStored(migratedPayload);
                     _lastObservedStorageValue = migratedPayload;
                     _hasObservedStorageValue = true;
                     _isDirty = false;
@@ -988,8 +1007,9 @@
             // tab last loaded or saved. The explicit keep-local resolution
             // consumes a one-write override; ordinary/debounced saves cannot.
             if (_hasObservedStorageValue && !_allowConflictOverwriteOnce) {
-                var currentStoredValue = localStorage.getItem(STORAGE_CONFIG.STORAGE_KEY);
-                if (currentStoredValue !== _lastObservedStorageValue) {
+                var currentStoredValue = _readStored();
+                var store = _worldStore();
+                if (currentStoredValue !== _lastObservedStorageValue || (store && store.isStale())) {
                     _setCrossTabConflict(true);
                     return {
                         ok: false,
@@ -1013,7 +1033,7 @@
             var serialized = _serializeWithoutMarkers(window.masterData);
             var storedPayload = _encodeStoredPayload(serialized);
 
-            localStorage.setItem(STORAGE_CONFIG.STORAGE_KEY, storedPayload);
+            _writeStored(storedPayload, _allowConflictOverwriteOnce);
             _lastObservedStorageValue = storedPayload;
             _hasObservedStorageValue = true;
             return { ok: true };
@@ -1417,9 +1437,19 @@
         if (_storageListenerAdded) return;
         _storageListenerAdded = true;
 
-        window.addEventListener('storage', function(e) {
-            if (e.key !== STORAGE_CONFIG.STORAGE_KEY) return;
+        // A database write can fail after saveMasterData() has returned.
+        var store = _worldStore();
+        if (store) {
+            store.onError(function(error) {
+                _isDirty = true;
+                _lastSaveError = error;
+                _lastObservedStorageValue = store.getItem();
+                if (error && error.name === 'WorldConflict') _setCrossTabConflict(true);
+                _emitSaveStatus('error', error);
+            });
+        }
 
+        function onStoredChange() {
             if (_syncTimeout !== null) clearTimeout(_syncTimeout);
 
             _syncTimeout = setTimeout(function() {
@@ -1456,7 +1486,12 @@
                     console.warn('storage.js: cross-tab reload failed:', result.error);
                 }
             }, STORAGE_CONFIG.CROSS_TAB_SYNC_MS);
+        }
+
+        window.addEventListener('storage', function(e) {
+            if (e.key === STORAGE_CONFIG.STORAGE_KEY && !_worldStore()) onStoredChange();
         });
+        window.addEventListener('worldStoreChanged', onStoredChange);
     }
 
     // =========================================================================

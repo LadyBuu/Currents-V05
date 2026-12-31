@@ -56,26 +56,27 @@
 <script src="js/core/randomness.js"></script>
 <script src="js/core/time.js"></script>
 <script src="js/core/storage-schema.js"></script>
+<script src="js/core/world-store.js"></script>
 <script src="js/core/storage.js"></script>
-<script>window.initializeStorage();</script>
-<script src="js/core/accessors.js"></script>
-<script src="js/core/validation.js"></script>
-<script src="js/core/world.js"></script>
-<script src="js/character/family-rules.js"></script>
-<script src="js/core/cross-domain-transaction.js"></script>
-<script src="js/character/character-state.js"></script>
-<script src="js/character/family-state.js"></script>
-<script src="js/character/character-commands.js"></script>
-<script src="js/character/character-queries.js"></script>
-<script src="js/character/family-queries.js"></script>
-<script src="js/character/family-commands.js"></script>
-<script src="js/character/character-factory.js"></script>
-<script src="js/character/character-creation-commands.js"></script>
-<script src="js/data/spreadsheet-reader.js"></script>
-<script src="js/data/bulk-importer.js"></script>
+<script type="text/world">window.initializeStorage();</script>
+<script src="js/core/accessors.js" type="text/world"></script>
+<script src="js/core/validation.js" type="text/world"></script>
+<script src="js/core/world.js" type="text/world"></script>
+<script src="js/character/family-rules.js" type="text/world"></script>
+<script src="js/core/cross-domain-transaction.js" type="text/world"></script>
+<script src="js/character/character-state.js" type="text/world"></script>
+<script src="js/character/family-state.js" type="text/world"></script>
+<script src="js/character/character-commands.js" type="text/world"></script>
+<script src="js/character/character-queries.js" type="text/world"></script>
+<script src="js/character/family-queries.js" type="text/world"></script>
+<script src="js/character/family-commands.js" type="text/world"></script>
+<script src="js/character/character-factory.js" type="text/world"></script>
+<script src="js/character/character-creation-commands.js" type="text/world"></script>
+<script src="js/data/spreadsheet-reader.js" type="text/world"></script>
+<script src="js/data/bulk-importer.js" type="text/world"></script>
 <!-- THEME SWITCHER (Shared Dropdown Logic)                       -->
 <!-- ============================================================ -->
-<script>
+<script type="text/world">
 (function () {
     'use strict';
 
@@ -152,6 +153,7 @@
 })();
 </script>
 
-<script src="js/core/manager-shell.js"></script>
+<script src="js/core/manager-shell.js" type="text/world"></script>
+<script src="js/core/world-boot.js"></script>
 </body>
 </html>

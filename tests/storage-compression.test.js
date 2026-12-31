@@ -15,6 +15,7 @@ const end = source.indexOf("    // Envelope-level markers", start);
 assert.ok(start >= 0 && end > start, 'storage compression block must exist');
 
 const context = {
+    window: {},
     TextEncoder,
     TextDecoder,
     Uint8Array,

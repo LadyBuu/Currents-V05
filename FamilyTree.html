@@ -317,19 +317,21 @@ max-height:90dvh;
     <script src="js/core/ids.js"></script>
     <script src="js/core/time.js"></script>
     <script src="js/core/storage-schema.js"></script>
+    <script src="js/core/world-store.js"></script>
     <script src="js/core/storage.js"></script>
-    <script>
+    <script type="text/world">
         try { window.initializeStorage(); } catch (e) { console.error('[boot] initializeStorage failed:', e); }
     </script>
-    <script src="js/core/accessors.js"></script>
-    <script src="js/core/validation.js"></script>
-    <script src="js/core/exportUtils.js"></script>
-    <script src="js/core/constants/age-constants.js"></script>
-    <script src="js/selectors/people-sidebar.js"></script>
-    <script src="js/tree/kin-graph.js"></script>
-    <script src="js/tree/tree-layout.js"></script>
-    <script src="js/tree/family-layout.js"></script>
-    <script src="js/tree/tree-page.js"></script>
-<script src="js/core/manager-shell.js"></script>
+    <script src="js/core/accessors.js" type="text/world"></script>
+    <script src="js/core/validation.js" type="text/world"></script>
+    <script src="js/core/exportUtils.js" type="text/world"></script>
+    <script src="js/core/constants/age-constants.js" type="text/world"></script>
+    <script src="js/selectors/people-sidebar.js" type="text/world"></script>
+    <script src="js/tree/kin-graph.js" type="text/world"></script>
+    <script src="js/tree/tree-layout.js" type="text/world"></script>
+    <script src="js/tree/family-layout.js" type="text/world"></script>
+    <script src="js/tree/tree-page.js" type="text/world"></script>
+<script src="js/core/manager-shell.js" type="text/world"></script>
+<script src="js/core/world-boot.js"></script>
 </body>
 </html>

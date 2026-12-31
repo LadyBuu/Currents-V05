@@ -131,8 +131,9 @@
 
 <!-- Core storage + inline initializeStorage() -->
 <script src="js/core/storage-schema.js"></script>
+<script src="js/core/world-store.js"></script>
 <script src="js/core/storage.js"></script>
-<script>
+<script type="text/world">
     (function () {
         try {
             if (typeof window.initializeStorage === 'function') window.initializeStorage();
@@ -141,8 +142,8 @@
 </script>
 
 <!-- Core accessors + PlaceQueries façade -->
-<script src="js/core/accessors.js"></script>
-<script>
+<script src="js/core/accessors.js" type="text/world"></script>
+<script type="text/world">
     (function () {
         'use strict';
         window.PlaceQueries = {
@@ -167,52 +168,52 @@
 </script>
 
 <!-- Core validation, world, names -->
-<script src="js/core/validation.js"></script>
-<script src="js/core/world.js"></script>
-<script src="js/core/names.js"></script>
+<script src="js/core/validation.js" type="text/world"></script>
+<script src="js/core/world.js" type="text/world"></script>
+<script src="js/core/names.js" type="text/world"></script>
 
 <!-- Core UI primitives. responsive BEFORE collapsible. -->
-<script src="js/core/ui.js"></script>
-<script src="js/core/ui-state.js"></script>
-<script src="js/core/modals-core.js"></script>
-<script src="js/core/responsive.js"></script>
-<script src="js/core/collapsible.js"></script>
-<script src="js/core/tab-manager.js"></script>
-<script src="js/core/exportUtils.js"></script>
+<script src="js/core/ui.js" type="text/world"></script>
+<script src="js/core/ui-state.js" type="text/world"></script>
+<script src="js/core/modals-core.js" type="text/world"></script>
+<script src="js/core/responsive.js" type="text/world"></script>
+<script src="js/core/collapsible.js" type="text/world"></script>
+<script src="js/core/tab-manager.js" type="text/world"></script>
+<script src="js/core/exportUtils.js" type="text/world"></script>
 
 <!-- Skill taxonomy + event logger -->
-<script src="js/roles/skill-utils.js"></script>
-<script src="js/events/eventLogger.js"></script>
+<script src="js/roles/skill-utils.js" type="text/world"></script>
+<script src="js/events/eventLogger.js" type="text/world"></script>
 
 <!-- Character pure policy -->
-<script src="js/character/family-rules.js"></script>
-<script src="js/character/children-rules.js"></script>
-<script src="js/character/mortality-rules.js"></script>
+<script src="js/character/family-rules.js" type="text/world"></script>
+<script src="js/character/children-rules.js" type="text/world"></script>
+<script src="js/character/mortality-rules.js" type="text/world"></script>
 
 <!-- Character state -->
-<script src="js/core/cross-domain-transaction.js"></script>
-<script src="js/character/character-state.js"></script>
-<script src="js/character/family-state.js"></script>
-<script src="js/character/children-state.js"></script>
+<script src="js/core/cross-domain-transaction.js" type="text/world"></script>
+<script src="js/character/character-state.js" type="text/world"></script>
+<script src="js/character/family-state.js" type="text/world"></script>
+<script src="js/character/children-state.js" type="text/world"></script>
 
 <!-- Character commands & queries -->
-<script src="js/character/character-commands.js"></script>
-<script src="js/character/character-queries.js"></script>
-<script src="js/character/family-queries.js"></script>
-<script src="js/character/family-commands.js"></script>
+<script src="js/character/character-commands.js" type="text/world"></script>
+<script src="js/character/character-queries.js" type="text/world"></script>
+<script src="js/character/family-queries.js" type="text/world"></script>
+<script src="js/character/family-commands.js" type="text/world"></script>
 
 <!-- Character aggregation + lifecycle -->
-<script src="js/character/mortality-queries.js"></script>
-<script src="js/character/mortality-statistics.js"></script>
-<script src="js/character/family-statistics.js"></script>
-<script src="js/character/character-statistics.js"></script>
-<script src="js/character/character-lifecycle.js"></script>
-<script src="js/government/government-office-release.js"></script>
+<script src="js/character/mortality-queries.js" type="text/world"></script>
+<script src="js/character/mortality-statistics.js" type="text/world"></script>
+<script src="js/character/family-statistics.js" type="text/world"></script>
+<script src="js/character/character-statistics.js" type="text/world"></script>
+<script src="js/character/character-lifecycle.js" type="text/world"></script>
+<script src="js/government/government-office-release.js" type="text/world"></script>
 
 <!-- Selectors (char selector only; NO household selector) -->
-<script src="js/selectors/selector-base.js"></script>
-<script src="js/selectors/locationDropdown.js"></script>
-<script>
+<script src="js/selectors/selector-base.js" type="text/world"></script>
+<script src="js/selectors/locationDropdown.js" type="text/world"></script>
+<script type="text/world">
     if (typeof window.getFilteredLocationOptions !== 'function') {
         window.getFilteredLocationOptions = function (selectedId) {
             if (typeof window.buildLocationDropdown === 'function') {
@@ -222,117 +223,117 @@
         };
     }
 </script>
-<script src="js/selectors/character-picker-kit.js"></script>
-<script src="js/selectors/modals-char-selector.js"></script>
+<script src="js/selectors/character-picker-kit.js" type="text/world"></script>
+<script src="js/selectors/modals-char-selector.js" type="text/world"></script>
 
 <!-- Character factory & creation -->
-<script src="js/character/character-factory.js"></script>
-<script src="js/character/character-generator.js"></script>
-<script src="js/character/character-creation-commands.js"></script>
-<script src="js/character/character-deletion-commands.js"></script>
+<script src="js/character/character-factory.js" type="text/world"></script>
+<script src="js/character/character-generator.js" type="text/world"></script>
+<script src="js/character/character-creation-commands.js" type="text/world"></script>
+<script src="js/character/character-deletion-commands.js" type="text/world"></script>
 
 <!-- Character children -->
-<script src="js/character/children-queries.js"></script>
-<script src="js/character/children-generator.js"></script>
-<script src="js/character/children-commands.js"></script>
-<script src="js/character/children-statistics.js"></script>
+<script src="js/character/children-queries.js" type="text/world"></script>
+<script src="js/character/children-generator.js" type="text/world"></script>
+<script src="js/character/children-commands.js" type="text/world"></script>
+<script src="js/character/children-statistics.js" type="text/world"></script>
 
 <!-- Ranks -->
-<script src="js/ranks/rank-constants.js"></script>
-<script src="js/ranks/rank-rules.js"></script>
-<script src="js/ranks/rank-state.js"></script>
-<script src="js/ranks/rank-queries.js"></script>
-<script src="js/ranks/rank-assignment.js"></script>
-<script src="js/ranks/rank-commands.js"></script>
-<script src="js/ranks/rank-issues.js"></script>
-<script src="js/ranks/rank-ui-list.js"></script>
-<script src="js/ranks/modals-rank.js"></script>
-<script src="js/ranks/rank-bootstrap.js"></script>
+<script src="js/ranks/rank-constants.js" type="text/world"></script>
+<script src="js/ranks/rank-rules.js" type="text/world"></script>
+<script src="js/ranks/rank-state.js" type="text/world"></script>
+<script src="js/ranks/rank-queries.js" type="text/world"></script>
+<script src="js/ranks/rank-assignment.js" type="text/world"></script>
+<script src="js/ranks/rank-commands.js" type="text/world"></script>
+<script src="js/ranks/rank-issues.js" type="text/world"></script>
+<script src="js/ranks/rank-ui-list.js" type="text/world"></script>
+<script src="js/ranks/modals-rank.js" type="text/world"></script>
+<script src="js/ranks/rank-bootstrap.js" type="text/world"></script>
 
 <!-- Roles -->
-<script src="js/roles/role-constants.js"></script>
-<script src="js/roles/role-state.js"></script>
-<script src="js/roles/role-queries.js"></script>
-<script src="js/roles/role-commands.js"></script>
-<script src="js/apprenticeship/professional-knowledge-commands.js"></script>
-<script src="js/roles/role-system.js"></script>
-<script src="js/roles/role-ui-list.js"></script>
-<script src="js/roles/modals-roles.js"></script>
-<script src="js/roles/modals-role-select.js"></script>
+<script src="js/roles/role-constants.js" type="text/world"></script>
+<script src="js/roles/role-state.js" type="text/world"></script>
+<script src="js/roles/role-queries.js" type="text/world"></script>
+<script src="js/roles/role-commands.js" type="text/world"></script>
+<script src="js/apprenticeship/professional-knowledge-commands.js" type="text/world"></script>
+<script src="js/roles/role-system.js" type="text/world"></script>
+<script src="js/roles/role-ui-list.js" type="text/world"></script>
+<script src="js/roles/modals-roles.js" type="text/world"></script>
+<script src="js/roles/modals-role-select.js" type="text/world"></script>
 
 <!-- ============================================================ -->
 <!-- SETTLEMENT + CRIME ENUM SOURCES (religion law validation)    -->
 <!-- ============================================================ -->
-<script src="js/settlement/settlement-law-definitions.js"></script>
-<script src="js/crime/crime-constants.js"></script>
+<script src="js/settlement/settlement-law-definitions.js" type="text/world"></script>
+<script src="js/crime/crime-constants.js" type="text/world"></script>
 
 <!-- Religion (canonical order) -->
-<script src="js/religion/religion-constants.js"></script>
-<script src="js/religion/religion-format.js"></script>
-<script src="js/religion/religion-validation.js"></script>
-<script src="js/religion/religion-state.js"></script>
-<script src="js/religion/religion-queries.js"></script>
-<script src="js/religion/religion-rules.js"></script>
-<script src="js/religion/religion-commands.js"></script>
-<script src="js/religion/religion-laws.js"></script>
-<script src="js/religion/religion-inheritance.js"></script>
-<script src="js/religion/religion-view-models.js"></script>
-<script src="js/religion/religion-render.js"></script>
-<script src="js/religion/religion-ui-state.js"></script>
-<script src="js/religion/modals-religion.js"></script>
-<script src="js/religion/religion-bootstrap.js"></script>
+<script src="js/religion/religion-constants.js" type="text/world"></script>
+<script src="js/religion/religion-format.js" type="text/world"></script>
+<script src="js/religion/religion-validation.js" type="text/world"></script>
+<script src="js/religion/religion-state.js" type="text/world"></script>
+<script src="js/religion/religion-queries.js" type="text/world"></script>
+<script src="js/religion/religion-rules.js" type="text/world"></script>
+<script src="js/religion/religion-commands.js" type="text/world"></script>
+<script src="js/religion/religion-laws.js" type="text/world"></script>
+<script src="js/religion/religion-inheritance.js" type="text/world"></script>
+<script src="js/religion/religion-view-models.js" type="text/world"></script>
+<script src="js/religion/religion-render.js" type="text/world"></script>
+<script src="js/religion/religion-ui-state.js" type="text/world"></script>
+<script src="js/religion/modals-religion.js" type="text/world"></script>
+<script src="js/religion/religion-bootstrap.js" type="text/world"></script>
 
 <!-- Location -->
-<script src="js/location/location-state.js"></script>
-<script src="js/location/location-hierarchy.js"></script>
-<script src="js/location/location-commands.js"></script>
-<script src="js/location/location-queries.js"></script>
-<script src="js/location/location-movement.js"></script>
-<script src="js/location/location-view-models.js"></script>
-<script src="js/location/location-ui-state.js"></script>
-<script src="js/location/location-ui-list.js"></script>
-<script src="js/location/location-presentation.js"></script>
-<script src="js/location/modals-location-helper.js"></script>
-<script src="js/location/modals-location.js"></script>
-<script src="js/location/modals-moves.js"></script>
-<script src="js/location/location-bootstrap.js"></script>
+<script src="js/location/location-state.js" type="text/world"></script>
+<script src="js/location/location-hierarchy.js" type="text/world"></script>
+<script src="js/location/location-commands.js" type="text/world"></script>
+<script src="js/location/location-queries.js" type="text/world"></script>
+<script src="js/location/location-movement.js" type="text/world"></script>
+<script src="js/location/location-view-models.js" type="text/world"></script>
+<script src="js/location/location-ui-state.js" type="text/world"></script>
+<script src="js/location/location-ui-list.js" type="text/world"></script>
+<script src="js/location/location-presentation.js" type="text/world"></script>
+<script src="js/location/modals-location-helper.js" type="text/world"></script>
+<script src="js/location/modals-location.js" type="text/world"></script>
+<script src="js/location/modals-moves.js" type="text/world"></script>
+<script src="js/location/location-bootstrap.js" type="text/world"></script>
 
 <!-- Culture (before names — name-queries requires CultureQueries) -->
-<script src="js/culture/culture-constants.js"></script>
-<script src="js/culture/culture-validation.js"></script>
-<script src="js/culture/culture-state.js"></script>
-<script src="js/culture/culture-rules.js"></script>
-<script src="js/culture/culture-commands.js"></script>
-<script src="js/culture/culture-queries.js"></script>
-<script src="js/culture/culture-generation.js"></script>
-<script src="js/culture/culture-view-models.js"></script>
-<script src="js/culture/culture-ui-list.js"></script>
-<script src="js/culture/modals-culture.js"></script>
-<script src="js/culture/culture-bootstrap.js"></script>
+<script src="js/culture/culture-constants.js" type="text/world"></script>
+<script src="js/culture/culture-validation.js" type="text/world"></script>
+<script src="js/culture/culture-state.js" type="text/world"></script>
+<script src="js/culture/culture-rules.js" type="text/world"></script>
+<script src="js/culture/culture-commands.js" type="text/world"></script>
+<script src="js/culture/culture-queries.js" type="text/world"></script>
+<script src="js/culture/culture-generation.js" type="text/world"></script>
+<script src="js/culture/culture-view-models.js" type="text/world"></script>
+<script src="js/culture/culture-ui-list.js" type="text/world"></script>
+<script src="js/culture/modals-culture.js" type="text/world"></script>
+<script src="js/culture/culture-bootstrap.js" type="text/world"></script>
 
 <!-- Names (after culture) -->
-<script src="js/names/name-queries.js"></script>
-<script src="js/names/name-rules.js"></script>
-<script src="js/names/names-state.js"></script>
-<script src="js/names/name-commands.js"></script>
-<script src="js/names/name-system.js"></script>
-<script src="js/names/modals-name.js"></script>
+<script src="js/names/name-queries.js" type="text/world"></script>
+<script src="js/names/name-rules.js" type="text/world"></script>
+<script src="js/names/names-state.js" type="text/world"></script>
+<script src="js/names/name-commands.js" type="text/world"></script>
+<script src="js/names/name-system.js" type="text/world"></script>
+<script src="js/names/modals-name.js" type="text/world"></script>
 
 <!-- Character UI modals -->
-<script src="js/character/character-ui-list.js"></script>
-<script src="js/character/modals-character.js"></script>
-<script src="js/character/modals-children-birth.js"></script>
-<script src="js/character/modals-children-surrogacy.js"></script>
-<script src="js/character/modals-children-adoption.js"></script>
-<script src="js/character/modals-death.js"></script>
-<script src="js/character/character-system.js"></script>
+<script src="js/character/character-ui-list.js" type="text/world"></script>
+<script src="js/character/modals-character.js" type="text/world"></script>
+<script src="js/character/modals-children-birth.js" type="text/world"></script>
+<script src="js/character/modals-children-surrogacy.js" type="text/world"></script>
+<script src="js/character/modals-children-adoption.js" type="text/world"></script>
+<script src="js/character/modals-death.js" type="text/world"></script>
+<script src="js/character/character-system.js" type="text/world"></script>
 
 <!-- Culture editor host + tabs -->
-<script src="js/tabs/culture-editor-tab.js"></script>
-<script src="js/tabs/culture-appearance-tab.js"></script>
-<script src="js/tabs/culture-mythology-tab.js"></script>
-<script src="js/tabs/culture-characters-tab.js"></script>
-<script src="js/tabs/culture-names-tab.js"></script>
+<script src="js/tabs/culture-editor-tab.js" type="text/world"></script>
+<script src="js/tabs/culture-appearance-tab.js" type="text/world"></script>
+<script src="js/tabs/culture-mythology-tab.js" type="text/world"></script>
+<script src="js/tabs/culture-characters-tab.js" type="text/world"></script>
+<script src="js/tabs/culture-names-tab.js" type="text/world"></script>
 
 <!-- ============================================================ -->
 <!-- TABMANAGER SCOPE (before the religion tab files register)    -->
@@ -346,11 +347,11 @@
 
 
 <!-- Religion tab files (self-register with TabManager at load) -->
-<script src="js/tabs/religion-details-tab.js"></script>
-<script src="js/tabs/religion-gods-tab.js"></script>
-<script src="js/tabs/religion-laws-tab.js"></script>
-<script src="js/tabs/religion-places-tab.js"></script>
-<script src="js/tabs/religion-followers-tab.js"></script>
+<script src="js/tabs/religion-details-tab.js" type="text/world"></script>
+<script src="js/tabs/religion-gods-tab.js" type="text/world"></script>
+<script src="js/tabs/religion-laws-tab.js" type="text/world"></script>
+<script src="js/tabs/religion-places-tab.js" type="text/world"></script>
+<script src="js/tabs/religion-followers-tab.js" type="text/world"></script>
 
 <!-- ============================================================ -->
 
@@ -358,7 +359,7 @@
 <!-- ============================================================ -->
 <!-- ORCHESTRATOR                                                 -->
 <!-- ============================================================ -->
-<script>
+<script type="text/world">
 (function () {
     'use strict';
 
@@ -673,7 +674,7 @@
             var msg;
             if (!TM) {
                 msg = 'TabManager is not loaded. Open the console for the underlying script error. Most ' +
-                      'likely the <script src="js/core/tab-manager.js"> ' +
+                      'likely the <script src="js/core/tab-manager.js" type="text/world"> ' +
                       'tag is missing or the file is 404.';
             } else if (typeof TM.listTabs !== 'function') {
                 msg = 'window.TabManager exists but has no listTabs(). ' +
@@ -1005,7 +1006,7 @@
 <!-- ============================================================ -->
 <!-- THEME SWITCHER                                               -->
 <!-- ============================================================ -->
-<script>
+<script type="text/world">
 (function () {
     'use strict';
 
@@ -1111,6 +1112,7 @@
 </script>
 
 
-    <script src="js/core/manager-shell.js"></script>
+    <script src="js/core/manager-shell.js" type="text/world"></script>
+<script src="js/core/world-boot.js"></script>
 </body>
 </html>

@@ -1,5 +1,7 @@
 'use strict';
 
+require('./helpers/world-ready');
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
@@ -530,13 +532,13 @@ test('two real browser tabs cannot silently overwrite a newer world with a stale
         assert.equal(beforeResolution.characters[0].name, 'Second tab committed',
             'the first tab must not silently overwrite the second tab');
 
-        const staleStored = await second.evaluate(() => localStorage.getItem('stillwaters_master'));
+        const staleStored = await second.evaluate(() => localStorage.getItem('world_revision'));
         const resolution = await first.evaluate(() => window.resolveCrossTabConflict('keep-local'));
         assert.equal(resolution.ok, true);
         // localStorage reaches other tabs asynchronously: wait before reading.
         // The stored value is compressed, so wait for it to change.
         await second.waitForFunction(stale =>
-            localStorage.getItem('stillwaters_master') !== stale, staleStored);
+            localStorage.getItem('world_revision') !== stale, staleStored);
         const afterResolution = await second.evaluate(() => {
             const result = window.forceReloadData();
             if (!result.ok) throw new Error('Could not reload the chosen local payload');
@@ -619,7 +621,7 @@ test('Government Manager stops visibly when persisted world data cannot be loade
     const page = await browser.newPage();
     try {
         await page.goto(url + 'fixture.html');
-        await page.evaluate(() => localStorage.setItem('stillwaters_master', '{ definitely not valid json'));
+        await page.evaluate(() => { window.WorldStore.setItem('{ definitely not valid json', true); return window.WorldStore.flush(); });
         await page.goto(url + 'GovernmentManager.html', { waitUntil: 'load' });
         await page.waitForFunction(() =>
             document.getElementById('panelContent') &&
@@ -807,7 +809,7 @@ test('priority managers persist and reload canonical world state through the rea
                     const ok = window.saveMasterData();
                     return {
                         ok: ok === true,
-                        hasStoredPayload: localStorage.getItem('stillwaters_master') !== null,
+                        hasStoredPayload: window.WorldStore.getItem() !== null,
                         currentYear: window.masterData.data.currentYear
                     };
                 }, expectedYear);

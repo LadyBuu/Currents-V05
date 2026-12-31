@@ -164,8 +164,9 @@
 <!-- CORE STORAGE                                                  -->
 <!-- ============================================================ -->
 <script src="js/core/storage-schema.js"></script>
+<script src="js/core/world-store.js"></script>
 <script src="js/core/storage.js"></script>
-<script>
+<script type="text/world">
     (function () {
         try {
             if (typeof window.initializeStorage === 'function') {
@@ -180,96 +181,96 @@
 <!-- ============================================================ -->
 <!-- CORE ACCESSORS / WORLD / NAMES                                -->
 <!-- ============================================================ -->
-<script src="js/core/accessors.js"></script>
-<script src="js/core/validation.js"></script>
-<script src="js/core/world.js"></script>
-<script src="js/core/names.js"></script>
+<script src="js/core/accessors.js" type="text/world"></script>
+<script src="js/core/validation.js" type="text/world"></script>
+<script src="js/core/world.js" type="text/world"></script>
+<script src="js/core/names.js" type="text/world"></script>
 
 <!-- ============================================================ -->
 <!-- CORE UI PRIMITIVES                                            -->
 <!-- ============================================================ -->
-<script src="js/core/ui.js"></script>
-<script src="js/core/ui-state.js"></script>
-<script src="js/core/modals-core.js"></script>
-<script src="js/core/responsive.js"></script>
-<script src="js/core/collapsible.js"></script>
+<script src="js/core/ui.js" type="text/world"></script>
+<script src="js/core/ui-state.js" type="text/world"></script>
+<script src="js/core/modals-core.js" type="text/world"></script>
+<script src="js/core/responsive.js" type="text/world"></script>
+<script src="js/core/collapsible.js" type="text/world"></script>
 
 <!-- ============================================================ -->
 <!-- CHARACTER (required by location, rank, selectors, government) -->
 <!-- ============================================================ -->
-<script src="js/character/character-state.js"></script>
-<script src="js/character/character-commands.js"></script>
-<script src="js/character/character-queries.js"></script>
-<script src="js/character/family-rules.js"></script>
-<script src="js/character/family-state.js"></script>
-<script src="js/character/family-queries.js"></script>
-<script src="js/character/family-commands.js"></script>
+<script src="js/character/character-state.js" type="text/world"></script>
+<script src="js/character/character-commands.js" type="text/world"></script>
+<script src="js/character/character-queries.js" type="text/world"></script>
+<script src="js/character/family-rules.js" type="text/world"></script>
+<script src="js/character/family-state.js" type="text/world"></script>
+<script src="js/character/family-queries.js" type="text/world"></script>
+<script src="js/character/family-commands.js" type="text/world"></script>
 
 <!-- ============================================================ -->
 <!-- SELECTORS (need character; household selector omitted)        -->
 <!-- ============================================================ -->
-<script src="js/selectors/selector-base.js"></script>
-<script src="js/selectors/locationDropdown.js"></script>
-<script src="js/selectors/character-picker-kit.js"></script>
-<script src="js/selectors/modals-char-selector.js"></script>
+<script src="js/selectors/selector-base.js" type="text/world"></script>
+<script src="js/selectors/locationDropdown.js" type="text/world"></script>
+<script src="js/selectors/character-picker-kit.js" type="text/world"></script>
+<script src="js/selectors/modals-char-selector.js" type="text/world"></script>
 
 <!-- ============================================================ -->
 <!-- LOCATION SYSTEM                                               -->
 <!-- ============================================================ -->
-<script src="js/location/location-state.js"></script>
-<script src="js/location/location-hierarchy.js"></script>
-<script src="js/location/location-commands.js"></script>
-<script src="js/location/location-queries.js"></script>
-<script src="js/location/location-movement.js"></script>
-<script src="js/location/location-view-models.js"></script>
-<script src="js/location/location-ui-state.js"></script>
-<script src="js/location/location-ui-list.js"></script>
-<script src="js/location/location-presentation.js"></script>
-<script src="js/location/modals-location-helper.js"></script>
-<script src="js/location/modals-location.js"></script>
-<script src="js/location/modals-moves.js"></script>
-<script src="js/location/location-bootstrap.js"></script>
+<script src="js/location/location-state.js" type="text/world"></script>
+<script src="js/location/location-hierarchy.js" type="text/world"></script>
+<script src="js/location/location-commands.js" type="text/world"></script>
+<script src="js/location/location-queries.js" type="text/world"></script>
+<script src="js/location/location-movement.js" type="text/world"></script>
+<script src="js/location/location-view-models.js" type="text/world"></script>
+<script src="js/location/location-ui-state.js" type="text/world"></script>
+<script src="js/location/location-ui-list.js" type="text/world"></script>
+<script src="js/location/location-presentation.js" type="text/world"></script>
+<script src="js/location/modals-location-helper.js" type="text/world"></script>
+<script src="js/location/modals-location.js" type="text/world"></script>
+<script src="js/location/modals-moves.js" type="text/world"></script>
+<script src="js/location/location-bootstrap.js" type="text/world"></script>
 
 <!-- LOCATION TYPE MANAGER -->
-<script src="js/tabs/location-type-manager-tab.js"></script>
+<script src="js/tabs/location-type-manager-tab.js" type="text/world"></script>
 
 <!-- ============================================================ -->
 <!-- RANK SYSTEM (js/ranks/)                                       -->
 <!-- ============================================================ -->
-<script src="js/ranks/rank-constants.js"></script>
-<script src="js/ranks/rank-rules.js"></script>
-<script src="js/ranks/rank-state.js"></script>
-<script src="js/ranks/rank-queries.js"></script>
-<script src="js/ranks/rank-assignment.js"></script>
-<script src="js/ranks/rank-commands.js"></script>
-<script src="js/ranks/rank-issues.js"></script>
-<script src="js/ranks/rank-ui-list.js"></script>
-<script src="js/ranks/modals-rank.js"></script>
-<script src="js/ranks/rank-bootstrap.js"></script>
+<script src="js/ranks/rank-constants.js" type="text/world"></script>
+<script src="js/ranks/rank-rules.js" type="text/world"></script>
+<script src="js/ranks/rank-state.js" type="text/world"></script>
+<script src="js/ranks/rank-queries.js" type="text/world"></script>
+<script src="js/ranks/rank-assignment.js" type="text/world"></script>
+<script src="js/ranks/rank-commands.js" type="text/world"></script>
+<script src="js/ranks/rank-issues.js" type="text/world"></script>
+<script src="js/ranks/rank-ui-list.js" type="text/world"></script>
+<script src="js/ranks/modals-rank.js" type="text/world"></script>
+<script src="js/ranks/rank-bootstrap.js" type="text/world"></script>
 
 <!-- RANK TAB MANAGER -->
-<script src="js/tabs/rank-manager-tab.js"></script>
+<script src="js/tabs/rank-manager-tab.js" type="text/world"></script>
 
 <!-- ============================================================ -->
 <!-- ROLES (needed by CategoryManager)                             -->
 <!-- ============================================================ -->
 <!-- role-constants.js hard-requires SkillUtils, as in RoleManager. -->
-<script src="js/roles/skill-utils.js"></script>
-<script src="js/roles/role-constants.js"></script>
-<script src="js/roles/role-state.js"></script>
-<script src="js/roles/role-queries.js"></script>
-<script src="js/roles/role-commands.js"></script>
+<script src="js/roles/skill-utils.js" type="text/world"></script>
+<script src="js/roles/role-constants.js" type="text/world"></script>
+<script src="js/roles/role-state.js" type="text/world"></script>
+<script src="js/roles/role-queries.js" type="text/world"></script>
+<script src="js/roles/role-commands.js" type="text/world"></script>
 
 <!-- Shared tab registration is also used by CategoryManager. -->
-<script src="js/core/tab-manager.js"></script>
+<script src="js/core/tab-manager.js" type="text/world"></script>
 
 <!-- CATEGORY MANAGER TAB (DataManager direct-call export) -->
-<script src="js/tabs/category-manager-tab.js"></script>
+<script src="js/tabs/category-manager-tab.js" type="text/world"></script>
 
 <!-- ============================================================ -->
 <!-- GOVERNMENT DEPENDENCY STUBS                                   -->
 <!-- ============================================================ -->
-<script>
+<script type="text/world">
     (function () {
         if (!window.SettlementQueries) {
             window.SettlementQueries = {
@@ -360,29 +361,29 @@
 <!-- ============================================================ -->
 <!-- GOVERNMENT SYSTEM                                             -->
 <!-- ============================================================ -->
-<script src="js/government/government-constants.js"></script>
-<script src="js/government/government-state.js"></script>
-<script src="js/government/government-rules.js"></script>
-<script src="js/government/government-queries.js"></script>
-<script src="js/government/government-commands.js"></script>
-<script src="js/government/government-economy.js"></script>
-<script src="js/government/government-bootstrap.js"></script>
-<script src="js/government/government-view-models.js"></script>
-<script src="js/government/government-ui-list.js"></script>
-<script src="js/government/modals-government-positions.js"></script>
-<script src="js/government/modals-government.js"></script>
-<script src="js/government/modals-government-departments.js"></script>
-<script src="js/government/modals-government-assign.js"></script>
-<script src="js/government/modals-government-economy.js"></script>
-<script src="js/government/settlement-law-formatters.js"></script>
+<script src="js/government/government-constants.js" type="text/world"></script>
+<script src="js/government/government-state.js" type="text/world"></script>
+<script src="js/government/government-rules.js" type="text/world"></script>
+<script src="js/government/government-queries.js" type="text/world"></script>
+<script src="js/government/government-commands.js" type="text/world"></script>
+<script src="js/government/government-economy.js" type="text/world"></script>
+<script src="js/government/government-bootstrap.js" type="text/world"></script>
+<script src="js/government/government-view-models.js" type="text/world"></script>
+<script src="js/government/government-ui-list.js" type="text/world"></script>
+<script src="js/government/modals-government-positions.js" type="text/world"></script>
+<script src="js/government/modals-government.js" type="text/world"></script>
+<script src="js/government/modals-government-departments.js" type="text/world"></script>
+<script src="js/government/modals-government-assign.js" type="text/world"></script>
+<script src="js/government/modals-government-economy.js" type="text/world"></script>
+<script src="js/government/settlement-law-formatters.js" type="text/world"></script>
 
 <!-- GOVERNMENT TYPE MANAGER -->
-<script src="js/tabs/government-type-manager-tab.js"></script>
+<script src="js/tabs/government-type-manager-tab.js" type="text/world"></script>
 
 <!-- ============================================================ -->
 <!-- ORCHESTRATOR                                                  -->
 <!-- ============================================================ -->
-<script>
+<script type="text/world">
     (function() {
         'use strict';
 
@@ -632,7 +633,7 @@
 <!-- ============================================================ -->
 <!-- THEME SWITCHER (Shared Dropdown Logic)                       -->
 <!-- ============================================================ -->
-<script>
+<script type="text/world">
 (function () {
     'use strict';
 
@@ -709,7 +710,8 @@
 })();
 </script>
 
-    <script src="js/data/world-patch-manager.js"></script>
-    <script src="js/core/manager-shell.js"></script>
+    <script src="js/data/world-patch-manager.js" type="text/world"></script>
+    <script src="js/core/manager-shell.js" type="text/world"></script>
+<script src="js/core/world-boot.js"></script>
 </body>
 </html>

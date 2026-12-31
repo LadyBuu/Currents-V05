@@ -323,7 +323,15 @@
                             detail: { source: 'import' }
                         }));
 
-                        resolve();
+                        // Callers often reload straight away: wait for the disk.
+                        if (window.WorldStore && window.WorldStore.active()) {
+                            window.WorldStore.flush().then(function (written) {
+                                if (written) resolve();
+                                else reject(new Error('The imported world could not be saved.'));
+                            });
+                        } else {
+                            resolve();
+                        }
                     } catch (err) {
                         reject(err);
                     }

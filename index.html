@@ -919,10 +919,11 @@
 <script src="js/core/time.js"></script>
 <script src="js/core/icons.js"></script>
 <script src="js/core/storage-schema.js"></script>
+<script src="js/core/world-store.js"></script>
 <script src="js/core/storage.js"></script>
-<script src="js/core/cross-domain-transaction.js"></script>
+<script src="js/core/cross-domain-transaction.js" type="text/world"></script>
 
-<script>
+<script type="text/world">
 (function () {
     'use strict';
 
@@ -1234,7 +1235,7 @@
 })();
 </script>
 
-<script>
+<script type="text/world">
 (function () {
     'use strict';
 
@@ -1292,7 +1293,7 @@
 })();
 </script>
 
-<script>
+<script type="text/world">
 (function () {
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
@@ -1304,5 +1305,6 @@
 })();
 </script>
 
+<script src="js/core/world-boot.js"></script>
 </body>
 </html>
