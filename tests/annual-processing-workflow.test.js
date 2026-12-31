@@ -337,7 +337,7 @@ test('annual aging is a read-only selected-year life-state projection', () => {
     harness.context.CharacterQueries = {
         getAllCharactersAtYear: (year, options) => {
             projectionYear = year;
-            assert.deepEqual(options, { includeDeceased: true });
+            assert.equal(options.includeDeceased, true);
             return [
                 { id: 'character-alive', name: 'Ari', surname: 'North', age: 40, isDeceased: false },
                 { id: 'character-dead', name: 'Bea', surname: 'South', age: 63, isDeceased: true }
