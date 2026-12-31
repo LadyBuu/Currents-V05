@@ -1181,7 +1181,9 @@
         if (!role) return _fail('Role not found.');
 
         var result = CC.updateProfession(characterId, roleId, { skillLevel: skillLevel }, {
-            effectiveYear: options.effectiveYear
+            effectiveYear: options.effectiveYear,
+            operationId: options.operationId,
+            source: options.source
         });
         if (!result || result.success !== true) {
             return _fail(result && result.reason ? result.reason : 'Failed to update skill.');

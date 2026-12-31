@@ -658,3 +658,18 @@ test('future-dated profession endings remain active before their ending year', (
     assert.equal(context.getProfessions('c1', 1925).length, 1);
     assert.equal(context.getProfessions('c1', 1926).length, 0);
 });
+
+
+test('profession skill history preserves stable operation identity through normalization', () => {
+    const query = loadHistoricalProfessionQuery({
+        id: 'smith', startYear: 1900, skillLevel: 40,
+        skillHistory: [
+            { year: 1900, skillLevel: 10, sequence: 0, source: 'profession-created' },
+            { year: 1910, skillLevel: 40, sequence: 1, source: 'apprenticeship-annual-advance',
+                operationId: 'apprenticeship:edge-1:annual_advance:1910' }
+        ]
+    }, 1910);
+    const projected = query('c1', 'smith', 1910);
+    assert.equal(projected.skillLevel, 40);
+    assert.equal(projected.historicalSkillUnknown, false);
+});

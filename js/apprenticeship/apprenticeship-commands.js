@@ -464,7 +464,7 @@
      * cannot be updated. Character skill is owned by CharacterCommands;
      * this module may restore only the exact pre-write skill value.
      */
-    function _restoreProfessionSkill(characterId, roleId, previousProfession, effectiveYear) {
+    function _restoreProfessionSkill(characterId, roleId, previousProfession, effectiveYear, operationId) {
         if (!previousProfession ||
             typeof previousProfession.skillLevel !== 'number') {
             return {
@@ -477,7 +477,11 @@
                 characterId,
                 roleId,
                 { skillLevel: previousProfession.skillLevel },
-                { effectiveYear: effectiveYear }
+                {
+                    effectiveYear: effectiveYear,
+                    operationId: operationId ? operationId + ':rollback' : undefined,
+                    source: 'apprenticeship-annual-rollback'
+                }
             );
             if (result && result.success === true) return { success: true };
             return {
@@ -1585,22 +1589,65 @@
                 });
                 continue;
             }
+            var operationId = 'apprenticeship:' + projected.id + ':annual_advance:' + year;
+            var skillHistory = Array.isArray(previousProfession.skillHistory)
+                ? previousProfession.skillHistory.slice().sort(function (a, b) {
+                    return Number(a.year) - Number(b.year) ||
+                        Number(a.sequence || 0) - Number(b.sequence || 0);
+                }) : [];
+            var recordedAnnualEvent = null;
+            var recordedAnnualIndex = -1;
+            for (var sh = skillHistory.length - 1; sh >= 0; sh--) {
+                if (skillHistory[sh] && skillHistory[sh].operationId === operationId) {
+                    recordedAnnualEvent = skillHistory[sh];
+                    recordedAnnualIndex = sh;
+                    break;
+                }
+            }
+            var annualEventWasRolledBack = recordedAnnualIndex >= 0 &&
+                skillHistory.slice(recordedAnnualIndex + 1).some(function (entry) {
+                    return entry && entry.operationId === operationId + ':rollback';
+                });
+            if (annualEventWasRolledBack) {
+                recordedAnnualEvent = null;
+                recordedAnnualIndex = -1;
+            }
+
             var currentSkill = previousProfession.skillLevel;
-
-            var progress = _rules().calculateAnnualProgress({
-                masterSkill: masterSkill,
-                currentSkill: currentSkill
-            });
-            if (progress.gain <= 0) continue;
-
+            var progress;
             var progressResult;
-            try {
-                progressResult = _roleCommands().recordCharacterSkillProgress(
-                    projected.apprenticeId, projected.roleId, progress.newSkill,
-                    { effectiveYear: year }
-                );
-            } catch (e) {
-                progressResult = { success: false, reason: e && e.message ? e.message : 'Skill progression threw.' };
+            if (recordedAnnualEvent) {
+                // A previous attempt may have persisted the profession skill
+                // but failed before writing the apprenticeship metadata. Recover
+                // the exact event rather than treating the new top-level skill
+                // as a fresh baseline and silently abandoning the annual record.
+                currentSkill = recordedAnnualIndex > 0 &&
+                    typeof skillHistory[recordedAnnualIndex - 1].skillLevel === 'number'
+                    ? skillHistory[recordedAnnualIndex - 1].skillLevel : 0;
+                progress = {
+                    gain: Math.max(0, Number(recordedAnnualEvent.skillLevel) - currentSkill),
+                    newSkill: Number(recordedAnnualEvent.skillLevel)
+                };
+                progressResult = { success: true, unchanged: false };
+            } else {
+                progress = _rules().calculateAnnualProgress({
+                    masterSkill: masterSkill,
+                    currentSkill: currentSkill
+                });
+                if (progress.gain <= 0) continue;
+
+                try {
+                    progressResult = _roleCommands().recordCharacterSkillProgress(
+                        projected.apprenticeId, projected.roleId, progress.newSkill,
+                        {
+                            effectiveYear: year,
+                            operationId: operationId,
+                            source: 'apprenticeship-annual-advance'
+                        }
+                    );
+                } catch (e) {
+                    progressResult = { success: false, reason: e && e.message ? e.message : 'Skill progression threw.' };
+                }
             }
             if (!progressResult || progressResult.success !== true) {
                 failed.push({
@@ -1624,7 +1671,8 @@
                     projected.apprenticeId,
                     projected.roleId,
                     previousProfession,
-                    year
+                    year,
+                    operationId
                 );
                 failed.push({
                     apprenticeshipId: projected.id,
@@ -1642,7 +1690,8 @@
                 type: 'annual_advance',
                 gain: effectiveNewSkill - currentSkill,
                 newLevel: effectiveNewSkill,
-                year: year
+                year: year,
+                operationId: operationId
             });
 
             var metaResult = _metadataWrite(rel.id, meta);
@@ -1651,7 +1700,8 @@
                     projected.apprenticeId,
                     projected.roleId,
                     previousProfession,
-                    year
+                    year,
+                    operationId
                 );
                 failed.push({
                     apprenticeshipId: rel.id,
