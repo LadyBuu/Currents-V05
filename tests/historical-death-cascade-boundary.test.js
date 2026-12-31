@@ -1,0 +1,82 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+function loadIntegrations(fixtures) {
+    const source = fs.readFileSync(
+        path.join(__dirname, '../js/relationships/relationship-integrations.js'),
+        'utf8'
+    );
+    const calls = [];
+    const records = new Map((fixtures.romance || []).map(item => [item.relationshipId, item.record]));
+    const window = {
+        RelationshipCommands: {
+            setWidowed(id, year) { calls.push(['widowed', id, year]); return { success: true }; },
+            end(id, year, reason) { calls.push(['end', id, year, reason]); return { success: true }; },
+            remove() { return { success: true }; }
+        },
+        RomanceCommands: { endAllRomanticForCharacter() { throw new Error('Batch romance cleanup must not be used.'); } },
+        RomanceQueries: { getActiveRomanticRelationships: () => fixtures.romance || [] },
+        FriendshipCommands: {
+            removeFriendship(a, b, options) { calls.push(['friendship', a, b, options.endYear]); return { success: true }; }
+        },
+        FriendshipQueries: { getFriendshipsForCharacter: () => fixtures.friendships || [] },
+        RivalryCommands: {
+            endRivalry(a, b, options) { calls.push(['rivalry', a, b, options.endYear]); return { success: true }; },
+            endEnmity(a, b, options) { calls.push(['enmity', a, b, options.endYear]); return { success: true }; }
+        },
+        RivalryQueries: {
+            getRivalries: () => fixtures.rivalries || [],
+            getEnmities: () => fixtures.enmities || []
+        },
+        ProfessionalCommands: {
+            endEmployment(a, b, options) { calls.push(['employment', a, b, options.endYear]); return { success: true }; },
+            endMastership(a, b, options) { calls.push(['mastership', a, b, options.endYear]); return { success: true }; },
+            removeGuildMembership(a, b, options) { calls.push(['guild', a, b, options.endYear]); return { success: true }; }
+        },
+        ProfessionalQueries: { getProfessionalRelationships: () => fixtures.professional || [] },
+        AffairQueries: {},
+        AffairCommands: {},
+        RELATIONSHIP_ARCHETYPES: {
+            CASUAL_DATING: 'casual_dating',
+            ONE_NIGHT_STAND: 'one_night_stand',
+            COMMITTED: 'committed',
+            APPRENTICESHIP: 'apprenticeship',
+            MASTERSHIP: 'mastership',
+            EMPLOYMENT: 'employment',
+            GUILD_MEMBERSHIP: 'guild_membership'
+        },
+        RELATIONSHIP_STATUS: { ONGOING: 'ongoing' },
+        RelationshipQueries: { getById: id => records.get(id) || null },
+        getCharacterById: id => ({ id, name: 'Test Character' }),
+        getCharacters: () => [],
+        logEvent() {},
+        registerDeathHandler() {},
+        registerDeleteHandler() {}
+    };
+    const context = { window, module: { exports: {} }, console, Object, Array, Date, Math };
+    vm.runInNewContext(source, context, { filename: 'relationship-integrations.js' });
+    return { integrations: window.RelationshipIntegrations, calls };
+}
+
+test('historical death cascade does not end relationships that start after death year', () => {
+    const harness = loadIntegrations({
+        romance: [
+            { relationshipId: 'before-death', startYear: 1910, record: { id: 'before-death', type: 'committed' } },
+            { relationshipId: 'after-death', startYear: 1921, record: { id: 'after-death', type: 'committed' } }
+        ],
+        friendships: [{ relationshipId: 'future-friendship', friendId: 'friend', startYear: 1921 }],
+        rivalries: [{ relationshipId: 'future-rivalry', otherId: 'rival', startYear: 1922 }],
+        enmities: [{ relationshipId: 'future-enmity', otherId: 'enemy', startYear: 1923 }],
+        professional: [{ relationshipId: 'future-employment', participantA: 'c1', participantB: 'employer', otherId: 'employer', type: 'employment', startYear: 1924 }]
+    });
+
+    const result = harness.integrations.handleCharacterDeath('c1', { deathYear: 1920 });
+
+    assert.equal(result.success, true);
+    assert.deepEqual(harness.calls, [['widowed', 'before-death', 1920]]);
+});
