@@ -331,43 +331,77 @@
             liquidWealth: 0, propertyWealth: 0, investmentWealth: 0, businessHoldings: 0,
             otherAssets: 0, totalAssets: 0, totalLiabilities: 0, netWorth: 0,
             assets: [], properties: [], businessInterests: [], liabilities: [],
-            excludedOtherCurrencies: []
+            excludedOtherCurrencies: [],
+            historical: referenceYear !== currentYear(),
+            historicalComplete: referenceYear === currentYear(),
+            unknownSources: []
         };
         var seenChars = Object.keys(characterSet);
+        var historical = referenceYear !== currentYear();
+        var householdCashKnown = true, householdDebtKnown = true;
         if (type === 'household' || type === 'family') {
             householdIds.forEach(function (hid) {
                 var h = household(hid);
-                if (h) {
-                    var householdCash = Number(h.wealth) || 0;
+                if (!h) return;
+                var householdCash, debt;
+                if (historical) {
+                    var householdEconomy = w.HouseholdEconomy;
+                    var cashSnapshot = householdEconomy && typeof householdEconomy.getHouseholdWealthAtYear === 'function'
+                        ? householdEconomy.getHouseholdWealthAtYear(hid, referenceYear) : null;
+                    var debtSnapshot = householdEconomy && typeof householdEconomy.getHouseholdDebtAtYear === 'function'
+                        ? householdEconomy.getHouseholdDebtAtYear(hid, referenceYear) : null;
+                    if (cashSnapshot && cashSnapshot.known === true && finite(cashSnapshot.wealth)) {
+                        householdCash = cashSnapshot.wealth;
+                        result.householdCash += householdCash;
+                        result.liquidWealth += householdCash;
+                    } else {
+                        householdCashKnown = false;
+                        result.unknownSources.push('Household cash: ' + hid);
+                    }
+                    if (debtSnapshot && debtSnapshot.known === true && finite(debtSnapshot.value)) {
+                        debt = Math.max(0, debtSnapshot.value);
+                        result.householdDebt += debt;
+                        result.totalLiabilities += debt;
+                        if (debt) result.liabilities.push({ ownerType: 'household', ownerId: hid, amount: debt, label: (h.name || hid) + ' debt' });
+                    } else {
+                        householdDebtKnown = false;
+                        result.unknownSources.push('Household debt: ' + hid);
+                    }
+                } else {
+                    householdCash = Number(h.wealth) || 0;
                     result.householdCash += householdCash;
                     result.liquidWealth += householdCash;
-                    var debt = Math.max(0, Number(h.debt) || 0);
+                    debt = Math.max(0, Number(h.debt) || 0);
                     result.householdDebt += debt;
                     result.totalLiabilities += debt;
                     if (debt) result.liabilities.push({ ownerType: 'household', ownerId: hid, amount: debt, label: (h.name || hid) + ' debt' });
                 }
             });
         }
-        seenChars.forEach(function (cid) {
-            var c = character(cid);
-            if (!c) return;
-            var personalCash = Number(c.wealth) || 0;
-            var personalBank = _bankTotal(cid, cur);
-            result.memberCash += personalCash;
-            result.memberBankBalances += personalBank;
-            result.liquidWealth += personalCash + personalBank;
-            var personalDebt = Math.max(0, Number(c.debt) || 0);
-            if (personalDebt > 0) {
-                result.memberDebt += personalDebt;
-                result.totalLiabilities += personalDebt;
-                result.liabilities.push({ ownerType: 'character', ownerId: cid, amount: personalDebt, label: 'Personal debt' });
-            }
-        });
+        if (historical && seenChars.length) {
+            result.unknownSources.push('Member cash, bank balances and personal debt have no dated balance history');
+        } else {
+            seenChars.forEach(function (cid) {
+                var c = character(cid);
+                if (!c) return;
+                var personalCash = Number(c.wealth) || 0;
+                var personalBank = _bankTotal(cid, cur);
+                result.memberCash += personalCash;
+                result.memberBankBalances += personalBank;
+                result.liquidWealth += personalCash + personalBank;
+                var personalDebt = Math.max(0, Number(c.debt) || 0);
+                if (personalDebt > 0) {
+                    result.memberDebt += personalDebt;
+                    result.totalLiabilities += personalDebt;
+                    result.liabilities.push({ ownerType: 'character', ownerId: cid, amount: personalDebt, label: 'Personal debt' });
+                }
+            });
+        }
         var owners = Object.create(null);
         householdIds.forEach(function (hid) { owners['household|' + hid] = true; });
         seenChars.forEach(function (cid) { owners['character|' + cid] = true; });
         var seenAssets = Object.create(null);
-        getAssets({ includeDisposed: false }).forEach(function (a) {
+        (historical ? getAssetsAtYear(referenceYear) : getAssets({ includeDisposed: false })).forEach(function (a) {
             if (!a || !a.id || seenAssets[a.id]) return;
             if (!owners[a.ownerType + '|' + a.ownerId]) return;
             seenAssets[a.id] = true;
@@ -381,7 +415,9 @@
             else result.otherAssets += value;
         });
         var seenResidences = Object.create(null);
-        _residences().forEach(function (r) {
+        if (historical && _residences().length) {
+            result.unknownSources.push('Residence ownership and valuations are not fully year-addressable');
+        } else _residences().forEach(function (r) {
             if (!r || !r.id || r.isDemolished === true || r.status === 'demolished') return;
             var owned = (r.ownerType === 'household' && householdSet[r.ownerId]) || (r.ownerType === 'character' && characterSet[r.ownerId]);
             if (!owned || seenResidences[r.id]) return;
@@ -394,7 +430,9 @@
             result.properties.push({ id: r.id, name: r.name || r.id, ownerType: r.ownerType, ownerId: r.ownerId, estimatedValue: value, currency: cur });
         });
         var seenEnterprises = Object.create(null);
-        _enterprises().forEach(function (e) {
+        if (historical && _enterprises().length) {
+            result.unknownSources.push('Enterprise ownership and equity are not fully year-addressable');
+        } else _enterprises().forEach(function (e) {
             if (!e || !e.id || seenEnterprises[e.id]) return;
             var equity = Number(e.estimatedValue);
             if (!finite(equity) || equity < 0) return;
@@ -433,12 +471,19 @@
                 seenEnterprises[e.id] = true;
             }
         });
-        result.householdCash = round(result.householdCash);
-        result.memberCash = round(result.memberCash);
-        result.memberBankBalances = round(result.memberBankBalances);
-        result.personalLiquidWealth = round(result.memberCash + result.memberBankBalances);
-        result.householdDebt = round(result.householdDebt);
-        result.memberDebt = round(result.memberDebt);
+        result.householdCash = householdCashKnown ? round(result.householdCash) : null;
+        result.memberCash = historical && seenChars.length ? null : round(result.memberCash);
+        result.memberBankBalances = historical && seenChars.length ? null : round(result.memberBankBalances);
+        result.personalLiquidWealth = historical && seenChars.length ? null : round(result.memberCash + result.memberBankBalances);
+        result.householdDebt = householdDebtKnown ? round(result.householdDebt) : null;
+        result.memberDebt = historical && seenChars.length ? null : round(result.memberDebt);
+        result.householdCashKnown = householdCashKnown;
+        result.householdDebtKnown = householdDebtKnown;
+        result.historicalComplete = result.unknownSources.length === 0;
+        if (historical && result.unknownSources.length) {
+            result.memberCash = historical && seenChars.length ? null : result.memberCash;
+            result.memberBankBalances = historical && seenChars.length ? null : result.memberBankBalances;
+        }
         result.householdOwnedAssetValue = round(result.householdOwnedAssetValue);
         result.memberOwnedAssetValue = round(result.memberOwnedAssetValue);
         result.householdOwnedPropertyValue = round(result.householdOwnedPropertyValue);
@@ -452,7 +497,8 @@
         result.otherAssets = round(result.otherAssets);
         result.totalAssets = round(result.liquidWealth + result.propertyWealth + result.investmentWealth + result.businessHoldings + result.otherAssets);
         result.totalLiabilities = round(result.totalLiabilities);
-        result.netWorth = round(result.totalAssets - result.totalLiabilities);
+        result.netWorth = historical && !result.historicalComplete
+            ? null : round(result.totalAssets - result.totalLiabilities);
         return ok({ summary: result });
     }
     function getCharacterNetWorth(characterId, options) { return calculateNetWorth({ type: 'character', id: characterId }, options); }
