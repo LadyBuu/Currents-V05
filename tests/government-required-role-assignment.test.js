@@ -127,7 +127,7 @@ test('government assignment adds a missing role using the object-based professio
 
     assert.equal(result.success, true);
     assert.equal(harness.assignments.length, 1);
-    assert.deepEqual(harness.getAddedProfession(), {
+    assert.deepEqual(JSON.parse(JSON.stringify(harness.getAddedProfession())), {
         characterId: 'character-a',
         professionData: {
             id: 'role-engineer',
