@@ -199,7 +199,7 @@ test('editing the current death record also corrects its dated life event', () =
 
     assert.match(implementation, /var lifeEvents = Array\.isArray\(character\.lifeEvents\)/);
     assert.match(implementation, /lifeEvent\.type === 'death'/);
-    assert.match(implementation, /lifeEvent\.year === character\.deathYear/);
+    assert.match(implementation, /latestDeathIndex > latestResurrectionIndex/);
     assert.match(implementation, /correctedDeathEvent\.year = next\.deathYear/);
     assert.match(implementation, /correctedDeathEvent\.deathCause = next\.deathCause/);
     assert.match(implementation, /update\.lifeEvents = lifeEvents/);
