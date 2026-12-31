@@ -659,6 +659,15 @@
                 degreeYear: record.degreeYear || null,
                 earnedCredits: Number(record.earnedCredits || 0),
                 qualificationTitle: record.qualificationTitle || null,
+                tuitionPayments: (function () {
+                    var institution = _getEducationState().getInstitution(institutionId);
+                    var archived = institution && Array.isArray(institution.withdrawals)
+                        ? institution.withdrawals.find(function (entry) { return entry && entry.studentId === character.id; })
+                        : null;
+                    return archived && Array.isArray(archived.tuitionPayments)
+                        ? archived.tuitionPayments.map(function (payment) { return _freeze(payment); })
+                        : [];
+                })(),
                 age: includeCharacterData ? _calculateAge(character.birthYear, isDeceased, isDeceased ? character.deathYear : null) : null,
                 gender: includeCharacterData ? (character.gender || null) : null,
                 isDeceased: isDeceased

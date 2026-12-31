@@ -269,6 +269,7 @@
     var _CONTAINER_ARRAY_FIELDS = [
         'students',
         'graduates',
+        'withdrawals',
         'teachers',
         'curriculum',
         'degrees',
@@ -712,6 +713,7 @@
         // normalized arrays.
         if (!Array.isArray(inst.students)) inst.students = [];
         if (!Array.isArray(inst.graduates)) inst.graduates = [];
+        if (!Array.isArray(inst.withdrawals)) inst.withdrawals = [];
         if (!Array.isArray(inst.teachers)) inst.teachers = [];
         if (!Array.isArray(inst.curriculum)) inst.curriculum = [];
         if (!Array.isArray(inst.degrees)) inst.degrees = [];

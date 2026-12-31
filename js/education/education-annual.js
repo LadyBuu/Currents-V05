@@ -1081,6 +1081,44 @@
             }
         }
 
+        // Withdrawn students leave the active roster, but retained payments
+        // still need reversal when their withdrawal predates this tuition year.
+        for (var awi = 0; awi < annualInstitutions.length; awi++) {
+            var archiveInstitution = _state()._getInstitutionCanonical(annualInstitutions[awi].id);
+            if (!archiveInstitution || archiveInstitution.status === 'demolished') continue;
+            var archivedWithdrawals = Array.isArray(archiveInstitution.withdrawals)
+                ? archiveInstitution.withdrawals.slice() : [];
+            for (var aw = 0; aw < archivedWithdrawals.length; aw++) {
+                var withdrawnStudent = archivedWithdrawals[aw];
+                if (!withdrawnStudent || !withdrawnStudent.studentId) continue;
+                var hasPaidSelectedYear = (withdrawnStudent.tuitionPayments || []).some(function (payment) {
+                    return payment && Number(payment.year) === Number(currentYear) && payment.status === 'paid';
+                });
+                var withdrawnYear = Number(withdrawnStudent.withdrawalYear || withdrawnStudent.withdrawnYear);
+                if (!hasPaidSelectedYear || !Number.isInteger(withdrawnYear) || withdrawnYear >= Number(currentYear)) continue;
+                var reversalResult = _commands().chargeAnnualTuition(
+                    archiveInstitution.id, withdrawnStudent.studentId, currentYear,
+                    { persist: shouldPersist }
+                );
+                if (!reversalResult || reversalResult.success !== true) {
+                    results.errors.push({
+                        scope: 'tuition_reversal',
+                        institutionId: archiveInstitution.id,
+                        studentId: withdrawnStudent.studentId,
+                        year: currentYear,
+                        error: reversalResult && reversalResult.reason || 'Withdrawn-student tuition reversal failed',
+                        rolledBack: reversalResult && reversalResult.rolledBack === true,
+                        rollbackErrors: reversalResult && reversalResult.rollbackErrors || [],
+                        partial: reversalResult && reversalResult.partial === true
+                    });
+                    if (reversalResult && (reversalResult.partial === true ||
+                        (reversalResult.rollbackErrors && reversalResult.rollbackErrors.length))) {
+                        results.persistenceBlocked = true;
+                    }
+                }
+            }
+        }
+
         // Auto-graduation (optional).
         if (autoGraduate) {
             for (var i = 0; i < results.readyForGraduation.length; i++) {

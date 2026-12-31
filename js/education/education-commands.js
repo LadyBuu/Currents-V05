@@ -2233,6 +2233,7 @@
         }
 
         var previousStudents = inst.students.slice();
+        var previousWithdrawals = Array.isArray(inst.withdrawals) ? inst.withdrawals.slice() : [];
         var previousHistory = Array.isArray(inst.history) ? inst.history.slice() : [];
         var withdrawalYear = requestedWithdrawalYear === undefined ||
             requestedWithdrawalYear === null || requestedWithdrawalYear === ''
@@ -2270,11 +2271,23 @@
         }
 
         var students = previousStudents.slice();
+        var withdrawnStudent = Object.assign({}, students[idx], {
+            withdrawn: true,
+            withdrawalYear: withdrawalYear,
+            withdrawnYear: withdrawalYear,
+            withdrawalReason: withdrawalReason,
+            withdrawnReason: withdrawalReason
+        });
         students.splice(idx, 1);
+        var withdrawals = previousWithdrawals.filter(function (entry) {
+            return entry && entry.studentId !== studentId;
+        });
+        withdrawals.push(withdrawnStudent);
         var institutionUpdate = null;
         try {
             institutionUpdate = state._updateInstitution(institutionId, {
-                students: students
+                students: students,
+                withdrawals: withdrawals
             });
         } catch (institutionError) {
             institutionUpdate = null;
@@ -2306,6 +2319,7 @@
             try {
                 var rosterRestore = state._updateInstitution(institutionId, {
                     students: previousStudents,
+                    withdrawals: previousWithdrawals,
                     history: previousHistory
                 });
                 if (!rosterRestore) rollbackErrors.push('institution roster/history restore failed');
@@ -2361,6 +2375,7 @@
             try {
                 var historyRestore = state._updateInstitution(institutionId, {
                     students: previousStudents,
+                    withdrawals: previousWithdrawals,
                     history: previousHistory
                 });
                 if (!historyRestore) historyRollbackErrors.push('institution roster/history restore failed');
@@ -3046,6 +3061,17 @@
                 if (roster[gi] && roster[gi].studentId === studentId) {
                     index = gi;
                     student = roster[gi];
+                    break;
+                }
+            }
+        }
+        if (!student) {
+            studentRosterKey = 'withdrawals';
+            roster = Array.isArray(inst.withdrawals) ? inst.withdrawals.slice() : [];
+            for (var wi = 0; wi < roster.length; wi++) {
+                if (roster[wi] && roster[wi].studentId === studentId) {
+                    index = wi;
+                    student = roster[wi];
                     break;
                 }
             }

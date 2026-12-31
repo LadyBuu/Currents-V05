@@ -173,3 +173,32 @@ test('annual student life-state resolution does not treat an absent historical p
         'historical_student_unavailable'
     );
 });
+
+
+test('institution state preserves withdrawn-student finance archives through migration', () => {
+    const stateSource = fs.readFileSync(path.join(root, 'js/education/education-state.js'), 'utf8');
+    assert.match(stateSource, /'withdrawals'/);
+    assert.match(stateSource, /if \(!Array\.isArray\(inst\.withdrawals\)\) inst\.withdrawals = \[\]/);
+});
+
+test('withdrawal archives the complete student record and restores the archive on rollback', () => {
+    const commandSource = fs.readFileSync(path.join(root, 'js/education/education-commands.js'), 'utf8');
+    const withdrawal = extractFunction(commandSource, 'withdrawStudent');
+    assert.match(withdrawal, /var previousWithdrawals = Array\.isArray\(inst\.withdrawals\)/);
+    assert.match(withdrawal, /var withdrawnStudent = Object\.assign\(\{\}, students\[idx\]/);
+    assert.match(withdrawal, /withdrawalYear: withdrawalYear/);
+    assert.match(withdrawal, /withdrawals: withdrawals/);
+    assert.equal((withdrawal.match(/withdrawals: previousWithdrawals/g) || []).length, 2);
+});
+
+test('annual tuition can locate archived withdrawn students for year-keyed reversal', () => {
+    const commandSource = fs.readFileSync(path.join(root, 'js/education/education-commands.js'), 'utf8');
+    const tuition = extractFunction(commandSource, 'chargeAnnualTuition');
+    assert.match(tuition, /studentRosterKey = 'withdrawals'/);
+    assert.match(tuition, /Array\.isArray\(inst\.withdrawals\)/);
+    assert.match(tuition, /student\.withdrawn === true/);
+    const annualSource = fs.readFileSync(path.join(root, 'js/education/education-annual.js'), 'utf8');
+    assert.match(annualSource, /archivedWithdrawals/);
+    assert.match(annualSource, /hasPaidSelectedYear/);
+    assert.match(annualSource, /scope: 'tuition_reversal'/);
+});
