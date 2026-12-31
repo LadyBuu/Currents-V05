@@ -504,15 +504,25 @@
         return 50;
     }
 
-    function _updateSettlementWealth(locationId, delta, reason) {
-        if (typeof window.SettlementCommands === 'undefined' ||
-            typeof window.SettlementCommands.updateWealth !== 'function') {
-            throw new Error(
-                'education-commands.js requires SettlementCommands.updateWealth ' +
-                'to debit public-school funding from the settlement.'
-            );
+    function _updateSettlementWealth(locationId, delta, reason, options) {
+        options = options || {};
+        if (window.SettlementWealthCommands &&
+            typeof window.SettlementWealthCommands.adjustWealth === 'function') {
+            return window.SettlementWealthCommands.adjustWealth(locationId, delta, {
+                year: options.year,
+                reason: reason,
+                sourceKey: options.sourceKey,
+                legacyReasonPrefix: options.legacyReasonPrefix
+            });
         }
-        return window.SettlementCommands.updateWealth(locationId, delta, reason);
+        if (typeof window.SettlementCommands !== 'undefined' &&
+            typeof window.SettlementCommands.updateWealth === 'function') {
+            return window.SettlementCommands.updateWealth(locationId, delta, reason);
+        }
+        throw new Error(
+            'education-commands.js requires SettlementWealthCommands.adjustWealth ' +
+            'to debit public-school funding from the settlement.'
+        );
     }
 
     function _ensureSettlementSchoolFeature(locationId) {
