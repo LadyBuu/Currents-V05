@@ -1435,14 +1435,20 @@
         correctedDeathEvent.type = 'death';
         correctedDeathEvent.year = next.deathYear;
         correctedDeathEvent.deathCause = next.deathCause;
-        correctedDeathEvent.deathCauseDetail =
-            Object.prototype.hasOwnProperty.call(patch, 'deathCauseDetail')
-                ? patch.deathCauseDetail
-                : (_isMissing(character.deathCauseDetail) ? '' : String(character.deathCauseDetail));
-        correctedDeathEvent.deathNotes =
-            Object.prototype.hasOwnProperty.call(patch, 'deathNotes')
-                ? patch.deathNotes
-                : (_isMissing(character.deathNotes) ? '' : String(character.deathNotes));
+        if (Object.prototype.hasOwnProperty.call(patch, 'deathCauseDetail')) {
+            correctedDeathEvent.deathCauseDetail = patch.deathCauseDetail;
+        } else if (!_isMissing(character.deathCauseDetail)) {
+            correctedDeathEvent.deathCauseDetail = String(character.deathCauseDetail);
+        } else if (_isMissing(correctedDeathEvent.deathCauseDetail)) {
+            correctedDeathEvent.deathCauseDetail = '';
+        }
+        if (Object.prototype.hasOwnProperty.call(patch, 'deathNotes')) {
+            correctedDeathEvent.deathNotes = patch.deathNotes;
+        } else if (!_isMissing(character.deathNotes)) {
+            correctedDeathEvent.deathNotes = String(character.deathNotes);
+        } else if (_isMissing(correctedDeathEvent.deathNotes)) {
+            correctedDeathEvent.deathNotes = '';
+        }
         if (deathEventIndex >= 0) lifeEvents[deathEventIndex] = correctedDeathEvent;
         else lifeEvents.push(correctedDeathEvent);
         update.lifeEvents = lifeEvents;
