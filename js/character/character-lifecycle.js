@@ -609,7 +609,8 @@
 
         var dispatches = [
             ['family', window.FamilyCommands, 'handleCharacterDeath', [characterId, year]],
-            ['ranks', window.RankIssues, 'handleCharacterDeath', [characterId, { deathYear: year }]]
+            ['ranks', window.RankIssues, 'handleCharacterDeath', [characterId, { deathYear: year }]],
+            ['employment', window.EmploymentHistory, 'handleCharacterDeath', [characterId, { deathYear: year }]]
         ];
         for (var i = 0; i < dispatches.length; i++) {
             var item = dispatches[i];
