@@ -164,7 +164,10 @@
                 ? queryApi.getHouseholdMembersAtYear(householdId, year)
                 : T.getHouseholdMembers(householdId, { referenceYear: year }) || [];
             positions = T.getHouseholdPositions({ householdId: householdId }) || [];
-            assignments = T.getAssignmentsForHousehold(householdId, true) || [];
+            if (!queryApi || typeof queryApi.getAssignmentsForHouseholdAtYear !== 'function') {
+                throw new Error('HouseholdQueries.getAssignmentsForHouseholdAtYear is required for historical department staff.');
+            }
+            assignments = queryApi.getAssignmentsForHouseholdAtYear(householdId, year) || [];
         } catch (e) {
             return {
                 error: 'Could not read departments: ' +
