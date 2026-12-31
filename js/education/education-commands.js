@@ -779,17 +779,11 @@
             reputation: patch.reputation !== undefined ? patch.reputation : institution.reputation,
             tuitionPerYear: patch.tuitionPerYear !== undefined ? patch.tuitionPerYear : institution.tuitionPerYear
         };
-        var history = Array.isArray(institution.tuitionPolicyHistory)
-            ? institution.tuitionPolicyHistory.slice() : [];
-        var existingIndex = -1;
-        for (var i = 0; i < history.length; i++) {
-            if (history[i] && Number(history[i].year) === effectiveYear) {
-                existingIndex = i;
-                break;
-            }
-        }
-        if (existingIndex >= 0) history[existingIndex] = entry;
-        else history.push(entry);
+        var history = (Array.isArray(institution.tuitionPolicyHistory)
+            ? institution.tuitionPolicyHistory : []).filter(function (existing) {
+                return !existing || Number(existing.year) !== effectiveYear;
+            });
+        history.push(entry);
         history.sort(function (a, b) { return Number(a.year) - Number(b.year); });
         return history;
     }
