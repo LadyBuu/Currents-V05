@@ -116,5 +116,5 @@ Do not remove the lock or route the legacy annual pipeline through `YearReconcil
 - PR #159: annual Government salary stage implementation and tests.
 - PR #160: historical life/household reads for character salary processing.
 - PR #161: single tuition debit and historical tuition eligibility/household reads.
-- The PRs are independent and each includes regression tests. Their CI results must be checked before merging.
+- The PRs are independent and each includes regression tests. PR #175 is merged; its pre-merge branch run failed one historical-state assertion and had browser harness timeouts, while the post-merge main Node run passed. Do not treat the browser-storage run as verified until it completes.
 - No Matchmaker files are in scope.
