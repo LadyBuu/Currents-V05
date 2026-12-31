@@ -162,6 +162,50 @@
         return result;
     }
 
+    function _getGovernmentWorkers(locationIds, year, existingWorkerIds) {
+        var government = window.GovernmentQueries;
+        var economy = window.GovernmentEconomy;
+        var result = {
+            workerIds: Object.create(null),
+            paidWorkerIds: Object.create(null),
+            totalWages: 0
+        };
+        if (year === null || !government ||
+            typeof government.getDepartmentsByLocation !== 'function' ||
+            typeof government.getAssignmentsForDepartment !== 'function') return result;
+
+        var seenDepartments = Object.create(null);
+        for (var i = 0; i < locationIds.length; i++) {
+            var departments = government.getDepartmentsByLocation(locationIds[i]) || [];
+            for (var j = 0; j < departments.length; j++) {
+                var department = departments[j];
+                if (!department || !department.id || seenDepartments[department.id]) continue;
+                seenDepartments[department.id] = true;
+
+                var assignments = government.getAssignmentsForDepartment(
+                    department.id, { activeOnly: true }) || [];
+                for (var k = 0; k < assignments.length; k++) {
+                    var assignment = assignments[k];
+                    if (!assignment || !assignment.characterId) continue;
+                    if (typeof assignment.startYear === 'number' && assignment.startYear > year) continue;
+                    if (typeof assignment.endYear === 'number' && assignment.endYear < year) continue;
+
+                    var characterId = assignment.characterId;
+                    if (!existingWorkerIds[characterId]) result.workerIds[characterId] = true;
+
+                    if (!economy || typeof economy.calculatePositionSalary !== 'function' ||
+                        !assignment.positionId) continue;
+                    var salary = economy.calculatePositionSalary(
+                        department.id, assignment.positionId);
+                    if (typeof salary !== 'number' || !isFinite(salary) || salary <= 0) continue;
+                    result.totalWages += salary;
+                    result.paidWorkerIds[characterId] = true;
+                }
+            }
+        }
+        return result;
+    }
+
     function _getSettlementEnterprises(locationId) {
         var locationIds = _getLocationIdsForSettlement(locationId);
         var industryQueries = _getIndustryQueries();
@@ -213,6 +257,8 @@
         var alreadyCountedWorkers = Object.create(null);
         Object.keys(enterpriseWorkerIds).forEach(function(id) { alreadyCountedWorkers[id] = true; });
         Object.keys(selfEmployedWorkers).forEach(function(id) { alreadyCountedWorkers[id] = true; });
+        var governmentWorkers = _getGovernmentWorkers(locationIds, currentYear, alreadyCountedWorkers);
+        Object.keys(governmentWorkers.workerIds).forEach(function(id) { alreadyCountedWorkers[id] = true; });
         var householdServiceWorkers = _getHouseholdServiceWorkers(locationIds, currentYear, alreadyCountedWorkers);
         var householdEmployeeCount = Object.keys(householdServiceWorkers.workerIds).length;
         var householdPaidEmployeeCount = Object.keys(householdServiceWorkers.workerIds).filter(function(id) {
@@ -222,8 +268,11 @@
             return !!selfEmployedWorkers[id] && !enterpriseWorkerIds[id];
         }).length;
         var householdUnpaidEmployeeCount = Math.max(0, householdEmployeeCount - householdPaidEmployeeCount);
+        var paidGovernmentWorkersAlsoSelfEmployed = Object.keys(governmentWorkers.paidWorkerIds).filter(function(id) {
+            return !!selfEmployedWorkers[id] && !enterpriseWorkerIds[id];
+        }).length;
 
-        var stateEmployed = 0;
+        var stateEmployed = Object.keys(governmentWorkers.workerIds).length;
         var publicEmployed = 0;
         var privateEmployed = 0;
         var totalWages = 0;
@@ -264,6 +313,7 @@
         // totalWages. Enterprise workers take precedence to prevent the
         // same person being counted twice in the settlement headcount.
         privateEmployed += selfEmployedCount + householdEmployeeCount;
+        totalWages += governmentWorkers.totalWages;
         totalWages += householdServiceWorkers.totalWages;
 
         var totalEmployed = stateEmployed + publicEmployed + privateEmployed;
@@ -272,7 +322,8 @@
         // wage denominator once per person, regardless of concurrent jobs.
         var wageEmploymentCount = Math.max(0,
             totalEmployed - selfEmployedCount - householdUnpaidEmployeeCount +
-            paidHouseholdWorkersAlsoSelfEmployed);
+            paidHouseholdWorkersAlsoSelfEmployed +
+            paidGovernmentWorkersAlsoSelfEmployed);
         var unemployed = Math.max(0, workingAgePopulation - totalEmployed);
 
         var employmentRate = workingAgePopulation > 0
