@@ -965,6 +965,26 @@
         };
     }
 
+    function getPositionPriorityAtYear(departmentId, positionId, year) {
+        if (!_validSnapshotYear(year)) return null;
+        var position = State.getPositionById(departmentId, positionId);
+        if (!position) return null;
+        if (year === _currentYear()) {
+            return typeof position.priority === 'number' ? position.priority : null;
+        }
+        if (typeof position.createdYear === 'number' && year < position.createdYear) return null;
+        if (!Array.isArray(position.priorityHistory)) return null;
+        var selected = null;
+        for (var i = 0; i < position.priorityHistory.length; i++) {
+            var event = position.priorityHistory[i];
+            if (!event || typeof event.year !== 'number' ||
+                !isFinite(event.year) || Math.floor(event.year) !== event.year ||
+                typeof event.priority !== 'number' || event.year > year) continue;
+            if (!selected || event.year >= selected.year) selected = event;
+        }
+        return selected ? selected.priority : null;
+    }
+
     function getPositionStatisticsAtYear(departmentId, positionId, year) {
         if (!_validSnapshotYear(year)) return null;
         var position = State.getPositionById(departmentId, positionId);
@@ -1410,6 +1430,7 @@
         getDepartmentStatisticsAtYear: getDepartmentStatisticsAtYear,
         getStatisticsAtYear: getStatisticsAtYear,
         getPositionStatisticsAtYear: getPositionStatisticsAtYear,
+        getPositionPriorityAtYear: getPositionPriorityAtYear,
 
         // Comparisons
         compareDepartments: compareDepartments,
