@@ -114,3 +114,40 @@ test('Skills tab passes the canonical selected world year instead of calling an 
     assert.match(skillsTab, /VM\.buildSkillsModel\(context\.characterId, snapshotYear\)/);
     assert.doesNotMatch(skillsTab, /VM\.buildSkillsModel\(context\.characterId, _currentYear\(\)\)/);
 });
+
+test('dated life events preserve death and resurrection across repeated historical year changes', () => {
+    const character = {
+        birthYear: 1900,
+        isDeceased: false,
+        deathYear: 1920,
+        lifeEvents: [
+            { type: 'death', year: 1920, deathCause: 'illness' },
+            { type: 'resurrection', year: 1925 },
+            { type: 'death', year: 1930, deathCause: 'accident' }
+        ]
+    };
+    const expected = [
+        [1919, 'alive'],
+        [1920, 'deceased'],
+        [1924, 'deceased'],
+        [1925, 'alive'],
+        [1929, 'alive'],
+        [1930, 'deceased'],
+        [1922, 'deceased'],
+        [1927, 'alive']
+    ];
+    for (const [year, status] of expected) {
+        assert.equal(resolve(character, year).status, status, 'year ' + year);
+    }
+});
+
+test('same-year life events use recorded order to resolve the final state', () => {
+    const character = {
+        birthYear: 1900,
+        lifeEvents: [
+            { type: 'death', year: 1920 },
+            { type: 'resurrection', year: 1920 }
+        ]
+    };
+    assert.equal(resolve(character, 1920).status, 'alive');
+});
