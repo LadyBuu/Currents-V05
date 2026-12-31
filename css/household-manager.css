@@ -42,9 +42,6 @@ color: var(--danger-lt);
 }
 
 /* Household tab content classes */
-.hh-tab {
-display: flex; flex-direction: column; gap: 1rem; max-width: 62rem; margin: 0 auto;
-}
 
 .hh-tab-header {
 display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;
@@ -145,12 +142,6 @@ font-family: var(--f-mono); font-size: 0.9rem; font-weight: 600; color: var(--te
 
 .hh-cell-detail .hh-cell-value {
 font-size: 0.72rem; font-weight: 400;
-}
-
-.hh-kv-row {
-display: grid; grid-template-columns: max-content 1fr;
-            gap: 0.25rem 0.625rem; font-size: 0.7rem;
-            padding: 0.25rem 0; border-bottom: 1px solid var(--border);
 }
 
 .hh-kv-label {
@@ -301,13 +292,6 @@ color: var(--danger-lt);
 color: var(--dim);
 }
 
-.hh-overview-grid {
-display: grid; grid-template-columns: max-content 1fr;
-            gap: 0.375rem 1rem; font-size: 0.7rem;
-            margin: 0.75rem 0; padding: 0.75rem 0.875rem;
-            background: var(--bg3); border-radius: var(--radius);
-}
-
 .hh-overview-grid-label {
 color: var(--dim);
 }
@@ -338,13 +322,6 @@ font-family: var(--f-mono); font-size: 0.65rem; color: var(--dim); line-height: 
 font-family: var(--f-mono); font-size: 0.6rem; color: var(--dim); margin-top: 0.25rem;
 }
 
-.hh-member-row {
-display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
-            padding: 0.5rem 0.75rem; background: var(--bg2);
-            border: 1px solid var(--border); border-left: 3px solid var(--border);
-            border-radius: var(--radius);
-}
-
 .hh-member-row.head {
 border-left-color: var(--accent);
 }
@@ -353,40 +330,23 @@ border-left-color: var(--accent);
 opacity: 0.7; border-left-color: var(--danger-lt);
 }
 
-.hh-member-info {
-display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; flex: 1; min-width: 0;
-}
-
-.hh-member-gender, .hh-member-age, .hh-member-joined {
-font-family: var(--f-mono); font-size: 0.6rem; color: var(--dim);
-}
-
-.hh-member-name {
-font-family: var(--f-display); font-size: 0.78rem; font-weight: 600; color: var(--text);
+.hh-member-gender, .hh-member-age, .hh-member-joined { color: var(--dim);
 }
 
 .hh-member-name.head {
 color: var(--accent-light);
 }
 
-.hh-member-status-living {
-font-family: var(--f-mono); font-size: 0.6rem; color: var(--accent-light);
+.hh-member-status-living { color: var(--accent-light);
 }
 
-.hh-member-status-deceased {
-font-family: var(--f-mono); font-size: 0.6rem; color: var(--danger-lt);
+.hh-member-status-deceased { color: var(--danger-lt);
 }
 
-.hh-member-role {
-font-family: var(--f-mono); font-size: 0.65rem; color: var(--dim);
+.hh-member-role { color: var(--dim);
 }
 
-.hh-member-dept {
-font-family: var(--f-mono); font-size: 0.6rem; color: var(--dim);
-}
-
-.hh-member-badge {
-padding: 0.125rem 0.5rem; border-radius: var(--radius); font-family: var(--f-mono); font-size: 0.55rem;
+.hh-member-dept { color: var(--dim);
 }
 
 .hh-member-badge.head {
@@ -399,10 +359,6 @@ background: var(--bg3); color: var(--dim);
 
 .hh-member-badge.staff {
 background: var(--accent-dim); color: var(--accent-light);
-}
-
-.hh-member-actions {
-display: flex; gap: 0.125rem; flex-shrink: 0;
 }
 
 .hh-members-section {
@@ -435,8 +391,7 @@ font-family: var(--f-display); font-size: 0.8rem; font-weight: 600; color: var(-
 font-family: var(--f-mono); font-size: 0.6rem; color: var(--dim);
 }
 
-.hh-dept-actions {
-display: flex; gap: 0.25rem; flex-wrap: wrap; flex-shrink: 0;
+.hh-dept-actions { flex-shrink: 0;
 }
 
 .hh-dept-staff-list {
@@ -459,8 +414,7 @@ opacity: 0.55;
 display: flex; gap: 0.25rem; flex-wrap: wrap; align-items: center;
 }
 
-.hh-dept-staff-actions {
-display: flex; gap: 0.125rem; flex-shrink: 0;
+.hh-dept-staff-actions { flex-shrink: 0;
 }
 
 .hh-dept-staff-head {
@@ -503,8 +457,7 @@ color: var(--dim); font-family: var(--f-mono); font-size: 0.55rem;
 color: var(--warn, #c87040); font-family: var(--f-mono); font-size: 0.55rem;
 }
 
-.hh-dept-pos-actions {
-display: flex; gap: 0.125rem; flex-shrink: 0;
+.hh-dept-pos-actions { flex-shrink: 0;
 }
 
 .hh-dept-unassigned {
@@ -515,24 +468,12 @@ margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--border);
 font-family: var(--f-display); font-size: 0.6rem; text-transform: uppercase; color: var(--warn, #c87040); margin-bottom: 0.25rem;
 }
 
-.hh-econ-grid {
-display: grid; gap: 0.5rem; margin-bottom: 0.75rem;
-}
-
 .hh-econ-grid-2 {
 grid-template-columns: repeat(2, 1fr);
 }
 
 .hh-econ-grid-3 {
 grid-template-columns: repeat(3, 1fr);
-}
-
-.hh-econ-grid-4 {
-grid-template-columns: repeat(4, 1fr);
-}
-
-.hh-econ-grid-5 {
-grid-template-columns: repeat(5, 1fr);
 }
 
 .hh-econ-net {
@@ -587,16 +528,8 @@ text-align: center; font-family: var(--f-mono); font-size: 0.6rem; color: var(--
 display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.75rem;
 }
 
-.hh-resource-row {
-display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
-}
-
 .hh-resource-label {
 font-family: var(--f-display); font-size: 0.72rem;
-}
-
-.hh-resource-controls {
-display: flex; align-items: center; gap: 0.5rem;
 }
 
 .hh-resource-value {
@@ -615,10 +548,6 @@ font-family: var(--f-mono); font-size: 0.65rem; color: var(--accent-light);
 display: flex; flex-direction: column; gap: 0.5rem;
 }
 
-.hh-holding-card {
-padding: 0.75rem 0.875rem; background: var(--bg2); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius); display: flex; flex-direction: column; gap: 0.375rem;
-}
-
 .hh-holding-card.demolished {
 opacity: 0.55;
 }
@@ -627,32 +556,17 @@ opacity: 0.55;
 display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; flex-wrap: wrap;
 }
 
-.hh-holding-title {
-display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; font-size: 0.8rem;
-}
-
-.hh-holding-type {
-font-family: var(--f-mono); font-size: 0.6rem; color: var(--dim);
-}
-
-.hh-holding-status {
-font-family: var(--f-mono); font-size: 0.6rem;
+.hh-holding-type { color: var(--dim);
 }
 
 .hh-holding-badge {
-padding: 0.125rem 0.5rem; border-radius: var(--radius); background: var(--accent-dim); color: var(--accent-light); font-family: var(--f-mono); font-size: 0.55rem;
+padding: 0.125rem 0.5rem; border-radius: var(--radius); background: var(--accent-dim); color: var(--accent-light);
 }
 
-.hh-holding-meta {
-display: flex; flex-wrap: wrap; gap: 0.625rem; font-family: var(--f-mono); font-size: 0.65rem; color: var(--dim);
+.hh-holding-meta-dim { color: var(--dim);
 }
 
-.hh-holding-meta-dim {
-font-family: var(--f-mono); font-size: 0.65rem; color: var(--dim);
-}
-
-.hh-holding-actions {
-display: flex; gap: 0.25rem; align-items: center; flex-shrink: 0;
+.hh-holding-actions { flex-shrink: 0;
 }
 
 .hh-activity-total {
@@ -675,16 +589,8 @@ display: flex; flex-direction: column; gap: 0.375rem;
 max-height: 32rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.125rem;
 }
 
-.hh-activity-event {
-display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.5rem 0.625rem; background: var(--bg2); border: 1px solid var(--border); border-left: 3px solid var(--border); border-radius: var(--radius); cursor: pointer; transition: background 0.1s;
-}
-
 .hh-activity-event:hover {
 background: var(--bg3);
-}
-
-.hh-activity-event-inner {
-display: flex; gap: 0.5rem; align-items: center; flex: 1; min-width: 0;
 }
 
 .hh-activity-icon {
@@ -727,12 +633,7 @@ padding: 0.125rem 0.375rem; border-radius: var(--radius); background: var(--dang
 padding: 0.125rem 0.375rem; border-radius: var(--radius); background: var(--warn, #c87040); color: var(--accent-fg); font-family: var(--f-mono); font-size: 0.55rem;
 }
 
-.hh-activity-event-actions {
-display: flex; gap: 0.125rem; flex-shrink: 0;
-}
-
-.hh-activity-detail-header {
-display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; padding: 0.75rem; background: var(--bg2); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius);
+.hh-activity-event-actions { flex-shrink: 0;
 }
 
 .hh-activity-detail-title {
@@ -743,16 +644,8 @@ font-family: var(--f-display); font-size: 0.85rem; font-weight: 600; color: var(
 font-family: var(--f-mono); font-size: 0.65rem; color: var(--dim);
 }
 
-.hh-activity-raw-pre {
-font-family: var(--f-mono); font-size: 0.6rem; color: var(--dim); max-height: 12rem; overflow: auto; background: var(--bg); padding: 0.5rem; border-radius: var(--radius); margin: 0;
-}
-
 .hh-filter-bar {
 display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.625rem 0.75rem; margin-bottom: 0.75rem; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); align-items: center;
-}
-
-.hh-filter-search {
-flex: 2; min-width: 10rem; padding: 0.375rem 0.5rem; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-family: var(--f-body); font-size: 0.72rem;
 }
 
 .hh-filter-select {
@@ -803,14 +696,6 @@ display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem;
 font-family: var(--f-mono); font-size: 0.6rem; color: var(--dim); line-height: 1.5;
 }
 
-.hh-inline-actions {
-display: flex; gap: 0.375rem; flex-wrap: wrap; align-items: center;
-}
-
-.hh-inline-actions input {
-flex: 1; min-width: 4rem;
-}
-
 .placeholder {
 padding: 2rem; text-align: center; color: var(--dim); font-size: 0.8rem;
 }
@@ -858,12 +743,7 @@ grid-template-columns: 1fr;
 
 }
 
-
-
 /* Household economy tab: clearer financial panels and mobile controls */
-.hh-economy-tab {
-gap: 0.875rem;
-}
 
 .hh-economy-tab .hh-tab-header {
 padding: 0.25rem 0 0.5rem;
@@ -880,26 +760,6 @@ margin: 0 0 0.75rem; color: var(--accent-light);
             font-family: var(--f-display); font-size: 0.7rem;
             font-weight: 650; letter-spacing: 0.07em;
             text-transform: uppercase;
-}
-
-.hh-economy-tab .hh-econ-grid {
-gap: 0.65rem; margin-bottom: 0;
-}
-
-.hh-economy-tab .hh-cell-stat {
-min-width: 0; min-height: 4.25rem; justify-content: center;
-            gap: 0.35rem; padding: 0.75rem 0.8rem;
-            background: var(--bg3); border-color: var(--line, var(--border));
-            border-radius: 9px;
-}
-
-.hh-economy-tab .hh-cell-label {
-font-size: 0.62rem;
-}
-
-.hh-economy-tab .hh-cell-value {
-font-size: clamp(0.9rem, 2vw, 1.12rem);
-            line-height: 1.3; overflow-wrap: anywhere;
 }
 
 .hh-economy-tab .hh-econ-net {
@@ -940,10 +800,6 @@ align-items: center; gap: 0.75rem;
             line-height: 1.4; min-width: 0;
 }
 
-.hh-economy-tab .hh-econ-enterprise-name {
-min-width: 0; overflow-wrap: anywhere;
-}
-
 .hh-economy-tab .hh-econ-actions {
 display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
             gap: 0.55rem;
@@ -955,13 +811,10 @@ justify-content: center; min-height: 2.45rem;
             text-align: center; line-height: 1.3;
 }
 
-.hh-economy-tab .hh-tab-footer {
-margin-top: 0.15rem;
-}
-
 /* Keep the economy tab on one deliberate type system. The previous
            mix of display, body and mono fonts made each panel feel unrelated. */
 .hh-economy-tab {
+gap: 0.875rem;
 font-family: var(--f-body);
 }
 
@@ -976,6 +829,8 @@ font-family: var(--f-body); font-weight: 600;
 }
 
 .hh-economy-tab .hh-cell-value {
+font-size: clamp(0.9rem, 2vw, 1.12rem);
+            line-height: 1.3; overflow-wrap: anywhere;
 font-family: var(--f-body); font-weight: 700;
             font-variant-numeric: tabular-nums; letter-spacing: -.015em;
 }
@@ -985,10 +840,12 @@ font-family: var(--f-body); font-variant-numeric: tabular-nums;
 }
 
 .hh-economy-tab .hh-econ-enterprise-name {
+min-width: 0; overflow-wrap: anywhere;
 font-family: var(--f-body); font-weight: 600;
 }
 
 .hh-economy-tab .hh-tab-footer {
+margin-top: 0.15rem;
 font-family: var(--f-body);
 }
 
@@ -1115,6 +972,7 @@ min-width: 0;
 }
 
 .hh-tab {
+display: flex; flex-direction: column; gap: 1rem; max-width: 62rem; margin: 0 auto;
 width: 100%;
 }
 
@@ -1131,6 +989,7 @@ min-width: 0;
 }
 
 .hh-filter-search {
+flex: 2; padding: 0.375rem 0.5rem; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-family: var(--f-body); font-size: 0.72rem;
 min-width: min(100%, 10rem);
 }
 
@@ -1139,14 +998,22 @@ min-width: 0;
 }
 
 .hh-overview-grid {
+display: grid;
+            gap: 0.375rem 1rem; font-size: 0.7rem;
+            margin: 0.75rem 0; padding: 0.75rem 0.875rem;
+            background: var(--bg3); border-radius: var(--radius);
 grid-template-columns: minmax(6.5rem,max-content) minmax(0,1fr);
 }
 
 .hh-kv-row {
+display: grid;
+            gap: 0.25rem 0.625rem; font-size: 0.7rem;
+            padding: 0.25rem 0; border-bottom: 1px solid var(--border);
 grid-template-columns: minmax(6rem,max-content) minmax(0,1fr);
 }
 
 .hh-econ-grid {
+display: grid; gap: 0.5rem; margin-bottom: 0.75rem;
 grid-template-columns: repeat(2,minmax(0,1fr));
 }
 
@@ -1154,27 +1021,31 @@ grid-template-columns: repeat(2,minmax(0,1fr));
 grid-template-columns: repeat(2,minmax(0,1fr));
 }
 
-.hh-resource-row {
+.hh-resource-row { justify-content: space-between; padding: 0.5rem 0.75rem; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
 display: flex; flex-wrap: wrap; align-items: center; gap: .45rem;
 }
 
-.hh-resource-controls {
+.hh-resource-controls { align-items: center;
 display: flex; flex-wrap: wrap; gap: .35rem;
 }
 
 .hh-activity-event {
+display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.5rem 0.625rem; background: var(--bg2); border: 1px solid var(--border); border-left: 3px solid var(--border); border-radius: var(--radius); cursor: pointer; transition: background 0.1s;
 min-width: 0;
 }
 
 .hh-activity-event-inner {
+display: flex; align-items: center; flex: 1;
 flex-wrap: wrap; gap: .45rem;
 }
 
 .hh-activity-detail-header {
+display: flex; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.75rem; padding: 0.75rem; background: var(--bg2); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius);
 align-items: flex-start; flex-wrap: wrap;
 }
 
 .hh-activity-raw-pre {
+font-family: var(--f-mono); font-size: 0.6rem; color: var(--dim); max-height: 12rem; overflow: auto; background: var(--bg); padding: 0.5rem; border-radius: var(--radius); margin: 0;
 max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 
@@ -1182,15 +1053,13 @@ max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere;
 min-width: 0;
 }
 
-.hh-holding-meta {
-display: flex; flex-wrap: wrap; gap: .35rem .65rem;
-}
-
 .hh-inline-actions {
+display: flex; gap: 0.375rem; flex-wrap: wrap; align-items: center;
 width: 100%;
 }
 
 .hh-inline-actions input {
+flex: 1;
 min-width: 0;
 }
 
@@ -1263,16 +1132,8 @@ grid-template-columns: repeat(2,minmax(0,1fr)); gap: .45rem;
 align-items: flex-start;
   }
 
-  .hh-member-row {
-flex-wrap: wrap; padding: .6rem;
-  }
-
   .hh-member-info {
 flex: 1 1 100%;
-  }
-
-  .hh-member-actions {
-width: 100%; justify-content: flex-end;
   }
 
   .hh-dept-card, .hh-holding-card {
@@ -1297,10 +1158,6 @@ flex: 1 1 100%;
 
   .hh-dept-staff-actions, .hh-dept-pos-actions {
 width: 100%; justify-content: flex-end;
-  }
-
-  .hh-holding-header {
-flex-wrap: wrap;
   }
 
   .hh-holding-actions {
@@ -1414,11 +1271,7 @@ padding: .65rem .85rem;
 }
 /* Canonical manager chrome: match Character Manager dimensions and spacing. */
 
-
-
 /* Shared manager shell: one consistent header and a single-row tab rail. */
-
-
 
 .culture-row {
 display:flex;align-items:center;justify-content:flex-start;gap:.4rem
@@ -1436,7 +1289,6 @@ display:block;min-width:0
 display:block
 }
 
-
 /* The theme name remains available to the theme switcher and screen readers,
    while the shared toolbar presents the control as an icon. */
 .visually-hidden {
@@ -1450,7 +1302,6 @@ display:block
   white-space: nowrap;
   border: 0;
 }
-
 
 /* Household sidebar filters */
 .hh-sidebar-filters {
@@ -1533,6 +1384,9 @@ display:block
 }
 
 .hh-economy-tab .hh-cell-stat {
+min-width: 0; justify-content: center;
+            background: var(--bg3); border-color: var(--line, var(--border));
+            border-radius: 9px;
     min-height: 0;
     padding: 0.42rem 0.55rem;
     gap: 0.1rem;
@@ -1547,16 +1401,6 @@ display:block
     align-items: center;
     gap: 0.4rem;
     margin: 0.1rem 0 0.35rem;
-}
-
-.hh-members-search .hh-filter-search {
-    flex: 1 1 14rem;
-    min-width: 0;
-    max-width: 28rem;
-}
-
-.hh-members-search .hh-btn {
-    flex: 0 0 auto;
 }
 
 .hh-tab .hh-holding-section {
@@ -1634,16 +1478,10 @@ display:block
         align-items: stretch;
     }
 
-    .hh-members-search .hh-filter-search {
-        max-width: none;
-    }
-
     .hh-tab .hh-cell-stat {
         padding: 0.35rem 0.4rem;
     }
 }
-
-
 
 /* Members and holdings typography: keep both tabs on the same readable type scale. */
 .hh-members-section,
@@ -1669,6 +1507,7 @@ display:block
     border-radius: var(--radius);
 }
 .hh-members-search .hh-filter-search {
+    max-width: 28rem;
     flex: 1 1 auto;
     width: 100%;
     min-width: 0;
@@ -1682,16 +1521,20 @@ display:block
     font-size: .75rem;
 }
 .hh-member-row {
+display: flex; justify-content: space-between; background: var(--bg2);
+            border: 1px solid var(--border); border-left: 3px solid var(--border);
+            border-radius: var(--radius);
     align-items: flex-start;
     gap: .75rem;
     padding: .65rem .8rem;
     line-height: 1.45;
 }
 .hh-member-info {
+display: flex; flex-wrap: wrap; align-items: center; flex: 1;
     gap: .35rem .65rem;
     align-content: center;
 }
-.hh-member-name {
+.hh-member-name { color: var(--text);
     font-family: var(--f-body);
     font-size: .88rem;
     line-height: 1.35;
@@ -1709,13 +1552,13 @@ display:block
     font-size: .72rem;
     line-height: 1.4;
 }
-.hh-member-badge {
+.hh-member-badge { border-radius: var(--radius);
     font-family: var(--f-body);
     font-size: .68rem;
     line-height: 1.35;
     padding: .16rem .45rem;
 }
-.hh-member-actions {
+.hh-member-actions { flex-shrink: 0;
     align-self: center;
 }
 .hh-holding-section > h4 {
@@ -1725,12 +1568,13 @@ display:block
     font-weight: 700;
     line-height: 1.4;
 }
-.hh-holding-card {
+.hh-holding-card { background: var(--bg2); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius); display: flex; flex-direction: column;
     gap: .5rem;
     padding: .8rem .9rem;
     line-height: 1.5;
 }
 .hh-holding-title {
+display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;
     font-family: var(--f-body);
     font-size: .9rem;
     font-weight: 650;
@@ -1745,7 +1589,8 @@ display:block
     font-size: .74rem;
     line-height: 1.45;
 }
-.hh-holding-meta {
+.hh-holding-meta { color: var(--dim);
+display: flex; flex-wrap: wrap;
     gap: .4rem .9rem;
 }
 .hh-holding-actions .hh-btn,
@@ -1815,20 +1660,24 @@ display:block
 }
 @media (max-width: 600px) {
     .hh-member-row {
+flex-wrap: wrap; padding: .6rem;
         flex-direction: column;
         align-items: stretch;
         gap: .45rem;
     }
     .hh-member-actions {
+width: 100%; justify-content: flex-end;
         align-self: flex-end;
     }
     .hh-members-search {
         align-items: stretch;
     }
     .hh-members-search .hh-filter-search {
+        max-width: none;
         font-size: 16px;
     }
     .hh-holding-header {
+flex-wrap: wrap;
         align-items: flex-start;
     }
     .hh-family-wealth-picker form > .hh-btn {
@@ -1893,6 +1742,5 @@ display:block
     font-size: .8rem;
     overflow-wrap: anywhere;
 }
-
 
 .sidebar-overlay { --sidebar-overlay-background: var(--overlay, rgba(0,0,0,.58)); }
