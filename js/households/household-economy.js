@@ -773,6 +773,11 @@
                 return entry && typeof entry === 'object' ? Object.assign({}, entry) : entry;
             })
             : [];
+        economy.tuitionExpensesHistory = Array.isArray(economy.tuitionExpensesHistory)
+            ? economy.tuitionExpensesHistory.map(function(entry) {
+                return entry && typeof entry === 'object' ? Object.assign({}, entry) : entry;
+            })
+            : [];
         ['wealthLedger', 'debtLedger', 'foodLedger', 'livestockLedger', 'goodsLedger']
             .forEach(function (key) {
                 economy[key] = Array.isArray(economy[key])
@@ -1562,8 +1567,9 @@
     }
 
     function trackTuitionExpense(householdId, tuition, institutionId, studentId, year, options) {
-        if (!_isFiniteNumber(tuition)) {
-            return _fail('INVALID_TUITION', 'tuition must be a finite number');
+        options = options || {};
+        if (!_isFiniteNumber(tuition) || tuition < 0) {
+            return _fail('INVALID_TUITION', 'tuition must be a finite non-negative number');
         }
 
         var h = _queries.getHousehold(householdId);
@@ -1576,58 +1582,163 @@
             return _fail('INVALID_YEAR', 'Invalid year');
         }
 
-        var oldWealth = _isFiniteNumber(h.wealth) ? h.wealth : 0;
+        var sourceKey = typeof options.sourceKey === 'string' && options.sourceKey
+            ? options.sourceKey : null;
 
         return _applyMutation(householdId, function(record) {
             var currentWealth = _isFiniteNumber(record.wealth) ? record.wealth : 0;
-            var newWealth = currentWealth - tuition;
-
             var economy = _copyEconomy(record);
-
-            _recordWealthLedger(economy, y, -tuition, 'tuition_paid', {
-                institutionId: institutionId || null, studentId: studentId || null
-            }, currentWealth);
-            economy.tuitionExpenses = (_isFiniteNumber(economy.tuitionExpenses)
-                ? economy.tuitionExpenses : 0) + tuition;
-
             if (!Array.isArray(economy.tuitionExpensesHistory)) {
                 economy.tuitionExpensesHistory = [];
             }
-            economy.tuitionExpensesHistory.push({
-                year: y,
-                institutionId: institutionId || null,
-                studentId: studentId || null,
-                amount: tuition,
-                settled: true,
-                timestamp: Date.now()
-            });
-            var cap = C.THRESHOLDS.MAX_TUITION_HISTORY;
-            if (economy.tuitionExpensesHistory.length > cap) {
-                economy.tuitionExpensesHistory =
-                    economy.tuitionExpensesHistory.slice(-cap);
+
+            var historyEntry = null;
+            var ledgerEntry = null;
+            var previousAmount = 0;
+            if (sourceKey) {
+                var historyMatches = economy.tuitionExpensesHistory.filter(function(entry) {
+                    return entry && (entry.sourceKey === sourceKey ||
+                        (!entry.sourceKey && entry.year === y &&
+                         (entry.institutionId || null) === (institutionId || null) &&
+                         (entry.studentId || null) === (studentId || null)));
+                });
+                if (historyMatches.length > 1) {
+                    return { __abort: true, code: 'AMBIGUOUS_LEGACY_TUITION',
+                        reason: 'Multiple legacy tuition entries match this student and year; refusing an unsafe automatic merge.' };
+                }
+                historyEntry = historyMatches.length ? historyMatches[0] : null;
+
+                var ledgerMatches = economy.wealthLedger.filter(function(event) {
+                    return event && (event.sourceKey === sourceKey ||
+                        (event.type === 'tuition_paid' && !event.sourceKey &&
+                         event.year === y &&
+                         (event.institutionId || null) === (institutionId || null) &&
+                         (event.studentId || null) === (studentId || null)));
+                });
+                if (ledgerMatches.length > 1) {
+                    return { __abort: true, code: 'AMBIGUOUS_LEGACY_TUITION',
+                        reason: 'Multiple legacy tuition ledger entries match this student and year; refusing an unsafe automatic merge.' };
+                }
+                ledgerEntry = ledgerMatches.length ? ledgerMatches[0] : null;
+                var ledgerAmount = ledgerEntry && _isFiniteNumber(ledgerEntry.reconciledTuitionAmount)
+                    ? ledgerEntry.reconciledTuitionAmount
+                    : (ledgerEntry && _isFiniteNumber(ledgerEntry.amount) ? -ledgerEntry.amount : null);
+                previousAmount = historyEntry && _isFiniteNumber(historyEntry.amount)
+                    ? historyEntry.amount : (ledgerAmount !== null ? ledgerAmount : 0);
+                if (historyEntry && ledgerAmount !== null &&
+                    Math.abs(historyEntry.amount - ledgerAmount) > 0.000001) {
+                    return { __abort: true, code: 'TUITION_HISTORY_MISMATCH',
+                        reason: 'Tuition history and wealth ledger disagree; refusing to guess which balance is authoritative.' };
+                }
             }
 
-            _pushTransaction(economy, {
-                year: y,
-                type: 'tuition_paid',
-                amount: -tuition,
-                institutionId: institutionId || null,
-                studentId: studentId || null,
-                oldWealth: currentWealth,
-                newWealth: newWealth,
-                timestamp: Date.now()
-            });
+            var delta = tuition - previousAmount;
+            var newWealth = currentWealth - delta;
+            if (sourceKey && ledgerEntry) {
+                if (ledgerEntry.includedInOpeningBalance === true &&
+                    _isFiniteNumber(economy.wealthLedgerOpeningBalance)) {
+                    economy.wealthLedgerOpeningBalance -= delta;
+                }
+                if (ledgerEntry.type === 'tuition_adjustment' &&
+                    _isFiniteNumber(ledgerEntry.reconciledTuitionAmount)) {
+                    ledgerEntry.amount = (_isFiniteNumber(ledgerEntry.amount)
+                        ? ledgerEntry.amount : 0) - delta;
+                    ledgerEntry.reconciledTuitionAmount = tuition;
+                } else {
+                    ledgerEntry.amount = -tuition;
+                }
+                ledgerEntry.sourceKey = sourceKey;
+                ledgerEntry.institutionId = institutionId || null;
+                ledgerEntry.studentId = studentId || null;
+            } else {
+                var tuitionEvent = _recordWealthLedger(
+                    economy, y, sourceKey && historyEntry ? -delta : -tuition,
+                    sourceKey && historyEntry ? 'tuition_adjustment' : 'tuition_paid',
+                    {
+                        institutionId: institutionId || null,
+                        studentId: studentId || null,
+                        sourceKey: sourceKey
+                    },
+                    currentWealth
+                );
+                if (sourceKey && historyEntry && tuitionEvent) {
+                    tuitionEvent.reconciledTuitionAmount = tuition;
+                }
+            }
 
-            return {
-                wealth: newWealth,
-                economy: economy
-            };
+            if (sourceKey && historyEntry) {
+                historyEntry.amount = tuition;
+                historyEntry.sourceKey = sourceKey;
+                historyEntry.institutionId = institutionId || null;
+                historyEntry.studentId = studentId || null;
+                historyEntry.settled = true;
+                historyEntry.timestamp = Date.now();
+            } else {
+                var historyRecord = {
+                    year: y,
+                    institutionId: institutionId || null,
+                    studentId: studentId || null,
+                    amount: tuition,
+                    settled: true,
+                    timestamp: Date.now()
+                };
+                if (sourceKey) historyRecord.sourceKey = sourceKey;
+                economy.tuitionExpensesHistory.push(historyRecord);
+            }
+            var cap = C.THRESHOLDS.MAX_TUITION_HISTORY;
+            if (economy.tuitionExpensesHistory.length > cap) {
+                economy.tuitionExpensesHistory = economy.tuitionExpensesHistory.slice(-cap);
+            }
+
+            economy.tuitionExpenses = (_isFiniteNumber(economy.tuitionExpenses)
+                ? economy.tuitionExpenses : 0) + delta;
+            var transaction = null;
+            var transactionMatches = 0;
+            if (sourceKey) {
+                for (var ti = economy.transactions.length - 1; ti >= 0; ti--) {
+                    var candidate = economy.transactions[ti];
+                    if (!candidate || candidate.type !== 'tuition_paid') continue;
+                    if (candidate.sourceKey === sourceKey ||
+                        (!candidate.sourceKey && candidate.year === y &&
+                         (candidate.institutionId || null) === (institutionId || null) &&
+                         (candidate.studentId || null) === (studentId || null))) {
+                        transaction = candidate;
+                        transactionMatches++;
+                    }
+                }
+                if (transactionMatches > 1) {
+                    return { __abort: true, code: 'AMBIGUOUS_LEGACY_TUITION',
+                        reason: 'Multiple legacy tuition transactions match this student and year; refusing an unsafe automatic merge.' };
+                }
+            }
+            if (transaction) {
+                transaction.sourceKey = sourceKey;
+                transaction.amount = -tuition;
+                transaction.oldWealth = newWealth + tuition;
+                transaction.newWealth = newWealth;
+                transaction.timestamp = Date.now();
+            } else {
+                _pushTransaction(economy, {
+                    year: y,
+                    type: 'tuition_paid',
+                    amount: -tuition,
+                    institutionId: institutionId || null,
+                    studentId: studentId || null,
+                    sourceKey: sourceKey,
+                    oldWealth: currentWealth,
+                    newWealth: newWealth,
+                    timestamp: Date.now()
+                });
+            }
+
+            return { wealth: newWealth, economy: economy };
         }, {
             institutionId: institutionId || null,
             studentId: studentId || null,
             amount: tuition,
-            year: y
-        }, options || {});
+            year: y,
+            sourceKey: sourceKey
+        }, options);
     }
 
     function getTuitionExpenses(householdId, year) {
