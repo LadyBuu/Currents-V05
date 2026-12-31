@@ -3719,20 +3719,47 @@
                 });
                 var successorIsCurrentMember = successorId &&
                     _findMember(household, successorId) !== -1;
-                if (successorIsCurrentMember) {
+                var hasLaterHeadHistory = Array.isArray(household.headHistory) &&
+                    household.headHistory.some(function (entry) {
+                        return entry && typeof entry.year === 'number' && entry.year > y;
+                    });
+                if (!hasLaterHeadHistory && successorIsCurrentMember) {
                     _rules.applyHeadChange(household, successorId, y, 'Succession after death');
-                } else if (idx !== -1 && household.members[idx].isHead === true) {
+                } else if (!hasLaterHeadHistory && idx !== -1 &&
+                    household.members[idx].isHead === true) {
                     // Do not leave a deceased current head in place when the
                     // historical successor has since left the household.
                     household.members[idx].isHead = false;
                     household.members[idx].headSince = null;
                     household.members[idx].role = 'Family Member';
                 }
-                _recordHouseholdHeadChange(
-                    household, successorId || null, y,
-                    successorId ? 'Succession after death' : 'Head died without successor',
-                    deceasedHead
-                );
+
+                if (hasLaterHeadHistory) {
+                    // Record the historical succession without overwriting
+                    // today's head/member role state.
+                    if (!Array.isArray(household.headHistory)) household.headHistory = [];
+                    var headSequence = 0;
+                    household.headHistory.forEach(function (entry) {
+                        if (entry && entry.year === y && typeof entry.sequence === 'number') {
+                            headSequence = Math.max(headSequence, entry.sequence + 1);
+                        }
+                    });
+                    household.headHistory.push({
+                        characterId: successorId || null,
+                        year: y,
+                        reason: successorId ? 'Succession after death' : 'Head died without successor',
+                        sequence: headSequence
+                    });
+                    household.headHistory.sort(function (a, b) {
+                        return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
+                    });
+                } else {
+                    _recordHouseholdHeadChange(
+                        household, successorId || null, y,
+                        successorId ? 'Succession after death' : 'Head died without successor',
+                        deceasedHead
+                    );
+                }
                 changed = true;
                 householdChanged = true;
             }
