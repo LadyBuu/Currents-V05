@@ -622,3 +622,40 @@ test('profession compensation cannot be changed outside its active interval', ()
     assert.equal(character.professions[0].baseSalary, 1000);
     assert.deepEqual(character.professions[0].compensationHistory, []);
 });
+
+
+test('future-dated profession endings remain active before their ending year', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    const character = {
+        id: 'c1',
+        professions: [{
+            id: 'future-end', name: 'Smith', skillLevel: 40,
+            startYear: 1900, endYear: 1925, skillHistory: []
+        }]
+    };
+    const context = {
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isMissing: value => value === undefined || value === null,
+        _professionCurrentYear: () => 1920,
+        _normaliseNewProfession: value => Object.assign({}, value),
+        getProfessionAtYear: (characterId, professionId, year) => {
+            const profession = character.professions.find(item => item.id === professionId);
+            if (!profession || year > profession.endYear || year < profession.startYear) return null;
+            return { profession: Object.assign({}, profession) };
+        },
+        CS: { getLiveCharacterForMutation: () => character }
+    };
+    vm.runInNewContext(
+        extractFunction(source, '_normaliseNewProfession') +
+        '\\n' + extractFunction(source, 'getProfessions') +
+        '\\nthis.getProfessions = getProfessions;',
+        context
+    );
+    assert.equal(context.getProfessions('c1').length, 1);
+    assert.equal(context.getProfessions('c1', 1920).length, 1);
+    assert.equal(context.getProfessions('c1', 1925).length, 1);
+    assert.equal(context.getProfessions('c1', 1926).length, 0);
+});
