@@ -83,147 +83,148 @@
      BLOCK 4 — CORE STORAGE
      ================================================================ -->
 <script src="js/core/storage-schema.js"></script>
+<script src="js/core/world-store.js"></script>
 <script src="js/core/storage.js"></script>
-<script>
+<script type="text/world">
     (function () {
         try {
             if (typeof window.initializeStorage === 'function') window.initializeStorage();
         } catch (e) { console.error('[boot] initializeStorage failed:', e); }
     })();
 </script>
-<script src="js/core/accessors.js"></script>
+<script src="js/core/accessors.js" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 5 — CORE VALIDATION, WORLD, NAMES
      ================================================================ -->
-<script src="js/core/validation.js"></script>
-<script src="js/core/world.js"></script>
-<script src="js/core/names.js"></script>
+<script src="js/core/validation.js" type="text/world"></script>
+<script src="js/core/world.js" type="text/world"></script>
+<script src="js/core/names.js" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 6 — CORE UI PRIMITIVES (responsive BEFORE collapsible; tab-manager last)
      ================================================================ -->
-<script src="js/core/ui.js"></script>
-<script src="js/core/ui-state.js"></script>
-<script src="js/core/modals-core.js"></script>
-<script src="js/core/responsive.js"></script>
-<script src="js/core/collapsible.js"></script>
-<script src="js/core/exportUtils.js"></script>
-<script src="js/core/tab-manager.js?v=7"></script>
+<script src="js/core/ui.js" type="text/world"></script>
+<script src="js/core/ui-state.js" type="text/world"></script>
+<script src="js/core/modals-core.js" type="text/world"></script>
+<script src="js/core/responsive.js" type="text/world"></script>
+<script src="js/core/collapsible.js" type="text/world"></script>
+<script src="js/core/exportUtils.js" type="text/world"></script>
+<script src="js/core/tab-manager.js?v=7" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 7 — SKILL TAXONOMY
      ================================================================ -->
-<script src="js/roles/skill-utils.js"></script>
+<script src="js/roles/skill-utils.js" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 8 — CHARACTER PURE POLICY
      ================================================================ -->
-<script src="js/character/family-rules.js"></script>
-<script src="js/character/children-rules.js"></script>
-<script src="js/character/mortality-rules.js"></script>
+<script src="js/character/family-rules.js" type="text/world"></script>
+<script src="js/character/children-rules.js" type="text/world"></script>
+<script src="js/character/mortality-rules.js" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 9 — CHARACTER STATE
      ================================================================ -->
-<script src="js/character/character-state.js"></script>
-<script src="js/character/family-state.js"></script>
+<script src="js/character/character-state.js" type="text/world"></script>
+<script src="js/character/family-state.js" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 10 — CHARACTER COMMANDS & QUERIES
      ================================================================ -->
-<script src="js/character/character-commands.js"></script>
-<script src="js/character/character-queries.js"></script>
-<script src="js/character/family-queries.js"></script>
-<script src="js/character/family-commands.js"></script>
+<script src="js/character/character-commands.js" type="text/world"></script>
+<script src="js/character/character-queries.js" type="text/world"></script>
+<script src="js/character/family-queries.js" type="text/world"></script>
+<script src="js/character/family-commands.js" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 11 — CHARACTER FACTORY & CREATION
      ================================================================ -->
-<script src="js/character/character-factory.js"></script>
-<script src="js/character/character-creation-commands.js"></script>
-<script src="js/character/character-deletion-commands.js"></script>
-<script src="js/character/mortality-queries.js"></script>
-<script src="js/character/mortality-statistics.js"></script>
+<script src="js/character/character-factory.js" type="text/world"></script>
+<script src="js/character/character-creation-commands.js" type="text/world"></script>
+<script src="js/character/character-deletion-commands.js" type="text/world"></script>
+<script src="js/character/mortality-queries.js" type="text/world"></script>
+<script src="js/character/mortality-statistics.js" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 12 — ROLES
      ================================================================ -->
-<script src="js/roles/role-constants.js"></script>
-<script src="js/roles/role-state.js"></script>
-<script src="js/roles/role-queries.js"></script>
-<script src="js/roles/role-commands.js"></script>
-<script src="js/apprenticeship/professional-knowledge-commands.js"></script>
+<script src="js/roles/role-constants.js" type="text/world"></script>
+<script src="js/roles/role-state.js" type="text/world"></script>
+<script src="js/roles/role-queries.js" type="text/world"></script>
+<script src="js/roles/role-commands.js" type="text/world"></script>
+<script src="js/apprenticeship/professional-knowledge-commands.js" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 13 — RANKS
      ================================================================ -->
-<script src="js/ranks/rank-constants.js"></script>
-<script src="js/ranks/rank-rules.js"></script>
-<script src="js/ranks/rank-state.js"></script>
-<script src="js/ranks/rank-queries.js"></script>
-<script src="js/ranks/rank-assignment.js"></script>
-<script src="js/ranks/rank-commands.js"></script>
+<script src="js/ranks/rank-constants.js" type="text/world"></script>
+<script src="js/ranks/rank-rules.js" type="text/world"></script>
+<script src="js/ranks/rank-state.js" type="text/world"></script>
+<script src="js/ranks/rank-queries.js" type="text/world"></script>
+<script src="js/ranks/rank-assignment.js" type="text/world"></script>
+<script src="js/ranks/rank-commands.js" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 14 — RELIGION
      ================================================================ -->
-<script src="js/religion/religion-constants.js"></script>
-<script src="js/religion/religion-format.js"></script>
-<script src="js/religion/religion-validation.js"></script>
-<script src="js/religion/religion-state.js"></script>
-<script src="js/religion/religion-queries.js"></script>
-<script src="js/religion/religion-rules.js"></script>
-<script src="js/religion/religion-commands.js"></script>
-<script src="js/religion/religion-laws.js"></script>
-<script src="js/religion/religion-inheritance.js"></script>
-<script src="js/religion/religion-view-models.js"></script>
-<script src="js/religion/religion-render.js"></script>
-<script src="js/religion/religion-ui-state.js"></script>
+<script src="js/religion/religion-constants.js" type="text/world"></script>
+<script src="js/religion/religion-format.js" type="text/world"></script>
+<script src="js/religion/religion-validation.js" type="text/world"></script>
+<script src="js/religion/religion-state.js" type="text/world"></script>
+<script src="js/religion/religion-queries.js" type="text/world"></script>
+<script src="js/religion/religion-rules.js" type="text/world"></script>
+<script src="js/religion/religion-commands.js" type="text/world"></script>
+<script src="js/religion/religion-laws.js" type="text/world"></script>
+<script src="js/religion/religion-inheritance.js" type="text/world"></script>
+<script src="js/religion/religion-view-models.js" type="text/world"></script>
+<script src="js/religion/religion-render.js" type="text/world"></script>
+<script src="js/religion/religion-ui-state.js" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 15 — INDUSTRY
      ================================================================ -->
-<script src="js/industry/industry-constants.js"></script>
-<script src="js/industry/industry-economics.js"></script>
-<script src="js/industry/industry-type-defaults.js"></script>
-<script src="js/industry/industry-rules.js"></script>
-<script src="js/industry/industry-state.js"></script>
-<script src="js/industry/industry-type-init.js"></script>
-<script src="js/industry/industry-types.js"></script>
-<script src="js/industry/industry-migration.js"></script>
-<script src="js/industry/industry-type-commands.js"></script>
-<script src="js/industry/industry-commands.js"></script>
-<script src="js/industry/industry-queries.js"></script>
+<script src="js/industry/industry-constants.js" type="text/world"></script>
+<script src="js/industry/industry-economics.js" type="text/world"></script>
+<script src="js/industry/industry-type-defaults.js" type="text/world"></script>
+<script src="js/industry/industry-rules.js" type="text/world"></script>
+<script src="js/industry/industry-state.js" type="text/world"></script>
+<script src="js/industry/industry-type-init.js" type="text/world"></script>
+<script src="js/industry/industry-types.js" type="text/world"></script>
+<script src="js/industry/industry-migration.js" type="text/world"></script>
+<script src="js/industry/industry-type-commands.js" type="text/world"></script>
+<script src="js/industry/industry-commands.js" type="text/world"></script>
+<script src="js/industry/industry-queries.js" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 16 — HOUSEHOLDS
      ================================================================ -->
-<script src="js/households/household-constants.js"></script>
-<script src="js/households/household-rules.js"></script>
-<script src="js/households/household-state.js"></script>
-<script src="js/households/household-queries.js"></script>
-<script src="js/households/household-commands.js"></script>
+<script src="js/households/household-constants.js" type="text/world"></script>
+<script src="js/households/household-rules.js" type="text/world"></script>
+<script src="js/households/household-state.js" type="text/world"></script>
+<script src="js/households/household-queries.js" type="text/world"></script>
+<script src="js/households/household-commands.js" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 17 — LOCATION (core domain)
      ================================================================ -->
-<script src="js/core/cross-domain-transaction.js"></script>
-<script src="js/location/location-state.js"></script>
-<script src="js/location/location-hierarchy.js"></script>
-<script src="js/location/location-commands.js"></script>
-<script src="js/location/location-queries.js"></script>
-<script src="js/location/location-movement.js"></script>
-<script src="js/location/location-view-models.js"></script>
-<script src="js/location/location-ui-state.js"></script>
-<script src="js/location/location-ui-list.js"></script>
-<script src="js/location/modals-location-helper.js"></script>
-<script src="js/location/modals-location.js"></script>
-<script src="js/location/modals-moves.js"></script>
-<script src="js/location/location-bootstrap.js"></script>
+<script src="js/core/cross-domain-transaction.js" type="text/world"></script>
+<script src="js/location/location-state.js" type="text/world"></script>
+<script src="js/location/location-hierarchy.js" type="text/world"></script>
+<script src="js/location/location-commands.js" type="text/world"></script>
+<script src="js/location/location-queries.js" type="text/world"></script>
+<script src="js/location/location-movement.js" type="text/world"></script>
+<script src="js/location/location-view-models.js" type="text/world"></script>
+<script src="js/location/location-ui-state.js" type="text/world"></script>
+<script src="js/location/location-ui-list.js" type="text/world"></script>
+<script src="js/location/modals-location-helper.js" type="text/world"></script>
+<script src="js/location/modals-location.js" type="text/world"></script>
+<script src="js/location/modals-moves.js" type="text/world"></script>
+<script src="js/location/location-bootstrap.js" type="text/world"></script>
 
 <!-- PlaceQueries façade (used by settlement view models + cross-domain reads) -->
-<script>
+<script type="text/world">
     (function () {
         'use strict';
         if (!window.LocationState || typeof window.LocationState.getPlaceById !== 'function') {
@@ -249,69 +250,69 @@
 <!-- ================================================================
      BLOCK 18 — SETTLEMENT
      ================================================================ -->
-<script src="js/settlement/settlement-fiscal-definitions.js"></script>
-<script src="js/settlement/settlement-government-definitions.js"></script>
-<script src="js/settlement/settlement-rank-definitions.js"></script>
-<script src="js/settlement/settlement-law-definitions.js"></script>
-<script src="js/settlement/settlement-finance-definitions.js"></script>
-<script src="js/settlement/settlement-prosperity-definitions.js"></script>
-<script src="js/settlement/settlement-feature-definitions.js"></script>
-<script src="js/settlement/settlement-education-definitions.js"></script>
-<script src="js/settlement/settlement-rank-rules.js"></script>
-<script src="js/settlement/settlement-fiscal-rules.js"></script>
-<script src="js/settlement/settlement-government-rules.js"></script>
-<script src="js/settlement/settlement-feature-rules.js"></script>
-<script src="js/settlement/settlement-law-rules.js"></script>
-<script src="js/settlement/settlement-state.js"></script>
-<script src="js/settlement/settlement-command-commit.js"></script>
-<script src="js/settlement/settlement-rank-queries.js"></script>
-<script src="js/settlement/settlement-queries.js"></script>
-<script src="js/settlement/settlement-feature-queries.js"></script>
-<script src="js/settlement/settlement-law-queries.js"></script>
-<script src="js/settlement/settlement-education-queries.js"></script>
-<script src="js/settlement/settlement-religion-queries.js"></script>
-<script src="js/settlement/settlement-employment-queries.js"></script>
-<script src="js/settlement/settlement-economy-queries.js"></script>
-<script src="js/settlement/settlement-crime-queries.js"></script>
-<script src="js/settlement/settlement-prosperity-queries.js"></script>
-<script src="js/settlement/settlement-feature-commands.js"></script>
-<script src="js/settlement/settlement-government-commands.js"></script>
-<script src="js/settlement/settlement-fiscal-commands.js"></script>
-<script src="js/settlement/settlement-law-commands.js"></script>
-<script src="js/settlement/settlement-wealth-commands.js"></script>
-<script src="js/settlement/settlement-debt-commands.js"></script>
-<script src="js/settlement/settlement-rank-commands.js"></script>
-<script src="js/settlement/settlement-specialization-commands.js"></script>
-<script src="js/settlement/settlement-factory.js"></script>
-<script src="js/settlement/settlement-annual-processor.js"></script>
-<script src="js/settlement/settlement-view-models.js"></script>
-<script src="js/settlement/settlement-ui-state.js"></script>
+<script src="js/settlement/settlement-fiscal-definitions.js" type="text/world"></script>
+<script src="js/settlement/settlement-government-definitions.js" type="text/world"></script>
+<script src="js/settlement/settlement-rank-definitions.js" type="text/world"></script>
+<script src="js/settlement/settlement-law-definitions.js" type="text/world"></script>
+<script src="js/settlement/settlement-finance-definitions.js" type="text/world"></script>
+<script src="js/settlement/settlement-prosperity-definitions.js" type="text/world"></script>
+<script src="js/settlement/settlement-feature-definitions.js" type="text/world"></script>
+<script src="js/settlement/settlement-education-definitions.js" type="text/world"></script>
+<script src="js/settlement/settlement-rank-rules.js" type="text/world"></script>
+<script src="js/settlement/settlement-fiscal-rules.js" type="text/world"></script>
+<script src="js/settlement/settlement-government-rules.js" type="text/world"></script>
+<script src="js/settlement/settlement-feature-rules.js" type="text/world"></script>
+<script src="js/settlement/settlement-law-rules.js" type="text/world"></script>
+<script src="js/settlement/settlement-state.js" type="text/world"></script>
+<script src="js/settlement/settlement-command-commit.js" type="text/world"></script>
+<script src="js/settlement/settlement-rank-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-feature-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-law-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-education-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-religion-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-employment-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-economy-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-crime-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-prosperity-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-feature-commands.js" type="text/world"></script>
+<script src="js/settlement/settlement-government-commands.js" type="text/world"></script>
+<script src="js/settlement/settlement-fiscal-commands.js" type="text/world"></script>
+<script src="js/settlement/settlement-law-commands.js" type="text/world"></script>
+<script src="js/settlement/settlement-wealth-commands.js" type="text/world"></script>
+<script src="js/settlement/settlement-debt-commands.js" type="text/world"></script>
+<script src="js/settlement/settlement-rank-commands.js" type="text/world"></script>
+<script src="js/settlement/settlement-specialization-commands.js" type="text/world"></script>
+<script src="js/settlement/settlement-factory.js" type="text/world"></script>
+<script src="js/settlement/settlement-annual-processor.js" type="text/world"></script>
+<script src="js/settlement/settlement-view-models.js" type="text/world"></script>
+<script src="js/settlement/settlement-ui-state.js" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 19 — GOVERNMENT
      ================================================================ -->
-<script src="js/government/government-constants.js"></script>
-<script src="js/government/government-state.js"></script>
-<script src="js/government/government-rules.js"></script>
-<script src="js/government/government-queries.js"></script>
-<script src="js/government/government-commands.js"></script>
-<script src="js/government/government-economy.js"></script>
-<script src="js/government/government-bootstrap.js"></script>
-<script src="js/government/government-view-models.js"></script>
+<script src="js/government/government-constants.js" type="text/world"></script>
+<script src="js/government/government-state.js" type="text/world"></script>
+<script src="js/government/government-rules.js" type="text/world"></script>
+<script src="js/government/government-queries.js" type="text/world"></script>
+<script src="js/government/government-commands.js" type="text/world"></script>
+<script src="js/government/government-economy.js" type="text/world"></script>
+<script src="js/government/government-bootstrap.js" type="text/world"></script>
+<script src="js/government/government-view-models.js" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 20 — CHARACTER LIFECYCLE (death dispatch)
      ================================================================ -->
-<script src="js/character/character-lifecycle.js"></script>
-<script src="js/core/constants/character-traits.js"></script>
-<script src="js/government/government-office-release.js"></script>
+<script src="js/character/character-lifecycle.js" type="text/world"></script>
+<script src="js/core/constants/character-traits.js" type="text/world"></script>
+<script src="js/government/government-office-release.js" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 21 — SELECTORS
      ================================================================ -->
-<script src="js/selectors/selector-base.js"></script>
-<script src="js/selectors/locationDropdown.js"></script>
-<script>
+<script src="js/selectors/selector-base.js" type="text/world"></script>
+<script src="js/selectors/locationDropdown.js" type="text/world"></script>
+<script type="text/world">
     if (typeof window.getFilteredLocationOptions !== 'function') {
         window.getFilteredLocationOptions = function (selectedId) {
             if (typeof window.buildLocationDropdown === 'function') {
@@ -321,37 +322,37 @@
         };
     }
 </script>
-<script src="js/selectors/character-picker-kit.js"></script>
-<script src="js/selectors/modals-char-selector.js"></script>
+<script src="js/selectors/character-picker-kit.js" type="text/world"></script>
+<script src="js/selectors/modals-char-selector.js" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 22 — RELIGION MODALS
      ================================================================ -->
-<script src="js/religion/modals-religion.js"></script>
-<script src="js/religion/religion-bootstrap.js"></script>
+<script src="js/religion/modals-religion.js" type="text/world"></script>
+<script src="js/religion/religion-bootstrap.js" type="text/world"></script>
 
 <!-- Random character generation dependencies (same domain services used by Character Manager). -->
-<script src="js/culture/culture-constants.js"></script>
-<script src="js/culture/culture-validation.js"></script>
-<script src="js/culture/culture-state.js"></script>
-<script src="js/culture/culture-rules.js"></script>
-<script src="js/culture/culture-commands.js"></script>
-<script src="js/culture/culture-queries.js"></script>
-<script src="js/culture/culture-generation.js"></script>
-<script src="js/names/name-queries.js"></script>
-<script src="js/names/name-rules.js"></script>
-<script src="js/names/names-state.js"></script>
-<script src="js/names/name-commands.js"></script>
-<script src="js/names/name-system.js"></script>
-<script src="js/character/character-generator.js"></script>
-<script src="js/location/location-population-generator.js"></script>
+<script src="js/culture/culture-constants.js" type="text/world"></script>
+<script src="js/culture/culture-validation.js" type="text/world"></script>
+<script src="js/culture/culture-state.js" type="text/world"></script>
+<script src="js/culture/culture-rules.js" type="text/world"></script>
+<script src="js/culture/culture-commands.js" type="text/world"></script>
+<script src="js/culture/culture-queries.js" type="text/world"></script>
+<script src="js/culture/culture-generation.js" type="text/world"></script>
+<script src="js/names/name-queries.js" type="text/world"></script>
+<script src="js/names/name-rules.js" type="text/world"></script>
+<script src="js/names/names-state.js" type="text/world"></script>
+<script src="js/names/name-commands.js" type="text/world"></script>
+<script src="js/names/name-system.js" type="text/world"></script>
+<script src="js/character/character-generator.js" type="text/world"></script>
+<script src="js/location/location-population-generator.js" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 23 — CHARACTER UI MODALS
      ================================================================ -->
-<script src="js/character/character-ui-list.js"></script>
-<script src="js/character/modals-character.js"></script>
-<script src="js/character/modals-death.js"></script>
+<script src="js/character/character-ui-list.js" type="text/world"></script>
+<script src="js/character/modals-character.js" type="text/world"></script>
+<script src="js/character/modals-death.js" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 24 — SETTLEMENT UI
@@ -361,31 +362,31 @@
      active pane with "This tab is not available." after TabManager
      renders. TabManager is the sole tab router for this manager.
      ================================================================ -->
-<script src="js/settlement/settlement-ui-list.js"></script>
-<script src="js/settlement/modals-settlement-core.js"></script>
-<script src="js/settlement/modals-settlement-economy.js"></script>
-<script src="js/settlement/modals-settlement-roles.js"></script>
+<script src="js/settlement/settlement-ui-list.js" type="text/world"></script>
+<script src="js/settlement/modals-settlement-core.js" type="text/world"></script>
+<script src="js/settlement/modals-settlement-economy.js" type="text/world"></script>
+<script src="js/settlement/modals-settlement-roles.js" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 25 — LOCATION TABS (each self-registers with TabManager)
      ================================================================ -->
-<script src="js/tabs/location-detail-tab.js?v=7"></script>
-<script src="js/tabs/location-hierarchy-tab.js?v=7"></script>
-<script src="js/tabs/location-population-tab.js?v=7"></script>
-<script src="js/tabs/location-movement-tab.js?v=7"></script>
-<script src="js/tabs/location-leadership-tab.js?v=7"></script>
+<script src="js/tabs/location-detail-tab.js?v=7" type="text/world"></script>
+<script src="js/tabs/location-hierarchy-tab.js?v=7" type="text/world"></script>
+<script src="js/tabs/location-population-tab.js?v=7" type="text/world"></script>
+<script src="js/tabs/location-movement-tab.js?v=7" type="text/world"></script>
+<script src="js/tabs/location-leadership-tab.js?v=7" type="text/world"></script>
 
 <!-- ================================================================
      BLOCK 26 — LOCATION MANAGER BOOTSTRAP (configures TabManager, wires shell)
      ================================================================ -->
-<script src="js/tabs/location-manager-bootstrap.js?v=7"></script>
+<script src="js/tabs/location-manager-bootstrap.js?v=7" type="text/world"></script>
 
 <!-- ================================================================
      THEME SWITCHER
      ================================================================ -->
 
 
-<script>
+<script type="text/world">
 (function () {
     'use strict';
     var themeBtn = document.getElementById('themeBtn');
@@ -434,6 +435,7 @@
 })();
 </script>
 
-    <script src="js/core/manager-shell.js"></script>
+    <script src="js/core/manager-shell.js" type="text/world"></script>
+<script src="js/core/world-boot.js"></script>
 </body>
 </html>

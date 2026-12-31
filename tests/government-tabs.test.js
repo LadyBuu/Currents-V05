@@ -40,7 +40,7 @@ test('Government Manager captures one early storage result and reuses it instead
     const html = fs.readFileSync(path.join(root, 'GovernmentManager.html'), 'utf8');
     const storageScript = html.indexOf('<script src="js/core/storage.js"></script>');
     const initCapture = html.indexOf('window.__governmentManagerStorageInitResult = window.initializeStorage();');
-    const firstDomainState = html.indexOf('<script src="js/government/government-state.js"></script>');
+    const firstDomainState = html.indexOf('<script src="js/government/government-state.js"');
     assert.ok(storageScript >= 0 && initCapture > storageScript,
         'the page must initialise storage immediately after loading storage.js');
     assert.ok(firstDomainState > initCapture,
@@ -62,7 +62,7 @@ test('Government Manager captures one early storage result and reuses it instead
 test('Government Manager captures tab script exceptions before loading tab modules', () => {
     const html = fs.readFileSync(path.join(root, 'GovernmentManager.html'), 'utf8');
     const capture = html.indexOf('window.__governmentTabScriptErrors = [];');
-    const firstTab = html.indexOf('<script src="js/tabs/government-details-tab.js"></script>');
+    const firstTab = html.indexOf('<script src="js/tabs/government-details-tab.js"');
     assert.ok(capture >= 0 && firstTab > capture,
         'the error listener must be installed before the first Government tab script');
     assert.match(html, /addEventListener\('error',[\s\S]*?government-\(details\|departments\|history\|civil-laws\|economy\)-tab/);

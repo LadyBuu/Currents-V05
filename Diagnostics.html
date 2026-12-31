@@ -411,19 +411,20 @@ display:block
 
     <script src="js/core/time.js"></script>
     <script src="js/core/storage-schema.js"></script>
+    <script src="js/core/world-store.js"></script>
     <script src="js/core/storage.js"></script>
-    <script src="js/core/accessors.js"></script>
-    <script src="js/settlement/settlement-government-definitions.js"></script>
-    <script src="js/settlement/settlement-government-rules.js"></script>
-    <script src="js/settlement/settlement-feature-definitions.js"></script>
-    <script src="js/settlement/settlement-law-definitions.js"></script>
-    <script src="js/settlement/settlement-fiscal-definitions.js"></script>
-    <script src="js/settlement/settlement-fiscal-rules.js"></script>
-    <script src="js/crime/crime-constants.js"></script>
-    <script src="js/core/integrity.js"></script>
-    <script src="js/diagnostics/data-wipe.js"></script>
-    <script src="js/diagnostics/data-audit.js"></script>
-    <script>
+    <script src="js/core/accessors.js" type="text/world"></script>
+    <script src="js/settlement/settlement-government-definitions.js" type="text/world"></script>
+    <script src="js/settlement/settlement-government-rules.js" type="text/world"></script>
+    <script src="js/settlement/settlement-feature-definitions.js" type="text/world"></script>
+    <script src="js/settlement/settlement-law-definitions.js" type="text/world"></script>
+    <script src="js/settlement/settlement-fiscal-definitions.js" type="text/world"></script>
+    <script src="js/settlement/settlement-fiscal-rules.js" type="text/world"></script>
+    <script src="js/crime/crime-constants.js" type="text/world"></script>
+    <script src="js/core/integrity.js" type="text/world"></script>
+    <script src="js/diagnostics/data-wipe.js" type="text/world"></script>
+    <script src="js/diagnostics/data-audit.js" type="text/world"></script>
+    <script type="text/world">
     (function () {
         'use strict';
         var THEMES = [
@@ -455,6 +456,7 @@ display:block
         if(menuToggle){menuToggle.addEventListener('click',function(){tabStrip.scrollIntoView({behavior:'smooth',block:'nearest'});});}
     })();
     </script>
-<script src="js/core/manager-shell.js"></script>
+<script src="js/core/manager-shell.js" type="text/world"></script>
+<script src="js/core/world-boot.js"></script>
 </body>
 </html>

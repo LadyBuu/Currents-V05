@@ -1,3 +1,4 @@
+require('./helpers/world-ready');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');

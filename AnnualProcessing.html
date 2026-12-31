@@ -68,178 +68,179 @@
 <script src="js/core/randomness.js"></script>
 <script src="js/core/time.js"></script>
 <script src="js/core/storage-schema.js"></script>
+<script src="js/core/world-store.js"></script>
 <script src="js/core/storage.js"></script>
-<script src="js/core/accessors.js"></script>
-<script src="js/core/validation.js"></script>
-<script src="js/core/world.js"></script>
-<script src="js/core/names.js"></script>
-<script src="js/core/ui.js"></script>
-<script src="js/core/ui-state.js"></script>
-<script src="js/core/responsive.js"></script>
-<script src="js/core/collapsible.js"></script>
-<script src="js/core/exportUtils.js"></script>
-<script src="js/core/tab-manager.js"></script>
-<script src="js/roles/skill-utils.js"></script>
-<script src="js/character/family-rules.js"></script>
-<script src="js/character/children-rules.js"></script>
-<script src="js/character/mortality-rules.js"></script>
-<script src="js/core/cross-domain-transaction.js"></script>
-<script src="js/character/character-state.js"></script>
-<script src="js/character/family-state.js"></script>
-<script src="js/character/character-commands.js"></script>
-<script src="js/character/character-queries.js"></script>
-<script src="js/character/family-queries.js"></script>
-<script src="js/character/family-commands.js"></script>
-<script src="js/character/character-factory.js"></script>
-<script src="js/character/character-creation-commands.js"></script>
-<script src="js/character/character-deletion-commands.js"></script>
-<script src="js/character/mortality-queries.js"></script>
-<script src="js/character/character-lifecycle.js"></script>
-<script src="js/government/government-office-release.js"></script>
-<script src="js/roles/role-constants.js"></script>
-<script src="js/roles/role-state.js"></script>
-<script src="js/roles/role-queries.js"></script>
-<script src="js/roles/role-commands.js"></script>
-<script src="js/apprenticeship/professional-knowledge-commands.js"></script>
-<script src="js/ranks/rank-constants.js"></script>
-<script src="js/ranks/rank-rules.js"></script>
-<script src="js/ranks/rank-state.js"></script>
-<script src="js/ranks/rank-queries.js"></script>
-<script src="js/ranks/rank-assignment.js"></script>
-<script src="js/ranks/rank-commands.js"></script>
-<script src="js/religion/religion-constants.js"></script>
-<script src="js/religion/religion-format.js"></script>
-<script src="js/religion/religion-validation.js"></script>
-<script src="js/religion/religion-state.js"></script>
-<script src="js/religion/religion-queries.js"></script>
-<script src="js/religion/religion-rules.js"></script>
-<script src="js/religion/religion-commands.js"></script>
-<script src="js/religion/religion-laws.js"></script>
-<script src="js/religion/religion-inheritance.js"></script>
-<script src="js/religion/religion-ui-state.js"></script>
-<script src="js/industry/industry-constants.js"></script>
-<script src="js/industry/industry-economics.js"></script>
-<script src="js/industry/industry-type-defaults.js"></script>
-<script src="js/industry/industry-rules.js"></script>
-<script src="js/industry/industry-state.js"></script>
-<script src="js/industry/industry-type-init.js"></script>
-<script src="js/industry/industry-types.js"></script>
-<script src="js/industry/industry-migration.js"></script>
-<script src="js/industry/industry-type-commands.js"></script>
-<script src="js/industry/industry-commands.js"></script>
-<script src="js/industry/industry-queries.js"></script>
-<script src="js/households/household-constants.js"></script>
-<script src="js/households/household-rules.js"></script>
-<script src="js/households/household-state.js"></script>
-<script src="js/households/household-queries.js"></script>
-<script src="js/households/household-commands.js"></script>
-<script src="js/location/location-state.js"></script>
-<script src="js/location/location-hierarchy.js"></script>
-<script src="js/location/location-commands.js"></script>
-<script src="js/location/location-queries.js"></script>
-<script src="js/location/location-movement.js"></script>
-<script src="js/location/location-ui-state.js"></script>
-<script src="js/settlement/settlement-fiscal-definitions.js"></script>
-<script src="js/settlement/settlement-government-definitions.js"></script>
-<script src="js/settlement/settlement-rank-definitions.js"></script>
-<script src="js/settlement/settlement-law-definitions.js"></script>
-<script src="js/settlement/settlement-finance-definitions.js"></script>
-<script src="js/settlement/settlement-prosperity-definitions.js"></script>
-<script src="js/settlement/settlement-feature-definitions.js"></script>
-<script src="js/settlement/settlement-education-definitions.js"></script>
-<script src="js/settlement/settlement-rank-rules.js"></script>
-<script src="js/settlement/settlement-fiscal-rules.js"></script>
-<script src="js/settlement/settlement-government-rules.js"></script>
-<script src="js/settlement/settlement-feature-rules.js"></script>
-<script src="js/settlement/settlement-law-rules.js"></script>
-<script src="js/settlement/settlement-state.js"></script>
-<script src="js/settlement/settlement-command-commit.js"></script>
-<script src="js/settlement/settlement-rank-queries.js"></script>
-<script src="js/settlement/settlement-queries.js"></script>
-<script src="js/settlement/settlement-feature-queries.js"></script>
-<script src="js/settlement/settlement-law-queries.js"></script>
-<script src="js/settlement/settlement-education-queries.js"></script>
-<script src="js/settlement/settlement-religion-queries.js"></script>
-<script src="js/settlement/settlement-employment-queries.js"></script>
-<script src="js/settlement/settlement-economy-queries.js"></script>
-<script src="js/settlement/settlement-crime-queries.js"></script>
-<script src="js/settlement/settlement-prosperity-queries.js"></script>
-<script src="js/settlement/settlement-feature-commands.js"></script>
-<script src="js/settlement/settlement-government-commands.js"></script>
-<script src="js/settlement/settlement-fiscal-commands.js"></script>
-<script src="js/settlement/settlement-law-commands.js"></script>
-<script src="js/settlement/settlement-wealth-commands.js"></script>
-<script src="js/settlement/settlement-debt-commands.js"></script>
-<script src="js/settlement/settlement-rank-commands.js"></script>
-<script src="js/settlement/settlement-specialization-commands.js"></script>
-<script src="js/settlement/settlement-factory.js"></script>
-<script src="js/settlement/settlement-annual-processor.js"></script>
-<script src="js/settlement/settlement-ui-state.js"></script>
-<script src="js/government/government-constants.js"></script>
-<script src="js/government/government-state.js"></script>
-<script src="js/government/government-rules.js"></script>
-<script src="js/government/government-queries.js?v=20261124-1"></script>
-<script src="js/government/government-commands.js"></script>
-<script src="js/government/government-economy.js"></script>
-<script src="js/government/settlement-law-formatters.js"></script>
-<script src="js/government/government-ui-state.js"></script>
-<script src="js/selectors/selector-base.js"></script>
-<script src="js/selectors/locationDropdown.js"></script>
-<script src="js/selectors/character-picker-kit.js"></script>
-<script src="js/settlement/settlement-tabs.js"></script>
-<script src="js/events/eventLogger.js"></script>
-<script src="js/character/children-state.js"></script>
-<script src="js/relationships/relationship-types.js"></script>
-<script src="js/relationships/relationship-utils.js"></script>
-<script src="js/relationships/relationship-state.js"></script>
-<script src="js/relationships/relationship-queries.js"></script>
-<script src="js/relationships/relationship-commands.js"></script>
-<script src="js/households/household-orchestration.js"></script>
-<script src="js/economy/employment-history.js"></script>
-<script src="js/households/household-economy.js"></script>
-<script src="js/households/household-assignment.js"></script>
-<script src="js/households/household-servant.js"></script>
-<script src="js/households/residence-system.js"></script>
-<script src="js/industry/industry-processor.js"></script>
-<script src="js/education/education-constants.js"></script>
-<script src="js/education/education-rules.js"></script>
-<script src="js/education/education-state.js"></script>
-<script src="js/education/education-learning.js"></script>
-<script src="js/education/education-history.js"></script>
-<script src="js/education/education-queries.js"></script>
-<script src="js/education/education-commands.js"></script>
-<script src="js/education/education-annual.js"></script>
-<script src="js/economy/wealth-system.js"></script>
-<script src="js/character/character-economy.js"></script>
-<script src="js/economy/recurring-payments.js"></script>
-<script src="js/economy/economy-management-ui.js"></script>
-<script src="js/character/children-queries.js"></script>
-<script src="js/character/children-commands.js"></script>
-<script src="js/roles/role-system.js"></script>
-<script src="js/ranks/rank-issues.js"></script>
-<script src="js/relationships/professional-rules.js"></script>
-<script src="js/relationships/professional-queries.js"></script>
-<script src="js/relationships/professional-commands.js"></script>
-<script src="js/culture/culture-constants.js"></script>
-<script src="js/culture/culture-validation.js"></script>
-<script src="js/culture/culture-state.js"></script>
-<script src="js/culture/culture-rules.js"></script>
-<script src="js/culture/culture-commands.js"></script>
-<script src="js/culture/culture-queries.js"></script>
-<script src="js/culture/culture-generation.js"></script>
-<script src="js/names/name-queries.js"></script>
-<script src="js/names/name-rules.js"></script>
-<script src="js/names/names-state.js"></script>
-<script src="js/names/name-commands.js"></script>
-<script src="js/names/name-system.js"></script>
-<script src="js/education/education-degrees.js"></script>
-<script src="js/apprenticeship/apprenticeship-constants.js"></script>
-<script src="js/apprenticeship/apprenticeship-rules.js"></script>
-<script src="js/apprenticeship/apprenticeship-queries.js"></script>
-<script src="js/apprenticeship/apprenticeship-commands.js"></script>
-<script src="js/education/education-ui-state.js"></script>
-<script src="js/events/annualProcessing.js"></script>
-<script>
+<script src="js/core/accessors.js" type="text/world"></script>
+<script src="js/core/validation.js" type="text/world"></script>
+<script src="js/core/world.js" type="text/world"></script>
+<script src="js/core/names.js" type="text/world"></script>
+<script src="js/core/ui.js" type="text/world"></script>
+<script src="js/core/ui-state.js" type="text/world"></script>
+<script src="js/core/responsive.js" type="text/world"></script>
+<script src="js/core/collapsible.js" type="text/world"></script>
+<script src="js/core/exportUtils.js" type="text/world"></script>
+<script src="js/core/tab-manager.js" type="text/world"></script>
+<script src="js/roles/skill-utils.js" type="text/world"></script>
+<script src="js/character/family-rules.js" type="text/world"></script>
+<script src="js/character/children-rules.js" type="text/world"></script>
+<script src="js/character/mortality-rules.js" type="text/world"></script>
+<script src="js/core/cross-domain-transaction.js" type="text/world"></script>
+<script src="js/character/character-state.js" type="text/world"></script>
+<script src="js/character/family-state.js" type="text/world"></script>
+<script src="js/character/character-commands.js" type="text/world"></script>
+<script src="js/character/character-queries.js" type="text/world"></script>
+<script src="js/character/family-queries.js" type="text/world"></script>
+<script src="js/character/family-commands.js" type="text/world"></script>
+<script src="js/character/character-factory.js" type="text/world"></script>
+<script src="js/character/character-creation-commands.js" type="text/world"></script>
+<script src="js/character/character-deletion-commands.js" type="text/world"></script>
+<script src="js/character/mortality-queries.js" type="text/world"></script>
+<script src="js/character/character-lifecycle.js" type="text/world"></script>
+<script src="js/government/government-office-release.js" type="text/world"></script>
+<script src="js/roles/role-constants.js" type="text/world"></script>
+<script src="js/roles/role-state.js" type="text/world"></script>
+<script src="js/roles/role-queries.js" type="text/world"></script>
+<script src="js/roles/role-commands.js" type="text/world"></script>
+<script src="js/apprenticeship/professional-knowledge-commands.js" type="text/world"></script>
+<script src="js/ranks/rank-constants.js" type="text/world"></script>
+<script src="js/ranks/rank-rules.js" type="text/world"></script>
+<script src="js/ranks/rank-state.js" type="text/world"></script>
+<script src="js/ranks/rank-queries.js" type="text/world"></script>
+<script src="js/ranks/rank-assignment.js" type="text/world"></script>
+<script src="js/ranks/rank-commands.js" type="text/world"></script>
+<script src="js/religion/religion-constants.js" type="text/world"></script>
+<script src="js/religion/religion-format.js" type="text/world"></script>
+<script src="js/religion/religion-validation.js" type="text/world"></script>
+<script src="js/religion/religion-state.js" type="text/world"></script>
+<script src="js/religion/religion-queries.js" type="text/world"></script>
+<script src="js/religion/religion-rules.js" type="text/world"></script>
+<script src="js/religion/religion-commands.js" type="text/world"></script>
+<script src="js/religion/religion-laws.js" type="text/world"></script>
+<script src="js/religion/religion-inheritance.js" type="text/world"></script>
+<script src="js/religion/religion-ui-state.js" type="text/world"></script>
+<script src="js/industry/industry-constants.js" type="text/world"></script>
+<script src="js/industry/industry-economics.js" type="text/world"></script>
+<script src="js/industry/industry-type-defaults.js" type="text/world"></script>
+<script src="js/industry/industry-rules.js" type="text/world"></script>
+<script src="js/industry/industry-state.js" type="text/world"></script>
+<script src="js/industry/industry-type-init.js" type="text/world"></script>
+<script src="js/industry/industry-types.js" type="text/world"></script>
+<script src="js/industry/industry-migration.js" type="text/world"></script>
+<script src="js/industry/industry-type-commands.js" type="text/world"></script>
+<script src="js/industry/industry-commands.js" type="text/world"></script>
+<script src="js/industry/industry-queries.js" type="text/world"></script>
+<script src="js/households/household-constants.js" type="text/world"></script>
+<script src="js/households/household-rules.js" type="text/world"></script>
+<script src="js/households/household-state.js" type="text/world"></script>
+<script src="js/households/household-queries.js" type="text/world"></script>
+<script src="js/households/household-commands.js" type="text/world"></script>
+<script src="js/location/location-state.js" type="text/world"></script>
+<script src="js/location/location-hierarchy.js" type="text/world"></script>
+<script src="js/location/location-commands.js" type="text/world"></script>
+<script src="js/location/location-queries.js" type="text/world"></script>
+<script src="js/location/location-movement.js" type="text/world"></script>
+<script src="js/location/location-ui-state.js" type="text/world"></script>
+<script src="js/settlement/settlement-fiscal-definitions.js" type="text/world"></script>
+<script src="js/settlement/settlement-government-definitions.js" type="text/world"></script>
+<script src="js/settlement/settlement-rank-definitions.js" type="text/world"></script>
+<script src="js/settlement/settlement-law-definitions.js" type="text/world"></script>
+<script src="js/settlement/settlement-finance-definitions.js" type="text/world"></script>
+<script src="js/settlement/settlement-prosperity-definitions.js" type="text/world"></script>
+<script src="js/settlement/settlement-feature-definitions.js" type="text/world"></script>
+<script src="js/settlement/settlement-education-definitions.js" type="text/world"></script>
+<script src="js/settlement/settlement-rank-rules.js" type="text/world"></script>
+<script src="js/settlement/settlement-fiscal-rules.js" type="text/world"></script>
+<script src="js/settlement/settlement-government-rules.js" type="text/world"></script>
+<script src="js/settlement/settlement-feature-rules.js" type="text/world"></script>
+<script src="js/settlement/settlement-law-rules.js" type="text/world"></script>
+<script src="js/settlement/settlement-state.js" type="text/world"></script>
+<script src="js/settlement/settlement-command-commit.js" type="text/world"></script>
+<script src="js/settlement/settlement-rank-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-feature-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-law-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-education-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-religion-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-employment-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-economy-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-crime-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-prosperity-queries.js" type="text/world"></script>
+<script src="js/settlement/settlement-feature-commands.js" type="text/world"></script>
+<script src="js/settlement/settlement-government-commands.js" type="text/world"></script>
+<script src="js/settlement/settlement-fiscal-commands.js" type="text/world"></script>
+<script src="js/settlement/settlement-law-commands.js" type="text/world"></script>
+<script src="js/settlement/settlement-wealth-commands.js" type="text/world"></script>
+<script src="js/settlement/settlement-debt-commands.js" type="text/world"></script>
+<script src="js/settlement/settlement-rank-commands.js" type="text/world"></script>
+<script src="js/settlement/settlement-specialization-commands.js" type="text/world"></script>
+<script src="js/settlement/settlement-factory.js" type="text/world"></script>
+<script src="js/settlement/settlement-annual-processor.js" type="text/world"></script>
+<script src="js/settlement/settlement-ui-state.js" type="text/world"></script>
+<script src="js/government/government-constants.js" type="text/world"></script>
+<script src="js/government/government-state.js" type="text/world"></script>
+<script src="js/government/government-rules.js" type="text/world"></script>
+<script src="js/government/government-queries.js?v=20261124-1" type="text/world"></script>
+<script src="js/government/government-commands.js" type="text/world"></script>
+<script src="js/government/government-economy.js" type="text/world"></script>
+<script src="js/government/settlement-law-formatters.js" type="text/world"></script>
+<script src="js/government/government-ui-state.js" type="text/world"></script>
+<script src="js/selectors/selector-base.js" type="text/world"></script>
+<script src="js/selectors/locationDropdown.js" type="text/world"></script>
+<script src="js/selectors/character-picker-kit.js" type="text/world"></script>
+<script src="js/settlement/settlement-tabs.js" type="text/world"></script>
+<script src="js/events/eventLogger.js" type="text/world"></script>
+<script src="js/character/children-state.js" type="text/world"></script>
+<script src="js/relationships/relationship-types.js" type="text/world"></script>
+<script src="js/relationships/relationship-utils.js" type="text/world"></script>
+<script src="js/relationships/relationship-state.js" type="text/world"></script>
+<script src="js/relationships/relationship-queries.js" type="text/world"></script>
+<script src="js/relationships/relationship-commands.js" type="text/world"></script>
+<script src="js/households/household-orchestration.js" type="text/world"></script>
+<script src="js/economy/employment-history.js" type="text/world"></script>
+<script src="js/households/household-economy.js" type="text/world"></script>
+<script src="js/households/household-assignment.js" type="text/world"></script>
+<script src="js/households/household-servant.js" type="text/world"></script>
+<script src="js/households/residence-system.js" type="text/world"></script>
+<script src="js/industry/industry-processor.js" type="text/world"></script>
+<script src="js/education/education-constants.js" type="text/world"></script>
+<script src="js/education/education-rules.js" type="text/world"></script>
+<script src="js/education/education-state.js" type="text/world"></script>
+<script src="js/education/education-learning.js" type="text/world"></script>
+<script src="js/education/education-history.js" type="text/world"></script>
+<script src="js/education/education-queries.js" type="text/world"></script>
+<script src="js/education/education-commands.js" type="text/world"></script>
+<script src="js/education/education-annual.js" type="text/world"></script>
+<script src="js/economy/wealth-system.js" type="text/world"></script>
+<script src="js/character/character-economy.js" type="text/world"></script>
+<script src="js/economy/recurring-payments.js" type="text/world"></script>
+<script src="js/economy/economy-management-ui.js" type="text/world"></script>
+<script src="js/character/children-queries.js" type="text/world"></script>
+<script src="js/character/children-commands.js" type="text/world"></script>
+<script src="js/roles/role-system.js" type="text/world"></script>
+<script src="js/ranks/rank-issues.js" type="text/world"></script>
+<script src="js/relationships/professional-rules.js" type="text/world"></script>
+<script src="js/relationships/professional-queries.js" type="text/world"></script>
+<script src="js/relationships/professional-commands.js" type="text/world"></script>
+<script src="js/culture/culture-constants.js" type="text/world"></script>
+<script src="js/culture/culture-validation.js" type="text/world"></script>
+<script src="js/culture/culture-state.js" type="text/world"></script>
+<script src="js/culture/culture-rules.js" type="text/world"></script>
+<script src="js/culture/culture-commands.js" type="text/world"></script>
+<script src="js/culture/culture-queries.js" type="text/world"></script>
+<script src="js/culture/culture-generation.js" type="text/world"></script>
+<script src="js/names/name-queries.js" type="text/world"></script>
+<script src="js/names/name-rules.js" type="text/world"></script>
+<script src="js/names/names-state.js" type="text/world"></script>
+<script src="js/names/name-commands.js" type="text/world"></script>
+<script src="js/names/name-system.js" type="text/world"></script>
+<script src="js/education/education-degrees.js" type="text/world"></script>
+<script src="js/apprenticeship/apprenticeship-constants.js" type="text/world"></script>
+<script src="js/apprenticeship/apprenticeship-rules.js" type="text/world"></script>
+<script src="js/apprenticeship/apprenticeship-queries.js" type="text/world"></script>
+<script src="js/apprenticeship/apprenticeship-commands.js" type="text/world"></script>
+<script src="js/education/education-ui-state.js" type="text/world"></script>
+<script src="js/events/annualProcessing.js" type="text/world"></script>
+<script type="text/world">
 (function(){
 'use strict';
 var button=document.getElementById('annualRun');
@@ -306,5 +307,6 @@ function boot(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
 </script>
+<script src="js/core/world-boot.js"></script>
 </body>
 </html>

@@ -1,4 +1,6 @@
 'use strict';
+
+require('./helpers/world-ready');
 const test = require('node:test');
 const assert = require('node:assert');
 const http = require('node:http');
@@ -61,7 +63,7 @@ test('the family tree draws the cast and names relationships without changing da
     assert.equal(await page.locator('.node[data-id="Dan"]').count(), 0);
     assert.equal(await page.locator('.node[data-id="Cy"]').count(), 1);
 
-    const before = await page.evaluate(() => localStorage.getItem('stillwaters_master'));
+    const before = await page.evaluate(() => window.WorldStore.getItem());
     assert.equal(await page.locator('.node').count(), 3);
 
     await page.click('#peopleFinderBtn');
@@ -94,6 +96,6 @@ test('the family tree draws the cast and names relationships without changing da
     await page.click('#closeFinderBtn');
     assert.equal(await page.locator('#peopleFinderModal').isVisible(), false);
 
-    assert.equal(await page.evaluate(() => localStorage.getItem('stillwaters_master')), before);
+    assert.equal(await page.evaluate(() => window.WorldStore.getItem()), before);
     assert.deepEqual(errors, []);
 });

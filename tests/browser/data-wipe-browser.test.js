@@ -1,5 +1,7 @@
 'use strict';
 
+require('./helpers/world-ready');
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
@@ -331,6 +333,13 @@ test('actual Diagnostics page persists and rolls back a representative world thr
                 }
                 return nativeSetItem.call(this, key, value);
             };
+            const nativePut = IDBObjectStore.prototype.put;
+            IDBObjectStore.prototype.put = function (...args) {
+                if (window.__failStorageWrites) {
+                    throw new DOMException('Injected database quota failure', 'QuotaExceededError');
+                }
+                return nativePut.apply(this, args);
+            };
         });
         await page.locator('[data-wipe="characters"]').click();
         await page.locator('#wipeConfirmInput').fill('DELETE CHARACTERS');
@@ -530,13 +539,13 @@ test('two real browser tabs cannot silently overwrite a newer world with a stale
         assert.equal(beforeResolution.characters[0].name, 'Second tab committed',
             'the first tab must not silently overwrite the second tab');
 
-        const staleStored = await second.evaluate(() => localStorage.getItem('stillwaters_master'));
+        const staleStored = await second.evaluate(() => localStorage.getItem('world_revision'));
         const resolution = await first.evaluate(() => window.resolveCrossTabConflict('keep-local'));
         assert.equal(resolution.ok, true);
         // localStorage reaches other tabs asynchronously: wait before reading.
         // The stored value is compressed, so wait for it to change.
         await second.waitForFunction(stale =>
-            localStorage.getItem('stillwaters_master') !== stale, staleStored);
+            localStorage.getItem('world_revision') !== stale, staleStored);
         const afterResolution = await second.evaluate(() => {
             const result = window.forceReloadData();
             if (!result.ok) throw new Error('Could not reload the chosen local payload');
@@ -807,7 +816,7 @@ test('priority managers persist and reload canonical world state through the rea
                     const ok = window.saveMasterData();
                     return {
                         ok: ok === true,
-                        hasStoredPayload: localStorage.getItem('stillwaters_master') !== null,
+                        hasStoredPayload: window.WorldStore.getItem() !== null,
                         currentYear: window.masterData.data.currentYear
                     };
                 }, expectedYear);
