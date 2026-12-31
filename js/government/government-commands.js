@@ -481,7 +481,12 @@
             genderRestriction: data.genderRestriction || C.GENDER_EITHER,
             requiredRankId: data.requiredRankId || null,
             minExperience: data.minExperience != null ? data.minExperience : 0,
-            salaryOverrides: []
+            salaryOverrides: [],
+            createdYear: _now(),
+            priorityHistory: [{
+                year: _now(),
+                priority: data.priority != null ? data.priority : C.DEFAULT_POSITION_PRIORITY
+            }]
         };
 
         State._addPosition(departmentId, position);
@@ -502,6 +507,20 @@
 
         var fieldErr = _validateFieldAllowlist(updates, C.ALLOWED_POSITION_FIELDS, 'position');
         if (fieldErr) return _fail(fieldErr, C.CODES.VALIDATION);
+
+        var hasEffectiveYear = Object.prototype.hasOwnProperty.call(updates, 'year');
+        var hasPriorityUpdate = Object.prototype.hasOwnProperty.call(updates, 'priority');
+        if (hasEffectiveYear && !hasPriorityUpdate) {
+            return _fail('An effective year is currently supported only for position priority changes', C.CODES.VALIDATION);
+        }
+        var effectiveYear = hasEffectiveYear ? updates.year : _now();
+        if (hasPriorityUpdate &&
+            (typeof window.isValidYear !== 'function' || window.isValidYear(effectiveYear) !== true)) {
+            return _fail('Position priority effective year must be a valid world year', C.CODES.VALIDATION);
+        }
+        if (hasPriorityUpdate && typeof pos.createdYear === 'number' && effectiveYear < pos.createdYear) {
+            return _fail('Position priority cannot be changed before the position was created', C.CODES.VALIDATION);
+        }
 
         if (Object.prototype.hasOwnProperty.call(updates, 'requiredRankId')) {
             var rankError = _validateRequiredRankReference(updates.requiredRankId);
@@ -525,7 +544,22 @@
             if (!hier.valid) return _fail(hier.reason, C.CODES.CYCLE);
         }
 
-        State._updatePosition(departmentId, positionId, updates, C.ALLOWED_POSITION_FIELDS);
+        var positionUpdates = Object.assign({}, updates);
+        delete positionUpdates.year;
+        if (hasPriorityUpdate) {
+            if (!Array.isArray(pos.priorityHistory)) pos.priorityHistory = [];
+            pos.priorityHistory.push({
+                year: effectiveYear,
+                priority: updates.priority
+            });
+            pos.priorityHistory.sort(function(a, b) { return a.year - b.year; });
+            var latestPriorityYear = pos.priorityHistory.length
+                ? pos.priorityHistory[pos.priorityHistory.length - 1].year : effectiveYear;
+            // A backdated correction changes the historical projection but
+            // must not roll the current canonical priority backwards.
+            if (effectiveYear < latestPriorityYear) delete positionUpdates.priority;
+        }
+        State._updatePosition(departmentId, positionId, positionUpdates, C.ALLOWED_POSITION_FIELDS);
         _commit(C.EVENTS.POSITION_UPDATED, { departmentId: departmentId, positionId: positionId });
 
         _log('government', 'position_updated',
