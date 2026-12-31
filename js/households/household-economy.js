@@ -1369,11 +1369,12 @@
         // Detect a previously reconciled source in another household. Never
         // silently credit the new recipient while leaving the old credit in
         // place.
-        if (typeof state.getAllHouseholds !== 'function') {
+        if (!state._internal ||
+            typeof state._internal.getAllHouseholdRecords !== 'function') {
             return _fail('STATE_UNAVAILABLE',
-                'HouseholdState.getAllHouseholds is required to verify annual salary recipient identity');
+                'HouseholdState household enumeration is required to verify annual salary recipient identity');
         }
-        var allHouseholds = state.getAllHouseholds({ includeDeprecated: true });
+        var allHouseholds = state._internal.getAllHouseholdRecords({ includeDeprecated: true });
         if (!Array.isArray(allHouseholds)) {
             return _fail('STATE_UNAVAILABLE',
                 'HouseholdState.getAllHouseholds returned an invalid household list');
