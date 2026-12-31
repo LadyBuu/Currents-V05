@@ -688,8 +688,26 @@
     // never from the present-day status flag. End years are inclusive.
     function _isInYear(record, year) {
         if (typeof year !== 'number' || !isFinite(year) || Math.floor(year) !== year) return false;
-        if (typeof record.startYear === 'number' && record.startYear > year) return false;
-        if (typeof record.endYear === 'number' && record.endYear < year) return false;
+
+        // An explicitly null startYear represents an open beginning in
+        // the relationship model. A missing or malformed startYear is
+        // different: it is legacy data with unknown chronology and must not
+        // be projected backwards as an established historical fact.
+        var hasOpenBeginning = record.startYear === null;
+        if (!hasOpenBeginning &&
+            (typeof record.startYear !== 'number' ||
+             !isFinite(record.startYear) ||
+             Math.floor(record.startYear) !== record.startYear)) return false;
+        if (!hasOpenBeginning && record.startYear > year) return false;
+
+        // A present end year is part of the source fact, so malformed values
+        // must not silently turn a bounded relationship into an open interval.
+        if (record.endYear !== undefined && record.endYear !== null) {
+            if (typeof record.endYear !== 'number' ||
+                !isFinite(record.endYear) ||
+                Math.floor(record.endYear) !== record.endYear) return false;
+            if (record.endYear < record.startYear || record.endYear < year) return false;
+        }
         return true;
     }
 
