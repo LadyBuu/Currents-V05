@@ -486,9 +486,9 @@
         return store ? store.getItem() : localStorage.getItem(STORAGE_CONFIG.STORAGE_KEY);
     }
 
-    function _writeStored(value, force) {
+    function _writeStored(value) {
         var store = _worldStore();
-        if (store) store.setItem(value, force);
+        if (store) store.setItem(value);
         else localStorage.setItem(STORAGE_CONFIG.STORAGE_KEY, value);
     }
 
@@ -1033,7 +1033,7 @@
             var serialized = _serializeWithoutMarkers(window.masterData);
             var storedPayload = _encodeStoredPayload(serialized);
 
-            _writeStored(storedPayload, _allowConflictOverwriteOnce);
+            _writeStored(storedPayload);
             _lastObservedStorageValue = storedPayload;
             _hasObservedStorageValue = true;
             return { ok: true };
@@ -1444,7 +1444,6 @@
                 _isDirty = true;
                 _lastSaveError = error;
                 _lastObservedStorageValue = store.getItem();
-                if (error && error.name === 'WorldConflict') _setCrossTabConflict(true);
                 _emitSaveStatus('error', error);
             });
         }

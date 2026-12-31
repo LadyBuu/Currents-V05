@@ -333,6 +333,13 @@ test('actual Diagnostics page persists and rolls back a representative world thr
                 }
                 return nativeSetItem.call(this, key, value);
             };
+            const nativePut = IDBObjectStore.prototype.put;
+            IDBObjectStore.prototype.put = function (...args) {
+                if (window.__failStorageWrites) {
+                    throw new DOMException('Injected database quota failure', 'QuotaExceededError');
+                }
+                return nativePut.apply(this, args);
+            };
         });
         await page.locator('[data-wipe="characters"]').click();
         await page.locator('#wipeConfirmInput').fill('DELETE CHARACTERS');
@@ -621,7 +628,7 @@ test('Government Manager stops visibly when persisted world data cannot be loade
     const page = await browser.newPage();
     try {
         await page.goto(url + 'fixture.html');
-        await page.evaluate(() => { window.WorldStore.setItem('{ definitely not valid json', true); return window.WorldStore.flush(); });
+        await page.evaluate(() => localStorage.setItem('stillwaters_master', '{ definitely not valid json'));
         await page.goto(url + 'GovernmentManager.html', { waitUntil: 'load' });
         await page.waitForFunction(() =>
             document.getElementById('panelContent') &&

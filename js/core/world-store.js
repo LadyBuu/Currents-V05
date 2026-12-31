@@ -54,36 +54,26 @@
     }
 
     /**
-     * Writes one revision. It only replaces the revision it was based on, so a
-     * second tab cannot be overwritten by accident. The old record is kept as
-     * "previous" in the same transaction.
+     * Writes one revision. The put and commit are issued at once, not after a
+     * read: a callback might never run if the page is closing.
      */
-    function write(value, rev, parent, force) {
-        return new Promise(function (resolve, reject) {
-            var tx = db.transaction(STORE, 'readwrite');
-            var store = tx.objectStore(STORE);
-            var conflict = null;
-            var request = store.get('current');
-            request.onsuccess = function () {
-                var current = request.result;
-                if (!force && current && current.rev !== parent) {
-                    conflict = new Error('Another tab changed the stored world.');
-                    conflict.name = 'WorldConflict';
-                    tx.abort();
-                    return;
-                }
-                try {
-                    if (current) store.put(current, 'previous');
-                    store.put({ rev: rev, savedAt: new Date().toISOString(), text: value }, 'current');
-                    if (tx.commit) tx.commit();
-                } catch (e) {
-                    conflict = e;
-                    tx.abort();
-                }
-            };
+    function write(value, rev) {
+        // Anything wrong right away throws here, so the save reports failure.
+        var tx = db.transaction(STORE, 'readwrite');
+        var done = new Promise(function (resolve, reject) {
             tx.oncomplete = function () { resolve(); };
-            tx.onabort = function () { reject(conflict || tx.error || new Error('Save was aborted.')); };
+            tx.onabort = function () { reject(tx.error || new Error('Save was aborted.')); };
         });
+        tx.objectStore(STORE).put({ rev: rev, savedAt: new Date().toISOString(), text: value }, 'current');
+        if (tx.commit) tx.commit();
+        return done;
+    }
+
+    function publish(rev) {
+        try {
+            if (rev === null) localStorage.removeItem(REV_KEY);
+            else localStorage.setItem(REV_KEY, rev);
+        } catch (e) { /* other tabs just miss the hint */ }
     }
 
     function settle() {
@@ -93,20 +83,22 @@
         done.forEach(function (resolve) { resolve(!lastError); });
     }
 
-    function setItem(value, force) {
+    function setItem(value) {
         var rev = newRev();
-        var parent = head;
+        var written = write(value, rev);
         head = rev;
         text = value;
         pending++;
-        write(value, rev, parent, force === true).then(function () {
+        // Announced now so another tab cannot save over this one meanwhile.
+        publish(rev);
+        written.then(function () {
             durableRev = rev;
             durableText = value;
             lastError = null;
-            try { localStorage.setItem(REV_KEY, rev); } catch (e) { /* other tabs just miss the hint */ }
             pending--;
             settle();
         }, function (error) {
+            if (published() === rev) publish(durableRev);
             head = durableRev;
             text = durableText;
             lastError = error;
@@ -134,13 +126,13 @@
     function adopt(record) {
         text = durableText = record.text;
         head = durableRev = record.rev;
-        try { localStorage.setItem(REV_KEY, record.rev); } catch (e) { /* hint only */ }
+        publish(record.rev);
     }
 
     /** First run: copy the old save across, check it, then retire it to a backup. */
     function moveFromLocalStorage(legacy) {
         var rev = newRev();
-        return write(legacy, rev, null, true).then(read).then(function (record) {
+        return write(legacy, rev).then(read).then(function (record) {
             if (!record || record.text !== legacy) throw new Error('The copied world did not match.');
             localStorage.removeItem(KEY);
             try {
@@ -196,7 +188,7 @@
     }
 
     window.addEventListener('storage', function (event) {
-        if (!active || event.key !== REV_KEY || event.newValue === durableRev) return;
+        if (!active || event.key !== REV_KEY || event.newValue === head) return;
         refresh().then(function () {
             window.dispatchEvent(new CustomEvent('worldStoreChanged'));
         });
@@ -209,7 +201,7 @@
         setItem: setItem,
         isStale: function () {
             var rev = published();
-            return !pending && rev !== null && rev !== durableRev;
+            return rev !== null && rev !== head;
         },
         flush: flush,
         refresh: refresh,
