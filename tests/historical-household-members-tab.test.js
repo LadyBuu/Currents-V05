@@ -88,3 +88,13 @@ test('Household Overview does not fall back to present-day status or residence f
     assert.doesNotMatch(overview, /String\(h\.wealth \|\| 0\)/);
     assert.match(overview, /members\.filter\(function \(member\)/);
 });
+
+test('Household Members never falls back to present-day headship or status', () => {
+    assert.match(source, /getHouseholdMembersAtYear\(householdId, year\)/);
+    assert.match(source, /getFormerHouseholdMembersAtYear\(householdId, year\)/);
+    assert.match(source, /getHouseholdHeadAtYear\(householdId, year\)/);
+    assert.match(source, /getHouseholdStatusAtYear\(householdId, year\)/);
+    assert.doesNotMatch(source, /T\.getHouseholdHead\(householdId\)/);
+    assert.doesNotMatch(source, /T\.getHouseholdStatus\(householdId\)/);
+    assert.match(source, /selected-year membership, headship and status projections are required/);
+});
