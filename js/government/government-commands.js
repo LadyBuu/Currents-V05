@@ -1190,6 +1190,13 @@
             for (var a = 0; a < assignments.length; a++) {
                 var assignment = assignments[a];
                 results.attempted++;
+                if (!assignment || typeof assignment.id !== 'string' || !assignment.id) {
+                    results.errors.push({
+                        assignmentId: assignment && assignment.id || null,
+                        reason: 'Government assignment has no stable id; annual payroll source identity cannot be reconciled.'
+                    });
+                    continue;
+                }
                 var sourceKey = governmentSalarySourcePrefix + assignment.id;
                 var character = _CharacterQueries.getCharacterAtYear(assignment.characterId, year);
                 if (!character || character.isDeleted === true || character.exists === false) {
