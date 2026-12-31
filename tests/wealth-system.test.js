@@ -202,9 +202,14 @@ test('dated household net worth excludes members before joining and after death'
         ].filter(m => m.joinedYear <= options.referenceYear);
     };
     const past = W.getHouseholdNetWorth('hh1', { year: 1980 });
-    assert.equal(past.summary.memberCash, 930);
+    assert.equal(past.summary.memberCash, null);
+    assert.equal(past.summary.memberBankBalances, null);
+    assert.equal(past.summary.netWorth, null);
+    assert.equal(past.summary.historicalComplete, false);
+    assert.ok(past.summary.unknownSources.includes('Member cash, bank balances and personal debt have no dated balance history'));
     const later = W.getHouseholdNetWorth('hh1', { year: 2025 });
-    assert.equal(later.summary.memberCash, 1030);
+    assert.equal(later.summary.memberCash, null);
+    assert.equal(later.summary.netWorth, null);
 });
 
 test('household queries exclude future-dated current membership records', () => {
@@ -330,4 +335,26 @@ test('historical asset query filters use projected rather than current ownership
     assert.equal(W.getAssetsAtYear(1990, { ownerType: 'character', ownerId: 'alice' }).length, 1);
     assert.equal(W.getAssetsAtYear(1990, { ownerType: 'household', ownerId: 'hh1' }).length, 0);
     assert.equal(W.getAssetsAtYear(2010, { ownerType: 'household', ownerId: 'hh1' }).length, 1);
+});
+
+
+test('historical household net worth uses dated cash and debt and excludes live property and enterprise values', () => {
+    const W = setup();
+    window.HouseholdEconomy = {
+        getHouseholdWealthAtYear(id, year) {
+            return { known: true, wealth: year === 1980 ? 300 : 350, year };
+        },
+        getHouseholdDebtAtYear(id, year) {
+            return { known: true, value: year === 1980 ? 40 : 30, year };
+        }
+    };
+    const result = W.getHouseholdNetWorth('hh1', { year: 1980 });
+    assert.equal(result.summary.householdCash, 300);
+    assert.equal(result.summary.householdDebt, 40);
+    assert.equal(result.summary.memberCash, null);
+    assert.equal(result.summary.propertyWealth, 0);
+    assert.equal(result.summary.businessHoldings, 0);
+    assert.equal(result.summary.netWorth, null);
+    assert.ok(result.summary.unknownSources.some(x => x.includes('Residence ownership')));
+    assert.ok(result.summary.unknownSources.some(x => x.includes('Enterprise ownership')));
 });
