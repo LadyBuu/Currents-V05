@@ -212,7 +212,8 @@
             var val = Number(updates.estimatedValue);
             if (!finite(val) || val < 0) return fail('Estimated value must be a non-negative finite number.');
             val = round(val);
-            if (val !== Number(a.estimatedValue)) {
+            var priorValuation = _latestDatedEntry(a.valueHistory, valuationYear);
+            if (!priorValuation || val !== Number(priorValuation.value)) {
                 if (!Array.isArray(a.valueHistory)) a.valueHistory = [];
                 a.valueHistory.push({ year: valuationYear, sequence: _nextHistorySequence(a.valueHistory), value: val, method: String(updates.valuationMethod || a.valuationMethod || 'manual'), notes: String(updates.valuationNotes || '') });
                 a.valueHistory.sort(function (x, y) { return x.year - y.year || (x.sequence || 0) - (y.sequence || 0); });
@@ -233,12 +234,17 @@
         if (a.status === 'disposed') return fail('A disposed asset cannot be transferred.');
         var nextId = String(ownerId || ''), nextName = String(options.ownerName || '').trim();
         if (!ownerValid(ownerType, nextId, nextName)) return fail('The new asset owner reference is invalid.');
-        if (a.ownerType === ownerType && a.ownerId === nextId) return ok({ asset: assetSnapshot(a), unchanged: true });
         var y = year(options.year == null ? currentYear() : options.year);
         if (y === null) return fail('Transfer year must be a valid integer year.');
-        if (y < a.acquiredYear) return fail('Transfer year cannot precede asset acquisition.');
+        if (Number.isInteger(a.acquiredYear) && y < a.acquiredYear) return fail('Transfer year cannot precede asset acquisition.');
         if (!Array.isArray(a.ownershipHistory)) a.ownershipHistory = [];
         var priorOwner = _latestDatedEntry(a.ownershipHistory, y);
+        if (priorOwner && priorOwner.ownerType === ownerType && priorOwner.ownerId === nextId) {
+            return ok({ asset: assetSnapshot(a), unchanged: true });
+        }
+        if (!priorOwner && a.ownerType === ownerType && a.ownerId === nextId) {
+            return ok({ asset: assetSnapshot(a), unchanged: true });
+        }
         a.ownershipHistory.push({ year: y, sequence: _nextHistorySequence(a.ownershipHistory), action: 'transferred', previousOwnerType: priorOwner && priorOwner.ownerType || null, previousOwnerId: priorOwner && priorOwner.ownerId || null, ownerType: ownerType, ownerId: nextId, ownerName: nextName || null, reason: String(options.reason || '') });
         a.ownershipHistory.sort(function (x, y) { return x.year - y.year || (x.sequence || 0) - (y.sequence || 0); });
         var latestOwner = _latestDatedEntry(a.ownershipHistory, Number.MAX_SAFE_INTEGER);
