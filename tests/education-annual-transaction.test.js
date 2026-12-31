@@ -7,6 +7,16 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 
 function loadTuitionHarness(options = {}) {
+    const studentRecord = {
+        studentId: 'student-a',
+        enrollmentYear: 40,
+        graduated: options.graduated === true,
+        graduationYear: options.graduationYear === undefined ? null : options.graduationYear,
+        withdrawn: options.withdrawn === true,
+        withdrawalYear: options.withdrawalYear === undefined ? null : options.withdrawalYear,
+        tuitionPayments: options.priorPayment ? [Object.assign({}, options.priorPayment)] : [],
+        tuitionPaid: options.priorPayment ? options.priorPayment.amount : 0
+    };
     let institution = {
         id: 'school-a',
         name: 'Private School',
@@ -17,16 +27,8 @@ function loadTuitionHarness(options = {}) {
         profitHistory: [],
         teachers: [],
         customTuition: 100,
-        students: [{
-            studentId: 'student-a',
-            enrollmentYear: 40,
-            graduated: options.graduated === true,
-            graduationYear: options.graduationYear === undefined ? null : options.graduationYear,
-            withdrawn: options.withdrawn === true,
-            withdrawalYear: options.withdrawalYear === undefined ? null : options.withdrawalYear,
-            tuitionPayments: options.priorPayment ? [Object.assign({}, options.priorPayment)] : [],
-            tuitionPaid: options.priorPayment ? options.priorPayment.amount : 0
-        }]
+        students: options.graduateRoster ? [] : [studentRecord],
+        graduates: options.graduateRoster ? [studentRecord] : []
     };
     const priorPayment = options.priorPayment || null;
     const priorSourceKey = priorPayment
