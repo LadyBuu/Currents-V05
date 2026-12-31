@@ -450,7 +450,8 @@
      *   startYear, endYear, durationYears,
      *   notes,
      *   specializations,     // from profession record
-     *   completed
+     *   completed,
+     *   historicalSkillUnknown // true when the selected-year profession skill is not known
      * }
      *
      * Reads `id`, `name`, `surname` off window.getCharacterById results.
@@ -465,18 +466,34 @@
         var meta = rel.metadata || {};
         var roleId = meta.roleId || null;
         var role = roleId ? RS.getRole(roleId) : null;
+        var hasSnapshotYear = typeof snapshotYear === 'number' &&
+            isFinite(snapshotYear) && Math.floor(snapshotYear) === snapshotYear;
 
-        // Canonical skill: profession record. No metadata cache fallback.
-        var profession = roleId
-            ? getProfessionRecord(rel.participantB, roleId)
+        // Historical apprenticeship skill must come from the profession
+        // projection for the same year as the relationship interval. Reading
+        // today's profession here leaked later training and specialisations
+        // into earlier snapshots.
+        var professionProjection = hasSnapshotYear && roleId &&
+            typeof CC.getProfessionAtYear === 'function'
+            ? CC.getProfessionAtYear(rel.participantB, roleId, snapshotYear)
             : null;
-        var skillLevel = profession && typeof profession.skillLevel === 'number'
-            ? profession.skillLevel
-            : 0;
+        var profession = hasSnapshotYear
+            ? (professionProjection && professionProjection.profession
+                ? professionProjection.profession : null)
+            : (roleId ? getProfessionRecord(rel.participantB, roleId) : null);
+        var skillLevel = hasSnapshotYear
+            ? (professionProjection && typeof professionProjection.skillLevel === 'number'
+                ? professionProjection.skillLevel : null)
+            : (profession && typeof profession.skillLevel === 'number'
+                ? profession.skillLevel : 0);
+        var historicalSkillUnknown = hasSnapshotYear &&
+            (!professionProjection || professionProjection.historicalSkillUnknown === true ||
+                skillLevel === null);
+        var stage = historicalSkillUnknown
+            ? null
+            : window.ApprenticeshipRules.getStageForSkill(skillLevel);
 
-        var stage = window.ApprenticeshipRules.getStageForSkill(skillLevel);
-
-        var currentYear = (typeof snapshotYear === 'number' && isFinite(snapshotYear) && Math.floor(snapshotYear) === snapshotYear) ? snapshotYear : _getCurrentYear();
+        var currentYear = hasSnapshotYear ? snapshotYear : _getCurrentYear();
         var startYear = rel.startYear != null ? rel.startYear : null;
         var endYear = rel.endYear != null ? rel.endYear : null;
         var durationYears = null;
@@ -497,12 +514,13 @@
             roleId: roleId,
             roleName: role ? role.name : (meta.roleName || 'Unknown'),
             skillLevel: skillLevel,
-            stage: {
+            historicalSkillUnknown: historicalSkillUnknown,
+            stage: stage ? {
                 id: stage.id,
                 name: stage.name,
                 minLevel: stage.minLevel,
                 maxLevel: stage.maxLevel
-            },
+            } : null,
             status: rel.status || STATUS.ONGOING,
             startYear: startYear,
             endYear: endYear,
