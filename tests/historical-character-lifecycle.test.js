@@ -108,3 +108,34 @@ test('retryDeathCascade refuses living characters and invalid death years', () =
     assert.equal(lifecycle.retryDeathCascade('invalid').code, 'INVALID_DEATH_YEAR');
     assert.equal(lifecycle.retryDeathCascade('missing').code, 'CHARACTER_NOT_FOUND');
 });
+
+
+test('legacy lifecycle classifiers accept an explicit historical year without changing current-state defaults', () => {
+    const character = { id: 'c1', birthYear: 1900, isDeceased: true, deathYear: 1920 };
+    const lifecycle = loadLifecycle([character]);
+
+    assert.equal(lifecycle.getLifeStage(character, 1919).name, 'Adult');
+    assert.equal(lifecycle.getLifeStageName(character, 1919), 'Adult');
+    assert.equal(lifecycle.getAgeGroup(character, 1919), '18-59');
+    assert.equal(lifecycle.isElderly(character, 1919), false);
+
+    const historicalGroups = lifecycle.groupCharactersByAgeGroup([character], true, 1919);
+    assert.equal(historicalGroups['18-59'].length, 1);
+    assert.equal(historicalGroups['18-59'][0].isDeceased, false);
+    assert.equal(historicalGroups['18-59'][0].age, 19);
+
+    const currentGroups = lifecycle.groupCharactersByAgeGroup([character], true);
+    assert.equal(currentGroups['18-59'].length, 0);
+    assert.equal(character.isDeceased, true);
+});
+
+test('explicit-year lifecycle classifiers reject invalid historical years', () => {
+    const character = { id: 'c1', birthYear: 1900, isDeceased: false };
+    const lifecycle = loadLifecycle([character]);
+
+    assert.equal(lifecycle.getLifeStage(character, 1919.5), null);
+    assert.equal(lifecycle.getLifeStageName(character, 1919.5), null);
+    assert.equal(lifecycle.getAgeGroup(character, 1919.5), null);
+    assert.equal(lifecycle.isElderly(character, 1919.5), null);
+    assert.equal(Object.keys(lifecycle.groupCharactersByAgeGroup([character], true, 1919.5)).length, 0);
+});
