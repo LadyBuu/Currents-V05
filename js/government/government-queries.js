@@ -740,9 +740,11 @@
 
         return {
             positionId: positionId,
-            positionName: position.name,
+            positionName: hasYear && year !== _currentYear() ? null : position.name,
+            currentPositionName: hasYear && year !== _currentYear() ? position.name : null,
             departmentId: departmentId,
             referenceYear: hasYear ? year : _currentYear(),
+            positionDefinitionHistoricalUnknown: hasYear && year !== _currentYear(),
             currentHolder: currentHolder,
             candidates: candidates.map(function(c) {
                 return {
@@ -900,7 +902,9 @@
         }
         return {
             departmentId: departmentId,
-            departmentName: dept.name,
+            departmentName: null,
+            currentDepartmentName: dept.name,
+            departmentDefinitionHistoricalUnknown: true,
             referenceYear: year,
             assignmentCount: started.length,
             activeAssignmentCount: active,
@@ -935,7 +939,8 @@
         }
         return {
             referenceYear: year,
-            departmentCount: departmentCount,
+            departmentCount: null,
+            departmentsWithAppointments: departmentCount,
             governmentTypeCount: null,
             positionCount: null,
             rolePositionCount: null,
@@ -971,8 +976,10 @@
         return {
             positionId: positionId,
             departmentId: departmentId,
-            name: position.name,
-            priority: position.priority,
+            name: null,
+            currentPositionName: position.name,
+            priority: null,
+            currentPriority: position.priority,
             referenceYear: year,
             totalAssignments: total,
             activeAssignments: active,
