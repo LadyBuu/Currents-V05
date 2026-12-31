@@ -86,4 +86,5 @@ test('Household Overview does not fall back to present-day status or residence f
     assert.match(overview, /householdWealth: householdWealth/);
     assert.match(overview, /d\.householdWealth === null/);
     assert.doesNotMatch(overview, /String\(h\.wealth \|\| 0\)/);
+    assert.match(overview, /members\.filter\(function \(member\)/);
 });
