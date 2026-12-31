@@ -47,7 +47,7 @@ function load(record) {
     };
     vm.runInNewContext(
         extractFunction(source, 'backdateEndedProfessionalEdge') +
-        '\\nthis.backdate = backdateEndedProfessionalEdge;',
+        '\nthis.backdate = backdateEndedProfessionalEdge;',
         context
     );
     return { result: context.backdate(record, 1920), calls };
@@ -99,7 +99,7 @@ test('professional edge backdating preserves terminal status and requires a whol
     };
     vm.runInNewContext(
         extractFunction(source, 'backdateEndedProfessionalEdge') +
-        '\\nthis.backdate = backdateEndedProfessionalEdge;',
+        '\nthis.backdate = backdateEndedProfessionalEdge;',
         context
     );
     assert.equal(context.backdate(record, 1920.5).success, false);
