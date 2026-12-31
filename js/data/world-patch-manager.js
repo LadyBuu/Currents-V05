@@ -230,7 +230,22 @@
         try {
             if (!window.masterData || !window.masterData.data ||
                 typeof window.masterData.data !== 'object' || Array.isArray(window.masterData.data)) {
-                throw new Error('No loaded browser world was found. Load a world in Currents first.');
+                // Data Manager currently loads storage.js before validation.js
+                // and the accessors. Its early initializeStorage() attempt can
+                // therefore fail. Retry lazily here, after the page has loaded
+                // all dependencies, rather than leaving the patch tool with an
+                // empty masterData reference for the rest of the session.
+                if (typeof window.initializeStorage === 'function') {
+                    var initialization = window.initializeStorage();
+                    if (!initialization || initialization.ok !== true) {
+                        var reason = initialization && (initialization.message || initialization.error);
+                        throw new Error(reason || 'Browser storage could not be initialized.');
+                    }
+                }
+            }
+            if (!window.masterData || !window.masterData.data ||
+                typeof window.masterData.data !== 'object' || Array.isArray(window.masterData.data)) {
+                throw new Error('No loaded browser world was found. Check that browser storage contains a valid Currents world.');
             }
             state.original = clone(window.masterData);
             state.originalName = 'Current browser world';
