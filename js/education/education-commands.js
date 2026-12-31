@@ -3094,10 +3094,10 @@
             }
         }
         if (!historicalCharacter) {
-            if (prior) {
-                return _fail('Historical student life state is unavailable; refusing to retain or reverse a prior tuition payment by guess.');
-            }
-            return { success: true, skipped: true, reason: 'Student has no historical character projection' };
+            return _fail('Historical student life-state projection is unavailable; annual tuition eligibility cannot be evaluated safely.', {
+                year: y,
+                studentId: studentId
+            });
         }
         if (historicalCharacter.isDeleted === true) {
             if (prior) {
