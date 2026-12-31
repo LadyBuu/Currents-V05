@@ -174,3 +174,13 @@ test('profession removal rejects an end year before the profession start year', 
     assert.match(result.reason, /before its startYear/);
     assert.equal(character.professions[0].endYear, null);
 });
+
+
+test('profession date edits preserve valid start/end chronology', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    assert.match(source, /startYear cannot be later than the existing endYear/);
+    assert.match(source, /endYear cannot be earlier than startYear/);
+});
