@@ -132,13 +132,29 @@
             var household = _getCharacterHouseholdAtYear(char.id, year);
             if (!household) continue;
 
-            if (!char.professions || char.professions.length === 0) continue;
+            // Resolve profession eligibility against the selected year. The
+            // live character record may contain a profession that starts later
+            // than this snapshot, so current profession membership is not a
+            // sufficient historical eligibility check.
+            var currentProfessions = window.CharacterCommands &&
+                typeof window.CharacterCommands.getProfessions === 'function'
+                ? window.CharacterCommands.getProfessions(char.id)
+                : char.professions;
+            if (!Array.isArray(currentProfessions) || currentProfessions.length === 0) continue;
 
             var characterSalaries = [];
 
-            for (var j = 0; j < char.professions.length; j++) {
-                var prof = char.professions[j];
-                if (prof.paysSalary === false) continue;
+            for (var j = 0; j < currentProfessions.length; j++) {
+                var prof = currentProfessions[j];
+                if (!prof || prof.paysSalary === false) continue;
+
+                if (window.CharacterCommands &&
+                    typeof window.CharacterCommands.getProfessionAtYear === 'function') {
+                    var historicalProfession = window.CharacterCommands.getProfessionAtYear(
+                        char.id, prof.id, year);
+                    if (!historicalProfession || !historicalProfession.profession) continue;
+                    prof = historicalProfession.profession;
+                }
 
                 try {
                     var salaryResult = _calculateCharacterSalary(char.id, prof.id, { year: year });
