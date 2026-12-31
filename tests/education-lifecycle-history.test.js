@@ -293,6 +293,7 @@ test('backdated withdrawal reconciles every later paid tuition year against its 
     assert.match(withdrawal, /archivedPayment\.status !== 'paid'/);
     assert.match(withdrawal, /paymentYear <= withdrawalYear/);
     assert.match(withdrawal, /chargeAnnualTuition\(institutionId, studentId, paymentYear/);
+    assert.match(withdrawal, /withdrawalEpisodeId: withdrawnStudent\.withdrawalEpisodeId/);
     assert.match(withdrawal, /Tuition for ' \+ paymentYear/);
 });
 
@@ -393,6 +394,7 @@ test('tuition reconciliation selects the withdrawal episode that owns the select
     const commandSource = fs.readFileSync(path.join(root, 'js/education/education-commands.js'), 'utf8');
     const tuition = extractFunction(commandSource, 'chargeAnnualTuition');
     assert.match(tuition, /archivedMatches/);
+    assert.match(tuition, /options\.withdrawalEpisodeId/);
     assert.match(tuition, /ownsYearPayment/);
     assert.match(tuition, /Multiple withdrawn-student tuition records exist/);
     assert.match(tuition, /studentRosterKey = 'withdrawals'/);
