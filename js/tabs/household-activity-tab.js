@@ -411,7 +411,7 @@
             if (!t) return null;
             var cfg = _config(t.type);
             return {
-                year: t.year || currentYear,
+                year: (typeof t.year === 'number' && isFinite(t.year)) ? t.year : null,
                 type: t.type || 'wealth_change',
                 label: cfg.label,
                 details: t.reason || '',
