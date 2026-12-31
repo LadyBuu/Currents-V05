@@ -409,7 +409,9 @@
         }
         for (var k = 0; k < curriculum.length; k++) {
             var item = curriculum[k];
-            var advance = _commands().advanceLearning(student.id, item, skillGainPerYear);
+            var advance = _commands().advanceLearning(student.id, item, skillGainPerYear, {
+                year: currentYear
+            });
             if (!advance || advance.success !== true || advance.roleSkillError) {
                 result.error = advance && advance.reason
                     ? advance.reason
