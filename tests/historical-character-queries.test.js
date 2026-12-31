@@ -17,6 +17,25 @@ function loadQueries(records) {
                 return record ? JSON.parse(JSON.stringify(record)) : null;
             },
             getAllCharacters: () => JSON.parse(JSON.stringify(records))
+        },
+        CharacterCommands: {
+            getLiteracyAtYear: (id, year) => {
+                const record = records.find(item => item.id === id);
+                if (!record) return null;
+                const history = Array.isArray(record.literacyHistory)
+                    ? record.literacyHistory.filter(entry => entry &&
+                        Number.isInteger(entry.year) && typeof entry.value === 'boolean' &&
+                        entry.year <= year).slice().sort((a, b) =>
+                            a.year - b.year || (a.sequence || 0) - (b.sequence || 0))
+                    : [];
+                if (history.length) {
+                    return { isLiterate: history[history.length - 1].value, historicalUnknown: false };
+                }
+                if (year === 1921 && !Array.isArray(record.literacyHistory)) {
+                    return { isLiterate: record.isLiterate === true, historicalUnknown: false };
+                }
+                return { isLiterate: null, historicalUnknown: true };
+            }
         }
     };
     const context = { window, module: { exports: {} }, console };
@@ -72,4 +91,27 @@ test('invalid years and missing characters return empty results', () => {
     assert.equal(queries.getCharacterAtYear('c1', 1919.5), null);
     assert.equal(queries.getCharacterAtYear('missing', 1919), null);
     assert.equal(queries.getAllCharactersAtYear(null).length, 0);
+});
+
+
+test('historical character projections resolve dated literacy without backfilling legacy state', () => {
+    const queries = loadQueries([
+        {
+            id: 'dated', birthYear: 1880, isDeceased: false, isLiterate: true,
+            literacyHistory: [
+                { year: 1900, value: false, sequence: 0 },
+                { year: 1915, value: true, sequence: 1 }
+            ]
+        },
+        { id: 'legacy', birthYear: 1880, isDeceased: false, isLiterate: true }
+    ]);
+    const before = queries.getCharacterAtYear('dated', 1910);
+    const after = queries.getCharacterAtYear('dated', 1915);
+    const legacy = queries.getCharacterAtYear('legacy', 1910);
+    assert.equal(before.isLiterate, false);
+    assert.equal(before.historicalLiteracyUnknown, false);
+    assert.equal(after.isLiterate, true);
+    assert.equal(after.historicalLiteracyUnknown, false);
+    assert.equal(legacy.isLiterate, null);
+    assert.equal(legacy.historicalLiteracyUnknown, true);
 });
