@@ -356,7 +356,7 @@ test('mortality simulation no longer runs settlement finance unless explicitly r
         }
     };
     vm.runInNewContext(
-        extractFunction(source, 'advanceMortality') + '\\nthis.advanceMortality = advanceMortality;',
+        extractFunction(source, 'advanceMortality') + '\nthis.advanceMortality = advanceMortality;',
         context
     );
 
