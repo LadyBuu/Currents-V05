@@ -87,12 +87,12 @@ This is the active backlog only. Completed work is removed from active sections;
 
 ### EDU-03 — Mandatory multi-award degree pathways
 
-- **Status:** Implemented; targeted browser verification is now added and awaiting CI. The latest full Node suite passes 512/512 in [run 52868171967](https://github.com/LadyBuu/Currents-V05/actions/runs/52868171967).
+- **Status:** Complete. The multi-award editor's create-and-reload workflow is verified in Chromium.
 - **Implemented:** Degree programmes support ordered award stages with programme year, qualification level and title. The editor accepts earlier mandatory awards while retaining the existing final-award fields. Duplicate stage years and invalid stage years are rejected.
 - **Progression:** The annual Education pipeline records a stage once the student reaches its programme year and has earned the required non-optional credits through that stage. Later-entry students are not granted earlier exit awards retroactively. Award history is stored on the character education record and exposed in student/graduate projections.
 - **Compatibility:** Existing single-award degree records remain valid and are treated as a single terminal award at the programme duration; no destructive migration is required.
 - **Audit:** [EDU-03 Multi-Award Degree Pathways Audit](education-multi-award-degree-pathways-audit-2026-12-30.md).
-- **Acceptance:** Annual progression, stage timing, legacy compatibility and duplicate-year rejection are covered by Node tests. The Education Manager create-and-reload workflow is covered by the new Chromium regression in PR #146; keep open until that browser test passes.
+- **Acceptance:** Met. Node 512/512 and Chromium 86 passed, 0 failed, 1 skipped in [run 52869126035](https://github.com/LadyBuu/Currents-V05/actions/runs/52869126035). Coverage includes the Education Manager → institution details → Manage degrees workflow, creation of an earlier mandatory award and final award, and persistence after reload. Annual progression, stage timing, legacy compatibility and duplicate-year rejection remain covered by Node tests.
 
 ### DISASTER-01 — Backdated disaster effects use incomplete historical state
 
