@@ -1437,9 +1437,13 @@
                 ledgerEntry.amount = salary;
                 ledgerEntry.sourceKey = sourceKey;
             } else {
-                _recordWealthLedger(economy, year, salary, 'salary_received', {
-                    characterId: characterId, roleId: roleId || null, sourceKey: sourceKey
-                }, currentWealth);
+                // A legacy history row may predate wealth-ledger coverage.
+                // In that case record only the correction delta, never replay
+                // the already-paid original amount into the historical balance.
+                _recordWealthLedger(economy, year, historyEntry ? delta : salary,
+                    historyEntry ? 'salary_adjustment' : 'salary_received', {
+                        characterId: characterId, roleId: roleId || null, sourceKey: sourceKey
+                    }, currentWealth);
             }
 
             if (historyEntry) {
