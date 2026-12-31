@@ -106,6 +106,9 @@
         var dryRun = options.dryRun || false;
         var showToast = options.showToast !== false;
 
+        var hasCharacterEnumeration = typeof window.getCharacters === 'function' ||
+            (window.masterData && window.masterData.data &&
+                Array.isArray(window.masterData.data.characters));
         var characters = _getCharacters();
         var results = {
             total: 0,
@@ -119,6 +122,14 @@
         };
         var activeSalarySources = Object.create(null);
         var preservedSalarySources = Object.create(null);
+
+        if (!hasCharacterEnumeration || !Array.isArray(characters)) {
+            results.errors.push({
+                system: 'character_salary',
+                error: 'Character enumeration is unavailable or malformed; annual salary outcomes were not reconciled.'
+            });
+            return results;
+        }
 
         if (!window.CharacterQueries ||
             typeof window.CharacterQueries.getCharacterAtYear !== 'function') {
