@@ -309,9 +309,24 @@
             if (inst.ownershipType === 'public') continue;
 
             var tuitionResult = _calculateTuition(inst.id, year);
-            if (!tuitionResult || !tuitionResult.success) continue;
+            if (!tuitionResult || tuitionResult.success !== true) {
+                results.errors.push({
+                    institutionId: inst.id,
+                    error: tuitionResult && tuitionResult.reason
+                        ? tuitionResult.reason
+                        : 'Annual tuition assessment failed or returned no result.'
+                });
+                continue;
+            }
 
             var tuition = tuitionResult.tuition;
+            if (typeof tuition !== 'number' || !isFinite(tuition) || tuition < 0) {
+                results.errors.push({
+                    institutionId: inst.id,
+                    error: 'Annual tuition assessment returned an invalid non-negative amount.'
+                });
+                continue;
+            }
 
             for (var j = 0; j < inst.students.length; j++) {
                 var studentRecord = inst.students[j];
@@ -335,7 +350,14 @@
                     typeof window.HouseholdQueries.getCharacterHouseholdAtYear === 'function'
                     ? window.HouseholdQueries.getCharacterHouseholdAtYear(student.id, year)
                     : null;
-                if (!household) continue;
+                if (!household) {
+                    results.errors.push({
+                        institutionId: inst.id,
+                        studentId: student.id,
+                        error: 'No household membership exists for the student in the selected year.'
+                    });
+                    continue;
+                }
 
                 var actualTuition = tuition;
                 if (inst.waiveTuition) {
