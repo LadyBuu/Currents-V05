@@ -1017,6 +1017,9 @@
         for (var i = 0; i < raw.records.length; i++) {
             var r = raw.records[i];
             if (!r || !_hasId(r.id)) continue;
+            // Biological parent matches belong in the family tree, not in
+            // the placement ledger. Ignore legacy "bio" metadata records too.
+            if (String(r.type || '').toLowerCase() === 'bio') continue;
 
             var child = null;
             if (_hasId(r.childId)) {
