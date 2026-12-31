@@ -31,3 +31,14 @@ test('Surprise Me location priority is documented', () => {
     assert.match(readme, /Unknown or disconnected locations are a\s+last-resort tier/);
     assert.match(legacyDocs, /Surprise Me location priority/);
 });
+
+test('Surprise Me requires exact same known location whenever either person is under 20', () => {
+    const romance = fs.readFileSync(path.join(root, 'js/tabs/matchmaker-romance.js'), 'utf8');
+    assert.match(romance, /function locationRulePasses\(a, b\)/);
+    assert.match(romance, /age\(a\) >= 20 && age\(b\) >= 20\) \|\| sameKnownLocation\(a, b\)/);
+    assert.match(romance, /!agesSuit\(a, b\) \|\| !locationRulePasses\(a, b\)/);
+    assert.match(romance, /agesSuit\(m, w\) && locationRulePasses\(m, w\)/);
+    assert.match(source, /a\.age < 20 \|\| b\.age < 20/);
+    assert.match(source, /!a\.locationId \|\| !b\.locationId \|\| a\.locationId !== b\.locationId/);
+});
+
