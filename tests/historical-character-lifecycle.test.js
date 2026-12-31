@@ -501,7 +501,18 @@ test('same-year death and resurrection ordering follows life-event array order',
         ]
     };
     const lifecycle = loadLifecycle([deathThenResurrection, resurrectionThenDeath]);
+    const timeSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'core', 'time.js'), 'utf8');
+    const timeWindow = { masterData: { data: { currentYear: 1921 } } };
+    vm.runInNewContext(timeSource, { window: timeWindow, console, Math, Date });
 
+    assert.equal(
+        timeWindow.getCharacterLifeStateAtYear(deathThenResurrection, 1920).deceased,
+        false
+    );
+    assert.equal(
+        timeWindow.getCharacterLifeStateAtYear(resurrectionThenDeath, 1920).deceased,
+        true
+    );
     assert.equal(lifecycle.getAgeAtYear('alive-at-year-end', 1920), 20);
     assert.equal(lifecycle.getAgeAtYear('deceased-at-year-end', 1920), 20);
     assert.equal(lifecycle.getLifeStageAtYear('alive-at-year-end', 1920).name, 'Adult');
