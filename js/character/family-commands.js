@@ -524,7 +524,7 @@
             return _fail(_describeErrors(validation.errors));
         }
 
-        // Idempotency: existing active legal edge at same role for same adopter.
+        // Idempotency: an existing active legal edge for this adopter is unchanged.
         for (var i = 0; i < legalEdges.length; i++) {
             if (legalEdges[i].parentId === adopterId) {
                 return _ok({ edgeId: legalEdges[i].id, unchanged: true });
