@@ -33,10 +33,10 @@ test('annual apprenticeship skill writes carry a stable cross-domain operation i
     const characters = fs.readFileSync(
         path.join(__dirname, '..', 'js/character/character-commands.js'), 'utf8'
     );
-    assert.match(apprenticeship, /operationId: 'apprenticeship:' \\+ projected\\.id \\+ ':annual_advance:' \\+ year/);
-    assert.match(roles, /operationId: options\\.operationId/);
-    assert.match(characters, /operationId: typeof options\\.operationId === 'string'/);
-    assert.match(characters, /operationId: typeof entry\\.operationId === 'string'/);
+    assert.ok(apprenticeship.includes("operationId: 'apprenticeship:' + projected.id + ':annual_advance:' + year"));
+    assert.ok(roles.includes('operationId: options.operationId'));
+    assert.ok(characters.includes("operationId: typeof options.operationId === 'string'"));
+    assert.ok(characters.includes("operationId: typeof entry.operationId === 'string'"));
 });
 
 
@@ -48,9 +48,9 @@ test('annual retry recovers an already-written skill event after metadata failur
     const end = source.indexOf('// 17. CROSS-DOMAIN LISTENER', start);
     const annual = source.slice(start, end);
     assert.match(annual, /recordedAnnualEvent/);
-    assert.match(annual, /entry\\.operationId === operationId/);
+    assert.ok(annual.includes('skillHistory[sh].operationId === operationId'));
     assert.match(annual, /annualEventWasRolledBack/);
-    assert.match(annual, /operationId \\+ ':rollback'/);
+    assert.ok(annual.includes("operationId + ':rollback'"));
     assert.match(annual, /progressResult = \{ success: true, unchanged: false \}/);
     assert.match(annual, /operationId: operationId/);
 });
