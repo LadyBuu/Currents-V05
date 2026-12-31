@@ -88,11 +88,16 @@
     function _validateRequiredRoleReference(roleId) {
         if (roleId == null || roleId === '') return null;
         var roleQueries = window.RoleQueries;
-        if (!roleQueries || typeof roleQueries.getRoleSummary !== 'function') {
+        var getRole = roleQueries && (
+            typeof roleQueries.getRoleSummary === 'function'
+                ? roleQueries.getRoleSummary
+                : roleQueries.findRoleById
+        );
+        if (typeof getRole !== 'function') {
             return 'Role queries are unavailable; cannot validate the required role';
         }
         try {
-            if (!roleQueries.getRoleSummary(roleId)) {
+            if (!getRole.call(roleQueries, roleId)) {
                 return 'Required role "' + roleId + '" does not exist';
             }
         } catch (e) {
@@ -577,6 +582,28 @@
         if (charFacts.isDeceased) return _fail('Character is deceased', C.CODES.DECEASED);
         if (charFacts.isDeleted === true) return _fail('Character is soft-deleted', C.CODES.VALIDATION);
 
+        // CharacterQueries facts intentionally omit the separately-owned
+        // profession collection. Supply it from CharacterCommands so role
+        // eligibility can distinguish an existing profession from a role
+        // that genuinely needs to be added.
+        if (typeof _CharacterCommands.getProfessions !== 'function') {
+            return _fail('Character profession queries are unavailable', C.CODES.PROFESSION_FAILED);
+        }
+        var characterProfessions = _CharacterCommands.getProfessions(characterId);
+        if (!Array.isArray(characterProfessions)) {
+            return _fail('Character professions could not be verified', C.CODES.PROFESSION_FAILED);
+        }
+        charFacts.roleIds = [];
+        charFacts.skillLevels = {};
+        for (var professionIndex = 0; professionIndex < characterProfessions.length; professionIndex++) {
+            var profession = characterProfessions[professionIndex];
+            if (!profession || typeof profession.id !== 'string') continue;
+            charFacts.roleIds.push(profession.id);
+            if (typeof profession.skillLevel === 'number') {
+                charFacts.skillLevels[profession.id] = profession.skillLevel;
+            }
+        }
+
         var existing = State._getAssignmentsForPositionCanonical(departmentId, positionId, true);
         for (var i = 0; i < existing.length; i++) {
             if (existing[i].characterId === characterId) {
@@ -615,10 +642,24 @@
         if (!plan.valid) return _fail(plan.reason, plan.code || C.CODES.INELIGIBLE);
 
         if (plan.roleToAdd) {
-            var addResult = _CharacterCommands.addProfession(characterId, plan.roleToAdd.roleId, {
+            var roleQueries = window.RoleQueries;
+            var role = roleQueries && typeof roleQueries.findRoleById === 'function'
+                ? roleQueries.findRoleById(plan.roleToAdd.roleId)
+                : null;
+            if (!role || typeof role.name !== 'string' || !role.name.trim()) {
+                return _fail('Required role could not be resolved to a profession record', C.CODES.ROLE);
+            }
+            // CharacterCommands.addProfession accepts one profession object,
+            // not the old (roleId, options) argument pair.
+            var professionData = {
+                id: role.id,
+                name: role.name,
                 skillLevel: plan.roleToAdd.skillLevel,
-                startYear: plan.startYear
-            });
+                startYear: plan.startYear,
+                baseSalary: typeof role.baseSalary === 'number' ? role.baseSalary : 0,
+                paysSalary: role.paysSalary !== false
+            };
+            var addResult = _CharacterCommands.addProfession(characterId, professionData);
             if (!addResult || !addResult.success) {
                 return _fail('Failed to add required profession', C.CODES.PROFESSION_FAILED);
             }
