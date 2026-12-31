@@ -513,3 +513,54 @@ test('annual workflow reports the missing residence vacancy policy instead of si
     assert.match(stage, /Annual residence vacancy processing returned no result/);
     assert.match(stage, /residenceResults\.success === false/);
 });
+
+test('annual school finance consumes the actual top-level EducationCommands result contract', () => {
+    const harness = loadProcessor();
+    harness.context.EducationCommands = {
+        processAllSchoolFinances: year => ({
+            success: true,
+            year,
+            publicFunding: [{ institutionId: 'public-school', funding: 120 }],
+            privateProfits: [{ institutionId: 'private-school', profit: 45 }],
+            errors: [],
+            totalFunding: 120,
+            totalProfit: 45
+        })
+    };
+
+    const result = harness.context._processEducationFinances(1431, {});
+    assert.equal(result.success, true);
+    assert.equal(result.year, 1431);
+    assert.equal(result.totalFunding, 120);
+    assert.equal(result.totalProfit, 45);
+    assert.equal(result.publicFunding[0].institutionId, 'public-school');
+    assert.equal(result.privateProfits[0].institutionId, 'private-school');
+    assert.deepEqual(result.errors, []);
+});
+
+test('annual school finance surfaces per-institution and missing-result failures', () => {
+    const harness = loadProcessor();
+    harness.context.EducationCommands = {
+        processAllSchoolFinances: () => ({
+            success: true,
+            publicFunding: [],
+            privateProfits: [],
+            errors: [{ institutionId: 'school-a', error: 'Funding could not be reconciled.' }],
+            totalFunding: 0,
+            totalProfit: 0
+        })
+    };
+    const failed = harness.context._processEducationFinances(1431, {});
+    assert.equal(failed.success, false);
+    assert.equal(failed.errors[0].institutionId, 'school-a');
+
+    harness.context.EducationCommands.processAllSchoolFinances = () => null;
+    const missing = harness.context._processEducationFinances(1431, {});
+    assert.equal(missing.success, false);
+    assert.match(missing.errors[0].error, /returned no result/);
+});
+
+test('annual workflow preserves reason-only school finance error details', () => {
+    const annual = read('js/events/annualProcessing.js');
+    assert.match(annual, /e\.error \|\| e\.reason \|\| e\.message \|\| 'School finance processing failed\.'/);
+});
