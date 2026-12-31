@@ -4080,6 +4080,9 @@
         if (idx === -1) return _fail('Character does not have this rank.');
 
         var current = _normaliseRankAssignment(existing[idx]);
+        if (typeof current.assignedYear === 'number' && current.assignedYear > effectiveYear) {
+            return _fail('Rank assignment cannot be deprecated before its assignedYear.');
+        }
         if (current.isDeprecated === true) {
             return _ok({ unchanged: true, deprecatedYear: current.deprecatedYear || null });
         }
