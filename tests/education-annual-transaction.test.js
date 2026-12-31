@@ -617,3 +617,10 @@ test('dry-run previews a stale tuition refund without mutating either domain', (
     assert.equal(harness.institution.students[0].tuitionPayments[0].status, 'paid');
     assert.equal(harness.saveCalls, 0);
 });
+
+
+test('annual education forwards its persistence choice into per-student learning transactions', () => {
+    const source = fs.readFileSync(path.join(root, 'js/education/education-annual.js'), 'utf8');
+    assert.match(source, /function _stepLearningAndReadiness\(currentYear, results, shouldPersist\)/);
+    assert.match(source, /_stepLearningAndReadiness\(currentYear, results, shouldPersist\);/);
+});
