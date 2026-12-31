@@ -257,6 +257,8 @@ test('withdrawal query exposes the archived tuition ledger without losing lifecy
     const queries = loadQueries(character, institution);
     const withdrawals = queries.getInstitutionWithdrawals('school');
     assert.equal(withdrawals.length, 2);
+    assert.equal(withdrawals[0].institutionId, 'school');
+    assert.equal(withdrawals[0].institutionName, null);
     assert.equal(withdrawals[0].withdrawnYear, 1403);
     assert.equal(withdrawals[0].tuitionPayments[0].amount, 25);
     assert.equal(withdrawals[1].withdrawnYear, 1405);
