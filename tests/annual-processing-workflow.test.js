@@ -687,3 +687,28 @@ test('annual salary eligibility requests professions from the selected year', ()
     const source = read('js/events/annualProcessing.js');
     assert.match(source, /getProfessions\(char\.id, year\)/);
 });
+
+
+test('annual aging reports a throwing historical character projection without mutating records', () => {
+    const harness = loadProcessor();
+    harness.context.CharacterQueries = {
+        getAllCharactersAtYear: () => { throw new Error('Projection store unavailable.'); }
+    };
+    const result = harness.context._processCharacterAging(1431, {});
+    assert.equal(result.total, 0);
+    assert.equal(result.aged, 0);
+    assert.equal(result.died, 0);
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0].error, /Projection store unavailable/);
+});
+
+test('annual aging rejects malformed historical character projection results', () => {
+    const harness = loadProcessor();
+    harness.context.CharacterQueries = {
+        getAllCharactersAtYear: () => ({ characters: [] })
+    };
+    const result = harness.context._processCharacterAging(1431, {});
+    assert.equal(result.total, 0);
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0].error, /invalid character list/);
+});
