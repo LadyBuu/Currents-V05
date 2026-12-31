@@ -2916,7 +2916,7 @@
             result.ownerId = null;
             result.ownerName = null;
             result.ownerSince = null;
-            result.historicalOwnerUnknown = ownership.length === 0;
+            result.historicalOwnerUnknown = ownership.length === 0 && !!(record.ownerType || record.ownerId);
         }
 
         var rentals = Array.isArray(record.rentalHistory) ? record.rentalHistory : [];
