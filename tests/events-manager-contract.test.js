@@ -67,13 +67,17 @@ test('Adoption workspace includes committed couples only, filters by child count
     assert.match(adoptionTab, /if \(rel\.isCommitted !== true\) return/);
     assert.match(adoptionTab, /childrenFilter/);
     assert.match(adoptionTab, /data-input="couple-children"/);
-    assert.match(adoptionTab, /pair\.childrenCount === 0/);
-    assert.match(adoptionTab, /pair\.childrenCount >= 3/);
+    assert.match(adoptionTab, /childFilter === 'none' && pair\.childrenCount !== 0/);
+    assert.match(adoptionTab, /childFilter === 'three-plus' && pair\.childrenCount < 3/);
+    assert.match(adoptionTab, /data-input="parent-type"/);
+    assert.match(adoptionTab, /value="different-sex"/);
+    assert.match(adoptionTab, /value="same-sex"/);
+    assert.match(adoptionTab, /value="singles"/);
     assert.doesNotMatch(adoptionTab, /data-input="type"/);
     assert.doesNotMatch(adoptionTab, /data-input="status"/);
     assert.match(adoptionTab, /var done = function\(\) \{\s*_captureWorkspaceScroll\(container\)/);
     assert.match(adoptionTab, /action: 'select-adopters'/);
-    assert.match(adoptionTab, /window\.requestAnimationFrame\(restoreWindowScroll\)/);
+    assert.match(adoptionTab, /requestAnimationFrame\(restore\)/);
     assert.match(adoptionTab, /window\.scrollTo\(0, saved\.windowY\)/);
 });
 
