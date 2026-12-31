@@ -381,3 +381,78 @@ test('mortality simulation no longer runs settlement finance unless explicitly r
     assert.equal(explicitSkip.settlementsSkipped, true);
     assert.equal(settlementRuns, 2);
 });
+
+
+test('mortality preview and forward commitment share a stable default seed for the same start year', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    const characters = [
+        { id: 'alpha', name: 'Alpha', birthYear: 1890, isDeceased: false },
+        { id: 'beta', name: 'Beta', birthYear: 1895, isDeceased: false }
+    ];
+    const expectedSeed = 'currents-mortality-v1:1900';
+    const previewSeeds = [];
+    const previewContext = {
+        window: {
+            getCharacters: () => characters,
+            getCharacterLifeStateAtYear: () => ({ exists: true, alive: true })
+        },
+        _isValidYear: year => Number.isInteger(year) && year > 0,
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        _createSeededMortalityRandom: (seed, id, year) => {
+            previewSeeds.push({ seed, id, year });
+            return () => 0.9;
+        },
+        _evaluateCharacterForYear: (character, year, options) => ({
+            died: options.random() < 0.5
+        })
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'previewMortality') + '\nthis.previewMortality = previewMortality;',
+        previewContext
+    );
+
+    const previewA = previewContext.previewMortality(2, { startYear: 1900 });
+    const previewB = previewContext.previewMortality(2, { startYear: 1900 });
+    assert.equal(previewA.seed, expectedSeed);
+    assert.equal(previewA.deterministic, true);
+    assert.deepEqual(
+        Array.from(previewA.predictions, item => item.characterId),
+        Array.from(previewB.predictions, item => item.characterId)
+    );
+    assert.ok(previewSeeds.every(item => item.seed === expectedSeed));
+
+    const living = characters.slice();
+    const commitmentSeeds = [];
+    const commitmentContext = {
+        window: { getCurrentYear: () => 1900 },
+        _isValidYear: year => Number.isInteger(year) && year > 0,
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        CS: {
+            getLivingCharacters: () => living.slice(),
+            getLiveCharacterForMutation: id => living.find(character => character.id === id) || null
+        },
+        _createSeededMortalityRandom: (seed, id, year) => {
+            commitmentSeeds.push({ seed, id, year });
+            return () => 0.9;
+        },
+        _evaluateCharacterForYear: (character, year, options) => ({
+            died: options.random() < 0.5
+        }),
+        _die: () => ({ ok: true })
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'advanceMortality') + '\nthis.advanceMortality = advanceMortality;',
+        commitmentContext
+    );
+
+    const committedA = commitmentContext.advanceMortality(2, { startYear: 1900 });
+    const committedB = commitmentContext.advanceMortality(2, { startYear: 1900 });
+    assert.equal(committedA.seed, expectedSeed);
+    assert.equal(committedA.deterministic, true);
+    assert.equal(committedA.deathCount, 0);
+    assert.equal(committedB.deathCount, 0);
+    assert.ok(commitmentSeeds.every(item => item.seed === expectedSeed));
+});
