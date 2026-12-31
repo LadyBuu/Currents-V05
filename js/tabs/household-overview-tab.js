@@ -160,9 +160,11 @@
         var head = Q && typeof Q.getHouseholdHeadAtYear === 'function'
             ? Q.getHouseholdHeadAtYear(householdId, year)
             : members.filter(function (member) { return member.isHead; })[0] || null;
+        // Never substitute present-day status into a historical snapshot.
+        // If the year-aware projection is unavailable, status is unknown.
         var status = Q && typeof Q.getHouseholdStatusAtYear === 'function'
             ? Q.getHouseholdStatusAtYear(householdId, year)
-            : T.getHouseholdStatus(householdId);
+            : null;
         var departments = T.getHouseholdDepartments(householdId) || [];
         var consolidatedNetWorth = null;
         try {
@@ -181,19 +183,23 @@
 
         // Residence — degrade gracefully when ResidenceSystem is absent.
         var residenceInfo = null;
-        if (summary.residenceId) {
+        // The household's residenceId is a mutable current pointer, not a
+        // dated association history. Only use it when its recorded start year
+        // proves the association had begun by the selected year. Do not fall
+        // back to getResidence(), which would expose present-day state.
+        if (summary.residenceId &&
+            typeof summary.associatedYear === 'number' &&
+            summary.associatedYear <= year) {
             var RS = T.residence();
-            if (RS && (typeof RS.getResidenceAtYear === 'function' || typeof RS.getResidence === 'function')) {
+            if (RS && typeof RS.getResidenceAtYear === 'function') {
                 try {
-                    var res = typeof RS.getResidenceAtYear === 'function'
-                        ? RS.getResidenceAtYear(summary.residenceId, year)
-                        : RS.getResidence(summary.residenceId);
+                    var res = RS.getResidenceAtYear(summary.residenceId, year);
                     if (res) {
                         residenceInfo = {
                             id: res.id,
                             name: res.name,
                             unitNumber: summary.residenceUnitNumber || null,
-                            associatedYear: summary.associatedYear || null
+                            associatedYear: summary.associatedYear
                         };
                     }
                 } catch (e) { /* leave null */ }
