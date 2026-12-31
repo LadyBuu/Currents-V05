@@ -246,9 +246,7 @@ test('household assignment projections respect inclusive historical year interva
         Array.from(queries.getAssignmentsForHouseholdAtYear('h1', 1921), item => item.id).sort(),
         ['future', 'legacy-undated-start']
     );
-    assert.deepEqual(
-        Array.from(queries.getAssignmentsForCharacterAtYear('c1', 1921)), []
-    );
+    assert.equal(queries.getAssignmentsForCharacterAtYear('c1', 1921).length, 0);
     assert.equal(queries.getAssignmentsForPositionAtYear('p1', 1919).length, 1);
     assert.deepEqual(queries.getAssignmentsForHouseholdAtYear('h1', 1919.5), []);
 });
