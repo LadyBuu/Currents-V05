@@ -649,11 +649,12 @@
             if (!record || !record.studentId) return;
             var withdrawnYear = record.withdrawalYear !== undefined
                 ? record.withdrawalYear : record.withdrawnYear;
-            var episodeKey = record.withdrawalEpisodeId ||
-                (record.studentId + ':' +
-                    (withdrawnYear === undefined || withdrawnYear === null ? 'unknown' : String(withdrawnYear)));
-            if (seenEpisodes[episodeKey]) return;
+            var legacyEpisodeKey = record.studentId + ':' +
+                (withdrawnYear === undefined || withdrawnYear === null ? 'unknown' : String(withdrawnYear));
+            var episodeKey = record.withdrawalEpisodeId || legacyEpisodeKey;
+            if (seenEpisodes[episodeKey] || seenEpisodes[legacyEpisodeKey]) return;
             seenEpisodes[episodeKey] = true;
+            seenEpisodes[legacyEpisodeKey] = true;
             var isDeceased = !!(character && character.isDeceased === true);
             var payments = isArchived && Array.isArray(record.tuitionPayments)
                 ? record.tuitionPayments.map(function (payment) { return _freeze(payment); })
