@@ -361,7 +361,7 @@
             return { success: false, code: 'EDGE_NOT_ENDED', message: 'A terminal relationship is required.' };
         }
         var metadata = Object.assign({}, record.metadata || {});
-        if (metadata.endReason !== 'death_of_participant') {
+        if (metadata.endReason !== 'death_of_participant' && metadata.endReason !== 'death_of_partner') {
             return { success: false, code: 'EDGE_NOT_DEATH_ENDED', message: 'Relationship was not ended by the death cascade.' };
         }
         var startYear = record.startYear === undefined || record.startYear === null
@@ -417,7 +417,10 @@
             if (romance.status && romance.status !== STATUS.ONGOING) {
                 if (Number(romance.endYear) > deathYear && romanceRecord) {
                     var correctedRomance = backdateDeathEndedRelationship(romanceRecord, deathYear);
-                    if (correctedRomance.success) summary.romance.ended.push(romance.relationshipId);
+                    if (correctedRomance.success) {
+                        if (romance.status === STATUS.WIDOWED) summary.romance.widowed.push(romance.relationshipId);
+                        else summary.romance.ended.push(romance.relationshipId);
+                    }
                     else if (correctedRomance.code !== 'EDGE_NOT_DEATH_ENDED') summary.romance.failed.push({
                         id: romance.relationshipId, code: correctedRomance.code, message: correctedRomance.message
                     });
