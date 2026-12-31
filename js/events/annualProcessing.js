@@ -240,7 +240,7 @@
                         characterId: char.id,
                         characterName: char.name,
                         roleId: prof.id,
-                        error: 'Historical salary eligibility or compensation terms are unknown for this profession; prior annual salary was preserved.'
+                        error: 'Historical salary eligibility is unknown or compensation terms are unknown for this profession; prior annual salary was preserved.'
                     });
                     continue;
                 }
