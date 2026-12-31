@@ -1630,6 +1630,11 @@
                     return { __abort: true, code: 'TUITION_HISTORY_MISMATCH',
                         reason: 'Tuition history and wealth ledger disagree; refusing to guess which balance is authoritative.' };
                 }
+                if (_isFiniteNumber(options.expectedPriorAmount) &&
+                    Math.abs(previousAmount - options.expectedPriorAmount) > 0.000001) {
+                    return { __abort: true, code: 'TUITION_HISTORY_MISMATCH',
+                        reason: 'The institution payment and household tuition history disagree; refusing to apply a duplicate or incomplete correction.' };
+                }
             }
 
             var delta = tuition - previousAmount;
