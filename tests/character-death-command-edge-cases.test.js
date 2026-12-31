@@ -1,0 +1,124 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+
+function extractFunction(source, name) {
+    const start = source.indexOf('    function ' + name + '(');
+    assert.notEqual(start, -1, 'function ' + name + ' exists');
+    const brace = source.indexOf('{', start);
+    let depth = 0;
+    let quote = null;
+    let escaped = false;
+    for (let i = brace; i < source.length; i++) {
+        const ch = source[i];
+        if (quote) {
+            if (escaped) escaped = false;
+            else if (ch === '\\\\') escaped = true;
+            else if (ch === quote) quote = null;
+            continue;
+        }
+        if (ch === "'" || ch === '"' || ch === '`') { quote = ch; continue; }
+        if (ch === '{') depth++;
+        if (ch === '}' && --depth === 0) return source.slice(start, i + 1);
+    }
+    throw new Error('Unclosed function: ' + name);
+}
+
+function loadMarkDeceased(character, validation) {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    const writes = [];
+    const context = {
+        CS: {
+            getLiveCharacterForMutation: id => id === character.id ? character : null,
+            updateCharacter: (id, patch) => {
+                writes.push({ id, patch });
+                Object.assign(character, patch);
+                return { success: true };
+            }
+        },
+        window: {
+            MortalityRules: {
+                validateDeath: () => validation || { valid: true, errors: [] }
+            },
+            isValidYear: year => Number.isInteger(year) && year > 0,
+            getCurrentYear: () => 1925
+        },
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        _isMissing: value => value === undefined || value === null,
+        _fail: reason => ({ success: false, reason }),
+        _ok: value => Object.assign({ success: true }, value),
+        _requireMortalityRules: () => ({ ok: true })
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'markDeceased') + '\nthis.markDeceased = markDeceased;',
+        context
+    );
+    return { markDeceased: context.markDeceased, writes };
+}
+
+test('markDeceased appends a death event without discarding earlier life events', () => {
+    const character = {
+        id: 'c1',
+        birthYear: 1890,
+        isDeceased: false,
+        lifeEvents: [
+            { type: 'resurrection', year: 1910, source: 'legacy-record' },
+            { type: 'custom', year: 1912, note: 'preserve me' }
+        ]
+    };
+    const { markDeceased, writes } = loadMarkDeceased(character);
+    const result = markDeceased('c1', { deathYear: 1920, deathCause: 'natural' });
+
+    assert.equal(result.success, true);
+    assert.equal(writes.length, 1);
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(character.lifeEvents.slice(0, 2))),
+        [
+            { type: 'resurrection', year: 1910, source: 'legacy-record' },
+            { type: 'custom', year: 1912, note: 'preserve me' }
+        ]
+    );
+    assert.equal(character.lifeEvents[2].type, 'death');
+    assert.equal(character.lifeEvents[2].year, 1920);
+    assert.equal(character.deathYear, 1920);
+});
+
+test('markDeceased refuses a duplicate death without appending another event', () => {
+    const character = {
+        id: 'c1',
+        birthYear: 1890,
+        isDeceased: true,
+        deathYear: 1920,
+        lifeEvents: [{ type: 'death', year: 1920, deathCause: 'natural' }]
+    };
+    const before = JSON.stringify(character);
+    const { markDeceased, writes } = loadMarkDeceased(character);
+    const result = markDeceased('c1', { deathYear: 1920, deathCause: 'natural' });
+
+    assert.equal(result.success, false);
+    assert.match(result.reason, /already deceased/i);
+    assert.equal(writes.length, 0);
+    assert.equal(JSON.stringify(character), before);
+});
+
+test('markDeceased refuses invalid mortality dates before writing', () => {
+    const character = { id: 'c1', birthYear: 1890, isDeceased: false, lifeEvents: [] };
+    const { markDeceased, writes } = loadMarkDeceased(character, {
+        valid: false,
+        errors: ['deathYear must be a valid world year']
+    });
+    const result = markDeceased('c1', { deathYear: '1920', deathCause: 'natural' });
+
+    assert.equal(result.success, false);
+    assert.match(result.reason, /valid world year/i);
+    assert.equal(writes.length, 0);
+    assert.deepEqual(character.lifeEvents, []);
+});
