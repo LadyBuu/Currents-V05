@@ -154,5 +154,5 @@ test('Government leader queries expose selected-year Location leader projections
     assert.equal(queries.getLeaderHistoryAtYear('place-1', 1919).length, 1);
     assert.equal(queries.getLeaderCountAtYear('place-1', 1919), 1);
     assert.equal(queries.getLeaderAtYear('place-1', 1919.5), null);
-    assert.deepEqual(queries.getLeaderHistoryAtYear('place-1', 1919.5), []);
+    assert.equal(queries.getLeaderHistoryAtYear('place-1', 1919.5).length, 0);
 });
