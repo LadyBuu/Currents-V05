@@ -753,7 +753,221 @@
         };
     }
 
-    function analyzeAssignmentHistory(departmentId) {
+    function analyzeAssignmentHistory(departmentId, options) {
+        options = options || {};
+        var hasYear = options.year !== undefined;
+        var year = options.year;
+        if (hasYear && !_validSnapshotYear(year)) return null;
+
+        var dept = State.getDepartmentById(departmentId);
+        if (!dept) return null;
+
+        var allAssignments = State.getAssignmentsByDepartmentId(departmentId, false);
+        var assignments = [];
+        for (var sourceIndex = 0; sourceIndex < allAssignments.length; sourceIndex++) {
+            var source = allAssignments[sourceIndex];
+            if (hasYear) {
+                // A missing start year cannot establish that an appointment
+                // existed in an earlier snapshot.
+                if (typeof source.startYear !== 'number' || source.startYear > year) continue;
+                assignments.push(_projectAssignmentAtYear(departmentId, source, year));
+            } else {
+                assignments.push(_projectAssignment(departmentId, source));
+            }
+        }
+
+        var analysis = {
+            departmentId: departmentId,
+            departmentName: dept.name,
+            totalAssignments: assignments.length,
+            activeAssignments: 0,
+            endedAssignments: 0,
+            averageTenure: 0,
+            byPosition: {},
+            byYear: {},
+            byCharacter: {},
+            longestServing: null,
+            shortestServing: null,
+            mostRecent: null,
+            referenceYear: hasYear ? year : _now(),
+            historical: hasYear
+        };
+
+        var totalTenure = 0;
+        var tenureCount = 0;
+
+        for (var i = 0; i < assignments.length; i++) {
+            var a = assignments[i];
+            var isActive = hasYear
+                ? _isAssignmentActiveAtYear(a, year)
+                : _isActiveAssignment(a);
+
+            if (isActive) analysis.activeAssignments++;
+            else analysis.endedAssignments++;
+
+            if (a.positionId) {
+                analysis.byPosition[a.positionId] = (analysis.byPosition[a.positionId] || 0) + 1;
+            }
+            if (a.startYear != null) {
+                analysis.byYear[a.startYear] = (analysis.byYear[a.startYear] || 0) + 1;
+            }
+            if (a.characterId) {
+                analysis.byCharacter[a.characterId] = (analysis.byCharacter[a.characterId] || 0) + 1;
+            }
+
+            var tenureEnd = hasYear && isActive ? year : a.endYear;
+            if (!isActive && a.startYear != null && tenureEnd != null) {
+                var tenure = Math.max(0, tenureEnd - a.startYear);
+                totalTenure += tenure;
+                tenureCount++;
+
+                if (!analysis.longestServing || tenure > analysis.longestServing.tenure) {
+                    analysis.longestServing = {
+                        characterId: a.characterId,
+                        characterName: a.characterName,
+                        startYear: a.startYear,
+                        endYear: tenureEnd,
+                        tenure: tenure,
+                        positionId: a.positionId
+                    };
+                }
+                if (!analysis.shortestServing || tenure < analysis.shortestServing.tenure) {
+                    analysis.shortestServing = {
+                        characterId: a.characterId,
+                        characterName: a.characterName,
+                        startYear: a.startYear,
+                        endYear: tenureEnd,
+                        tenure: tenure,
+                        positionId: a.positionId
+                    };
+                }
+            }
+
+            if (a.startYear != null) {
+                if (!analysis.mostRecent || a.startYear > analysis.mostRecent.startYear) {
+                    analysis.mostRecent = {
+                        characterId: a.characterId,
+                        characterName: a.characterName,
+                        startYear: a.startYear,
+                        positionId: a.positionId
+                    };
+                }
+            }
+        }
+
+        analysis.averageTenure = tenureCount > 0
+            ? Math.round((totalTenure / tenureCount) * 10) / 10
+            : 0;
+
+        return analysis;
+    }
+
+    /**
+     * Historical department statistics deliberately count only dated
+     * appointment facts. Department and position definitions do not yet
+     * have effective-year history, so definition-derived totals are null
+     * instead of leaking today's mutable definitions into earlier years.
+     */
+    function getDepartmentStatisticsAtYear(departmentId, year) {
+        if (!_validSnapshotYear(year)) return null;
+        var dept = State.getDepartmentById(departmentId);
+        if (!dept) return null;
+        var assignments = State.getAssignmentsByDepartmentId(departmentId, false);
+        var started = [];
+        var active = 0;
+        var byPosition = {};
+        for (var i = 0; i < assignments.length; i++) {
+            var a = assignments[i];
+            if (typeof a.startYear !== 'number' || a.startYear > year) continue;
+            started.push(a);
+            if (_isAssignmentActiveAtYear(a, year)) active++;
+            if (a.positionId) byPosition[a.positionId] = true;
+        }
+        return {
+            departmentId: departmentId,
+            departmentName: dept.name,
+            referenceYear: year,
+            assignmentCount: started.length,
+            activeAssignmentCount: active,
+            endedAssignmentCount: started.length - active,
+            occupiedPositionCount: Object.keys(byPosition).length,
+            positionCount: null,
+            rolePositionCount: null,
+            vacantPositionCount: null,
+            positionDefinitionsHistoricalUnknown: true
+        };
+    }
+
+    function getStatisticsAtYear(year) {
+        if (!_validSnapshotYear(year)) return null;
+        var departments = State.getAllDepartments();
+        var departmentCount = 0;
+        var assignmentCount = 0;
+        var activeAssignmentCount = 0;
+        var occupiedPositionIds = {};
+        for (var i = 0; i < departments.length; i++) {
+            var assignments = departments[i].assignments || [];
+            var departmentHasHistory = false;
+            for (var j = 0; j < assignments.length; j++) {
+                var a = assignments[j];
+                if (typeof a.startYear !== 'number' || a.startYear > year) continue;
+                departmentHasHistory = true;
+                assignmentCount++;
+                if (_isAssignmentActiveAtYear(a, year)) activeAssignmentCount++;
+                if (a.positionId) occupiedPositionIds[departments[i].id + ':' + a.positionId] = true;
+            }
+            if (departmentHasHistory) departmentCount++;
+        }
+        return {
+            referenceYear: year,
+            departmentCount: departmentCount,
+            governmentTypeCount: null,
+            positionCount: null,
+            rolePositionCount: null,
+            assignmentCount: assignmentCount,
+            activeAssignmentCount: activeAssignmentCount,
+            endedAssignmentCount: assignmentCount - activeAssignmentCount,
+            occupiedPositionCount: Object.keys(occupiedPositionIds).length,
+            vacantPositionCount: null,
+            definitionHistoryAvailable: false
+        };
+    }
+
+    function getPositionStatisticsAtYear(departmentId, positionId, year) {
+        if (!_validSnapshotYear(year)) return null;
+        var position = State.getPositionById(departmentId, positionId);
+        if (!position) return null;
+        var assignments = State.getAssignmentsByPositionId(departmentId, positionId, false);
+        var total = 0;
+        var active = 0;
+        var tenureTotal = 0;
+        var tenureCount = 0;
+        for (var i = 0; i < assignments.length; i++) {
+            var a = assignments[i];
+            if (typeof a.startYear !== 'number' || a.startYear > year) continue;
+            total++;
+            if (_isAssignmentActiveAtYear(a, year)) {
+                active++;
+            } else if (typeof a.endYear === 'number') {
+                tenureTotal += Math.max(0, a.endYear - a.startYear);
+                tenureCount++;
+            }
+        }
+        return {
+            positionId: positionId,
+            departmentId: departmentId,
+            name: position.name,
+            priority: position.priority,
+            referenceYear: year,
+            totalAssignments: total,
+            activeAssignments: active,
+            endedAssignments: total - active,
+            averageTenure: tenureCount > 0 ? Math.round(tenureTotal / tenureCount * 10) / 10 : 0,
+            isVacant: active === 0,
+            positionDefinitionHistoricalUnknown: true
+        };
+    }
+
         var dept = State.getDepartmentById(departmentId);
         if (!dept) return null;
 
@@ -1229,6 +1443,9 @@
         getStatistics: getStatistics,
         getPositionStatistics: getPositionStatistics,
         getAssignmentStatistics: getAssignmentStatistics,
+        getDepartmentStatisticsAtYear: getDepartmentStatisticsAtYear,
+        getStatisticsAtYear: getStatisticsAtYear,
+        getPositionStatisticsAtYear: getPositionStatisticsAtYear,
 
         // Comparisons
         compareDepartments: compareDepartments,
