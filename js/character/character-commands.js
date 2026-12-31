@@ -1039,9 +1039,67 @@
         return { ok: true, traits: out };
     }
 
-    function _writeTraits(characterId, nextTraits) {
+    function _normaliseTraitHistory(history) {
+        if (!Array.isArray(history)) return [];
+        var result = [];
+        for (var i = 0; i < history.length; i++) {
+            var entry = history[i];
+            if (!entry || typeof entry.year !== 'number' || !isFinite(entry.year) ||
+                Math.floor(entry.year) !== entry.year || entry.year < 1 ||
+                !Array.isArray(entry.traits)) continue;
+            var normalised = _normaliseTraits(entry.traits);
+            if (!normalised.ok) continue;
+            result.push({
+                year: entry.year,
+                traits: normalised.traits,
+                sequence: typeof entry.sequence === 'number' && isFinite(entry.sequence)
+                    ? entry.sequence : i,
+                source: typeof entry.source === 'string' ? entry.source : 'recorded'
+            });
+        }
+        return result.sort(function (a, b) { return a.year - b.year || a.sequence - b.sequence; });
+    }
+
+    function getTraitsAtYear(characterId, year) {
+        if (!_hasId(characterId) || typeof year !== 'number' ||
+            !isFinite(year) || Math.floor(year) !== year || year < 1) return null;
+        var character = CS.getLiveCharacterForMutation(characterId);
+        if (!character || character.isDeleted === true) return null;
+        var history = _normaliseTraitHistory(character.traitHistory);
+        var selected = null;
+        for (var i = 0; i < history.length; i++) {
+            if (history[i].year > year) break;
+            selected = history[i];
+        }
+        if (selected) {
+            return {
+                characterId: characterId,
+                year: year,
+                traits: selected.traits.slice(),
+                historicalUnknown: false
+            };
+        }
+        var currentYear = _professionCurrentYear();
+        if (currentYear === year && history.length === 0) {
+            return {
+                characterId: characterId,
+                year: year,
+                traits: Array.isArray(character.traits) ? character.traits.slice() : [],
+                historicalUnknown: false
+            };
+        }
+        return {
+            characterId: characterId,
+            year: year,
+            traits: null,
+            historicalUnknown: true
+        };
+    }
+
+    function _writeTraits(characterId, nextTraits, nextHistory) {
         var result = CS.applyDomainFieldPatch(characterId, {
-            traits: nextTraits
+            traits: nextTraits,
+            traitHistory: nextHistory
         });
         if (!result || result.success !== true) {
             return _fail(result && result.reason
@@ -1049,6 +1107,43 @@
                 : 'CharacterState refused the trait write.');
         }
         return _ok();
+    }
+
+    function _saveTraitSnapshot(characterId, character, nextTraits, effectiveYear) {
+        var projection = getTraitsAtYear(characterId, effectiveYear);
+        if (projection && projection.historicalUnknown !== true &&
+            JSON.stringify(projection.traits) === JSON.stringify(nextTraits)) {
+            return _ok({ traits: nextTraits.slice(), effectiveYear: effectiveYear, unchanged: true });
+        }
+        var history = _normaliseTraitHistory(character.traitHistory);
+        if (history.length === 0) {
+            history.push({
+                year: effectiveYear,
+                traits: Array.isArray(character.traits) ? character.traits.slice() : [],
+                sequence: 0,
+                source: 'legacy-baseline'
+            });
+        }
+        var sequence = history.reduce(function (max, entry) {
+            return Math.max(max, entry.sequence);
+        }, 0) + 1;
+        history.push({
+            year: effectiveYear,
+            traits: nextTraits.slice(),
+            sequence: sequence,
+            source: 'traits-updated'
+        });
+        history.sort(function (a, b) { return a.year - b.year || a.sequence - b.sequence; });
+        var writeResult = _writeTraits(characterId, nextTraits, history);
+        if (!writeResult.success) return writeResult;
+        return _ok({ traits: nextTraits.slice(), effectiveYear: effectiveYear, unchanged: false });
+    }
+
+    function _traitEffectiveYear(options) {
+        var year = options && options.effectiveYear !== undefined
+            ? options.effectiveYear : _professionCurrentYear();
+        return typeof year === 'number' && isFinite(year) &&
+            Math.floor(year) === year && year >= 1 ? year : null;
     }
 
     // =========================================================================
@@ -1080,7 +1175,8 @@
     /**
      * Replaces the character's entire trait array.
      */
-    function replaceTraits(characterId, traits) {
+    function replaceTraits(characterId, traits, options) {
+        options = options || {};
         if (!_hasId(characterId)) return _fail('Character id is required.');
         if (!Array.isArray(traits)) return _fail('traits must be an array.');
 
@@ -1089,85 +1185,65 @@
         if (character.isDeleted === true) {
             return _fail('Character is soft-deleted. Restore first to modify.');
         }
-
+        var effectiveYear = _traitEffectiveYear(options);
+        if (effectiveYear === null) return _fail('A valid effectiveYear is required to record trait history.');
         var normalised = _normaliseTraits(traits);
         if (!normalised.ok) return _fail(normalised.reason);
-
-        var writeResult = _writeTraits(characterId, normalised.traits);
-        if (!writeResult.success) return writeResult;
-
-        return _ok({ traits: normalised.traits.slice() });
+        return _saveTraitSnapshot(characterId, character, normalised.traits, effectiveYear);
     }
 
-    /**
-     * Alias for replaceTraits.
-     */
-    function setTraits(characterId, traits) {
-        return replaceTraits(characterId, traits);
+    function setTraits(characterId, traits, options) {
+        return replaceTraits(characterId, traits, options);
     }
 
-    /**
-     * Adds a single trait. Idempotent.
-     */
-    function addTrait(characterId, traitId) {
+    function addTrait(characterId, traitId, options) {
+        options = options || {};
         if (!_hasId(characterId)) return _fail('Character id is required.');
-
         var check = _validateTraitId(traitId);
         if (!check.ok) return _fail(check.reason);
-
         var character = CS.getLiveCharacterForMutation(characterId);
         if (!character) return _fail('Character not found.');
         if (character.isDeleted === true) {
             return _fail('Character is soft-deleted. Restore first to modify.');
         }
-
-        var existing = Array.isArray(character.traits)
-            ? character.traits.slice()
-            : [];
-
+        var effectiveYear = _traitEffectiveYear(options);
+        if (effectiveYear === null) return _fail('A valid effectiveYear is required to record trait history.');
+        var projection = getTraitsAtYear(characterId, effectiveYear);
+        var existing = projection && projection.historicalUnknown !== true
+            ? projection.traits.slice()
+            : (Array.isArray(character.traits) ? character.traits.slice() : []);
         if (existing.indexOf(traitId) !== -1) {
-            return _ok({ traits: existing, unchanged: true });
+            return _ok({ traits: existing, effectiveYear: effectiveYear, unchanged: true });
         }
-
         existing.push(traitId);
-
-        var writeResult = _writeTraits(characterId, existing);
-        if (!writeResult.success) return writeResult;
-
-        return _ok({ traits: existing.slice(), unchanged: false });
+        return _saveTraitSnapshot(characterId, character, existing, effectiveYear);
     }
 
-    /**
-     * Removes a single trait. Idempotent.
-     */
-    function removeTrait(characterId, traitId) {
+    function removeTrait(characterId, traitId, options) {
+        options = options || {};
         if (!_hasId(characterId)) return _fail('Character id is required.');
         if (typeof traitId !== 'string' || traitId.length === 0) {
             return _fail('Trait id must be a non-empty string.');
         }
-
         var character = CS.getLiveCharacterForMutation(characterId);
         if (!character) return _fail('Character not found.');
         if (character.isDeleted === true) {
             return _fail('Character is soft-deleted. Restore first to modify.');
         }
-
-        var existing = Array.isArray(character.traits)
-            ? character.traits.slice()
-            : [];
-
+        var effectiveYear = _traitEffectiveYear(options);
+        if (effectiveYear === null) return _fail('A valid effectiveYear is required to record trait history.');
+        var projection = getTraitsAtYear(characterId, effectiveYear);
+        var existing = projection && projection.historicalUnknown !== true
+            ? projection.traits.slice()
+            : (Array.isArray(character.traits) ? character.traits.slice() : []);
         var idx = existing.indexOf(traitId);
         if (idx === -1) {
-            return _ok({ traits: existing, unchanged: true });
+            return _ok({ traits: existing, effectiveYear: effectiveYear, unchanged: true });
         }
-
         existing.splice(idx, 1);
-
-        var writeResult = _writeTraits(characterId, existing);
-        if (!writeResult.success) return writeResult;
-
-        return _ok({ traits: existing.slice(), unchanged: false });
+        return _saveTraitSnapshot(characterId, character, existing, effectiveYear);
     }
+
 
     // =========================================================================
     // 9. DEATH TRANSITION (markDeceased)
