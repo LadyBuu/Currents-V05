@@ -1764,8 +1764,14 @@
             startYear: _isMissing(data.startYear) ? null : data.startYear,
             endYear: _isMissing(data.endYear) ? null : data.endYear,
             skillHistory: Array.isArray(data.skillHistory) ? data.skillHistory.map(function (entry) { return Object.assign({}, entry); }) : [],
+            primaryHistory: Array.isArray(data.primaryHistory) ? data.primaryHistory.map(function (entry) {
+                return { year: entry.year, value: entry.value === true, sequence: entry.sequence || 0, source: entry.source || 'recorded' };
+            }) : [],
             primary: data.primary === true,
             notes: typeof data.notes === 'string' ? data.notes : '',
+            specHistory: Array.isArray(data.specHistory) ? data.specHistory.map(function (entry) {
+                return { year: entry.year, value: Array.isArray(entry.value) ? entry.value.slice() : [], sequence: entry.sequence || 0, source: entry.source || 'recorded' };
+            }) : [],
             specs: Array.isArray(data.specs) ? data.specs.slice() : [],
             baseSalary: typeof data.baseSalary === 'number' ? data.baseSalary : 0,
             customSalary: _isMissing(data.customSalary) ? null : data.customSalary,
@@ -1781,6 +1787,60 @@
 
     function _professionCurrentYear() {
         return typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null;
+    }
+
+    function _normaliseProfessionFieldHistory(history, isSpecs) {
+        if (!Array.isArray(history)) return [];
+        return history.filter(function (entry) {
+            return entry && typeof entry.year === 'number' && isFinite(entry.year) &&
+                Math.floor(entry.year) === entry.year &&
+                (isSpecs ? Array.isArray(entry.value) : typeof entry.value === 'boolean');
+        }).map(function (entry, index) {
+            return {
+                year: entry.year,
+                value: isSpecs ? entry.value.slice() : entry.value,
+                sequence: typeof entry.sequence === 'number' && isFinite(entry.sequence)
+                    ? entry.sequence : index,
+                source: typeof entry.source === 'string' ? entry.source : 'recorded'
+            };
+        }).sort(function (a, b) { return a.year - b.year || a.sequence - b.sequence; });
+    }
+
+    function _appendProfessionFieldHistory(profession, field, year, value, source) {
+        var historyField = field === 'primary' ? 'primaryHistory' : 'specHistory';
+        var isSpecs = field === 'specs';
+        var history = _normaliseProfessionFieldHistory(profession[historyField], isSpecs);
+        if (history.length === 0) {
+            history.push({
+                year: year,
+                value: isSpecs ? profession.specs.slice() : profession.primary === true,
+                sequence: 0,
+                source: 'legacy-baseline'
+            });
+        }
+        var sequence = history.reduce(function (max, entry) {
+            return Math.max(max, entry.sequence);
+        }, 0) + 1;
+        history.push({
+            year: year,
+            value: isSpecs ? value.slice() : value === true,
+            sequence: sequence,
+            source: source || 'profession-updated'
+        });
+        profession[historyField] = history;
+    }
+
+    function _resolveProfessionFieldHistory(history, year, isSpecs) {
+        var entries = _normaliseProfessionFieldHistory(history, isSpecs);
+        var selected = null;
+        for (var i = 0; i < entries.length; i++) {
+            if (entries[i].year > year) break;
+            selected = entries[i];
+        }
+        return selected ? {
+            known: true,
+            value: isSpecs ? selected.value.slice() : selected.value
+        } : { known: false, value: null };
     }
 
     function _normaliseSkillHistory(history) {
@@ -1819,10 +1879,25 @@
                 snapshotYear: year
             };
         }
+        var projectedProfession = _normaliseNewProfession(profession);
+        var primaryAtYear = _resolveProfessionFieldHistory(
+            profession.primaryHistory, year, false
+        );
+        var specsAtYear = _resolveProfessionFieldHistory(
+            profession.specHistory, year, true
+        );
+        projectedProfession.primary = primaryAtYear.known
+            ? primaryAtYear.value
+            : (_professionCurrentYear() === year ? profession.primary === true : false);
+        projectedProfession.specs = specsAtYear.known
+            ? specsAtYear.value
+            : (_professionCurrentYear() === year ? profession.specs.slice() : []);
         return {
-            profession: profession,
+            profession: projectedProfession,
             skillLevel: selected.skillLevel,
             historicalSkillUnknown: false,
+            historicalPrimaryUnknown: !primaryAtYear.known && _professionCurrentYear() !== year,
+            historicalSpecializationsUnknown: !specsAtYear.known && _professionCurrentYear() !== year,
             snapshotYear: year
         };
     }
@@ -1934,15 +2009,28 @@
 
         var next = existing.slice();
         var newProfession = _normaliseNewProfession(professionData);
-        if (newProfession.skillHistory.length === 0) {
-            var initialSkillYear = typeof newProfession.startYear === 'number'
-                ? newProfession.startYear : _professionCurrentYear();
-            if (typeof initialSkillYear === 'number' && isFinite(initialSkillYear)) {
-                newProfession.skillHistory.push({
-                    year: initialSkillYear, skillLevel: newProfession.skillLevel,
-                    sequence: 0, source: 'profession-created'
-                });
-            }
+        var initialSkillYear = typeof newProfession.startYear === 'number'
+            ? newProfession.startYear : _professionCurrentYear();
+        if (newProfession.skillHistory.length === 0 &&
+            typeof initialSkillYear === 'number' && isFinite(initialSkillYear)) {
+            newProfession.skillHistory.push({
+                year: initialSkillYear, skillLevel: newProfession.skillLevel,
+                sequence: 0, source: 'profession-created'
+            });
+        }
+        if (newProfession.primaryHistory.length === 0 &&
+            typeof initialSkillYear === 'number' && isFinite(initialSkillYear)) {
+            newProfession.primaryHistory.push({
+                year: initialSkillYear, value: newProfession.primary,
+                sequence: 0, source: 'profession-created'
+            });
+        }
+        if (newProfession.specHistory.length === 0 &&
+            typeof initialSkillYear === 'number' && isFinite(initialSkillYear)) {
+            newProfession.specHistory.push({
+                year: initialSkillYear, value: newProfession.specs.slice(),
+                sequence: 0, source: 'profession-created'
+            });
         }
         next.push(newProfession);
 
@@ -2033,6 +2121,14 @@
         if (updates.specs !== undefined) {
             if (!Array.isArray(updates.specs)) {
                 return _fail('specs must be an array.');
+            }
+            if (JSON.stringify(updates.specs) !== JSON.stringify(current.specs || [])) {
+                var specsYear = options.effectiveYear !== undefined
+                    ? options.effectiveYear : _professionCurrentYear();
+                if (typeof specsYear !== 'number' || !isFinite(specsYear) || Math.floor(specsYear) !== specsYear) {
+                    return _fail('A valid effectiveYear is required to record specialization history.');
+                }
+                _appendProfessionFieldHistory(next, 'specs', specsYear, updates.specs, 'specializations-updated');
             }
             next.specs = updates.specs.slice();
         }
@@ -2268,7 +2364,8 @@
     // 12. PROFESSION PRIMACY
     // =========================================================================
 
-    function setPrimaryProfession(characterId, professionId) {
+    function setPrimaryProfession(characterId, professionId, options) {
+        options = options || {};
         if (!_hasId(characterId)) return _fail('Character id is required.');
         if (!_hasId(professionId)) return _fail('Profession id is required.');
 
@@ -2285,10 +2382,19 @@
             return _fail('Character does not have this profession.');
         }
 
+        var effectiveYear = options.effectiveYear !== undefined
+            ? options.effectiveYear : _professionCurrentYear();
+        if (typeof effectiveYear !== 'number' || !isFinite(effectiveYear) || Math.floor(effectiveYear) !== effectiveYear) {
+            return _fail('A valid effectiveYear is required to record primary profession history.');
+        }
         var nextProfessions = [];
         for (var i = 0; i < existing.length; i++) {
             var copy = _normaliseNewProfession(existing[i]);
-            copy.primary = (existing[i].id === professionId);
+            var isPrimary = existing[i].id === professionId;
+            if (copy.primary !== isPrimary) {
+                _appendProfessionFieldHistory(copy, 'primary', effectiveYear, isPrimary, 'primary-profession-updated');
+            }
+            copy.primary = isPrimary;
             nextProfessions.push(copy);
         }
 
@@ -2298,7 +2404,8 @@
         return _ok();
     }
 
-    function clearPrimaryProfession(characterId) {
+    function clearPrimaryProfession(characterId, options) {
+        options = options || {};
         if (!_hasId(characterId)) return _fail('Character id is required.');
 
         var character = CS.getLiveCharacterForMutation(characterId);
@@ -2309,9 +2416,17 @@
             : [];
         if (existing.length === 0) return _ok();
 
+        var effectiveYear = options.effectiveYear !== undefined
+            ? options.effectiveYear : _professionCurrentYear();
+        if (typeof effectiveYear !== 'number' || !isFinite(effectiveYear) || Math.floor(effectiveYear) !== effectiveYear) {
+            return _fail('A valid effectiveYear is required to record primary profession history.');
+        }
         var nextProfessions = [];
         for (var i = 0; i < existing.length; i++) {
             var copy = _normaliseNewProfession(existing[i]);
+            if (copy.primary) {
+                _appendProfessionFieldHistory(copy, 'primary', effectiveYear, false, 'primary-profession-cleared');
+            }
             copy.primary = false;
             nextProfessions.push(copy);
         }
