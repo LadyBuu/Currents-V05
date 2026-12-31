@@ -1201,7 +1201,7 @@
         // Fatal vs non-fatal error classification.
         var fatalErrors = results.errors.filter(function (e) {
             return e.scope === 'persist' || e.scope === 'learning' ||
-                e.scope === 'withdrawal';
+                e.scope === 'withdrawal' || e.scope === 'tuition_reversal';
         });
 
         results.success = fatalErrors.length === 0;
