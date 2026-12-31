@@ -505,22 +505,20 @@
         var livingBio = FQ.getBiologicalParentIds(childId);
         var childHasLivingBioParents = livingBio.length > 0;
 
-        // Conflict: is there already an active legal parent at this role?
+        // Legal parent roles are descriptive labels, not exclusive slots.
+        // Two fathers, two mothers, or any other combination of legal parents
+        // is valid. Only an existing edge for this same adopter is idempotent.
         var legalEdges = FQ.getEdgesForChild(childId, {
             status: 'ongoing',
-            parentType: FR.PARENT_TYPE.LEGAL,
-            parentRole: parentRole
+            parentType: FR.PARENT_TYPE.LEGAL
         });
-        var conflict = legalEdges.length > 0;
 
         var validation = FR.canCreateAdoption({
             childId: childId,
             adopterIds: [adopterId],
             childHasLivingBiologicalParents: childHasLivingBioParents,
             biologicalParentsConsent: options.biologicalParentsConsent === true,
-            bypassConsent: options.bypassConsent === true,
-            conflictWithExistingLegalParentAtRole: conflict,
-            allowReplace: options.allowReplace === true
+            bypassConsent: options.bypassConsent === true
         });
         if (!validation.valid) {
             return _fail(_describeErrors(validation.errors));
@@ -530,16 +528,6 @@
         for (var i = 0; i < legalEdges.length; i++) {
             if (legalEdges[i].parentId === adopterId) {
                 return _ok({ edgeId: legalEdges[i].id, unchanged: true });
-            }
-        }
-
-        // End conflicting legal edges if allowReplace.
-        if (conflict && options.allowReplace === true) {
-            for (var j = 0; j < legalEdges.length; j++) {
-                FS._update(legalEdges[j].id, {
-                    status: 'ended',
-                    endYear: startYear
-                });
             }
         }
 
