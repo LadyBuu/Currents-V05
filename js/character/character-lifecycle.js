@@ -1155,6 +1155,14 @@
             return { success: false, reason: 'Historical character life-state resolver is unavailable.' };
         }
 
+        // Preview and commitment share the same default seed. Repeating a
+        // preview or retrying the same forward interval therefore reuses
+        // each character/year roll instead of silently re-rolling mortality.
+        var deterministicSeed = typeof options.random === 'function'
+            ? null
+            : (options.seed !== undefined && options.seed !== null
+                ? options.seed : 'currents-mortality-v1:' + options.startYear);
+
         var predictions = [];
         var skipped = [];
         var evaluatedYears = [];
@@ -1224,10 +1232,9 @@
                 if (lifeState.exists !== true || lifeState.alive !== true) continue;
 
                 var evaluationOptions = options;
-                if (options.seed !== undefined && options.seed !== null &&
-                    typeof options.random !== 'function') {
+                if (deterministicSeed !== null) {
                     evaluationOptions = Object.assign({}, options, {
-                        random: _createSeededMortalityRandom(options.seed, character.id, year)
+                        random: _createSeededMortalityRandom(deterministicSeed, character.id, year)
                     });
                 }
 
@@ -1267,6 +1274,8 @@
             previewOnly: true,
             startYear: options.startYear,
             finalYear: finalYear,
+            seed: deterministicSeed,
+            deterministic: deterministicSeed !== null,
             yearsAdvanced: evaluatedYears.length,
             evaluatedYears: evaluatedYears,
             predictions: predictions,
@@ -1345,6 +1354,14 @@
             startYear = window.getCurrentYear();
         }
 
+        // A stable interval seed makes an interrupted/repeated simulation
+        // reproducible. Supply options.seed to deliberately choose another
+        // mortality roll; options.random remains the explicit custom override.
+        var deterministicSeed = typeof options.random === 'function'
+            ? null
+            : (options.seed !== undefined && options.seed !== null
+                ? options.seed : 'currents-mortality-v1:' + startYear);
+
         var deaths = [];
         var skipped = [];
         var cascadeFailures = [];
@@ -1384,10 +1401,9 @@
                 if (!live || live.isDeceased === true) continue;
 
                 var evaluationOptions = options;
-                if (options.seed !== undefined && options.seed !== null &&
-                    typeof options.random !== 'function') {
+                if (deterministicSeed !== null) {
                     evaluationOptions = Object.assign({}, options, {
-                        random: _createSeededMortalityRandom(options.seed, live.id, year)
+                        random: _createSeededMortalityRandom(deterministicSeed, live.id, year)
                     });
                 }
                 var evaluation = _evaluateCharacterForYear(live, year, evaluationOptions);
@@ -1466,6 +1482,9 @@
         return {
             success: true,
             startYear: startYear,
+            finalYear: finalYear,
+            seed: deterministicSeed,
+            deterministic: deterministicSeed !== null,
             finalYear: finalYear,
             yearsAdvanced: yearsAdvanced,
             deaths: deaths,
