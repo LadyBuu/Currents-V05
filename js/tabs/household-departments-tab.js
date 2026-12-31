@@ -164,7 +164,10 @@
                 ? queryApi.getHouseholdMembersAtYear(householdId, year)
                 : T.getHouseholdMembers(householdId, { referenceYear: year }) || [];
             positions = T.getHouseholdPositions({ householdId: householdId }) || [];
-            assignments = T.getAssignmentsForHousehold(householdId, true) || [];
+            if (!queryApi || typeof queryApi.getAssignmentsForHouseholdAtYear !== 'function') {
+                throw new Error('HouseholdQueries.getAssignmentsForHouseholdAtYear is required for historical department staff.');
+            }
+            assignments = queryApi.getAssignmentsForHouseholdAtYear(householdId, year) || [];
         } catch (e) {
             return {
                 error: 'Could not read departments: ' +
@@ -581,9 +584,18 @@
     // 6. MODALS — DEPARTMENT
     // =========================================================================
 
+    function _membersAtSelectedYear(householdId) {
+        var year = T.requireCurrentYear();
+        var queryApi = T.queries();
+        if (!queryApi || typeof queryApi.getHouseholdMembersAtYear !== 'function') {
+            throw new Error('HouseholdQueries.getHouseholdMembersAtYear is required for historical department membership.');
+        }
+        return queryApi.getHouseholdMembersAtYear(householdId, year) || [];
+    }
+
     // Only members can head a department, so only offer members.
     function _memberIds(householdId) {
-        return (window.HouseholdQueries.getHouseholdMembers(householdId) || [])
+        return _membersAtSelectedYear(householdId)
             .map(function (m) { return m.characterId; });
     }
 
@@ -859,15 +871,16 @@
     }
 
     function _presentAddStaffForm(householdId, deptId, ch) {
-        var members = T.getHouseholdMembers(householdId) || [];
+        var year;
+        try { year = T.requireCurrentYear(); }
+        catch (e) { T.toastError('Current year unavailable: ' + (e && e.message)); return; }
+        var members;
+        try { members = _membersAtSelectedYear(householdId); }
+        catch (memberError) { T.toastError('Could not read selected-year household members: ' + memberError.message); return; }
         var isMember = false;
         for (var i = 0; i < members.length; i++) {
             if (members[i].characterId === ch.id) { isMember = true; break; }
         }
-
-        var year;
-        try { year = T.requireCurrentYear(); }
-        catch (e) { T.toastError('Current year unavailable: ' + (e && e.message)); return; }
 
         // Existing member → just update the department. New member →
         // add as staff.
@@ -955,7 +968,9 @@
 
     function _openEditStaff(householdId, characterId) {
         if (!characterId) return;
-        var members = T.getHouseholdMembers(householdId) || [];
+        var members;
+        try { members = _membersAtSelectedYear(householdId); }
+        catch (e) { T.toastError('Could not read selected-year household members: ' + e.message); return; }
         var m = null;
         for (var i = 0; i < members.length; i++) {
             if (members[i].characterId === characterId) { m = members[i]; break; }

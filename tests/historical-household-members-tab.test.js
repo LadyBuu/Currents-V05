@@ -60,3 +60,16 @@ test('household member role, type and department updates are recorded by effecti
 test('Departments staff roster uses selected-year household membership', () => {
     assert.match(departments, /getHouseholdMembersAtYear\(householdId, year\)/);
 });
+
+
+test('Departments staff assignments are projected at the selected year', () => {
+    assert.match(departments, /getAssignmentsForHouseholdAtYear\(householdId, year\)/);
+    assert.doesNotMatch(departments, /assignments = T\.getAssignmentsForHousehold\(householdId, true\)/);
+});
+
+
+test('Department membership pickers use selected-year members', () => {
+    assert.match(departments, /function _membersAtSelectedYear\(householdId\)/);
+    assert.match(departments, /return _membersAtSelectedYear\(householdId\)/);
+    assert.doesNotMatch(departments, /T\.getHouseholdMembers\(householdId\)/);
+});
