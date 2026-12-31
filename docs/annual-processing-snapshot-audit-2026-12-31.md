@@ -72,6 +72,20 @@ This stage is further along than most of the pipeline:
 
 This is a useful precedent, not proof that the full annual workflow is repeatable. Other stages still create non-repeatable transfers or progression changes.
 
+### 6a. Dry-run boundary
+
+The legacy `processFullAnnualUpdate` accepts `dryRun`, but the flag is not a pipeline-wide read-only guarantee:
+
+- Character salary and tuition stages check it before applying payments.
+- Government payroll receives it and avoids salary credits.
+- Industry annual processing is invoked without forwarding the flag.
+- Settlement annual processing is invoked without forwarding the flag.
+- Household annual processing ignores the supplied options and performs its normal mutation.
+
+Therefore, a caller must not assume `processFullAnnualUpdate(year, { dryRun: true })` is safe against writes. The annual UI currently avoids offering a dry-run mode, but the programmatic API still exposes the misleading option.
+
+**Required direction:** either implement and test read-only preview support in every stage, or reject the full-pipeline dry-run option until that contract exists. Do not silently run mutative stages during a preview.
+
 ### 7. Annual run lock
 
 File: `js/events/annualProcessing.js`, `processFullAnnualUpdate`.
