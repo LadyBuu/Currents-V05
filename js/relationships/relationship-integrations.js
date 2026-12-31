@@ -582,7 +582,7 @@
                     var backdated = backdateDeathEndedRelationship(terminalRecord, deathYear);
                     if (backdated && backdated.success) {
                         summary.professional.ended.push(p.relationshipId);
-                    } else {
+                    } else if (!backdated || backdated.code !== 'EDGE_NOT_DEATH_ENDED') {
                         summary.professional.failed.push({
                             id: p.relationshipId,
                             code: backdated && backdated.code ? backdated.code : 'PROFESSIONAL_BACKDATE_FAILED',
