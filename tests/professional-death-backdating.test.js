@@ -98,8 +98,8 @@ test('professional edge backdating preserves terminal status and requires a whol
         Object, Number
     };
     vm.runInNewContext(
-        extractFunction(source, 'backdateEndedProfessionalEdge') +
-        '\nthis.backdate = backdateEndedProfessionalEdge;',
+        extractFunction(source, 'backdateDeathEndedRelationship') +
+        '\nthis.backdate = backdateDeathEndedRelationship;',
         context
     );
     assert.equal(context.backdate(record, 1920.5).success, false);
