@@ -289,7 +289,7 @@ test('mortality preview is explicit-year, non-mutating and respects simulated de
     assert.equal(result.success, true);
     assert.equal(result.previewOnly, true);
     assert.deepEqual(Array.from(result.evaluatedYears), [1911, 1912]);
-    assert.deepEqual(result.predictions.map(item => [item.characterId, item.deathYear]), [
+    assert.deepEqual(Array.from(result.predictions, item => [item.characterId, item.deathYear]), [
         ['alpha', 1911],
         ['beta', 1912]
     ]);
