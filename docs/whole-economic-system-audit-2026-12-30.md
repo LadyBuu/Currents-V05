@@ -192,6 +192,7 @@ For **annual coordination**, keep progression, payroll, tax collection, enterpri
 | P1 | State/public enterprise classification could overlap | **Resolved in PR #148:** state ownership takes precedence; public and private categories are exclusive and regression-tested |
 | P1 | Settlement projected tax and Government household tax collection may represent overlapping liabilities | Choose one assessment/collection path and one destination |
 | P1 | Household annual processing did not pass the orchestrator's selected year | **Resolved in PR #147:** explicit year is forwarded and regression-tested |
+| P1 | Government active assignment checks ignored startYear and selected year | **Resolved in PR #151:** active-only and explicit-year assignment queries filter dated intervals; salary requirements use the same snapshot year |
 | P1 | Household annual income may include projected salary already credited by payroll | Separate forecast income from received transactions |
 | P1 | Government salary helper can credit the same annual salary more than once | Add payment-year/assignment idempotency or a correction workflow |
 | P1 | Public enterprise net contribution is projected but not transferred into Settlement wealth | Define whether public enterprises remit all/part of surplus and post it once |
