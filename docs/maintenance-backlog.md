@@ -79,7 +79,7 @@ This is the active backlog only. Completed work is removed from active sections;
 
 #### Recommended delivery order and acceptance gates
 
-- **Gate A — Character fact history:** PR #175 is merged. Continue validating life-event migration, legacy compatibility and import/export round trips; merge PR #177 only after its Node and browser-storage checks pass.
+- **Gate A — Character fact history:** PRs #175 and #177 are merged. Continue validating life-event migration, legacy compatibility and import/export round trips. PR #177 supplies the read-only annual life-state projection; forward mortality generation and dated death cascades remain separate work.
 - **Gate B — Death/resurrection domain continuity:** date and project every death consequence, then test resurrection and multiple life cycles across all affected domains.
 - **Gate C — Historical read-model coverage:** finish profession/employment, household/residence, Government/institution and remaining UI/statistics consumers.
 - **Gate D — Education outcomes:** convert progression and apprenticeship outcomes to dated facts plus correctable year-keyed results.
