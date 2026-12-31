@@ -488,7 +488,7 @@
         var year = _effectiveYear(options);
         if (year === null) return _fail('INVALID_YEAR', 'Invalid year');
         var householdIncome = calculateAnnualIncome(householdId, { year: year });
-        var memberIncome = calculateMemberEmploymentIncome(householdId, year, { currency: options.currency || 'EUR' });
+        var memberIncome = calculateMemberEmploymentIncome(householdId, year, { currency: options.currency || 'G' });
         return _ok({
             year: year,
             householdIncome: householdIncome,

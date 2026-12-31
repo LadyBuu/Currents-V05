@@ -469,9 +469,9 @@
                 d.livingCount + ' living, ' +
                 d.deceasedCount + ' deceased)'],
             ['COIN', 'Consolidated Net Worth', d.consolidatedNetWorth === null
-                ? 'Unavailable' : T.esc(String(d.consolidatedNetWorth)) + ' gold'],
+                ? 'Unavailable' : T.esc(String(d.consolidatedNetWorth)) + 'g'],
             ['COIN', 'Household Cash', d.householdWealth === null
-                ? 'Unavailable' : T.esc(String(d.householdWealth)) + ' gold'],
+                ? 'Unavailable' : T.esc(String(d.householdWealth)) + 'g'],
             ['CIRCLE_DOT', 'Reputation', T.esc(String(h.reputation || 0))]
         ];
 

@@ -423,12 +423,12 @@
                             workers + ' workers</span>'
                         : '') +
                     (typeof e.estimatedValue === 'number'
-                        ? '<span>Equity value: ' + T.esc(e.valuationCurrency || 'EUR') + ' ' + T.esc(e.estimatedValue) + '</span>'
+                        ? '<span>Equity value: ' + T.esc(e.estimatedValue) + ' G' + '</span>'
                         : '<span>Equity value: not yet valued</span>') +
                 '</div>' +
                 '<form data-wealth-form="enterprise-valuation" data-enterprise-id="' + T.esc(e.id) + '" class="hh-holding-meta">' +
                     '<input type="number" name="estimatedValue" min="0" step="0.01" value="' + (typeof e.estimatedValue === 'number' ? T.esc(e.estimatedValue) : '') + '" required aria-label="Equity value">' +
-                    '<input name="currency" maxlength="3" value="' + T.esc(e.valuationCurrency || 'EUR') + '" required aria-label="Valuation currency">' +
+                    '<input type="hidden" name="currency" value="G">' +
                     '<button type="submit" class="hh-btn">Set equity valuation</button>' +
                 '</form>' +
             '</div>';
@@ -539,8 +539,9 @@
 
     function _renderResidenceCard(r) {
         var rented = !!r.renterId;
-        var statusColor = rented ? 'var(--success)' : 'var(--warn)';
-        var statusText = rented ? 'Rented' : 'Vacant';
+        var livedIn = r.occupiedUnits > 0;
+        var statusColor = rented || livedIn ? 'var(--success)' : 'var(--warn)';
+        var statusText = rented ? 'Rented' : (livedIn ? 'Lived in' : 'Empty');
 
         var rentDisplay = rented
             ? '<span style="color:var(--success);">+' +
@@ -590,22 +591,21 @@
     function _renderAssetSection(d) {
         var rows = d.assets.length ? d.assets.map(function (a) {
             return '<div class="hh-holding-card"><div class="hh-holding-header"><div class="hh-holding-title">' + T.esc(a.name) + '</div><div class="hh-holding-actions">' + T.esc(a.type) + '</div></div>' +
-                '<div class="hh-holding-meta"><span>Value: ' + T.esc(a.currency) + ' ' + T.esc(a.estimatedValue) + '</span>' +
-                (Number(a.incomeAnnual) > 0 ? '<span>Annual income: ' + T.esc(a.incomeAnnual) + ' ' + T.esc(a.currency) + '</span>' : '') + '</div>' +
+                '<div class="hh-holding-meta"><span>Value: ' + T.esc(a.estimatedValue) + ' G' + '</span>' +
+                (Number(a.incomeAnnual) > 0 ? '<span>Annual income: ' + T.esc(a.incomeAnnual) + ' G' + '</span>' : '') + '</div>' +
                 '<form data-wealth-form="asset-value" data-asset-id="' + T.esc(a.id) + '" class="hh-holding-meta">' +
                 '<input type="number" name="estimatedValue" min="0" step="0.01" value="' + T.esc(a.estimatedValue) + '" required aria-label="New estimated value">' +
                 '<button type="submit" class="hh-btn">Update value</button>' +
                 '<button type="button" class="hh-btn" data-action="dispose-asset" data-asset-id="' + T.esc(a.id) + '">Dispose</button></form></div>';
         }).join('') : T.emptyState('No investment, land or other household assets recorded.');
         return '<div class="hh-holding-section"><h4>Other assets</h4>' + rows +
-            '<form data-wealth-form="asset-create" class="hh-holding-card"><h5>Add household asset</h5>' +
-            '<input name="name" required placeholder="Asset name">' +
-            '<select name="type"><option value="investment_portfolio">Investment portfolio</option><option value="listed_shares">Listed shares</option><option value="fund">Fund</option><option value="bond">Bond</option><option value="deposit">Deposit</option><option value="agricultural_land">Agricultural land</option><option value="other_property">Other property</option><option value="valuable_possession">Valuable possession</option><option value="other">Other</option></select>' +
-            '<input name="estimatedValue" type="number" min="0" step="0.01" required placeholder="Estimated value">' +
-            '<input name="incomeAnnual" type="number" min="0" step="0.01" value="0" placeholder="Annual income">' +
-            '<input name="currency" maxlength="3" value="EUR" required aria-label="Currency">' +
-            '<input name="acquiredYear" type="number" step="1" value="' + T.esc(T.requireCurrentYear()) + '" required aria-label="Acquired year">' +
-            '<textarea name="notes" placeholder="Notes"></textarea><button type="submit" class="hh-btn hh-btn-primary">Add asset</button></form></div>';
+            '<form data-wealth-form="asset-create" class="hh-holding-card hh-asset-form"><h5>Add household asset</h5>' +
+            '<label class="hh-form-group">Name<input name="name" type="text" required placeholder="Asset name"></label>' +
+            '<label class="hh-form-group">Kind<select name="type"><option value="investment_portfolio">Investment portfolio</option><option value="listed_shares">Listed shares</option><option value="fund">Fund</option><option value="bond">Bond</option><option value="deposit">Deposit</option><option value="agricultural_land">Agricultural land</option><option value="other_property">Other property</option><option value="valuable_possession">Valuable possession</option><option value="other">Other</option></select></label>' +
+            '<label class="hh-form-group">Value (G)<input name="estimatedValue" type="number" min="0" step="0.01" required placeholder="Estimated value"></label>' +
+            '<label class="hh-form-group">Yearly income (G)<input name="incomeAnnual" type="number" min="0" step="0.01" value="0" placeholder="Annual income"></label>' +
+                        '<label class="hh-form-group">Year acquired<input name="acquiredYear" type="number" step="1" value="' + T.esc(T.requireCurrentYear()) + '" required aria-label="Acquired year"></label>' +
+            '<label class="hh-form-group">Notes<textarea name="notes" placeholder="Notes"></textarea></label><button type="submit" class="hh-btn hh-btn-primary">Add asset</button></form></div>';
     }
 
     function _renderNetWorthSection(n, households, currentHouseholdId) {
@@ -729,7 +729,7 @@
                     result = W.createAsset({
                         name: values.name, type: values.type, ownerType: 'household', ownerId: activeHouseholdId,
                         estimatedValue: Number(values.estimatedValue), incomeAnnual: Number(values.incomeAnnual || 0),
-                        currency: values.currency, acquiredYear: Number(values.acquiredYear), notes: values.notes
+                        currency: 'G', acquiredYear: Number(values.acquiredYear), notes: values.notes
                     });
                 } else if (form.dataset.wealthForm === 'asset-value') {
                     result = W.updateAsset(form.dataset.assetId, {
@@ -740,7 +740,7 @@
                     var IC = T.industryCommands();
                     result = IC && IC.setEnterpriseValuation
                         ? IC.setEnterpriseValuation(form.dataset.enterpriseId, Number(values.estimatedValue), {
-                            year: T.requireCurrentYear(), method: 'manual', currency: values.currency || 'EUR'
+                            year: T.requireCurrentYear(), method: 'manual', currency: 'G'
                         })
                         : { success: false, reason: 'Industry valuation command is unavailable.' };
                     if (result && result.success) {

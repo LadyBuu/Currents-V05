@@ -99,10 +99,10 @@ background: transparent;
 }
 
 .hh-icon-btn {
-padding: 0.25rem 0.5rem; background: transparent;
-            border: 1px solid transparent; border-radius: var(--radius);
-            color: var(--accent-light); font-family: var(--f-body);
-            font-size: 0.65rem; cursor: pointer; line-height: 1;
+min-width: 30px; min-height: 30px; padding: 0.25rem 0.5rem; background: var(--bg);
+            border: 1px solid var(--border); border-radius: var(--radius);
+            color: var(--accent); font-family: var(--f-body);
+            font-size: 0.8rem; cursor: pointer; line-height: 1;
 }
 
 .hh-icon-btn:hover {
@@ -672,7 +672,7 @@ padding: 0.625rem 0.875rem; background: var(--bg3); border-radius: var(--radius)
 display: flex; flex-direction: column; gap: 0.25rem;
 }
 
-.hh-form-group label {
+.hh-form-group label, label.hh-form-group {
 font-family: var(--f-display); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim);
 }
 
@@ -686,6 +686,14 @@ outline: none; border-color: var(--accent);
 
 .hh-form-group textarea {
 font-family: var(--f-mono); resize: vertical;
+}
+
+.hh-holding-card.hh-asset-form {
+display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.625rem; align-items: end;
+}
+
+.hh-asset-form h5, .hh-asset-form label:has(textarea), .hh-asset-form button {
+grid-column: 1 / -1;
 }
 
 .hh-form-row {

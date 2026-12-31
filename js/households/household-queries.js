@@ -1458,7 +1458,7 @@
 
     function getHouseholdEnterpriseValue(householdId, options) {
         options = options || {};
-        var reportingCurrency = String(options.currency || 'EUR').trim().toUpperCase();
+        var reportingCurrency = String(options.currency || 'G').trim().toUpperCase();
         if (!/^[A-Z]{3}$/.test(reportingCurrency)) return 0;
         if (!_internal.getHouseholdRecord(householdId)) return 0;
         var industry = _industryQueries();
@@ -1470,7 +1470,7 @@
             if (!enterprise) continue;
             var equityValue = Number(enterprise.estimatedValue);
             if (!Number.isFinite(equityValue) || equityValue < 0) continue;
-            if (String(enterprise.valuationCurrency || 'EUR').toUpperCase() !== reportingCurrency) continue;
+            if (String(enterprise.valuationCurrency || 'G').toUpperCase() !== reportingCurrency) continue;
             var shareholders = Array.isArray(enterprise.shareholders) ? enterprise.shareholders : [];
             var issuedShares = 0;
             var householdShares = 0;
