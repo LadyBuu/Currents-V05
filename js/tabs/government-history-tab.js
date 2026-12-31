@@ -297,7 +297,13 @@
             !isFinite(assignment.startYear) ||
             Math.floor(assignment.startYear) !== assignment.startYear ||
             assignment.startYear > year) return false;
-        if (typeof assignment.endYear === 'number' && assignment.endYear < year) return false;
+        if (assignment.endYear !== null && assignment.endYear !== undefined) {
+            if (typeof assignment.endYear !== 'number' ||
+                !isFinite(assignment.endYear) ||
+                Math.floor(assignment.endYear) !== assignment.endYear ||
+                assignment.endYear < assignment.startYear ||
+                assignment.endYear < year) return false;
+        }
         return true;
     }
 
@@ -310,7 +316,12 @@
             return assignment && typeof assignment.startYear === 'number' &&
                 isFinite(assignment.startYear) &&
                 Math.floor(assignment.startYear) === assignment.startYear &&
-                assignment.startYear <= year;
+                assignment.startYear <= year &&
+                (assignment.endYear === null || assignment.endYear === undefined ||
+                    (typeof assignment.endYear === 'number' &&
+                     isFinite(assignment.endYear) &&
+                     Math.floor(assignment.endYear) === assignment.endYear &&
+                     assignment.endYear >= assignment.startYear));
         }).map(function(assignment) {
             var projected = Object.assign({}, assignment);
             projected.isActive = typeof assignment.endYear !== 'number' || assignment.endYear >= year;
