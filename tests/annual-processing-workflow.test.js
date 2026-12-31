@@ -342,6 +342,39 @@ test('annual tuition charges a selected-year student once and uses historical ho
     assert.equal(wealthCalls.length, 0, 'tuition tracking already applies the wealth debit');
 });
 
+test('annual tuition reports failed ledger writes without counting them as paid', () => {
+    const harness = loadProcessor();
+    harness.context.EducationState = {
+        getAllInstitutions: () => [{
+            id: 'school-a',
+            name: 'School A',
+            ownershipType: 'private',
+            waiveTuition: false,
+            students: [{ studentId: 'student-a', enrollmentYear: 1400 }]
+        }]
+    };
+    harness.context.calculateTuition = () => ({ success: true, tuition: 200 });
+    harness.context.CharacterQueries = {
+        getCharacterAtYear: id => ({ id, name: 'Student', isDeceased: false, isDeleted: false })
+    };
+    harness.context.HouseholdQueries = {
+        getCharacterHouseholdAtYear: () => ({ id: 'household-a', name: 'House A' })
+    };
+    harness.context.trackTuitionExpense = () => ({
+        success: false,
+        reason: 'Tuition ledger write failed.'
+    });
+
+    const result = harness.context._processTuitionPayments(1450, { showToast: false });
+
+    assert.equal(result.processed, 1);
+    assert.equal(result.paid, 0);
+    assert.equal(result.totalAmount, 200);
+    assert.equal(result.paidAmount, 0);
+    assert.equal(result.details[0].paymentStatus, 'failed');
+    assert.match(result.errors[0].error, /ledger write failed/);
+});
+
 test('annual workflow reports unavailable household tax collection instead of silently reporting zero tax', () => {
     const harness = loadProcessor();
     const result = harness.context.processFullAnnualUpdate(1440, {
