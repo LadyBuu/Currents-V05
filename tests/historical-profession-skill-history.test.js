@@ -563,7 +563,7 @@ test('profession compensation updates append one dated combined terms event', ()
         baseSalary: 1500, customSalary: 1200
     }, { effectiveYear: 1920 });
     assert.equal(result.success, true);
-    assert.deepEqual(character.professions[0].compensationHistory, [
+    assert.deepEqual(JSON.parse(JSON.stringify(character.professions[0].compensationHistory)), [
         { year: 1920, baseSalary: 1000, customSalary: null, sequence: 0, source: 'legacy-baseline' },
         { year: 1920, baseSalary: 1500, customSalary: 1200, sequence: 1, source: 'profession-compensation-updated' }
     ]);
