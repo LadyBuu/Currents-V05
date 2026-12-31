@@ -564,3 +564,48 @@ test('annual workflow preserves reason-only school finance error details', () =>
     const annual = read('js/events/annualProcessing.js');
     assert.match(annual, /e\.error \|\| e\.reason \|\| e\.message \|\| 'School finance processing failed\.'/);
 });
+
+
+test('annual tuition processing reports failed assessments and invalid amounts', () => {
+    const harness = loadProcessor();
+    harness.context.EducationState = {
+        getAllInstitutions: () => [
+            { id: 'school-failed', ownershipType: 'private', students: [{ studentId: 'student-a' }] },
+            { id: 'school-invalid', ownershipType: 'private', students: [{ studentId: 'student-b' }] }
+        ]
+    };
+    harness.context.calculateTuition = institutionId => institutionId === 'school-failed'
+        ? { success: false, reason: 'Tuition rules unavailable.' }
+        : { success: true, tuition: NaN };
+
+    const result = harness.context._processTuitionPayments(1431, {});
+    assert.equal(result.errors.length, 2);
+    assert.equal(result.errors[0].institutionId, 'school-failed');
+    assert.match(result.errors[0].error, /Tuition rules unavailable/);
+    assert.equal(result.errors[1].institutionId, 'school-invalid');
+    assert.match(result.errors[1].error, /invalid non-negative amount/);
+});
+
+test('annual tuition processing reports a missing historical household payer', () => {
+    const harness = loadProcessor();
+    harness.context.EducationState = {
+        getAllInstitutions: () => [{
+            id: 'school-a',
+            ownershipType: 'private',
+            students: [{ studentId: 'student-a', enrollmentYear: 1400 }]
+        }]
+    };
+    harness.context.CharacterQueries = {
+        getCharacterAtYear: () => ({ id: 'student-a', isDeceased: false, isDeleted: false })
+    };
+    harness.context.HouseholdQueries = {
+        getCharacterHouseholdAtYear: () => null
+    };
+    harness.context.calculateTuition = () => ({ success: true, tuition: 100 });
+
+    const result = harness.context._processTuitionPayments(1431, {});
+    assert.equal(result.errors.length, 1);
+    assert.equal(result.errors[0].institutionId, 'school-a');
+    assert.equal(result.errors[0].studentId, 'student-a');
+    assert.match(result.errors[0].error, /No household membership/);
+});
