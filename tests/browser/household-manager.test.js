@@ -112,7 +112,14 @@ test('a household shows the home it lives in and the school it owns', async (t) 
         const id = H.createHousehold({ name: 'Alpha', locationId: 'town' }).data.householdId;
         const home = window.ResidenceSystem.createResidence('Manor', 'town', 'house', { builtYear: 40 });
         const residenceId = window.masterData.data.residences[0].id;
-        H.associateWithResidence(id, residenceId);
+        const residence = window.ResidenceSystem.getResidence(residenceId);
+        const unit = residence && residence.units && residence.units[0];
+        if (!unit) throw new Error('Created residence has no assignable unit');
+        const assigned = window.ResidenceSystem.assignHouseholdToUnit(
+            residenceId, unit.unitNumber, id, 'Alpha', 50);
+        if (!assigned || assigned.success !== true) {
+            throw new Error(assigned && assigned.reason || 'Could not assign household to residence');
+        }
         window.EducationCommands.createInstitution({
             name: 'Little School', typeId: 'hut_school', locationId: 'town',
             ownershipType: 'private', ownerType: 'household', ownerId: id, foundedYear: 50
