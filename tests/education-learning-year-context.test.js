@@ -41,6 +41,7 @@ function loadAdvanceLearning(options) {
         _getCurrentYear: () => 1440,
         _getCharacterById: () => ({ id: 'student-a', isDeceased: false }),
         _rules: () => ({
+            LITERACY_SUBJECT_ID: 'literacy',
             progressKeyFor: item => item.id,
             calculateLearningResult: (level, progress) => ({
                 newLevel: level + progress,
