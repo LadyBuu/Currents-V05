@@ -192,29 +192,24 @@
             ? T.placeName(summary.locationId)
             : 'Unknown';
 
-        // Residence — degrade gracefully when ResidenceSystem is absent.
+        // Principal residence is derived from dated unit occupancy, not the
+        // mutable household.residenceId reverse pointer.
         var residenceInfo = null;
-        // The household's residenceId is a mutable current pointer, not a
-        // dated association history. Only use it when its recorded start year
-        // proves the association had begun by the selected year. Do not fall
-        // back to getResidence(), which would expose present-day state.
-        if (summary.residenceId &&
-            typeof summary.associatedYear === 'number' &&
-            summary.associatedYear <= year) {
-            var RS = T.residence();
-            if (RS && typeof RS.getResidenceAtYear === 'function') {
-                try {
-                    var res = RS.getResidenceAtYear(summary.residenceId, year);
-                    if (res) {
-                        residenceInfo = {
-                            id: res.id,
-                            name: res.name,
-                            unitNumber: summary.residenceUnitNumber || null,
-                            associatedYear: summary.associatedYear
-                        };
-                    }
-                } catch (e) { /* leave null */ }
-            }
+        var RS = T.residence();
+        if (RS && typeof RS.getHouseholdResidencesAtYear === 'function') {
+            try {
+                var householdResidences = RS.getHouseholdResidencesAtYear(householdId, year);
+                if (Array.isArray(householdResidences) && householdResidences.length) {
+                    var principal = householdResidences[0];
+                    residenceInfo = {
+                        id: principal.residenceId,
+                        name: principal.residenceName,
+                        unitNumber: principal.unitNumber,
+                        associatedYear: principal.associatedYear,
+                        additionalUnits: Math.max(0, householdResidences.length - 1)
+                    };
+                }
+            } catch (e) { /* leave unavailable when occupancy history cannot be read */ }
         }
 
         // Physical whereabouts are independent from household membership
