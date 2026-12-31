@@ -265,3 +265,6 @@ This is the active backlog only. Completed work is removed from active sections;
 
 
 - **Local save quota mitigation (implemented, awaiting CI):** Replaced the 16-bit-per-code LZW save encoding with a packed 12-bit format (`SWLZW2`), reducing the encoded code stream by up to 25% before base64 overhead. The decoder remains backward-compatible with existing `SWLZW1` compressed saves and raw JSON. Added round-trip, legacy compatibility and raw JSON tests. This reduces localStorage pressure but cannot guarantee a save if the underlying world payload itself exceeds the browser's total origin quota; IndexedDB migration remains the durable solution for worlds that outgrow localStorage.
+
+
+- **Matchmaker review (2026-12-31, PR #169):** The rank-store loading order and deferred page boot convention are sound. The audit found two small correctness issues: unknown-age candidates were offered in the committed polygamy list even though committed relationship validation rejects unknown ages, and grouped vacant-residence summaries used the first unit's fit for every unit/building. Both are corrected with regression coverage. The Matchmaker work did not add its own automated tests; new regression tests now cover rank hydration order, unknown-age exclusion, per-unit residence fit and script boot order.
