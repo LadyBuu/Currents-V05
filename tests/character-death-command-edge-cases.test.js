@@ -122,3 +122,41 @@ test('markDeceased refuses invalid mortality dates before writing', () => {
     assert.equal(writes.length, 0);
     assert.deepEqual(character.lifeEvents, []);
 });
+
+
+test('markDeceased copies complete murder and execution metadata into the dated event', () => {
+    const character = { id: 'c1', birthYear: 1890, isDeceased: false };
+    const { markDeceased } = loadMarkDeceased(character);
+    const result = markDeceased('c1', {
+        deathYear: 1920,
+        deathCause: 'murder',
+        isMurder: true,
+        killerId: 'killer-1',
+        murderMotive: 'revenge',
+        murderMethod: 'poisoning',
+        isExecution: true,
+        executionReason: 'treason',
+        executionMethod: 'hanging',
+        executionLocation: 'Old Square'
+    });
+
+    assert.equal(result.success, true);
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(character.lifeEvents[0])),
+        {
+            type: 'death',
+            year: 1920,
+            deathCause: 'murder',
+            deathCauseDetail: '',
+            deathNotes: '',
+            isMurder: true,
+            killerId: 'killer-1',
+            murderMotive: 'revenge',
+            murderMethod: 'poisoning',
+            isExecution: true,
+            executionReason: 'treason',
+            executionMethod: 'hanging',
+            executionLocation: 'Old Square'
+        }
+    );
+});
