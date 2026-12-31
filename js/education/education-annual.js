@@ -987,6 +987,25 @@
         options = options || {};
 
         var currentYear = (year !== undefined) ? year : _getCurrentYear();
+        if (Number(currentYear) !== Number(_getCurrentYear())) {
+            return {
+                year: currentYear,
+                success: false,
+                status: 'failed',
+                processedStudentCount: 0,
+                skillGains: [],
+                withdrawals: [],
+                readyForGraduation: [],
+                graduations: [],
+                tuitionPayments: [],
+                finances: null,
+                budgetProcessing: null,
+                errors: [{
+                    scope: 'historical_replay',
+                    error: 'Annual Education cannot process a non-current year: learning, tuition, budgets and school finance do not yet support complete year-keyed replacement and reversal.'
+                }]
+            };
+        }
         _ensureEducationStateHydrated();
         var autoGraduate = options.autoGraduate === true;
         var processFinances = options.processFinances !== false;
@@ -1174,6 +1193,24 @@
     function processAnnualInstitution(institutionId, year, options) {
         options = options || {};
         var currentYear = (year !== undefined) ? year : _getCurrentYear();
+        if (Number(currentYear) !== Number(_getCurrentYear())) {
+            return {
+                institutionId: institutionId,
+                year: currentYear,
+                status: 'failed',
+                success: false,
+                skillGains: [],
+                withdrawals: [],
+                readyForGraduation: [],
+                graduations: [],
+                finances: null,
+                errors: [{
+                    scope: 'historical_replay',
+                    error: 'Annual Education cannot process a non-current year: student progression, tuition and school finance do not yet support complete year-keyed replacement and reversal.'
+                }],
+                processedStudentCount: 0
+            };
+        }
         _ensureEducationStateHydrated();
         var processFinance = options.processFinance !== false;
         var shouldPersist = options.persist !== false;
