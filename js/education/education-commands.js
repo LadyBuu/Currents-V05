@@ -3146,10 +3146,6 @@
         if (!prior && tuition.tuition === 0) {
             return { success: true, skipped: true, reason: 'No tuition due' };
         }
-        if (prior && Math.abs(prior.amount - tuition.tuition) < 0.000001) {
-            return { success: true, skipped: true, alreadyPaid: true, amount: prior.amount };
-        }
-
         var character = _getCharacterById(studentId);
         if (!character) return _fail('Student character not found', { amount: tuition.tuition, year: y });
         var household = options.household && options.household.id
@@ -3173,6 +3169,9 @@
             return _fail('The student household changed after tuition was paid; a coordinated household reversal is required before changing this payment.', {
                 amount: tuition.tuition, year: y, householdId: household.id
             });
+        }
+        if (prior && Math.abs(prior.amount - tuition.tuition) < 0.000001) {
+            return { success: true, skipped: true, alreadyPaid: true, amount: prior.amount };
         }
         var priorAmount = prior ? prior.amount : 0;
         var additionalDue = tuition.tuition - priorAmount;
