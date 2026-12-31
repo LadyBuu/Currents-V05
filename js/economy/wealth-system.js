@@ -439,6 +439,10 @@
         }
         residenceRows.forEach(function (r) {
             if (!r || !r.id || r.isDemolished === true || r.status === 'demolished') return;
+            if (historical && r.historicalOwnerUnknown === true) {
+                result.unknownSources.push('Residence ownership history: ' + r.id);
+                return;
+            }
             var owned = (r.ownerType === 'household' && householdSet[r.ownerId]) || (r.ownerType === 'character' && characterSet[r.ownerId]);
             if (!owned || seenResidences[r.id]) return;
             seenResidences[r.id] = true;
