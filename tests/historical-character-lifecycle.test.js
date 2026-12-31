@@ -13,7 +13,7 @@ function loadLifecycle(records) {
         masterData: { data: { currentYear: 1921 } },
         CharacterState: {
             getCharacter: id => records.find(item => item.id === id) || null,
-            getLiveCharacterForMutation: () => null,
+            getLiveCharacterForMutation: id => records.find(item => item.id === id) || null,
             getLivingCharacters: () => []
         },
         CharacterCommands: { markDeceased: () => ({ success: true }) },
@@ -60,4 +60,51 @@ test('historical lifecycle methods reject years before birth and invalid years',
     assert.equal(lifecycle.getAgeAtYear('c1', 1899), null);
     assert.equal(lifecycle.getAgeAtYear('c1', 1919.5), null);
     assert.equal(Object.keys(lifecycle.groupCharactersByAgeGroupAtYear([], 1919.5)).length, 0);
+});
+
+test('retryDeathCascade retries failed consequences without rewriting the death record', () => {
+    const character = {
+        id: 'c1',
+        birthYear: 1900,
+        isDeceased: true,
+        deathYear: 1920,
+        deathCause: 'natural',
+        lifeEvents: [{ type: 'death', year: 1920, deathCause: 'natural' }]
+    };
+    const lifecycle = loadLifecycle([character]);
+    let attempts = 0;
+    const unregister = lifecycle.registerDeathHandler((characterId, options) => {
+        attempts++;
+        assert.equal(characterId, 'c1');
+        assert.equal(options.deathYear, 1920);
+        return attempts === 1
+            ? { success: false, code: 'TEMPORARY_FAILURE', reason: 'Retry me.' }
+            : { success: true };
+    });
+
+    const first = lifecycle.retryDeathCascade('c1');
+    assert.equal(first.success, false);
+    assert.equal(first.code, 'DEATH_CASCADE_PARTIAL_FAILURE');
+    assert.equal(first.deathYear, 1920);
+
+    const originalLifeEvents = JSON.stringify(character.lifeEvents);
+    const second = lifecycle.retryDeathCascade('c1');
+    assert.equal(second.success, true);
+    assert.equal(second.code, 'DEATH_CASCADE_REPAIRED');
+    assert.equal(second.deathYear, 1920);
+    assert.equal(attempts, 2);
+    assert.equal(character.isDeceased, true);
+    assert.equal(character.deathYear, 1920);
+    assert.equal(JSON.stringify(character.lifeEvents), originalLifeEvents);
+    unregister();
+});
+
+test('retryDeathCascade refuses living characters and invalid death years', () => {
+    const living = { id: 'living', birthYear: 1900, isDeceased: false };
+    const invalid = { id: 'invalid', birthYear: 1900, isDeceased: true, deathYear: '1920' };
+    const lifecycle = loadLifecycle([living, invalid]);
+
+    assert.equal(lifecycle.retryDeathCascade('living').code, 'CHARACTER_NOT_DECEASED');
+    assert.equal(lifecycle.retryDeathCascade('invalid').code, 'INVALID_DEATH_YEAR');
+    assert.equal(lifecycle.retryDeathCascade('missing').code, 'CHARACTER_NOT_FOUND');
 });
