@@ -61,10 +61,11 @@ test('timeline includes every dated death across multiple life cycles', () => {
         ]
     }]);
 
-    assert.deepEqual(deaths.map(event => [event.year, event.description]), [
-        [1920, 'Cause: illness'],
-        [1930, 'Cause: accident']
-    ]);
+    assert.equal(deaths.length, 2);
+    assert.equal(deaths[0].year, 1920);
+    assert.equal(deaths[0].description, 'Cause: illness');
+    assert.equal(deaths[1].year, 1930);
+    assert.equal(deaths[1].description, 'Cause: accident');
     assert.equal(deaths[1].id, 'death_c1');
 });
 
