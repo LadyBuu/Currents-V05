@@ -2336,6 +2336,7 @@
 
         var students = previousStudents.slice();
         var withdrawnStudent = Object.assign({}, students[idx], {
+            withdrawalEpisodeId: _generateId('edu-withdrawal'),
             withdrawn: true,
             withdrawalYear: withdrawalYear,
             withdrawnYear: withdrawalYear,
