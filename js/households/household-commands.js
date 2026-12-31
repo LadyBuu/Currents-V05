@@ -3655,12 +3655,44 @@
             var idx = Array.isArray(household.members) ? _findMember(household, characterId) : -1;
             if (idx === -1) return;
 
-            // Succession is independent of household closure. A death must
-            // still be processed when the deceased was not the household head.
+            // Resolve membership and life state in the death year, not from
+            // today's household roster. A member who joined after the death,
+            // or who only died in a later year, must not alter this snapshot.
+            var historicalMembers = null;
+            var historicalMemberById = Object.create(null);
+            if (window.HouseholdQueries &&
+                typeof window.HouseholdQueries.getHouseholdMembersAtYear === 'function') {
+                try {
+                    historicalMembers = window.HouseholdQueries.getHouseholdMembersAtYear(
+                        household.id, y
+                    );
+                } catch (historyError) {
+                    historicalMembers = null;
+                }
+                if (!Array.isArray(historicalMembers)) {
+                    historicalMembers = null;
+                } else {
+                    historicalMembers.forEach(function (historicalMember) {
+                        if (historicalMember && historicalMember.characterId) {
+                            historicalMemberById[historicalMember.characterId] = historicalMember;
+                        }
+                    });
+                    if (!historicalMemberById[characterId]) return;
+                }
+            }
+
+            // Succession is independent of household closure. Use the
+            // selected-year character projection for eligibility, while only
+            // promoting someone who is still a current household member.
             if (household.members[idx].isHead === true) {
                 var deceasedHead = Object.assign({}, household.members[idx]);
                 var successorId = _rules.pickSuccessor(household, function (id) {
-                    return id === characterId ? null : _getCharacterById(id);
+                    if (id === characterId) return null;
+                    if (historicalMembers) {
+                        var historicalMember = historicalMemberById[id];
+                        return historicalMember ? historicalMember.character : null;
+                    }
+                    return _getCharacterById(id);
                 });
                 if (successorId) {
                     _rules.applyHeadChange(household, successorId, y, 'Succession after death');
@@ -3678,31 +3710,76 @@
                 householdChanged = true;
             }
 
-            // When the final living member dies, preserve the last real
-            // financial position before setting the inactive household's
-            // current wealth to zero. Historical views can then distinguish
-            // the family's wealth at closure from its present-day value.
+            // Count people who were household members and alive in the death
+            // year. The current isDeceased flag is not a historical fact.
             var livingCount = 0;
-            for (var mi = 0; mi < household.members.length; mi++) {
-                var candidate = household.members[mi];
-                if (!candidate || candidate.characterId === characterId) continue;
-                var person = _getCharacterById(candidate.characterId);
-                if (person && person.isDeceased !== true) livingCount++;
+            if (historicalMembers) {
+                for (var hm = 0; hm < historicalMembers.length; hm++) {
+                    var historicalMember = historicalMembers[hm];
+                    if (!historicalMember || historicalMember.characterId === characterId) continue;
+                    if (historicalMember.character &&
+                        historicalMember.character.isDeceased !== true) livingCount++;
+                }
+            } else {
+                // Legacy fallback for worlds without historical membership
+                // projections. It is intentionally not used when the query
+                // returns a valid (including empty) historical member list.
+                for (var mi = 0; mi < household.members.length; mi++) {
+                    var candidate = household.members[mi];
+                    if (!candidate || candidate.characterId === characterId) continue;
+                    var person = _getCharacterById(candidate.characterId);
+                    if (person && person.isDeceased !== true) livingCount++;
+                }
             }
+
             if (livingCount === 0) {
                 var economy = household.economy && typeof household.economy === 'object'
                     ? Object.assign({}, household.economy) : {};
                 if (!economy.terminalWealthSnapshot) {
-                    var resources = household.resources && typeof household.resources === 'object'
-                        ? Object.assign({}, household.resources) : {};
+                    var wealthResult = window.HouseholdEconomy &&
+                        typeof window.HouseholdEconomy.getHouseholdWealthAtYear === 'function'
+                        ? window.HouseholdEconomy.getHouseholdWealthAtYear(household.id, y)
+                        : null;
+                    var debtResult = window.HouseholdEconomy &&
+                        typeof window.HouseholdEconomy.getHouseholdDebtAtYear === 'function'
+                        ? window.HouseholdEconomy.getHouseholdDebtAtYear(household.id, y)
+                        : null;
+                    var wealthKnown = !!(wealthResult && wealthResult.known === true &&
+                        typeof wealthResult.wealth === 'number' && isFinite(wealthResult.wealth));
+                    var debtKnown = !!(debtResult && debtResult.known === true &&
+                        typeof debtResult.value === 'number' && isFinite(debtResult.value));
+                    var resources = {};
+                    ['food', 'livestock', 'goods'].forEach(function (resourceType) {
+                        var resourceResult = window.HouseholdEconomy &&
+                            typeof window.HouseholdEconomy.getHouseholdResourceAtYear === 'function'
+                            ? window.HouseholdEconomy.getHouseholdResourceAtYear(
+                                household.id, resourceType, y
+                            )
+                            : null;
+                        resources[resourceType] = resourceResult && resourceResult.known === true &&
+                            typeof resourceResult.value === 'number' && isFinite(resourceResult.value)
+                            ? resourceResult.value : null;
+                    });
+
+                    var hasLaterWealthEvents = Array.isArray(economy.wealthLedger) &&
+                        economy.wealthLedger.some(function (event) {
+                            return event && typeof event.year === 'number' && event.year > y;
+                        });
+                    var hasLaterMembers = !historicalMembers || household.members.some(function (member) {
+                        return member && member.characterId !== characterId &&
+                            !historicalMemberById[member.characterId];
+                    });
+                    var preserveCurrentWealth = !wealthKnown || hasLaterWealthEvents || hasLaterMembers;
+
                     economy.terminalWealthSnapshot = {
                         year: y,
-                        wealth: typeof household.wealth === 'number' && isFinite(household.wealth)
-                            ? household.wealth : 0,
-                        debt: typeof household.debt === 'number' && isFinite(household.debt)
-                            ? household.debt : 0,
+                        wealth: wealthKnown ? wealthResult.wealth : null,
+                        wealthKnown: wealthKnown,
+                        debt: debtKnown ? debtResult.value : null,
+                        debtKnown: debtKnown,
                         resources: resources,
                         reason: 'Last household member died',
+                        currentWealthPreserved: preserveCurrentWealth,
                         recordedAt: Date.now()
                     };
                     household.economy = economy;
@@ -3710,7 +3787,11 @@
                     changed = true;
                     householdChanged = true;
                 }
-                if (household.wealth !== 0) {
+                // Do not zero a present-day balance when later ledger or
+                // membership facts exist, or when no dated balance baseline
+                // can establish the death-year amount.
+                if (household.economy.terminalWealthSnapshot.currentWealthPreserved !== true &&
+                    household.wealth !== 0) {
                     household.wealth = 0;
                     changed = true;
                     householdChanged = true;
