@@ -1058,8 +1058,26 @@
         }
 
         var terminalWealthSnapshot = _snapshotTerminalWealth(household, year);
-        var wealthAtSnapshot = household.wealth !== undefined ? household.wealth : null;
-        if (terminalWealthSnapshot && Number(year) === Number(terminalWealthSnapshot.year)) {
+        var wealthAtSnapshot = null;
+        if (Number(year) === Number(_getCurrentYear())) {
+            wealthAtSnapshot = household.wealth !== undefined ? household.wealth : null;
+        } else {
+            var householdEconomy = window.HouseholdEconomy;
+            if (householdEconomy && typeof householdEconomy.getHouseholdWealthAtYear === 'function') {
+                try {
+                    var datedWealth = householdEconomy.getHouseholdWealthAtYear(householdId, year);
+                    if (datedWealth && datedWealth.known === true &&
+                        typeof datedWealth.wealth === 'number' && isFinite(datedWealth.wealth)) {
+                        wealthAtSnapshot = datedWealth.wealth;
+                    }
+                } catch (wealthError) {
+                    wealthAtSnapshot = null;
+                }
+            }
+        }
+        if (terminalWealthSnapshot && Number(year) === Number(terminalWealthSnapshot.year) &&
+            terminalWealthSnapshot.wealthKnown !== false &&
+            typeof terminalWealthSnapshot.wealth === 'number') {
             wealthAtSnapshot = terminalWealthSnapshot.wealth;
         }
 
