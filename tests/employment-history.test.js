@@ -148,3 +148,42 @@ test('Character Skills tab exposes dated employment and employer-free self-emplo
   assert.match(skills, /getPlacesByParent/);
   assert.match(skills, /CC\.addEmploymentRecord/);
 });
+
+
+test('employment history exposes a defensive year projection with inclusive overlap boundaries', () => {
+  const histories = {
+    celeste: [
+      job('full-year', 24000, 'annual', '2019-01-01', null),
+      job('mid-year', 12000, 'annual', '2019-07-01', '2020-06-30'),
+      job('future', 18000, 'annual', '2021-01-01', null),
+      job('past', 6000, 'annual', '2017-01-01', '2018-12-31')
+    ]
+  };
+  const E = setup(histories);
+  const projection = E.getAtYear('celeste', 2019);
+  assert.equal(projection.success, true);
+  assert.equal(projection.records.length, 2);
+  const byId = Object.fromEntries(projection.records.map(item => [item.employment.id, item]));
+  assert.equal(byId['full-year'].activeDays, 365);
+  assert.equal(byId['full-year'].overlapStart, '2019-01-01');
+  assert.equal(byId['full-year'].overlapEnd, '2019-12-31');
+  assert.equal(byId['mid-year'].activeDays, 184);
+  assert.equal(byId['mid-year'].overlapStart, '2019-07-01');
+  assert.equal(byId['mid-year'].overlapEnd, '2019-12-31');
+  assert.equal(projection.year, 2019);
+  assert.equal(E.getAtYear('celeste', 2021).records.length, 2);
+  assert.equal(histories.celeste[0].endDate, null, 'query must not mutate source records');
+});
+
+test('employment income uses the shared year projection and rejects invalid date records', () => {
+  const E = setup({
+    celeste: [
+      job('valid', 12000, 'annual', '2019-01-01', '2019-12-31'),
+      job('invalid', 50000, 'annual', '2019-02-30', null)
+    ]
+  });
+  const result = E.calculateAnnualIncome('celeste', 2019);
+  assert.equal(result.success, true);
+  assert.equal(result.amount, 12000);
+  assert.equal(result.employmentCount, 1);
+});
