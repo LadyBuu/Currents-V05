@@ -23,6 +23,17 @@ test('last household death resolves historical membership and closure wealth wit
   assert.ok(handler.includes("reason: 'Last household member died'"));
 });
 
+test('household closure history is projected only through the selected year', () => {
+  const queries = read('js/households/household-queries.js');
+  const start = queries.indexOf('function _snapshotTerminalWealth');
+  const end = queries.indexOf('function _snapshotHousehold', start);
+  const helper = queries.slice(start, end);
+  assert.ok(helper.includes('terminalWealthHistory'));
+  assert.ok(helper.includes('candidate.year > referenceYear'));
+  assert.ok(helper.includes('legacySnapshot.year <= referenceYear'));
+  assert.ok(queries.includes('_snapshotTerminalWealth(household, year)'));
+});
+
 test('former members are projected from completed character household history', () => {
   const queries = read('js/households/household-queries.js');
   const start = queries.indexOf('function getFormerHouseholdMembers');
