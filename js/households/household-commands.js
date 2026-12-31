@@ -3987,9 +3987,8 @@
                 var assignmentStartYear = Number(a.startYear);
                 if (!Number.isInteger(assignmentStartYear) || assignmentStartYear > y) return;
             }
-            var assignmentEndYear = null;
             if (a.endYear !== undefined && a.endYear !== null) {
-                assignmentEndYear = Number(a.endYear);
+                var assignmentEndYear = Number(a.endYear);
                 if (!Number.isInteger(assignmentEndYear) || assignmentEndYear <= y) return;
                 // Only revise an existing interval when its reason identifies
                 // the death cascade. Older generic "died or was removed"
