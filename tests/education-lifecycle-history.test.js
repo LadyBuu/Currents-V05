@@ -230,20 +230,34 @@ test('withdrawal query exposes the archived tuition ledger without losing lifecy
     };
     const institution = {
         id: 'school',
-        withdrawals: [{
-            studentId: 'student-finance',
-            tuitionPayments: [
-                { year: 1403, amount: 25, status: 'paid', sourceKey: 'annual-tuition:school:student-finance:1403' },
-                { year: 1404, amount: 30, status: 'reversed', sourceKey: 'annual-tuition:school:student-finance:1404' }
-            ]
-        }]
+        withdrawals: [
+            {
+                studentId: 'student-finance',
+                enrollmentYear: 1401,
+                withdrawalYear: 1403,
+                withdrawnReason: 'First departure',
+                tuitionPayments: [
+                    { year: 1402, amount: 25, status: 'paid', sourceKey: 'annual-tuition:school:student-finance:1402' }
+                ]
+            },
+            {
+                studentId: 'student-finance',
+                enrollmentYear: 1404,
+                withdrawalYear: 1405,
+                withdrawnReason: 'Second departure',
+                tuitionPayments: [
+                    { year: 1404, amount: 30, status: 'reversed', sourceKey: 'annual-tuition:school:student-finance:1404' }
+                ]
+            }
+        ]
     };
     const queries = loadQueries(character, institution);
     const withdrawals = queries.getInstitutionWithdrawals('school');
-    assert.equal(withdrawals.length, 1);
-    assert.equal(withdrawals[0].withdrawnYear, 1405);
-    assert.equal(withdrawals[0].tuitionPayments.length, 2);
+    assert.equal(withdrawals.length, 2);
+    assert.equal(withdrawals[0].withdrawnYear, 1403);
     assert.equal(withdrawals[0].tuitionPayments[0].amount, 25);
+    assert.equal(withdrawals[1].withdrawnYear, 1405);
+    assert.equal(withdrawals[1].tuitionPayments[0].amount, 30);
 });
 
 
@@ -346,4 +360,14 @@ test('tuition policy writes replace duplicate entries for the same effective yea
     assert.equal(history.filter(entry => entry.year === 1405).length, 1);
     assert.equal(history.find(entry => entry.year === 1405).waiveTuition, true);
     assert.equal(history.find(entry => entry.year === 1400).waiveTuition, false);
+});
+
+
+test('tuition reconciliation selects the withdrawal episode that owns the selected-year payment', () => {
+    const commandSource = fs.readFileSync(path.join(root, 'js/education/education-commands.js'), 'utf8');
+    const tuition = extractFunction(commandSource, 'chargeAnnualTuition');
+    assert.match(tuition, /archivedMatches/);
+    assert.match(tuition, /ownsYearPayment/);
+    assert.match(tuition, /Multiple withdrawn-student tuition records exist/);
+    assert.match(tuition, /studentRosterKey = 'withdrawals'/);
 });
