@@ -27,3 +27,12 @@ test('adopted siblings are derived from shared active legal adoption records', (
   assert.match(source, /CharacterState\.getAllCharacters\(\)/);
   assert.match(source, /primaryType: 'adoptive'/);
 });
+
+
+test('overview treats adoptive parents as parents and derives their extended kin', () => {
+  const source = read('js/character/character-view-models.js');
+  assert.match(source, /addFamilyRows\(adoptiveParents, 'parents', 'Adoptive parent'\)/);
+  assert.match(source, /getGrandparentIdsAtYear\(adoptiveParentId, snapshotYear, 1\)/);
+  assert.match(source, /getAuntAndUncleIdsAtYear\(adoptiveParentId, snapshotYear\)/);
+  assert.match(source, /getCousinsAtYear\(adoptiveParentId, snapshotYear\)/);
+});
