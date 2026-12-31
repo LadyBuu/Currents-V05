@@ -51,6 +51,16 @@ File: `js/government/government-commands.js`.
 - The payment is still a one-time annual transfer. It is not yet a reversible, source-keyed payroll reconciliation operation.
 - Salary calculation uses dated assignment experience and salary overrides, but its prosperity modifier comes from the current Settlement prosperity projection. Settlement prosperity currently has no year-indexed query, so historical salary values can still differ from the true historical snapshot.
 
+### 5a. Resident tax collection
+
+File: `js/events/annualProcessing.js`, government tax stage.
+
+- The annual processor conditionally calls `GovernmentCommands.collectAllHouseholdTaxes`.
+- The current `GovernmentCommands` export does not define that method, and a repository-wide code search found no implementation under that name. The annual stage therefore silently skips resident tax collection.
+- This is not a safe place to invent a tax formula. The tax base, rate ownership, exemptions, payer eligibility, recipient treasury and reversal rules need to align with the existing settlement economy model.
+
+**Required direction:** identify the canonical resident-tax assessment source and collection destination, then implement one explicit-year collection operation with stable payment identity. Keep assessment, forecast and actual collection distinct. Until then, report the stage as unavailable rather than presenting a successful zero-tax result.
+
 ### 6. Household annual economy
 
 File: `js/households/household-economy.js`, `processAnnualEconomy`.
