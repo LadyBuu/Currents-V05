@@ -486,3 +486,16 @@ test('annual aging is a read-only selected-year life-state projection', () => {
     assert.equal(result.details[1].action, 'deceased-in-selected-year');
     assert.equal(result.details[1].age, 63);
 });
+
+
+test('annual workflow reports the missing residence vacancy policy instead of silently skipping the stage', () => {
+    const annual = read('js/events/annualProcessing.js');
+    const start = annual.indexOf('if (options.processResidences !== false)');
+    const end = annual.indexOf('// 11. PROCESS SETTLEMENT ANNUAL FINANCE', start);
+    const stage = annual.slice(start, end);
+
+    assert.match(stage, /ResidenceSystem\.processAnnualVacancy is not available/);
+    assert.match(stage, /no annual vacancy policy is implemented/);
+    assert.match(stage, /Annual residence vacancy processing returned no result/);
+    assert.match(stage, /residenceResults\.success === false/);
+});
