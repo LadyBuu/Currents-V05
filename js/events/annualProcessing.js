@@ -636,6 +636,11 @@
                     }
                 }
 
+                var currentWorldYear = typeof window.getCurrentYear === 'function'
+                    ? Number(window.getCurrentYear()) : null;
+                var requireHistoricalWealth = !Number.isInteger(currentWorldYear) ||
+                    Number(year) !== currentWorldYear;
+
                 var paymentResult;
                 try {
                     paymentResult = window.EducationCommands.chargeAnnualTuition(
@@ -645,7 +650,7 @@
                             household: household,
                             requireHousehold: true,
                             availableWealth: availableWealth,
-                            requireKnownWealth: true
+                            requireKnownWealth: requireHistoricalWealth
                         }
                     );
                 } catch (paymentError) {
