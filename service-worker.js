@@ -1,6 +1,8 @@
 'use strict';
 
-var CACHE_NAME = 'currents-v05-shell-v1';
+// Bump this whenever application code changes so cache-first clients do not
+// keep running stale JavaScript after a deployment.
+var CACHE_NAME = 'currents-v05-shell-v2';
 var APP_SHELL = [
     './',
     './index.html',
