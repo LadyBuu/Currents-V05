@@ -54,7 +54,7 @@ function loadIntegrations(fixtures) {
             EMPLOYMENT: 'employment',
             GUILD_MEMBERSHIP: 'guild_membership'
         },
-        RELATIONSHIP_STATUS: { ONGOING: 'ongoing' },
+        RELATIONSHIP_STATUS: { ONGOING: 'ongoing', WIDOWED: 'widowed' },
         RelationshipQueries: { getById: id => records.get(id) || null },
         getCharacterById: id => ({ id, name: 'Test Character' }),
         getCharacters: () => [],
