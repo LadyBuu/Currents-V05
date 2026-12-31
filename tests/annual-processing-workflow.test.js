@@ -645,3 +645,15 @@ test('annual salary processing reports a salary earner without a historical hous
     assert.match(result.errors[0].error, /No household membership/);
     assert.deepEqual(payments, []);
 });
+
+
+test('annual household economy reports unavailable household enumeration', () => {
+    const harness = loadProcessor();
+    harness.context.HouseholdEconomy = {
+        processAnnualEconomy: () => ({ success: true })
+    };
+    harness.context.HouseholdState = {};
+    const result = harness.context._processAllHouseholdEconomy(1431, {});
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0].error, /HouseholdState\.getAllHouseholds is not available/);
+});
