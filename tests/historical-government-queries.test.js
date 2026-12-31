@@ -161,3 +161,24 @@ test('Government leader queries expose selected-year Location leader projections
     assert.equal(queries.getLeaderAtYear('place-1', 1919.5), null);
     assert.equal(queries.getLeaderHistoryAtYear('place-1', 1919.5).length, 0);
 });
+
+test('Government position priority projection uses dated history and rejects unknown legacy baselines', () => {
+    const positions = {
+        dated: {
+            id: 'dated', priority: 2, createdYear: 1900,
+            priorityHistory: [
+                { year: 1900, priority: 1 },
+                { year: 1920, priority: 2 }
+            ]
+        },
+        legacy: { id: 'legacy', priority: 3 }
+    };
+    const queries = loadQueries([], {
+        getPositionById: (_departmentId, positionId) => positions[positionId] || null
+    });
+
+    assert.equal(queries.getPositionPriorityAtYear('dept-1', 'dated', 1919), 1);
+    assert.equal(queries.getPositionPriorityAtYear('dept-1', 'dated', 1920), 2);
+    assert.equal(queries.getPositionPriorityAtYear('dept-1', 'dated', 1899), null);
+    assert.equal(queries.getPositionPriorityAtYear('dept-1', 'legacy', 1919), null);
+});
