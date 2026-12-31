@@ -38,3 +38,19 @@ test('annual apprenticeship skill writes carry a stable cross-domain operation i
     assert.match(characters, /operationId: typeof options\\.operationId === 'string'/);
     assert.match(characters, /operationId: typeof entry\\.operationId === 'string'/);
 });
+
+
+test('annual retry recovers an already-written skill event after metadata failure', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js/apprenticeship/apprenticeship-commands.js'), 'utf8'
+    );
+    const start = source.indexOf('function advanceApprenticeshipSkills(year)');
+    const end = source.indexOf('// 17. CROSS-DOMAIN LISTENER', start);
+    const annual = source.slice(start, end);
+    assert.match(annual, /recordedAnnualEvent/);
+    assert.match(annual, /entry\\.operationId === operationId/);
+    assert.match(annual, /annualEventWasRolledBack/);
+    assert.match(annual, /operationId \\+ ':rollback'/);
+    assert.match(annual, /progressResult = \{ success: true, unchanged: false \}/);
+    assert.match(annual, /operationId: operationId/);
+});
