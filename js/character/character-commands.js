@@ -1520,6 +1520,24 @@
         if (latestLifeEvent && latestLifeEvent.type === 'death') {
             deathEventIndex = latestLifeEventIndex;
         }
+        var latestResurrectionYear = null;
+        var latestResurrectionIndex = -1;
+        for (var resurrectionIndex = 0; resurrectionIndex < lifeEvents.length; resurrectionIndex++) {
+            var resurrectionEvent = lifeEvents[resurrectionIndex];
+            if (!resurrectionEvent || resurrectionEvent.type !== 'resurrection'
+                || !_isValidYearOrMissing(resurrectionEvent.year) || _isMissing(resurrectionEvent.year)) continue;
+            if (latestResurrectionYear === null || resurrectionEvent.year > latestResurrectionYear
+                || (resurrectionEvent.year === latestResurrectionYear && resurrectionIndex > latestResurrectionIndex)) {
+                latestResurrectionYear = resurrectionEvent.year;
+                latestResurrectionIndex = resurrectionIndex;
+            }
+        }
+        if (latestResurrectionYear !== null &&
+            (next.deathYear < latestResurrectionYear ||
+                (next.deathYear === latestResurrectionYear &&
+                    deathEventIndex >= 0 && deathEventIndex < latestResurrectionIndex))) {
+            return _fail('Corrected death year would place the current death before a later resurrection event.');
+        }
         var correctedDeathEvent = deathEventIndex >= 0
             ? Object.assign({}, lifeEvents[deathEventIndex])
             : {
@@ -1635,6 +1653,16 @@
                 latestLifeEvent = lifeEvent;
                 latestLifeEventIndex = eventIndex;
             }
+        }
+
+        // A missing legacy death cannot be inserted before a later
+        // resurrection while the character is marked currently deceased.
+        // That would leave the top-level summary and dated life-state history
+        // in direct conflict, so refuse before writing anything.
+        if (latestLifeEvent && latestLifeEvent.type === 'resurrection' &&
+            typeof previousDeathRecord.deathYear === 'number' &&
+            previousDeathRecord.deathYear < latestLifeEvent.year) {
+            return _fail('The legacy death year is earlier than the latest resurrection event.');
         }
 
         // A legacy record can have unrelated or partial lifeEvents without
