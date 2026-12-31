@@ -60,6 +60,44 @@ function loadRestoreLiving(character) {
     return context.restoreLiving;
 }
 
+
+function loadUpdateDeathRecord(character) {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    const context = {
+        CS: {
+            getLiveCharacterForMutation: id => id === character.id ? character : null,
+            updateCharacter: (id, patch) => {
+                Object.assign(character, patch);
+                return { success: true };
+            }
+        },
+        window: {
+            MortalityRules: {
+                validateDeathRecord: () => ({ valid: true, errors: [] }),
+                validateDeathYear: () => ({ valid: true, errors: [] })
+            },
+            isValidYear: year => Number.isInteger(year) && year > 0,
+            getCurrentYear: () => 1935
+        },
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        _isMissing: value => value === undefined || value === null,
+        _isValidYearOrMissing: value => value === undefined || value === null ||
+            (Number.isInteger(value) && value > 0),
+        _fail: reason => ({ success: false, reason }),
+        _ok: value => Object.assign({ success: true }, value),
+        _requireMortalityRules: () => ({ ok: true })
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'updateDeathRecord') + '\\nthis.updateDeathRecord = updateDeathRecord;',
+        context
+    );
+    return context.updateDeathRecord;
+}
+
 function loadMarkDeceased(character, validation) {
     const source = fs.readFileSync(
         path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
@@ -267,4 +305,70 @@ test('restoreLiving seeds a missing legacy death event even when other life even
     assert.equal(timeWindow.getCharacterLifeStateAtYear(character, 1910).deceased, false);
     assert.equal(timeWindow.getCharacterLifeStateAtYear(character, 1922).deceased, true);
     assert.equal(timeWindow.getCharacterLifeStateAtYear(character, 1926).deceased, false);
+});
+
+
+test('updateDeathRecord targets the chronologically latest death in unsorted lifeEvents', () => {
+    const character = {
+        id: 'unsorted-life-events',
+        birthYear: 1880,
+        isDeceased: true,
+        deathYear: 1930,
+        deathCause: 'accident',
+        deathCauseDetail: '',
+        deathNotes: '',
+        isMurder: true,
+        killerId: 'killer-1',
+        murderMotive: 'revenge',
+        murderMethod: 'poisoning',
+        isExecution: false,
+        executionReason: null,
+        executionMethod: null,
+        executionLocation: null,
+        lifeEvents: [
+            { type: 'death', year: 1930, deathCause: 'accident' },
+            { type: 'death', year: 1920, deathCause: 'illness' },
+            { type: 'resurrection', year: 1925 }
+        ]
+    };
+    const updateDeathRecord = loadUpdateDeathRecord(character);
+    const result = updateDeathRecord('unsorted-life-events', { deathNotes: 'Corrected note' });
+
+    assert.equal(result.success, true);
+    assert.equal(character.lifeEvents.length, 3);
+    assert.equal(character.lifeEvents[0].year, 1930);
+    assert.equal(character.lifeEvents[0].deathNotes, 'Corrected note');
+    assert.equal(character.lifeEvents[0].murderMotive, 'revenge');
+    assert.equal(character.lifeEvents[0].murderMethod, 'poisoning');
+    assert.equal(character.lifeEvents[1].year, 1920);
+    assert.equal(character.lifeEvents[1].deathCause, 'illness');
+});
+
+test('updateDeathRecord creates a full metadata death event for legacy records without lifeEvents', () => {
+    const character = {
+        id: 'legacy-no-events',
+        birthYear: 1880,
+        isDeceased: true,
+        deathYear: 1930,
+        deathCause: 'execution',
+        deathCauseDetail: '',
+        deathNotes: '',
+        isMurder: false,
+        killerId: null,
+        murderMotive: null,
+        murderMethod: null,
+        isExecution: true,
+        executionReason: 'treason',
+        executionMethod: 'hanging',
+        executionLocation: 'Old Square'
+    };
+    const updateDeathRecord = loadUpdateDeathRecord(character);
+    const result = updateDeathRecord('legacy-no-events', { deathNotes: 'Reviewed record' });
+
+    assert.equal(result.success, true);
+    assert.equal(character.lifeEvents.length, 1);
+    assert.equal(character.lifeEvents[0].year, 1930);
+    assert.equal(character.lifeEvents[0].executionReason, 'treason');
+    assert.equal(character.lifeEvents[0].executionMethod, 'hanging');
+    assert.equal(character.lifeEvents[0].executionLocation, 'Old Square');
 });
