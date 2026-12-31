@@ -989,7 +989,8 @@
         requiredRoleId: true,
         minSkillLevel: true,
         description: true,
-        priority: true
+        priority: true,
+        year: true
     };
 
     // =========================================================================
