@@ -1133,11 +1133,21 @@
             return { success: false, reason: 'options.maxDeaths must be a non-negative integer.' };
         }
 
-        var characters = typeof window.getCharacters === 'function'
-            ? window.getCharacters()
-            : (window.masterData && window.masterData.data &&
-                Array.isArray(window.masterData.data.characters)
-                ? window.masterData.data.characters : null);
+        var characters;
+        try {
+            characters = typeof window.getCharacters === 'function'
+                ? window.getCharacters()
+                : (window.masterData && window.masterData.data &&
+                    Array.isArray(window.masterData.data.characters)
+                    ? window.masterData.data.characters : null);
+        } catch (enumerationError) {
+            return {
+                success: false,
+                reason: 'Character records could not be enumerated: ' +
+                    (enumerationError && enumerationError.message
+                        ? enumerationError.message : String(enumerationError))
+            };
+        }
         if (!Array.isArray(characters)) {
             return { success: false, reason: 'Character records are unavailable; mortality preview could not enumerate candidates.' };
         }
@@ -1149,6 +1159,7 @@
         var skipped = [];
         var evaluatedYears = [];
         var simulatedDeaths = Object.create(null);
+        var seenCharacterIds = Object.create(null);
         var maxDeaths = options.maxDeaths === undefined || options.maxDeaths === null
             ? Infinity : options.maxDeaths;
         var finalYear = options.startYear;
@@ -1178,9 +1189,30 @@
             for (var i = 0; i < characters.length; i++) {
                 var character = characters[i];
                 if (!character || typeof character.id !== 'string' || !character.id) continue;
+                if (seenCharacterIds[character.id]) {
+                    skipped.push({
+                        characterId: character.id,
+                        year: year,
+                        reason: 'Duplicate character id encountered during mortality preview.'
+                    });
+                    continue;
+                }
+                seenCharacterIds[character.id] = true;
                 if (simulatedDeaths[character.id]) continue;
 
-                var lifeState = window.getCharacterLifeStateAtYear(character, year);
+                var lifeState;
+                try {
+                    lifeState = window.getCharacterLifeStateAtYear(character, year);
+                } catch (lifeStateError) {
+                    skipped.push({
+                        characterId: character.id,
+                        name: character.name,
+                        year: year,
+                        reason: lifeStateError && lifeStateError.message
+                            ? lifeStateError.message : String(lifeStateError)
+                    });
+                    continue;
+                }
                 if (!lifeState) {
                     skipped.push({
                         characterId: character.id,
