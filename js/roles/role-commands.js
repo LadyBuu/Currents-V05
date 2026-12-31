@@ -1230,7 +1230,9 @@
             });
         }
 
-        var result = CC.updateProfession(characterId, roleId, { skillLevel: skillLevel });
+        var result = CC.updateProfession(characterId, roleId, { skillLevel: skillLevel }, {
+            effectiveYear: options.effectiveYear
+        });
         if (!result || result.success !== true) {
             return _fail(result && result.reason
                 ? result.reason

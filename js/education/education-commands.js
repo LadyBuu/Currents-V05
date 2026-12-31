@@ -2551,10 +2551,17 @@
         });
     }
 
-    function advanceLearning(characterId, curriculumItem, progress) {
+    function advanceLearning(characterId, curriculumItem, progress, options) {
+        options = options || {};
         if (!characterId) return _fail('characterId is required');
         if (!curriculumItem || !curriculumItem.id || !curriculumItem.type) {
             return _fail('curriculumItem with id and type is required');
+        }
+        var effectiveYear = options.year !== undefined ? options.year : _getCurrentYear();
+        if (typeof effectiveYear !== 'number' || !Number.isFinite(effectiveYear) ||
+            Math.floor(effectiveYear) !== effectiveYear || effectiveYear < 1 ||
+            (typeof window.isValidYear === 'function' && window.isValidYear(effectiveYear) !== true)) {
+            return _fail('A valid year is required to record learning progression.');
         }
 
         var character = _getCharacterById(characterId);
@@ -2565,7 +2572,7 @@
 
         var ensureResult = _cc('ensureSubjectProgress')(characterId, key, {
             level: 0,
-            lastStudied: _getCurrentYear(),
+            lastStudied: effectiveYear,
             source: 'institution',
             type: curriculumItem.type,
             roleId: curriculumItem.type === 'role' ? curriculumItem.id : null
@@ -2590,7 +2597,7 @@
 
         var updResult = _cc('updateSubjectProgress')(characterId, key, {
             level: result.newLevel,
-            lastStudied: _getCurrentYear()
+            lastStudied: effectiveYear
         });
         if (!updResult || updResult.success !== true) {
             return _fail('Failed to update subject progress: ' +
@@ -2609,7 +2616,8 @@
                 );
             }
             var progressResult = RC.recordCharacterSkillProgress(
-                characterId, curriculumItem.id, result.newLevel
+                characterId, curriculumItem.id, result.newLevel,
+                { effectiveYear: effectiveYear }
             );
             if (!progressResult || progressResult.success !== true) {
                 return _fail(
@@ -2654,7 +2662,7 @@
                                 !inst.students[j].graduated) {
                                 _history().addEvent(inst.id, {
                                     type: HT.STUDENT_BECAME_LITERATE,
-                                    year: _getCurrentYear(),
+                                    year: effectiveYear,
                                     entityId: characterId,
                                     entityName: character.name +
                                         (character.surname ? ' ' + character.surname : ''),
