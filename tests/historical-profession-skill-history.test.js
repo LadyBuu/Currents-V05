@@ -278,3 +278,54 @@ test('changing primary profession writes a dated event without rewriting earlier
         [1910, false], [1910, true]
     ]);
 });
+
+
+test('profession specialization updates record the supplied effective year', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    const character = {
+        id: 'c1', isDeleted: false,
+        professions: [{
+            id: 'smith', name: 'Smith', startYear: 1900,
+            skillLevel: 50, primary: false, specs: ['General'],
+            skillHistory: [{ year: 1900, skillLevel: 50, sequence: 0 }]
+        }]
+    };
+    const context = {
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isMissing: value => value === undefined || value === null,
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        _isValidSkillLevel: value => typeof value === 'number' && value >= 0 && value <= 100,
+        _professionCurrentYear: () => 1920,
+        _fail: reason => ({ success: false, reason }),
+        _ok: data => Object.assign({ success: true }, data || {}),
+        CS: {
+            getLiveCharacterForMutation: () => character,
+            applyDomainFieldPatch: (id, updates) => {
+                character.professions = updates.professions;
+                return { success: true };
+            }
+        }
+    };
+    const functions = [
+        extractFunction(source, '_normaliseNewProfession'),
+        extractFunction(source, '_normaliseSkillHistory'),
+        extractFunction(source, '_normaliseProfessionFieldHistory'),
+        extractFunction(source, '_appendProfessionFieldHistory'),
+        extractFunction(source, '_findProfessionIndex'),
+        extractFunction(source, '_writeProfessions'),
+        extractFunction(source, 'updateProfession')
+    ].join('\\n');
+    vm.runInNewContext(functions + '\\nthis.updateProfession = updateProfession;', context);
+
+    const result = context.updateProfession(
+        'c1', 'smith', { specs: ['General', 'Metallurgy'] }, { effectiveYear: 1915 }
+    );
+    assert.equal(result.success, true);
+    assert.deepEqual(character.professions[0].specHistory.map(x => [x.year, x.value]), [
+        [1915, ['General']],
+        [1915, ['General', 'Metallurgy']]
+    ]);
+});
