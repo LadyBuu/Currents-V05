@@ -556,6 +556,7 @@
             totalAmount: 0,
             paidAmount: 0,
             refundedAmount: 0,
+            refundPreviewAmount: 0,
             details: [],
             errors: []
         };
@@ -703,8 +704,12 @@
                 if (paymentResult.reversed === true) {
                     detail.paymentStatus = dryRun ? 'refund-preview' : 'refunded';
                     detail.refundedAmount = paymentResult.refundedAmount || 0;
-                    results.refundedAmount += paymentResult.refundedAmount || 0;
-                    if (!dryRun) results.refunded++;
+                    if (dryRun) {
+                        results.refundPreviewAmount += paymentResult.refundedAmount || 0;
+                    } else {
+                        results.refundedAmount += paymentResult.refundedAmount || 0;
+                        results.refunded++;
+                    }
                 } else if (paymentResult.preview === true) {
                     detail.paymentStatus = 'preview';
                     results.totalAmount += paymentResult.amount || 0;
