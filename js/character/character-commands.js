@@ -1398,6 +1398,52 @@
 
         var update = {};
         for (var j = 0; j < keys.length; j++) update[keys[j]] = patch[keys[j]];
+
+        // The top-level death fields are the editable current-death summary;
+        // lifeEvents is the dated historical source. Keep both in sync so a
+        // corrected death year/cause cannot leave the historical projection
+        // reading the stale event forever.
+        var lifeEvents = Array.isArray(character.lifeEvents)
+            ? character.lifeEvents.map(function (event) {
+                return event && typeof event === 'object'
+                    ? Object.assign({}, event) : event;
+            })
+            : [];
+        var deathEventIndex = -1;
+        for (var li = lifeEvents.length - 1; li >= 0; li--) {
+            var lifeEvent = lifeEvents[li];
+            if (lifeEvent && lifeEvent.type === 'death' &&
+                lifeEvent.year === character.deathYear) {
+                deathEventIndex = li;
+                break;
+            }
+        }
+        var correctedDeathEvent = deathEventIndex >= 0
+            ? Object.assign({}, lifeEvents[deathEventIndex])
+            : {
+                type: 'death',
+                isMurder: character.isMurder === true,
+                killerId: _isMissing(character.killerId) ? null : character.killerId,
+                isExecution: character.isExecution === true
+            };
+        correctedDeathEvent.type = 'death';
+        correctedDeathEvent.year = next.deathYear;
+        correctedDeathEvent.deathCause = next.deathCause;
+        if (Object.prototype.hasOwnProperty.call(patch, 'deathCauseDetail')) {
+            correctedDeathEvent.deathCauseDetail = patch.deathCauseDetail;
+        } else if (_isMissing(correctedDeathEvent.deathCauseDetail)) {
+            correctedDeathEvent.deathCauseDetail = _isMissing(character.deathCauseDetail)
+                ? '' : String(character.deathCauseDetail);
+        }
+        if (Object.prototype.hasOwnProperty.call(patch, 'deathNotes')) {
+            correctedDeathEvent.deathNotes = patch.deathNotes;
+        } else if (_isMissing(correctedDeathEvent.deathNotes)) {
+            correctedDeathEvent.deathNotes = _isMissing(character.deathNotes)
+                ? '' : String(character.deathNotes);
+        }
+        if (deathEventIndex >= 0) lifeEvents[deathEventIndex] = correctedDeathEvent;
+        else lifeEvents.push(correctedDeathEvent);
+        update.lifeEvents = lifeEvents;
         update.updatedAt = Date.now();
 
         var result = CS.updateCharacter(characterId, update);
