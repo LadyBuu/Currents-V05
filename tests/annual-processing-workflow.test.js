@@ -500,3 +500,16 @@ test('annual workflow reports unavailable or empty government payroll stages ins
     assert.match(stage, /Government salary processing did not complete successfully/);
     assert.match(stage, /e\.reason \|\| e\.error/);
 });
+
+
+test('annual workflow reports the missing residence vacancy policy instead of silently skipping the stage', () => {
+    const annual = read('js/events/annualProcessing.js');
+    const start = annual.indexOf('if (options.processResidences !== false)');
+    const end = annual.indexOf('// 11. PROCESS SETTLEMENT ANNUAL FINANCE', start);
+    const stage = annual.slice(start, end);
+
+    assert.match(stage, /ResidenceSystem\.processAnnualVacancy is not available/);
+    assert.match(stage, /no annual vacancy policy is implemented/);
+    assert.match(stage, /Annual residence vacancy processing returned no result/);
+    assert.match(stage, /residenceResults\.success === false/);
+});
