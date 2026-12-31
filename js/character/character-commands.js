@@ -1410,13 +1410,19 @@
             })
             : [];
         var deathEventIndex = -1;
-        for (var li = lifeEvents.length - 1; li >= 0; li--) {
+        var latestDeathIndex = -1;
+        var latestResurrectionIndex = -1;
+        for (var li = 0; li < lifeEvents.length; li++) {
             var lifeEvent = lifeEvents[li];
-            if (lifeEvent && lifeEvent.type === 'death' &&
-                lifeEvent.year === character.deathYear) {
-                deathEventIndex = li;
-                break;
-            }
+            if (!lifeEvent || typeof lifeEvent !== 'object') continue;
+            if (lifeEvent.type === 'death') latestDeathIndex = li;
+            else if (lifeEvent.type === 'resurrection') latestResurrectionIndex = li;
+        }
+        // A deceased character's current life cycle ends with the latest
+        // death event. Prefer that event even if an earlier version of this
+        // command already changed the summary year without changing history.
+        if (latestDeathIndex > latestResurrectionIndex) {
+            deathEventIndex = latestDeathIndex;
         }
         var correctedDeathEvent = deathEventIndex >= 0
             ? Object.assign({}, lifeEvents[deathEventIndex])
