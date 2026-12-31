@@ -1,0 +1,58 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+
+function loadOfficeRelease(departments) {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'government', 'government-office-release.js'),
+        'utf8'
+    );
+    let rehydrations = 0;
+    const handlers = [];
+    const window = {
+        masterData: { data: { governmentDepartments: departments } },
+        GovernmentState: { hydrateFromMasterData: () => { rehydrations++; } },
+        registerDeathHandler: handler => handlers.push(handler),
+        getCurrentYear: () => 1440
+    };
+    vm.runInNewContext(source, { window, console, Math, Date });
+    return { api: window.GovernmentOfficeRelease, handlers, getRehydrations: () => rehydrations };
+}
+
+test('Government death cleanup ends appointments effective by death year only', () => {
+    const departments = [{
+        id: 'dept-a',
+        assignments: [
+            { characterId: 'c1', startYear: 1900, endYear: null },
+            { characterId: 'c1', startYear: 1925, endYear: null },
+            { characterId: 'c1', startYear: 1900, endYear: 1930 },
+            { characterId: 'c1', startYear: 1900, endYear: 1918 }
+        ]
+    }];
+    const harness = loadOfficeRelease(departments);
+    const result = harness.api.handleCharacterDeath('c1', 1920);
+
+    assert.equal(result.success, true);
+    assert.equal(result.ended, 2);
+    assert.equal(departments[0].assignments[0].endYear, 1920);
+    assert.equal(departments[0].assignments[0].endReason, 'death');
+    assert.equal(departments[0].assignments[1].endYear, null);
+    assert.equal(departments[0].assignments[2].endYear, 1920);
+    assert.equal(departments[0].assignments[3].endYear, 1918);
+    assert.equal(harness.getRehydrations(), 1);
+});
+
+test('Government death cleanup registration forwards the recorded death year', () => {
+    const harness = loadOfficeRelease([{ id: 'dept-a', assignments: [
+        { characterId: 'c1', startYear: 1900, endYear: null }
+    ] }]);
+    assert.equal(harness.handlers.length, 1);
+    const result = harness.handlers[0]('c1', { deathYear: 1920 });
+    assert.equal(result.success, true);
+    assert.equal(result.ended, 1);
+});
+
