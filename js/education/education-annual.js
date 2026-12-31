@@ -362,16 +362,24 @@
         var yearsEnrolled = currentYear - studentRecord.enrollmentYear;
         if (yearsEnrolled < 1) return result;
 
-        // A student receives at most one annual advancement per calendar year,
-        // even if the global or institution-specific pipeline is run repeatedly.
+        // Year-keyed outcomes are the durable idempotency record. The legacy
+        // high-water mark remains a compatibility boundary for old saves that
+        // predate progressionHistory; it is not treated as a historical snapshot.
+        var progressionHistory = Array.isArray(studentRecord.progressionHistory)
+            ? studentRecord.progressionHistory : [];
+        var recordedYear = progressionHistory.some(function (entry) {
+            return entry && Number(entry.year) === Number(currentYear) &&
+                entry.status === 'completed';
+        });
+        if (recordedYear) return result;
         if (typeof studentRecord.lastAnnualProcessedYear === 'number' &&
-            studentRecord.lastAnnualProcessedYear >= currentYear) {
-            if (studentRecord.lastAnnualProcessedYear > currentYear) {
-                result.error = 'historical_progression_not_supported: student progression is already recorded through a later year (' +
-                    studentRecord.lastAnnualProcessedYear + '); this stage cannot safely reconstruct an earlier outcome.';
-            }
+            studentRecord.lastAnnualProcessedYear > currentYear) {
+            result.error = 'historical_progression_not_supported: student progression is already recorded through a later year (' +
+                studentRecord.lastAnnualProcessedYear + '); this stage cannot safely reconstruct an earlier outcome.';
             return result;
         }
+        // Legacy records without a year-keyed outcome cannot be replayed at
+        // or before their old marker. New writes below always create both.
 
         var skillGainPerYear = institution.skillGainPerYear;
         if (typeof skillGainPerYear !== 'number' ||
@@ -568,8 +576,37 @@
 
         var updatedStudents = (institution.students || []).map(function(record) {
             if (record && record.studentId === student.id && !record.graduated) {
+                var existingHistory = Array.isArray(record.progressionHistory)
+                    ? record.progressionHistory.slice() : [];
+                var outcome = {
+                    year: currentYear,
+                    status: 'completed',
+                    institutionId: institution.id,
+                    skillGains: result.skillGains.map(function (gain) {
+                        return {
+                            subjectId: gain.subjectId,
+                            subjectName: gain.subjectName,
+                            gain: gain.gain,
+                            newLevel: gain.newLevel
+                        };
+                    }),
+                    degreeId: degree ? degree.id : null,
+                    degreeYear: degree ? degreeYear : null,
+                    creditsEarned: degree ? creditsThisYear : 0,
+                    completedDisciplineIds: degree ? completedThisYear.slice() : [],
+                    readyForGraduation: result.readyForGraduation === true
+                };
+                var priorIndex = existingHistory.findIndex(function (entry) {
+                    return entry && Number(entry.year) === Number(currentYear);
+                });
+                if (priorIndex >= 0) existingHistory[priorIndex] = outcome;
+                else existingHistory.push(outcome);
+                existingHistory.sort(function (a, b) {
+                    return Number(a.year) - Number(b.year);
+                });
                 return Object.assign({}, record, {
                     lastAnnualProcessedYear: currentYear,
+                    progressionHistory: existingHistory,
                     degreeYear: degree ? degreeYear : record.degreeYear,
                     earnedCredits: degree ? Number(record.earnedCredits || 0) + creditsThisYear : record.earnedCredits,
                     qualificationAwards: degree ? qualificationAwards : record.qualificationAwards,
@@ -606,6 +643,11 @@
         var preflightStudent = _getCharacterById(studentRecord.studentId);
         if (!preflightStudent || preflightStudent.isDeceased ||
             currentYear - studentRecord.enrollmentYear < 1 ||
+            (Array.isArray(studentRecord.progressionHistory) &&
+                studentRecord.progressionHistory.some(function (entry) {
+                    return entry && Number(entry.year) === Number(currentYear) &&
+                        entry.status === 'completed';
+                })) ||
             (typeof studentRecord.lastAnnualProcessedYear === 'number' &&
                 studentRecord.lastAnnualProcessedYear >= currentYear) ||
             typeof institution.skillGainPerYear !== 'number' ||
