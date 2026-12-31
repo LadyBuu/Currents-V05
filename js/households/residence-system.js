@@ -1098,7 +1098,7 @@
             return _ok({ residenceId: residenceId, changed: false });
         }
 
-        r.lastUpdated = year;
+        r.lastUpdated = typeof r.lastUpdated === 'number' ? Math.max(r.lastUpdated, year) : year;
 
         _commit('residenceUpdated', {
             residenceId: residenceId,
@@ -2100,7 +2100,7 @@
             r.rentalStatus = RENTAL_STATUS.VACANT;
         }
 
-        r.lastUpdated = year;
+        r.lastUpdated = typeof r.lastUpdated === 'number' ? Math.max(r.lastUpdated, year) : year;
 
         _commit('residenceOwnerSet', {
             residenceId: residenceId,
