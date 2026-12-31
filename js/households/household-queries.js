@@ -1213,6 +1213,67 @@
         return result;
     }
 
+    // Assignment end years are inclusive, matching Government appointment
+    // intervals. Historical reads must not use the present-day endYear-derived
+    // isActive flag because a future ending is still active in an earlier year.
+    function _isAssignmentActiveAtYear(assignment, referenceYear) {
+        if (!assignment) return false;
+        if (typeof assignment.startYear === 'number'
+            && assignment.startYear > referenceYear) return false;
+        if (typeof assignment.endYear === 'number'
+            && assignment.endYear < referenceYear) return false;
+        return true;
+    }
+
+    function _snapshotAssignmentAtYear(assignment, referenceYear) {
+        var snapshot = _snapshotAssignment(assignment);
+        if (!snapshot) return null;
+        snapshot.isActive = true;
+        if (typeof assignment.endYear === 'number'
+            && assignment.endYear > referenceYear) {
+            snapshot.endYear = null;
+        }
+        snapshot.snapshotYear = referenceYear;
+        return snapshot;
+    }
+
+    function _validAssignmentSnapshotYear(year) {
+        return typeof year === 'number' && isFinite(year)
+            && Math.floor(year) === year;
+    }
+
+    function _getAssignmentsAtYear(predicate, referenceYear) {
+        if (!_validAssignmentSnapshotYear(referenceYear)) return [];
+        var all = _internal.getAllAssignmentRecords();
+        var result = [];
+        for (var i = 0; i < all.length; i++) {
+            var assignment = all[i];
+            if (!predicate(assignment)) continue;
+            if (!_isAssignmentActiveAtYear(assignment, referenceYear)) continue;
+            var snapshot = _snapshotAssignmentAtYear(assignment, referenceYear);
+            if (snapshot) result.push(snapshot);
+        }
+        return result;
+    }
+
+    function getAssignmentsForPositionAtYear(positionId, referenceYear) {
+        return _getAssignmentsAtYear(function(assignment) {
+            return assignment.positionId === positionId;
+        }, referenceYear);
+    }
+
+    function getAssignmentsForCharacterAtYear(characterId, referenceYear) {
+        return _getAssignmentsAtYear(function(assignment) {
+            return assignment.characterId === characterId;
+        }, referenceYear);
+    }
+
+    function getAssignmentsForHouseholdAtYear(householdId, referenceYear) {
+        return _getAssignmentsAtYear(function(assignment) {
+            return assignment.householdId === householdId;
+        }, referenceYear);
+    }
+
     // =========================================================================
     // 12. ENTERPRISE PROJECTIONS
     // =========================================================================
@@ -1493,7 +1554,10 @@
 
     function getHouseholdStaff(householdId, options) {
         options = options || {};
-        var members = getHouseholdMembers(householdId);
+        var referenceYear = _resolveReferenceYear(options);
+        var members = getHouseholdMembers(householdId, {
+            referenceYear: referenceYear
+        });
         var result = [];
 
         for (var i = 0; i < members.length; i++) {
@@ -1505,10 +1569,12 @@
                 continue;
             }
 
-            var assignments = getAssignmentsForCharacter(
-                m.characterId,
-                options.activeOnly !== false
-            );
+            var assignments = referenceYear !== null
+                ? getAssignmentsForCharacterAtYear(m.characterId, referenceYear)
+                : getAssignmentsForCharacter(
+                    m.characterId,
+                    options.activeOnly !== false
+                );
 
             var hasActive = false;
             for (var j = 0; j < assignments.length; j++) {
@@ -1764,6 +1830,9 @@
         getAssignmentsForPosition: getAssignmentsForPosition,
         getAssignmentsForCharacter: getAssignmentsForCharacter,
         getAssignmentsForHousehold: getAssignmentsForHousehold,
+        getAssignmentsForPositionAtYear: getAssignmentsForPositionAtYear,
+        getAssignmentsForCharacterAtYear: getAssignmentsForCharacterAtYear,
+        getAssignmentsForHouseholdAtYear: getAssignmentsForHouseholdAtYear,
 
         // Staff
         getHouseholdStaff: getHouseholdStaff,
