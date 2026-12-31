@@ -800,15 +800,23 @@
                 sequence = Math.max(sequence, entry.sequence + 1);
             }
         });
-        household.headHistory.push({
-            characterId: newHeadId || null,
-            year: year,
-            reason: reason || 'Headship changed',
-            sequence: sequence
+        var normalizedReason = reason || 'Headship changed';
+        var existingHeadEvent = household.headHistory.some(function (entry) {
+            return entry && entry.year === year &&
+                (entry.characterId || null) === (newHeadId || null) &&
+                entry.reason === normalizedReason;
         });
-        household.headHistory.sort(function (a, b) {
-            return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
-        });
+        if (!existingHeadEvent) {
+            household.headHistory.push({
+                characterId: newHeadId || null,
+                year: year,
+                reason: normalizedReason,
+                sequence: sequence
+            });
+            household.headHistory.sort(function (a, b) {
+                return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
+            });
+        }
 
         // Headship changes also alter the household role. Preserve those
         // role changes in the character reverse index instead of leaving
@@ -3731,10 +3739,14 @@
                             (entry.characterId || null) === (successorId || null) &&
                             entry.reason === headChangeReason;
                     });
-                if (!hasLaterHeadHistory && successorIsCurrentMember) {
+                var currentHead = household.members.filter(function (member) {
+                    return member && member.isHead === true;
+                })[0] || null;
+                if (!hasLaterHeadHistory && successorIsCurrentMember &&
+                    (!currentHead || currentHead.characterId !== successorId)) {
                     _rules.applyHeadChange(household, successorId, y, 'Succession after death');
                 } else if (!hasLaterHeadHistory && idx !== -1 &&
-                    household.members[idx].isHead === true) {
+                    household.members[idx].isHead === true && !successorIsCurrentMember) {
                     // Do not leave a deceased current head in place when the
                     // historical successor has since left the household.
                     household.members[idx].isHead = false;
