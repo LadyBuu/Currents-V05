@@ -381,18 +381,8 @@
         };
 
         var student = _getCharacterById(studentRecord.studentId);
-        var lifeAtYear = _getStudentLifeAtYear(studentRecord.studentId, currentYear);
-        if (!lifeAtYear.success) {
-            result.error = lifeAtYear.reason;
-            return result;
-        }
         if (!student) {
             result.error = 'student_not_found';
-            return result;
-        }
-        if (lifeAtYear.isDeceased) {
-            result.error = 'student_deceased';
-            result.deathYear = lifeAtYear.deathYear;
             return result;
         }
 
@@ -417,8 +407,26 @@
             }
             return result;
         }
-        // Legacy records without a year-keyed outcome cannot be replayed at
-        // or before their old marker. New writes below always create both.
+
+        // Academic progression mutates cumulative skill and qualification
+        // state. Until source-keyed replacement exists, only the live world
+        // year may be advanced. A historical projection can explain life
+        // status, but it cannot safely author today's canonical progression.
+        if (Number(currentYear) !== Number(_getCurrentYear())) {
+            result.error = 'historical_progression_not_supported: annual learning can only mutate the current world year until progression outcomes are reversible.';
+            return result;
+        }
+
+        var lifeAtYear = _getStudentLifeAtYear(studentRecord.studentId, currentYear);
+        if (!lifeAtYear.success) {
+            result.error = lifeAtYear.reason;
+            return result;
+        }
+        if (lifeAtYear.isDeceased) {
+            result.error = 'student_deceased';
+            result.deathYear = lifeAtYear.deathYear;
+            return result;
+        }
 
         var skillGainPerYear = institution.skillGainPerYear;
         if (typeof skillGainPerYear !== 'number' ||
