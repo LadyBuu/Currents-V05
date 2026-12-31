@@ -76,7 +76,7 @@ test('settlement wealth and debt commands write dated ledger events', () => {
     const wealth = read('js/settlement/settlement-wealth-commands.js');
     const debt = read('js/settlement/settlement-debt-commands.js');
     const annual = read('js/settlement/settlement-annual-processor.js');
-    assert.match(wealth, /history\.record\(candidate, year, delta, 0/);
+    assert.match(wealth, /history\.record\(candidate, year, effectiveDelta, 0/);
     assert.match(debt, /_recordFinancial\(/);
     assert.match(debt, /'borrow'/);
     assert.match(debt, /'debt_repayment'/);
@@ -137,4 +137,83 @@ test('settlement financial ledger is cloned before command-side mutation', () =>
         assert.match(source, /key === 'financialLedger' && Array\.isArray\(source\[key\]\)/);
         assert.match(source, /source\[key\]\.map\(function \(entry\)/);
     }
+});
+
+
+test('source-keyed settlement financial events replace prior outcomes without double counting', () => {
+    const history = loadHistory();
+    const settlement = {};
+    history.establishBaseline(settlement, 1920, { wealth: 1000, debt: 0 });
+
+    history.record(settlement, 1919, -100, 0, {
+        type: 'wealth_adjustment',
+        sourceKey: 'annual-school-funding:school-a:1919',
+        reconciledWealthDelta: -100
+    });
+    assert.equal(settlement.financialLedgerOpeningWealth, 900);
+
+    history.record(settlement, 1919, 50, 0, {
+        type: 'wealth_adjustment',
+        sourceKey: 'annual-school-funding:school-a:1919',
+        reconciledWealthDelta: -50
+    });
+    assert.equal(settlement.financialLedger.length, 1);
+    assert.equal(settlement.financialLedgerOpeningWealth, 950);
+    assert.equal(history.getAtYear(settlement, 1920).wealth, 950);
+
+    history.record(settlement, 1921, -30, 0, {
+        type: 'wealth_adjustment',
+        sourceKey: 'annual-school-funding:school-b:1921',
+        reconciledWealthDelta: -30
+    });
+    history.record(settlement, 1921, 10, 0, {
+        type: 'wealth_adjustment',
+        sourceKey: 'annual-school-funding:school-b:1921',
+        reconciledWealthDelta: -20
+    });
+    assert.equal(settlement.financialLedger.length, 2);
+    assert.equal(history.getAtYear(settlement, 1921).wealth, 930);
+});
+
+test('settlement wealth command applies only the correction for a stable source key', () => {
+    const context = { window: { getCurrentYear: () => 1920 } };
+    vm.runInNewContext(source, context);
+    let settlement = { id: 'town-a', wealth: 1000, totalDebt: 0 };
+    context.window.SettlementQueries = {
+        getSettlementData: id => id === settlement.id ? settlement : null
+    };
+    context.window.SettlementCommandCommit = {
+        commit(id, candidate, event) {
+            settlement = candidate;
+            return event;
+        }
+    };
+    vm.runInNewContext(read('js/settlement/settlement-wealth-commands.js'), context);
+
+    const first = context.window.SettlementWealthCommands.reconcileWealth(
+        'town-a', 'annual-school-funding:school-a:1920', -100, { year: 1920 }
+    );
+    assert.equal(first.success, true);
+    assert.equal(settlement.wealth, 900);
+
+    const corrected = context.window.SettlementWealthCommands.reconcileWealth(
+        'town-a', 'annual-school-funding:school-a:1920', -50, { year: 1920 }
+    );
+    assert.equal(corrected.success, true);
+    assert.equal(corrected.delta, 50);
+    assert.equal(settlement.wealth, 950);
+    assert.equal(settlement.financialLedger.length, 1);
+    assert.equal(settlement.financialLedger[0].wealthDelta, -50);
+    assert.equal(settlement.financialLedger[0].reconciledWealthDelta, -50);
+});
+
+
+test('Education Manager loads settlement financial history before source-keyed treasury commands', () => {
+    const html = read('EducationManager.html');
+    assert.ok(html.indexOf('settlement-financial-history.js') >= 0);
+    assert.ok(html.indexOf('settlement-financial-history.js') <
+        html.indexOf('settlement-wealth-commands.js'));
+    assert.ok(html.indexOf('settlement-wealth-commands.js') <
+        html.indexOf('education-commands.js'));
+    assert.match(html, /js\/core\/world-boot\.js/);
 });

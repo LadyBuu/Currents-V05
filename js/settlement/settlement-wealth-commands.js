@@ -144,17 +144,51 @@
         var year = _resolveYear(options);
         if (year === null) return _failure('INVALID_YEAR', { year: options.year });
         var wealthBefore = settlement.wealth;
-        var wealthAfter = wealthBefore + delta;
         var debtBefore = _isFiniteNumber(settlement.totalDebt) ? settlement.totalDebt : 0;
-
-        var candidate = _copyWith(settlement, { wealth: wealthAfter });
+        var sourceKey = typeof options.sourceKey === 'string' && options.sourceKey
+            ? options.sourceKey : null;
+        var effectiveDelta = delta;
+        var candidate = _copyWith(settlement, {});
+        if (sourceKey) {
+            var matches = (Array.isArray(candidate.financialLedger) ? candidate.financialLedger : [])
+                .filter(function (event) {
+                    return event && (event.sourceKey === sourceKey ||
+                        (!event.sourceKey && options.legacyReasonPrefix &&
+                         event.type === 'wealth_adjustment' && event.year === year &&
+                         typeof event.reason === 'string' &&
+                         event.reason.indexOf(options.legacyReasonPrefix) === 0));
+                });
+            if (matches.length > 1) {
+                return _failure('AMBIGUOUS_SOURCE_KEY', {
+                    sourceKey: sourceKey,
+                    reason: 'Multiple settlement financial events match this annual operation.'
+                });
+            }
+            if (matches.length === 1) {
+                var prior = matches[0];
+                if (prior.year !== year) {
+                    return _failure('SOURCE_KEY_YEAR_MISMATCH', { sourceKey: sourceKey, year: prior.year });
+                }
+                if (!prior.sourceKey) prior.sourceKey = sourceKey;
+                var previousOutcome = _isFiniteNumber(prior.reconciledWealthDelta)
+                    ? prior.reconciledWealthDelta : prior.wealthDelta;
+                if (!_isFiniteNumber(previousOutcome)) {
+                    return _failure('INVALID_PRIOR_SOURCE_OUTCOME', { sourceKey: sourceKey });
+                }
+                effectiveDelta = delta - previousOutcome;
+            }
+        }
+        var wealthAfter = wealthBefore + effectiveDelta;
+        candidate.wealth = wealthAfter;
         var history = window.SettlementFinancialHistory;
         if (!history || typeof history.record !== 'function') {
             return _failure('FINANCIAL_HISTORY_UNAVAILABLE', {});
         }
-        var ledgerResult = history.record(candidate, year, delta, 0, {
+        var ledgerResult = history.record(candidate, year, effectiveDelta, 0, {
             type: 'wealth_adjustment',
-            reason: typeof options.reason === 'string' ? options.reason : null
+            reason: typeof options.reason === 'string' ? options.reason : null,
+            sourceKey: sourceKey,
+            reconciledWealthDelta: sourceKey ? delta : undefined
         }, { wealth: wealthBefore, debt: debtBefore });
         if (!ledgerResult || ledgerResult.success !== true) {
             return _failure('FINANCIAL_HISTORY_FAILED', { result: ledgerResult || null });
@@ -163,7 +197,7 @@
         var eventPayload = {
             type: 'wealthAdjusted',
             year: year,
-            delta: delta,
+            delta: effectiveDelta,
             wealthBefore: wealthBefore,
             wealthAfter: wealthAfter
         };
@@ -179,9 +213,27 @@
             locationId: locationId,
             wealthBefore: wealthBefore,
             wealthAfter: wealthAfter,
-            delta: delta,
+            delta: effectiveDelta,
+            requestedOutcome: sourceKey ? delta : undefined,
+            sourceKey: sourceKey,
             event: publishedEvent
         };
+    }
+
+    /**
+     * Replaces one dated wealth outcome with a corrected target amount.
+     * Unlike adjustWealth without a source key, targetDelta is the complete
+     * signed outcome for this source/year, not an additional delta.
+     */
+    function reconcileWealth(locationId, sourceKey, targetDelta, options) {
+        if (typeof sourceKey !== 'string' || !sourceKey) {
+            return _failure('INVALID_SOURCE_KEY', { sourceKey: sourceKey });
+        }
+        if (!_isFiniteNumber(targetDelta)) {
+            return _failure('INVALID_DELTA', { expected: 'finite target outcome' });
+        }
+        var settings = Object.assign({}, options || {}, { sourceKey: sourceKey });
+        return adjustWealth(locationId, targetDelta, settings);
     }
 
     function establishFinancialBaseline(locationId, year) {
@@ -228,6 +280,7 @@
 
     window.SettlementWealthCommands = Object.freeze({
         adjustWealth: adjustWealth,
+        reconcileWealth: reconcileWealth,
         establishFinancialBaseline: establishFinancialBaseline
     });
 

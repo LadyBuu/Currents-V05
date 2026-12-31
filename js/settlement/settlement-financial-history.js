@@ -30,6 +30,42 @@
             settlement.financialLedgerOpeningDebt = opening.debt;
         }
         if (!Array.isArray(settlement.financialLedger)) settlement.financialLedger = [];
+        var sourceKey = metadata && typeof metadata.sourceKey === 'string' && metadata.sourceKey
+            ? metadata.sourceKey : null;
+        if (sourceKey) {
+            var keyed = settlement.financialLedger.filter(function (event) {
+                return event && event.sourceKey === sourceKey;
+            });
+            if (keyed.length > 1) {
+                return { success: false, code: 'AMBIGUOUS_SOURCE_KEY',
+                    reason: 'Multiple settlement financial events use the same source key.' };
+            }
+            if (keyed.length === 1) {
+                var existing = keyed[0];
+                if (existing.year !== year) {
+                    return { success: false, code: 'SOURCE_KEY_YEAR_MISMATCH',
+                        reason: 'A settlement financial source key cannot be moved to another year.' };
+                }
+                var targetDelta = metadata && finite(metadata.reconciledWealthDelta)
+                    ? metadata.reconciledWealthDelta : wealthDelta;
+                var previousDelta = finite(existing.reconciledWealthDelta)
+                    ? existing.reconciledWealthDelta : existing.wealthDelta;
+                var correction = targetDelta - previousDelta;
+                if (existing.includedInOpeningBalance === true) {
+                    settlement.financialLedgerOpeningWealth += correction;
+                }
+                existing.wealthDelta = targetDelta;
+                existing.reconciledWealthDelta = targetDelta;
+                if (metadata && typeof metadata === 'object') {
+                    Object.keys(metadata).forEach(function (key) {
+                        if (key !== 'sourceKey' && key !== 'reconciledWealthDelta') {
+                            existing[key] = metadata[key];
+                        }
+                    });
+                }
+                return { success: true, event: existing, reconciled: true, correction: correction };
+            }
+        }
         var incorporated = year < settlement.financialLedgerStartYear;
         if (incorporated) {
             settlement.financialLedgerOpeningWealth += wealthDelta;
@@ -58,6 +94,10 @@
                     && key !== 'wealthDelta' && key !== 'debtDelta'
                     && key !== 'includedInOpeningBalance') event[key] = metadata[key];
             });
+            if (sourceKey && !finite(event.reconciledWealthDelta)) {
+                event.reconciledWealthDelta = finite(metadata.reconciledWealthDelta)
+                    ? metadata.reconciledWealthDelta : wealthDelta;
+            }
         }
         settlement.financialLedger.push(event);
         return { success: true, event: event };
