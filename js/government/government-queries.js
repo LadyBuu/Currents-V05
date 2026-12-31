@@ -1080,7 +1080,9 @@
 
     // ---- Statistics ----------------------------------------------------------
 
-    function getStatistics() {
+    function getStatistics(options) {
+        options = options || {};
+        if (options.year !== undefined) return getStatisticsAtYear(options.year);
         var departments = State.getAllDepartments();
         var types = State.getAllGovernmentTypes();
 
@@ -1114,7 +1116,9 @@
         };
     }
 
-    function getPositionStatistics(departmentId, positionId) {
+    function getPositionStatistics(departmentId, positionId, options) {
+        options = options || {};
+        if (options.year !== undefined) return getPositionStatisticsAtYear(departmentId, positionId, options.year);
         var position = State.getPositionById(departmentId, positionId);
         if (!position) return null;
 
@@ -1145,8 +1149,8 @@
         };
     }
 
-    function getAssignmentStatistics(departmentId) {
-        return analyzeAssignmentHistory(departmentId);
+    function getAssignmentStatistics(departmentId, options) {
+        return analyzeAssignmentHistory(departmentId, options);
     }
 
     // ---- Comparisons ---------------------------------------------------------
