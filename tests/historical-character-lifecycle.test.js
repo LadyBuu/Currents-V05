@@ -337,3 +337,47 @@ test('mortality preview requires an explicit year and reports a capped preview',
     assert.equal(capped.truncated, true);
     assert.deepEqual(Array.from(capped.evaluatedYears), [1901]);
 });
+
+
+test('mortality simulation no longer runs settlement finance unless explicitly requested', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    let settlementRuns = 0;
+    const context = {
+        window: { getCurrentYear: () => 1900 },
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        _isValidYear: year => Number.isInteger(year) && year > 0,
+        CS: { getLivingCharacters: () => [] },
+        _processSettlementsForYear: year => {
+            settlementRuns++;
+            return { year, failures: [] };
+        }
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'advanceMortality') + '\nthis.advanceMortality = advanceMortality;',
+        context
+    );
+
+    const mortalityOnly = context.advanceMortality(2, { startYear: 1900 });
+    assert.equal(mortalityOnly.success, true);
+    assert.equal(mortalityOnly.settlementsSkipped, true);
+    assert.equal(settlementRuns, 0);
+
+    const combined = context.advanceMortality(2, {
+        startYear: 1900,
+        processSettlements: true
+    });
+    assert.equal(combined.success, true);
+    assert.equal(combined.settlementsSkipped, false);
+    assert.equal(settlementRuns, 2);
+
+    const explicitSkip = context.advanceMortality(1, {
+        startYear: 1900,
+        processSettlements: true,
+        skipSettlements: true
+    });
+    assert.equal(explicitSkip.settlementsSkipped, true);
+    assert.equal(settlementRuns, 2);
+});

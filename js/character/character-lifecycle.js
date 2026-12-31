@@ -1289,11 +1289,13 @@
      *   seed                                    ->  string | finite number; derives stable
      *                                               random rolls per character and year
      *   maxDeaths                               ->  number | undefined
-     *   skipSettlements                         ->  boolean | undefined
-     *                    When true, the settlement annual step is
-     *                    skipped. Useful for callers that want to drive
-     *                    settlements separately (e.g. a batch run, a
-     *                    test harness). Default false.
+     *   processSettlements: boolean | undefined
+     *                    When true, opt into the legacy combined settlement
+     *                    annual step. Default false: mortality and settlement
+     *                    finance are separate domain operations.
+     *   skipSettlements:    boolean | undefined
+     *                    Legacy explicit override that skips settlement work,
+     *                    even when processSettlements is true.
      * }
      *
      * @returns {{
@@ -1347,7 +1349,10 @@
         var skipped = [];
         var cascadeFailures = [];
         var settlementFailures = [];
-        var settlementsSkipped = options.skipSettlements === true;
+        // Settlement finance is owned by the annual coordinator. Keep the
+        // old combined behaviour only as an explicit compatibility opt-in.
+        var settlementsSkipped = options.skipSettlements === true ||
+            options.processSettlements !== true;
         var maxDeaths = Infinity;
         if (options.maxDeaths !== undefined && options.maxDeaths !== null) {
             if (typeof options.maxDeaths !== 'number' ||
