@@ -299,6 +299,7 @@ test('mortality preview is explicit-year, non-mutating and respects simulated de
     assert.equal(JSON.stringify(records), before);
     assert.deepEqual(evaluated, [
         { id: 'alpha', year: 1911 },
+        { id: 'beta', year: 1911 },
         { id: 'beta', year: 1912 }
     ]);
 });
