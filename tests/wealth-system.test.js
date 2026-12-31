@@ -358,3 +358,23 @@ test('historical household net worth uses dated cash and debt and excludes live 
     assert.ok(result.summary.unknownSources.some(x => x.includes('Residence ownership')));
     assert.ok(result.summary.unknownSources.some(x => x.includes('Enterprise ownership')));
 });
+
+
+test('backdated asset changes can restore a current owner or value in an earlier year', () => {
+    const W = setup();
+    const created = W.createAsset({
+        name: 'Current Owner Asset', type: 'bond', ownerType: 'character', ownerId: 'alice',
+        estimatedValue: 100, currency: 'G', acquiredYear: 1980
+    });
+    const assetId = created.asset.id;
+    W.updateAsset(assetId, { estimatedValue: 500, year: 2010 });
+    W.transferAsset(assetId, 'household', 'hh1', { year: 2010 });
+    const before = W.getAsset(assetId).valueHistory.length;
+    W.updateAsset(assetId, { estimatedValue: 500, year: 1990 });
+    W.transferAsset(assetId, 'household', 'hh1', { year: 1990 });
+    assert.equal(W.getAsset(assetId).estimatedValue, 500);
+    assert.equal(W.getAsset(assetId).ownerId, 'hh1');
+    assert.equal(W.getAsset(assetId).valueHistory.length, before + 1);
+    assert.equal(W.getAssetAtYear(assetId, 1995).estimatedValue, 500);
+    assert.equal(W.getAssetAtYear(assetId, 1995).ownerId, 'hh1');
+});
