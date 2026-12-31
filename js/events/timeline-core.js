@@ -123,6 +123,7 @@ function _getIcon(name) {
 var _EVENT_ICON_MAP = {
     'birth': 'PERSON',
     'death': 'X_HEAVY',
+    'resurrection': 'PERSON',
     'move': 'LOCATION',
     'relationship': 'HEART',
     'relationship_end': 'X_HEAVY',
@@ -148,7 +149,7 @@ function collectAllTimelineEvents() {
     var characters = _getCharacters();
     
     events = events.concat(_collectBirthEvents(characters));
-    events = events.concat(_collectDeathEvents(characters));
+    events = events.concat(_collectLifeCycleEvents(characters));
     events = events.concat(_collectMoveEvents(characters));
     events = events.concat(_collectRelationshipEvents(characters));
     events = events.concat(_collectMarriageEvents(characters));
@@ -189,7 +190,7 @@ function _collectBirthEvents(characters) {
     return events;
 }
 
-function _collectDeathEvents(characters) {
+function _collectLifeCycleEvents(characters) {
     var events = [];
     for (var i = 0; i < characters.length; i++) {
         var char = characters[i];
@@ -248,6 +249,27 @@ function _collectDeathEvents(characters) {
                 characterName: char.name,
                 characterSurname: char.surname || '',
                 icon: _getEventIcon('death')
+            });
+        }
+
+        // Resurrection is a dated life-cycle fact too. Keep it visible even
+        // when the character has since died again.
+        for (var r = 0; r < lifeEvents.length; r++) {
+            var resurrection = lifeEvents[r];
+            if (!resurrection || resurrection.type !== 'resurrection' ||
+                typeof resurrection.year !== 'number' || !isFinite(resurrection.year)) {
+                continue;
+            }
+            events.push({
+                id: 'resurrection_' + char.id + '_' + resurrection.year + '_' + r,
+                year: resurrection.year,
+                type: 'resurrection',
+                title: fullName + ' was resurrected',
+                description: 'Returned to life',
+                characterId: char.id,
+                characterName: char.name,
+                characterSurname: char.surname || '',
+                icon: _getEventIcon('resurrection')
             });
         }
     }
