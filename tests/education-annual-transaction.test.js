@@ -303,6 +303,7 @@ test('annual tuition uses one stable source key across household and institution
     const educationEnd = commands.indexOf('function updateTuition', educationStart);
     const annualCharge = commands.slice(educationStart, educationEnd);
     assert.match(annualCharge, /sourceKey: 'annual-tuition:' \+ context\.institutionId/);
+    assert.match(annualCharge, /expectedPriorAmount: prior \? prior\.amount : 0/);
     assert.match(annualCharge, /prior\.householdId !== household\.id/);
     assert.match(annualCharge, /prior \? prior\.amount : 0/);
     assert.match(annualCharge, /updatedPayments\[priorIndex\] = replacementPayment/);
