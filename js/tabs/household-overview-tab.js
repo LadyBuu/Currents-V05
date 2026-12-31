@@ -167,6 +167,7 @@
             : null;
         var departments = T.getHouseholdDepartments(householdId) || [];
         var consolidatedNetWorth = null;
+        var householdWealth = null;
         try {
             var economy = T.economy();
             if (economy && typeof economy.getHouseholdNetWorth === 'function') {
@@ -175,7 +176,17 @@
                     consolidatedNetWorth = netWorthResult.summary.netWorth;
                 }
             }
-        } catch (e) { consolidatedNetWorth = null; }
+            if (economy && typeof economy.getHouseholdWealthAtYear === 'function') {
+                var wealthSnapshot = economy.getHouseholdWealthAtYear(householdId, year);
+                if (wealthSnapshot && wealthSnapshot.known === true &&
+                    typeof wealthSnapshot.wealth === 'number') {
+                    householdWealth = wealthSnapshot.wealth;
+                }
+            }
+        } catch (e) {
+            consolidatedNetWorth = null;
+            householdWealth = null;
+        }
 
         var locationName = summary.locationId
             ? T.placeName(summary.locationId)
@@ -280,6 +291,7 @@
         return {
             household: summary,
             consolidatedNetWorth: consolidatedNetWorth,
+            householdWealth: householdWealth,
             head: head,
             status: status,
             members: members,
@@ -459,7 +471,8 @@
                 d.deceasedCount + ' deceased)'],
             ['COIN', 'Consolidated Net Worth', d.consolidatedNetWorth === null
                 ? 'Unavailable' : T.esc(String(d.consolidatedNetWorth)) + ' gold'],
-            ['COIN', 'Household Cash', T.esc(String(h.wealth || 0)) + ' gold'],
+            ['COIN', 'Household Cash', d.householdWealth === null
+                ? 'Unavailable' : T.esc(String(d.householdWealth)) + ' gold'],
             ['CIRCLE_DOT', 'Reputation', T.esc(String(h.reputation || 0))]
         ];
 
