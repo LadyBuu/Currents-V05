@@ -39,7 +39,7 @@ test('annual salary reconciliation refuses ambiguous legacy entries and recipien
   assert.match(reconcile, /AMBIGUOUS_LEGACY_SALARY/);
   assert.match(reconcile, /SALARY_HISTORY_MISMATCH/);
   assert.match(reconcile, /SALARY_RECIPIENT_CHANGED/);
-  assert.match(reconcile, /getAllHouseholds\(\{ includeDeprecated: true \}\)/,
+  assert.match(reconcile, /getAllHouseholdRecords\(\{ includeDeprecated: true \}\)/,
     'recipient identity checks must include deprecated households that still own salary history');
 });
 
