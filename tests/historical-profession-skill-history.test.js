@@ -385,3 +385,85 @@ test('specialization history rejects changes outside the profession interval', (
     assert.match(result.reason, /only change while the profession is active/);
     assert.deepEqual(Array.from(character.professions[0].specs), ['General']);
 });
+
+
+test('historical profession projections resolve dated paysSalary eligibility', () => {
+    const query = loadHistoricalProfessionQuery({
+        id: 'smith', startYear: 1900, skillLevel: 50,
+        skillHistory: [{ year: 1900, skillLevel: 50, sequence: 0 }],
+        paysSalary: true,
+        paysSalaryHistory: [
+            { year: 1900, value: true, sequence: 0 },
+            { year: 1910, value: false, sequence: 1 },
+            { year: 1920, value: true, sequence: 2 }
+        ]
+    }, 1920);
+    const notPaid = query('c1', 'smith', 1915);
+    assert.equal(notPaid.profession.paysSalary, false);
+    assert.equal(notPaid.historicalPaysSalaryUnknown, false);
+    const paidAgain = query('c1', 'smith', 1920);
+    assert.equal(paidAgain.profession.paysSalary, true);
+});
+
+test('legacy profession salary eligibility remains unknown before the current year', () => {
+    const query = loadHistoricalProfessionQuery({
+        id: 'legacy', startYear: 1880, skillLevel: 40,
+        skillHistory: [{ year: 1880, skillLevel: 40, sequence: 0 }],
+        paysSalary: true
+    }, 1925);
+    const historical = query('c1', 'legacy', 1920);
+    assert.equal(historical.profession.paysSalary, false);
+    assert.equal(historical.historicalPaysSalaryUnknown, true);
+    assert.equal(historical.profession.historicalPaysSalaryUnknown, true);
+});
+
+test('profession paysSalary changes record a dated eligibility event', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    const character = {
+        id: 'c1', isDeleted: false,
+        professions: [{
+            id: 'smith', startYear: 1900, skillLevel: 50,
+            primary: false, specs: [], paysSalary: true
+        }]
+    };
+    const context = {
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isMissing: value => value === undefined || value === null,
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        _isValidSkillLevel: value => typeof value === 'number' && value >= 0 && value <= 100,
+        _professionCurrentYear: () => 1920,
+        getProfessionAtYear: () => ({
+            profession: { paysSalary: true },
+            historicalPaysSalaryUnknown: true
+        }),
+        _fail: reason => ({ success: false, reason }),
+        _ok: data => Object.assign({ success: true }, data || {}),
+        CS: {
+            getLiveCharacterForMutation: () => character,
+            applyDomainFieldPatch: (id, updates) => {
+                character.professions = updates.professions;
+                return { success: true };
+            }
+        }
+    };
+    const functions = [
+        extractFunction(source, '_normaliseNewProfession'),
+        extractFunction(source, '_normaliseProfessionFieldHistory'),
+        extractFunction(source, '_appendProfessionFieldHistory'),
+        extractFunction(source, '_findProfessionIndex'),
+        extractFunction(source, '_writeProfessions'),
+        extractFunction(source, 'updateProfession')
+    ].join('\n');
+    vm.runInNewContext(functions + '\nthis.updateProfession = updateProfession;', context);
+    const result = context.updateProfession(
+        'c1', 'smith', { paysSalary: false }, { effectiveYear: 1915 }
+    );
+    assert.equal(result.success, true);
+    assert.equal(character.professions[0].paysSalary, false);
+    assert.deepEqual(Array.from(character.professions[0].paysSalaryHistory, item => [
+        item.year, item.value, item.sequence
+    ]), [[1915, true, 0], [1915, false, 1]]);
+});
