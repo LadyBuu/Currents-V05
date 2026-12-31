@@ -1854,6 +1854,12 @@
                 return { year: entry.year, value: entry.value.slice(), sequence: entry.sequence || 0, source: entry.source || 'recorded' };
             }) : [],
             specs: Array.isArray(data.specs) ? data.specs.slice() : [],
+            paysSalaryHistory: Array.isArray(data.paysSalaryHistory) ? data.paysSalaryHistory.filter(function (entry) {
+                return entry && typeof entry.year === 'number' && isFinite(entry.year) &&
+                    Math.floor(entry.year) === entry.year && typeof entry.value === 'boolean';
+            }).map(function (entry) {
+                return { year: entry.year, value: entry.value, sequence: entry.sequence || 0, source: entry.source || 'recorded' };
+            }) : [],
             baseSalary: typeof data.baseSalary === 'number' ? data.baseSalary : 0,
             customSalary: _isMissing(data.customSalary) ? null : data.customSalary,
             salaryHistory: Array.isArray(data.salaryHistory)
@@ -1888,7 +1894,8 @@
     }
 
     function _appendProfessionFieldHistory(profession, field, year, value, source) {
-        var historyField = field === 'primary' ? 'primaryHistory' : 'specHistory';
+        var historyField = field === 'primary' ? 'primaryHistory'
+            : (field === 'paysSalary' ? 'paysSalaryHistory' : 'specHistory');
         var isSpecs = field === 'specs';
         var history = _normaliseProfessionFieldHistory(profession[historyField], isSpecs);
         if (history.length === 0) {
@@ -1955,6 +1962,7 @@
         }
         var primaryAtYear = _resolveProfessionFieldHistory(profession.primaryHistory, year, false);
         var specsAtYear = _resolveProfessionFieldHistory(profession.specHistory, year, true);
+        var paysSalaryAtYear = _resolveProfessionFieldHistory(profession.paysSalaryHistory, year, false);
         var projectedProfession = _normaliseNewProfession(profession);
         projectedProfession.primary = primaryAtYear.known
             ? primaryAtYear.value
@@ -1962,8 +1970,12 @@
         projectedProfession.specs = specsAtYear.known
             ? specsAtYear.value
             : (currentYear === year ? projectedProfession.specs.slice() : []);
+        projectedProfession.paysSalary = paysSalaryAtYear.known
+            ? paysSalaryAtYear.value
+            : (currentYear === year ? projectedProfession.paysSalary : false);
         projectedProfession.historicalPrimaryUnknown = !primaryAtYear.known && currentYear !== year;
         projectedProfession.historicalSpecializationsUnknown = !specsAtYear.known && currentYear !== year;
+        projectedProfession.historicalPaysSalaryUnknown = !paysSalaryAtYear.known && currentYear !== year;
 
         return {
             profession: projectedProfession,
@@ -1973,6 +1985,7 @@
             historicalSkillUnknown: !selectedSkill && !(currentYear === year && skillHistory.length === 0),
             historicalPrimaryUnknown: !primaryAtYear.known && currentYear !== year,
             historicalSpecializationsUnknown: !specsAtYear.known && currentYear !== year,
+            historicalPaysSalaryUnknown: !paysSalaryAtYear.known && currentYear !== year,
             snapshotYear: year
         };
     }
@@ -2116,6 +2129,13 @@
                 sequence: 0, source: 'profession-created'
             });
         }
+        if (newProfession.paysSalaryHistory.length === 0 &&
+            typeof initialSkillYear === 'number' && isFinite(initialSkillYear)) {
+            newProfession.paysSalaryHistory.push({
+                year: initialSkillYear, value: newProfession.paysSalary,
+                sequence: 0, source: 'profession-created'
+            });
+        }
         next.push(newProfession);
 
         var writeResult = _writeProfessions(characterId, next);
@@ -2253,7 +2273,29 @@
             next.salaryLastCalculated = updates.salaryLastCalculated;
         }
         if (updates.paysSalary !== undefined) {
-            next.paysSalary = updates.paysSalary === true;
+            if (typeof updates.paysSalary !== 'boolean') {
+                return _fail('paysSalary must be a boolean.');
+            }
+            var paysSalaryYear = options.effectiveYear !== undefined
+                ? options.effectiveYear : _professionCurrentYear();
+            if (typeof paysSalaryYear !== 'number' || !isFinite(paysSalaryYear) ||
+                Math.floor(paysSalaryYear) !== paysSalaryYear) {
+                return _fail('A valid effectiveYear is required to record salary eligibility history.');
+            }
+            if ((typeof next.startYear === 'number' && paysSalaryYear < next.startYear) ||
+                (typeof next.endYear === 'number' && paysSalaryYear > next.endYear)) {
+                return _fail('Salary eligibility can only change while the profession is active.');
+            }
+            var paysSalaryProjection = getProfessionAtYear(characterId, professionId, paysSalaryYear);
+            var existingPaysSalaryAtYear = paysSalaryProjection &&
+                paysSalaryProjection.historicalPaysSalaryUnknown !== true
+                ? paysSalaryProjection.profession.paysSalary : null;
+            if (existingPaysSalaryAtYear !== updates.paysSalary) {
+                _appendProfessionFieldHistory(
+                    next, 'paysSalary', paysSalaryYear, updates.paysSalary, 'salary-eligibility-updated'
+                );
+            }
+            next.paysSalary = updates.paysSalary;
         }
 
         var nextProfessions = existing.slice();
