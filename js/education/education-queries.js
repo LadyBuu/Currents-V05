@@ -666,10 +666,14 @@
             var payments = isArchived && Array.isArray(record.tuitionPayments)
                 ? record.tuitionPayments.map(function (payment) { return _freeze(payment); })
                 : [];
-            var normalizedWithdrawalYear = Number(withdrawnYear);
-            var normalizedEnrollmentYear = Number(
-                record.enrollmentYear !== undefined ? record.enrollmentYear : record.enrolledYear
-            );
+            var rawEnrollmentYear = record.enrollmentYear !== undefined
+                ? record.enrollmentYear : record.enrolledYear;
+            var normalizedWithdrawalYear = withdrawnYear === undefined ||
+                withdrawnYear === null || withdrawnYear === ''
+                ? NaN : Number(withdrawnYear);
+            var normalizedEnrollmentYear = rawEnrollmentYear === undefined ||
+                rawEnrollmentYear === null || rawEnrollmentYear === ''
+                ? NaN : Number(rawEnrollmentYear);
             out.push(_freeze({
                 institutionId: institutionId,
                 institutionName: institution ? institution.name || null : null,
