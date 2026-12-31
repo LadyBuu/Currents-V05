@@ -350,8 +350,10 @@
             });
             return;
         }
+
         var prefix = 'annual-character-salary:' + year + ':';
-        var seen = Object.create(null);
+        var candidates = Object.create(null);
+        var sourceKeys = [];
         for (var i = 0; i < households.length; i++) {
             var household = households[i];
             var economy = household && household.economy;
@@ -361,63 +363,95 @@
                 ? economy.wealthLedger : [];
             var entries = history.concat(ledger);
             if (!household || !household.id) continue;
+
             for (var j = 0; j < entries.length; j++) {
                 var entry = entries[j];
                 if (!entry || typeof entry.sourceKey !== 'string' ||
                     entry.sourceKey.indexOf(prefix) !== 0) continue;
                 if (entry.type && entry.type !== 'salary_received' &&
                     entry.type !== 'salary_adjustment') continue;
+
                 var sourceKey = entry.sourceKey;
                 var characterId = entry.characterId;
-                if (activeSourceKeys[sourceKey] || preserveCharacterIds[characterId] || seen[sourceKey]) continue;
-                seen[sourceKey] = true;
+                if (activeSourceKeys[sourceKey] || preserveCharacterIds[characterId]) continue;
 
-                if (dryRun) {
-                    results.staleSalaryPreview++;
-                    continue;
-                }
-                if (!window.HouseholdEconomy ||
-                    typeof window.HouseholdEconomy.reconcileAnnualSalary !== 'function') {
-                    results.errors.push({
-                        system: 'character_salary_reconciliation',
+                if (!candidates[sourceKey]) {
+                    candidates[sourceKey] = {
                         householdId: household.id,
-                        characterId: characterId || null,
-                        sourceKey: sourceKey,
-                        error: 'HouseholdEconomy.reconcileAnnualSalary is unavailable; stale annual salary outcome could not be reversed.'
-                    });
-                    continue;
-                }
-
-                var reconciliation;
-                try {
-                    reconciliation = window.HouseholdEconomy.reconcileAnnualSalary(
-                        household.id,
-                        characterId,
-                        entry.roleId || null,
-                        0,
-                        year
-                    );
-                } catch (reconciliationError) {
-                    reconciliation = {
-                        success: false,
-                        reason: reconciliationError && reconciliationError.message
-                            ? reconciliationError.message
-                            : 'Stale annual salary reconciliation threw an unknown error.'
+                        characterId: characterId,
+                        roleId: entry.roleId || null,
+                        ambiguous: false
                     };
+                    sourceKeys.push(sourceKey);
+                } else if (candidates[sourceKey].householdId !== household.id ||
+                    candidates[sourceKey].characterId !== characterId ||
+                    candidates[sourceKey].roleId !== (entry.roleId || null)) {
+                    // The same source key appearing against different owners
+                    // or recipients is not safe to reverse automatically.
+                    candidates[sourceKey].ambiguous = true;
                 }
-                if (reconciliation && reconciliation.success === true) {
-                    results.staleSalaryReconciled++;
-                } else {
-                    results.errors.push({
-                        system: 'character_salary_reconciliation',
-                        householdId: household.id,
-                        characterId: characterId || null,
-                        sourceKey: sourceKey,
-                        error: reconciliation && reconciliation.reason
-                            ? reconciliation.reason
-                            : 'Stale annual salary could not be reversed safely.'
-                    });
-                }
+            }
+        }
+
+        for (var k = 0; k < sourceKeys.length; k++) {
+            var key = sourceKeys[k];
+            var candidate = candidates[key];
+            if (candidate.ambiguous) {
+                results.errors.push({
+                    system: 'character_salary_reconciliation',
+                    householdId: candidate.householdId,
+                    characterId: candidate.characterId || null,
+                    sourceKey: key,
+                    error: 'The annual salary source appears against conflicting household or character records; refusing automatic reversal.'
+                });
+                continue;
+            }
+
+            if (dryRun) {
+                results.staleSalaryPreview++;
+                continue;
+            }
+            if (!window.HouseholdEconomy ||
+                typeof window.HouseholdEconomy.reconcileAnnualSalary !== 'function') {
+                results.errors.push({
+                    system: 'character_salary_reconciliation',
+                    householdId: candidate.householdId,
+                    characterId: candidate.characterId || null,
+                    sourceKey: key,
+                    error: 'HouseholdEconomy.reconcileAnnualSalary is unavailable; stale annual salary outcome could not be reversed.'
+                });
+                continue;
+            }
+
+            var reconciliation;
+            try {
+                reconciliation = window.HouseholdEconomy.reconcileAnnualSalary(
+                    candidate.householdId,
+                    candidate.characterId,
+                    candidate.roleId,
+                    0,
+                    year
+                );
+            } catch (reconciliationError) {
+                reconciliation = {
+                    success: false,
+                    reason: reconciliationError && reconciliationError.message
+                        ? reconciliationError.message
+                        : 'Stale annual salary reconciliation threw an unknown error.'
+                };
+            }
+            if (reconciliation && reconciliation.success === true) {
+                results.staleSalaryReconciled++;
+            } else {
+                results.errors.push({
+                    system: 'character_salary_reconciliation',
+                    householdId: candidate.householdId,
+                    characterId: candidate.characterId || null,
+                    sourceKey: key,
+                    error: reconciliation && reconciliation.reason
+                        ? reconciliation.reason
+                        : 'Stale annual salary could not be reversed safely.'
+                });
             }
         }
     }
