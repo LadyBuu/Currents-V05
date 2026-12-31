@@ -675,6 +675,7 @@
                 institutionName: institution ? institution.name || null : null,
                 institutionType: institution ? institution.type || null : null,
                 studentId: record.studentId,
+                withdrawalEpisodeId: record.withdrawalEpisodeId || null,
                 studentName: record.studentName ||
                     (character ? _formatName(character) : 'Unknown student'),
                 enrollmentYear: Number.isInteger(normalizedEnrollmentYear)
