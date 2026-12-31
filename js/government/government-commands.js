@@ -88,11 +88,16 @@
     function _validateRequiredRoleReference(roleId) {
         if (roleId == null || roleId === '') return null;
         var roleQueries = window.RoleQueries;
-        if (!roleQueries || typeof roleQueries.getRoleSummary !== 'function') {
+        var getRole = roleQueries && (
+            typeof roleQueries.getRoleSummary === 'function'
+                ? roleQueries.getRoleSummary
+                : roleQueries.findRoleById
+        );
+        if (typeof getRole !== 'function') {
             return 'Role queries are unavailable; cannot validate the required role';
         }
         try {
-            if (!roleQueries.getRoleSummary(roleId)) {
+            if (!getRole.call(roleQueries, roleId)) {
                 return 'Required role "' + roleId + '" does not exist';
             }
         } catch (e) {
@@ -615,10 +620,24 @@
         if (!plan.valid) return _fail(plan.reason, plan.code || C.CODES.INELIGIBLE);
 
         if (plan.roleToAdd) {
-            var addResult = _CharacterCommands.addProfession(characterId, plan.roleToAdd.roleId, {
+            var roleQueries = window.RoleQueries;
+            var role = roleQueries && typeof roleQueries.findRoleById === 'function'
+                ? roleQueries.findRoleById(plan.roleToAdd.roleId)
+                : null;
+            if (!role || typeof role.name !== 'string' || !role.name.trim()) {
+                return _fail('Required role could not be resolved to a profession record', C.CODES.ROLE);
+            }
+            // CharacterCommands.addProfession accepts one profession object,
+            // not the old (roleId, options) argument pair.
+            var professionData = {
+                id: role.id,
+                name: role.name,
                 skillLevel: plan.roleToAdd.skillLevel,
-                startYear: plan.startYear
-            });
+                startYear: plan.startYear,
+                baseSalary: typeof role.baseSalary === 'number' ? role.baseSalary : 0,
+                paysSalary: role.paysSalary !== false
+            };
+            var addResult = _CharacterCommands.addProfession(characterId, professionData);
             if (!addResult || !addResult.success) {
                 return _fail('Failed to add required profession', C.CODES.PROFESSION_FAILED);
             }
