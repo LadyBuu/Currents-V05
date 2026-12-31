@@ -77,6 +77,7 @@
     };
 
     var currentConfig = null;
+    var backupButton = null;
     var masterReady = false;
     var grid = document.getElementById('wipeGrid');
     var modal = document.getElementById('wipeModal');
@@ -458,6 +459,7 @@
         document.getElementById('wipePhrase').textContent = config.phrase;
         input.value = '';
         confirmButton.disabled = true;
+        if (backupButton) backupButton.textContent = 'Export backup first';
         modal.classList.add('is-open');
         input.focus();
     }
@@ -1047,6 +1049,11 @@
 
     modal.addEventListener('click', function (event) {
         if (event.target === modal) closeConfirm();
+        if (event.target && event.target.id === 'wipeExport') {
+            backupButton = event.target;
+            document.getElementById('exportBtn').click();
+            backupButton.textContent = 'Backup downloaded';
+        }
     });
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape' && modal.classList.contains('is-open')) closeConfirm();
@@ -1059,7 +1066,9 @@
             return;
         }
         status.textContent = 'Data refreshed from browser storage.';
+        syncYearField();
         render();
+        announce('refresh');
     });
 
     document.getElementById('exportBtn').addEventListener('click', function () {
@@ -1082,10 +1091,13 @@
     document.getElementById('importBtn').addEventListener('click', function () {
         window.importData(function (result) {
             if (!result || result.ok !== true) {
-                status.textContent = 'Import failed: ' + (result && result.message ? result.message : (result && result.error ? result.error : 'unknown error'));
+                var why = String(result && (result.message || result.error) || 'unknown error').split('; ');
+                status.textContent = 'Import failed: ' + why.slice(0, 3).join('; ') +
+                    (why.length > 3 ? ' (and ' + (why.length - 3) + ' more)' : '');
                 return;
             }
             status.textContent = 'Data imported successfully.';
+            syncYearField();
             render();
         });
     });
@@ -1149,7 +1161,18 @@
             return;
         }
         status.textContent = 'Current year set to ' + year + '.';
+        announce('year-change');
     });
+
+    function syncYearField() {
+        document.getElementById('yearInput').value = getData().currentYear;
+    }
+
+    // The audit panel re-runs on this event.
+    function announce(source) {
+        window.dispatchEvent(new CustomEvent('masterDataUpdated', { detail: { source: source } }));
+    }
+
 
     function boot() {
         var result = window.initializeStorage();
@@ -1163,7 +1186,8 @@
         masterReady = true;
         document.getElementById('yearInput').value = getData().currentYear;
         render();
-        status.textContent = 'Loaded ' + CONFIG.length + ' data wipe operations.';
+        // Kept for scripts that wait for start-up; nothing to tell the user yet.
+        status.textContent = 'Loaded your world.';
     }
 
     boot();
