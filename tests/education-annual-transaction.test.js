@@ -12,6 +12,10 @@ function loadTuitionHarness(options = {}) {
         name: 'Private School',
         type: 'town_school',
         ownershipType: 'private',
+        ownerId: options.schoolOwnerId || null,
+        ownerType: options.schoolOwnerId ? 'household' : null,
+        profitHistory: [],
+        teachers: [],
         customTuition: 100,
         students: [{
             studentId: 'student-a',
@@ -70,6 +74,17 @@ function loadTuitionHarness(options = {}) {
         },
         HouseholdEconomy: {
             getHouseholdWealth() { return household.wealth; },
+            receiveSchoolProfit(id, amount, institutionId, year, mutationOptions) {
+                const sourceKey = mutationOptions && mutationOptions.sourceKey;
+                const history = household.economy.schoolProfitHistory || (household.economy.schoolProfitHistory = []);
+                const prior = history.find(entry => entry.sourceKey === sourceKey);
+                const delta = amount - (prior ? prior.amount : 0);
+                household.wealth += delta;
+                household.economy.schoolProfits = (household.economy.schoolProfits || 0) + delta;
+                if (prior) prior.amount = amount;
+                else history.push({ year, institutionId, amount, sourceKey });
+                return { success: true };
+            },
             trackTuitionExpense(id, amount, institutionId, studentId, year, mutationOptions) {
                 householdWrites++;
                 pendingHouseholdEvents++;
@@ -316,4 +331,35 @@ test('annual tuition uses one stable source key across household and institution
     assert.match(reconciliation, /economy\.tuitionExpenses = [\s\S]*?\+ delta/);
     assert.match(reconciliation, /ledgerEntry\.amount = -tuition/);
     assert.match(reconciliation, /historyEntry\.amount = tuition/);
+});
+
+
+test('private school annual profit replaces a changed same-year owner payment', () => {
+    const harness = loadTuitionHarness({ schoolOwnerId: 'house-a' });
+    const first = harness.commands.processPrivateSchoolProfit('school-a', 42);
+    assert.equal(first.success, true, JSON.stringify(first));
+    assert.equal(first.profit, 98);
+    assert.equal(harness.household.wealth, 598);
+
+    harness.setTuition(150);
+    const corrected = harness.commands.processPrivateSchoolProfit('school-a', 42);
+    assert.equal(corrected.success, true, JSON.stringify(corrected));
+    assert.equal(corrected.profit, 148);
+    assert.equal(harness.household.wealth, 648,
+        'only the 50 profit increase should be credited');
+    assert.equal(harness.institution.profitHistory.length, 1);
+    assert.equal(harness.institution.profitHistory[0].profit, 148);
+    assert.equal(harness.institution.profitHistory[0].householdId, 'house-a');
+    assert.equal(harness.household.economy.schoolProfitHistory.length, 1);
+    assert.equal(harness.household.economy.schoolProfitHistory[0].amount, 148);
+});
+
+test('private school annual profit does not pay the same owner twice on a rerun', () => {
+    const harness = loadTuitionHarness({ schoolOwnerId: 'house-a' });
+    harness.commands.processPrivateSchoolProfit('school-a', 42);
+    const rerun = harness.commands.processPrivateSchoolProfit('school-a', 42);
+    assert.equal(rerun.success, true);
+    assert.equal(rerun.alreadyProcessed, true);
+    assert.equal(harness.household.wealth, 598);
+    assert.equal(harness.institution.profitHistory.length, 1);
 });
