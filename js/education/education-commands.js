@@ -3280,8 +3280,10 @@
         }
         var sourceKey = 'annual-public-school-funding:' + institutionId + ':' + y;
         var legacyReasonPrefix = 'Education funding for ' + inst.name;
-        var previousFunding = prior && _isFiniteNumber(Number(prior.amount))
-            ? Number(prior.amount) : 0;
+        var previousFunding = prior ? Number(prior.amount) : 0;
+        if (!isFinite(previousFunding) || previousFunding < 0) {
+            return _fail('Existing public funding amount is invalid; reconcile the institution history before retrying.');
+        }
         var fundingDelta = funding - previousFunding;
 
         // Move only the difference in treasury wealth. The dated settlement
