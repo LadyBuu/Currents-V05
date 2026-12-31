@@ -24,7 +24,7 @@ test('annual household salary uses a stable character-and-year source identity',
   const reconcile = source.slice(start, end);
   assert.match(reconcile, /annual-character-salary:' \+ year \+ ':' \+ characterId/);
   assert.match(reconcile, /var delta = salary - previousAmount/);
-  assert.match(reconcile, /economy\.salaryIncome = .*\+ delta/);
+  assert.match(reconcile, /economy\.salaryIncome = [\s\S]*?\+ delta/);
   assert.match(reconcile, /ledgerEntry\.amount = salary/);
   assert.match(reconcile, /historyEntry\.amount = salary/);
   assert.match(reconcile, /includedInOpeningBalance === true/);
