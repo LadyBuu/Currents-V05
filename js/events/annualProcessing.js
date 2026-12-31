@@ -161,7 +161,6 @@
             var historicalCharacter = window.CharacterQueries.getCharacterAtYear(char.id, year);
             if (!historicalCharacter) {
                 if (typeof char.birthYear === 'number' && char.birthYear > year) {
-                    activeSalarySources[salarySourceKey] = true;
                     continue;
                 }
                 preservedSalarySources[salarySourceKey] = true;
@@ -173,7 +172,6 @@
                 continue;
             }
             if (historicalCharacter.isDeceased === true) {
-                resolvedSalarySources[salarySourceKey] = true;
                 continue;
             }
 
@@ -194,7 +192,6 @@
                 continue;
             }
             if (currentProfessions.length === 0) {
-                resolvedSalarySources[salarySourceKey] = true;
                 continue;
             }
 
@@ -285,7 +282,6 @@
             }
 
             if (characterSalaries.length === 0) {
-                resolvedSalarySources[salarySourceKey] = true;
                 continue;
             }
 
@@ -296,7 +292,6 @@
 
             if (totalSalary > 0) {
                 if (!household) {
-                    resolvedSalarySources[salarySourceKey] = true;
                     results.total++;
                     results.errors.push({
                         characterId: char.id,
@@ -345,8 +340,7 @@
                     results.total++;
                     continue;
                 }
-
-                resolvedSalarySources[salarySourceKey] = true;
+                activeSalarySources[salarySourceKey] = true;
                 results.paid++;
                 results.totalAmount += totalSalary;
                 results.details.push({
