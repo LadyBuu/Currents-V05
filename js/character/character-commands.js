@@ -2133,6 +2133,10 @@
                 if (typeof specsYear !== 'number' || !isFinite(specsYear) || Math.floor(specsYear) !== specsYear) {
                     return _fail('A valid effectiveYear is required to record specialization history.');
                 }
+                if ((typeof next.startYear === 'number' && specsYear < next.startYear) ||
+                    (typeof next.endYear === 'number' && specsYear > next.endYear)) {
+                    return _fail('Specializations can only change while the profession is active.');
+                }
                 _appendProfessionFieldHistory(next, 'specs', specsYear, updates.specs, 'specializations-updated');
             }
             next.specs = updates.specs.slice();
@@ -2384,7 +2388,8 @@
         var existing = Array.isArray(character.professions)
             ? character.professions
             : [];
-        if (_findProfessionIndex(existing, professionId) === -1) {
+        var targetProfessionIndex = _findProfessionIndex(existing, professionId);
+        if (targetProfessionIndex === -1) {
             return _fail('Character does not have this profession.');
         }
 
@@ -2392,6 +2397,11 @@
             ? options.effectiveYear : _professionCurrentYear();
         if (typeof effectiveYear !== 'number' || !isFinite(effectiveYear) || Math.floor(effectiveYear) !== effectiveYear) {
             return _fail('A valid effectiveYear is required to record primary profession history.');
+        }
+        var targetProfession = existing[targetProfessionIndex];
+        if ((typeof targetProfession.startYear === 'number' && effectiveYear < targetProfession.startYear) ||
+            (typeof targetProfession.endYear === 'number' && effectiveYear > targetProfession.endYear)) {
+            return _fail('The selected primary profession must be active in the effective year.');
         }
         var nextProfessions = [];
         for (var i = 0; i < existing.length; i++) {
