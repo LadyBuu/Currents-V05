@@ -365,7 +365,7 @@
         var endYear = record.endYear === undefined || record.endYear === null
             ? null : Number(record.endYear);
         if (!Number.isInteger(deathYear) || deathYear < 1 ||
-            (startYear !== null && (!Number.isInteger(startYear) || startYear > deathYear)) ||
+            startYear === null || !Number.isInteger(startYear) || startYear > deathYear ||
             endYear === null || !Number.isInteger(endYear) || endYear <= deathYear) {
             return { success: false, code: 'EDGE_NOT_BACKDATEABLE', message: 'Professional edge chronology does not prove that it was active in the death year.' };
         }
@@ -529,7 +529,8 @@
             var p = professional[n];
             if (!_startedByYear(p, deathYear)) continue;
             if (p.status !== STATUS.ONGOING) {
-                if (p.endYear !== undefined && p.endYear !== null &&\n                    Number.isInteger(Number(p.endYear)) && Number(p.endYear) > deathYear) {
+                if (p.endYear !== undefined && p.endYear !== null &&
+                    Number.isInteger(Number(p.endYear)) && Number(p.endYear) > deathYear) {
                     var terminalRecord = window.RelationshipQueries.getById(p.relationshipId);
                     var backdated = backdateEndedProfessionalEdge(terminalRecord, deathYear);
                     if (backdated && backdated.success) {
