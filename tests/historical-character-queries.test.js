@@ -31,7 +31,7 @@ function loadQueries(records) {
                 if (history.length) {
                     return { isLiterate: history[history.length - 1].value, historicalUnknown: false };
                 }
-                if (year === 1921 && !Array.isArray(record.literacyHistory)) {
+                if (year === 1921 && (!Array.isArray(record.literacyHistory) || record.literacyHistory.length === 0)) {
                     return { isLiterate: record.isLiterate === true, historicalUnknown: false };
                 }
                 return { isLiterate: null, historicalUnknown: true };
