@@ -1510,7 +1510,7 @@
                 transaction.characterId = characterId;
                 transaction.roleId = roleId || null;
                 transaction.amount = salary;
-                transaction.oldWealth = newWealth - salary;
+                transaction.oldWealth = currentWealth;
                 transaction.newWealth = newWealth;
                 transaction.timestamp = Date.now();
             } else {
@@ -1714,7 +1714,7 @@
             if (transaction) {
                 transaction.sourceKey = sourceKey;
                 transaction.amount = -tuition;
-                transaction.oldWealth = newWealth + tuition;
+                transaction.oldWealth = currentWealth;
                 transaction.newWealth = newWealth;
                 transaction.timestamp = Date.now();
             } else {
