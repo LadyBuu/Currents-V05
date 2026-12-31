@@ -745,6 +745,74 @@
         return out;
     }
 
+    /**
+     * Returns the student's institution status at an explicit world year.
+     * New records use the dated lifecycle events written by CharacterCommands.
+     * Legacy records are projected only when their lifecycle dates are known;
+     * current roster membership is never used to invent an earlier status.
+     */
+    function getStudentInstitutionsAtYear(studentId, year) {
+        if (!studentId || !Number.isInteger(year) || year < 1) return [];
+        var character = _getCharacterById(studentId);
+        if (!character || !character.education || typeof character.education !== 'object') return [];
+        var out = [];
+        Object.keys(character.education).forEach(function (institutionId) {
+            var record = character.education[institutionId];
+            if (!record || typeof record !== 'object') return;
+            var events = Array.isArray(record.statusHistory) ? record.statusHistory : [];
+            var status = null;
+            var statusYear = null;
+            if (events.length) {
+                var eligible = events.map(function (event, index) {
+                    return { event: event, index: index };
+                }).filter(function (item) {
+                    return item.event && Number.isInteger(Number(item.event.year)) &&
+                        Number(item.event.year) <= year &&
+                        ['enrolled', 'withdrawn', 'graduated'].indexOf(item.event.status) !== -1;
+                }).sort(function (a, b) {
+                    return Number(a.event.year) - Number(b.event.year) || a.index - b.index;
+                });
+                if (!eligible.length) return;
+                var latest = eligible[eligible.length - 1].event;
+                status = latest.status;
+                statusYear = Number(latest.year);
+            } else {
+                var enrolledYear = Number(record.enrolledYear);
+                if (!Number.isInteger(enrolledYear) || enrolledYear < 1 || enrolledYear > year) return;
+                status = 'enrolled';
+                statusYear = enrolledYear;
+                var withdrawnYear = Number(record.withdrawnYear);
+                var graduationYear = Number(record.graduationYear);
+                if (record.withdrawn === true && Number.isInteger(withdrawnYear) &&
+                    withdrawnYear >= enrolledYear && withdrawnYear <= year) {
+                    status = 'withdrawn';
+                    statusYear = withdrawnYear;
+                }
+                if (record.graduated === true && Number.isInteger(graduationYear) &&
+                    graduationYear >= enrolledYear && graduationYear <= year &&
+                    (status !== 'withdrawn' || graduationYear >= statusYear)) {
+                    status = 'graduated';
+                    statusYear = graduationYear;
+                }
+            }
+            out.push(_freeze({
+                studentId: studentId,
+                institutionId: institutionId,
+                institutionName: record.institutionName || institutionId,
+                status: status,
+                statusYear: statusYear,
+                enrollmentYear: typeof record.enrolledYear === 'number' ? record.enrolledYear : null,
+                graduationYear: status === 'graduated' ? statusYear : null,
+                withdrawnYear: status === 'withdrawn' ? statusYear : null,
+                degreeId: record.degreeId || null,
+                degreeName: record.degreeName || null,
+                degreeYear: record.degreeYear || null,
+                earnedCredits: Number(record.earnedCredits || 0)
+            }));
+        });
+        return out;
+    }
+
     function isStudentEnrolled(institutionId, studentId) {
         var inst = _getEducationState().getInstitution(institutionId);
         if (!inst || !inst.students) return false;
@@ -1709,6 +1777,7 @@
         getInstitutionWithdrawals: getInstitutionWithdrawals,
         getInstitutionTeachers: getInstitutionTeachers,
         getStudentInstitutions: getStudentInstitutions,
+        getStudentInstitutionsAtYear: getStudentInstitutionsAtYear,
         isStudentEnrolled: isStudentEnrolled,
 
         getHeadmaster: getHeadmaster,
