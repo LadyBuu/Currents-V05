@@ -50,6 +50,7 @@ test('economy tab displays frozen closure wealth and distinguishes unknown or pr
   assert.ok(source.includes('Wealth at household closure'));
   assert.ok(source.includes('snapshot.wealthKnown === false'));
   assert.ok(source.includes('snapshot.currentWealthPreserved === true'));
+  assert.ok(source.includes('getHouseholdSnapshotAtYear(householdId, year)'));
   const queries = read('js/households/household-queries.js');
   assert.ok(queries.includes('wealthAtClosure'));
 });
