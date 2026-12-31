@@ -1290,8 +1290,9 @@
      *
      * options:
      * {
-     *   startYear:       number (required if deterministic simulation)
-     *                    Defaults to getCurrentYear().
+     *   startYear:       number | undefined
+     *                    Defaults to getCurrentYear() and anchors the
+     *                    deterministic default random sequence.
      *   getMortalityRate(character, age, year)  ->  number | null
      *   chooseDeathCause(character, age, year)  ->  { deathCause, deathCauseDetail? }
      *   random()                                ->  number in [0,1), overrides seed
@@ -1313,6 +1314,8 @@
      *   startYear?: number,
      *   finalYear?: number,
      *   yearsAdvanced?: number,
+     *   seed?: string | number | null,
+     *   deterministic?: boolean,
      *   deaths?: Array,
      *   deathCount?: number,
      *   skipped?: Array<{ characterId, name, year, reason }>,
