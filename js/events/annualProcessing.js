@@ -922,7 +922,7 @@
                         if (eduFinanceResults.errors && eduFinanceResults.errors.length > 0) {
                             results.errors = results.errors.concat(
                                 eduFinanceResults.errors.map(function(e) {
-                                    return { system: 'education_finances', error: e.error, institutionId: e.institutionId };
+                                    return { system: 'education_finances', error: e.error || e.reason || e.message || 'School finance processing failed.', institutionId: e.institutionId || null };
                                 })
                             );
                         }
