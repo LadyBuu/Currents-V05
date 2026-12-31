@@ -1595,7 +1595,32 @@
                 ? result.reason
                 : 'CharacterState refused the death record correction.');
         }
-        return _ok({ characterId: characterId, deathYear: next.deathYear, deathCause: next.deathCause });
+
+        // A corrected death year changes the effective interval for every
+        // death-triggered domain fact. Re-run only the idempotent death
+        // cascade; handlers now distinguish death-ended intervals from
+        // independent later endings and preserve unrelated history.
+        var cascadeReconciliation = null;
+        if (next.deathYear !== character.deathYear &&
+            window.CharacterLifecycle &&
+            typeof window.CharacterLifecycle.retryDeathCascade === 'function') {
+            try {
+                cascadeReconciliation = window.CharacterLifecycle.retryDeathCascade(characterId);
+            } catch (cascadeError) {
+                cascadeReconciliation = {
+                    success: false,
+                    code: 'DEATH_CASCADE_RECONCILIATION_FAILED',
+                    reason: cascadeError && cascadeError.message
+                        ? cascadeError.message : String(cascadeError)
+                };
+            }
+        }
+        return _ok({
+            characterId: characterId,
+            deathYear: next.deathYear,
+            deathCause: next.deathCause,
+            cascadeReconciliation: cascadeReconciliation
+        });
     }
 
     /**
