@@ -1485,7 +1485,6 @@
             finalYear: finalYear,
             seed: deterministicSeed,
             deterministic: deterministicSeed !== null,
-            finalYear: finalYear,
             yearsAdvanced: yearsAdvanced,
             deaths: deaths,
             deathCount: deaths.length,
