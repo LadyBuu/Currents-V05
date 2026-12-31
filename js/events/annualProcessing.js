@@ -354,13 +354,19 @@
         var seen = Object.create(null);
         for (var i = 0; i < households.length; i++) {
             var household = households[i];
-            var history = household && household.economy &&
-                household.economy.salaryIncomeHistory;
-            if (!household || !household.id || !Array.isArray(history)) continue;
-            for (var j = 0; j < history.length; j++) {
-                var entry = history[j];
+            var economy = household && household.economy;
+            var history = economy && Array.isArray(economy.salaryIncomeHistory)
+                ? economy.salaryIncomeHistory : [];
+            var ledger = economy && Array.isArray(economy.wealthLedger)
+                ? economy.wealthLedger : [];
+            var entries = history.concat(ledger);
+            if (!household || !household.id) continue;
+            for (var j = 0; j < entries.length; j++) {
+                var entry = entries[j];
                 if (!entry || typeof entry.sourceKey !== 'string' ||
                     entry.sourceKey.indexOf(prefix) !== 0) continue;
+                if (entry.type && entry.type !== 'salary_received' &&
+                    entry.type !== 'salary_adjustment') continue;
                 var sourceKey = entry.sourceKey;
                 var characterId = entry.characterId;
                 if (activeSourceKeys[sourceKey] || preserveCharacterIds[characterId] || seen[sourceKey]) continue;
