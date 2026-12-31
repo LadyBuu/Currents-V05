@@ -711,11 +711,16 @@
         return out;
     }
 
-    function getSuccessionPlan(departmentId, positionId) {
+    function getSuccessionPlan(departmentId, positionId, options) {
+        options = options || {};
+        var hasYear = options.year !== undefined;
+        var year = options.year;
+        if (hasYear && !_validSnapshotYear(year)) return null;
         var position = State.getPositionById(departmentId, positionId);
         if (!position) return null;
 
-        var currentAssignments = State.getAssignmentsByPositionId(departmentId, positionId, true);
+        var currentAssignments = getAssignmentsForPosition(departmentId, positionId,
+            hasYear ? { activeOnly: true, year: year } : { activeOnly: true });
         var currentHolder = currentAssignments.length > 0 ? {
             assignmentId: currentAssignments[0].id,
             characterId: currentAssignments[0].characterId,
@@ -724,14 +729,20 @@
             title: currentAssignments[0].title
         } : null;
 
-        var candidates = getQualifiedCandidates(departmentId, positionId, {
-            limit: C.SUCCESSION_CANDIDATE_LIMIT
-        });
+        // Candidate eligibility depends on dated rank, role and skill facts.
+        // Those projections are not complete yet, so a historical plan must
+        // not rank people using their present-day qualifications.
+        var historicalCandidatesUnavailable = hasYear && year !== _currentYear();
+        var candidates = historicalCandidatesUnavailable ? [] :
+            getQualifiedCandidates(departmentId, positionId, {
+                limit: C.SUCCESSION_CANDIDATE_LIMIT
+            });
 
         return {
             positionId: positionId,
             positionName: position.name,
             departmentId: departmentId,
+            referenceYear: hasYear ? year : _currentYear(),
             currentHolder: currentHolder,
             candidates: candidates.map(function(c) {
                 return {
@@ -744,6 +755,10 @@
                     score: c.score
                 };
             }),
+            candidateAssessmentAvailable: !historicalCandidatesUnavailable,
+            candidateAssessmentReason: historicalCandidatesUnavailable
+                ? 'Historical rank, role and skill eligibility facts are not fully dated'
+                : null,
             hasSuccessor: candidates.length > 0,
             successorCount: candidates.length,
             topCandidate: candidates.length > 0 ? {
