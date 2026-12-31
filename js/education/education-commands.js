@@ -2484,7 +2484,8 @@
             var reversal = null;
             try {
                 reversal = chargeAnnualTuition(institutionId, studentId, paymentYear, {
-                    persist: true
+                    persist: true,
+                    withdrawalEpisodeId: withdrawnStudent.withdrawalEpisodeId
                 });
             } catch (tuitionReversalError) {
                 reversal = {
@@ -3155,30 +3156,23 @@
         var index = -1;
         var student = null;
 
-        // Prefer a withdrawal episode that owns a paid record for this exact
-        // year. Re-enrolled students may also have a current roster entry.
         var archivedRoster = Array.isArray(inst.withdrawals) ? inst.withdrawals : [];
-        var archivedMatches = [];
-        for (var wi = 0; wi < archivedRoster.length; wi++) {
-            var archivedEntry = archivedRoster[wi];
-            if (!archivedEntry || archivedEntry.studentId !== studentId) continue;
-            var ownsYearPayment = (archivedEntry.tuitionPayments || []).some(function (payment) {
-                return payment && Number(payment.year) === y && payment.status === 'paid';
-            });
-            if (ownsYearPayment) archivedMatches.push({ entry: archivedEntry, index: wi });
-        }
-        if (archivedMatches.length > 1) {
-            return _fail('Multiple withdrawn-student tuition records exist for this student and year; reconcile the records before retrying.');
-        }
-        if (archivedMatches.length === 1) {
-            studentRosterKey = 'withdrawals';
+        if (options.withdrawalEpisodeId) {
             roster = archivedRoster.slice();
-            index = archivedMatches[0].index;
-            student = roster[index];
-        }
-
-        if (!student) {
-            studentRosterKey = 'students';
+            studentRosterKey = 'withdrawals';
+            for (var wi = 0; wi < roster.length; wi++) {
+                if (roster[wi] && roster[wi].studentId === studentId &&
+                    roster[wi].withdrawalEpisodeId === options.withdrawalEpisodeId) {
+                    index = wi;
+                    student = roster[wi];
+                    break;
+                }
+            }
+            if (!student) return _fail('The requested withdrawal episode could not be found.');
+        } else {
+            // Active/re-enrolled students own their current-year outcome. The
+            // annual withdrawal-retry path passes an episode ID explicitly so
+            // an older archived payment cannot hijack a new enrolment's charge.
             roster = Array.isArray(inst.students) ? inst.students.slice() : [];
             for (var i = 0; i < roster.length; i++) {
                 if (roster[i] && roster[i].studentId === studentId) {
@@ -3187,15 +3181,35 @@
                     break;
                 }
             }
-        }
-        if (!student) {
-            studentRosterKey = 'graduates';
-            roster = Array.isArray(inst.graduates) ? inst.graduates.slice() : [];
-            for (var gi = 0; gi < roster.length; gi++) {
-                if (roster[gi] && roster[gi].studentId === studentId) {
-                    index = gi;
-                    student = roster[gi];
-                    break;
+            if (!student) {
+                studentRosterKey = 'graduates';
+                roster = Array.isArray(inst.graduates) ? inst.graduates.slice() : [];
+                for (var gi = 0; gi < roster.length; gi++) {
+                    if (roster[gi] && roster[gi].studentId === studentId) {
+                        index = gi;
+                        student = roster[gi];
+                        break;
+                    }
+                }
+            }
+            if (!student) {
+                var archivedMatches = [];
+                for (var ai = 0; ai < archivedRoster.length; ai++) {
+                    var archivedEntry = archivedRoster[ai];
+                    if (!archivedEntry || archivedEntry.studentId !== studentId) continue;
+                    var ownsYearPayment = (archivedEntry.tuitionPayments || []).some(function (payment) {
+                        return payment && Number(payment.year) === y && payment.status === 'paid';
+                    });
+                    if (ownsYearPayment) archivedMatches.push({ entry: archivedEntry, index: ai });
+                }
+                if (archivedMatches.length > 1) {
+                    return _fail('Multiple withdrawn-student tuition records exist for this student and year; reconcile the records before retrying.');
+                }
+                if (archivedMatches.length === 1) {
+                    studentRosterKey = 'withdrawals';
+                    roster = archivedRoster.slice();
+                    index = archivedMatches[0].index;
+                    student = roster[index];
                 }
             }
         }
