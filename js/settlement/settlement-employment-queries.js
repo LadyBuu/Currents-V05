@@ -19,6 +19,10 @@
  *   - LocationQueries
  *   - getLocationPopulationCount
  *
+ * OPTIONAL DEPENDENCIES (resolved at query time):
+ *   - GovernmentQueries
+ *   - GovernmentEconomy
+ *
  * =============================================================================
  */
 
