@@ -35,7 +35,7 @@ function loadDeathHandler(records, failIds) {
         'utf8'
     );
     const context = {
-        validDate: value => typeof value === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(value),
+        validDate: value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value),
         isoYearEnd: year => String(year).padStart(4, '0') + '-12-31',
         getHistory: () => records.map(record => Object.assign({}, record)),
         end: (characterId, employmentId, endDate, notes) => {
