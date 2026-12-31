@@ -485,3 +485,24 @@ test('annual tuition reversal restores the household if the institution refund r
     assert.equal(harness.institution.students[0].tuitionPaid, 100);
     assert.equal(harness.saveCalls, 0);
 });
+
+
+test('annual tuition reverses a prior payment when withdrawal predates the selected year', () => {
+    const priorPayment = {
+        year: 42, amount: 100, householdId: 'house-a', status: 'paid',
+        sourceKey: 'annual-tuition:school-a:student-a:42'
+    };
+    const harness = loadTuitionHarness({
+        withdrawn: true,
+        withdrawalYear: 41,
+        priorPayment
+    });
+
+    const result = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+    assert.equal(result.success, true, JSON.stringify(result));
+    assert.equal(result.reversed, true);
+    assert.equal(result.refundedAmount, 100);
+    assert.equal(harness.household.wealth, 500);
+    assert.equal(harness.institution.students[0].tuitionPayments[0].status, 'reversed');
+    assert.equal(harness.institution.students[0].tuitionPaid, 0);
+});
