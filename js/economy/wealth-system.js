@@ -407,6 +407,14 @@
         householdIds.forEach(function (hid) { owners['household|' + hid] = true; });
         seenChars.forEach(function (cid) { owners['character|' + cid] = true; });
         var seenAssets = Object.create(null);
+        if (historical) {
+            list(ASSETS).forEach(function (rawAsset) {
+                if (!rawAsset || (Number.isInteger(rawAsset.acquiredYear) && rawAsset.acquiredYear > referenceYear)) return;
+                if (!_assetAtYear(rawAsset, referenceYear, true)) {
+                    result.unknownSources.push('Asset ownership or valuation history: ' + (rawAsset.id || 'unknown asset'));
+                }
+            });
+        }
         (historical ? getAssetsAtYear(referenceYear) : getAssets({ includeDisposed: false })).forEach(function (a) {
             if (!a || !a.id || seenAssets[a.id]) return;
             if (!owners[a.ownerType + '|' + a.ownerId]) return;
