@@ -33,9 +33,12 @@ test('Matchmaker scripts use deferred world loading and leave world-boot last', 
     const worldBootIndex = scriptTags.findIndex(tag => /js\/core\/world-boot\.js/.test(tag));
     assert.ok(worldBootIndex >= 0);
     assert.equal(worldBootIndex, scriptTags.length - 1);
-    assert.ok(scriptTags.slice(0, -1).every(tag =>
-        !/src="js\/(?!core\/theme-boot\.js)/.test(tag) || /type="text\/world"/.test(tag)
-    ));
+    // world-boot calls WorldStore straight away, so it and the core scripts
+    // below it load normally; everything after storage.js waits for the world.
+    const storageIndex = scriptTags.findIndex(tag => /js\/core\/storage\.js/.test(tag));
+    assert.ok(storageIndex >= 0);
+    assert.ok(scriptTags.slice(0, storageIndex + 1).every(tag => !/type="text\/world"/.test(tag)));
+    assert.ok(scriptTags.slice(storageIndex + 1, -1).every(tag => /type="text\/world"/.test(tag)));
 });
 
 test('rank hydration failures are retained and shown in the Polygamy tab', () => {
