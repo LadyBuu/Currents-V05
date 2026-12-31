@@ -172,3 +172,17 @@ test('character commands preserve death facts and append a dated resurrection ev
     assert.match(state, /lifeEvents: true/);
     assert.match(state, /lifeEvents: Array\.isArray\(c\.lifeEvents\)/);
 });
+
+test('life-state projection exposes the effective death year for the selected historical interval', () => {
+    const character = {
+        birthYear: 1900,
+        lifeEvents: [
+            { type: 'death', year: 1920 },
+            { type: 'resurrection', year: 1925 },
+            { type: 'death', year: 1930 }
+        ]
+    };
+    assert.equal(resolve(character, 1922).deathYear, 1920);
+    assert.equal(resolve(character, 1932).deathYear, 1930);
+    assert.equal(resolve(character, 1927).deathYear, null);
+});
