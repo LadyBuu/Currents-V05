@@ -910,7 +910,7 @@
             // =====================================================================
             if (options.processGovernmentSalaries !== false) {
                 try {
-                    if (typeof window.GovernmentCommands !== 'undefined' && 
+                    if (typeof window.GovernmentCommands !== 'undefined' &&
                         typeof window.GovernmentCommands.processGovernmentSalaries === 'function') {
                         var govSalaryResults = window.GovernmentCommands.processGovernmentSalaries(processYear, {
                             showToast: false,
@@ -922,15 +922,40 @@
                             results.government.details = govSalaryResults.details || [];
                             if (govSalaryResults.errors && govSalaryResults.errors.length > 0) {
                                 results.errors = results.errors.concat(
-                                    govSalaryResults.errors.map(function(e) { 
-                                        return { system: 'government_salaries', error: e.reason, assignmentId: e.assignmentId };
+                                    govSalaryResults.errors.map(function(e) {
+                                        return {
+                                            system: 'government_salaries',
+                                            error: e.reason || e.error || 'Government salary processing failed.',
+                                            assignmentId: e.assignmentId || null
+                                        };
                                     })
                                 );
                             }
+                            if (govSalaryResults.success === false &&
+                                (!govSalaryResults.errors || govSalaryResults.errors.length === 0)) {
+                                results.errors.push({
+                                    system: 'government_salaries',
+                                    error: govSalaryResults.reason ||
+                                        'Government salary processing did not complete successfully.'
+                                });
+                            }
+                        } else {
+                            results.errors.push({
+                                system: 'government_salaries',
+                                error: 'Government salary processing returned no result.'
+                            });
                         }
+                    } else {
+                        results.errors.push({
+                            system: 'government_salaries',
+                            error: 'GovernmentCommands.processGovernmentSalaries is not available.'
+                        });
                     }
                 } catch (err) {
-                    results.errors.push({ system: 'government_salaries', error: err.message });
+                    results.errors.push({
+                        system: 'government_salaries',
+                        error: err.message || 'Government salary processing failed.'
+                    });
                 }
             }
 
