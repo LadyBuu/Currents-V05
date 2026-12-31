@@ -64,8 +64,8 @@ test('Education degree manager creates and persists earlier mandatory awards', a
         if (!result || result.success !== true) {
             throw new Error('Could not create test institution: ' + (result && result.reason));
         }
-        window.openInstitutionDetailsModal(result.data.institutionId);
-        return result.data.institutionId;
+        window.openInstitutionDetailsModal(result.institutionId);
+        return result.institutionId;
     });
 
     await page.locator('#instDegreesBtn').click();
