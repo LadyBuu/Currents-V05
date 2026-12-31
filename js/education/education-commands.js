@@ -802,7 +802,20 @@
             return entry && Number.isInteger(Number(entry.year)) &&
                 Number(entry.year) >= 1 && Number(entry.year) <= effectiveYear;
         }).sort(function (a, b) { return Number(a.year) - Number(b.year); });
-        return eligible.length ? eligible[eligible.length - 1] : null;
+        if (!eligible.length) return null;
+        var selected = eligible[eligible.length - 1];
+        if (['public', 'private', 'religious'].indexOf(selected.ownershipType) === -1 ||
+            typeof selected.waiveTuition !== 'boolean' ||
+            typeof selected.type !== 'string' || !selected.type ||
+            typeof selected.reputation !== 'number' || !isFinite(selected.reputation) ||
+            (selected.customTuition !== null &&
+                (typeof selected.customTuition !== 'number' ||
+                    !isFinite(selected.customTuition) || selected.customTuition < 0)) ||
+            typeof selected.tuitionPerYear !== 'number' ||
+            !isFinite(selected.tuitionPerYear) || selected.tuitionPerYear < 0) {
+            return null;
+        }
+        return selected;
     }
 
     // =========================================================================
