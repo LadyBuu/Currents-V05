@@ -62,6 +62,7 @@ test('historical Government salary does not use current Settlement prosperity', 
     },
     GovernmentQueries: {
       getPosition() { return { priority: 1, salaryOverrides: [] }; },
+      getPositionPriorityAtYear() { return 1; },
       getDepartment() { return { locationId: 'town' }; },
       getAssignmentsForPosition() { return []; }
     },
