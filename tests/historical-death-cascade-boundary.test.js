@@ -17,10 +17,11 @@ function loadIntegrations(fixtures) {
         RelationshipCommands: {
             setWidowed(id, year) { calls.push(['widowed', id, year]); return { success: true }; },
             end(id, year, reason) { calls.push(['end', id, year, reason]); return { success: true }; },
+            update(id, patch) { calls.push(['update', id, patch.endYear]); const record = records.get(id); if (record) Object.assign(record, patch); return { success: true }; },
             remove() { return { success: true }; }
         },
         RomanceCommands: { endAllRomanticForCharacter() { throw new Error('Batch romance cleanup must not be used.'); } },
-        RomanceQueries: { getActiveRomanticRelationships: () => fixtures.romance || [] },
+        RomanceQueries: { getActiveRomanticRelationships: () => fixtures.romance || [], getRomanticRelationships: () => fixtures.romance || [] },
         FriendshipCommands: {
             removeFriendship(a, b, options) { calls.push(['friendship', a, b, options.endYear]); return { success: true }; }
         },
@@ -109,4 +110,90 @@ test('historical death cascade rejects invalid death years before mutating relat
         assert.equal(result.code, 'INVALID_DEATH_YEAR');
     }
     assert.deepEqual(harness.calls, []);
+});
+
+
+test('corrected earlier death backdates only relationships previously ended by the death cascade', () => {
+    const makeRecord = (id, type, endReason) => ({
+        id, type, status: type === 'committed' ? 'widowed' : 'ended',
+        startYear: 1910, endYear: 1930,
+        metadata: { endReason }
+    });
+    const romanceRecord = makeRecord('romance-death-ended', 'committed', 'death_of_participant');
+    const breakupRecord = makeRecord('romance-user-ended', 'committed', 'breakup');
+    const friendshipRecord = makeRecord('friendship-death-ended', 'friendship', 'death_of_participant');
+    const rivalryRecord = makeRecord('rivalry-death-ended', 'rivalry', 'death_of_participant');
+    const enmityRecord = makeRecord('enmity-death-ended', 'enmity', 'death_of_participant');
+    const records = [
+        romanceRecord, breakupRecord, friendshipRecord, rivalryRecord, enmityRecord
+    ];
+    const harness = loadIntegrations({
+        romance: [
+            { relationshipId: romanceRecord.id, type: 'committed', status: 'widowed', startYear: 1910, endYear: 1930, record: romanceRecord },
+            { relationshipId: breakupRecord.id, type: 'committed', status: 'ended', startYear: 1910, endYear: 1930, record: breakupRecord }
+        ],
+        friendships: [{
+            relationshipId: friendshipRecord.id, friendId: 'friend', status: 'ended',
+            startYear: 1910, endYear: 1930, record: friendshipRecord
+        }],
+        rivalries: [{
+            relationshipId: rivalryRecord.id, otherId: 'rival', status: 'ended',
+            startYear: 1910, endYear: 1930, record: rivalryRecord
+        }],
+        enmities: [{
+            relationshipId: enmityRecord.id, otherId: 'enemy', status: 'ended',
+            startYear: 1910, endYear: 1930, record: enmityRecord
+        }]
+    });
+    // The test harness's relationship map is populated from romance fixtures;
+    // add the other domain records to the same lookup used by the integration.
+    records.slice(2).forEach(record => harness.calls.push(['fixture', record.id]));
+    const originalGetById = harness.integrations;
+    assert.ok(originalGetById);
+
+    // Rebuild with all records available through RelationshipQueries.
+    const source = fs.readFileSync(
+        path.join(__dirname, '../js/relationships/relationship-integrations.js'), 'utf8'
+    );
+    const calls = [];
+    const byId = new Map(records.map(record => [record.id, record]));
+    const w = {
+        RelationshipCommands: {
+            setWidowed() { return { success: true }; },
+            end() { return { success: true }; },
+            update(id, patch) { calls.push([id, patch.endYear]); Object.assign(byId.get(id), patch); return { success: true }; }
+        },
+        RomanceQueries: { getActiveRomanticRelationships: () => [], getRomanticRelationships: () => [
+            { relationshipId: romanceRecord.id, status: 'widowed', startYear: 1910, endYear: 1930 },
+            { relationshipId: breakupRecord.id, status: 'ended', startYear: 1910, endYear: 1930 }
+        ] },
+        FriendshipQueries: { getFriendshipsForCharacter: () => [
+            { relationshipId: friendshipRecord.id, friendId: 'friend', status: 'ended', startYear: 1910, endYear: 1930 }
+        ] },
+        FriendshipCommands: { removeFriendship() { return { success: true }; } },
+        RivalryQueries: {
+            getRivalries: () => [{ relationshipId: rivalryRecord.id, otherId: 'rival', status: 'ended', startYear: 1910, endYear: 1930 }],
+            getEnmities: () => [{ relationshipId: enmityRecord.id, otherId: 'enemy', status: 'ended', startYear: 1910, endYear: 1930 }]
+        },
+        RivalryCommands: { endRivalry() { return { success: true }; }, endEnmity() { return { success: true }; } },
+        ProfessionalQueries: { getProfessionalRelationships: () => [] },
+        ProfessionalCommands: {},
+        RelationshipQueries: { getById: id => byId.get(id) || null },
+        RELATIONSHIP_ARCHETYPES: { COMMITTED: 'committed' },
+        RELATIONSHIP_STATUS: { ONGOING: 'ongoing' },
+        getCharacterById: id => ({ id }), getCharacters: () => [],
+        logEvent() {}, registerDeathHandler() {}, registerDeleteHandler() {}
+    };
+    const context = { window: w, module: { exports: {} }, console, Object, Array, Date, Math };
+    vm.runInNewContext(source, context);
+    const result = w.RelationshipIntegrations.handleCharacterDeath('c1', { deathYear: 1920 });
+    assert.equal(result.success, true);
+    assert.deepEqual(calls, [
+        ['romance-death-ended', 1920],
+        ['friendship-death-ended', 1920],
+        ['rivalry-death-ended', 1920],
+        ['enmity-death-ended', 1920]
+    ]);
+    assert.equal(breakupRecord.endYear, 1930);
+    assert.equal(breakupRecord.metadata.endReason, 'breakup');
 });
