@@ -111,6 +111,15 @@ test('department and position definitions retain effective-year history', () => 
     assert.match(commands, /action: 'deleted', name: position\.name/);
 });
 
+test('Household Holdings labels live ownership and valuations as current-state management data', () => {
+    const holdings = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'tabs', 'household-holdings-tab.js'),
+        'utf8'
+    );
+    assert.match(holdings, /Current ownership and live asset values/);
+    assert.match(holdings, /not a historical snapshot/);
+});
+
 test('single-position lookup hides deleted positions from current-state consumers', () => {
     const queries = fs.readFileSync(
         path.join(__dirname, '..', 'js', 'households', 'household-queries.js'),
