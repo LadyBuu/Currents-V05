@@ -49,3 +49,22 @@ test('salary history is copied before annual reconciliation mutates its rows', (
   assert.match(copy, /economy\.salaryIncomeHistory = Array\.isArray/);
   assert.match(copy, /Object\.assign\(\{\}, entry\)/);
 });
+
+
+test('annual salary processing preserves the prior aggregate when one profession calculation fails', () => {
+  const source = read('js/events/annualProcessing.js');
+  const start = source.indexOf('function _processCharacterSalaries(');
+  const end = source.indexOf('function _getCharacterHousehold(', start);
+  const processor = source.slice(start, end);
+
+  assert.match(processor, /var salaryCalculationFailed = false/);
+  assert.match(processor, /salaryResult\.success !== true/);
+  assert.match(processor, /salaryCalculationFailed = true/);
+  assert.match(processor, /if \(salaryCalculationFailed\)/);
+  assert.match(processor, /prior annual salary was preserved/);
+  assert.ok(
+    processor.indexOf('if (salaryCalculationFailed)') <
+    processor.indexOf('_receiveSalary('),
+    'failed profession calculations must block the aggregate salary write'
+  );
+});
