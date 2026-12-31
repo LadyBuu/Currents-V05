@@ -1501,19 +1501,24 @@
             })
             : [];
         var deathEventIndex = -1;
-        var latestDeathIndex = -1;
-        var latestResurrectionIndex = -1;
+        var latestLifeEvent = null;
+        var latestLifeEventIndex = -1;
         for (var li = 0; li < lifeEvents.length; li++) {
             var lifeEvent = lifeEvents[li];
-            if (!lifeEvent || typeof lifeEvent !== 'object') continue;
-            if (lifeEvent.type === 'death') latestDeathIndex = li;
-            else if (lifeEvent.type === 'resurrection') latestResurrectionIndex = li;
+            if (!lifeEvent || typeof lifeEvent !== 'object'
+                || (lifeEvent.type !== 'death' && lifeEvent.type !== 'resurrection')
+                || !_isValidYearOrMissing(lifeEvent.year) || _isMissing(lifeEvent.year)) continue;
+            if (!latestLifeEvent || lifeEvent.year > latestLifeEvent.year
+                || (lifeEvent.year === latestLifeEvent.year && li > latestLifeEventIndex)) {
+                latestLifeEvent = lifeEvent;
+                latestLifeEventIndex = li;
+            }
         }
-        // A deceased character's current life cycle ends with the latest
-        // death event. Prefer that event even if an earlier version of this
-        // command already changed the summary year without changing history.
-        if (latestDeathIndex > latestResurrectionIndex) {
-            deathEventIndex = latestDeathIndex;
+        // Match the historical resolver: effective year orders events first,
+        // with array order breaking ties within a year. Imported arrays need
+        // not already be sorted chronologically.
+        if (latestLifeEvent && latestLifeEvent.type === 'death') {
+            deathEventIndex = latestLifeEventIndex;
         }
         var correctedDeathEvent = deathEventIndex >= 0
             ? Object.assign({}, lifeEvents[deathEventIndex])
