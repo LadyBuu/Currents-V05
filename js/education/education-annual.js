@@ -380,12 +380,6 @@
             error: null
         };
 
-        var student = _getCharacterById(studentRecord.studentId);
-        if (!student) {
-            result.error = 'student_not_found';
-            return result;
-        }
-
         var yearsEnrolled = currentYear - studentRecord.enrollmentYear;
         if (yearsEnrolled < 1) return result;
 
@@ -420,6 +414,11 @@
         var lifeAtYear = _getStudentLifeAtYear(studentRecord.studentId, currentYear);
         if (!lifeAtYear.success) {
             result.error = lifeAtYear.reason;
+            return result;
+        }
+        var student = _getCharacterById(studentRecord.studentId);
+        if (!student) {
+            result.error = 'student_not_found';
             return result;
         }
         if (lifeAtYear.isDeceased) {
