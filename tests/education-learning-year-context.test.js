@@ -41,12 +41,13 @@ function loadAdvanceLearning(options) {
         _getCurrentYear: () => 1440,
         _getCharacterById: () => ({ id: 'student-a', isDeceased: false }),
         _rules: () => ({
+            LITERACY_SUBJECT_ID: 'literacy',
             progressKeyFor: item => item.id,
             calculateLearningResult: (level, progress) => ({
                 newLevel: level + progress,
                 increased: progress
             }),
-            isLiterateAtLevel: () => false
+            isLiterateAtLevel: () => options.literacy === true
         }),
         _cc: name => {
             if (name === 'ensureSubjectProgress') return (id, key, initial) => {
@@ -55,6 +56,11 @@ function loadAdvanceLearning(options) {
             };
             if (name === 'updateSubjectProgress') return (id, key, update) => {
                 calls.push({ type: 'update', id, key, lastStudied: update.lastStudied });
+                return { success: true };
+            };
+            if (name === 'isLiterate') return () => false;
+            if (name === 'setLiterate') return (id, value, settings) => {
+                calls.push({ type: 'literacy', id, value, effectiveYear: settings && settings.effectiveYear });
                 return { success: true };
             };
             return () => ({ success: true });
@@ -166,4 +172,16 @@ test('same-year Education progression remains an idempotent no-op', () => {
     );
     assert.equal(result.error, null);
     assert.equal(result.evaluated, false);
+});
+
+
+test('annual literacy progression passes its selected year into literacy history', () => {
+    const harness = loadAdvanceLearning({ literacy: true });
+    const result = harness.advanceLearning(
+        'student-a', { id: 'literacy', type: 'subject' }, 5, { year: 1412 }
+    );
+    assert.equal(result.success, true);
+    const literacyCall = harness.calls.find(call => call.type === 'literacy');
+    assert.ok(literacyCall);
+    assert.equal(literacyCall.effectiveYear, 1412);
 });
