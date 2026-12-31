@@ -234,6 +234,7 @@ test('withdrawal query exposes the archived tuition ledger without losing lifecy
         withdrawals: [
             {
                 studentId: 'student-finance',
+                withdrawalEpisodeId: 'episode-1',
                 enrollmentYear: 1401,
                 withdrawalYear: 1403,
                 withdrawnReason: 'First departure',
@@ -243,6 +244,7 @@ test('withdrawal query exposes the archived tuition ledger without losing lifecy
             },
             {
                 studentId: 'student-finance',
+                withdrawalEpisodeId: 'episode-2',
                 enrollmentYear: 1404,
                 withdrawalYear: 1405,
                 withdrawnReason: 'Second departure',
