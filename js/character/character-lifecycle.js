@@ -533,7 +533,7 @@
         return window.calculateAge(
             character.birthYear,
             lifeState.deceased,
-            character.deathYear,
+            lifeState.deathYear !== undefined ? lifeState.deathYear : character.deathYear,
             year
         );
     }
