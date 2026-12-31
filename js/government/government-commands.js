@@ -1082,7 +1082,8 @@
         }
 
         var dryRun = options.dryRun === true;
-        var departments = Queries.getDepartments({ includeDeprecated: false });
+        // A department deprecated today may still have held valid appointments in the selected historical year.
+        var departments = Queries.getDepartments({ includeDeprecated: true });
         var results = {
             success: true,
             year: year,
