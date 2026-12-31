@@ -764,7 +764,14 @@
             ? Object.assign({}, record.economy)
             : {};
         economy.transactions = Array.isArray(economy.transactions)
-            ? economy.transactions.slice()
+            ? economy.transactions.map(function(entry) {
+                return entry && typeof entry === 'object' ? Object.assign({}, entry) : entry;
+            })
+            : [];
+        economy.salaryIncomeHistory = Array.isArray(economy.salaryIncomeHistory)
+            ? economy.salaryIncomeHistory.map(function(entry) {
+                return entry && typeof entry === 'object' ? Object.assign({}, entry) : entry;
+            })
             : [];
         ['wealthLedger', 'debtLedger', 'foodLedger', 'livestockLedger', 'goodsLedger']
             .forEach(function (key) {
