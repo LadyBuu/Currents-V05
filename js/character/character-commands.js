@@ -1598,8 +1598,30 @@
         // Never erase the previous death record: later historical snapshots
         // still need to resolve the interval during which the character died.
         var lifeEvents = Array.isArray(character.lifeEvents) ? character.lifeEvents.slice() : [];
-        if (lifeEvents.length === 0 && typeof previousDeathRecord.deathYear === 'number') {
-            lifeEvents.push(Object.assign({ type: 'death', year: previousDeathRecord.deathYear }, previousDeathRecord));
+        var latestLifeEvent = null;
+        var latestLifeEventIndex = -1;
+        for (var eventIndex = 0; eventIndex < lifeEvents.length; eventIndex++) {
+            var lifeEvent = lifeEvents[eventIndex];
+            if (!lifeEvent || (lifeEvent.type !== 'death' && lifeEvent.type !== 'resurrection')
+                || !_isValidYearOrMissing(lifeEvent.year) || _isMissing(lifeEvent.year)) continue;
+            if (!latestLifeEvent || lifeEvent.year > latestLifeEvent.year
+                || (lifeEvent.year === latestLifeEvent.year && eventIndex > latestLifeEventIndex)) {
+                latestLifeEvent = lifeEvent;
+                latestLifeEventIndex = eventIndex;
+            }
+        }
+
+        // A legacy record can have unrelated or partial lifeEvents without
+        // containing the current death. Preserve those events, but seed the
+        // missing canonical death before appending the resurrection.
+        var currentDeathAlreadyRecorded = latestLifeEvent
+            && latestLifeEvent.type === 'death'
+            && latestLifeEvent.year === previousDeathRecord.deathYear;
+        if (!currentDeathAlreadyRecorded && typeof previousDeathRecord.deathYear === 'number') {
+            lifeEvents.push(Object.assign(
+                { type: 'death', year: previousDeathRecord.deathYear },
+                previousDeathRecord
+            ));
         }
         lifeEvents.push({ type: 'resurrection', year: resurrectionYear });
 
