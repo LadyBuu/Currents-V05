@@ -1954,12 +1954,14 @@
 
         var out = [];
         for (var i = 0; i < character.professions.length; i++) {
-            var p = character.professions[i];
-            if (!p) continue;
-            if (referenceYear !== null && referenceYear !== undefined &&
-                ((typeof p.startYear === 'number' && p.startYear > referenceYear) ||
-                    (typeof p.endYear === 'number' && referenceYear > p.endYear))) continue;
-            out.push(_normaliseNewProfession(p));
+            var profession = character.professions[i];
+            if (!profession) continue;
+            if (referenceYear !== null && referenceYear !== undefined) {
+                var projection = getProfessionAtYear(characterId, profession.id, referenceYear);
+                if (projection && projection.profession) out.push(projection.profession);
+            } else {
+                out.push(_normaliseNewProfession(profession));
+            }
         }
         return out;
     }
