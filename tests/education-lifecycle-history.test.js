@@ -28,6 +28,12 @@ test('education lifecycle commands preserve dated enrolment, withdrawal and grad
     );
     assert.match(source, /statusHistory:\s*Array\.isArray\(incoming\.statusHistory\)/);
     assert.match(source, /status:\s*'enrolled'/);
+    assert.match(source, /enrolledYear: enrollmentYear/);
+    const educationCommands = fs.readFileSync(
+        path.join(root, 'js/education/education-commands.js'), 'utf8'
+    );
+    assert.match(educationCommands, /var year = startYear !== undefined \? Number\(startYear\) : _getCurrentYear\(\)/);
+    assert.match(educationCommands, /Enrollment year must be a positive integer/);
     assert.match(source, /status:\s*'withdrawn'/);
     assert.match(source, /status:\s*'graduated'/);
     assert.match(source, /Withdrawal year must be a positive integer/i);
