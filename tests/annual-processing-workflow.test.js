@@ -22,6 +22,7 @@ function loadProcessor(saveResults) {
         },
         getCharacters: () => [],
         getPlaces: () => [],
+        HouseholdState: { getAllHouseholds: () => [] },
         logEvent: () => {},
         _showToast: () => {}
     };
@@ -711,4 +712,63 @@ test('annual aging rejects malformed historical character projection results', (
     assert.equal(result.total, 0);
     assert.equal(result.errors.length, 1);
     assert.match(result.errors[0].error, /invalid character list/);
+});
+
+
+test('annual salary cleanup reverses stale source-keyed credits but preserves uncertain outcomes', () => {
+    const harness = loadProcessor();
+    const prefix = 'annual-character-salary:1431:';
+    const calls = [];
+    harness.context.HouseholdState = {
+        getAllHouseholds: () => [{
+            id: 'household-a',
+            economy: {
+                salaryIncomeHistory: [
+                    { sourceKey: prefix + 'dead', characterId: 'dead', roleId: null, amount: 75 },
+                    { sourceKey: prefix + 'active', characterId: 'active', roleId: null, amount: 50 },
+                    { sourceKey: prefix + 'uncertain', characterId: 'uncertain', roleId: null, amount: 25 }
+                ]
+            }
+        }]
+    };
+    harness.context.HouseholdEconomy = {
+        reconcileAnnualSalary: (...args) => {
+            calls.push(args);
+            return { success: true };
+        }
+    };
+    const results = { errors: [], staleSalaryReconciled: 0, staleSalaryPreview: 0 };
+
+    harness.context._reconcileStaleCharacterSalaries(
+        1431,
+        { [prefix + 'active']: true },
+        { uncertain: true },
+        results,
+        false
+    );
+
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0], ['household-a', 'dead', null, 0, 1431]);
+    assert.equal(results.staleSalaryReconciled, 1);
+    assert.equal(results.errors.length, 0);
+});
+
+test('annual salary cleanup supports a non-mutating stale-credit preview', () => {
+    const harness = loadProcessor();
+    const prefix = 'annual-character-salary:1431:';
+    harness.context.HouseholdState = {
+        getAllHouseholds: () => [{
+            id: 'household-a',
+            economy: {
+                salaryIncomeHistory: [
+                    { sourceKey: prefix + 'dead', characterId: 'dead', roleId: null, amount: 75 }
+                ]
+            }
+        }]
+    };
+    const results = { errors: [], staleSalaryReconciled: 0, staleSalaryPreview: 0 };
+    harness.context._reconcileStaleCharacterSalaries(1431, {}, {}, results, true);
+    assert.equal(results.staleSalaryPreview, 1);
+    assert.equal(results.staleSalaryReconciled, 0);
+    assert.equal(results.errors.length, 0);
 });
