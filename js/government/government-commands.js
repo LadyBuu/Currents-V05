@@ -1082,9 +1082,17 @@
         var v = Rules.validateSalaryUpdate(positionId, newSalary);
         if (!v.valid) return _fail(v.reason, C.CODES.VALIDATION);
 
+        var effectiveYear = options.year != null ? options.year : _now();
+        if (typeof window.isValidYear !== 'function' || window.isValidYear(effectiveYear) !== true) {
+            return _fail('Salary override year must be a valid world year', C.CODES.VALIDATION);
+        }
+        if (typeof pos.createdYear === 'number' && effectiveYear < pos.createdYear) {
+            return _fail('Salary override cannot predate the position', C.CODES.VALIDATION);
+        }
+
         State._appendSalaryOverride(departmentId, positionId, {
             salary: newSalary,
-            year: options.year != null ? options.year : _now(),
+            year: effectiveYear,
             reason: options.reason || 'Manual adjustment'
         });
 
