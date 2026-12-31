@@ -3504,7 +3504,7 @@
         if (!updated) {
             var rollbackResult = rollbackOwner('Rollback failed private school profit record for ' + inst.name);
             if (!rollbackResult || rollbackResult.success !== true) {
-                return _fail('Profit record failed and owner rollback was not confirmed.', {
+                return _fail('Profit record failed and household rollback was rejected or could not be confirmed.', {
                     compensationSucceeded: false, compensationResult: rollbackResult || null
                 });
             }
