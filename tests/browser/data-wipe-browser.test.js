@@ -926,6 +926,8 @@ test('household wipe clears deleted membership history but preserves residence p
         const page = await openDiagnostics(browser, url, {
             currentYear: 42,
             households: [{ id: 'house-1', members: [{ characterId: 'char-1' }] }],
+            householdPositions: [],
+            householdAssignments: [],
             characters: [{
                 id: 'char-1',
                 household: 'house-1',
