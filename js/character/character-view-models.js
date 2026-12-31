@@ -2071,7 +2071,44 @@
                 }
                 // Guardianship, foster/adoptive links and other family
                 // connections not already classified above remain visible.
-                addFamilyRows(family.adoptedParents && family.adoptedParents.all, 'everyoneElse', 'Adoptive parent');
+                // Adoptive parents are legal parents for the extended-family
+                // overview. Include them in Parents, then derive their own
+                // biological kin so an adopted character does not lose an
+                // entire branch of their family tree.
+                var adoptiveParents = family.adoptedParents && family.adoptedParents.all;
+                addFamilyRows(adoptiveParents, 'parents', 'Adoptive parent');
+                (Array.isArray(adoptiveParents) ? adoptiveParents : []).forEach(function (item) {
+                    var adoptiveParentId = typeof item === 'string' ? item
+                        : (item && (item.id || item.characterId || item.parentId));
+                    if (!_hasId(adoptiveParentId) || !FQ) return;
+                    if (typeof (historicalYear ? FQ.getGrandparentIdsAtYear : FQ.getGrandparentIds) === 'function') {
+                        (historicalYear
+                            ? FQ.getGrandparentIdsAtYear(adoptiveParentId, snapshotYear, 1)
+                            : FQ.getGrandparentIds(adoptiveParentId, 1)
+                        ).forEach(function (id) {
+                            addFamily(id, 'Adoptive grandparent', 'grandparents');
+                        });
+                    }
+                    if (typeof (historicalYear ? FQ.getAuntAndUncleIdsAtYear : FQ.getAuntAndUncleIds) === 'function') {
+                        (historicalYear
+                            ? FQ.getAuntAndUncleIdsAtYear(adoptiveParentId, snapshotYear)
+                            : FQ.getAuntAndUncleIds(adoptiveParentId)
+                        ).forEach(function (id) {
+                            addFamily(id, 'Adoptive aunt / uncle', 'auntsUncles');
+                        });
+                    }
+                    if (typeof (historicalYear ? FQ.getCousinsAtYear : FQ.getCousins) === 'function') {
+                        (historicalYear
+                            ? FQ.getCousinsAtYear(adoptiveParentId, snapshotYear)
+                            : FQ.getCousins(adoptiveParentId)
+                        ).forEach(function (item) {
+                            var label = item.degree === 1 && item.removed === 0
+                                ? 'Adoptive first cousin'
+                                : 'Adoptive cousin';
+                            addFamily(item.cousinId, label, 'cousins');
+                        });
+                    }
+                });
                 addFamilyRows(family.fosterAsChild, 'everyoneElse', 'Foster parent');
                 addFamilyRows(family.wardAsChild, 'everyoneElse', 'Ward / guardian');
                 if (FQ && typeof (historicalYear ? FQ.getNieceAndNephewIdsAtYear : FQ.getNieceAndNephewIds) === 'function') {
