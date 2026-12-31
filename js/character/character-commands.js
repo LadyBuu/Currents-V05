@@ -1901,6 +1901,13 @@
         if (!_isValidYearOrMissing(professionData.startYear)) {
             return _fail('startYear must be a valid world year or omitted.');
         }
+        if (!_isValidYearOrMissing(professionData.endYear)) {
+            return _fail('endYear must be a valid world year or omitted.');
+        }
+        if (!_isMissing(professionData.startYear) && !_isMissing(professionData.endYear) &&
+            professionData.endYear < professionData.startYear) {
+            return _fail('endYear cannot be earlier than startYear.');
+        }
         if (!_isValidSalaryOrMissing(professionData.baseSalary)) {
             return _fail('baseSalary must be a non-negative number or omitted.');
         }
@@ -2004,6 +2011,18 @@
                 return _fail('startYear must be a valid world year or null.');
             }
             next.startYear = updates.startYear;
+        }
+        if (updates.endYear !== undefined) {
+            if (!_isValidYearOrMissing(updates.endYear)) {
+                return _fail('endYear must be a valid world year or null.');
+            }
+            var effectiveStartYear = updates.startYear !== undefined
+                ? updates.startYear : next.startYear;
+            if (!_isMissing(effectiveStartYear) && !_isMissing(updates.endYear) &&
+                updates.endYear < effectiveStartYear) {
+                return _fail('endYear cannot be earlier than startYear.');
+            }
+            next.endYear = updates.endYear;
         }
         if (updates.primary !== undefined) {
             next.primary = updates.primary === true;
