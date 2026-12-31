@@ -82,4 +82,8 @@ test('Household Overview does not fall back to present-day status or residence f
     assert.match(overview, /getResidenceAtYear\(summary\.residenceId, year\)/);
     assert.doesNotMatch(overview, /: T\.getHouseholdStatus\(householdId\)/);
     assert.doesNotMatch(overview, /: RS\.getResidence\(summary\.residenceId\)/);
+    assert.match(overview, /getHouseholdWealthAtYear\(householdId, year\)/);
+    assert.match(overview, /householdWealth: householdWealth/);
+    assert.match(overview, /d\.householdWealth === null/);
+    assert.doesNotMatch(overview, /String\(h\.wealth \|\| 0\)/);
 });
