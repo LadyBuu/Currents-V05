@@ -891,8 +891,14 @@
         var currentYear = _getCurrentYear();
         var foundedYear = opts.foundedYear !== undefined ? Number(opts.foundedYear) : currentYear;
         if (!Number.isInteger(foundedYear) || foundedYear < 1) return _fail('foundedYear must be a positive integer');
-        var initialReputation = opts.reputation !== undefined ? opts.reputation : typeDef.baseReputation;
-        var initialTuitionPerYear = (opts.tuitionPerYear !== undefined) ? opts.tuitionPerYear : typeDef.baseTuition;
+        var initialReputation = opts.reputation !== undefined
+            ? Number(opts.reputation) : Number(typeDef.baseReputation);
+        var initialTuitionPerYear = (opts.tuitionPerYear !== undefined)
+            ? Number(opts.tuitionPerYear) : Number(typeDef.baseTuition);
+        if (!isFinite(initialReputation) || !isFinite(initialTuitionPerYear) ||
+            initialTuitionPerYear < 0) {
+            return _fail('Initial tuition policy requires finite reputation and a non-negative tuition rate');
+        }
         var initialWaiveTuition = opts.waiveTuition === true;
         var curriculum = opts.curriculum || [
             { type: 'subject', id: 'literacy',   name: 'Literacy',          icon: '⌇', baseLearnRate: 15 },
