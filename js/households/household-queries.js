@@ -1188,7 +1188,11 @@
     }
 
     function getHouseholdPosition(positionId) {
-        return _snapshotPosition(_internal.getPositionRecord(positionId));
+        var position = _internal.getPositionRecord(positionId);
+        if (!position || (position.deletedYear !== undefined && position.deletedYear !== null)) {
+            return null;
+        }
+        return _snapshotPosition(position);
     }
 
     function getHouseholdPositions(options) {
