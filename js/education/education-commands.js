@@ -3318,17 +3318,19 @@
         }
         var character = _getCharacterById(studentId);
         if (!character) return _fail('Student character not found', { amount: tuition.tuition, year: y });
+        var historicalTuitionYear = y < Number(_getCurrentYear());
         var household = options.household && options.household.id
             ? options.household
-            : (options.requireHousehold === true ? null : _getCharacterHousehold(studentId));
+            : ((options.requireHousehold === true || historicalTuitionYear)
+                ? null : _getCharacterHousehold(studentId));
         if (!household) {
             if (prior) {
                 return _fail('The prior tuition payment exists but the selected-year household recipient is unavailable.', {
                     amount: tuition.tuition, year: y
                 });
             }
-            if (options.requireHousehold === true) {
-                return _fail('No historical household membership exists for the student in the selected year.', {
+            if (options.requireHousehold === true || historicalTuitionYear) {
+                return _fail('A historical household projection must be supplied for the selected tuition year; current household membership is not a valid substitute.', {
                     amount: tuition.tuition, year: y
                 });
             }
@@ -3347,7 +3349,7 @@
         var additionalDue = tuition.tuition - priorAmount;
         var hasProjectedWealth = typeof options.availableWealth === 'number' &&
             isFinite(options.availableWealth);
-        if (options.requireKnownWealth === true && !hasProjectedWealth) {
+        if ((options.requireKnownWealth === true || historicalTuitionYear) && !hasProjectedWealth) {
             return _fail('Historical household wealth is unknown for the selected year; refusing an unsafe tuition affordability decision.', {
                 amount: tuition.tuition, year: y, householdId: household.id
             });
