@@ -112,14 +112,17 @@
 
         var salaryOverrides = position.salaryOverrides || [];
         var priority = position.priority;
+        var datedPriority = typeof Queries.getPositionPriorityAtYear === 'function'
+            ? Queries.getPositionPriorityAtYear(departmentId, positionId, currentYear)
+            : null;
         if (currentYear !== _now()) {
             var historicalOverride = _pickLatestOverride(salaryOverrides, currentYear, true);
-            if (typeof Queries.getPositionPriorityAtYear !== 'function') return null;
-            var historicalPriority = Queries.getPositionPriorityAtYear(
-                departmentId, positionId, currentYear
-            );
-            if (!historicalOverride && historicalPriority == null) return null;
-            priority = historicalPriority;
+            if (!historicalOverride && datedPriority == null) return null;
+            priority = datedPriority;
+        } else if (datedPriority != null) {
+            // This also activates a future-effective priority event when the
+            // selected world year reaches it, without mutating on read.
+            priority = datedPriority;
         }
 
         return calculateSalaryFromFacts(
