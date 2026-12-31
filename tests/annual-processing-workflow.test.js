@@ -135,3 +135,30 @@ test('full annual processor includes industry and settlement stages for the sele
     assert.match(industry, /year: options\.year,[\s\S]*?persist: false/);
     assert.match(industry, /options\.year === undefined \|\| options\.year === null/);
 });
+
+
+test('annual workflow reports unavailable household tax collection instead of silently reporting zero tax', () => {
+    const harness = loadProcessor();
+    const result = harness.context.processFullAnnualUpdate(1440, {
+        dryRun: true,
+        processAging: false,
+        processSalaries: false,
+        processTuition: false,
+        processEducation: false,
+        processApprenticeships: false,
+        processEducationFinances: false,
+        processGovernmentSalaries: false,
+        collectTaxes: true,
+        processHouseholdEconomy: false,
+        processResidences: false,
+        processIndustry: false,
+        processSettlements: false,
+        showToast: false
+    });
+
+    assert.equal(result.success, false);
+    assert.ok(result.errors.some(error =>
+        error.system === 'tax_collection' &&
+        /collectAllHouseholdTaxes is not available/.test(error.error)
+    ));
+});
