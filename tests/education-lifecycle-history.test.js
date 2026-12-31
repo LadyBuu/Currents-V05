@@ -30,8 +30,8 @@ test('education lifecycle commands preserve dated enrolment, withdrawal and grad
     assert.match(source, /status:\s*'enrolled'/);
     assert.match(source, /status:\s*'withdrawn'/);
     assert.match(source, /status:\s*'graduated'/);
-    assert.match(source, /withdrawalYear must be a positive integer/);
-    assert.match(source, /graduationYear must be a positive integer/);
+    assert.match(source, /Withdrawal year must be a positive integer/i);
+    assert.match(source, /Graduation year must be a positive integer/i);
 });
 
 test('explicit-year student institution projection follows dated lifecycle events', () => {
