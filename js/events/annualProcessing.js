@@ -118,10 +118,18 @@
 
         for (var i = 0; i < characters.length; i++) {
             var char = characters[i];
-            if (!char || char.isDeceased) continue;
-            if (char.isDeleted) continue;
+            if (!char || char.isDeleted) continue;
 
-            var household = _getCharacterHousehold(char.id);
+            // Annual processing is explicitly year-scoped. The live character
+            // record may now be deceased even though the person was alive in
+            // the selected historical snapshot (or vice versa).
+            var historicalCharacter = window.CharacterQueries &&
+                typeof window.CharacterQueries.getCharacterAtYear === 'function'
+                ? window.CharacterQueries.getCharacterAtYear(char.id, year)
+                : null;
+            if (!historicalCharacter || historicalCharacter.isDeceased === true) continue;
+
+            var household = _getCharacterHouseholdAtYear(char.id, year);
             if (!household) continue;
 
             if (!char.professions || char.professions.length === 0) continue;
@@ -189,6 +197,14 @@
         }
         if (typeof window.HouseholdState !== 'undefined' && window.HouseholdState.getCharacterHousehold) {
             return window.HouseholdState.getCharacterHousehold(characterId);
+        }
+        return null;
+    }
+
+    function _getCharacterHouseholdAtYear(characterId, year) {
+        if (window.HouseholdQueries &&
+            typeof window.HouseholdQueries.getCharacterHouseholdAtYear === 'function') {
+            return window.HouseholdQueries.getCharacterHouseholdAtYear(characterId, year);
         }
         return null;
     }
