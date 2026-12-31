@@ -66,3 +66,10 @@ test('Departments staff assignments are projected at the selected year', () => {
     assert.match(departments, /getAssignmentsForHouseholdAtYear\(householdId, year\)/);
     assert.doesNotMatch(departments, /assignments = T\.getAssignmentsForHousehold\(householdId, true\)/);
 });
+
+
+test('Department membership pickers use selected-year members', () => {
+    assert.match(departments, /function _membersAtSelectedYear\(householdId\)/);
+    assert.match(departments, /return _membersAtSelectedYear\(householdId\)/);
+    assert.doesNotMatch(departments, /T\.getHouseholdMembers\(householdId\)/);
+});
