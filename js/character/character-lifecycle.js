@@ -1159,7 +1159,6 @@
         var skipped = [];
         var evaluatedYears = [];
         var simulatedDeaths = Object.create(null);
-        var seenCharacterIds = Object.create(null);
         var maxDeaths = options.maxDeaths === undefined || options.maxDeaths === null
             ? Infinity : options.maxDeaths;
         var finalYear = options.startYear;
@@ -1185,6 +1184,7 @@
             }
             finalYear = year;
             evaluatedYears.push(year);
+            var seenCharacterIds = Object.create(null);
 
             for (var i = 0; i < characters.length; i++) {
                 var character = characters[i];
