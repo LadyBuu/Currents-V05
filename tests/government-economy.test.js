@@ -6,7 +6,7 @@ test('Government department salary requirements use the selected year and each a
   let requestedYear = null;
   const assignments = [
     { id: 'a1', positionId: 'position', characterId: 'c1', characterName: 'Ada', startYear: 1910, endYear: 1920 },
-    { id: 'a2', positionId: 'position', characterId: 'c2', characterName: 'Bea', startYear: 1915, endYear: null }
+    { id: 'a2', positionId: 'position-2', characterId: 'c2', characterName: 'Bea', startYear: 1915, endYear: null }
   ];
   global.window = {
     GovernmentConstants: {
@@ -26,7 +26,7 @@ test('Government department salary requirements use the selected year and each a
         requestedYear = options && options.year;
         return assignments;
       },
-      getPositionsForDepartment() { return [{ id: 'position' }]; }
+      getPositionsForDepartment() { return [{ id: 'position' }, { id: 'position-2' }]; }
     },
     SettlementProsperityQueries: {
       getProsperityValue() { return 50; }
