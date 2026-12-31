@@ -19,6 +19,10 @@
  *   - LocationQueries
  *   - getLocationPopulationCount
  *
+ * OPTIONAL DEPENDENCIES (resolved at query time):
+ *   - GovernmentQueries
+ *   - GovernmentEconomy
+ *
  * =============================================================================
  */
 
@@ -162,6 +166,53 @@
         return result;
     }
 
+    function _getGovernmentWorkers(locationIds, year, existingWorkerIds) {
+        var government = window.GovernmentQueries;
+        var economy = window.GovernmentEconomy;
+        var result = {
+            workerIds: Object.create(null),
+            paidWorkerIds: Object.create(null),
+            totalWages: 0
+        };
+        if (year === null || !government ||
+            typeof government.getDepartmentsByLocation !== 'function' ||
+            typeof government.getAssignmentsForDepartment !== 'function') return result;
+
+        var seenDepartments = Object.create(null);
+        for (var i = 0; i < locationIds.length; i++) {
+            var departments = government.getDepartmentsByLocation(locationIds[i]) || [];
+            for (var j = 0; j < departments.length; j++) {
+                var department = departments[j];
+                if (!department || !department.id || seenDepartments[department.id]) continue;
+                seenDepartments[department.id] = true;
+
+                // Read the full dated history. The Government "activeOnly"
+                // filter treats any endYear as inactive, even when that end
+                // year is still in the future relative to this snapshot.
+                var assignments = government.getAssignmentsForDepartment(
+                    department.id, { activeOnly: false }) || [];
+                for (var k = 0; k < assignments.length; k++) {
+                    var assignment = assignments[k];
+                    if (!assignment || !assignment.characterId) continue;
+                    if (typeof assignment.startYear === 'number' && assignment.startYear > year) continue;
+                    if (typeof assignment.endYear === 'number' && assignment.endYear < year) continue;
+
+                    var characterId = assignment.characterId;
+                    if (!existingWorkerIds[characterId]) result.workerIds[characterId] = true;
+
+                    if (!economy || typeof economy.calculatePositionSalary !== 'function' ||
+                        !assignment.positionId) continue;
+                    var salary = economy.calculatePositionSalary(
+                        department.id, assignment.positionId, assignment);
+                    if (typeof salary !== 'number' || !isFinite(salary) || salary <= 0) continue;
+                    result.totalWages += salary;
+                    result.paidWorkerIds[characterId] = true;
+                }
+            }
+        }
+        return result;
+    }
+
     function _getSettlementEnterprises(locationId) {
         var locationIds = _getLocationIdsForSettlement(locationId);
         var industryQueries = _getIndustryQueries();
@@ -213,17 +264,12 @@
         var alreadyCountedWorkers = Object.create(null);
         Object.keys(enterpriseWorkerIds).forEach(function(id) { alreadyCountedWorkers[id] = true; });
         Object.keys(selfEmployedWorkers).forEach(function(id) { alreadyCountedWorkers[id] = true; });
+        var governmentWorkers = _getGovernmentWorkers(locationIds, currentYear, alreadyCountedWorkers);
+        Object.keys(governmentWorkers.workerIds).forEach(function(id) { alreadyCountedWorkers[id] = true; });
         var householdServiceWorkers = _getHouseholdServiceWorkers(locationIds, currentYear, alreadyCountedWorkers);
         var householdEmployeeCount = Object.keys(householdServiceWorkers.workerIds).length;
-        var householdPaidEmployeeCount = Object.keys(householdServiceWorkers.workerIds).filter(function(id) {
-            return householdServiceWorkers.paidWorkerIds[id];
-        }).length;
-        var paidHouseholdWorkersAlsoSelfEmployed = Object.keys(householdServiceWorkers.paidWorkerIds).filter(function(id) {
-            return !!selfEmployedWorkers[id] && !enterpriseWorkerIds[id];
-        }).length;
-        var householdUnpaidEmployeeCount = Math.max(0, householdEmployeeCount - householdPaidEmployeeCount);
 
-        var stateEmployed = 0;
+        var stateEmployed = Object.keys(governmentWorkers.workerIds).length;
         var publicEmployed = 0;
         var privateEmployed = 0;
         var totalWages = 0;
@@ -264,15 +310,20 @@
         // totalWages. Enterprise workers take precedence to prevent the
         // same person being counted twice in the settlement headcount.
         privateEmployed += selfEmployedCount + householdEmployeeCount;
+        totalWages += governmentWorkers.totalWages;
         totalWages += householdServiceWorkers.totalWages;
 
         var totalEmployed = stateEmployed + publicEmployed + privateEmployed;
-        // Self-employment and unpaid household service count as work, but
-        // are not employee wage earners. Paid household servants join the
-        // wage denominator once per person, regardless of concurrent jobs.
-        var wageEmploymentCount = Math.max(0,
-            totalEmployed - selfEmployedCount - householdUnpaidEmployeeCount +
-            paidHouseholdWorkersAlsoSelfEmployed);
+        // Build the wage denominator from the same person-level sources as
+        // payroll. This naturally deduplicates concurrent jobs across
+        // enterprises, Government and household service, while excluding
+        // self-employment and unpaid appointments unless the person also has
+        // a paid job.
+        var wageWorkerIds = Object.create(null);
+        Object.keys(enterpriseWorkerIds).forEach(function(id) { wageWorkerIds[id] = true; });
+        Object.keys(governmentWorkers.paidWorkerIds).forEach(function(id) { wageWorkerIds[id] = true; });
+        Object.keys(householdServiceWorkers.paidWorkerIds).forEach(function(id) { wageWorkerIds[id] = true; });
+        var wageEmploymentCount = Object.keys(wageWorkerIds).length;
         var unemployed = Math.max(0, workingAgePopulation - totalEmployed);
 
         var employmentRate = workingAgePopulation > 0

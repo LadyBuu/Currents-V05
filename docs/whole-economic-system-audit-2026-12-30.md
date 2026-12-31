@@ -63,9 +63,9 @@ Source paths include `settlement-economy-queries.js`, `settlement-annual-process
 - Settlement Economy queries calculate projected tax, trade and industry income, state/public enterprise income, maintenance, wages and spending. These queries are read-only.
 - General tax is currently a rank base amount scaled by population and tax rate. It is not derived from individual household income or wealth.
 - Trade income is currently derived from the calculated general-tax income using a fixed multiplier and tariff factor. It is not based on recorded trade activity.
-- Private industry tax is calculated from positive annual enterprise profit.
+- Private industry tax is calculated from positive annual profit of private enterprises only. State and public enterprise results are reported through their separate contribution categories.
 - State and public enterprise income are calculated from positive annual enterprise profit and added to the settlement's projected income.
-- **Potential classification overlap:** state-enterprise income selects `ownerType === 'state'`; public-enterprise income selects `ownerType === 'settlement' || ownershipType === 'public'`. An enterprise satisfying both conditions can be included in both totals. Classification needs to be mutually exclusive or deduplicated.
+- **Enterprise income classification:** Settlement now applies mutually exclusive categories: state ownership takes precedence, public ownership is counted separately, and private industry tax applies only to private enterprises. The prior state/public overlap and public/state taxation through the private industry-tax path are covered by regression tests in PR #148.
 - Maintenance is read from settlement feature effects. Wage costs are estimated from state-employed headcount multiplied by average wage. Military, infrastructure and education spending are read from stored spending fields. Government salary expense is a separate stored field.
 - Budget allocations are planned values, not actual transfers or proof that the treasury has paid them.
 - Settlement annual processing currently applies debt interest and records an annual history snapshot. It does not settle the Economy query's projected income and expenses into settlement wealth.
@@ -95,7 +95,7 @@ Source paths include `household-economy.js`, household commands/queries, `econom
 - Household annual processing calculates income and expenses, applies the net result to household wealth and records annual processing data.
 - It processes recurring transfers through the selected year-end checkpoint.
 - Household income can include employment and enterprise-related projections. This creates a risk of crediting income that has already been paid by a Government or enterprise command unless the inputs distinguish projected from received income.
-- The annual orchestrator's inspected call to household annual processing does not forward its explicit selected year. This must be corrected or proven harmless before historical-year processing is considered reliable.
+- **Resolved in PR #147:** the annual orchestrator now forwards its explicit selected year to every household annual processing call. A Node regression test confirms all households receive the selected year; Node and Chromium CI passed.
 - Recurring payments are actual scheduled transfers, not merely annual estimates. They need a stable occurrence identity so processing a checkpoint again cannot debit or credit the same occurrence twice.
 - Household wealth's exact semantic boundary (liquid cash versus broader wealth) must be explicit. A cash-flow calculation should not silently be applied to a net-worth figure that includes non-cash assets.
 
@@ -189,9 +189,10 @@ For **annual coordination**, keep progression, payroll, tax collection, enterpri
 | Priority | Finding | Required treatment |
 |---|---|---|
 | P1 | Settlement income is a projection, not actual treasury movement | Define and implement a simple annual treasury close |
-| P1 | State/public enterprise classification can overlap | Make categories mutually exclusive or deduplicate by enterprise ID |
+| P1 | State/public enterprise classification could overlap | **Resolved in PR #148:** state ownership takes precedence; public and private categories are exclusive and regression-tested |
 | P1 | Settlement projected tax and Government household tax collection may represent overlapping liabilities | Choose one assessment/collection path and one destination |
-| P1 | Household annual processing does not pass the orchestrator's selected year at the inspected call site | Propagate explicit year and test backdated/multi-year runs |
+| P1 | Household annual processing did not pass the orchestrator's selected year | **Resolved in PR #147:** explicit year is forwarded and regression-tested |
+| P1 | Government active assignment checks ignored startYear and selected year | **Resolved in PR #151:** active-only and explicit-year assignment queries filter dated intervals; salary requirements use the same snapshot year |
 | P1 | Household annual income may include projected salary already credited by payroll | Separate forecast income from received transactions |
 | P1 | Government salary helper can credit the same annual salary more than once | Add payment-year/assignment idempotency or a correction workflow |
 | P1 | Public enterprise net contribution is projected but not transferred into Settlement wealth | Define whether public enterprises remit all/part of surplus and post it once |

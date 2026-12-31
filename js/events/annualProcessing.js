@@ -410,7 +410,8 @@
             try {
                 if (typeof window.HouseholdEconomy !== 'undefined' && 
                     typeof window.HouseholdEconomy.processAnnualEconomy === 'function') {
-                    var result = window.HouseholdEconomy.processAnnualEconomy(household.id);
+                    var result = window.HouseholdEconomy.processAnnualEconomy(
+                        household.id, { year: year });
                     if (result && result.success) {
                         results.updated++;
                         if (result.bankrupt) {

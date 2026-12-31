@@ -69,6 +69,21 @@
     // 3. INCOME
     // =========================================================================
 
+    function _isStateEnterprise(enterprise) {
+        return !!enterprise && enterprise.ownerType === 'state';
+    }
+
+    function _isPublicEnterprise(enterprise) {
+        if (!enterprise || _isStateEnterprise(enterprise)) return false;
+        return enterprise.ownerType === 'settlement' ||
+            enterprise.ownershipType === 'public';
+    }
+
+    function _isPrivateEnterprise(enterprise) {
+        return !!enterprise && !_isStateEnterprise(enterprise) &&
+            !_isPublicEnterprise(enterprise);
+    }
+
     function calculateTaxIncome(locationId) {
         var settlement = _getSettlementQueries().getSettlementData(locationId);
         if (!settlement) return null;
@@ -123,7 +138,7 @@
             if (!enterprises) continue;
             for (var j = 0; j < enterprises.length; j++) {
                 var enterprise = enterprises[j];
-                if (!enterprise) continue;
+                if (!_isPrivateEnterprise(enterprise)) continue;
                 var profit = enterprise.annualProfit;
                 if (!_isFiniteNumber(profit) || profit <= 0) continue;
                 total += Math.floor(profit * taxRate);
@@ -147,7 +162,7 @@
             for (var j = 0; j < enterprises.length; j++) {
                 var enterprise = enterprises[j];
                 if (!enterprise) continue;
-                if (enterprise.ownerType !== 'state') continue;
+                if (!_isStateEnterprise(enterprise)) continue;
                 var profit = enterprise.annualProfit;
                 if (!_isFiniteNumber(profit) || profit <= 0) continue;
                 total += profit;
@@ -171,9 +186,7 @@
             for (var j = 0; j < enterprises.length; j++) {
                 var enterprise = enterprises[j];
                 if (!enterprise) continue;
-                var isPublic = enterprise.ownerType === 'settlement'
-                    || enterprise.ownershipType === 'public';
-                if (!isPublic) continue;
+                if (!_isPublicEnterprise(enterprise)) continue;
                 var profit = enterprise.annualProfit;
                 if (!_isFiniteNumber(profit) || profit <= 0) continue;
                 total += profit;
