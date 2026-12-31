@@ -37,3 +37,11 @@ test('Matchmaker scripts use deferred world loading and leave world-boot last', 
         !/src="js\/(?!core\/theme-boot\.js)/.test(tag) || /type="text\/world"/.test(tag)
     ));
 });
+
+test('rank hydration failures are retained and shown in the Polygamy tab', () => {
+    const page = read('Matchmaker.html');
+    const tabs = read('js/tabs/matchmaker-tabs.js');
+    assert.match(page, /window\.matchmakerRankLoadError = null/);
+    assert.match(page, /window\.matchmakerRankLoadError = e && e\.message/);
+    assert.match(tabs, /if \(window\.matchmakerRankLoadError\)[\s\S]*?Polygamy is unavailable because rank data could not be loaded/);
+});

@@ -268,3 +268,5 @@ This is the active backlog only. Completed work is removed from active sections;
 
 
 - **Matchmaker review (2026-12-31, PR #169):** The rank-store loading order and deferred page boot convention are sound. The audit found two small correctness issues: unknown-age candidates were offered in the committed polygamy list even though committed relationship validation rejects unknown ages, and grouped vacant-residence summaries used the first unit's fit for every unit/building. Both are corrected with regression coverage. The Matchmaker work did not add its own automated tests; new regression tests now cover rank hydration order, unknown-age exclusion, per-unit residence fit and script boot order.
+
+- **Matchmaker rank-load failure handling (2026-12-31):** A failed rank hydration was previously caught and logged, but the Polygamy tab then queried an unhydrated store and could throw during rendering. The page now retains the hydration error and the Polygamy tab displays a contained unavailable-state message instead of crashing. Regression coverage added.
