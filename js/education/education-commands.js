@@ -2633,7 +2633,9 @@
             var wasLiterate = _cc('isLiterate')(characterId);
             var nowLiterate = _rules().isLiterateAtLevel(result.newLevel);
             if (nowLiterate && !wasLiterate) {
-                var literacyUpdate = _cc('setLiterate')(characterId, true);
+                var literacyUpdate = _cc('setLiterate')(characterId, true, {
+                    effectiveYear: effectiveYear
+                });
                 if (!literacyUpdate || literacyUpdate.success !== true) {
                     return _fail('Literacy flag update failed after subject progress was written: ' +
                         (literacyUpdate && literacyUpdate.reason
