@@ -226,6 +226,8 @@ test('legacy profession primary and specialization state is not backfilled into 
     assert.deepEqual(Array.from(historical.profession.specs), []);
     assert.equal(historical.historicalPrimaryUnknown, true);
     assert.equal(historical.historicalSpecializationsUnknown, true);
+    assert.equal(historical.profession.historicalPrimaryUnknown, true);
+    assert.equal(historical.profession.historicalSpecializationsUnknown, true);
     const current = query('c1', 'legacy', 1925);
     assert.equal(current.profession.primary, true);
     assert.deepEqual(Array.from(current.profession.specs), ['Current']);
