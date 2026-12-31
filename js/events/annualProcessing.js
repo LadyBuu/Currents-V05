@@ -602,6 +602,9 @@
                     continue;
                 }
                 seenStudentIds[studentRecord.studentId] = true;
+                var enrollmentYear = typeof studentRecord.enrollmentYear === 'number'
+                    ? studentRecord.enrollmentYear : null;
+                if (enrollmentYear !== null && year <= enrollmentYear) continue;
                 results.total++;
 
                 var household = null;
