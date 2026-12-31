@@ -2134,23 +2134,21 @@
             if (!Array.isArray(updates.specs)) {
                 return _fail('specs must be an array.');
             }
-            if (JSON.stringify(updates.specs) !== JSON.stringify(current.specs || [])) {
-                var specsYear = options.effectiveYear !== undefined
-                    ? options.effectiveYear : _professionCurrentYear();
-                if (typeof specsYear !== 'number' || !isFinite(specsYear) || Math.floor(specsYear) !== specsYear) {
-                    return _fail('A valid effectiveYear is required to record specialization history.');
-                }
-                if ((typeof next.startYear === 'number' && specsYear < next.startYear) ||
-                    (typeof next.endYear === 'number' && specsYear > next.endYear)) {
-                    return _fail('Specializations can only change while the profession is active.');
-                }
-                var specsProjection = getProfessionAtYear(characterId, professionId, specsYear);
-                var existingSpecsAtYear = specsProjection &&
-                    specsProjection.historicalSpecializationsUnknown !== true
-                    ? specsProjection.profession.specs : (current.specs || []);
-                if (JSON.stringify(updates.specs) !== JSON.stringify(existingSpecsAtYear)) {
-                    _appendProfessionFieldHistory(next, 'specs', specsYear, updates.specs, 'specializations-updated');
-                }
+            var specsYear = options.effectiveYear !== undefined
+                ? options.effectiveYear : _professionCurrentYear();
+            if (typeof specsYear !== 'number' || !isFinite(specsYear) || Math.floor(specsYear) !== specsYear) {
+                return _fail('A valid effectiveYear is required to record specialization history.');
+            }
+            if ((typeof next.startYear === 'number' && specsYear < next.startYear) ||
+                (typeof next.endYear === 'number' && specsYear > next.endYear)) {
+                return _fail('Specializations can only change while the profession is active.');
+            }
+            var specsProjection = getProfessionAtYear(characterId, professionId, specsYear);
+            var existingSpecsAtYear = specsProjection &&
+                specsProjection.historicalSpecializationsUnknown !== true
+                ? specsProjection.profession.specs : (current.specs || []);
+            if (JSON.stringify(updates.specs) !== JSON.stringify(existingSpecsAtYear)) {
+                _appendProfessionFieldHistory(next, 'specs', specsYear, updates.specs, 'specializations-updated');
             }
             next.specs = updates.specs.slice();
         }
