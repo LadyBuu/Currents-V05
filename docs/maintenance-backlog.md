@@ -5,6 +5,19 @@
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
 
+**Last reconciled:** 2026-12-31 (PRs #258–#261 merged; Matchmaker, Data Manager, ANNUAL-01 school finance guard and Household Manager updates recorded)  
+**Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
+**Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
+**Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
+
+## Latest implementation reconciliation — 2026-12-31
+
+- **PR #258 — Matchmaker:** Surprise Me matches involving anyone under 20 now require both participants to have the same known location. The rule is enforced in both the Romance tab generator and shared query path; adult matching priority is unchanged.
+- **PR #259 — Data Manager:** Mobile/table UX and styles were cleaned up; import validation and replace-world confirmation were improved; the fake localStorage preload was removed; World Patch conflict reporting and plain object-collection operations were corrected. Data Manager is no longer an unreviewed backlog area.
+- **PR #260 — ANNUAL-01 / Education finance:** Public school funding and private owner profit now reject conflicting same-school/same-year outcomes across ownership changes until the previous source is explicitly reversed. This closes that specific double-finance path, not the broader annual finance reconciliation work.
+- **PR #261 — Household Manager:** Removed dead/doubled CSS, corrected currency defaults, fixed residence vacancy and missing-location display, and improved asset forms and row actions. Household Manager styling cleanup is complete for this pass; historical finance and ANNUAL-01 limitations remain separate.
+- **Verification boundary:** PR #261 reports 764/764 Node tests and passing Household Manager/manager-shell browser tests. The latest main workflow's Node job passed; browser-storage tests were still running and Pages deployment was queued at the last inspection. Do not treat the whole workflow as green until those jobs finish.
+
 This is the active backlog only. Completed work is removed from active sections; implementation history belongs in audit reports, subsystem guides and GitHub commits. Task IDs are unique and never reused.
 
 ## P1 — Immediate core workflows
