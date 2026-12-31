@@ -1357,7 +1357,22 @@
                     deathNotes: _isMissing(deathData.deathNotes) ? '' : String(deathData.deathNotes),
                     isMurder: deathData.isMurder === true,
                     killerId: _isMissing(deathData.killerId) ? null : deathData.killerId,
-                    isExecution: deathData.isExecution === true
+                    murderMotive: _isMissing(deathData.murderMotive)
+                        ? null
+                        : String(deathData.murderMotive),
+                    murderMethod: _isMissing(deathData.murderMethod)
+                        ? null
+                        : String(deathData.murderMethod),
+                    isExecution: deathData.isExecution === true,
+                    executionReason: _isMissing(deathData.executionReason)
+                        ? null
+                        : String(deathData.executionReason),
+                    executionMethod: _isMissing(deathData.executionMethod)
+                        ? null
+                        : String(deathData.executionMethod),
+                    executionLocation: _isMissing(deathData.executionLocation)
+                        ? null
+                        : String(deathData.executionLocation)
                 }]),
             updatedAt: Date.now()
         };
