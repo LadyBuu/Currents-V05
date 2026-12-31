@@ -255,7 +255,6 @@ test('annual tuition charges a selected-year student once and uses historical ho
 test('annual workflow reports unavailable household tax collection instead of silently reporting zero tax', () => {
     const harness = loadProcessor();
     const result = harness.context.processFullAnnualUpdate(1440, {
-        dryRun: true,
         processAging: false,
         processSalaries: false,
         processTuition: false,

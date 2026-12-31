@@ -111,21 +111,31 @@
             if (!byBuilding[v.r.id]) { byBuilding[v.r.id] = []; order.push(v.r.id); }
             byBuilding[v.r.id].push(v);
         });
+        function bestFit(list) {
+            if (!household) return null;
+            return list.map(function (v) { return fit(household, v); })
+                .sort(function (a, b) { return b.score - a.score; })[0];
+        }
         if (household) {
-            order.sort(function (a, b) { return fit(household, byBuilding[b][0]).score - fit(household, byBuilding[a][0]).score; });
+            order.sort(function (a, b) {
+                return bestFit(byBuilding[b]).score - bestFit(byBuilding[a]).score;
+            });
         }
         return order.map(function (id) {
             var list = byBuilding[id];
-            var verdict = household ? fit(household, list[0]).tone[1] + ' · ' : '';
+            var best = bestFit(list);
             var rows = list.map(function (v) {
+                var result = household ? fit(household, v) : null;
+                var verdict = result ? result.tone[1] + ' · ' : '';
                 return row('unit', v.key, pickedUnit === v.key, v.label,
                     verdict + 'Room for ' + v.room + ' · ' + placeName(v.r.locationId) + ' · ' + vacatedNote(v.unit));
             }).join('');
             if (list.length === 1) return rows;
             var open = openBuildings[id] === true || list.some(function (v) { return v.key === pickedUnit; });
+            var summary = best ? best.tone[1] + ' · ' : '';
             return '<button type="button" class="rm-row rm-building" data-rs="building" data-id="' + esc(id) +
                 '" aria-expanded="' + open + '"><strong>' + (open ? '▼ ' : '▶ ') + esc(list[0].r.name) + '</strong><small>' +
-                esc(verdict + list.length + ' vacant units · ' + placeName(list[0].r.locationId)) + '</small></button>' +
+                esc(summary + list.length + ' vacant units · ' + placeName(list[0].r.locationId)) + '</small></button>' +
                 (open ? '<div class="rm-units">' + rows + '</div>' : '');
         }).join('');
     }
