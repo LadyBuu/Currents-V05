@@ -507,6 +507,16 @@
             if (!c || !c.id) continue;
             if (c.isDeceased === true) continue;
             if (c.isDeleted === true) continue;
+            // Children under 13 must not appear as potential participants.
+            // Prefer the query projection's age; fall back to birth year so
+            // older records without a cached age are handled consistently.
+            var age = typeof c.age === 'number' ? c.age : null;
+            if (age === null && typeof c.birthYear === 'number'
+                && typeof window.getCurrentYear === 'function') {
+                var currentYear = window.getCurrentYear();
+                if (typeof currentYear === 'number') age = currentYear - c.birthYear;
+            }
+            if (age !== null && age < 13) continue;
             out.push(c);
         }
         return out;
