@@ -3158,6 +3158,9 @@
             if (prior) {
                 return _fail('The prior tuition payment exists but the selected-year household recipient is unavailable.');
             }
+            if (options.requireHousehold === true) {
+                return _fail('No historical household membership exists for the student in the selected year.');
+            }
             return { success: true, skipped: true, unpaid: true,
                 reason: 'Student has no financial household', amount: tuition.tuition };
         }
@@ -3166,8 +3169,12 @@
         }
         var priorAmount = prior ? prior.amount : 0;
         var additionalDue = tuition.tuition - priorAmount;
-        var availableWealth = typeof options.availableWealth === 'number' &&
-            isFinite(options.availableWealth)
+        var hasProjectedWealth = typeof options.availableWealth === 'number' &&
+            isFinite(options.availableWealth);
+        if (options.requireKnownWealth === true && !hasProjectedWealth) {
+            return _fail('Historical household wealth is unknown for the selected year; refusing an unsafe tuition affordability decision.');
+        }
+        var availableWealth = hasProjectedWealth
             ? options.availableWealth : _getHouseholdWealth(household.id);
         if (additionalDue > 0 && Number(availableWealth) < additionalDue) {
             return { success: true, skipped: true, unpaid: true,
