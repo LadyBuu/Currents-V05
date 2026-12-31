@@ -1006,7 +1006,7 @@
         var tenureCount = 0;
         for (var i = 0; i < assignments.length; i++) {
             var a = assignments[i];
-            if (typeof a.startYear !== 'number' || a.startYear > year) continue;
+            if (!_hasValidAssignmentInterval(a) || a.startYear > year) continue;
             total++;
             if (_isAssignmentActiveAtYear(a, year)) {
                 active++;
