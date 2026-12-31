@@ -44,7 +44,11 @@ function loadProcessor(overrides) {
     const context = {
         window: {},
         Queries: {
-            getDepartments: () => departments,
+            getDepartments: options => {
+                assert.equal(options.includeDeprecated, true,
+                    'historical payroll must include departments deprecated after the selected year');
+                return departments;
+            },
             getAssignmentsForDepartment: (id, options) => {
                 assert.equal(id, 'dept-1');
                 assert.equal(options.year, 1450);
