@@ -371,9 +371,32 @@
     // 4. HOUSEHOLD LOOKUPS
     // =========================================================================
 
-    function _snapshotTerminalWealth(household) {
-        var snapshot = household && household.economy && household.economy.terminalWealthSnapshot;
-        if (!snapshot || typeof snapshot !== 'object') return null;
+    function _snapshotTerminalWealth(household, referenceYear) {
+        var economy = household && household.economy;
+        if (!economy || typeof economy !== 'object') return null;
+        var snapshot = null;
+        var history = Array.isArray(economy.terminalWealthHistory)
+            ? economy.terminalWealthHistory : [];
+        if (history.length > 0) {
+            for (var i = 0; i < history.length; i++) {
+                var candidate = history[i];
+                if (!candidate || typeof candidate.year !== 'number') continue;
+                if (typeof referenceYear === 'number' && candidate.year > referenceYear) continue;
+                if (!snapshot || candidate.year > snapshot.year ||
+                    (candidate.year === snapshot.year &&
+                     (candidate.sequence || 0) >= (snapshot.sequence || 0))) {
+                    snapshot = candidate;
+                }
+            }
+        }
+        if (!snapshot) {
+            var legacySnapshot = economy.terminalWealthSnapshot;
+            if (legacySnapshot && typeof legacySnapshot === 'object' &&
+                (typeof referenceYear !== 'number' || legacySnapshot.year <= referenceYear)) {
+                snapshot = legacySnapshot;
+            }
+        }
+        if (!snapshot) return null;
         var copy = Object.assign({}, snapshot);
         copy.resources = snapshot.resources && typeof snapshot.resources === 'object'
             ? Object.assign({}, snapshot.resources) : {};
@@ -1005,7 +1028,7 @@
             nameAtTime = household.nameHistory[0].oldName;
         }
 
-        var terminalWealthSnapshot = _snapshotTerminalWealth(household);
+        var terminalWealthSnapshot = _snapshotTerminalWealth(household, year);
         var wealthAtSnapshot = household.wealth !== undefined ? household.wealth : null;
         if (terminalWealthSnapshot && Number(year) === Number(terminalWealthSnapshot.year)) {
             wealthAtSnapshot = terminalWealthSnapshot.wealth;
