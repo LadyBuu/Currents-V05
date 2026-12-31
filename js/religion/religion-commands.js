@@ -792,11 +792,22 @@
 
     function handleCharacterDeath(characterId, year) {
         var failures = [];
+        var deathYear = year === undefined || year === null
+            ? _getCurrentYear() : Number(year);
+        if (!Number.isInteger(deathYear) || deathYear < 1) {
+            return _deny('A valid death year is required.');
+        }
+
         (window.masterData.data.religions || []).forEach(function (religion) {
             if (!religion || !religion.leader || religion.leader.characterId !== characterId) return;
-            var end = year != null ? year : _getCurrentYear();
-            if (religion.leader.startYear != null) end = Math.max(end, religion.leader.startYear);
-            var result = endReligionLeaderTerm(religion.id, characterId, end,
+            // Do not terminate a leadership term that began after this death.
+            // Such a term can only exist after a later resurrection/reappointment.
+            if (religion.leader.startYear !== undefined &&
+                religion.leader.startYear !== null) {
+                var startYear = Number(religion.leader.startYear);
+                if (!Number.isInteger(startYear) || startYear > deathYear) return;
+            }
+            var result = endReligionLeaderTerm(religion.id, characterId, deathYear,
                 'Leader died or was removed');
             if (!result.success) failures.push(result.reason);
         });

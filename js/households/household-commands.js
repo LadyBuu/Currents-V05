@@ -3983,9 +3983,17 @@
         var assignments = _internal.getAllAssignmentRecords();
         assignments.forEach(function (a) {
             if (!a || a.characterId !== characterId) return;
-            if (typeof a.startYear === 'number' && a.startYear > y) return;
-            if (typeof a.endYear === 'number' && a.endYear <= y) return;
-            a.endYear = Math.max(y, a.startYear != null ? a.startYear : y);
+            if (a.startYear !== undefined && a.startYear !== null) {
+                var assignmentStartYear = Number(a.startYear);
+                if (!Number.isInteger(assignmentStartYear) || assignmentStartYear > y) return;
+            }
+            if (a.endYear !== undefined && a.endYear !== null) {
+                var assignmentEndYear = Number(a.endYear);
+                if (!Number.isInteger(assignmentEndYear) || assignmentEndYear <= y) return;
+            }
+            var assignmentStart = a.startYear !== undefined && a.startYear !== null
+                ? Number(a.startYear) : y;
+            a.endYear = Math.max(y, assignmentStart);
             a.endReason = 'Holder died or was removed';
             a.updatedAt = Date.now();
             changed = true;

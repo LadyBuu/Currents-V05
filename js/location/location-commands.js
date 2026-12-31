@@ -2486,6 +2486,13 @@
                 if (a.characterId !== characterId) continue;
                 if (a.isActive !== true) continue;
                 if (a.endYear !== null && a.endYear !== undefined) continue;
+                // A later leader term may belong to a resurrected character.
+                // Never close it when replaying an earlier death.
+                if (a.startYear !== null && a.startYear !== undefined) {
+                    var assignmentStartYear = Number(a.startYear);
+                    if (!Number.isInteger(assignmentStartYear) ||
+                        assignmentStartYear > endYear) continue;
+                }
 
                 a.isActive = false;
                 a.endYear = endYear;
