@@ -486,3 +486,17 @@ test('annual aging is a read-only selected-year life-state projection', () => {
     assert.equal(result.details[1].action, 'deceased-in-selected-year');
     assert.equal(result.details[1].age, 63);
 });
+
+
+test('annual workflow reports unavailable or empty government payroll stages instead of silently succeeding', () => {
+    const annual = read('js/events/annualProcessing.js');
+    const start = annual.indexOf('if (options.processGovernmentSalaries !== false)');
+    const end = annual.indexOf('// 7. COLLECT HOUSEHOLD TAXES', start);
+    const stage = annual.slice(start, end);
+
+    assert.match(stage, /GovernmentCommands\.processGovernmentSalaries is not available/);
+    assert.match(stage, /Government salary processing returned no result/);
+    assert.match(stage, /govSalaryResults\.success === false/);
+    assert.match(stage, /Government salary processing did not complete successfully/);
+    assert.match(stage, /e\.reason \|\| e\.error/);
+});
