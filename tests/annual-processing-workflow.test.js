@@ -332,11 +332,34 @@ test('annual tuition charges a selected-year student once and uses historical ho
             return { id: 'historical-household', name: 'Historical House' };
         }
     };
-    harness.context.trackTuitionExpense = (householdId, amount, institutionId, studentId, year) => {
-        tuitionCalls.push({ householdId, amount, institutionId, studentId, year });
-        return { success: true };
+    harness.context.HouseholdEconomy = {
+        getHouseholdWealthAtYear: (householdId, year) => {
+            wealthCalls.push({ householdId, year });
+            return { known: true, wealth: 1000 };
+        }
     };
-    harness.context.updateHouseholdWealth = (...args) => wealthCalls.push(args);
+    harness.context.EducationCommands = {
+        chargeAnnualTuition: (institutionId, studentId, year, commandOptions) => {
+            if (studentId === 'student-not-enrolled-yet') {
+                return { success: true, skipped: true, reason: 'Enrolment year tuition is charged at enrolment' };
+            }
+            tuitionCalls.push({
+                householdId: commandOptions.household.id,
+                amount: 200,
+                institutionId,
+                studentId,
+                year,
+                persist: commandOptions.persist,
+                dryRun: commandOptions.dryRun
+            });
+            return {
+                success: true,
+                amount: 200,
+                householdId: commandOptions.household.id,
+                year
+            };
+        }
+    };
 
     const result = harness.context._processTuitionPayments(1450, { showToast: false });
 
@@ -348,9 +371,14 @@ test('annual tuition charges a selected-year student once and uses historical ho
         amount: 200,
         institutionId: 'school-a',
         studentId: 'student-graduated-later',
-        year: 1450
+        year: 1450,
+        persist: false,
+        dryRun: false
     });
-    assert.equal(wealthCalls.length, 0, 'tuition tracking already applies the wealth debit');
+    assert.deepEqual(wealthCalls, [{
+        householdId: 'historical-household',
+        year: 1450
+    }]);
 });
 
 test('annual tuition reports failed ledger writes without counting them as paid', () => {
@@ -371,10 +399,16 @@ test('annual tuition reports failed ledger writes without counting them as paid'
     harness.context.HouseholdQueries = {
         getCharacterHouseholdAtYear: () => ({ id: 'household-a', name: 'House A' })
     };
-    harness.context.trackTuitionExpense = () => ({
-        success: false,
-        reason: 'Tuition ledger write failed.'
-    });
+    harness.context.HouseholdEconomy = {
+        getHouseholdWealthAtYear: () => ({ known: true, wealth: 1000 })
+    };
+    harness.context.EducationCommands = {
+        chargeAnnualTuition: () => ({
+            success: false,
+            amount: 200,
+            reason: 'Tuition ledger write failed.'
+        })
+    };
 
     const result = harness.context._processTuitionPayments(1450, { showToast: false });
 
@@ -588,6 +622,19 @@ test('annual tuition processing reports failed assessments and invalid amounts',
     harness.context.calculateTuition = institutionId => institutionId === 'school-failed'
         ? { success: false, reason: 'Tuition rules unavailable.' }
         : { success: true, tuition: NaN };
+    harness.context.EducationCommands = {
+        chargeAnnualTuition: (institutionId, studentId, year) => {
+            const assessment = harness.context.calculateTuition(institutionId, year);
+            if (!assessment || assessment.success !== true) {
+                return { success: false, reason: assessment && assessment.reason || 'Tuition assessment failed.' };
+            }
+            if (typeof assessment.tuition !== 'number' || !isFinite(assessment.tuition) ||
+                assessment.tuition < 0) {
+                return { success: false, reason: 'Annual tuition assessment returned an invalid non-negative amount.' };
+            }
+            return { success: true, amount: assessment.tuition };
+        }
+    };
 
     const result = harness.context._processTuitionPayments(1431, {});
     assert.equal(result.errors.length, 2);
@@ -613,12 +660,19 @@ test('annual tuition processing reports a missing historical household payer', (
         getCharacterHouseholdAtYear: () => null
     };
     harness.context.calculateTuition = () => ({ success: true, tuition: 100 });
+    harness.context.EducationCommands = {
+        chargeAnnualTuition: (institutionId, studentId, year, commandOptions) => {
+            return commandOptions.household
+                ? { success: true, amount: 100 }
+                : { success: false, amount: 100, reason: 'No historical household membership exists for the student in the selected year.' };
+        }
+    };
 
     const result = harness.context._processTuitionPayments(1431, {});
     assert.equal(result.errors.length, 1);
     assert.equal(result.errors[0].institutionId, 'school-a');
     assert.equal(result.errors[0].studentId, 'student-a');
-    assert.match(result.errors[0].error, /No household membership/);
+    assert.match(result.errors[0].error, /No historical household membership/);
 });
 
 
@@ -1001,4 +1055,83 @@ test('annual salary calculator receives the selected-year profession projection'
     assert.equal(receivedOptions.year, 1431);
     assert.equal(receivedOptions.profession.baseSalary, 1500);
     assert.equal(receivedOptions.profession.customSalary, 1200);
+});
+
+
+test('annual tuition processes graduate roster records and reports historical refunds', () => {
+    const harness = loadProcessor();
+    harness.context.EducationState = {
+        getAllInstitutions: () => [{
+            id: 'school-a',
+            name: 'School A',
+            ownershipType: 'private',
+            students: [],
+            graduates: [{
+                studentId: 'student-a',
+                enrollmentYear: 1400,
+                graduated: true,
+                graduationYear: 1420
+            }]
+        }]
+    };
+    harness.context.HouseholdQueries = {
+        getCharacterHouseholdAtYear: () => null
+    };
+    const calls = [];
+    harness.context.EducationCommands = {
+        chargeAnnualTuition: (institutionId, studentId, year, commandOptions) => {
+            calls.push({ institutionId, studentId, year, household: commandOptions.household });
+            return {
+                success: true,
+                reversed: true,
+                refundedAmount: 125,
+                amount: 0,
+                householdId: 'original-household',
+                year
+            };
+        }
+    };
+
+    const result = harness.context._processTuitionPayments(1431, {});
+    assert.equal(result.total, 1);
+    assert.equal(result.processed, 1);
+    assert.equal(result.refunded, 1);
+    assert.equal(result.refundedAmount, 125);
+    assert.equal(result.details[0].paymentStatus, 'refunded');
+    assert.equal(result.details[0].householdId, 'original-household');
+    assert.deepEqual(calls, [{
+        institutionId: 'school-a',
+        studentId: 'student-a',
+        year: 1431,
+        household: null
+    }]);
+});
+
+
+test('annual tuition dry-run separates refund previews from completed refunds', () => {
+    const harness = loadProcessor();
+    harness.context.EducationState = {
+        getAllInstitutions: () => [{
+            id: 'school-a',
+            name: 'School A',
+            students: [],
+            graduates: [{ studentId: 'student-a', enrollmentYear: 1400, graduated: true, graduationYear: 1420 }]
+        }]
+    };
+    harness.context.EducationCommands = {
+        chargeAnnualTuition: () => ({
+            success: true,
+            preview: true,
+            reversed: true,
+            refundedAmount: 125,
+            amount: 0,
+            householdId: 'original-household'
+        })
+    };
+
+    const result = harness.context._processTuitionPayments(1431, { dryRun: true });
+    assert.equal(result.refunded, 0);
+    assert.equal(result.refundedAmount, 0);
+    assert.equal(result.refundPreviewAmount, 125);
+    assert.equal(result.details[0].paymentStatus, 'refund-preview');
 });

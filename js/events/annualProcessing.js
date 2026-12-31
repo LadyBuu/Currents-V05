@@ -539,8 +539,7 @@
 
     function _processTuitionPayments(year, options) {
         options = options || {};
-        var dryRun = options.dryRun || false;
-        var showToast = options.showToast !== false;
+        var dryRun = options.dryRun === true;
 
         var institutions = [];
         var educationStateAvailable = typeof window.EducationState !== 'undefined' &&
@@ -553,8 +552,11 @@
             total: 0,
             processed: 0,
             paid: 0,
+            refunded: 0,
             totalAmount: 0,
             paidAmount: 0,
+            refundedAmount: 0,
+            refundPreviewAmount: 0,
             details: [],
             errors: []
         };
@@ -569,114 +571,164 @@
             return results;
         }
 
+        if (!window.EducationCommands ||
+            typeof window.EducationCommands.chargeAnnualTuition !== 'function') {
+            results.errors.push({
+                system: 'tuition',
+                error: 'EducationCommands.chargeAnnualTuition is not available; source-keyed tuition transactions cannot be processed.'
+            });
+            return results;
+        }
+
         for (var i = 0; i < institutions.length; i++) {
             var inst = institutions[i];
-            if (!inst.students || inst.students.length === 0) continue;
+            if (!inst) continue;
+            var enrolledStudents = Array.isArray(inst.students) ? inst.students : [];
+            var graduates = Array.isArray(inst.graduates) ? inst.graduates : [];
+            var tuitionStudents = enrolledStudents.concat(graduates);
+            if (tuitionStudents.length === 0) continue;
 
-            // Public schools: no tuition
-            if (inst.ownershipType === 'public') continue;
+            var seenStudentIds = Object.create(null);
+            for (var j = 0; j < tuitionStudents.length; j++) {
+                var studentRecord = tuitionStudents[j];
+                if (!studentRecord || typeof studentRecord.studentId !== 'string' ||
+                    !studentRecord.studentId) continue;
 
-            var tuitionResult = _calculateTuition(inst.id, year);
-            if (!tuitionResult || tuitionResult.success !== true) {
-                results.errors.push({
-                    institutionId: inst.id,
-                    error: tuitionResult && tuitionResult.reason
-                        ? tuitionResult.reason
-                        : 'Annual tuition assessment failed or returned no result.'
-                });
-                continue;
-            }
-
-            var tuition = tuitionResult.tuition;
-            if (typeof tuition !== 'number' || !isFinite(tuition) || tuition < 0) {
-                results.errors.push({
-                    institutionId: inst.id,
-                    error: 'Annual tuition assessment returned an invalid non-negative amount.'
-                });
-                continue;
-            }
-
-            for (var j = 0; j < inst.students.length; j++) {
-                var studentRecord = inst.students[j];
-                if (!studentRecord) continue;
-
-                var enrollmentYear = typeof studentRecord.enrollmentYear === 'number'
-                    ? studentRecord.enrollmentYear : null;
-                var graduationYear = typeof studentRecord.graduationYear === 'number'
-                    ? studentRecord.graduationYear : null;
-                if (enrollmentYear !== null && year <= enrollmentYear) continue;
-                if (graduationYear !== null && year > graduationYear) continue;
-                if (studentRecord.graduated === true && graduationYear === null) continue;
-
-                var student = window.CharacterQueries &&
-                    typeof window.CharacterQueries.getCharacterAtYear === 'function'
-                    ? window.CharacterQueries.getCharacterAtYear(studentRecord.studentId, year)
-                    : null;
-                if (!student || student.isDeceased === true || student.isDeleted === true) continue;
-
-                var household = window.HouseholdQueries &&
-                    typeof window.HouseholdQueries.getCharacterHouseholdAtYear === 'function'
-                    ? window.HouseholdQueries.getCharacterHouseholdAtYear(student.id, year)
-                    : null;
-                if (!household) {
+                if (seenStudentIds[studentRecord.studentId]) {
                     results.errors.push({
                         institutionId: inst.id,
-                        studentId: student.id,
-                        error: 'No household membership exists for the student in the selected year.'
+                        studentId: studentRecord.studentId,
+                        error: 'Student appears in both current and graduate institution rosters; tuition was not processed twice.'
+                    });
+                    continue;
+                }
+                seenStudentIds[studentRecord.studentId] = true;
+                var enrollmentYear = typeof studentRecord.enrollmentYear === 'number'
+                    ? studentRecord.enrollmentYear : null;
+                if (enrollmentYear !== null && year <= enrollmentYear) continue;
+                results.total++;
+
+                var household = null;
+                if (window.HouseholdQueries &&
+                    typeof window.HouseholdQueries.getCharacterHouseholdAtYear === 'function') {
+                    try {
+                        household = window.HouseholdQueries.getCharacterHouseholdAtYear(
+                            studentRecord.studentId, year
+                        );
+                    } catch (householdError) {
+                        household = null;
+                    }
+                }
+
+                var availableWealth = null;
+                if (household && window.HouseholdEconomy &&
+                    typeof window.HouseholdEconomy.getHouseholdWealthAtYear === 'function') {
+                    try {
+                        var wealthProjection = window.HouseholdEconomy.getHouseholdWealthAtYear(
+                            household.id, year
+                        );
+                        if (wealthProjection && wealthProjection.known === true &&
+                            typeof wealthProjection.wealth === 'number' &&
+                            isFinite(wealthProjection.wealth)) {
+                            availableWealth = wealthProjection.wealth;
+                        }
+                    } catch (wealthError) {
+                        availableWealth = null;
+                    }
+                }
+
+                var currentWorldYear = typeof window.getCurrentYear === 'function'
+                    ? Number(window.getCurrentYear())
+                    : (typeof window.getCurrentYearSafe === 'function'
+                        ? Number(window.getCurrentYearSafe()) : null);
+                var requireHistoricalWealth = !Number.isInteger(currentWorldYear) ||
+                    Number(year) !== currentWorldYear;
+
+                var paymentResult;
+                try {
+                    paymentResult = window.EducationCommands.chargeAnnualTuition(
+                        inst.id, studentRecord.studentId, year, {
+                            persist: false,
+                            dryRun: dryRun,
+                            household: household,
+                            requireHousehold: true,
+                            availableWealth: availableWealth,
+                            requireKnownWealth: requireHistoricalWealth
+                        }
+                    );
+                } catch (paymentError) {
+                    paymentResult = {
+                        success: false,
+                        reason: paymentError && paymentError.message
+                            ? paymentError.message : 'Annual tuition command threw.'
+                    };
+                }
+
+                results.processed++;
+                if (!paymentResult || paymentResult.success !== true) {
+                    var failedAmount = paymentResult && typeof paymentResult.amount === 'number'
+                        ? paymentResult.amount : 0;
+                    results.totalAmount += failedAmount;
+                    var failure = {
+                        institutionId: inst.id,
+                        studentId: studentRecord.studentId,
+                        householdId: household ? household.id : null,
+                        error: paymentResult && paymentResult.reason
+                            ? paymentResult.reason : 'Annual tuition transaction failed.'
+                    };
+                    results.errors.push(failure);
+                    results.details.push({
+                        institutionId: inst.id,
+                        institutionName: inst.name,
+                        studentId: studentRecord.studentId,
+                        householdId: household ? household.id : null,
+                        tuition: failedAmount,
+                        paymentStatus: 'failed',
+                        error: failure.error
                     });
                     continue;
                 }
 
-                var actualTuition = tuition;
-                if (inst.waiveTuition) {
-                    actualTuition = 0;
-                }
+                var detail = {
+                    institutionId: inst.id,
+                    institutionName: inst.name,
+                    studentId: studentRecord.studentId,
+                    householdId: paymentResult.householdId ||
+                        (household ? household.id : null),
+                    tuition: typeof paymentResult.amount === 'number'
+                        ? paymentResult.amount : 0,
+                    paymentStatus: 'skipped',
+                    reason: paymentResult.reason || null
+                };
 
-                if (actualTuition > 0) {
-                    results.processed++;
-
-                    var tuitionPayment = dryRun
-                        ? { success: true, preview: true }
-                        : _trackTuitionExpense(
-                            household.id, actualTuition, inst.id, student.id, year
-                        );
-                    var tuitionSucceeded = tuitionPayment &&
-                        tuitionPayment.success === true;
-
-                    var tuitionDetail = {
-                        institutionId: inst.id,
-                        institutionName: inst.name,
-                        studentId: student.id,
-                        studentName: student.name,
-                        householdId: household.id,
-                        householdName: household.name,
-                        tuition: actualTuition,
-                        waived: inst.waiveTuition,
-                        paymentStatus: dryRun ? 'preview' : (tuitionSucceeded ? 'paid' : 'failed')
-                    };
-                    results.details.push(tuitionDetail);
-
-                    // totalAmount is the assessed/preview amount, not the
-                    // amount successfully debited. paidAmount is the cash
-                    // movement confirmed by the household ledger.
-                    results.totalAmount += actualTuition;
-                    if (tuitionSucceeded && !dryRun) {
+                if (paymentResult.reversed === true) {
+                    detail.paymentStatus = dryRun ? 'refund-preview' : 'refunded';
+                    detail.refundedAmount = paymentResult.refundedAmount || 0;
+                    if (dryRun) {
+                        results.refundPreviewAmount += paymentResult.refundedAmount || 0;
+                    } else {
+                        results.refundedAmount += paymentResult.refundedAmount || 0;
+                        results.refunded++;
+                    }
+                } else if (paymentResult.preview === true) {
+                    detail.paymentStatus = 'preview';
+                    results.totalAmount += paymentResult.amount || 0;
+                } else if (paymentResult.skipped === true) {
+                    detail.paymentStatus = paymentResult.alreadyPaid === true
+                        ? 'alreadyPaid' : 'skipped';
+                    if (paymentResult.alreadyPaid === true) {
+                        results.totalAmount += paymentResult.amount || 0;
+                    }
+                } else {
+                    detail.paymentStatus = 'paid';
+                    results.totalAmount += paymentResult.amount || 0;
+                    if (!dryRun) {
                         results.paid++;
-                        results.paidAmount += actualTuition;
-                    }
-
-                    if (!dryRun && !tuitionSucceeded) {
-                        results.errors.push({
-                            institutionId: inst.id,
-                            studentId: student.id,
-                            householdId: household.id,
-                            error: tuitionPayment && tuitionPayment.reason
-                                ? tuitionPayment.reason
-                                : 'Tuition expense could not be recorded.'
-                        });
+                        results.paidAmount += paymentResult.amount || 0;
                     }
                 }
-                results.total++;
+
+                results.details.push(detail);
             }
         }
 
