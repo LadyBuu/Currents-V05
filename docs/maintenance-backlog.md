@@ -76,9 +76,9 @@ This is the active backlog only. Completed work is removed from active sections;
 
 ### EMP-AGG-01 — Unified employment and payroll aggregation across domains
 
-- **Status:** Partially implemented; remaining scope is Government and Education employment/payroll integration and consistent pay-period semantics.
-- **Completed:** Settlement counts enterprise workers, self-employed people and household service workers. Person-level counts are deduplicated. Self-employment does not require an Enterprise. Household service wages contribute to job-level payroll. Industry's calculated worker-level `totalWages` is used, preserving individual wage overrides. Government salary requirements are explicitly annual G.
-- **Remaining work:** Include active Government appointments and paid Education appointments in Settlement employment/payroll reporting. Define teacher/headmaster wage terms rather than treating operating allowances as salaries. Standardise wage periods and employer classification. Keep unpaid appointments out of wage totals; preserve job-level payroll while deduplicating person-level headcounts. Define handling of ended, suspended, transferred and backdated employment.
+- **Status:** Partially implemented; Government employment/payroll aggregation is implemented and regression-verified. Education appointment payroll and its explicit salary policy remain open.
+- **Completed:** Settlement counts enterprise workers, self-employed people, household service workers and active Government appointments. Government appointments are resolved against their effective year, annual position salaries are included in G payroll, and the salary calculation uses the relevant appointment's service duration even when its recorded end year is in the future. Person-level wage-earner counts are deduplicated across enterprise, Government and household service jobs while retaining job-level payroll. Self-employment does not require an Enterprise. Industry's calculated worker-level `totalWages` is used, preserving individual wage overrides. Government salary requirements are explicitly annual G. Regression coverage verifies concurrent jobs, future/ended appointments, unpaid appointments and cross-domain payroll aggregation. Node CI passed 512/512 in [run 52868171967](https://github.com/LadyBuu/Currents-V05/actions/runs/52868171967); Chromium CI also passed.
+- **Remaining work:** Define teacher/headmaster wage terms rather than treating operating allowances as salaries, then include explicitly paid Education appointments. Standardise any remaining wage periods and employer classifications. Define handling of suspended, transferred and backdated Education employment.
 - **Reference:** [Job and Role Employment Audit](job-role-employment-audit-2026-12-29.md).
 - **Acceptance:** Government employees and explicitly paid teachers/headmasters appear in the correct settlement's employment totals. Wage totals use annual G consistently; unpaid roles do not inflate payroll; multiple jobs do not inflate person counts; no worker is counted twice. Tests cover each source domain and combined settlement totals.
 - **Boundary:** Settlement consumes read-only employment aggregates. Source managers remain responsible for employment records and payroll terms. This task does not implement payroll disbursement.
@@ -87,30 +87,30 @@ This is the active backlog only. Completed work is removed from active sections;
 
 ### EDU-03 — Mandatory multi-award degree pathways
 
-- **Status:** Implemented; browser verification pending. Node CI reports 394 passed and one unrelated pre-existing ANNUAL-01 UI text assertion failure.
+- **Status:** Complete. The multi-award editor's create-and-reload workflow is verified in Chromium.
 - **Implemented:** Degree programmes support ordered award stages with programme year, qualification level and title. The editor accepts earlier mandatory awards while retaining the existing final-award fields. Duplicate stage years and invalid stage years are rejected.
 - **Progression:** The annual Education pipeline records a stage once the student reaches its programme year and has earned the required non-optional credits through that stage. Later-entry students are not granted earlier exit awards retroactively. Award history is stored on the character education record and exposed in student/graduate projections.
 - **Compatibility:** Existing single-award degree records remain valid and are treated as a single terminal award at the programme duration; no destructive migration is required.
 - **Audit:** [EDU-03 Multi-Award Degree Pathways Audit](education-multi-award-degree-pathways-audit-2026-12-30.md).
-- **Acceptance:** Pending passing CI and targeted annual progression verification.
+- **Acceptance:** Met. Node 512/512 and Chromium 86 passed, 0 failed, 1 skipped in [run 52869126035](https://github.com/LadyBuu/Currents-V05/actions/runs/52869126035). Coverage includes the Education Manager → institution details → Manage degrees workflow, creation of an earlier mandatory award and final award, and persistence after reload. Annual progression, stage timing, legacy compatibility and duplicate-year rejection remain covered by Node tests.
 
 ### DISASTER-01 — Backdated disaster effects use incomplete historical state
 
-- **Status:** Implementation complete; browser regression verification is running. Keep open until the targeted browser cases pass.
+- **Status:** Complete. The targeted backdated settlement-feature regression now passes in Chromium.
 - **Implemented:** Historical survivor checks now include later dated employment and relationship records as well as later moves and biological children. Structural damage filters institutions, enterprises and residences by their founding/built year. Settlement features now record build/removal/demolition years in `featureHistory`, and disaster demolition uses the disaster year rather than the current world year.
 - **Historical-data rule:** For backdated disasters, entities without a reliable creation date are excluded rather than assumed to have existed. Current-year disasters remain compatible with legacy records whose creation date is missing. Legacy settlement features created before `featureHistory` existed cannot be dated retrospectively and are therefore excluded from backdated damage.
-- **Regression coverage:** Browser tests cover later employment and relationship records, and future-created residences, schools, enterprises and settlement features. The Node suite is 391/392; its only failure is the unrelated ANNUAL-01 stale UI text assertion.
+- **Regression coverage:** Browser tests cover later employment and relationship records, and future-created residences, schools, enterprises and settlement features. The previously failing future-built settlement feature case now passes. Node and Chromium regression suites passed in [run 52867659491](https://github.com/LadyBuu/Currents-V05/actions/runs/52867659491): Node 505/505; Chromium 85 passed, 0 failed, 1 skipped (the deferred Story Organiser interoperability test).
 - **Audit:** [DISASTER-01 Historical Disaster Correctness Audit](disaster-historical-correctness-audit-2026-12-30.md).
-- **Acceptance:** Pending targeted browser regression results.
+- **Acceptance:** Met. Dated feature history is authoritative when present; later build events do not leak into earlier disaster snapshots. Legacy feature IDs without dated history retain the documented compatibility rule.
 
 ### DATA-01 — Legacy/imported-world integrity fixtures and EventLog retention
 
-- **Status:** Implemented; automated verification pending.
+- **Status:** Complete. Representative legacy/imported-world integrity fixtures and the EventLog retention policy pass the full regression and Pages build checks.
 - **Implemented:** Added clean minimal legacy, partially missing imported-world, and malformed legacy fixtures against the production read-only integrity report. Coverage checks omitted optional collections, dangling live references across Household/Education/Industry, historical EventLog subject provenance, malformed record/container shapes, stable issue identities and no mutation of imported payloads.
 - **EventLog decision:** The 5,000-entry cap is accepted as a bounded recent-history feed, not a lifetime archive. New events evict the oldest entries first. Full-world JSON exports include only retained entries; evicted entries are not recoverable. No automatic archival is currently provided.
 - **Tests:** Added boundary tests for oldest-first eviction at 5,001 entries, no trimming below the cap, and malformed legacy EventLog container recovery.
 - **Audit:** [DATA-01 Legacy/Imported-World Integrity and EventLog Retention Audit](data-01-legacy-import-integrity-audit-2026-12-30.md). [EventLog Retention Policy](event-log-retention-policy.md).
-- **Acceptance:** Representative fixtures and retention policy are implemented. Keep open until Node, Chromium and Pages CI pass. Exhaustive compatibility across every historic export revision is explicitly outside this task's representative-fixture acceptance boundary.
+- **Acceptance:** Met. Node 512/512 and Chromium 85 passed, 0 failed, 1 skipped in [run 52868171967](https://github.com/LadyBuu/Currents-V05/actions/runs/52868171967); GitHub Pages build/deployment passed in [run 52868385048](https://github.com/LadyBuu/Currents-V05/actions/runs/52868385048). The skipped browser test is the separately tracked Story Organiser interoperability round trip. Exhaustive compatibility across every historic export revision remains outside this task's representative-fixture acceptance boundary.
 
 ## P2 — Integration and maintainability
 

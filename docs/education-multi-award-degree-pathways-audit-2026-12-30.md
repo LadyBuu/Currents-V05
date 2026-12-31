@@ -25,7 +25,7 @@ No destructive migration is required. Existing single-award degree records are i
 
 ## Verification
 
-GitHub Actions Node regression verification on the latest implementation reports **394 passed, 1 failed**. The sole failure is the pre-existing ANNUAL-01 stale UI text assertion, unrelated to Education. Chromium browser-storage verification is still running through the CI environment's Chromium installation step; the new award editor has not yet received a completed browser run. The degree model tests cover staged award normalisation, legacy single-award compatibility and duplicate-year rejection. Final acceptance remains conditional on CI and a targeted annual progression regression for stage award timing and persistence.
+The full Node suite passes **512/512** and the Chromium suite passes **86/86**, with one separately tracked Story Organiser interoperability test skipped, in [GitHub Actions run 52869126035](https://github.com/LadyBuu/Currents-V05/actions/runs/52869126035). The targeted browser regression creates an institution, opens its details, enters the degree manager, creates an earlier mandatory award and final award, and confirms both survive a page reload. Node tests cover staged award normalisation, legacy single-award compatibility, duplicate-year rejection, progression timing, credit requirements and award persistence.
 
 ## Remaining verification boundary
 
