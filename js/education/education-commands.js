@@ -2810,7 +2810,7 @@
      * The enrolment year is charged by enrollStudent; this operation only
      * charges later years and is idempotent through the student payment ledger.
      */
-    function _reverseAnnualTuitionPayment(institution, student, prior, year, reason, options) {
+    function _reverseAnnualTuitionPayment(institution, student, prior, year, reason, options, studentRosterKey) {
         options = options || {};
         if (!institution || !student || !prior ||
             typeof prior.amount !== 'number' || !isFinite(prior.amount) || prior.amount < 0) {
@@ -2922,8 +2922,12 @@
                         tuitionPayments: updatedPayments,
                         tuitionPaid: Math.max(0, Number(student.tuitionPaid || 0) - context.amount)
                     });
-                    var updatedRoster = Array.isArray(institution.students)
+                    var updatedStudents = Array.isArray(institution.students)
                         ? institution.students.slice() : [];
+                    var updatedGraduates = Array.isArray(institution.graduates)
+                        ? institution.graduates.slice() : [];
+                    var updatedRoster = studentRosterKey === 'graduates'
+                        ? updatedGraduates : updatedStudents;
                     var studentIndex = -1;
                     for (var i = 0; i < updatedRoster.length; i++) {
                         if (updatedRoster[i] && updatedRoster[i].studentId === studentId) {
@@ -2936,7 +2940,8 @@
                     }
                     updatedRoster[studentIndex] = updatedStudent;
                     var updated = ES._updateInstitution(institutionId, {
-                        students: updatedRoster
+                        students: updatedStudents,
+                        graduates: updatedGraduates
                     });
                     if (!updated) {
                         return { success: false, reason: 'Institution tuition reversal record could not be saved.' };
@@ -2992,6 +2997,7 @@
         if (!inst) return _fail('Institution not found');
         var y = year === undefined ? _getCurrentYear() : Number(year);
         if (!isFinite(y)) return _fail('Invalid academic year');
+        var studentRosterKey = 'students';
         var roster = Array.isArray(inst.students) ? inst.students.slice() : [];
         var index = -1, student = null;
         for (var i = 0; i < roster.length; i++) {
@@ -3001,7 +3007,18 @@
                 break;
             }
         }
-        if (!student) return _fail('Active student not found');
+        if (!student) {
+            studentRosterKey = 'graduates';
+            roster = Array.isArray(inst.graduates) ? inst.graduates.slice() : [];
+            for (var gi = 0; gi < roster.length; gi++) {
+                if (roster[gi] && roster[gi].studentId === studentId) {
+                    index = gi;
+                    student = roster[gi];
+                    break;
+                }
+            }
+        }
+        if (!student) return _fail('Student or alumnus not found');
 
         var priorPayments = Array.isArray(student.tuitionPayments) ? student.tuitionPayments : [];
         var priorMatches = priorPayments.filter(function (payment) {
@@ -3024,7 +3041,7 @@
             if (graduationYear < y) {
                 return prior
                     ? _reverseAnnualTuitionPayment(
-                        inst, student, prior, y, 'Student graduated before the selected tuition year', options
+                        inst, student, prior, y, 'Student graduated before the selected tuition year', options, studentRosterKey
                     )
                     : { success: true, skipped: true, reason: 'Student graduated before the selected year' };
             }
@@ -3039,7 +3056,7 @@
             if (withdrawalYear < y) {
                 return prior
                     ? _reverseAnnualTuitionPayment(
-                        inst, student, prior, y, 'Student withdrew before the selected tuition year', options
+                        inst, student, prior, y, 'Student withdrew before the selected tuition year', options, studentRosterKey
                     )
                     : { success: true, skipped: true, reason: 'Student withdrew before the selected year' };
             }
@@ -3192,9 +3209,9 @@
                     });
                     var updatedRoster = roster.slice();
                     updatedRoster[index] = updatedStudent;
-                    var updated = ES._updateInstitution(institutionId, {
-                        students: updatedRoster
-                    });
+                    var institutionPatch = {};
+                    institutionPatch[studentRosterKey] = updatedRoster;
+                    var updated = ES._updateInstitution(institutionId, institutionPatch);
                     if (!updated) {
                         return { success: false,
                             reason: 'Student tuition payment record could not be saved.' };
