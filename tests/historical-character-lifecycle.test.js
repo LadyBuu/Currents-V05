@@ -281,7 +281,7 @@ test('mortality preview is explicit-year, non-mutating and respects simulated de
         }
     };
     vm.runInNewContext(
-        extractFunction(source, 'previewMortality') + '\\nthis.previewMortality = previewMortality;',
+        extractFunction(source, 'previewMortality') + '\nthis.previewMortality = previewMortality;',
         context
     );
 
@@ -322,7 +322,7 @@ test('mortality preview requires an explicit year and reports a capped preview',
         })
     };
     vm.runInNewContext(
-        extractFunction(source, 'previewMortality') + '\\nthis.previewMortality = previewMortality;',
+        extractFunction(source, 'previewMortality') + '\nthis.previewMortality = previewMortality;',
         context
     );
 
