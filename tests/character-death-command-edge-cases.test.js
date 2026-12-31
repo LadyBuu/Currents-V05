@@ -260,4 +260,11 @@ test('restoreLiving seeds a missing legacy death event even when other life even
     assert.equal(death.executionMethod, 'hanging');
     assert.equal(death.executionLocation, 'Old Square');
     assert.equal(character.lifeEvents[3].year, 1925);
+
+    const timeSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'core', 'time.js'), 'utf8');
+    const timeWindow = { masterData: { data: { currentYear: 1925 } } };
+    vm.runInNewContext(timeSource, { window: timeWindow, console, Math, Date });
+    assert.equal(timeWindow.getCharacterLifeStateAtYear(character, 1910).deceased, false);
+    assert.equal(timeWindow.getCharacterLifeStateAtYear(character, 1922).deceased, true);
+    assert.equal(timeWindow.getCharacterLifeStateAtYear(character, 1926).deceased, false);
 });
