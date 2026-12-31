@@ -2144,7 +2144,13 @@
                     (typeof next.endYear === 'number' && specsYear > next.endYear)) {
                     return _fail('Specializations can only change while the profession is active.');
                 }
-                _appendProfessionFieldHistory(next, 'specs', specsYear, updates.specs, 'specializations-updated');
+                var specsProjection = getProfessionAtYear(characterId, professionId, specsYear);
+                var existingSpecsAtYear = specsProjection &&
+                    specsProjection.historicalSpecializationsUnknown !== true
+                    ? specsProjection.profession.specs : (current.specs || []);
+                if (JSON.stringify(updates.specs) !== JSON.stringify(existingSpecsAtYear)) {
+                    _appendProfessionFieldHistory(next, 'specs', specsYear, updates.specs, 'specializations-updated');
+                }
             }
             next.specs = updates.specs.slice();
         }
@@ -2413,7 +2419,12 @@
         for (var i = 0; i < existing.length; i++) {
             var copy = _normaliseNewProfession(existing[i]);
             var isPrimary = existing[i].id === professionId;
-            if (copy.primary !== isPrimary) {
+            var primaryProjection = getProfessionAtYear(characterId, existing[i].id, effectiveYear);
+            var wasPrimary = primaryProjection &&
+                primaryProjection.historicalPrimaryUnknown !== true
+                ? primaryProjection.profession.primary === true
+                : copy.primary === true;
+            if (wasPrimary !== isPrimary) {
                 _appendProfessionFieldHistory(copy, 'primary', effectiveYear, isPrimary, 'primary-profession-updated');
             }
             copy.primary = isPrimary;
