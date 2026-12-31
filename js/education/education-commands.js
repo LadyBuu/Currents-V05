@@ -766,6 +766,45 @@
         return false;
     }
 
+    function _recordTuitionPolicyHistory(institution, patch, year) {
+        var effectiveYear = Number(year);
+        if (!Number.isInteger(effectiveYear) || effectiveYear < 1) return null;
+        patch = patch || {};
+        var entry = {
+            year: effectiveYear,
+            ownershipType: patch.ownershipType !== undefined ? patch.ownershipType : institution.ownershipType,
+            waiveTuition: patch.waiveTuition !== undefined ? patch.waiveTuition === true : institution.waiveTuition === true,
+            customTuition: patch.customTuition !== undefined ? patch.customTuition : institution.customTuition,
+            type: patch.type !== undefined ? patch.type : institution.type,
+            reputation: patch.reputation !== undefined ? patch.reputation : institution.reputation,
+            tuitionPerYear: patch.tuitionPerYear !== undefined ? patch.tuitionPerYear : institution.tuitionPerYear
+        };
+        var history = Array.isArray(institution.tuitionPolicyHistory)
+            ? institution.tuitionPolicyHistory.slice() : [];
+        var existingIndex = -1;
+        for (var i = 0; i < history.length; i++) {
+            if (history[i] && Number(history[i].year) === effectiveYear) {
+                existingIndex = i;
+                break;
+            }
+        }
+        if (existingIndex >= 0) history[existingIndex] = entry;
+        else history.push(entry);
+        history.sort(function (a, b) { return Number(a.year) - Number(b.year); });
+        return history;
+    }
+
+    function _getTuitionPolicyAtYear(institution, year) {
+        var effectiveYear = Number(year);
+        if (!Number.isInteger(effectiveYear) || effectiveYear < 1 ||
+            !Array.isArray(institution.tuitionPolicyHistory)) return null;
+        var eligible = institution.tuitionPolicyHistory.filter(function (entry) {
+            return entry && Number.isInteger(Number(entry.year)) &&
+                Number(entry.year) >= 1 && Number(entry.year) <= effectiveYear;
+        }).sort(function (a, b) { return Number(a.year) - Number(b.year); });
+        return eligible.length ? eligible[eligible.length - 1] : null;
+    }
+
     // =========================================================================
     // 5. INSTITUTION CRUD
     // =========================================================================
@@ -843,6 +882,11 @@
         }
 
         var currentYear = _getCurrentYear();
+        var foundedYear = opts.foundedYear !== undefined ? Number(opts.foundedYear) : currentYear;
+        if (!Number.isInteger(foundedYear) || foundedYear < 1) return _fail('foundedYear must be a positive integer');
+        var initialReputation = opts.reputation !== undefined ? opts.reputation : typeDef.baseReputation;
+        var initialTuitionPerYear = (opts.tuitionPerYear !== undefined) ? opts.tuitionPerYear : typeDef.baseTuition;
+        var initialWaiveTuition = opts.waiveTuition === true;
         var curriculum = opts.curriculum || [
             { type: 'subject', id: 'literacy',   name: 'Literacy',          icon: '⌇', baseLearnRate: 15 },
             { type: 'subject', id: 'basic_math', name: 'Basic Mathematics', icon: '⌇', baseLearnRate: 10 }
@@ -860,15 +904,13 @@
             graduates: [],
             teachers: [],
             degrees: [],
-            foundedYear: opts.foundedYear !== undefined ? opts.foundedYear : currentYear,
+            foundedYear: foundedYear,
             curriculum: curriculum,
             taughtRoles: opts.taughtRoles || [],
             isSpecialized: !!(opts.specializationCategory &&
                 (opts.taughtRoles || []).length > 0),
             specializationCategory: opts.specializationCategory || null,
-            reputation: opts.reputation !== undefined
-                ? opts.reputation
-                : typeDef.baseReputation,
+            reputation: initialReputation,
             maxStudents: opts.maxStudents || typeDef.maxStudents,
             description: opts.description || typeDef.description,
             requiredYears: opts.requiredYears || typeDef.requiredYears,
@@ -879,12 +921,19 @@
             history: [],
 
             baseTuition: typeDef.baseTuition,
-            tuitionPerYear: (opts.tuitionPerYear !== undefined)
-                ? opts.tuitionPerYear
-                : typeDef.baseTuition,
+            tuitionPerYear: initialTuitionPerYear,
             customTuition: null,
             tuitionHistory: [],
-            waiveTuition: opts.waiveTuition === true,
+            tuitionPolicyHistory: [{
+                year: foundedYear,
+                ownershipType: ownershipType,
+                waiveTuition: initialWaiveTuition,
+                customTuition: null,
+                type: typeDef.id,
+                reputation: initialReputation,
+                tuitionPerYear: initialTuitionPerYear
+            }],
+            waiveTuition: initialWaiveTuition,
 
             ownershipType: ownershipType,
             ownerId: ownerId,
@@ -1018,7 +1067,7 @@
             'id', 'students', 'graduates', 'teachers', 'headmaster',
             'headmasterHistory', 'history', 'status', 'demolishedAt',
             'demolishedReason', 'demolishedRecord', 'foundedYear',
-            'tuitionHistory', 'governmentFundingHistory', 'profitHistory'
+            'tuitionHistory', 'tuitionPolicyHistory', 'governmentFundingHistory', 'profitHistory'
         ];
         var keys = Object.keys(updates);
         if (keys.length === 0) return _ok({ institutionId: institutionId, unchanged: true });
@@ -1167,6 +1216,14 @@
             patch.customTuition !== null &&
             (!Number.isFinite(patch.customTuition) || patch.customTuition < 0)) {
             return _fail('customTuition must be null or a non-negative finite number');
+        }
+        var tuitionPolicyChanged = (patch.type !== undefined && patch.type !== inst.type) ||
+            (patch.ownershipType !== undefined && patch.ownershipType !== inst.ownershipType) ||
+            (patch.reputation !== undefined && patch.reputation !== inst.reputation) ||
+            (patch.tuitionPerYear !== undefined && patch.tuitionPerYear !== inst.tuitionPerYear) ||
+            (patch.customTuition !== undefined && patch.customTuition !== inst.customTuition);
+        if (tuitionPolicyChanged) {
+            patch.tuitionPolicyHistory = _recordTuitionPolicyHistory(inst, patch, year);
         }
         if (patch.name !== undefined) patch.name = patch.name.trim();
 
@@ -3220,12 +3277,23 @@
             }
         }
 
-        if (student.tuitionWaived === true || inst.waiveTuition === true ||
-            inst.ownershipType === 'public') {
+        var tuitionInstitution = inst;
+        if (y < Number(_getCurrentYear())) {
+            var historicalPolicy = _getTuitionPolicyAtYear(inst, y);
+            if (!historicalPolicy) {
+                return _fail('Historical tuition policy is unavailable for the selected year; current ownership and waiver settings were not substituted.', {
+                    year: y,
+                    institutionId: institutionId
+                });
+            }
+            tuitionInstitution = Object.assign({}, inst, historicalPolicy);
+        }
+        if (student.tuitionWaived === true || tuitionInstitution.waiveTuition === true ||
+            tuitionInstitution.ownershipType === 'public') {
             return { success: true, skipped: true, reason: 'Tuition is waived' };
         }
 
-        var tuition = _calculateTuition(inst, y);
+        var tuition = _calculateTuition(tuitionInstitution, y);
         if (!tuition || tuition.success !== true) {
             return _fail(tuition && tuition.reason || 'Tuition calculation failed');
         }
@@ -3455,7 +3523,8 @@
         }
 
         if (newTuition === null) {
-            _state()._updateInstitution(institutionId, { customTuition: null });
+            var clearedPolicy = _recordTuitionPolicyHistory(inst, { customTuition: null }, _getCurrentYear());
+            _state()._updateInstitution(institutionId, { customTuition: null, tuitionPolicyHistory: clearedPolicy });
             return _ok({
                 institutionId: institutionId,
                 tuition: null,
@@ -3479,10 +3548,14 @@
             });
             _state()._updateInstitution(institutionId, {
                 customTuition: bounded,
-                tuitionHistory: history
+                tuitionHistory: history,
+                tuitionPolicyHistory: _recordTuitionPolicyHistory(inst, { customTuition: bounded }, year)
             });
         } else {
-            _state()._updateInstitution(institutionId, { customTuition: bounded });
+            _state()._updateInstitution(institutionId, {
+                customTuition: bounded,
+                tuitionPolicyHistory: _recordTuitionPolicyHistory(inst, { customTuition: bounded }, year)
+            });
         }
 
         return _ok({
@@ -3502,7 +3575,10 @@
             return _fail('Public schools already have free tuition');
         }
 
-        _state()._updateInstitution(institutionId, { waiveTuition: !!waiveTuition });
+        _state()._updateInstitution(institutionId, {
+            waiveTuition: !!waiveTuition,
+            tuitionPolicyHistory: _recordTuitionPolicyHistory(inst, { waiveTuition: !!waiveTuition }, _getCurrentYear())
+        });
         return _ok({
             institutionId: institutionId,
             waiveTuition: !!waiveTuition
@@ -3576,6 +3652,7 @@
             return _fail('Unknown ownershipType: ' + ownershipType);
         }
 
+        patch.tuitionPolicyHistory = _recordTuitionPolicyHistory(inst, patch, _getCurrentYear());
         _state()._updateInstitution(institutionId, patch);
         return _ok({ institutionId: institutionId, ownershipType: ownershipType });
     }

@@ -277,6 +277,7 @@
         'history',
         'headmasterHistory',
         'tuitionHistory',
+        'tuitionPolicyHistory',
         'governmentFundingHistory',
         'profitHistory'
     ];
@@ -721,6 +722,7 @@
         if (!Array.isArray(inst.history)) inst.history = [];
         if (!Array.isArray(inst.headmasterHistory)) inst.headmasterHistory = [];
         if (!Array.isArray(inst.tuitionHistory)) inst.tuitionHistory = [];
+        if (!Array.isArray(inst.tuitionPolicyHistory)) inst.tuitionPolicyHistory = [];
         if (!Array.isArray(inst.governmentFundingHistory)) {
             inst.governmentFundingHistory = [];
         }

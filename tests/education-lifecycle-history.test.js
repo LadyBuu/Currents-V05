@@ -255,3 +255,26 @@ test('backdated withdrawal reconciles every later paid tuition year against its 
     assert.match(withdrawal, /chargeAnnualTuition\(institutionId, studentId, paymentYear/);
     assert.match(withdrawal, /Tuition for ' \+ paymentYear/);
 });
+
+
+test('tuition policy history is initialized at founding and records dated policy changes', () => {
+    const commandSource = fs.readFileSync(path.join(root, 'js/education/education-commands.js'), 'utf8');
+    const stateSource = fs.readFileSync(path.join(root, 'js/education/education-state.js'), 'utf8');
+    assert.match(commandSource, /tuitionPolicyHistory:\s*\[\{/);
+    assert.match(commandSource, /function _recordTuitionPolicyHistory/);
+    assert.match(commandSource, /function _getTuitionPolicyAtYear/);
+    assert.match(commandSource, /tuitionPolicyHistory = _recordTuitionPolicyHistory/);
+    assert.match(commandSource, /Historical tuition policy is unavailable/);
+    assert.match(stateSource, /'tuitionPolicyHistory'/);
+    assert.match(stateSource, /if \(!Array\.isArray\(inst\.tuitionPolicyHistory\)\) inst\.tuitionPolicyHistory = \[\]/);
+});
+
+test('tuition correction paths date waiver, ownership and manual rate changes', () => {
+    const commandSource = fs.readFileSync(path.join(root, 'js/education/education-commands.js'), 'utf8');
+    const waiver = extractFunction(commandSource, 'updateTuitionWaiver');
+    const ownership = extractFunction(commandSource, 'setSchoolOwnership');
+    const manualTuition = extractFunction(commandSource, 'updateTuition');
+    assert.match(waiver, /_recordTuitionPolicyHistory/);
+    assert.match(ownership, /_recordTuitionPolicyHistory/);
+    assert.match(manualTuition, /_recordTuitionPolicyHistory/);
+});
