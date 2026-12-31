@@ -29,7 +29,7 @@ test('Government death cleanup ends appointments effective by death year only', 
         assignments: [
             { characterId: 'c1', startYear: 1900, endYear: null },
             { characterId: 'c1', startYear: 1925, endYear: null },
-            { characterId: 'c1', startYear: 1900, endYear: 1930 },
+            { characterId: 'c1', startYear: 1900, endYear: 1930, endReason: 'death' },
             { characterId: 'c1', startYear: 1900, endYear: 1918 }
         ]
     }];
@@ -64,7 +64,7 @@ test('Government death cleanup handles numeric-string dates without ending later
         assignments: [
             { characterId: 'c1', startYear: '1925', endYear: null },
             { characterId: 'c1', startYear: '1900', endYear: '1918' },
-            { characterId: 'c1', startYear: '1900', endYear: '1930' }
+            { characterId: 'c1', startYear: '1900', endYear: '1930', endReason: 'death' }
         ]
     }];
     const harness = loadOfficeRelease(departments);
@@ -87,4 +87,26 @@ test('Government death cleanup rejects an invalid year without mutation', () => 
     assert.equal(result.success, false);
     assert.equal(departments[0].assignments[0].endYear, null);
     assert.equal(harness.getRehydrations(), 0);
+});
+
+
+test('Government death correction does not rewrite a later non-death appointment ending', () => {
+    const departments = [{
+        id: 'dept-a',
+        assignments: [
+            { characterId: 'c1', startYear: 1900, endYear: 1930, endReason: 'death' },
+            { characterId: 'c1', startYear: 1900, endYear: 1930, endReason: 'resigned' },
+            { characterId: 'c1', startYear: 1900, endYear: 1930, endReason: 'dismissed' },
+            { characterId: 'c1', startYear: 1925, endYear: null }
+        ]
+    }];
+    const harness = loadOfficeRelease(departments);
+    const result = harness.api.handleCharacterDeath('c1', 1920);
+
+    assert.equal(result.success, true);
+    assert.equal(result.ended, 1);
+    assert.equal(departments[0].assignments[0].endYear, 1920);
+    assert.equal(departments[0].assignments[1].endYear, 1930);
+    assert.equal(departments[0].assignments[2].endYear, 1930);
+    assert.equal(departments[0].assignments[3].endYear, null);
 });

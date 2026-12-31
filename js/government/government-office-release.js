@@ -43,6 +43,9 @@
                 if (a.endYear !== undefined && a.endYear !== null) {
                     var existingEndYear = Number(a.endYear);
                     if (!Number.isInteger(existingEndYear) || existingEndYear <= deathYear) return;
+                    // A later resignation, dismissal or voluntary transfer is
+                    // independent of this death and must not be rewritten.
+                    if (a.endReason !== 'death') return;
                 }
                 a.endYear = startYear === null ? deathYear : Math.max(deathYear, startYear);
                 a.endReason = 'death';
