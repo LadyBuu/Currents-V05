@@ -1272,6 +1272,17 @@
             executionLocation: _isMissing(deathData.executionLocation)
                 ? null
                 : String(deathData.executionLocation),
+            lifeEvents: (Array.isArray(character.lifeEvents) ? character.lifeEvents.slice() : [])
+                .concat([{
+                    type: 'death',
+                    year: deathData.deathYear,
+                    deathCause: deathData.deathCause,
+                    deathCauseDetail: _isMissing(deathData.deathCauseDetail) ? '' : String(deathData.deathCauseDetail),
+                    deathNotes: _isMissing(deathData.deathNotes) ? '' : String(deathData.deathNotes),
+                    isMurder: deathData.isMurder === true,
+                    killerId: _isMissing(deathData.killerId) ? null : deathData.killerId,
+                    isExecution: deathData.isExecution === true
+                }]),
             updatedAt: Date.now()
         };
 
@@ -1433,21 +1444,23 @@
             executionMethod: _isMissing(character.executionMethod) ? null : character.executionMethod,
             executionLocation: _isMissing(character.executionLocation) ? null : character.executionLocation
         };
+        var resurrectionYear = window.getCurrentYear();
+        if (typeof window.isValidYear === 'function' && window.isValidYear(resurrectionYear) !== true) {
+            return _fail('The current world year is invalid; resurrection was not recorded.');
+        }
+
+        // Preserve legacy death facts before appending the resurrection event.
+        // Never erase the previous death record: later historical snapshots
+        // still need to resolve the interval during which the character died.
+        var lifeEvents = Array.isArray(character.lifeEvents) ? character.lifeEvents.slice() : [];
+        if (lifeEvents.length === 0 && typeof previousDeathRecord.deathYear === 'number') {
+            lifeEvents.push(Object.assign({ type: 'death', year: previousDeathRecord.deathYear }, previousDeathRecord));
+        }
+        lifeEvents.push({ type: 'resurrection', year: resurrectionYear });
 
         var result = CS.updateCharacter(characterId, {
             isDeceased: false,
-            deathYear: null,
-            deathCause: null,
-            deathCauseDetail: null,
-            deathNotes: '',
-            isMurder: false,
-            killerId: null,
-            murderMotive: null,
-            murderMethod: null,
-            isExecution: false,
-            executionReason: null,
-            executionMethod: null,
-            executionLocation: null,
+            lifeEvents: lifeEvents,
             updatedAt: Date.now()
         });
         if (!result || result.success !== true) {
@@ -1458,6 +1471,7 @@
 
         return _ok({
             characterId: characterId,
+            resurrectionYear: resurrectionYear,
             previousDeathRecord: previousDeathRecord
         });
     }
@@ -1476,10 +1490,12 @@
         var changes = [];
         for (var i = 0; i < characters.length; i++) {
             var character = characters[i];
-            if (!character || character.isDeleted === true
-                || typeof character.deathYear !== 'number'
-                || !isFinite(character.deathYear)) continue;
-            var shouldBeDeceased = character.deathYear <= year;
+            if (!character || character.isDeleted === true) continue;
+            var lifeState = typeof window.getCharacterLifeStateAtYear === 'function'
+                ? window.getCharacterLifeStateAtYear(character, year)
+                : null;
+            if (!lifeState || lifeState.exists !== true) continue;
+            var shouldBeDeceased = lifeState.deceased === true;
             if (character.isDeceased === shouldBeDeceased) continue;
             changes.push({
                 id: character.id,
