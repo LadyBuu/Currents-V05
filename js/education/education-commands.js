@@ -2810,6 +2810,182 @@
      * The enrolment year is charged by enrollStudent; this operation only
      * charges later years and is idempotent through the student payment ledger.
      */
+    function _reverseAnnualTuitionPayment(institution, student, prior, year, reason, options) {
+        options = options || {};
+        if (!institution || !student || !prior ||
+            typeof prior.amount !== 'number' || !isFinite(prior.amount) || prior.amount < 0) {
+            return _fail('A valid prior tuition payment is required for reversal.');
+        }
+        if (prior.amount === 0) {
+            return { success: true, skipped: true, alreadyReversed: true, amount: 0 };
+        }
+        if (typeof prior.householdId !== 'string' || !prior.householdId) {
+            return _fail('The prior tuition payment has no household recipient; refusing an unsafe refund.');
+        }
+
+        var institutionId = institution.id;
+        var studentId = student.studentId;
+        var y = year;
+        var sourceKey = prior.sourceKey ||
+            ('annual-tuition:' + institutionId + ':' + studentId + ':' + y);
+        var priorPayments = Array.isArray(student.tuitionPayments)
+            ? student.tuitionPayments.slice() : [];
+        var priorIndex = priorPayments.indexOf(prior);
+        if (priorIndex < 0) {
+            return _fail('The prior tuition payment could not be located for reversal.');
+        }
+
+        var TX = window.CrossDomainTransaction;
+        var ES = _state();
+        var HS = window.HouseholdState;
+        if (!TX || typeof TX.execute !== 'function' ||
+            !ES || typeof ES._transactionSnapshotInstitution !== 'function' ||
+            typeof ES._transactionRestoreInstitution !== 'function' ||
+            !HS || !HS._internal ||
+            typeof HS._internal.transactionSnapshotHousehold !== 'function' ||
+            typeof HS._internal.transactionRestoreHousehold !== 'function') {
+            return _fail('Tuition reversal transaction support is unavailable; no refund was made.');
+        }
+
+        var paymentTime = Date.now();
+        var transaction = TX.execute({
+            id: 'education-annual-tuition-reversal-' + institutionId + '-' + studentId + '-' + y,
+            context: {
+                institutionId: institutionId,
+                studentId: studentId,
+                householdId: prior.householdId,
+                year: y,
+                amount: prior.amount
+            },
+            participants: [{
+                name: 'tuition-household-refund',
+                prepare: function () {
+                    return { success: true };
+                },
+                snapshot: function () {
+                    var snapshot = HS._internal.transactionSnapshotHousehold(prior.householdId);
+                    if (!snapshot) throw new Error('Original tuition household snapshot unavailable.');
+                    return snapshot;
+                },
+                apply: function (context) {
+                    var refund = _trackTuitionExpense(
+                        context.householdId, 0, context.institutionId,
+                        context.studentId, context.year, {
+                            skipPersist: true,
+                            sourceKey: sourceKey,
+                            expectedPriorAmount: prior.amount
+                        }
+                    );
+                    if (!refund || refund.success !== true) {
+                        return {
+                            success: false,
+                            reason: refund && refund.reason || 'Household tuition refund failed.'
+                        };
+                    }
+                    return { success: true };
+                },
+                rollback: function (snapshot) {
+                    var restored = HS._internal.transactionRestoreHousehold(snapshot);
+                    if (window.HouseholdCommands &&
+                        typeof window.HouseholdCommands._transactionDiscardSideEffects === 'function') {
+                        window.HouseholdCommands._transactionDiscardSideEffects();
+                    }
+                    return restored;
+                },
+                afterCommit: function () {
+                    if (window.HouseholdCommands &&
+                        typeof window.HouseholdCommands._transactionFlushSideEffects === 'function') {
+                        window.HouseholdCommands._transactionFlushSideEffects();
+                    }
+                }
+            }, {
+                name: 'tuition-institution-reversal',
+                snapshot: function () {
+                    var snapshot = ES._transactionSnapshotInstitution(institutionId);
+                    if (!snapshot) throw new Error('Institution tuition snapshot unavailable.');
+                    return snapshot;
+                },
+                apply: function (context) {
+                    var replacementPayment = Object.assign({}, prior, {
+                        year: context.year,
+                        amount: 0,
+                        householdId: context.householdId,
+                        status: 'reversed',
+                        sourceKey: sourceKey,
+                        reversedAmount: context.amount,
+                        reversedAt: paymentTime,
+                        reversalReason: reason || 'No longer tuition-eligible in selected year'
+                    });
+                    var updatedPayments = priorPayments.slice();
+                    updatedPayments[priorIndex] = replacementPayment;
+                    var updatedStudent = Object.assign({}, student, {
+                        tuitionPayments: updatedPayments,
+                        tuitionPaid: Math.max(0, Number(student.tuitionPaid || 0) - context.amount)
+                    });
+                    var updatedRoster = Array.isArray(institution.students)
+                        ? institution.students.slice() : [];
+                    var studentIndex = -1;
+                    for (var i = 0; i < updatedRoster.length; i++) {
+                        if (updatedRoster[i] && updatedRoster[i].studentId === studentId) {
+                            studentIndex = i;
+                            break;
+                        }
+                    }
+                    if (studentIndex < 0) {
+                        return { success: false, reason: 'Student roster changed before tuition reversal.' };
+                    }
+                    updatedRoster[studentIndex] = updatedStudent;
+                    var updated = ES._updateInstitution(institutionId, {
+                        students: updatedRoster
+                    });
+                    if (!updated) {
+                        return { success: false, reason: 'Institution tuition reversal record could not be saved.' };
+                    }
+                    return { success: true };
+                },
+                rollback: function (snapshot) {
+                    var restored = ES._transactionRestoreInstitution(snapshot);
+                    if (typeof ES._transactionDiscardNotifications === 'function') {
+                        ES._transactionDiscardNotifications();
+                    }
+                    return restored;
+                },
+                afterCommit: function () {
+                    if (typeof ES._transactionFlushNotifications === 'function') {
+                        ES._transactionFlushNotifications();
+                    }
+                }
+            }],
+            persist: options.persist === false ? undefined : function () {
+                return _persist();
+            }
+        });
+
+        if (!transaction || transaction.success !== true) {
+            return _fail(
+                transaction && transaction.reason
+                    ? transaction.reason : 'Annual tuition reversal failed.',
+                {
+                    transactionCode: transaction && transaction.code,
+                    rolledBack: transaction && transaction.rolledBack === true,
+                    rollbackErrors: transaction && transaction.rollbackErrors || [],
+                    partial: !!(transaction && transaction.rollbackErrors &&
+                        transaction.rollbackErrors.length)
+                }
+            );
+        }
+
+        return {
+            success: true,
+            reversed: true,
+            refundedAmount: prior.amount,
+            amount: 0,
+            householdId: prior.householdId,
+            year: y,
+            reason: reason || null
+        };
+    }
+
     function chargeAnnualTuition(institutionId, studentId, year, options) {
         options = options || {};
         var inst = _state()._getInstitutionCanonical(institutionId);
@@ -2826,16 +3002,6 @@
             }
         }
         if (!student) return _fail('Active student not found');
-        if (student.graduated || student.withdrawn) {
-            return { success: true, skipped: true, reason: 'Student is not active' };
-        }
-        if (y <= Number(student.enrollmentYear)) {
-            return { success: true, skipped: true, reason: 'Enrolment year tuition is charged at enrolment' };
-        }
-        if (student.tuitionWaived === true || inst.waiveTuition === true ||
-            inst.ownershipType === 'public') {
-            return { success: true, skipped: true, reason: 'Tuition is waived' };
-        }
 
         var priorPayments = Array.isArray(student.tuitionPayments) ? student.tuitionPayments : [];
         var priorMatches = priorPayments.filter(function (payment) {
@@ -2847,6 +3013,49 @@
         var prior = priorMatches.length ? priorMatches[0] : null;
         if (prior && (typeof prior.amount !== 'number' || !isFinite(prior.amount) || prior.amount < 0)) {
             return _fail('The existing tuition payment has an invalid amount; refusing an unsafe correction.');
+        }
+
+        if (student.graduated === true) {
+            var graduationYear = Number(student.graduationYear);
+            if (!Number.isInteger(graduationYear) || graduationYear < 1) {
+                if (prior) return _fail('Graduation year is unknown; refusing to reverse or retain a selected-year tuition payment by guess.');
+                return { success: true, skipped: true, reason: 'Graduation year is unknown.' };
+            }
+            if (graduationYear < y) {
+                return prior
+                    ? _reverseAnnualTuitionPayment(
+                        inst, student, prior, y, 'Student graduated before the selected tuition year', options
+                    )
+                    : { success: true, skipped: true, reason: 'Student graduated before the selected year' };
+            }
+        }
+
+        if (student.withdrawn === true) {
+            var withdrawalYear = Number(student.withdrawalYear);
+            if (!Number.isInteger(withdrawalYear) || withdrawalYear < 1) {
+                if (prior) return _fail('Withdrawal year is unknown; refusing to reverse a selected-year tuition payment by guess.');
+                return { success: true, skipped: true, reason: 'Withdrawal year is unknown.' };
+            }
+            if (withdrawalYear < y) {
+                return prior
+                    ? _reverseAnnualTuitionPayment(
+                        inst, student, prior, y, 'Student withdrew before the selected tuition year', options
+                    )
+                    : { success: true, skipped: true, reason: 'Student withdrew before the selected year' };
+            }
+            if (withdrawalYear === y) {
+                return { success: true, skipped: true, alreadyPaid: !!prior,
+                    amount: prior ? prior.amount : 0,
+                    reason: 'Withdrawal occurred in the selected year; partial-year tuition is not defined.' };
+            }
+        }
+
+        if (y <= Number(student.enrollmentYear)) {
+            return { success: true, skipped: true, reason: 'Enrolment year tuition is charged at enrolment' };
+        }
+        if (student.tuitionWaived === true || inst.waiveTuition === true ||
+            inst.ownershipType === 'public') {
+            return { success: true, skipped: true, reason: 'Tuition is waived' };
         }
 
         var tuition = _calculateTuition(inst, y);
