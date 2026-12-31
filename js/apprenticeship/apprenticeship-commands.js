@@ -1597,7 +1597,11 @@
             try {
                 progressResult = _roleCommands().recordCharacterSkillProgress(
                     projected.apprenticeId, projected.roleId, progress.newSkill,
-                    { effectiveYear: year }
+                    {
+                        effectiveYear: year,
+                        operationId: 'apprenticeship:' + projected.id + ':annual_advance:' + year,
+                        source: 'apprenticeship-annual-advance'
+                    }
                 );
             } catch (e) {
                 progressResult = { success: false, reason: e && e.message ? e.message : 'Skill progression threw.' };
@@ -1642,7 +1646,8 @@
                 type: 'annual_advance',
                 gain: effectiveNewSkill - currentSkill,
                 newLevel: effectiveNewSkill,
-                year: year
+                year: year,
+                operationId: 'apprenticeship:' + projected.id + ':annual_advance:' + year
             });
 
             var metaResult = _metadataWrite(rel.id, meta);
