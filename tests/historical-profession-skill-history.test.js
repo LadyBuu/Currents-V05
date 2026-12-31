@@ -137,8 +137,9 @@ test('removing a profession records an effective end year instead of deleting it
     assert.equal(character.professions.length, 1);
     assert.equal(character.professions[0].endYear, 1920);
     assert.equal(context.getProfessions('c1', 1919).length, 1);
-    assert.equal(context.getProfessions('c1', 1920).length, 1);
+    assert.equal(context.getProfessions('c1', 1920).length, 1, 'explicit historical snapshot includes the inclusive ending year');
     assert.equal(context.getProfessions('c1', 1921).length, 0);
+    assert.equal(context.getProfessions('c1').length, 0, 'current active list hides an ended profession immediately');
 });
 
 test('profession removal rejects an end year before the profession start year', () => {

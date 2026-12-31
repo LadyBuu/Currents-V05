@@ -1869,7 +1869,8 @@
         var character = CS.getLiveCharacterForMutation(characterId);
         if (!character || !Array.isArray(character.professions)) return [];
 
-        var referenceYear = year !== undefined ? year : _professionCurrentYear();
+        var explicitYear = year !== undefined;
+        var referenceYear = explicitYear ? year : _professionCurrentYear();
         if (referenceYear !== null && referenceYear !== undefined &&
             (typeof referenceYear !== 'number' || !isFinite(referenceYear) ||
                 Math.floor(referenceYear) !== referenceYear)) return [];
@@ -1878,9 +1879,16 @@
         for (var i = 0; i < character.professions.length; i++) {
             var p = character.professions[i];
             if (!p) continue;
-            if (referenceYear !== null && referenceYear !== undefined &&
-                ((typeof p.startYear === 'number' && p.startYear > referenceYear) ||
-                    (typeof p.endYear === 'number' && referenceYear > p.endYear))) continue;
+            if (typeof p.startYear === 'number' &&
+                referenceYear !== null && referenceYear !== undefined &&
+                p.startYear > referenceYear) continue;
+            // The no-year API is the current active-profession list used by
+            // managers and controls, so any recorded ending removes the
+            // profession from that list immediately. Explicit historical
+            // queries retain the inclusive endYear boundary.
+            if (typeof p.endYear === 'number' &&
+                (!explicitYear || (referenceYear !== null && referenceYear !== undefined &&
+                    referenceYear > p.endYear))) continue;
             out.push(_normaliseNewProfession(p));
         }
         return out;
