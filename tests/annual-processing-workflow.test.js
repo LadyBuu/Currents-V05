@@ -824,3 +824,31 @@ test('annual salary processing isolates a thrown stale reconciliation and contin
     assert.equal(result.errors.length, 1);
     assert.match(result.errors[0].error, /Ledger exploded/);
 });
+
+
+test('annual salary cleanup refuses a source key duplicated across household records', () => {
+    const harness = loadProcessor();
+    const prefix = 'annual-character-salary:1431:';
+    const calls = [];
+    harness.context.HouseholdState = {
+        getAllHouseholds: () => [
+            { id: 'household-a', economy: { salaryIncomeHistory: [
+                { sourceKey: prefix + 'dead', characterId: 'dead', amount: 10 }
+            ] } },
+            { id: 'household-b', economy: { salaryIncomeHistory: [
+                { sourceKey: prefix + 'dead', characterId: 'dead', amount: 10 }
+            ] } }
+        ]
+    };
+    harness.context.HouseholdEconomy = {
+        reconcileAnnualSalary: (...args) => {
+            calls.push(args);
+            return { success: true };
+        }
+    };
+    const result = harness.context._processCharacterSalaries(1431, {});
+    assert.equal(calls.length, 0);
+    assert.equal(result.staleSalaryReconciled, 0);
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0].error, /conflicting household or character records/);
+});
