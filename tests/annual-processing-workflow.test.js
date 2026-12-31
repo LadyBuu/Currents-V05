@@ -135,3 +135,57 @@ test('full annual processor includes industry and settlement stages for the sele
     assert.match(industry, /year: options\.year,[\s\S]*?persist: false/);
     assert.match(industry, /options\.year === undefined \|\| options\.year === null/);
 });
+
+
+test('annual character salaries use historical life state and household membership', () => {
+    const harness = loadProcessor();
+    const payments = [];
+    harness.context.getCharacters = () => [
+        {
+            id: 'char-lived',
+            name: 'Ari',
+            isDeceased: true,
+            isDeleted: false,
+            professions: [{ id: 'profession-a', paysSalary: true }]
+        },
+        {
+            id: 'char-not-yet-born',
+            name: 'Bea',
+            isDeceased: false,
+            isDeleted: false,
+            professions: [{ id: 'profession-b', paysSalary: true }]
+        }
+    ];
+    harness.context.CharacterQueries = {
+        getCharacterAtYear: id => id === 'char-lived'
+            ? { id, isDeceased: false }
+            : { id, isDeceased: true }
+    };
+    harness.context.HouseholdQueries = {
+        getCharacterHouseholdAtYear: (id, year) => {
+            assert.equal(year, 1431);
+            return { id: 'historical-household', name: 'Historical House' };
+        }
+    };
+    harness.context.calculateCharacterSalary = () => ({
+        success: true,
+        salary: 75,
+        breakdown: {}
+    });
+    harness.context.receiveSalary = (householdId, characterId, roleId, amount, year) => {
+        payments.push({ householdId, characterId, roleId, amount, year });
+        return { success: true };
+    };
+
+    const result = harness.context._processCharacterSalaries(1431, { showToast: false });
+
+    assert.equal(result.paid, 1);
+    assert.equal(result.totalAmount, 75);
+    assert.deepEqual(payments, [{
+        householdId: 'historical-household',
+        characterId: 'char-lived',
+        roleId: null,
+        amount: 75,
+        year: 1431
+    }]);
+});
