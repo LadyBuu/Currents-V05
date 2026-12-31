@@ -51,3 +51,20 @@ test('location leadership is projected from dated assignments for the selected y
     assert.equal(queries.getLeaderAtYear('town', 1900.5), null);
     assert.equal(place.leaderAssignments[1].endYear, 1920);
 });
+
+test('historical location leadership omits undated legacy assignments', () => {
+    const place = {
+        id: 'town',
+        leaderAssignments: [
+            { id: 'legacy', characterId: 'unknown-start', endYear: null, isActive: true },
+            { id: 'dated', characterId: 'dated-start', startYear: 1910, endYear: null, isActive: true }
+        ]
+    };
+    const queries = loadQueries(place);
+    assert.equal(queries.getLeaderAtYear('town', 1919).characterId, 'dated-start');
+    assert.deepEqual(
+        Array.from(queries.getLeaderHistoryAtYear('town', 1919), item => item.characterId),
+        ['dated-start']
+    );
+    assert.equal(place.leaderAssignments[0].startYear, undefined);
+});
