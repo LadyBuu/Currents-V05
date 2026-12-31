@@ -58,7 +58,12 @@
                 // async=false keeps document order while downloading in parallel.
                 script.async = false;
                 script.src = source;
-                last = new Promise(function (resolve) { script.onload = script.onerror = resolve; });
+                last = new Promise(function (resolve, reject) {
+                    script.onload = resolve;
+                    script.onerror = function () {
+                        reject(new Error('Failed to load required world script: ' + source));
+                    };
+                });
                 chain = chain.then(function () { placeholder.replaceWith(script); });
             } else {
                 var before = last;
