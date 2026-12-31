@@ -582,6 +582,28 @@
         if (charFacts.isDeceased) return _fail('Character is deceased', C.CODES.DECEASED);
         if (charFacts.isDeleted === true) return _fail('Character is soft-deleted', C.CODES.VALIDATION);
 
+        // CharacterQueries facts intentionally omit the separately-owned
+        // profession collection. Supply it from CharacterCommands so role
+        // eligibility can distinguish an existing profession from a role
+        // that genuinely needs to be added.
+        if (typeof _CharacterCommands.getProfessions !== 'function') {
+            return _fail('Character profession queries are unavailable', C.CODES.PROFESSION_FAILED);
+        }
+        var characterProfessions = _CharacterCommands.getProfessions(characterId);
+        if (!Array.isArray(characterProfessions)) {
+            return _fail('Character professions could not be verified', C.CODES.PROFESSION_FAILED);
+        }
+        charFacts.roleIds = [];
+        charFacts.skillLevels = {};
+        for (var professionIndex = 0; professionIndex < characterProfessions.length; professionIndex++) {
+            var profession = characterProfessions[professionIndex];
+            if (!profession || typeof profession.id !== 'string') continue;
+            charFacts.roleIds.push(profession.id);
+            if (typeof profession.skillLevel === 'number') {
+                charFacts.skillLevels[profession.id] = profession.skillLevel;
+            }
+        }
+
         var existing = State._getAssignmentsForPositionCanonical(departmentId, positionId, true);
         for (var i = 0; i < existing.length; i++) {
             if (existing[i].characterId === characterId) {
