@@ -681,3 +681,9 @@ test('annual tuition processing reports unavailable institution enumeration', ()
     assert.equal(result.errors.length, 1);
     assert.match(result.errors[0].error, /EducationState\.getAllInstitutions is not available/);
 });
+
+
+test('annual salary eligibility requests professions from the selected year', () => {
+    const source = read('js/events/annualProcessing.js');
+    assert.match(source, /getProfessions\(char\.id, year\)/);
+});

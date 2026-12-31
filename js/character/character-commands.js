@@ -1762,6 +1762,7 @@
             name: data.name,
             skillLevel: data.skillLevel,
             startYear: _isMissing(data.startYear) ? null : data.startYear,
+            endYear: _isMissing(data.endYear) ? null : data.endYear,
             skillHistory: Array.isArray(data.skillHistory) ? data.skillHistory.map(function (entry) { return Object.assign({}, entry); }) : [],
             primary: data.primary === true,
             notes: typeof data.notes === 'string' ? data.notes : '',
@@ -1802,6 +1803,7 @@
         var profession = getProfession(characterId, professionId);
         if (!profession) return null;
         if (typeof profession.startYear === 'number' && profession.startYear > year) return null;
+        if (typeof profession.endYear === 'number' && year > profession.endYear) return null;
         var history = _normaliseSkillHistory(profession.skillHistory);
         var selected = null;
         for (var i = 0; i < history.length; i++) {
@@ -1862,15 +1864,23 @@
         return _normaliseNewProfession(character.professions[idx]);
     }
 
-    function getProfessions(characterId) {
+    function getProfessions(characterId, year) {
         if (!_hasId(characterId)) return [];
         var character = CS.getLiveCharacterForMutation(characterId);
         if (!character || !Array.isArray(character.professions)) return [];
+
+        var referenceYear = year !== undefined ? year : _professionCurrentYear();
+        if (referenceYear !== null && referenceYear !== undefined &&
+            (typeof referenceYear !== 'number' || !isFinite(referenceYear) ||
+                Math.floor(referenceYear) !== referenceYear)) return [];
 
         var out = [];
         for (var i = 0; i < character.professions.length; i++) {
             var p = character.professions[i];
             if (!p) continue;
+            if (referenceYear !== null && referenceYear !== undefined &&
+                ((typeof p.startYear === 'number' && p.startYear > referenceYear) ||
+                    (typeof p.endYear === 'number' && referenceYear > p.endYear))) continue;
             out.push(_normaliseNewProfession(p));
         }
         return out;
@@ -1890,6 +1900,13 @@
         }
         if (!_isValidYearOrMissing(professionData.startYear)) {
             return _fail('startYear must be a valid world year or omitted.');
+        }
+        if (!_isValidYearOrMissing(professionData.endYear)) {
+            return _fail('endYear must be a valid world year or omitted.');
+        }
+        if (!_isMissing(professionData.startYear) && !_isMissing(professionData.endYear) &&
+            professionData.endYear < professionData.startYear) {
+            return _fail('endYear cannot be earlier than startYear.');
         }
         if (!_isValidSalaryOrMissing(professionData.baseSalary)) {
             return _fail('baseSalary must be a non-negative number or omitted.');
@@ -1995,6 +2012,18 @@
             }
             next.startYear = updates.startYear;
         }
+        if (updates.endYear !== undefined) {
+            if (!_isValidYearOrMissing(updates.endYear)) {
+                return _fail('endYear must be a valid world year or null.');
+            }
+            var effectiveStartYear = updates.startYear !== undefined
+                ? updates.startYear : next.startYear;
+            if (!_isMissing(effectiveStartYear) && !_isMissing(updates.endYear) &&
+                updates.endYear < effectiveStartYear) {
+                return _fail('endYear cannot be earlier than startYear.');
+            }
+            next.endYear = updates.endYear;
+        }
         if (updates.primary !== undefined) {
             next.primary = updates.primary === true;
         }
@@ -2044,7 +2073,8 @@
         return _ok({ profession: next });
     }
 
-    function removeProfession(characterId, professionId) {
+    function removeProfession(characterId, professionId, options) {
+        options = options || {};
         if (!_hasId(characterId)) return _fail('Character id is required.');
         if (!_hasId(professionId)) return _fail('Profession id is required.');
 
@@ -2054,6 +2084,12 @@
             return _fail('Character is soft-deleted. Restore first to modify.');
         }
 
+        var effectiveYear = options.effectiveYear !== undefined
+            ? options.effectiveYear : _professionCurrentYear();
+        if (!_isValidYearOrMissing(effectiveYear) || _isMissing(effectiveYear)) {
+            return _fail('A valid effectiveYear is required to end a profession.');
+        }
+
         var existing = Array.isArray(character.professions)
             ? character.professions
             : [];
@@ -2061,21 +2097,36 @@
         if (idx === -1) return _fail('Character does not have this profession.');
 
         var nextProfessions = existing.slice();
-        nextProfessions.splice(idx, 1);
+        var ended = _normaliseNewProfession(existing[idx]);
+        if (typeof ended.endYear === 'number' && ended.endYear <= effectiveYear) {
+            return _ok({ characterId: characterId, professionId: professionId, endYear: ended.endYear, unchanged: true });
+        }
+        if (typeof ended.startYear === 'number' && effectiveYear < ended.startYear) {
+            return _fail('Profession cannot end before its startYear.');
+        }
+        ended.endYear = effectiveYear;
+        nextProfessions[idx] = ended;
 
         var writeResult = _writeProfessions(characterId, nextProfessions);
         if (!writeResult.success) return writeResult;
 
         return _ok({
             characterId: characterId,
-            professionId: professionId
+            professionId: professionId,
+            endYear: effectiveYear
         });
     }
 
-    function removeProfessionFromAll(professionId) {
+    function removeProfessionFromAll(professionId, options) {
+        options = options || {};
         if (!_hasId(professionId)) return _fail('Profession id is required.');
         if (typeof CS.applyDomainFieldPatches !== 'function') {
             return _fail('CharacterState.applyDomainFieldPatches is required for atomic profession removal.');
+        }
+        var effectiveYear = options.effectiveYear !== undefined
+            ? options.effectiveYear : _professionCurrentYear();
+        if (!_isValidYearOrMissing(effectiveYear) || _isMissing(effectiveYear)) {
+            return _fail('A valid effectiveYear is required to end a profession.');
         }
 
         var projections = CS.getAllCharacters();
@@ -2086,8 +2137,15 @@
             if (_findProfessionIndex(live.professions, professionId) === -1) continue;
 
             var next = live.professions.slice();
-            for (var j = next.length - 1; j >= 0; j--) {
-                if (next[j] && next[j].id === professionId) next.splice(j, 1);
+            for (var j = 0; j < next.length; j++) {
+                if (!next[j] || next[j].id !== professionId) continue;
+                var ended = _normaliseNewProfession(next[j]);
+                if (typeof ended.endYear === 'number' && ended.endYear <= effectiveYear) continue;
+                if (typeof ended.startYear === 'number' && effectiveYear < ended.startYear) {
+                    return _fail('Profession ' + professionId + ' cannot end before its startYear for character ' + live.id + '.');
+                }
+                ended.endYear = effectiveYear;
+                next[j] = ended;
             }
             changes.push({ id: live.id, updates: { professions: next } });
         }
@@ -2105,7 +2163,8 @@
 
         return _ok({
             removedCount: result.characterIds.length,
-            characterIds: result.characterIds
+            characterIds: result.characterIds,
+            endYear: effectiveYear
         });
     }
 

@@ -80,3 +80,96 @@ test('future professions are excluded and invalid years are rejected', () => {
     assert.equal(query('c1', 'future', 1929), null);
     assert.equal(query('c1', 'future', 1929.5), null);
 });
+
+
+test('profession end year is inclusive and excludes the profession from later snapshots', () => {
+    const query = loadHistoricalProfessionQuery({
+        id: 'smith', startYear: 1900, endYear: 1920, skillLevel: 70,
+        skillHistory: [{ year: 1900, skillLevel: 10, sequence: 0 }]
+    }, 1925);
+    assert.equal(query('c1', 'smith', 1920).skillLevel, 10);
+    assert.equal(query('c1', 'smith', 1921), null);
+});
+
+test('removing a profession records an effective end year instead of deleting its history', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    const character = {
+        id: 'c1',
+        isDeleted: false,
+        professions: [{
+            id: 'smith', name: 'Smith', skillLevel: 40,
+            startYear: 1900, endYear: null, skillHistory: []
+        }]
+    };
+    const context = {
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isMissing: value => value === undefined || value === null,
+        _isValidYearOrMissing: value => value === undefined || value === null ||
+            (typeof value === 'number' && Number.isInteger(value) && value >= 1),
+        _professionCurrentYear: () => 1920,
+        _normaliseNewProfession: value => Object.assign({}, value),
+        _findProfessionIndex: (items, id) => items.findIndex(item => item && item.id === id),
+        _fail: reason => ({ success: false, reason }),
+        _ok: data => Object.assign({ success: true }, data || {}),
+        CS: {
+            getLiveCharacterForMutation: () => character,
+            applyDomainFieldPatch: (id, updates) => {
+                character.professions = updates.professions;
+                return { success: true };
+            }
+        }
+    };
+    const functions = [
+        extractFunction(source, '_normaliseNewProfession'),
+        extractFunction(source, '_findProfessionIndex'),
+        extractFunction(source, '_writeProfessions'),
+        extractFunction(source, 'removeProfession'),
+        extractFunction(source, 'getProfessions')
+    ].join('\n');
+    vm.runInNewContext(functions + '\nthis.removeProfession = removeProfession; this.getProfessions = getProfessions;', context);
+
+    const result = context.removeProfession('c1', 'smith');
+    assert.equal(result.success, true);
+    assert.equal(result.endYear, 1920);
+    assert.equal(character.professions.length, 1);
+    assert.equal(character.professions[0].endYear, 1920);
+    assert.equal(context.getProfessions('c1', 1919).length, 1);
+    assert.equal(context.getProfessions('c1', 1920).length, 1);
+    assert.equal(context.getProfessions('c1', 1921).length, 0);
+});
+
+test('profession removal rejects an end year before the profession start year', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    const character = {
+        id: 'c1', isDeleted: false,
+        professions: [{ id: 'smith', startYear: 1900, endYear: null }]
+    };
+    const context = {
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isMissing: value => value === undefined || value === null,
+        _isValidYearOrMissing: value => value === undefined || value === null ||
+            (typeof value === 'number' && Number.isInteger(value) && value >= 1),
+        _professionCurrentYear: () => 1899,
+        _normaliseNewProfession: value => Object.assign({}, value),
+        _findProfessionIndex: (items, id) => items.findIndex(item => item && item.id === id),
+        _fail: reason => ({ success: false, reason }),
+        _ok: data => Object.assign({ success: true }, data || {}),
+        CS: { getLiveCharacterForMutation: () => character }
+    };
+    const functions = [
+        extractFunction(source, '_normaliseNewProfession'),
+        extractFunction(source, '_findProfessionIndex'),
+        extractFunction(source, 'removeProfession')
+    ].join('\n');
+    vm.runInNewContext(functions + '\nthis.removeProfession = removeProfession;', context);
+    const result = context.removeProfession('c1', 'smith');
+    assert.equal(result.success, false);
+    assert.match(result.reason, /before its startYear/);
+    assert.equal(character.professions[0].endYear, null);
+});

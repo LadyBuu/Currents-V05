@@ -160,7 +160,7 @@
             // sufficient historical eligibility check.
             var currentProfessions = window.CharacterCommands &&
                 typeof window.CharacterCommands.getProfessions === 'function'
-                ? window.CharacterCommands.getProfessions(char.id)
+                ? window.CharacterCommands.getProfessions(char.id, year)
                 : char.professions;
             if (!Array.isArray(currentProfessions) || currentProfessions.length === 0) continue;
 
