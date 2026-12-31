@@ -672,7 +672,7 @@ test('annual tuition processing reports a missing historical household payer', (
     assert.equal(result.errors.length, 1);
     assert.equal(result.errors[0].institutionId, 'school-a');
     assert.equal(result.errors[0].studentId, 'student-a');
-    assert.match(result.errors[0].error, /No household membership/);
+    assert.match(result.errors[0].error, /No historical household membership/);
 });
 
 
