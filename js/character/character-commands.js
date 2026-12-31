@@ -4541,6 +4541,7 @@
         deleteReligionHistoryEntry: deleteReligionHistoryEntry,
 
         getTraits: getTraits,
+        getTraitsAtYear: getTraitsAtYear,
         hasTrait: hasTrait,
         replaceTraits: replaceTraits,
         setTraits: setTraits,
