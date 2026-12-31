@@ -308,7 +308,7 @@
             return { success: false, reason: 'historical_life_state_unavailable' };
         }
         var projected = queries.getCharacterAtYear(studentId, year);
-        if (!projected) return { success: false, reason: 'student_not_found' };
+        if (!projected) return { success: false, reason: 'historical_student_unavailable' };
         if ((projected.isDeceased === true) !== (current.isDeceased === true)) {
             return { success: false, reason: 'historical_progression_not_supported' };
         }
