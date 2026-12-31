@@ -650,7 +650,7 @@ test('future-dated profession endings remain active before their ending year', (
     };
     vm.runInNewContext(
         extractFunction(source, '_normaliseNewProfession') +
-        '\\n' + extractFunction(source, 'getProfessions') +
+        '\n' + extractFunction(source, 'getProfessions') +
         '\\nthis.getProfessions = getProfessions;',
         context
     );
