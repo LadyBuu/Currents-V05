@@ -8,9 +8,13 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 
-function loadQueries(character) {
+function loadQueries(character, institution) {
     const window = {
         EducationRules: {},
+        EducationState: {
+            getInstitution: id => institution && id === institution.id ? institution : null
+        },
+        getCharacters: () => [character],
         getCharacterById: id => id === character.id ? character : null
     };
     const moduleRef = { exports: {} };
@@ -210,4 +214,33 @@ test('tuition reversal writes the archived withdrawal roster rather than recreat
     assert.match(reversal, /var updatedWithdrawals = Array\.isArray\(institution\.withdrawals\)/);
     assert.match(reversal, /studentRosterKey === 'withdrawals'/);
     assert.match(reversal, /withdrawals: updatedWithdrawals/);
+});
+
+
+test('withdrawal query exposes the archived tuition ledger without losing lifecycle status', () => {
+    const character = {
+        id: 'student-finance',
+        name: 'Student Finance',
+        birthYear: 1380,
+        isDeceased: false,
+        education: {
+            school: { withdrawn: true, withdrawnYear: 1405, enrolledYear: 1401 }
+        }
+    };
+    const institution = {
+        id: 'school',
+        withdrawals: [{
+            studentId: 'student-finance',
+            tuitionPayments: [
+                { year: 1403, amount: 25, status: 'paid', sourceKey: 'annual-tuition:school:student-finance:1403' },
+                { year: 1404, amount: 30, status: 'reversed', sourceKey: 'annual-tuition:school:student-finance:1404' }
+            ]
+        }]
+    };
+    const queries = loadQueries(character, institution);
+    const withdrawals = queries.getInstitutionWithdrawals('school');
+    assert.equal(withdrawals.length, 1);
+    assert.equal(withdrawals[0].withdrawnYear, 1405);
+    assert.equal(withdrawals[0].tuitionPayments.length, 2);
+    assert.equal(withdrawals[0].tuitionPayments[0].amount, 25);
 });
