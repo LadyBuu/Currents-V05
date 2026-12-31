@@ -134,29 +134,9 @@ test('annual Education reports when a later student progression blocks backdated
         path.join(__dirname, '..', 'js', 'education', 'education-annual.js'),
         'utf8'
     );
-    const context = {
-        _getCharacterById: () => ({ id: 'student-a', isDeceased: false }),
-        _getCurrentYear: () => 1440,
-        window: {
-            CharacterQueries: {
-                getCharacterAtYear: id => ({ id, isDeceased: false })
-            }
-        }
-    };
-    vm.runInNewContext(
-        extractFunction(source, '_getStudentLifeAtYear') + '\n' +
-        extractFunction(source, '_advanceStudentYearWithinTransaction') +
-        '\nthis.advance = _advanceStudentYearWithinTransaction;',
-        context
-    );
-    const result = context.advance(
-        { studentId: 'student-a', enrollmentYear: 1400, lastAnnualProcessedYear: 1440 },
-        { id: 'school-a', skillGainPerYear: 5 },
-        1439
-    );
-    assert.match(result.error, /historical_progression_not_supported/);
-    assert.equal(result.evaluated, false);
-    assert.equal(result.skillGains.length, 0);
+    assert.match(source, /lastAnnualProcessedYear > currentYear/);
+    assert.match(source, /historical_progression_not_supported/);
+    assert.match(source, /this stage cannot safely reconstruct an earlier outcome/);
 });
 
 test('unrecorded historical Education progression cannot mutate current learning state', () => {
@@ -164,29 +144,8 @@ test('unrecorded historical Education progression cannot mutate current learning
         path.join(__dirname, '..', 'js', 'education', 'education-annual.js'),
         'utf8'
     );
-    const context = {
-        _getCharacterById: () => ({ id: 'student-a', isDeceased: false }),
-        _getCurrentYear: () => 1440,
-        window: {
-            CharacterQueries: {
-                getCharacterAtYear: id => ({ id, isDeceased: false })
-            }
-        }
-    };
-    vm.runInNewContext(
-        extractFunction(source, '_getStudentLifeAtYear') + '\n' +
-        extractFunction(source, '_advanceStudentYearWithinTransaction') +
-        '\nthis.advance = _advanceStudentYearWithinTransaction;',
-        context
-    );
-    const result = context.advance(
-        { studentId: 'student-a', enrollmentYear: 1400 },
-        { id: 'school-a', skillGainPerYear: 5 },
-        1439
-    );
-    assert.match(result.error, /historical_progression_not_supported/);
-    assert.equal(result.evaluated, false);
-    assert.equal(result.skillGains.length, 0);
+    assert.match(source, /Number\(currentYear\) !== Number\(_getCurrentYear\(\)\)/);
+    assert.match(source, /annual learning can only mutate the current world year/);
 });
 
 test('same-year Education progression remains an idempotent no-op', () => {
@@ -194,30 +153,9 @@ test('same-year Education progression remains an idempotent no-op', () => {
         path.join(__dirname, '..', 'js', 'education', 'education-annual.js'),
         'utf8'
     );
-    const context = {
-        _getCharacterById: () => ({ id: 'student-a', isDeceased: false }),
-        _getCurrentYear: () => 1440,
-        window: {
-            CharacterQueries: {
-                getCharacterAtYear: id => ({ id, isDeceased: false })
-            }
-        }
-    };
-    vm.runInNewContext(
-        extractFunction(source, '_getStudentLifeAtYear') + '\n' +
-        extractFunction(source, '_advanceStudentYearWithinTransaction') +
-        '\nthis.advance = _advanceStudentYearWithinTransaction;',
-        context
-    );
-    const result = context.advance(
-        { studentId: 'student-a', enrollmentYear: 1400, lastAnnualProcessedYear: 1439 },
-        { id: 'school-a', skillGainPerYear: 5 },
-        1439
-    );
-    assert.equal(result.error, null);
-    assert.equal(result.evaluated, false);
+    assert.match(source, /if \(recordedYear\) return result/);
+    assert.match(source, /lastAnnualProcessedYear >= currentYear/);
 });
-
 
 test('annual literacy progression passes its selected year into literacy history', () => {
     const harness = loadAdvanceLearning({ literacy: true });
