@@ -508,3 +508,39 @@ test('annual tuition reverses a prior payment when withdrawal predates the selec
     assert.equal(harness.institution.students[0].tuitionPayments[0].status, 'reversed');
     assert.equal(harness.institution.students[0].tuitionPaid, 0);
 });
+
+
+test('annual tuition reverses a stale payment stored on the graduate roster', () => {
+    const priorPayment = {
+        year: 42, amount: 100, householdId: 'house-a', status: 'paid',
+        sourceKey: 'annual-tuition:school-a:student-a:42'
+    };
+    const harness = loadTuitionHarness({
+        graduated: true,
+        graduationYear: 41,
+        graduateRoster: true,
+        priorPayment
+    });
+
+    const result = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+    assert.equal(result.success, true, JSON.stringify(result));
+    assert.equal(result.reversed, true);
+    assert.equal(harness.institution.graduates[0].tuitionPayments[0].status, 'reversed');
+    assert.equal(harness.institution.students.length, 0);
+    assert.equal(harness.household.wealth, 500);
+});
+
+test('annual tuition can settle the graduation year from the graduate roster', () => {
+    const harness = loadTuitionHarness({
+        graduated: true,
+        graduationYear: 42,
+        graduateRoster: true
+    });
+
+    const result = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+    assert.equal(result.success, true, JSON.stringify(result));
+    assert.equal(result.amount, 100);
+    assert.equal(harness.institution.graduates[0].tuitionPayments[0].status, 'paid');
+    assert.equal(harness.institution.students.length, 0);
+    assert.equal(harness.household.wealth, 400);
+});
