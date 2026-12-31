@@ -556,10 +556,8 @@
             errors.push('missing_biological_parent_consent');
         }
 
-        if (facts.conflictWithExistingLegalParentAtRole === true
-            && facts.allowReplace !== true) {
-            errors.push('legal_role_already_filled');
-        }
+        // Legal parent roles are descriptive labels, not unique slots.
+        // Multiple legal parents may share father, mother, or parent roles.
 
         return { valid: errors.length === 0, errors: errors };
     }
