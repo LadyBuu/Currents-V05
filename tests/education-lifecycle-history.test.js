@@ -244,3 +244,14 @@ test('withdrawal query exposes the archived tuition ledger without losing lifecy
     assert.equal(withdrawals[0].tuitionPayments.length, 2);
     assert.equal(withdrawals[0].tuitionPayments[0].amount, 25);
 });
+
+
+test('backdated withdrawal reconciles every later paid tuition year against its archived record', () => {
+    const commandSource = fs.readFileSync(path.join(root, 'js/education/education-commands.js'), 'utf8');
+    const withdrawal = extractFunction(commandSource, 'withdrawStudent');
+    assert.match(withdrawal, /archivedPayments/);
+    assert.match(withdrawal, /archivedPayment\.status !== 'paid'/);
+    assert.match(withdrawal, /paymentYear <= withdrawalYear/);
+    assert.match(withdrawal, /chargeAnnualTuition\(institutionId, studentId, paymentYear/);
+    assert.match(withdrawal, /Tuition for ' \+ paymentYear/);
+});
