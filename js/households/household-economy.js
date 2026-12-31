@@ -1370,7 +1370,9 @@
             var otherHistory = otherRecord && otherRecord.economy &&
                 otherRecord.economy.salaryIncomeHistory;
             if (Array.isArray(otherHistory) && otherHistory.some(function(entry) {
-                return entry && entry.sourceKey === sourceKey;
+                return entry && (entry.sourceKey === sourceKey ||
+                    (!entry.sourceKey && entry.year === year &&
+                     entry.characterId === characterId && (entry.roleId || null) === (roleId || null)));
             })) {
                 return _fail('SALARY_RECIPIENT_CHANGED',
                     'This annual salary is already recorded against another household; recipient migration needs a coordinated reversal.');
@@ -1460,13 +1462,24 @@
             economy.salaryIncome = (_isFiniteNumber(economy.salaryIncome)
                 ? economy.salaryIncome : 0) + delta;
             var transaction = null;
+            var transactionMatches = 0;
             for (var ti = economy.transactions.length - 1; ti >= 0; ti--) {
-                if (economy.transactions[ti] && economy.transactions[ti].sourceKey === sourceKey) {
-                    transaction = economy.transactions[ti];
-                    break;
+                var candidateTransaction = economy.transactions[ti];
+                if (!candidateTransaction || candidateTransaction.type !== 'salary_received') continue;
+                if (candidateTransaction.sourceKey === sourceKey ||
+                    (!candidateTransaction.sourceKey && candidateTransaction.year === year &&
+                     candidateTransaction.characterId === characterId &&
+                     (candidateTransaction.roleId || null) === (roleId || null))) {
+                    transaction = candidateTransaction;
+                    transactionMatches++;
                 }
             }
+            if (transactionMatches > 1) {
+                return { __abort: true, code: 'AMBIGUOUS_LEGACY_SALARY',
+                    reason: 'Multiple legacy salary transactions match this character and year; refusing an unsafe automatic merge.' };
+            }
             if (transaction) {
+                transaction.sourceKey = sourceKey;
                 transaction.amount = salary;
                 transaction.oldWealth = newWealth - salary;
                 transaction.newWealth = newWealth;
