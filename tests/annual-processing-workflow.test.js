@@ -715,10 +715,30 @@ test('annual aging rejects malformed historical character projection results', (
 });
 
 
-test('annual salary cleanup reverses stale source-keyed credits but preserves uncertain outcomes', () => {
+
+test('annual salary processing reverses stale source-keyed credits but preserves uncertain outcomes', () => {
     const harness = loadProcessor();
     const prefix = 'annual-character-salary:1431:';
     const calls = [];
+    harness.context.getCharacters = () => [
+        { id: 'dead', name: 'Dead', birthYear: 1400, isDeleted: false, professions: [] },
+        { id: 'active', name: 'Active', birthYear: 1400, isDeleted: false,
+            professions: [{ id: 'profession-active', paysSalary: true }] },
+        { id: 'uncertain', name: 'Uncertain', birthYear: 1400, isDeleted: false,
+            professions: [{ id: 'profession-uncertain', paysSalary: true }] }
+    ];
+    harness.context.CharacterQueries = {
+        getCharacterAtYear: id => ({ id, isDeceased: id === 'dead' })
+    };
+    harness.context.HouseholdQueries = {
+        getCharacterHouseholdAtYear: () => ({ id: 'household-a', name: 'House A' })
+    };
+    harness.context.CharacterCommands = {
+        getProfessions: id => harness.context.getCharacters().find(char => char.id === id).professions
+    };
+    harness.context.calculateCharacterSalary = characterId => characterId === 'uncertain'
+        ? { success: false, reason: 'Salary rules unavailable.' }
+        : { success: true, salary: 50 };
     harness.context.HouseholdState = {
         getAllHouseholds: () => [{
             id: 'household-a',
@@ -740,26 +760,22 @@ test('annual salary cleanup reverses stale source-keyed credits but preserves un
             return { success: true };
         }
     };
-    const results = { errors: [], staleSalaryReconciled: 0, staleSalaryPreview: 0 };
 
-    harness.context._reconcileStaleCharacterSalaries(
-        1431,
-        { [prefix + 'active']: true },
-        { uncertain: true },
-        results,
-        false
-    );
-
-    assert.equal(calls.length, 2);
-    assert.deepEqual(calls[0], ['household-a', 'dead', null, 0, 1431]);
-    assert.deepEqual(calls[1], ['household-a', 'ledger-only', null, 0, 1431]);
-    assert.equal(results.staleSalaryReconciled, 2);
-    assert.equal(results.errors.length, 0);
+    const result = harness.context._processCharacterSalaries(1431, {});
+    assert.equal(result.paid, 1);
+    assert.equal(result.staleSalaryReconciled, 2);
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0].error, /Salary rules unavailable/);
+    assert.equal(calls.length, 3);
+    assert.equal(calls[0][3], 50, 'active salary is reconciled normally');
+    assert.deepEqual(calls[1], ['household-a', 'dead', null, 0, 1431]);
+    assert.deepEqual(calls[2], ['household-a', 'ledger-only', null, 0, 1431]);
 });
 
-test('annual salary cleanup supports a non-mutating stale-credit preview', () => {
+test('annual salary processing previews stale credits without mutating them', () => {
     const harness = loadProcessor();
     const prefix = 'annual-character-salary:1431:';
+    const calls = [];
     harness.context.HouseholdState = {
         getAllHouseholds: () => [{
             id: 'household-a',
@@ -770,15 +786,20 @@ test('annual salary cleanup supports a non-mutating stale-credit preview', () =>
             }
         }]
     };
-    const results = { errors: [], staleSalaryReconciled: 0, staleSalaryPreview: 0 };
-    harness.context._reconcileStaleCharacterSalaries(1431, {}, {}, results, true);
-    assert.equal(results.staleSalaryPreview, 1);
-    assert.equal(results.staleSalaryReconciled, 0);
-    assert.equal(results.errors.length, 0);
+    harness.context.HouseholdEconomy = {
+        reconcileAnnualSalary: (...args) => {
+            calls.push(args);
+            return { success: true };
+        }
+    };
+    const result = harness.context._processCharacterSalaries(1431, { dryRun: true });
+    assert.equal(result.staleSalaryPreview, 1);
+    assert.equal(result.staleSalaryReconciled, 0);
+    assert.equal(calls.length, 0);
+    assert.equal(result.errors.length, 0);
 });
 
-
-test('annual salary cleanup isolates a thrown stale reconciliation and continues', () => {
+test('annual salary processing isolates a thrown stale reconciliation and continues', () => {
     const harness = loadProcessor();
     const prefix = 'annual-character-salary:1431:';
     harness.context.HouseholdState = {
@@ -798,10 +819,8 @@ test('annual salary cleanup isolates a thrown stale reconciliation and continues
             return { success: true };
         }
     };
-    const results = { errors: [], staleSalaryReconciled: 0, staleSalaryPreview: 0 };
-    harness.context._reconcileStaleCharacterSalaries(1431, {}, {}, results, false);
-
-    assert.equal(results.staleSalaryReconciled, 1);
-    assert.equal(results.errors.length, 1);
-    assert.match(results.errors[0].error, /Ledger exploded/);
+    const result = harness.context._processCharacterSalaries(1431, {});
+    assert.equal(result.staleSalaryReconciled, 1);
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0].error, /Ledger exploded/);
 });
