@@ -16,7 +16,7 @@ const ready = () => window.worldReady === true ||
     !!bootFailure();
 
 async function waitForWorldReady(page) {
-    await waitForWorldReady(page);
+    await page.waitForFunction(ready);
     const failure = await page.evaluate(() => {
         const alerts = Array.from(document.querySelectorAll('[role="alert"]'));
         const alert = alerts.find(element =>
@@ -34,7 +34,7 @@ function patchPage(page) {
         const original = page[name].bind(page);
         page[name] = async (...args) => {
             const result = await original(...args);
-            await page.waitForFunction(ready);
+            await waitForWorldReady(page);
             return result;
         };
     }
