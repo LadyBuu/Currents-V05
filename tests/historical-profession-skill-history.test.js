@@ -114,7 +114,10 @@ test('removing a profession records an effective end year instead of deleting it
         _isValidYearOrMissing: value => value === undefined || value === null ||
             (typeof value === 'number' && Number.isInteger(value) && value >= 1),
         _professionCurrentYear: () => 1920,
-        _normaliseNewProfession: value => Object.assign({}, value),
+        _normaliseNewProfession: value => Object.assign({ specs: [], primaryHistory: [], specHistory: [] }, value),
+        getProfessionAtYear: (characterId, professionId, year) => ({
+            profession: Object.assign({}, character.professions.find(item => item.id === professionId))
+        }),
         _findProfessionIndex: (items, id) => items.findIndex(item => item && item.id === id),
         _fail: reason => ({ success: false, reason }),
         _ok: data => Object.assign({ success: true }, data || {}),
