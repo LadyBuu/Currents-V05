@@ -66,9 +66,10 @@ function loadTuitionHarness(options = {}) {
         TUITION_TYPE_MULTIPLIERS: { town_school: 1 },
         getCurrentYear: () => 42,
         CharacterQueries: {
-            getCharacterAtYear: id => id === 'student-a'
-                ? { id, name: 'Student A', isDeceased: false, isDeleted: false }
-                : null
+            getCharacterAtYear: id => options.characterProjection ||
+                (id === 'student-a'
+                    ? { id, name: 'Student A', isDeceased: false, isDeleted: false }
+                    : null)
         },
         getCharacterById: id => id === 'student-a' ? { id, name: 'Student A' } : null,
         getCharacterHousehold: id => id === 'student-a' ? { id: 'house-a' } : null,
@@ -548,4 +549,71 @@ test('annual tuition can settle the graduation year from the graduate roster', (
     assert.equal(harness.institution.graduates[0].tuitionPayments[0].status, 'paid');
     assert.equal(harness.institution.students.length, 0);
     assert.equal(harness.household.wealth, 400);
+});
+
+
+test('annual tuition reverses a prior payment when the student died before the selected year', () => {
+    const priorPayment = {
+        year: 42, amount: 100, householdId: 'house-a', status: 'paid',
+        sourceKey: 'annual-tuition:school-a:student-a:42'
+    };
+    const harness = loadTuitionHarness({
+        priorPayment,
+        characterProjection: {
+            id: 'student-a', name: 'Student A',
+            isDeceased: true, isDeleted: false, deathYear: 41
+        }
+    });
+
+    const result = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+    assert.equal(result.success, true, JSON.stringify(result));
+    assert.equal(result.reversed, true);
+    assert.equal(result.refundedAmount, 100);
+    assert.equal(harness.household.wealth, 500);
+    assert.equal(harness.institution.students[0].tuitionPayments[0].status, 'reversed');
+});
+
+test('death in the selected year preserves prior tuition without inventing a partial-year refund', () => {
+    const priorPayment = {
+        year: 42, amount: 100, householdId: 'house-a', status: 'paid',
+        sourceKey: 'annual-tuition:school-a:student-a:42'
+    };
+    const harness = loadTuitionHarness({
+        priorPayment,
+        characterProjection: {
+            id: 'student-a', name: 'Student A',
+            isDeceased: true, isDeleted: false, deathYear: 42
+        }
+    });
+
+    const result = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+    assert.equal(result.success, true);
+    assert.equal(result.skipped, true);
+    assert.equal(result.alreadyPaid, true);
+    assert.equal(harness.household.wealth, 400);
+    assert.equal(harness.institution.students[0].tuitionPayments[0].status, 'paid');
+    assert.equal(harness.saveCalls, 0);
+});
+
+test('dry-run previews a stale tuition refund without mutating either domain', () => {
+    const priorPayment = {
+        year: 42, amount: 100, householdId: 'house-a', status: 'paid',
+        sourceKey: 'annual-tuition:school-a:student-a:42'
+    };
+    const harness = loadTuitionHarness({
+        graduated: true,
+        graduationYear: 41,
+        priorPayment
+    });
+
+    const result = harness.commands.chargeAnnualTuition(
+        'school-a', 'student-a', 42, { dryRun: true, persist: false }
+    );
+    assert.equal(result.success, true);
+    assert.equal(result.preview, true);
+    assert.equal(result.reversed, true);
+    assert.equal(result.refundedAmount, 100);
+    assert.equal(harness.household.wealth, 400);
+    assert.equal(harness.institution.students[0].tuitionPayments[0].status, 'paid');
+    assert.equal(harness.saveCalls, 0);
 });
