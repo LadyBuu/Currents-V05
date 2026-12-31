@@ -28,13 +28,13 @@ function extractFunction(source, name) {
     throw new Error('Unclosed function: ' + name);
 }
 
-function loadDeathHandler(household, historicalMembers) {
+function loadDeathHandler(household, historicalMembers, assignments) {
     const source = fs.readFileSync(
         path.join(__dirname, '..', 'js', 'households', 'household-commands.js'),
         'utf8'
     );
     let commits = 0;
-    const assignments = [];
+    assignments = assignments || [];
     const window = {
         HouseholdQueries: {
             getHouseholdMembersAtYear: () => historicalMembers
@@ -106,4 +106,37 @@ test('household death uses selected-year life state, not a member current deceas
     assert.equal(household.economy.terminalWealthHistory, undefined);
     assert.equal(household.wealth, 900);
     assert.equal(harness.commits, 0);
+});
+
+
+test('household death cleanup does not end assignments that start after death', () => {
+    const household = {
+        id: 'h1',
+        members: [
+            { characterId: 'deceased-in-1920', joinedYear: 1900, isHead: false },
+            { characterId: 'dies-later', joinedYear: 1900, isHead: false }
+        ],
+        wealth: 900,
+        economy: {}
+    };
+    const historicalMembers = [
+        { characterId: 'deceased-in-1920', isDeceased: true,
+            character: { id: 'deceased-in-1920', isDeceased: true } },
+        { characterId: 'dies-later', isDeceased: false,
+            character: { id: 'dies-later', isDeceased: true, deathYear: 1930 } }
+    ];
+    const assignments = [
+        { id: 'future', characterId: 'deceased-in-1920', startYear: '1925', endYear: null },
+        { id: 'active', characterId: 'deceased-in-1920', startYear: '1910', endYear: null },
+        { id: 'already-ended', characterId: 'deceased-in-1920', startYear: 1900, endYear: 1918 }
+    ];
+    const harness = loadDeathHandler(household, historicalMembers, assignments);
+
+    const result = harness.handle('deceased-in-1920', 1920);
+
+    assert.equal(result.success, true);
+    assert.equal(assignments[0].endYear, null);
+    assert.equal(assignments[1].endYear, 1920);
+    assert.equal(assignments[2].endYear, 1918);
+    assert.equal(harness.commits, 1);
 });

@@ -1425,6 +1425,12 @@
             return _fail('institutionId and teacherId are required');
         }
 
+        var departureYear = endYear === undefined || endYear === null
+            ? _getCurrentYear() : Number(endYear);
+        if (!Number.isInteger(departureYear) || departureYear < 1) {
+            return _fail('Teacher departure year must be a positive integer.');
+        }
+
         var inst = _state()._getInstitutionCanonical(institutionId);
         if (!inst || !inst.teachers) return _fail('Institution or teachers not found');
 
@@ -1444,12 +1450,6 @@
             return _fail('Teacher roster update failed: ' + (error.message || String(error)));
         }
         if (!updated) return _fail('Teacher roster update failed.');
-
-        var departureYear = endYear === undefined || endYear === null
-            ? _getCurrentYear() : Number(endYear);
-        if (!Number.isInteger(departureYear) || departureYear < 1) {
-            return _fail('Teacher departure year must be a positive integer.');
-        }
 
         var historyEvent = null;
         try {
