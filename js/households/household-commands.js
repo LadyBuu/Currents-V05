@@ -3854,10 +3854,39 @@
                         economy.wealthLedger.some(function (event) {
                             return event && typeof event.year === 'number' && event.year > y;
                         });
-                    var hasLaterMembers = !historicalMembers || household.members.some(function (member) {
-                        return member && member.characterId !== characterId &&
-                            !historicalMemberById[member.characterId];
-                    });
+                    var hasLaterMembershipEvents = !historicalMembers;
+                    if (!hasLaterMembershipEvents && typeof window.getCharacters === 'function') {
+                        try {
+                            var allCharacters = window.getCharacters();
+                            if (!Array.isArray(allCharacters)) {
+                                hasLaterMembershipEvents = true;
+                            } else {
+                                for (var ci = 0; ci < allCharacters.length && !hasLaterMembershipEvents; ci++) {
+                                    var characterHistory = allCharacters[ci] &&
+                                        Array.isArray(allCharacters[ci].householdHistory)
+                                        ? allCharacters[ci].householdHistory : [];
+                                    for (var ch = 0; ch < characterHistory.length; ch++) {
+                                        var membershipEntry = characterHistory[ch];
+                                        if (!membershipEntry || membershipEntry.householdId !== household.id) continue;
+                                        if ((typeof membershipEntry.joinedYear === 'number' &&
+                                                membershipEntry.joinedYear > y) ||
+                                            (typeof membershipEntry.leftYear === 'number' &&
+                                                membershipEntry.leftYear > y)) {
+                                            hasLaterMembershipEvents = true;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (characterHistoryError) {
+                            hasLaterMembershipEvents = true;
+                        }
+                    }
+                    var hasLaterMembers = hasLaterMembershipEvents ||
+                        household.members.some(function (member) {
+                            return member && member.characterId !== characterId &&
+                                !historicalMemberById[member.characterId];
+                        });
                     preserveCurrentWealth = !wealthKnown || hasLaterWealthEvents || hasLaterMembers;
 
                     var terminalSnapshot = {
