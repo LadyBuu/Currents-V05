@@ -507,11 +507,20 @@
     function _updateSettlementWealth(locationId, delta, reason, options) {
         options = options || {};
         if (window.SettlementWealthCommands &&
+            typeof window.SettlementWealthCommands.reconcileWealth === 'function' &&
+            options.sourceKey) {
+            return window.SettlementWealthCommands.reconcileWealth(
+                locationId, options.sourceKey, delta, {
+                    year: options.year,
+                    reason: reason,
+                    legacyReasonPrefix: options.legacyReasonPrefix
+                }
+            );
+        }
+        if (window.SettlementWealthCommands &&
             typeof window.SettlementWealthCommands.adjustWealth === 'function') {
             return window.SettlementWealthCommands.adjustWealth(locationId, delta, {
-                year: options.year,
-                reason: reason,
-                sourceKey: options.sourceKey,
+                year: options.year, reason: reason, sourceKey: options.sourceKey,
                 legacyReasonPrefix: options.legacyReasonPrefix
             });
         }
