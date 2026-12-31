@@ -1420,7 +1420,7 @@
         });
     }
 
-    function fireTeacher(institutionId, teacherId, reason) {
+    function fireTeacher(institutionId, teacherId, reason, endYear) {
         if (!institutionId || !teacherId) {
             return _fail('institutionId and teacherId are required');
         }
@@ -1445,10 +1445,16 @@
         }
         if (!updated) return _fail('Teacher roster update failed.');
 
+        var departureYear = endYear === undefined || endYear === null
+            ? _getCurrentYear() : Number(endYear);
+        if (!Number.isInteger(departureYear) || departureYear < 1) {
+            return _fail('Teacher departure year must be a positive integer.');
+        }
+
         var historyEvent = null;
         try {
             historyEvent = _history().recordTeacherDeparted(
-                institutionId, teacherId, _getCurrentYear(), reason || 'Dismissed', ''
+                institutionId, teacherId, departureYear, reason || 'Dismissed', ''
             );
         } catch (historyError) {
             return _fail('Teacher departure history failed: ' +
@@ -2694,14 +2700,34 @@
 
     function handleCharacterDeath(characterId, year) {
         var failures = [];
+        var deathYear = year === undefined || year === null
+            ? _getCurrentYear() : Number(year);
+        if (!Number.isInteger(deathYear) || deathYear < 1) {
+            return _fail('A valid death year is required.');
+        }
+
+        function startedByDeathYear(record, field) {
+            if (!record || record[field] === undefined || record[field] === null) return true;
+            var startYear = Number(record[field]);
+            return Number.isInteger(startYear) && startYear <= deathYear;
+        }
+
         (window.masterData.data.educationalInstitutions || []).forEach(function (inst) {
             if (!inst) return;
-            if (inst.headmaster && inst.headmaster.characterId === characterId) {
-                var ended = endHeadmasterTerm(inst.id, year, 'Died or was removed');
+            // A character may have been resurrected and appointed again.
+            // Only close the appointment that existed in the recorded death
+            // year; a later term must survive an earlier death replay.
+            if (inst.headmaster && inst.headmaster.characterId === characterId &&
+                startedByDeathYear(inst.headmaster, 'startYear')) {
+                var ended = endHeadmasterTerm(inst.id, deathYear, 'Died or was removed');
                 if (!ended.success) failures.push(ended.reason);
             }
-            if ((inst.teachers || []).some(function (t) { return t.teacherId === characterId; })) {
-                var fired = fireTeacher(inst.id, characterId, 'Died or was removed');
+            var activeTeacher = (inst.teachers || []).some(function (teacher) {
+                return teacher && teacher.teacherId === characterId &&
+                    startedByDeathYear(teacher, 'hiredYear');
+            });
+            if (activeTeacher) {
+                var fired = fireTeacher(inst.id, characterId, 'Died or was removed', deathYear);
                 if (!fired.success) failures.push(fired.reason);
             }
         });
