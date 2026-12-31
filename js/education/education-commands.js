@@ -3765,6 +3765,9 @@
         }
 
         var y = year !== undefined ? year : _getCurrentYear();
+        if (Number(y) !== Number(_getCurrentYear())) {
+            return _fail('Historical public-school funding is unavailable until student counts and settlement prosperity have dated source projections.', { year: y });
+        }
         var studentCount = (inst.students || []).filter(function(s) {
             return !s.graduated;
         }).length;
@@ -3943,6 +3946,9 @@
         }
 
         var y = year !== undefined ? year : _getCurrentYear();
+        if (Number(y) !== Number(_getCurrentYear())) {
+            return _fail('Historical private-school profit is unavailable until student, staffing, tuition and ownership inputs have dated source projections.', { year: y });
+        }
         var tuitionResult = _calculateTuition(inst, y);
         var tuition = tuitionResult.success ? tuitionResult.tuition : 0;
         var students = (inst.students || []).filter(function(s) {
