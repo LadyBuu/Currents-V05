@@ -111,6 +111,14 @@ test('department and position definitions retain effective-year history', () => 
     assert.match(commands, /action: 'deleted', name: position\.name/);
 });
 
+test('single-position lookup hides deleted positions from current-state consumers', () => {
+    const queries = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-queries.js'),
+        'utf8'
+    );
+    assert.match(queries, /function getHouseholdPosition\(positionId\)[\s\S]*?if \(!position \|\| \(position\.deletedYear !== undefined && position\.deletedYear !== null\)\)/);
+});
+
 test('dated department and position query projections exclude unknown legacy definitions', () => {
     const queries = fs.readFileSync(
         path.join(__dirname, '..', 'js', 'households', 'household-queries.js'),
