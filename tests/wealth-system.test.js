@@ -340,10 +340,10 @@ test('historical asset query filters use projected rather than current ownership
 
 test('historical household net worth uses dated cash and debt and excludes live property and enterprise values', () => {
     const W = setup();
-    window.masterData.data.householdAssets.push({
+    window.masterData.data.householdAssets = [{
         id: 'legacy-undated', name: 'Legacy asset', ownerType: 'household',
         ownerId: 'hh1', estimatedValue: 900
-    });
+    }];
     window.HouseholdEconomy = {
         getHouseholdWealthAtYear(id, year) {
             return { known: true, wealth: year === 1980 ? 300 : 350, year };
