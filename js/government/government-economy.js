@@ -109,10 +109,22 @@
             experienceYears = Math.max(0, currentYear - referenceAssignment.startYear);
         }
 
+        var salaryOverrides = position.salaryOverrides || [];
+        var priority = position.priority;
+        if (currentYear !== _now()) {
+            var historicalOverride = _pickLatestOverride(salaryOverrides, currentYear);
+            if (typeof Queries.getPositionPriorityAtYear !== 'function') return null;
+            var historicalPriority = Queries.getPositionPriorityAtYear(
+                departmentId, positionId, currentYear
+            );
+            if (!historicalOverride && historicalPriority == null) return null;
+            priority = historicalPriority;
+        }
+
         return calculateSalaryFromFacts(
             {
-                priority: position.priority,
-                salaryOverrides: position.salaryOverrides || []
+                priority: priority,
+                salaryOverrides: salaryOverrides
             },
             {
                 prosperity: prosperity,
@@ -134,42 +146,65 @@
 
         var details = [];
         var total = 0;
+        var calculationIncomplete = false;
 
         for (var i = 0; i < assignments.length; i++) {
             var a = assignments[i];
             var salary = calculatePositionSalary(departmentId, a.positionId, a, currentYear);
-            if (salary == null) salary = 0;
-            total += salary;
+            if (salary == null) {
+                calculationIncomplete = true;
+            } else {
+                total += salary;
+            }
             details.push({
                 assignmentId: a.id,
                 characterId: a.characterId,
                 characterName: a.characterName,
                 positionId: a.positionId,
                 positionName: a.positionName,
-                salary: salary
+                salary: salary,
+                calculationAvailable: salary != null
             });
         }
 
+        var historical = currentYear !== _now();
         return {
             departmentId: departmentId,
-            departmentName: dept.name,
+            departmentName: historical ? null : dept.name,
+            currentDepartmentName: historical ? dept.name : null,
             currency: 'G',
             salaryPeriod: 'annual',
             snapshotYear: currentYear,
-            locationId: dept.locationId,
-            totalPositions: positions.length,
+            locationId: historical ? null : dept.locationId,
+            currentLocationId: historical ? dept.locationId : null,
+            totalPositions: historical ? null : positions.length,
             filledPositions: assignments.length,
-            vacantPositions: positions.length - assignments.length,
-            totalSalaryRequirement: Math.round(total),
-            averageSalary: assignments.length > 0
+            vacantPositions: historical ? null : positions.length - assignments.length,
+            totalSalaryRequirement: calculationIncomplete ? null : Math.round(total),
+            averageSalary: calculationIncomplete ? null : (assignments.length > 0
                 ? Math.round(total / assignments.length)
-                : 0,
+                : 0),
+            salaryCalculationComplete: !calculationIncomplete,
+            positionDefinitionHistoricalUnknown: historical,
             details: details
         };
     }
 
     function calculateLocationSalaryRequirements(locationId, year) {
         var currentYear = _isValidYear(year) ? year : _now();
+        if (currentYear !== _now()) {
+            return {
+                locationId: locationId,
+                currency: 'G',
+                salaryPeriod: 'annual',
+                snapshotYear: currentYear,
+                totalSalaryRequirement: null,
+                departments: [],
+                departmentCount: null,
+                salaryCalculationComplete: false,
+                reason: 'Historical department jurisdiction and position definitions are not fully dated'
+            };
+        }
         var departments = Queries.getDepartmentsByLocation(locationId, {});
         var total = 0;
         var details = [];
