@@ -6,17 +6,21 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
-test('last household death preserves closure wealth before zeroing current wealth', () => {
+test('last household death resolves historical membership and closure wealth without erasing later balances', () => {
   const source = read('js/households/household-commands.js');
   const start = source.indexOf('function handleCharacterDeath');
   const end = source.indexOf('function removeCharacterReferences', start);
   const handler = source.slice(start, end);
   assert.ok(handler.includes('if (idx === -1) return;'), 'death processing must not depend on headship');
   assert.ok(handler.includes('livingCount === 0'));
-  assert.ok(handler.includes('terminalWealthSnapshot'));
+  assert.ok(handler.includes('getHouseholdMembersAtYear'));
+  assert.ok(handler.includes('getHouseholdWealthAtYear'));
+  assert.ok(handler.includes('historicalMember.character.isDeceased'));
+  assert.ok(handler.includes('wealthKnown: wealthKnown'));
+  assert.ok(handler.includes('currentWealthPreserved: preserveCurrentWealth'));
+  assert.ok(handler.includes('createdTerminalSnapshot && preserveCurrentWealth !== true'));
   assert.ok(handler.indexOf('terminalWealthSnapshot') < handler.indexOf('household.wealth = 0'));
-  assert.ok(handler.includes('wealth: typeof household.wealth'));
-  assert.ok(handler.includes('reason: \'Last household member died\''));
+  assert.ok(handler.includes("reason: 'Last household member died'"));
 });
 
 test('former members are projected from completed character household history', () => {
@@ -39,11 +43,13 @@ test('members tab separates departed people from current members', () => {
   assert.ok(source.includes('member.leftReason'));
 });
 
-test('economy tab displays the frozen wealth snapshot', () => {
+test('economy tab displays frozen closure wealth and distinguishes unknown or preserved balances', () => {
   const source = read('js/tabs/household-economy-tab.js');
   assert.ok(source.includes('_renderTerminalWealthSnapshot(d)'));
   assert.ok(source.includes('terminalWealthSnapshot'));
   assert.ok(source.includes('Wealth at household closure'));
+  assert.ok(source.includes('snapshot.wealthKnown === false'));
+  assert.ok(source.includes('snapshot.currentWealthPreserved === true'));
   const queries = read('js/households/household-queries.js');
   assert.ok(queries.includes('wealthAtClosure'));
 });
