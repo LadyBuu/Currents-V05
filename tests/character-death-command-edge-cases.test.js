@@ -61,7 +61,7 @@ function loadRestoreLiving(character) {
 }
 
 
-function loadUpdateDeathRecord(character) {
+function loadUpdateDeathRecord(character, retryDeathCascade) {
     const source = fs.readFileSync(
         path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
         'utf8'
@@ -80,7 +80,8 @@ function loadUpdateDeathRecord(character) {
                 validateDeathYear: () => ({ valid: true, errors: [] })
             },
             isValidYear: year => Number.isInteger(year) && year > 0,
-            getCurrentYear: () => 1935
+            getCurrentYear: () => 1935,
+            CharacterLifecycle: retryDeathCascade ? { retryDeathCascade } : null
         },
         _hasId: value => typeof value === 'string' && value.length > 0,
         _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
@@ -416,4 +417,49 @@ test('updateDeathRecord refuses to move the current death before a later resurre
     assert.equal(result.success, false);
     assert.match(result.reason, /before a later resurrection/);
     assert.equal(JSON.stringify(character), before);
+});
+
+
+test('death-year correction retries the death cascade after persisting the dated fact', () => {
+    const character = {
+        id: 'cascade-correction',
+        birthYear: 1880,
+        isDeceased: true,
+        deathYear: 1930,
+        deathCause: 'illness',
+        lifeEvents: [{ type: 'death', year: 1930, deathCause: 'illness' }]
+    };
+    const calls = [];
+    const updateDeathRecord = loadUpdateDeathRecord(character, id => {
+        calls.push({ id, deathYear: character.deathYear });
+        return { success: false, code: 'DEATH_CASCADE_PARTIAL_FAILURE', failures: [{ handler: 'test' }] };
+    });
+    const result = updateDeathRecord('cascade-correction', { deathYear: 1920 });
+
+    assert.equal(result.success, true);
+    assert.deepEqual(calls, [{ id: 'cascade-correction', deathYear: 1920 }]);
+    assert.equal(result.cascadeReconciliation.success, false);
+    assert.equal(result.cascadeReconciliation.code, 'DEATH_CASCADE_PARTIAL_FAILURE');
+    assert.equal(character.lifeEvents[0].year, 1920);
+});
+
+test('non-date death record edits do not replay the death cascade', () => {
+    const character = {
+        id: 'cause-only-edit',
+        birthYear: 1880,
+        isDeceased: true,
+        deathYear: 1930,
+        deathCause: 'illness',
+        lifeEvents: [{ type: 'death', year: 1930, deathCause: 'illness' }]
+    };
+    let calls = 0;
+    const updateDeathRecord = loadUpdateDeathRecord(character, () => {
+        calls++;
+        return { success: true };
+    });
+    const result = updateDeathRecord('cause-only-edit', { deathCause: 'accident' });
+
+    assert.equal(result.success, true);
+    assert.equal(calls, 0);
+    assert.equal(result.cascadeReconciliation, null);
 });
