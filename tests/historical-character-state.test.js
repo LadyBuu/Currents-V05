@@ -73,7 +73,7 @@ test('selected-year reconciliation restores dated character life state without c
     const start = commands.indexOf('function reconcileLifeStateAtYear(');
     const end = commands.indexOf('function _isISOEmploymentDate(', start);
     const implementation = commands.slice(start, end);
-    assert.match(implementation, /character\.deathYear <= year/);
+    assert.match(implementation, /getCharacterLifeStateAtYear\(character, year\)/);
     assert.match(implementation, /updates: \{ isDeceased: shouldBeDeceased \}/);
     assert.match(implementation, /CS\.updateCharacters\(changes/);
     assert.match(implementation, /var saved = persist\(\)/);
@@ -113,4 +113,76 @@ test('Skills tab passes the canonical selected world year instead of calling an 
     assert.match(skillsTab, /var snapshotYear = typeof window\.getCurrentYear === 'function'/);
     assert.match(skillsTab, /VM\.buildSkillsModel\(context\.characterId, snapshotYear\)/);
     assert.doesNotMatch(skillsTab, /VM\.buildSkillsModel\(context\.characterId, _currentYear\(\)\)/);
+});
+
+test('dated life events preserve death and resurrection across repeated historical year changes', () => {
+    const character = {
+        birthYear: 1900,
+        isDeceased: false,
+        deathYear: 1920,
+        lifeEvents: [
+            { type: 'death', year: 1920, deathCause: 'illness' },
+            { type: 'resurrection', year: 1925 },
+            { type: 'death', year: 1930, deathCause: 'accident' }
+        ]
+    };
+    const expected = [
+        [1919, 'alive'],
+        [1920, 'deceased'],
+        [1924, 'deceased'],
+        [1925, 'alive'],
+        [1929, 'alive'],
+        [1930, 'deceased'],
+        [1922, 'deceased'],
+        [1927, 'alive']
+    ];
+    for (const [year, status] of expected) {
+        assert.equal(resolve(character, year).status, status, 'year ' + year);
+    }
+});
+
+test('same-year life events use recorded order to resolve the final state', () => {
+    const character = {
+        birthYear: 1900,
+        lifeEvents: [
+            { type: 'death', year: 1920 },
+            { type: 'resurrection', year: 1920 }
+        ]
+    };
+    assert.equal(resolve(character, 1920).status, 'alive');
+});
+
+test('character commands preserve death facts and append a dated resurrection event', () => {
+    const commands = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    const restoreStart = commands.indexOf('function restoreLiving(characterId)');
+    const reconcileStart = commands.indexOf('function reconcileLifeStateAtYear(', restoreStart);
+    const restore = commands.slice(restoreStart, reconcileStart);
+    assert.match(restore, /lifeEvents\.push\(\{ type: 'resurrection', year: resurrectionYear \}\)/);
+    assert.match(restore, /lifeEvents: lifeEvents/);
+    assert.doesNotMatch(restore, /deathYear: null/);
+    assert.match(commands, /type: 'death',[\s\S]{0,180}year: deathData\.deathYear/);
+
+    const state = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-state.js'),
+        'utf8'
+    );
+    assert.match(state, /lifeEvents: true/);
+    assert.match(state, /lifeEvents: Array\.isArray\(c\.lifeEvents\)/);
+});
+
+test('life-state projection exposes the effective death year for the selected historical interval', () => {
+    const character = {
+        birthYear: 1900,
+        lifeEvents: [
+            { type: 'death', year: 1920 },
+            { type: 'resurrection', year: 1925 },
+            { type: 'death', year: 1930 }
+        ]
+    };
+    assert.equal(resolve(character, 1922).deathYear, 1920);
+    assert.equal(resolve(character, 1932).deathYear, 1930);
+    assert.equal(resolve(character, 1927).deathYear, null);
 });

@@ -302,6 +302,36 @@
             return { exists: false, alive: false, deceased: false, status: 'not_born' };
         }
 
+        // Dated life events are authoritative when present. Events are
+        // evaluated in year order; array order breaks ties within a year so
+        // a same-year resurrection followed by another death is representable.
+        if (Array.isArray(character.lifeEvents) && character.lifeEvents.length > 0) {
+            var latestEvent = null;
+            var latestIndex = -1;
+            for (var eventIndex = 0; eventIndex < character.lifeEvents.length; eventIndex++) {
+                var lifeEvent = character.lifeEvents[eventIndex];
+                if (!lifeEvent || (lifeEvent.type !== 'death' && lifeEvent.type !== 'resurrection')
+                    || !_isValidYearValue(lifeEvent.year)) continue;
+                if (lifeEvent.year < birthYear || lifeEvent.year > year) continue;
+                if (!latestEvent || lifeEvent.year > latestEvent.year
+                    || (lifeEvent.year === latestEvent.year && eventIndex > latestIndex)) {
+                    latestEvent = lifeEvent;
+                    latestIndex = eventIndex;
+                }
+            }
+            if (latestEvent) {
+                var eventDeceased = latestEvent.type === 'death';
+                return {
+                    exists: true,
+                    alive: !eventDeceased,
+                    deceased: eventDeceased,
+                    deathYear: eventDeceased ? latestEvent.year : null,
+                    status: eventDeceased ? 'deceased' : 'alive'
+                };
+            }
+            return { exists: true, alive: true, deceased: false, status: 'alive' };
+        }
+
         var deathYear = character.deathYear;
         if (_isValidYearValue(deathYear)) {
             if (deathYear < birthYear) return null;
