@@ -271,10 +271,10 @@ test('changing primary profession writes a dated event without rewriting earlier
     assert.equal(result.success, true);
     assert.equal(character.professions[0].primary, false);
     assert.equal(character.professions[1].primary, true);
-    assert.deepEqual(character.professions[0].primaryHistory.map(x => [x.year, x.value]), [
+    assert.deepEqual(Array.from(character.professions[0].primaryHistory, x => [x.year, x.value]), [
         [1910, true], [1910, false]
     ]);
-    assert.deepEqual(character.professions[1].primaryHistory.map(x => [x.year, x.value]), [
+    assert.deepEqual(Array.from(character.professions[1].primaryHistory, x => [x.year, x.value]), [
         [1910, false], [1910, true]
     ]);
 });
@@ -324,7 +324,7 @@ test('profession specialization updates record the supplied effective year', () 
         'c1', 'smith', { specs: ['General', 'Metallurgy'] }, { effectiveYear: 1915 }
     );
     assert.equal(result.success, true);
-    assert.deepEqual(character.professions[0].specHistory.map(x => [x.year, x.value]), [
+    assert.deepEqual(Array.from(character.professions[0].specHistory, x => [x.year, x.value]), [
         [1915, ['General']],
         [1915, ['General', 'Metallurgy']]
     ]);
