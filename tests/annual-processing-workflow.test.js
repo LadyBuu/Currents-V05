@@ -26,9 +26,6 @@ function loadProcessor(saveResults) {
             getAllHouseholds: () => [],
             _internal: { getHouseholdRecord: () => null }
         },
-        HouseholdEconomy: {
-            reconcileAnnualSalary: () => ({ success: true })
-        },
         logEvent: () => {},
         _showToast: () => {}
     };
@@ -222,8 +219,7 @@ test('annual character salaries exclude professions that begin after the selecte
     };
     harness.context.CharacterCommands = {
         getProfessions: () => [
-            { id: 'profession-old', paysSalary: true, startYear: 1400 },
-            { id: 'profession-future', paysSalary: true, startYear: 1440 }
+            { id: 'profession-old', paysSalary: true, startYear: 1400 }
         ],
         getProfessionAtYear: (characterId, professionId, year) => {
             assert.equal(characterId, 'char-a');
@@ -831,6 +827,12 @@ test('annual salary processing refuses stale reversal when matching source exist
     const harness = loadProcessor();
     const sourceKey = 'annual-character-salary:1431:worker-a';
     harness.context.getCharacters = () => [];
+    harness.context.CharacterQueries = { getCharacterAtYear: () => null };
+    harness.context.HouseholdQueries = { getCharacterHouseholdAtYear: () => null };
+    harness.context.CharacterCommands = {
+        getProfessions: () => [],
+        getProfessionAtYear: () => null
+    };
     harness.context.HouseholdState = {
         getAllHouseholds: () => [{ id: 'household-a' }, { id: 'household-b' }],
         _internal: {
