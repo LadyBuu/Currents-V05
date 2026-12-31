@@ -54,6 +54,7 @@ test('location death cleanup preserves a leader term that starts after death', (
         _validId: id => typeof id === 'string' && !!id,
         _fail: reason => ({ success: false, reason }),
         _ok: data => Object.assign({ success: true }, data),
+        _commit() {},
         Date
     };
     vm.runInNewContext(

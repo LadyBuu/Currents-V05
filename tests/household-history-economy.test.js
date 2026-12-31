@@ -16,7 +16,8 @@ test('last household death resolves historical membership and closure wealth wit
   assert.ok(handler.includes('livingCount === 0'));
   assert.ok(handler.includes('getHouseholdMembersAtYear'));
   assert.ok(handler.includes('getHouseholdWealthAtYear'));
-  assert.ok(handler.includes('historicalMember.character.isDeceased'));
+  assert.ok(handler.includes('historicalMember.isDeceased !== true'));
+  assert.ok(!handler.includes('historicalMember.character.isDeceased'));
   assert.ok(handler.includes('wealthKnown: wealthKnown'));
   assert.ok(handler.includes('currentWealthPreserved: preserveCurrentWealth'));
   assert.ok(handler.includes('createdTerminalSnapshot && preserveCurrentWealth !== true'));
@@ -24,8 +25,8 @@ test('last household death resolves historical membership and closure wealth wit
   assert.ok(handler.includes('hasLaterMembershipEvents'));
   assert.ok(handler.includes('membershipEntry.leftYear > y'));
   assert.ok(handler.includes('headChangeAlreadyRecorded'));
-  assert.ok(handler.includes('a.endYear <= y'));
-  assert.ok(handler.includes('a.startYear > y'));
+  assert.ok(handler.includes('Number(a.endYear) <= y'));
+  assert.ok(handler.includes('Number(a.startYear) > y'));
   assert.ok(handler.indexOf('terminalWealthSnapshot') < handler.indexOf('household.wealth = 0'));
   assert.ok(handler.includes("reason: 'Last household member died'"));
 });
