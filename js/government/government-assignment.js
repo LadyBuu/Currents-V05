@@ -148,9 +148,11 @@
 
         return {
             positionId: positionId,
-            positionName: position.name,
+            positionName: historicalCandidatesUnavailable ? null : position.name,
+            currentPositionName: historicalCandidatesUnavailable ? position.name : null,
             departmentId: departmentId,
             referenceYear: hasYear ? year : currentYear,
+            positionDefinitionHistoricalUnknown: historicalCandidatesUnavailable,
             currentHolder: currentHolder,
             candidates: candidates.map(function(c) {
                 return {
