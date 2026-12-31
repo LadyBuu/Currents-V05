@@ -389,12 +389,11 @@
                 }
             }
         }
-        if (!snapshot) {
-            var legacySnapshot = economy.terminalWealthSnapshot;
-            if (legacySnapshot && typeof legacySnapshot === 'object' &&
-                (typeof referenceYear !== 'number' || legacySnapshot.year <= referenceYear)) {
-                snapshot = legacySnapshot;
-            }
+        var legacySnapshot = economy.terminalWealthSnapshot;
+        if (legacySnapshot && typeof legacySnapshot === 'object' &&
+            (typeof referenceYear !== 'number' || legacySnapshot.year <= referenceYear) &&
+            (!snapshot || legacySnapshot.year > snapshot.year)) {
+            snapshot = legacySnapshot;
         }
         if (!snapshot) return null;
         var copy = Object.assign({}, snapshot);
