@@ -220,6 +220,22 @@
         };
     }
 
+    /**
+     * Replaces one dated wealth outcome with a corrected target amount.
+     * Unlike adjustWealth without a source key, targetDelta is the complete
+     * signed outcome for this source/year, not an additional delta.
+     */
+    function reconcileWealth(locationId, sourceKey, targetDelta, options) {
+        if (typeof sourceKey !== 'string' || !sourceKey) {
+            return _failure('INVALID_SOURCE_KEY', { sourceKey: sourceKey });
+        }
+        if (!_isFiniteNumber(targetDelta)) {
+            return _failure('INVALID_DELTA', { expected: 'finite target outcome' });
+        }
+        var settings = Object.assign({}, options || {}, { sourceKey: sourceKey });
+        return adjustWealth(locationId, targetDelta, settings);
+    }
+
     function establishFinancialBaseline(locationId, year) {
         var effectiveYear = _resolveYear({ year: year });
         if (effectiveYear === null) return _failure('INVALID_YEAR', { year: year });
@@ -264,6 +280,7 @@
 
     window.SettlementWealthCommands = Object.freeze({
         adjustWealth: adjustWealth,
+        reconcileWealth: reconcileWealth,
         establishFinancialBaseline: establishFinancialBaseline
     });
 
