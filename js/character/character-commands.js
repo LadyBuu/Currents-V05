@@ -3464,9 +3464,7 @@
             statusHistory: statusHistory,
             institutionName: data.institutionName,
             institutionType: data.institutionType,
-            enrolledYear: _isMissing(data.enrolledYear)
-                ? window.getCurrentYear()
-                : data.enrolledYear,
+            enrolledYear: enrollmentYear,
             graduated: false,
             graduationYear: null,
             grantedRole: null,
