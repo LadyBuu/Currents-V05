@@ -333,25 +333,28 @@ align-self:flex-start;
 
 }
 
-/* Shared manager topbar baseline */
-/* Canonical manager chrome: match Character Manager dimensions and spacing. */
-/* Diagnostics tabs use the same compact, scrollable tab rhythm. */
-</style>
-<style>
-.culture-row {
-display:flex;align-items:center;justify-content:flex-start;gap:.4rem
+.diagnostics-status:empty {
+display:none;
 }
 
-.culture-row__desc, .culture-row__meta, .culture-row__badge, .culture-row__icon {
-display:none!important
+.audit-summary {
+padding:14px 16px; border:1px solid var(--line); border-left:4px solid var(--good,#3a9d5d); border-radius:var(--radius,6px); background:var(--surface); color:var(--fg); font-weight:600;
 }
 
-.culture-row__main {
-display:block;min-width:0
+.audit-summary--bad {
+border-left-color:var(--bad);
 }
 
-.culture-row__title {
-display:block
+.audit-summary small {
+display:block; margin-top:3px; color:var(--fg-2); font-weight:400;
+}
+
+.audit-open {
+min-height:36px;
+}
+
+.modal-actions {
+flex-wrap:wrap;
 }
 </style>
     <link rel="stylesheet" href="css/manager-shell.css">
@@ -369,18 +372,20 @@ display:block
     <main class="diagnostics-main">
         <section class="diagnostics-intro">
             <h1>Diagnostics &amp; Repair</h1>
-            <p>Integrity checks identify broken references, duplicate IDs, hierarchy cycles and incomplete records. Data Wipe provides controlled maintenance actions. Integrity checks are read-only; repairs are not applied automatically.</p>
+            <p>Check the world for broken links and missing details, or wipe parts of it. Checks never change anything.</p>
         </section>
 
-        <section class="warning-panel" aria-label="Destructive actions warning">
+        <section class="warning-panel" id="wipeWarning" hidden aria-label="Destructive actions warning">
             <strong>Destructive operations</strong>
             <p>Wipes are permanent once saved. Export a full backup before proceeding. Each button clears the collections listed on its card. The Households wipe also clears live character links, vacates occupied residence units while retaining their history, and releases household-owned enterprises. It is blocked while any educational institution is still household-owned; reassign that ownership first.</p>
         </section>
 
         <nav class="manager-subtabs" aria-label="Diagnostics sections" role="tablist">
             <button class="manager-subtab" role="tab" type="button" aria-selected="true" data-tab="data-audit">Integrity &amp; Completeness</button>
-            <button class="manager-subtab" role="tab" aria-selected="false" type="button" aria-selected="false" data-tab="data-wipe">Data Wipe</button>
+            <button class="manager-subtab" role="tab" aria-selected="false" type="button" data-tab="data-wipe">Data Wipe</button>
         </nav>
+
+        <p class="diagnostics-status" id="diagnosticsStatus" role="status" aria-live="polite"></p>
 
         <section id="dataAuditPanel" aria-label="Integrity and Completeness Report">
             <div class="audit-groups" id="auditGroups"><div class="audit-group"><h2>Loading audit…</h2></div></div>
@@ -391,7 +396,6 @@ display:block
             <div class="wipe-grid" id="wipeGrid">
                 <div class="wipe-card"><h2>Loading data…</h2><p>Reading the current master data.</p></div>
             </div>
-            <p class="diagnostics-status" id="diagnosticsStatus" role="status" aria-live="polite"></p>
         </section>
     </main>
 
@@ -403,12 +407,20 @@ display:block
             <label for="wipeConfirmInput">Type <span id="wipePhrase"></span> to confirm</label>
             <input id="wipeConfirmInput" type="text" autocomplete="off" spellcheck="false">
             <div class="modal-actions">
+                <button class="cancel-button" id="wipeExport" type="button">Export backup first</button>
                 <button class="cancel-button" id="wipeCancel" type="button">Cancel</button>
                 <button class="confirm-button" id="wipeConfirm" type="button" disabled>Delete permanently</button>
             </div>
         </section>
     </div>
 
+    <script src="js/core/constants/constants.js"></script>
+    <script src="js/core/constants/age-constants.js"></script>
+    <script src="js/core/constants/character-constants.js"></script>
+    <script src="js/core/constants/character-traits.js"></script>
+    <script src="js/core/constants/location-constants.js"></script>
+    <script src="js/core/constants/relationship-constants.js"></script>
+    <script src="js/core/icons.js"></script>
     <script src="js/core/time.js"></script>
     <script src="js/core/storage-schema.js"></script>
     <script src="js/core/world-store.js"></script>
@@ -421,6 +433,7 @@ display:block
     <script src="js/settlement/settlement-fiscal-definitions.js" type="text/world"></script>
     <script src="js/settlement/settlement-fiscal-rules.js" type="text/world"></script>
     <script src="js/crime/crime-constants.js" type="text/world"></script>
+    <script src="js/core/validation.js" type="text/world"></script>
     <script src="js/core/integrity.js" type="text/world"></script>
     <script src="js/diagnostics/data-wipe.js" type="text/world"></script>
     <script src="js/diagnostics/data-audit.js" type="text/world"></script>
@@ -449,6 +462,7 @@ display:block
             var auditPanel=document.getElementById('dataAuditPanel');
             var wipePanel=document.getElementById('dataWipePanel');
             if(auditPanel){auditPanel.hidden=!audit;auditPanel.style.display=audit?'':'none';auditPanel.setAttribute('aria-hidden',String(!audit));}
+            var warning=document.getElementById('wipeWarning');if(warning)warning.hidden=audit;
             if(wipePanel){wipePanel.hidden=audit;wipePanel.style.display=audit?'none':'block';wipePanel.setAttribute('aria-hidden',String(audit));}
         }
         if(tabStrip){Array.prototype.forEach.call(tabStrip.querySelectorAll('[data-tab]'),function(button){button.addEventListener('click',function(){activateDiagnosticsTab(button);});});}

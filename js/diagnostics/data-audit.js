@@ -25,7 +25,8 @@
             manager: 'CharacterManager.html',
             tab: 'location',
             detail: 'Location tab',
-            test: function (c) { return !c.currentLocationId; }
+            // The dead need no address.
+            test: function (c, d) { return !c.isDeceased && !currentPlace(c, d); }
         },
         {
             id: 'no-birth-year',
@@ -79,55 +80,92 @@
         return place.displayName || place.name || place.title || place.id || 'Unnamed location';
     }
 
-    function completenessIssue(check, record, label, parameter) {
-        var href = check.manager + '?' + parameter + '=' + encodeURIComponent(record.id) +
-            '&tab=' + encodeURIComponent(check.tab);
-        return '<div class="audit-issue"><div><div class="audit-issue-name">' + esc(label) +
-            '</div><div class="audit-issue-meta">' + esc(record.id) + ' · ' +
-            esc(check.detail) + '</div></div><button class="audit-open" type="button" data-audit-href="' +
-            esc(href) + '">Open record</button></div>';
+    // Where someone lives now: their latest move, otherwise their birthplace.
+    function currentPlace(character, data) {
+        var id = character.birthplaceId || character.currentLocationId;
+        var latest = -Infinity;
+        (Array.isArray(character.moves) ? character.moves : []).forEach(function (move) {
+            var year = move && Number(move.year);
+            if (move && move.locationId && move.year != null && !isNaN(year) && year > latest) {
+                latest = year;
+                id = move.locationId;
+            }
+        });
+        return (Array.isArray(data.places) ? data.places : []).filter(function (place) {
+            return place && place.id === id;
+        })[0] || null;
     }
 
-    function renderIntegrity(report) {
-        var issues = report && Array.isArray(report.issues) ? report.issues : [];
-        var summary = report && report.summary ? report.summary : {};
-        var heading = '<section class="audit-group" aria-label="World integrity">' +
-            '<div class="audit-group-heading"><span>World integrity</span>' +
-            '<span class="audit-group-count">' + Number(summary.total || 0) + ' issue(s)</span></div>' +
-            '<div class="audit-issues">';
-        heading += '<div class="audit-empty">Critical: ' + Number(summary.critical || 0) +
-            ' · Errors: ' + Number(summary.errors || 0) +
-            ' · Warnings: ' + Number(summary.warnings || 0) +
-            ' · Failed checks: ' + Number(summary.validatorsFailed || 0) + '</div>';
+    function openButton(href) {
+        return '<button class="audit-open" type="button" data-audit-href="' + esc(href) + '">Open</button>';
+    }
 
-        if (!issues.length) {
-            heading += '<div class="audit-empty">No integrity issues found in the checks currently enabled.</div>';
-            return heading + '</div></section>';
+    function issueRow(title, meta, href) {
+        return '<div class="audit-issue"><div><div class="audit-issue-name">' + esc(title) + '</div>' +
+            (meta ? '<div class="audit-issue-meta">' + esc(meta) + '</div>' : '') + '</div>' +
+            (href ? openButton(href) : '') + '</div>';
+    }
+
+    function group(key, title, count, body, open) {
+        return '<details class="audit-group" data-audit-check="' + esc(key) + '"' + (open ? ' open' : '') + '>' +
+            '<summary class="audit-group-heading"><span>' + esc(title) + '</span><span class="audit-group-count">' +
+            count + '</span></summary><div class="audit-issues">' + body + '</div></details>';
+    }
+
+    function recordHref(manager, parameter, id, tab) {
+        return manager + '?' + parameter + '=' + encodeURIComponent(id) + '&tab=' + encodeURIComponent(tab);
+    }
+
+    function completenessIssue(check, record, label, parameter, data) {
+        var meta = '';
+        if (parameter === 'characterId') {
+            var born = Number(record.birthYear);
+            var place = currentPlace(record, data);
+            meta = [record.birthYear == null || record.birthYear === '' || isNaN(born) ? null
+                : 'born ' + born, record.isDeceased ? 'deceased' : null, place && placeName(place)]
+                .filter(Boolean).join(' · ');
         }
+        return issueRow(label, meta, recordHref(check.manager, parameter, record.id, check.tab));
+    }
+
+    function renderIntegrity(report, data, wasOpen) {
+        var issues = report && Array.isArray(report.issues) ? report.issues.slice() : [];
+        var summary = report && report.summary || {};
+        var html = '<div class="audit-summary' + (issues.length ? ' audit-summary--bad' : '') + '">' +
+            'World integrity: ' + (issues.length ? issues.length + (issues.length === 1 ? ' problem' : ' problems') + ' found'
+                : 'no broken links found') +
+            '<small>Critical: ' + Number(summary.critical || 0) + ' · Errors: ' + Number(summary.errors || 0) +
+            ' · Warnings: ' + Number(summary.warnings || 0) +
+            ' · Checks that could not run: ' + Number(summary.validatorsFailed || 0) + '</small></div>';
+
+        var characters = {};
+        (data.characters || []).forEach(function (c) { if (c && c.id) characters[c.id] = c; });
+        var places = {};
+        (data.places || []).forEach(function (p) { if (p && p.id) places[p.id] = p; });
 
         var groups = {};
         issues.forEach(function (issue) {
             var domain = issue.domain || 'other';
-            if (!groups[domain]) groups[domain] = [];
-            groups[domain].push(issue);
+            (groups[domain] || (groups[domain] = [])).push(issue);
         });
 
         Object.keys(groups).sort().forEach(function (domain) {
-            heading += '<div class="audit-issue"><div class="audit-issue-name">' +
-                esc(domain.charAt(0).toUpperCase() + domain.slice(1)) +
-                ' · ' + groups[domain].length + ' issue(s)</div></div>';
-            groups[domain].forEach(function (issue) {
-                var meta = [issue.severity, 'owner: ' + (issue.domainOwner || issue.domain || 'core'),
-                    issue.recordType, issue.recordId ? '#' + issue.recordId : null,
-                    issue.field, issue.targetId ? '→ ' + issue.targetId : null]
-                    .filter(Boolean).join(' · ');
-                heading += '<div class="audit-issue"><div><div class="audit-issue-name">' +
-                    esc(issue.message) + '</div><div class="audit-issue-meta">' +
-                    esc(meta) + '</div><div class="audit-issue-meta">Repair: ' +
-                    esc(issue.repair || 'not assessed') + '</div></div></div>';
-            });
+            var rows = groups[domain].map(function (issue) {
+                var character = issue.recordType === 'character' && characters[issue.recordId];
+                var place = issue.recordType === 'place' && places[issue.recordId];
+                var label = character ? charName(character) : place ? placeName(place)
+                    : issue.recordLabel || issue.recordId;
+                var href = character ? recordHref('CharacterManager.html', 'characterId', character.id, 'identity')
+                    : '';
+                var meta = [label, issue.severity, issue.field,
+                    issue.targetId ? 'points to ' + issue.targetId : null].filter(Boolean).join(' · ');
+                return issueRow(issue.message, meta, href);
+            }).join('');
+            var key = 'integrity-' + domain;
+            html += group(key, domain.charAt(0).toUpperCase() + domain.slice(1), groups[domain].length, rows,
+                wasOpen[key] !== false);
         });
-        return heading + '</div></section>';
+        return html;
     }
 
     function run() {
@@ -151,6 +189,12 @@
             integrityError = new Error('The integrity validator did not load.');
         }
 
+        // Keep the groups the user opened or closed across re-runs.
+        var wasOpen = {};
+        Array.prototype.forEach.call(root.querySelectorAll('details[data-audit-check]'), function (item) {
+            wasOpen[item.getAttribute('data-audit-check')] = item.open;
+        });
+
         var characters = Array.isArray(data.characters) ? data.characters : [];
         var places = Array.isArray(data.places) ? data.places : [];
         var totalCompleteness = 0;
@@ -168,29 +212,21 @@
                 ? records.map(function (record) {
                     return completenessIssue(check, record,
                         isGovernment ? placeName(record) : charName(record),
-                        isGovernment ? 'locationId' : 'characterId');
+                        isGovernment ? 'locationId' : 'characterId', data);
                 }).join('')
-                : '<div class="audit-empty">No issues found.</div>';
-            return '<details class="audit-group" data-audit-check="' + check.id + '">' +
-                '<summary class="audit-group-heading"><span>' + esc(check.title) +
-                '</span><span class="audit-group-count">' + records.length + ' issue' +
-                (records.length === 1 ? '' : 's') + '</span></summary>' +
-                '<div class="audit-issues">' + body + '</div></details>';
+                : '<div class="audit-empty">Nothing missing.</div>';
+            return group(check.id, check.title, records.length, body, wasOpen[check.id] === true);
         }).join('');
 
         var integrityHtml = integrityReport
-            ? renderIntegrity(integrityReport)
-            : '<section class="audit-group"><div class="audit-group-heading">World integrity</div>' +
-                '<div class="audit-empty">Integrity checks failed to load: ' +
-                esc(integrityError && integrityError.message) + '</div></section>';
+            ? renderIntegrity(integrityReport, data, wasOpen)
+            : '<div class="audit-summary audit-summary--bad">Integrity checks failed to run<small>' +
+                esc(integrityError && integrityError.message) + '</small></div>';
 
         root.innerHTML = integrityHtml + completenessHtml;
         var summary = integrityReport && integrityReport.summary || {};
-        status.textContent = 'World integrity: ' + Number(summary.total || 0) +
-            ' issue(s), ' + Number(summary.validatorsFailed || 0) + ' failed validator(s). ' +
-            'Completeness checklist: checked ' + characters.length + ' characters and ' +
-            places.length + ' locations. ' + totalCompleteness + ' completeness issue(s). ' +
-            'Completeness gaps are not automatically data corruption.';
+        status.textContent = 'World integrity: ' + Number(summary.total || 0) + ' issue(s). Checked ' + characters.length + ' characters and ' + places.length +
+            ' locations. ' + totalCompleteness + ' missing detail(s) listed; gaps are not necessarily errors.';
     }
 
     root.addEventListener('click', function (event) {

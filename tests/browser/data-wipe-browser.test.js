@@ -483,7 +483,7 @@ test('actual Diagnostics page renders the unified integrity report without mutat
         assert.equal(result.codes.includes('family-edge'), true);
         assert.match(result.rendered, /World integrity/);
         assert.match(result.rendered, /Duplicate ID/);
-        assert.match(result.rendered, /owner: characters/);
+        assert.match(result.rendered, /Characters/);
         assert.ok(result.summary.total >= 6);
         await page.close();
     } finally {
