@@ -3825,6 +3825,16 @@
         if (!calc.success) return calc;
 
         var y = calc.year;
+        var priorPrivateProfit = (inst.profitHistory || []).filter(function (entry) {
+            return entry && Number(entry.year) === Number(y) &&
+                Number(entry.profit || 0) !== 0;
+        });
+        if (priorPrivateProfit.length) {
+            return _fail('A private-school profit outcome already exists for this year; coordinated reversal is required before public funding can be posted.', {
+                year: y,
+                priorProfitRecords: priorPrivateProfit.length
+            });
+        }
         var funding = calc.funding;
         var history = (inst.governmentFundingHistory || []).slice();
         var matches = history.filter(function(entry) {
@@ -4006,6 +4016,17 @@
         if (inst.ownershipType !== 'private') return _fail('Only private schools generate profit');
         var calc = calculatePrivateSchoolProfit(institutionId, year);
         if (!calc.success) return calc;
+
+        var priorPublicFunding = (inst.governmentFundingHistory || []).filter(function (entry) {
+            return entry && Number(entry.year) === Number(calc.year) &&
+                Number(entry.amount || 0) !== 0;
+        });
+        if (priorPublicFunding.length) {
+            return _fail('A public-school funding outcome already exists for this year; coordinated treasury reversal is required before private profit can be posted.', {
+                year: calc.year,
+                priorFundingRecords: priorPublicFunding.length
+            });
+        }
 
         var history = (inst.profitHistory || []).slice();
         var matches = history.filter(function(entry) {
