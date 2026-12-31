@@ -3165,8 +3165,8 @@
             return { success: true, skipped: true, unpaid: true,
                 reason: 'Student has no financial household', amount: tuition.tuition };
         }
-        if (prior && prior.householdId && prior.householdId !== household.id) {
-            return _fail('The student household changed after tuition was paid; a coordinated household reversal is required before changing this payment.', {
+        if (prior && (!prior.householdId || prior.householdId !== household.id)) {
+            return _fail('The prior tuition recipient is missing or differs from the selected-year household; coordinated recipient reconciliation is required before treating this payment as complete.', {
                 amount: tuition.tuition, year: y, householdId: household.id
             });
         }
