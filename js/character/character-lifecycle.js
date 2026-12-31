@@ -1102,6 +1102,149 @@
     //   and logged, but do not abort the character loop.
 
     /**
+     * Previews mortality over an explicit future year range without writing
+     * character state, dispatching death consequences, or processing
+     * settlement finances. This is safe for review and historical planning;
+     * callers must use an explicit death command to commit a prediction.
+     *
+     * options.startYear is required so a preview can never silently depend
+     * on whichever year happens to be selected in the UI.
+     */
+    function previewMortality(yearsAdvanced, options) {
+        if (typeof yearsAdvanced !== 'number' || !Number.isInteger(yearsAdvanced) ||
+            !Number.isFinite(yearsAdvanced) || yearsAdvanced < 0) {
+            return { success: false, reason: 'yearsAdvanced must be a non-negative integer.' };
+        }
+        if (options === undefined || options === null) options = {};
+        if (!_isPlainObject(options)) {
+            return { success: false, reason: 'options must be a plain object.' };
+        }
+        if (!_isValidYear(options.startYear)) {
+            return { success: false, reason: 'options.startYear must be an explicit valid world year.' };
+        }
+        if (options.seed !== undefined && options.seed !== null &&
+            typeof options.seed !== 'string' &&
+            !(typeof options.seed === 'number' && Number.isFinite(options.seed))) {
+            return { success: false, reason: 'options.seed must be a string or finite number.' };
+        }
+        if (options.maxDeaths !== undefined && options.maxDeaths !== null &&
+            (typeof options.maxDeaths !== 'number' || !Number.isFinite(options.maxDeaths) ||
+                !Number.isInteger(options.maxDeaths) || options.maxDeaths < 0)) {
+            return { success: false, reason: 'options.maxDeaths must be a non-negative integer.' };
+        }
+
+        var characters = typeof window.getCharacters === 'function'
+            ? window.getCharacters()
+            : (window.masterData && window.masterData.data &&
+                Array.isArray(window.masterData.data.characters)
+                ? window.masterData.data.characters : null);
+        if (!Array.isArray(characters)) {
+            return { success: false, reason: 'Character records are unavailable; mortality preview could not enumerate candidates.' };
+        }
+        if (typeof window.getCharacterLifeStateAtYear !== 'function') {
+            return { success: false, reason: 'Historical character life-state resolver is unavailable.' };
+        }
+
+        var predictions = [];
+        var skipped = [];
+        var evaluatedYears = [];
+        var simulatedDeaths = Object.create(null);
+        var maxDeaths = options.maxDeaths === undefined || options.maxDeaths === null
+            ? Infinity : options.maxDeaths;
+        var finalYear = options.startYear;
+        var truncated = false;
+
+        for (var offset = 1; offset <= yearsAdvanced; offset++) {
+            if (predictions.length >= maxDeaths) {
+                truncated = offset <= yearsAdvanced;
+                break;
+            }
+            var year = options.startYear + offset;
+            if (!_isValidYear(year)) {
+                return {
+                    success: false,
+                    reason: 'Mortality preview range exceeds valid world years.',
+                    startYear: options.startYear,
+                    finalYear: finalYear,
+                    predictions: predictions,
+                    skipped: skipped,
+                    evaluatedYears: evaluatedYears,
+                    truncated: false
+                };
+            }
+            finalYear = year;
+            evaluatedYears.push(year);
+
+            for (var i = 0; i < characters.length; i++) {
+                var character = characters[i];
+                if (!character || typeof character.id !== 'string' || !character.id) continue;
+                if (simulatedDeaths[character.id]) continue;
+
+                var lifeState = window.getCharacterLifeStateAtYear(character, year);
+                if (!lifeState) {
+                    skipped.push({
+                        characterId: character.id,
+                        year: year,
+                        reason: 'Historical life state could not be resolved.'
+                    });
+                    continue;
+                }
+                if (lifeState.exists !== true || lifeState.alive !== true) continue;
+
+                var evaluationOptions = options;
+                if (options.seed !== undefined && options.seed !== null &&
+                    typeof options.random !== 'function') {
+                    evaluationOptions = Object.assign({}, options, {
+                        random: _createSeededMortalityRandom(options.seed, character.id, year)
+                    });
+                }
+
+                var evaluation;
+                try {
+                    evaluation = _evaluateCharacterForYear(character, year, evaluationOptions);
+                } catch (e) {
+                    skipped.push({
+                        characterId: character.id,
+                        name: character.name,
+                        year: year,
+                        reason: e && e.message ? e.message : String(e)
+                    });
+                    continue;
+                }
+                if (!evaluation || evaluation.died !== true) continue;
+
+                predictions.push({
+                    characterId: character.id,
+                    name: character.name,
+                    surname: character.surname || '',
+                    deathYear: year,
+                    deathCause: evaluation.cause,
+                    deathCauseDetail: evaluation.causeDetail,
+                    ageAtDeath: evaluation.ageAtDeath
+                });
+                simulatedDeaths[character.id] = true;
+                if (predictions.length >= maxDeaths) {
+                    truncated = offset < yearsAdvanced || i < characters.length - 1;
+                    break;
+                }
+            }
+        }
+
+        return {
+            success: true,
+            previewOnly: true,
+            startYear: options.startYear,
+            finalYear: finalYear,
+            yearsAdvanced: evaluatedYears.length,
+            evaluatedYears: evaluatedYears,
+            predictions: predictions,
+            predictionCount: predictions.length,
+            skipped: skipped,
+            truncated: truncated
+        };
+    }
+
+    /**
      * Evaluates mortality for N years ahead of startYear.
      *
      * options:
@@ -1591,7 +1734,7 @@
         isElderly: isElderly,
         groupCharactersByAgeGroup: groupCharactersByAgeGroup,
 
-        advanceMortality: advanceMortality,
+        advanceMortality: advanceMortality,\n        previewMortality: previewMortality,
 
         killCharacter: killCharacter,
         retryDeathCascade: retryDeathCascade,
