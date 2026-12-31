@@ -1526,8 +1526,29 @@
                 type: 'death',
                 isMurder: character.isMurder === true,
                 killerId: _isMissing(character.killerId) ? null : character.killerId,
-                isExecution: character.isExecution === true
+                murderMotive: _isMissing(character.murderMotive) ? null : character.murderMotive,
+                murderMethod: _isMissing(character.murderMethod) ? null : character.murderMethod,
+                isExecution: character.isExecution === true,
+                executionReason: _isMissing(character.executionReason) ? null : character.executionReason,
+                executionMethod: _isMissing(character.executionMethod) ? null : character.executionMethod,
+                executionLocation: _isMissing(character.executionLocation) ? null : character.executionLocation
             };
+        // Older dated death events predate the full metadata shape. Preserve
+        // values already stored on the event and fill only absent properties
+        // from the canonical top-level death record.
+        [
+            'murderMotive',
+            'murderMethod',
+            'executionReason',
+            'executionMethod',
+            'executionLocation'
+        ].forEach(function (field) {
+            if (typeof correctedDeathEvent[field] === 'undefined') {
+                correctedDeathEvent[field] = _isMissing(character[field])
+                    ? null
+                    : character[field];
+            }
+        });
         correctedDeathEvent.type = 'death';
         correctedDeathEvent.year = next.deathYear;
         correctedDeathEvent.deathCause = next.deathCause;
