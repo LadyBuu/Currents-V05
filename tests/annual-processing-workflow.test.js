@@ -332,11 +332,34 @@ test('annual tuition charges a selected-year student once and uses historical ho
             return { id: 'historical-household', name: 'Historical House' };
         }
     };
-    harness.context.trackTuitionExpense = (householdId, amount, institutionId, studentId, year) => {
-        tuitionCalls.push({ householdId, amount, institutionId, studentId, year });
-        return { success: true };
+    harness.context.HouseholdEconomy = {
+        getHouseholdWealthAtYear: (householdId, year) => {
+            wealthCalls.push({ householdId, year });
+            return { known: true, wealth: 1000 };
+        }
     };
-    harness.context.updateHouseholdWealth = (...args) => wealthCalls.push(args);
+    harness.context.EducationCommands = {
+        chargeAnnualTuition: (institutionId, studentId, year, commandOptions) => {
+            if (studentId === 'student-not-enrolled-yet') {
+                return { success: true, skipped: true, reason: 'Enrolment year tuition is charged at enrolment' };
+            }
+            tuitionCalls.push({
+                householdId: commandOptions.household.id,
+                amount: 200,
+                institutionId,
+                studentId,
+                year,
+                persist: commandOptions.persist,
+                dryRun: commandOptions.dryRun
+            });
+            return {
+                success: true,
+                amount: 200,
+                householdId: commandOptions.household.id,
+                year
+            };
+        }
+    };
 
     const result = harness.context._processTuitionPayments(1450, { showToast: false });
 
@@ -348,9 +371,14 @@ test('annual tuition charges a selected-year student once and uses historical ho
         amount: 200,
         institutionId: 'school-a',
         studentId: 'student-graduated-later',
-        year: 1450
+        year: 1450,
+        persist: false,
+        dryRun: false
     });
-    assert.equal(wealthCalls.length, 0, 'tuition tracking already applies the wealth debit');
+    assert.deepEqual(wealthCalls, [{
+        householdId: 'historical-household',
+        year: 1450
+    }]);
 });
 
 test('annual tuition reports failed ledger writes without counting them as paid', () => {
@@ -371,10 +399,16 @@ test('annual tuition reports failed ledger writes without counting them as paid'
     harness.context.HouseholdQueries = {
         getCharacterHouseholdAtYear: () => ({ id: 'household-a', name: 'House A' })
     };
-    harness.context.trackTuitionExpense = () => ({
-        success: false,
-        reason: 'Tuition ledger write failed.'
-    });
+    harness.context.HouseholdEconomy = {
+        getHouseholdWealthAtYear: () => ({ known: true, wealth: 1000 })
+    };
+    harness.context.EducationCommands = {
+        chargeAnnualTuition: () => ({
+            success: false,
+            amount: 200,
+            reason: 'Tuition ledger write failed.'
+        })
+    };
 
     const result = harness.context._processTuitionPayments(1450, { showToast: false });
 
