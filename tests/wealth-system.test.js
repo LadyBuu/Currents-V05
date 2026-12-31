@@ -308,3 +308,26 @@ test('backdated asset corrections preserve the latest current valuation and owne
     assert.equal(W.transferAsset(assetId, 'household', 'hh2', { year: 1979 }).success, false);
     assert.equal(W.disposeAsset(assetId, { year: 1979 }).success, false);
 });
+
+
+test('historical asset queries omit records without dated ownership and valuation baselines', () => {
+    const W = setup();
+    window.masterData.data.householdAssets = [{
+        id: 'legacy-asset', name: 'Undated legacy asset', ownerType: 'household',
+        ownerId: 'hh1', estimatedValue: 999
+    }];
+    assert.equal(W.getAssetAtYear('legacy-asset', 1980), null);
+    assert.deepEqual(W.getAssetsAtYear(1980), []);
+});
+
+test('historical asset query filters use projected rather than current ownership', () => {
+    const W = setup();
+    const created = W.createAsset({
+        name: 'Transferred Asset', type: 'investment_portfolio', ownerType: 'character',
+        ownerId: 'alice', estimatedValue: 100, currency: 'G', acquiredYear: 1980
+    });
+    W.transferAsset(created.asset.id, 'household', 'hh1', { year: 2000 });
+    assert.equal(W.getAssetsAtYear(1990, { ownerType: 'character', ownerId: 'alice' }).length, 1);
+    assert.equal(W.getAssetsAtYear(1990, { ownerType: 'household', ownerId: 'hh1' }).length, 0);
+    assert.equal(W.getAssetsAtYear(2010, { ownerType: 'household', ownerId: 'hh1' }).length, 1);
+});
