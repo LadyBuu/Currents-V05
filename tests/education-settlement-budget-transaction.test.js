@@ -38,6 +38,7 @@ function loadEducationCommands(options = {}) {
     let householdWealth = 500;
     let settlementTransferCalls = 0;
     let householdTransferCalls = 0;
+    const settlementEvents = [];
 
     const window = {
         INSTITUTION_TYPES: { TOWN_SCHOOL: { id: 'town_school', baseTuition: 10 } },
@@ -56,6 +57,22 @@ function loadEducationCommands(options = {}) {
                 return { success: true, wealth: settlementWealth };
             }
         },
+        SettlementWealthCommands: options.useDatedSettlementWealth ? {
+            adjustWealth(locationId, targetDelta, mutationOptions) {
+                settlementTransferCalls++;
+                const key = mutationOptions && mutationOptions.sourceKey;
+                const prior = key && settlementEvents.find(event => event.sourceKey === key);
+                const previous = prior ? prior.amount : 0;
+                const delta = targetDelta - previous;
+                if (delta > 0 && options.failSettlementCompensation) {
+                    return { success: false, reason: 'Injected settlement compensation rejection.' };
+                }
+                settlementWealth += delta;
+                if (prior) prior.amount = targetDelta;
+                else settlementEvents.push({ sourceKey: key, amount: targetDelta, year: mutationOptions.year });
+                return { success: true, delta, wealthAfter: settlementWealth };
+            }
+        } : null,
         HouseholdState: {
             getHousehold(id) { return id === 'house-a' ? { id, name: 'House A' } : null; }
         },
@@ -237,7 +254,9 @@ function loadEducationCommands(options = {}) {
         get settlementWealth() { return settlementWealth; },
         get householdWealth() { return householdWealth; },
         get settlementTransferCalls() { return settlementTransferCalls; },
-        get householdTransferCalls() { return householdTransferCalls; }
+        get householdTransferCalls() { return householdTransferCalls; },
+        get settlementEvents() { return JSON.parse(JSON.stringify(settlementEvents)); },
+        setPublicStudentCount(count) { institutions[0].students = Array.from({ length: count }, (_, index) => ({ studentId: 'student-' + index })); }
     };
 }
 
@@ -580,3 +599,26 @@ test('graduation persistence failure restores institution and character state', 
     assert.equal(harness.publishedCharacterChanges, 0);
 });
 
+
+
+test('public school annual funding replaces the prior treasury debit when student count changes', () => {
+    const harness = loadEducationCommands({ useDatedSettlementWealth: true });
+    const first = harness.commands.applyGovernmentFunding('school-a', 42);
+    assert.equal(first.success, true);
+    assert.equal(first.funding, 8);
+    assert.equal(harness.settlementWealth, 992);
+
+    harness.setPublicStudentCount(2);
+    const corrected = harness.commands.applyGovernmentFunding('school-a', 42);
+
+    assert.equal(corrected.success, true, JSON.stringify(corrected));
+    assert.equal(corrected.funding, 16);
+    assert.equal(harness.settlementWealth, 984,
+        'only the additional eight units should be debited');
+    assert.equal(harness.institutions[0].governmentFundingHistory.length, 1);
+    assert.equal(harness.institutions[0].governmentFundingHistory[0].amount, 16);
+    assert.equal(harness.settlementEvents.length, 1);
+    assert.equal(harness.settlementEvents[0].amount, -16);
+    assert.equal(harness.settlementEvents[0].sourceKey,
+        'annual-public-school-funding:school-a:42');
+});
