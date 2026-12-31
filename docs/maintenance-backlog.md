@@ -1,6 +1,6 @@
 # Maintenance Backlog
 
-**Last reconciled:** 2026-12-31 (annual snapshot implementation status and cousin's IndexedDB migration update)  
+**Last reconciled:** 2026-12-31 (annual snapshot implementation, IndexedDB migration and Diagnostics page review)  
 **Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
