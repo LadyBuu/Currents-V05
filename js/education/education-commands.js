@@ -2983,6 +2983,9 @@
                 transaction && transaction.reason
                     ? transaction.reason : 'Annual tuition reversal failed.',
                 {
+                    amount: tuition.tuition,
+                    year: y,
+                    householdId: household.id,
                     transactionCode: transaction && transaction.code,
                     rolledBack: transaction && transaction.rolledBack === true,
                     rollbackErrors: transaction && transaction.rollbackErrors || [],
@@ -3150,29 +3153,37 @@
         }
 
         var character = _getCharacterById(studentId);
-        if (!character) return _fail('Student character not found');
+        if (!character) return _fail('Student character not found', { amount: tuition.tuition, year: y });
         var household = options.household && options.household.id
             ? options.household
             : (options.requireHousehold === true ? null : _getCharacterHousehold(studentId));
         if (!household) {
             if (prior) {
-                return _fail('The prior tuition payment exists but the selected-year household recipient is unavailable.');
+                return _fail('The prior tuition payment exists but the selected-year household recipient is unavailable.', {
+                    amount: tuition.tuition, year: y
+                });
             }
             if (options.requireHousehold === true) {
-                return _fail('No historical household membership exists for the student in the selected year.');
+                return _fail('No historical household membership exists for the student in the selected year.', {
+                    amount: tuition.tuition, year: y
+                });
             }
             return { success: true, skipped: true, unpaid: true,
                 reason: 'Student has no financial household', amount: tuition.tuition };
         }
         if (prior && prior.householdId && prior.householdId !== household.id) {
-            return _fail('The student household changed after tuition was paid; a coordinated household reversal is required before changing this payment.');
+            return _fail('The student household changed after tuition was paid; a coordinated household reversal is required before changing this payment.', {
+                amount: tuition.tuition, year: y, householdId: household.id
+            });
         }
         var priorAmount = prior ? prior.amount : 0;
         var additionalDue = tuition.tuition - priorAmount;
         var hasProjectedWealth = typeof options.availableWealth === 'number' &&
             isFinite(options.availableWealth);
         if (options.requireKnownWealth === true && !hasProjectedWealth) {
-            return _fail('Historical household wealth is unknown for the selected year; refusing an unsafe tuition affordability decision.');
+            return _fail('Historical household wealth is unknown for the selected year; refusing an unsafe tuition affordability decision.', {
+                amount: tuition.tuition, year: y, householdId: household.id
+            });
         }
         var availableWealth = hasProjectedWealth
             ? options.availableWealth : _getHouseholdWealth(household.id);
