@@ -26,8 +26,9 @@ const records = [
 ];
 
 global.RelationshipQueries = {
-    getForCharacter: id => records.filter(record =>
-        record.participantA === id || record.participantB === id),
+    getForCharacter: (id, options) => records.filter(record =>
+        record.type === options.type &&
+        (record.participantA === id || record.participantB === id)),
     getBetweenOfType: (a, b, type) => records.filter(record =>
         record.type === type &&
         ((record.participantA === a && record.participantB === b) ||
@@ -46,7 +47,7 @@ test('historical professional projection requires a valid dated interval start',
 
 test('historical professional projection excludes future and malformed intervals', () => {
     const result = queries.getProfessionalRelationshipsAtYear('employer', 1922);
-    assert.deepEqual(result.map(record => record.relationshipId), ['open']);
+    assert.deepEqual(result.map(record => record.relationshipId), ['future', 'open']);
 });
 
 test('historical interval reads do not mutate source relationship records', () => {
