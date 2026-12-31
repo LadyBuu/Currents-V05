@@ -1042,7 +1042,7 @@
             // =====================================================================
             if (options.processResidences !== false) {
                 try {
-                    if (typeof window.ResidenceSystem !== 'undefined' && 
+                    if (typeof window.ResidenceSystem !== 'undefined' &&
                         typeof window.ResidenceSystem.processAnnualVacancy === 'function') {
                         var residenceResults = window.ResidenceSystem.processAnnualVacancy(processYear, {
                             dryRun: dryRun,
@@ -1054,15 +1054,40 @@
                             results.residences.details = residenceResults.details || [];
                             if (residenceResults.errors && residenceResults.errors.length > 0) {
                                 results.errors = results.errors.concat(
-                                    residenceResults.errors.map(function(e) { 
-                                        return { system: 'residence_vacancy', error: e.reason, residenceId: e.residenceId };
+                                    residenceResults.errors.map(function(e) {
+                                        return {
+                                            system: 'residence_vacancy',
+                                            error: e.reason || e.error || 'Annual residence vacancy processing failed.',
+                                            residenceId: e.residenceId || null
+                                        };
                                     })
                                 );
                             }
+                            if (residenceResults.success === false &&
+                                (!residenceResults.errors || residenceResults.errors.length === 0)) {
+                                results.errors.push({
+                                    system: 'residence_vacancy',
+                                    error: residenceResults.reason ||
+                                        'Annual residence vacancy processing did not complete successfully.'
+                                });
+                            }
+                        } else {
+                            results.errors.push({
+                                system: 'residence_vacancy',
+                                error: 'Annual residence vacancy processing returned no result.'
+                            });
                         }
+                    } else {
+                        results.errors.push({
+                            system: 'residence_vacancy',
+                            error: 'ResidenceSystem.processAnnualVacancy is not available; no annual vacancy policy is implemented.'
+                        });
                     }
                 } catch (err) {
-                    results.errors.push({ system: 'residence_vacancy', error: err.message });
+                    results.errors.push({
+                        system: 'residence_vacancy',
+                        error: err.message || 'Annual residence vacancy processing failed.'
+                    });
                 }
             }
 
