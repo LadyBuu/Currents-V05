@@ -139,3 +139,78 @@ test('explicit-year lifecycle classifiers reject invalid historical years', () =
     assert.equal(lifecycle.isElderly(character, 1919.5), null);
     assert.equal(Object.keys(lifecycle.groupCharactersByAgeGroup([character], true, 1919.5)).length, 0);
 });
+
+
+test('seeded mortality rolls are stable for each character and year regardless of iteration order', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    const records = [
+        { id: 'alpha', birthYear: 1880, isDeceased: false },
+        { id: 'beta', birthYear: 1890, isDeceased: false }
+    ];
+    function run(order, year) {
+        const observed = [];
+        const context = {
+            _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+            _isValidYear: value => Number.isInteger(value) && value > 0,
+            _evaluateCharacterForYear: (character, evaluatedYear, options) => {
+                observed.push({
+                    id: character.id,
+                    year: evaluatedYear,
+                    mortalityRoll: options.random(),
+                    causeRoll: options.random()
+                });
+                return { died: false };
+            },
+            _processSettlementsForYear: () => null,
+            CS: {
+                getLivingCharacters: () => order.map(id => records.find(record => record.id === id)),
+                getLiveCharacterForMutation: id => records.find(record => record.id === id)
+            },
+            window: { getCurrentYear: () => 1900 },
+            console
+        };
+        vm.runInNewContext(
+            extractFunction(source, 'advanceMortality') +
+            '\nthis.advanceMortality = advanceMortality;',
+            context
+        );
+        const result = context.advanceMortality(1, {
+            startYear: year,
+            seed: 'annual-seed-01',
+            skipSettlements: true
+        });
+        assert.equal(result.success, true);
+        return observed.sort((a, b) => a.id.localeCompare(b.id));
+    }
+
+    const first = run(['alpha', 'beta'], 1910);
+    const replay = run(['beta', 'alpha'], 1910);
+    const nextYear = run(['alpha', 'beta'], 1911);
+    assert.deepEqual(first, replay);
+    assert.notDeepEqual(first, nextYear);
+});
+
+test('seeded mortality rejects invalid seed values before evaluating characters', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    const context = {
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        _isValidYear: value => Number.isInteger(value) && value > 0,
+        window: { getCurrentYear: () => 1900 },
+        CS: { getLivingCharacters: () => [] },
+        console
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'advanceMortality') +
+        '\nthis.advanceMortality = advanceMortality;',
+        context
+    );
+    const result = context.advanceMortality(1, { startYear: 1900, seed: { bad: true } });
+    assert.equal(result.success, false);
+    assert.match(result.reason, /seed must be a string or finite number/);
+});
