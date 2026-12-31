@@ -170,7 +170,8 @@ test('Government position priority projection uses dated history and rejects unk
             id: 'dated', priority: 2, createdYear: 1900,
             priorityHistory: [
                 { year: 1900, priority: 1 },
-                { year: 1920, priority: 2 }
+                { year: 1920, priority: 2 },
+                { year: 2030, priority: 4 }
             ]
         },
         legacy: { id: 'legacy', priority: 3 }
@@ -181,6 +182,8 @@ test('Government position priority projection uses dated history and rejects unk
 
     assert.equal(queries.getPositionPriorityAtYear('dept-1', 'dated', 1919), 1);
     assert.equal(queries.getPositionPriorityAtYear('dept-1', 'dated', 1920), 2);
+    assert.equal(queries.getPositionPriorityAtYear('dept-1', 'dated', 2025), 2);
+    assert.equal(queries.getPositionPriorityAtYear('dept-1', 'dated', 2030), 4);
     assert.equal(queries.getPositionPriorityAtYear('dept-1', 'dated', 1899), null);
     assert.equal(queries.getPositionPriorityAtYear('dept-1', 'legacy', 1919), null);
 });
