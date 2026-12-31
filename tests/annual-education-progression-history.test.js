@@ -98,3 +98,20 @@ test('private school profit removes an orphaned household credit when the owner 
     assert.match(process, /householdId: householdId,[\s\S]*?sourceKey: sourceKey/);
     assert.match(process, /transferHouseholdId, previousProfitAmount/);
 });
+
+
+test('school finance refuses cross-ownership double posting until the prior outcome is reversed', () => {
+    const commandSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js/education/education-commands.js'), 'utf8'
+    );
+    const fundingStart = commandSource.indexOf('function applyGovernmentFunding(');
+    const fundingEnd = commandSource.indexOf('function calculatePrivateSchoolProfit(', fundingStart);
+    const profitStart = commandSource.indexOf('function processPrivateSchoolProfit(');
+    const profitEnd = commandSource.indexOf('function processAllSchoolFinances(', profitStart);
+    const funding = commandSource.slice(fundingStart, fundingEnd);
+    const profit = commandSource.slice(profitStart, profitEnd);
+    assert.match(funding, /priorPrivateProfit/);
+    assert.match(funding, /coordinated reversal is required before public funding can be posted/);
+    assert.match(profit, /priorPublicFunding/);
+    assert.match(profit, /coordinated treasury reversal is required before private profit can be posted/);
+});
