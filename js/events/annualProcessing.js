@@ -375,68 +375,49 @@
     // =========================================================================
 
     function _processCharacterAging(year, options) {
-        var characters = _getCharacters();
+        options = options || {};
         var results = {
-            total: characters.length,
+            total: 0,
             aged: 0,
             died: 0,
+            snapshotOnly: true,
             details: [],
             errors: []
         };
 
-        // The legacy lifecycle API has no applyAgingMortality method. Do not
-        // report characters as aged when no age/mortality operation occurred.
-        // Mortality is forward-only event generation and must be migrated
-        // separately from historical snapshot reconciliation.
-        if (!window.CharacterLifecycle ||
-            typeof window.CharacterLifecycle.applyAgingMortality !== 'function') {
+        // Selecting/reconciling a historical year is a read operation. It must
+        // never roll mortality again or mutate a character's canonical age or
+        // life state. The old applyAgingMortality call was not a real API and
+        // forward-only advanceMortality is deliberately not a substitute.
+        if (!window.CharacterQueries ||
+            typeof window.CharacterQueries.getAllCharactersAtYear !== 'function') {
             results.errors.push({
                 system: 'character_aging',
-                error: 'Annual aging/mortality is unavailable: the legacy applyAgingMortality API is not implemented. No characters were mutated.'
+                error: 'Historical character projection is unavailable. No characters were mutated.'
             });
             return results;
         }
 
+        var characters = window.CharacterQueries.getAllCharactersAtYear(year, {
+            includeDeceased: true
+        });
+        results.total = characters.length;
+
         for (var i = 0; i < characters.length; i++) {
             var character = characters[i];
-            if (!character || character.isDeceased) continue;
+            if (!character) continue;
 
-            try {
-                var age = typeof window.calculateAge === 'function' ?
-                    window.calculateAge(character.birthYear, false, null) :
-                    year - (character.birthYear || 0);
+            var deceased = character.isDeceased === true;
+            if (deceased) results.died++;
+            else results.aged++;
 
-                if (typeof window.CharacterLifecycle !== 'undefined' && 
-                    typeof window.CharacterLifecycle.applyAgingMortality === 'function') {
-                    var mortalityResult = window.CharacterLifecycle.applyAgingMortality(character, 1);
-                    if (mortalityResult && mortalityResult.success) {
-                        results.died++;
-                        results.details.push({
-                            characterId: character.id,
-                            name: character.name + ' ' + (character.surname || ''),
-                            age: age,
-                            action: 'died',
-                            reason: mortalityResult.reason || 'Old age'
-                        });
-                        continue;
-                    }
-                }
-
-                results.aged++;
-                results.details.push({
-                    characterId: character.id,
-                    name: character.name + ' ' + (character.surname || ''),
-                    age: age,
-                    action: 'aged'
-                });
-
-            } catch (err) {
-                results.errors.push({
-                    characterId: character.id,
-                    name: character.name || 'Unknown',
-                    reason: err.message || 'Unknown error'
-                });
-            }
+            results.details.push({
+                characterId: character.id,
+                name: (character.name || 'Unknown') + (character.surname ? ' ' + character.surname : ''),
+                age: typeof character.age === 'number' ? character.age : null,
+                action: deceased ? 'deceased-in-selected-year' : 'alive-in-selected-year',
+                snapshotYear: year
+            });
         }
 
         return results;
