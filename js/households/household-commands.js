@@ -800,15 +800,23 @@
                 sequence = Math.max(sequence, entry.sequence + 1);
             }
         });
-        household.headHistory.push({
-            characterId: newHeadId || null,
-            year: year,
-            reason: reason || 'Headship changed',
-            sequence: sequence
+        var normalizedReason = reason || 'Headship changed';
+        var existingHeadEvent = household.headHistory.some(function (entry) {
+            return entry && entry.year === year &&
+                (entry.characterId || null) === (newHeadId || null) &&
+                entry.reason === normalizedReason;
         });
-        household.headHistory.sort(function (a, b) {
-            return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
-        });
+        if (!existingHeadEvent) {
+            household.headHistory.push({
+                characterId: newHeadId || null,
+                year: year,
+                reason: normalizedReason,
+                sequence: sequence
+            });
+            household.headHistory.sort(function (a, b) {
+                return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
+            });
+        }
 
         // Headship changes also alter the household role. Preserve those
         // role changes in the character reverse index instead of leaving
@@ -3653,64 +3661,262 @@
         _internal.getAllHouseholdRecords({ includeDeprecated: true }).forEach(function (household) {
             var householdChanged = false;
             var idx = Array.isArray(household.members) ? _findMember(household, characterId) : -1;
-            if (idx === -1) return;
 
-            // Succession is independent of household closure. A death must
-            // still be processed when the deceased was not the household head.
-            if (household.members[idx].isHead === true) {
-                var deceasedHead = Object.assign({}, household.members[idx]);
-                var successorId = _rules.pickSuccessor(household, function (id) {
-                    return id === characterId ? null : _getCharacterById(id);
-                });
-                if (successorId) {
-                    _rules.applyHeadChange(household, successorId, y, 'Succession after death');
+            // Resolve membership and life state in the death year, not from
+            // today's household roster. A member who joined after the death,
+            // or who only died in a later year, must not alter this snapshot.
+            var historicalMembers = null;
+            var historicalMemberById = Object.create(null);
+            if (window.HouseholdQueries &&
+                typeof window.HouseholdQueries.getHouseholdMembersAtYear === 'function') {
+                try {
+                    historicalMembers = window.HouseholdQueries.getHouseholdMembersAtYear(
+                        household.id, y
+                    );
+                } catch (historyError) {
+                    historicalMembers = null;
+                }
+                if (!Array.isArray(historicalMembers)) {
+                    historicalMembers = null;
                 } else {
+                    historicalMembers.forEach(function (historicalMember) {
+                        if (historicalMember && historicalMember.characterId) {
+                            historicalMemberById[historicalMember.characterId] = historicalMember;
+                        }
+                    });
+                    if (!historicalMemberById[characterId]) return;
+                }
+            }
+            if (!historicalMembers && idx === -1) return;
+            var historicalDeceasedMember = historicalMembers
+                ? historicalMemberById[characterId] : null;
+
+            // Succession is independent of household closure. Use the
+            // selected-year character projection for eligibility, while only
+            // promoting someone who is still a current household member.
+            var wasHead = historicalDeceasedMember
+                ? historicalDeceasedMember.isHead === true
+                : (idx !== -1 && household.members[idx].isHead === true);
+            if (wasHead) {
+                var deceasedHead = Object.assign(
+                    {},
+                    idx !== -1 ? household.members[idx] : {},
+                    historicalDeceasedMember || {},
+                    { characterId: characterId, isHead: true }
+                );
+                var successorHousehold = household;
+                if (historicalMembers) {
+                    successorHousehold = {
+                        members: historicalMembers.map(function (member) {
+                            return {
+                                characterId: member.characterId,
+                                type: member.type,
+                                isHead: member.isHead,
+                                joinedYear: member.joinedYear
+                            };
+                        })
+                    };
+                }
+                var successorId = _rules.pickSuccessor(successorHousehold, function (id) {
+                    if (id === characterId) return null;
+                    if (historicalMembers) {
+                        var historicalMember = historicalMemberById[id];
+                        return historicalMember ? historicalMember.character : null;
+                    }
+                    return _getCharacterById(id);
+                });
+                var successorIsCurrentMember = successorId &&
+                    _findMember(household, successorId) !== -1;
+                var hasLaterHeadHistory = Array.isArray(household.headHistory) &&
+                    household.headHistory.some(function (entry) {
+                        return entry && typeof entry.year === 'number' && entry.year > y;
+                    });
+                var headChangeReason = successorId
+                    ? 'Succession after death' : 'Head died without successor';
+                var headChangeAlreadyRecorded = Array.isArray(household.headHistory) &&
+                    household.headHistory.some(function (entry) {
+                        return entry && entry.year === y &&
+                            (entry.characterId || null) === (successorId || null) &&
+                            entry.reason === headChangeReason;
+                    });
+                var currentHead = household.members.filter(function (member) {
+                    return member && member.isHead === true;
+                })[0] || null;
+                if (!hasLaterHeadHistory && successorIsCurrentMember &&
+                    (!currentHead || currentHead.characterId !== successorId)) {
+                    _rules.applyHeadChange(household, successorId, y, 'Succession after death');
+                } else if (!hasLaterHeadHistory && idx !== -1 &&
+                    household.members[idx].isHead === true && !successorIsCurrentMember) {
+                    // Do not leave a deceased current head in place when the
+                    // historical successor has since left the household.
                     household.members[idx].isHead = false;
                     household.members[idx].headSince = null;
                     household.members[idx].role = 'Family Member';
                 }
-                _recordHouseholdHeadChange(
-                    household, successorId || null, y,
-                    successorId ? 'Succession after death' : 'Head died without successor',
-                    deceasedHead
-                );
+
+                if (hasLaterHeadHistory) {
+                    // Record the historical succession without overwriting
+                    // today's head/member role state.
+                    if (!headChangeAlreadyRecorded) {
+                        if (!Array.isArray(household.headHistory)) household.headHistory = [];
+                        var headSequence = 0;
+                        household.headHistory.forEach(function (entry) {
+                            if (entry && entry.year === y && typeof entry.sequence === 'number') {
+                                headSequence = Math.max(headSequence, entry.sequence + 1);
+                            }
+                        });
+                        household.headHistory.push({
+                            characterId: successorId || null,
+                            year: y,
+                            reason: headChangeReason,
+                            sequence: headSequence
+                        });
+                        household.headHistory.sort(function (a, b) {
+                            return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
+                        });
+                    }
+                } else if (!headChangeAlreadyRecorded) {
+                    _recordHouseholdHeadChange(
+                        household, successorId || null, y,
+                        headChangeReason,
+                        deceasedHead
+                    );
+                }
                 changed = true;
                 householdChanged = true;
             }
 
-            // When the final living member dies, preserve the last real
-            // financial position before setting the inactive household's
-            // current wealth to zero. Historical views can then distinguish
-            // the family's wealth at closure from its present-day value.
+            // Count people who were household members and alive in the death
+            // year. The current isDeceased flag is not a historical fact.
             var livingCount = 0;
-            for (var mi = 0; mi < household.members.length; mi++) {
-                var candidate = household.members[mi];
-                if (!candidate || candidate.characterId === characterId) continue;
-                var person = _getCharacterById(candidate.characterId);
-                if (person && person.isDeceased !== true) livingCount++;
+            if (historicalMembers) {
+                for (var hm = 0; hm < historicalMembers.length; hm++) {
+                    var historicalMember = historicalMembers[hm];
+                    if (!historicalMember || historicalMember.characterId === characterId) continue;
+                    if (!historicalMember.character ||
+                        historicalMember.character.isDeceased !== true) livingCount++;
+                }
+            } else {
+                // Legacy fallback for worlds without historical membership
+                // projections. It is intentionally not used when the query
+                // returns a valid (including empty) historical member list.
+                for (var mi = 0; mi < household.members.length; mi++) {
+                    var candidate = household.members[mi];
+                    if (!candidate || candidate.characterId === characterId) continue;
+                    var person = _getCharacterById(candidate.characterId);
+                    if (person && person.isDeceased !== true) livingCount++;
+                }
             }
+
             if (livingCount === 0) {
                 var economy = household.economy && typeof household.economy === 'object'
                     ? Object.assign({}, household.economy) : {};
-                if (!economy.terminalWealthSnapshot) {
-                    var resources = household.resources && typeof household.resources === 'object'
-                        ? Object.assign({}, household.resources) : {};
-                    economy.terminalWealthSnapshot = {
+                var terminalHistory = Array.isArray(economy.terminalWealthHistory)
+                    ? economy.terminalWealthHistory.slice() : [];
+                if (economy.terminalWealthSnapshot &&
+                    !terminalHistory.some(function (snapshot) {
+                        return snapshot && snapshot.year === economy.terminalWealthSnapshot.year;
+                    })) {
+                    terminalHistory.push(Object.assign({}, economy.terminalWealthSnapshot));
+                }
+                var hasSnapshotForYear = terminalHistory.some(function (snapshot) {
+                    return snapshot && snapshot.year === y;
+                });
+                var createdTerminalSnapshot = false;
+                var preserveCurrentWealth = true;
+                if (!hasSnapshotForYear) {
+                    var wealthResult = window.HouseholdEconomy &&
+                        typeof window.HouseholdEconomy.getHouseholdWealthAtYear === 'function'
+                        ? window.HouseholdEconomy.getHouseholdWealthAtYear(household.id, y)
+                        : null;
+                    var debtResult = window.HouseholdEconomy &&
+                        typeof window.HouseholdEconomy.getHouseholdDebtAtYear === 'function'
+                        ? window.HouseholdEconomy.getHouseholdDebtAtYear(household.id, y)
+                        : null;
+                    var wealthKnown = !!(wealthResult && wealthResult.known === true &&
+                        typeof wealthResult.wealth === 'number' && isFinite(wealthResult.wealth));
+                    var debtKnown = !!(debtResult && debtResult.known === true &&
+                        typeof debtResult.value === 'number' && isFinite(debtResult.value));
+                    var resources = {};
+                    ['food', 'livestock', 'goods'].forEach(function (resourceType) {
+                        var resourceResult = window.HouseholdEconomy &&
+                            typeof window.HouseholdEconomy.getHouseholdResourceAtYear === 'function'
+                            ? window.HouseholdEconomy.getHouseholdResourceAtYear(
+                                household.id, resourceType, y
+                            )
+                            : null;
+                        resources[resourceType] = resourceResult && resourceResult.known === true &&
+                            typeof resourceResult.value === 'number' && isFinite(resourceResult.value)
+                            ? resourceResult.value : null;
+                    });
+
+                    var hasLaterWealthEvents = Array.isArray(economy.wealthLedger) &&
+                        economy.wealthLedger.some(function (event) {
+                            return event && typeof event.year === 'number' && event.year > y;
+                        });
+                    var hasLaterMembershipEvents = !historicalMembers ||
+                        typeof window.getCharacters !== 'function';
+                    if (!hasLaterMembershipEvents && typeof window.getCharacters === 'function') {
+                        try {
+                            var allCharacters = window.getCharacters();
+                            if (!Array.isArray(allCharacters)) {
+                                hasLaterMembershipEvents = true;
+                            } else {
+                                for (var ci = 0; ci < allCharacters.length && !hasLaterMembershipEvents; ci++) {
+                                    var characterHistory = allCharacters[ci] &&
+                                        Array.isArray(allCharacters[ci].householdHistory)
+                                        ? allCharacters[ci].householdHistory : [];
+                                    for (var ch = 0; ch < characterHistory.length; ch++) {
+                                        var membershipEntry = characterHistory[ch];
+                                        if (!membershipEntry || membershipEntry.householdId !== household.id) continue;
+                                        if ((typeof membershipEntry.joinedYear === 'number' &&
+                                                membershipEntry.joinedYear > y) ||
+                                            (typeof membershipEntry.leftYear === 'number' &&
+                                                membershipEntry.leftYear > y)) {
+                                            hasLaterMembershipEvents = true;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (characterHistoryError) {
+                            hasLaterMembershipEvents = true;
+                        }
+                    }
+                    var hasLaterMembers = hasLaterMembershipEvents ||
+                        household.members.some(function (member) {
+                            return member && member.characterId !== characterId &&
+                                !historicalMemberById[member.characterId];
+                        });
+                    preserveCurrentWealth = !wealthKnown || hasLaterWealthEvents || hasLaterMembers;
+
+                    var terminalSnapshot = {
                         year: y,
-                        wealth: typeof household.wealth === 'number' && isFinite(household.wealth)
-                            ? household.wealth : 0,
-                        debt: typeof household.debt === 'number' && isFinite(household.debt)
-                            ? household.debt : 0,
+                        wealth: wealthKnown ? wealthResult.wealth : null,
+                        wealthKnown: wealthKnown,
+                        debt: debtKnown ? debtResult.value : null,
+                        debtKnown: debtKnown,
                         resources: resources,
                         reason: 'Last household member died',
+                        currentWealthPreserved: preserveCurrentWealth,
                         recordedAt: Date.now()
                     };
+                    terminalHistory.push(terminalSnapshot);
+                    terminalHistory.sort(function (a, b) {
+                        return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
+                    });
+                    economy.terminalWealthHistory = terminalHistory;
+                    economy.terminalWealthSnapshot = terminalHistory[terminalHistory.length - 1];
                     household.economy = economy;
                     closedHouseholds.push(household.id);
                     changed = true;
                     householdChanged = true;
+                    createdTerminalSnapshot = true;
                 }
-                if (household.wealth !== 0) {
+                // Only the first closure transition may zero the current
+                // balance. A retry must never erase later transactions.
+                if (createdTerminalSnapshot && preserveCurrentWealth !== true &&
+                    household.wealth !== 0) {
                     household.wealth = 0;
                     changed = true;
                     householdChanged = true;
@@ -3720,7 +3926,9 @@
         });
         var assignments = _internal.getAllAssignmentRecords();
         assignments.forEach(function (a) {
-            if (!a || a.characterId !== characterId || a.endYear != null) return;
+            if (!a || a.characterId !== characterId) return;
+            if (typeof a.startYear === 'number' && a.startYear > y) return;
+            if (typeof a.endYear === 'number' && a.endYear <= y) return;
             a.endYear = Math.max(y, a.startYear != null ? a.startYear : y);
             a.endReason = 'Holder died or was removed';
             a.updatedAt = Date.now();

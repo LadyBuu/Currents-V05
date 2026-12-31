@@ -193,6 +193,21 @@
             };
         }
 
+        // Do not leak a later household-closure snapshot into an
+        // earlier selected year. The query returns the latest closure fact
+        // effective on or before this year's view.
+        var historicalHouseholdSnapshot = null;
+        var householdQueries = T.queries();
+        if (householdQueries &&
+            typeof householdQueries.getHouseholdSnapshotAtYear === 'function') {
+            historicalHouseholdSnapshot = householdQueries.getHouseholdSnapshotAtYear(
+                householdId, year
+            );
+        }
+        summary.terminalWealthSnapshot = historicalHouseholdSnapshot
+            ? historicalHouseholdSnapshot.terminalWealthSnapshot || null
+            : null;
+
         var HE = T.economy();
         if (!HE) {
             return {
@@ -421,13 +436,20 @@
     function _renderTerminalWealthSnapshot(d) {
         var snapshot = d.household && d.household.terminalWealthSnapshot;
         if (!snapshot || typeof snapshot.year !== 'number' || snapshot.year > d.year) return '';
+        var wealthText = snapshot.wealthKnown === false ||
+            typeof snapshot.wealth !== 'number'
+            ? 'Unknown'
+            : String(snapshot.wealth) + 'g';
+        var currentWealthNote = snapshot.currentWealthPreserved === true
+            ? 'Current household wealth was preserved because later financial or membership records exist, or no dated balance was available.'
+            : 'Current household wealth is 0. This preserves the final historical balance.';
         return '' +
             '<div class="hh-econ-closure-note" role="note">' +
                 '<strong>Wealth at household closure</strong>' +
-                '<span>' + T.esc(String(snapshot.wealth)) + 'g recorded in year ' +
+                '<span>' + T.esc(wealthText) + ' recorded in year ' +
                     T.esc(String(snapshot.year)) +
                 '</span>' +
-                '<small>Current household wealth is 0. This preserves the final historical balance.</small>' +
+                '<small>' + T.esc(currentWealthNote) + '</small>' +
             '</div>';
     }
 
