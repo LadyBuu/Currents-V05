@@ -894,7 +894,14 @@
             ownerId: options.ownerId || null,
             ownerName: options.ownerName || null,
             ownerSince: options.ownerSince || null,
-            ownershipHistory: [],
+            ownershipHistory: options.ownerType && options.ownerId ? [{
+                ownerType: options.ownerType,
+                ownerId: options.ownerId,
+                ownerName: options.ownerName || null,
+                year: typeof options.ownerSince === 'number' ? options.ownerSince : year,
+                sequence: 0,
+                action: 'created'
+            }] : [],
 
             renterType: null,
             renterId: null,
@@ -2048,27 +2055,46 @@
         var year = _resolveYear(options.ownerSince);
         if (year === null) return _fail('INVALID_YEAR', 'Invalid owner-since year');
 
-        var oldOwnerId = r.ownerId;
-        var oldOwnerType = r.ownerType;
-        var oldOwnerName = r.ownerName;
-
-        r.ownerType = ownerType;
-        r.ownerId = ownerId;
-        r.ownerName = options.ownerName || _lookupOwnerName(ownerType, ownerId);
-        r.ownerSince = year;
-
         if (!Array.isArray(r.ownershipHistory)) r.ownershipHistory = [];
+        var previousOwner = null;
+        r.ownershipHistory.forEach(function (entry, index) {
+            if (!entry || typeof entry.year !== 'number' || entry.year > year) return;
+            var sequence = typeof entry.sequence === 'number' ? entry.sequence : index;
+            if (!previousOwner || entry.year > previousOwner.year ||
+                (entry.year === previousOwner.year && sequence >= previousOwner.sequence)) {
+                previousOwner = {
+                    year: entry.year, sequence: sequence,
+                    ownerType: entry.ownerType, ownerId: entry.ownerId,
+                    ownerName: entry.ownerName
+                };
+            }
+        });
+        if (previousOwner && previousOwner.ownerType === ownerType && previousOwner.ownerId === ownerId) {
+            return _ok({ residenceId: residenceId, ownerType: ownerType, ownerId: ownerId, unchanged: true });
+        }
+        var ownerName = options.ownerName || _lookupOwnerName(ownerType, ownerId);
         r.ownershipHistory.push({
             ownerType: ownerType,
             ownerId: ownerId,
-            ownerName: r.ownerName,
+            ownerName: ownerName,
             year: year,
+            sequence: r.ownershipHistory.length,
             action: 'set_owner',
-            previousOwnerId: oldOwnerId,
-            previousOwnerType: oldOwnerType,
-            previousOwnerName: oldOwnerName,
+            previousOwnerId: previousOwner ? previousOwner.ownerId : r.ownerId || null,
+            previousOwnerType: previousOwner ? previousOwner.ownerType : r.ownerType || null,
+            previousOwnerName: previousOwner ? previousOwner.ownerName : r.ownerName || null,
             timestamp: Date.now()
         });
+        r.ownershipHistory.sort(function (a, b) {
+            return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
+        });
+        var latestOwner = r.ownershipHistory[r.ownershipHistory.length - 1];
+        if (latestOwner) {
+            r.ownerType = latestOwner.ownerType || null;
+            r.ownerId = latestOwner.ownerId || null;
+            r.ownerName = latestOwner.ownerName || null;
+            r.ownerSince = latestOwner.year;
+        }
 
         if (!r.renterId) {
             r.rentalStatus = RENTAL_STATUS.VACANT;
