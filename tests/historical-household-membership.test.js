@@ -284,3 +284,49 @@ test('historical household staff uses selected-year membership and assignments',
     assert.deepEqual(Array.from(staff[0].assignments, item => item.id), ['current-at-snapshot']);
     assert.equal(staff[0].assignments[0].snapshotYear, 1919);
 });
+
+
+test('unassigned household staff respects the selected historical year', () => {
+    const household = {
+        id: 'h1',
+        members: [{ characterId: 'staffer', joinedYear: 1910, type: 'staff', departmentId: 'dept-a' }]
+    };
+    const characters = [{
+        id: 'staffer',
+        name: 'Staffer',
+        birthYear: 1880,
+        householdHistory: [{
+            householdId: 'h1',
+            joinedYear: 1910,
+            leftYear: null,
+            type: 'staff',
+            departmentId: 'dept-a',
+            typeHistory: [{ year: 1910, sequence: 0, type: 'staff' }],
+            departmentHistory: [{ year: 1910, sequence: 0, departmentId: 'dept-a' }]
+        }]
+    }];
+    const assignments = [{
+        id: 'future-assignment',
+        householdId: 'h1',
+        characterId: 'staffer',
+        positionId: 'p1',
+        startYear: 1920,
+        endYear: null,
+        title: 'Steward'
+    }];
+    const queries = loadQueries(household, characters, assignments);
+
+    const beforeAppointment = queries.getUnassignedHouseholdStaff('h1', {
+        referenceYear: 1919,
+        departmentId: 'dept-a'
+    });
+    assert.equal(beforeAppointment.length, 1);
+    assert.equal(beforeAppointment[0].characterId, 'staffer');
+    assert.equal(beforeAppointment[0].assignments.length, 0);
+
+    const afterAppointment = queries.getUnassignedHouseholdStaff('h1', {
+        referenceYear: 1920,
+        departmentId: 'dept-a'
+    });
+    assert.equal(afterAppointment.length, 0);
+});

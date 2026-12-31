@@ -1603,8 +1603,12 @@
         return result;
     }
 
-    function getUnassignedHouseholdStaff(householdId) {
-        var staff = getHouseholdStaff(householdId, { activeOnly: true });
+    function getUnassignedHouseholdStaff(householdId, options) {
+        options = options || {};
+        // Preserve the historical snapshot context when determining whether
+        // a staff member had an active assignment in the requested year.
+        var staffOptions = Object.assign({}, options, { activeOnly: true });
+        var staff = getHouseholdStaff(householdId, staffOptions);
         var result = [];
         for (var i = 0; i < staff.length; i++) {
             var hasActive = false;
