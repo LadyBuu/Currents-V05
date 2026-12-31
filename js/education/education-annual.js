@@ -1105,7 +1105,10 @@
                     attemptedTuitionYears[paidYear] = true;
                     var reversalResult = _commands().chargeAnnualTuition(
                         archiveInstitution.id, withdrawnStudent.studentId, paidYear,
-                        { persist: shouldPersist }
+                        {
+                            persist: shouldPersist,
+                            withdrawalEpisodeId: withdrawnStudent.withdrawalEpisodeId
+                        }
                     );
                     if (!reversalResult || reversalResult.success !== true) {
                         results.errors.push({
@@ -1432,7 +1435,10 @@
                 attemptedInstitutionTuitionYears[archivedPaymentYear] = true;
                 var archivedReversal = _commands().chargeAnnualTuition(
                     inst.id, archivedStudent.studentId, archivedPaymentYear,
-                    { persist: shouldPersist }
+                    {
+                        persist: shouldPersist,
+                        withdrawalEpisodeId: archivedStudent.withdrawalEpisodeId
+                    }
                 );
                 if (!archivedReversal || archivedReversal.success !== true) {
                     results.errors.push({
