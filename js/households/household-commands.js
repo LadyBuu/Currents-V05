@@ -2533,12 +2533,17 @@
             }
         }
 
+        var createdYear = _resolveYear(options.year);
+        if (createdYear === null) return _fail('INVALID_YEAR', 'Invalid department effective year');
         var dept = {
             id: _generateId('dept'),
             name: trimmed,
             headId: null,
             headName: null,
-            createdAt: Date.now()
+            createdAt: Date.now(),
+            createdYear: createdYear,
+            removedYear: null,
+            history: []
         };
 
         if (options.headId) {
@@ -2569,6 +2574,7 @@
                 (head.surname ? ' ' + head.surname : '');
         }
 
+        dept.history.push({ year: createdYear, action: 'created', name: dept.name, headId: dept.headId, headName: dept.headName });
         departments.push(dept);
         household.departments = departments;
         household.updatedAt = Date.now();
@@ -2593,7 +2599,9 @@
         for (var i = 0; i < departments.length; i++) {
             if (departments[i].id === departmentId) { idx = i; break; }
         }
-        if (idx === -1) return _fail('NOT_FOUND', 'Department not found');
+        if (idx === -1 || departments[idx].removedYear !== undefined && departments[idx].removedYear !== null) return _fail('NOT_FOUND', 'Department not found');
+        var removalYear = _resolveYear(options.year);
+        if (removalYear === null) return _fail('INVALID_YEAR', 'Invalid department removal year');
 
         if (options.transferMembers !== false
             && Array.isArray(household.members)) {
@@ -2604,7 +2612,9 @@
             }
         }
 
-        departments.splice(idx, 1);
+        departments[idx].removedYear = removalYear;
+        if (!Array.isArray(departments[idx].history)) departments[idx].history = [];
+        departments[idx].history.push({ year: removalYear, action: 'removed', name: departments[idx].name, headId: departments[idx].headId, headName: departments[idx].headName });
         household.updatedAt = Date.now();
 
         _commit('householdDepartmentRemoved', {
@@ -2616,6 +2626,7 @@
     }
 
     function updateDepartment(householdId, departmentId, updates) {
+        updates = updates || {};
         var household = _internal.getHouseholdRecord(householdId);
         if (!household) return _fail('NOT_FOUND', 'Household not found');
 
@@ -2628,7 +2639,9 @@
                 break;
             }
         }
-        if (!dept) return _fail('NOT_FOUND', 'Department not found');
+        if (!dept || (dept.removedYear !== undefined && dept.removedYear !== null)) return _fail('NOT_FOUND', 'Department not found');
+        var effectiveYear = _resolveYear(updates.year);
+        if (effectiveYear === null) return _fail('INVALID_YEAR', 'Invalid department effective year');
 
         if (updates.name !== undefined && updates.name !== null) {
             var trimmed = String(updates.name).trim();
@@ -2669,6 +2682,8 @@
             }
         }
 
+        if (!Array.isArray(dept.history)) dept.history = [];
+        dept.history.push({ year: effectiveYear, action: 'updated', name: dept.name, headId: dept.headId, headName: dept.headName });
         household.updatedAt = Date.now();
 
         _commit('householdDepartmentUpdated', {
@@ -3082,9 +3097,14 @@
             description: data.description || '',
             priority: data.priority !== undefined ? data.priority : 10,
             createdAt: Date.now(),
-            updatedAt: Date.now()
+            updatedAt: Date.now(),
+            createdYear: _resolveYear(data.year),
+            deletedYear: null,
+            history: []
         };
 
+        if (position.createdYear === null) return _fail('INVALID_YEAR', 'Invalid position effective year');
+        position.history.push({ year: position.createdYear, action: 'created', name: position.name, departmentId: position.departmentId, requiredRoleId: position.requiredRoleId, minSkillLevel: position.minSkillLevel, description: position.description, priority: position.priority });
         _addPositionRecord(position);
 
         _commit('householdPositionCreated', {
@@ -3097,6 +3117,7 @@
     }
 
     function updatePosition(positionId, updates) {
+        updates = updates || {};
         var position = _internal.getPositionRecord(positionId);
         if (!position) return _fail('NOT_FOUND', 'Position not found');
 
@@ -3108,6 +3129,8 @@
             }
         }
 
+        var effectiveYear = _resolveYear(updates.year);
+        if (effectiveYear === null) return _fail('INVALID_YEAR', 'Invalid position effective year');
         var allowed = ['name', 'departmentId', 'requiredRoleId',
             'minSkillLevel', 'description', 'priority'];
         for (var i = 0; i < allowed.length; i++) {
@@ -3115,6 +3138,8 @@
             if (updates[k] !== undefined) position[k] = updates[k];
         }
         position.updatedAt = Date.now();
+        if (!Array.isArray(position.history)) position.history = [];
+        position.history.push({ year: effectiveYear, action: 'updated', name: position.name, departmentId: position.departmentId, requiredRoleId: position.requiredRoleId, minSkillLevel: position.minSkillLevel, description: position.description, priority: position.priority });
 
         var all = _internal.getAllPositionRecords();
         _internal.replaceHouseholdPositions(all);
@@ -3131,10 +3156,17 @@
         var position = _internal.getPositionRecord(positionId);
         if (!position) return _fail('NOT_FOUND', 'Position not found');
 
-        _removePositionRecord(positionId);
+        var deletionYear = _resolveYear(options.year);
+        if (deletionYear === null) return _fail('INVALID_YEAR', 'Invalid position deletion year');
+        if (position.deletedYear !== undefined && position.deletedYear !== null) return _fail('NOT_FOUND', 'Position already deleted');
+        position.deletedYear = deletionYear;
+        if (!Array.isArray(position.history)) position.history = [];
+        position.history.push({ year: deletionYear, action: 'deleted', name: position.name, departmentId: position.departmentId, requiredRoleId: position.requiredRoleId, minSkillLevel: position.minSkillLevel, description: position.description, priority: position.priority });
+        var allPositions = _internal.getAllPositionRecords();
+        _internal.replaceHouseholdPositions(allPositions);
 
         var removedAssignments = [];
-        if (options.removeAssignments !== false) {
+        if (options.removeAssignments === true) {
             var assignments = _internal.getAllAssignmentRecords();
             var filtered = [];
             for (var i = 0; i < assignments.length; i++) {
