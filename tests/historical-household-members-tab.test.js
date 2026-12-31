@@ -98,3 +98,42 @@ test('Household Members never falls back to present-day headship or status', () 
     assert.doesNotMatch(source, /T\.getHouseholdStatus\(householdId\)/);
     assert.match(source, /selected-year membership, headship and status projections are required/);
 });
+
+
+test('department and position definitions retain effective-year history', () => {
+    assert.match(commands, /createdYear: createdYear/);
+    assert.match(commands, /action: 'created', name: dept\.name/);
+    assert.match(commands, /departments\[idx\]\.removedYear = removalYear/);
+    assert.match(commands, /action: 'removed', name: departments\[idx\]\.name/);
+    assert.match(commands, /dept\.history\.push\(\{ year: effectiveYear/);
+    assert.match(commands, /createdYear: _resolveYear\(data\.year\)/);
+    assert.match(commands, /position\.history\.push\(\{ year: effectiveYear/);
+    assert.match(commands, /position\.deletedYear = deletionYear/);
+    assert.match(commands, /action: 'deleted', name: position\.name/);
+});
+
+test('dated department and position query projections exclude unknown legacy definitions', () => {
+    const queries = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-queries.js'),
+        'utf8'
+    );
+    assert.match(queries, /function getHouseholdDepartmentsAtYear/);
+    assert.match(queries, /typeof department\.createdYear !== 'number'/);
+    assert.match(queries, /latest\.action === 'removed'/);
+    assert.match(queries, /function getHouseholdPositionsAtYear/);
+    assert.match(queries, /typeof position\.createdYear !== 'number'/);
+    assert.match(queries, /latest\.action === 'deleted'/);
+    assert.match(queries, /getHouseholdDepartmentsAtYear: getHouseholdDepartmentsAtYear/);
+    assert.match(queries, /getHouseholdPositionsAtYear: getHouseholdPositionsAtYear/);
+});
+
+test('Household Departments uses dated definition projections, not current definitions', () => {
+    const tab = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'tabs', 'household-departments-tab.js'),
+        'utf8'
+    );
+    assert.match(tab, /getHouseholdDepartmentsAtYear\(householdId, year\)/);
+    assert.match(tab, /getHouseholdPositionsAtYear\(\{ householdId: householdId \}, year\)/);
+    assert.doesNotMatch(tab, /departments = T\.getHouseholdDepartments\(householdId\)/);
+    assert.doesNotMatch(tab, /positions = T\.getHouseholdPositions\(\{ householdId: householdId \}\)/);
+});
