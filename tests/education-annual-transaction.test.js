@@ -73,11 +73,21 @@ function loadTuitionHarness(options = {}) {
             trackTuitionExpense(id, amount, institutionId, studentId, year, mutationOptions) {
                 householdWrites++;
                 pendingHouseholdEvents++;
-                household.wealth -= amount;
-                household.economy.tuitionExpenses += amount;
-                household.economy.tuitionExpensesHistory.push({
-                    year, institutionId, studentId, amount, settled: true
-                });
+                const sourceKey = mutationOptions && mutationOptions.sourceKey;
+                const prior = sourceKey
+                    ? household.economy.tuitionExpensesHistory.find(entry => entry.sourceKey === sourceKey)
+                    : null;
+                const delta = amount - (prior ? prior.amount : 0);
+                household.wealth -= delta;
+                household.economy.tuitionExpenses += delta;
+                if (prior) {
+                    prior.amount = amount;
+                    prior.timestamp = Date.now();
+                } else {
+                    household.economy.tuitionExpensesHistory.push({
+                        year, institutionId, studentId, amount, settled: true, sourceKey
+                    });
+                }
                 return { success: true, skippedPersist: mutationOptions.skipPersist === true };
             }
         },
@@ -138,7 +148,8 @@ function loadTuitionHarness(options = {}) {
         get publishedHouseholdEvents() { return publishedHouseholdEvents; },
         get discardedHouseholdEvents() { return discardedHouseholdEvents; },
         get publishedEducationEvents() { return publishedEducationEvents; },
-        get discardedEducationEvents() { return discardedEducationEvents; }
+        get discardedEducationEvents() { return discardedEducationEvents; },
+        setTuition(amount) { institution.customTuition = amount; }
     };
 }
 
@@ -243,3 +254,42 @@ test('annual pipeline passes persistence ownership into every Education stage', 
     assert.match(source, /Final institution flush skipped because an earlier stage could not confirm rollback/);
 });
 
+
+
+test('annual tuition replaces a changed same-year amount instead of charging twice', () => {
+    const harness = loadTuitionHarness();
+    const first = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+    assert.equal(first.success, true);
+    assert.equal(harness.household.wealth, 400);
+
+    harness.setTuition(150);
+    const corrected = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+
+    assert.equal(corrected.success, true, JSON.stringify(corrected));
+    assert.equal(corrected.amount, 150);
+    assert.equal(harness.household.wealth, 350,
+        'only the 50 increase should be debited after the original 100 payment');
+    assert.equal(harness.household.economy.tuitionExpenses, 150);
+    assert.equal(harness.household.economy.tuitionExpensesHistory.length, 1);
+    assert.equal(harness.household.economy.tuitionExpensesHistory[0].amount, 150);
+    assert.equal(harness.institution.students[0].tuitionPayments.length, 1);
+    assert.equal(harness.institution.students[0].tuitionPayments[0].amount, 150);
+    assert.equal(harness.institution.students[0].tuitionPaid, 150);
+    assert.equal(harness.saveCalls, 2);
+});
+
+test('annual tuition refunds a same-year decrease and keeps one payment record', () => {
+    const harness = loadTuitionHarness();
+    harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+    harness.setTuition(60);
+
+    const corrected = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+
+    assert.equal(corrected.success, true, JSON.stringify(corrected));
+    assert.equal(harness.household.wealth, 440,
+        'the 40 decrease should be refunded rather than retaining the original 100 debit');
+    assert.equal(harness.household.economy.tuitionExpenses, 60);
+    assert.equal(harness.household.economy.tuitionExpensesHistory.length, 1);
+    assert.equal(harness.institution.students[0].tuitionPayments.length, 1);
+    assert.equal(harness.institution.students[0].tuitionPaid, 60);
+});
