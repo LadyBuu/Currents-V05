@@ -2609,9 +2609,24 @@
         if (options.transferMembers !== false
             && Array.isArray(household.members)) {
             for (var j = 0; j < household.members.length; j++) {
-                if (household.members[j].departmentId === departmentId) {
-                    household.members[j].departmentId = null;
+                var member = household.members[j];
+                if (!member || member.departmentId !== departmentId) continue;
+                if (member.characterId) {
+                    var historyUpdate = _updateCharacterMembershipDetails(
+                        member.characterId, householdId, { departmentId: null },
+                        removalYear, member
+                    );
+                    if (!historyUpdate || historyUpdate.success !== true) {
+                        return _fail(
+                            historyUpdate && historyUpdate.code
+                                ? historyUpdate.code : 'MEMBERSHIP_HISTORY_UPDATE_FAILED',
+                            historyUpdate && historyUpdate.reason
+                                ? historyUpdate.reason
+                                : 'Could not record the member department transfer.'
+                        );
+                    }
                 }
+                member.departmentId = null;
             }
         }
 
