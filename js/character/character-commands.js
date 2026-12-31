@@ -1890,7 +1890,7 @@
             : (currentYear === year ? profession.primary === true : false);
         projectedProfession.specs = specsAtYear.known
             ? specsAtYear.value
-            : (currentYear === year ? profession.specs.slice() : []);
+            : (currentYear === year ? projectedProfession.specs.slice() : []);
 
         return {
             profession: projectedProfession,
