@@ -659,14 +659,21 @@
             var payments = isArchived && Array.isArray(record.tuitionPayments)
                 ? record.tuitionPayments.map(function (payment) { return _freeze(payment); })
                 : [];
+            var normalizedWithdrawalYear = Number(withdrawnYear);
+            var normalizedEnrollmentYear = Number(
+                record.enrollmentYear !== undefined ? record.enrollmentYear : record.enrolledYear
+            );
             out.push(_freeze({
+                institutionId: institutionId,
+                institutionName: institution ? institution.name || null : null,
+                institutionType: institution ? institution.type || null : null,
                 studentId: record.studentId,
                 studentName: record.studentName ||
                     (character ? _formatName(character) : 'Unknown student'),
-                enrollmentYear: typeof record.enrollmentYear === 'number'
-                    ? record.enrollmentYear
-                    : (typeof record.enrolledYear === 'number' ? record.enrolledYear : null),
-                withdrawnYear: typeof withdrawnYear === 'number' ? withdrawnYear : null,
+                enrollmentYear: Number.isInteger(normalizedEnrollmentYear)
+                    ? normalizedEnrollmentYear : null,
+                withdrawnYear: Number.isInteger(normalizedWithdrawalYear)
+                    ? normalizedWithdrawalYear : null,
                 withdrawnReason: record.withdrawalReason || record.withdrawnReason || 'Withdrew',
                 degreeId: record.degreeId || null,
                 degreeName: record.degreeName || null,
