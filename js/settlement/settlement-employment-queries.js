@@ -199,7 +199,7 @@
                     if (!economy || typeof economy.calculatePositionSalary !== 'function' ||
                         !assignment.positionId) continue;
                     var salary = economy.calculatePositionSalary(
-                        department.id, assignment.positionId);
+                        department.id, assignment.positionId, assignment);
                     if (typeof salary !== 'number' || !isFinite(salary) || salary <= 0) continue;
                     result.totalWages += salary;
                     result.paidWorkerIds[characterId] = true;
