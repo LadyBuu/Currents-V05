@@ -2343,7 +2343,7 @@
                 ? updates.baseSalary : next.baseSalary;
             var nextCustomSalary = updates.customSalary !== undefined
                 ? updates.customSalary : next.customSalary;
-            if (nextBaseSalary !== current.baseSalary || nextCustomSalary !== current.customSalary) {
+            if (nextBaseSalary !== next.baseSalary || nextCustomSalary !== next.customSalary) {
                 var compensationYear = options.effectiveYear !== undefined
                     ? options.effectiveYear : _professionCurrentYear();
                 if (typeof compensationYear !== 'number' || !isFinite(compensationYear) ||
