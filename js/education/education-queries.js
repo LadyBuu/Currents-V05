@@ -672,9 +672,14 @@
                     (character ? _formatName(character) : 'Unknown student'),
                 enrollmentYear: Number.isInteger(normalizedEnrollmentYear)
                     ? normalizedEnrollmentYear : null,
+                enrolledYear: Number.isInteger(normalizedEnrollmentYear)
+                    ? normalizedEnrollmentYear : null,
                 withdrawnYear: Number.isInteger(normalizedWithdrawalYear)
                     ? normalizedWithdrawalYear : null,
+                withdrawalYear: Number.isInteger(normalizedWithdrawalYear)
+                    ? normalizedWithdrawalYear : null,
                 withdrawnReason: record.withdrawalReason || record.withdrawnReason || 'Withdrew',
+                withdrawalReason: record.withdrawalReason || record.withdrawnReason || 'Withdrew',
                 degreeId: record.degreeId || null,
                 degreeName: record.degreeName || null,
                 degreeYear: record.degreeYear || null,
