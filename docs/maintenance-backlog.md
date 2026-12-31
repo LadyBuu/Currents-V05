@@ -117,9 +117,10 @@ This is the active backlog only. Completed work is removed from active sections;
 
 ### INTEROP-01 — Verify Story/Currents real-data round trip
 
-- **Status:** Both directional import/export actions and persistent source references are implemented; real-data browser verification remains open.
+- **Status:** Both directional character/family import/export actions and persistent character source references are implemented; real-data browser verification remains open. The Story Manager integration plan was corrected in Story Manager PR #25.
+- **Current boundary:** Story → Currents currently transfers characters and family edges. Currents → Story transfers characters, family edges and social relationship metadata. Social relationship interchange is not yet symmetric; do not describe the exchange as lossless or fully bidirectional for social relationships.
 - **Work:** Test Story → Currents, Currents → Story and a repeat round trip with a disposable dataset. Cover duplicate and renamed names, missing dates, multiple/ended parent links, unsupported fields and unrelated data preservation.
-- **Acceptance:** No duplicate characters or family links; source IDs resolve renamed characters; unrelated records remain unchanged; unsupported/lossy fields are reported. Do not claim lossless interoperability before the matrix passes.
+- **Acceptance:** No duplicate characters or family links; source IDs resolve renamed characters; unrelated records remain unchanged; unsupported/lossy fields are reported. Verify the asymmetric social relationship boundary explicitly. Do not claim lossless interoperability before the matrix passes.
 - **Reference:** [Cross-app interoperability plan](cross-app-interoperability-plan.md).
 
 ## P2 — Economic consistency and currency
