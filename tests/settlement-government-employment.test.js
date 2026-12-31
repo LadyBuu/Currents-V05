@@ -9,6 +9,8 @@ function setup(options = {}) {
   const departments = options.departments || [];
   const assignments = options.assignments || [];
   const salaries = options.salaries || {};
+  const serviceRelationships = options.serviceRelationships || [];
+  const employerHouseholds = options.employerHouseholds || {};
 
   global.window = {
     SettlementQueries: { getSettlementData() { return { id: 'town' }; } },
@@ -37,8 +39,14 @@ function setup(options = {}) {
     CharacterCommands: {
       getEmploymentHistory(id) { return (histories[id] || []).map(record => ({ ...record })); }
     },
-    RelationshipQueries: { getByType() { return []; } },
-    HouseholdQueries: { getCharacterHousehold() { return null; } },
+    RelationshipQueries: {
+      getByType(type) {
+        return serviceRelationships.filter(record => record.type === type);
+      }
+    },
+    HouseholdQueries: {
+      getCharacterHousehold(id) { return employerHouseholds[id] || null; }
+    },
     GovernmentQueries: {
       getDepartmentsByLocation(locationId) {
         return departments.filter(d => d.locationId === locationId);
@@ -148,6 +156,35 @@ test('paid Government appointment remains wage employment alongside self-employm
   assert.equal(result.totalWages, 600);
   assert.equal(result.wageEmploymentCount, 1);
   assert.equal(result.averageWage, 600);
+});
+
+test('Government and household service payroll share one wage-earner denominator', () => {
+  const Q = setup({
+    departments: [{ id: 'dept', locationId: 'district' }],
+    assignments: [
+      { id: 'gov-job', departmentId: 'dept', characterId: 'worker', positionId: 'clerk', startYear: 2020, endYear: null }
+    ],
+    salaries: { 'dept:clerk': 600 },
+    serviceRelationships: [{
+      id: 'service-job',
+      type: 'service',
+      status: 'ongoing',
+      participantA: 'employer',
+      participantB: 'worker',
+      startYear: 2020,
+      endYear: null,
+      metadata: { wage: 100 }
+    }],
+    employerHouseholds: { employer: { id: 'household', locationId: 'district' } }
+  });
+
+  const result = Q.getEmployment('town');
+  assert.equal(result.totalEmployed, 1);
+  assert.equal(result.stateEmployed, 1);
+  assert.equal(result.householdEmployees, 0);
+  assert.equal(result.totalWages, 700);
+  assert.equal(result.wageEmploymentCount, 1);
+  assert.equal(result.averageWage, 700);
 });
 
 test('unpaid or unavailable Government salary still counts as employment, not payroll', () => {
