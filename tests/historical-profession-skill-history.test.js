@@ -363,3 +363,75 @@ test('getProfessions returns historical primary and specialization projections f
     assert.deepEqual(Array.from(professions[0].specs), ['General']);
     assert.equal(professions[1].primary, true);
 });
+
+
+test('primary profession cannot be assigned before the profession starts', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    const character = {
+        id: 'c1', isDeleted: false,
+        professions: [{ id: 'future', startYear: 1920, endYear: null, primary: false, specs: [] }]
+    };
+    const context = {
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isMissing: value => value === undefined || value === null,
+        _professionCurrentYear: () => 1925,
+        _fail: reason => ({ success: false, reason }),
+        _ok: data => Object.assign({ success: true }, data || {}),
+        CS: { getLiveCharacterForMutation: () => character }
+    };
+    const functions = [
+        extractFunction(source, '_normaliseNewProfession'),
+        extractFunction(source, '_normaliseProfessionFieldHistory'),
+        extractFunction(source, '_appendProfessionFieldHistory'),
+        extractFunction(source, '_findProfessionIndex'),
+        extractFunction(source, 'setPrimaryProfession')
+    ].join('\\n');
+    vm.runInNewContext(functions + '\\nthis.setPrimaryProfession = setPrimaryProfession;', context);
+    const result = context.setPrimaryProfession('c1', 'future', { effectiveYear: 1919 });
+    assert.equal(result.success, false);
+    assert.match(result.reason, /must be active/);
+    assert.equal(character.professions[0].primary, false);
+    assert.equal(character.professions[0].primaryHistory, undefined);
+});
+
+test('specialization history rejects changes outside the profession interval', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    const character = {
+        id: 'c1', isDeleted: false,
+        professions: [{
+            id: 'smith', startYear: 1900, endYear: 1910,
+            skillLevel: 50, primary: false, specs: ['General']
+        }]
+    };
+    const context = {
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isMissing: value => value === undefined || value === null,
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        _isValidSkillLevel: value => typeof value === 'number' && value >= 0 && value <= 100,
+        _professionCurrentYear: () => 1920,
+        _fail: reason => ({ success: false, reason }),
+        _ok: data => Object.assign({ success: true }, data || {}),
+        CS: { getLiveCharacterForMutation: () => character }
+    };
+    const functions = [
+        extractFunction(source, '_normaliseNewProfession'),
+        extractFunction(source, '_normaliseSkillHistory'),
+        extractFunction(source, '_normaliseProfessionFieldHistory'),
+        extractFunction(source, '_appendProfessionFieldHistory'),
+        extractFunction(source, '_findProfessionIndex'),
+        extractFunction(source, 'updateProfession')
+    ].join('\\n');
+    vm.runInNewContext(functions + '\\nthis.updateProfession = updateProfession;', context);
+    const result = context.updateProfession(
+        'c1', 'smith', { specs: ['General', 'Metallurgy'] }, { effectiveYear: 1911 }
+    );
+    assert.equal(result.success, false);
+    assert.match(result.reason, /only change while the profession is active/);
+    assert.deepEqual(Array.from(character.professions[0].specs), ['General']);
+});
