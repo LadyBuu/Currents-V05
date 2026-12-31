@@ -37,6 +37,7 @@ function loadAdvanceLearning(options) {
     );
     const context = {
         _fail: reason => ({ success: false, reason }),
+        _ok: data => Object.assign({ success: true }, data || {}),
         _getCurrentYear: () => 1440,
         _getCharacterById: () => ({ id: 'student-a', isDeceased: false }),
         _rules: () => ({
