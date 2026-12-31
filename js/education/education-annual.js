@@ -288,6 +288,37 @@
         return window.getCharacterById(id);
     }
 
+    // Resolve the student's life state in the year being processed. A later
+    // death must not turn an earlier living student into a withdrawal. When a
+    // historical projection disagrees with current life state, cumulative
+    // academic state cannot be safely rewritten by this annual processor.
+    function _getStudentLifeAtYear(studentId, year) {
+        var current = _getCharacterById(studentId);
+        if (!current) return { success: false, reason: 'student_not_found' };
+        var worldYear = _getCurrentYear();
+        if (Number(year) === Number(worldYear)) {
+            return {
+                success: true,
+                isDeceased: current.isDeceased === true,
+                deathYear: current.deathYear
+            };
+        }
+        var queries = window.CharacterQueries;
+        if (!queries || typeof queries.getCharacterAtYear !== 'function') {
+            return { success: false, reason: 'historical_life_state_unavailable' };
+        }
+        var projected = queries.getCharacterAtYear(studentId, year);
+        if (!projected) return { success: false, reason: 'student_not_found' };
+        if ((projected.isDeceased === true) !== (current.isDeceased === true)) {
+            return { success: false, reason: 'historical_progression_not_supported' };
+        }
+        return {
+            success: true,
+            isDeceased: projected.isDeceased === true,
+            deathYear: projected.deathYear
+        };
+    }
+
     function _getCurrentYear() {
         if (typeof window.getCurrentYear !== 'function') {
             throw new Error('education-annual.js requires getCurrentYear');
@@ -350,12 +381,18 @@
         };
 
         var student = _getCharacterById(studentRecord.studentId);
+        var lifeAtYear = _getStudentLifeAtYear(studentRecord.studentId, currentYear);
+        if (!lifeAtYear.success) {
+            result.error = lifeAtYear.reason;
+            return result;
+        }
         if (!student) {
             result.error = 'student_not_found';
             return result;
         }
-        if (student.isDeceased) {
+        if (lifeAtYear.isDeceased) {
             result.error = 'student_deceased';
+            result.deathYear = lifeAtYear.deathYear;
             return result;
         }
 
@@ -784,7 +821,9 @@
                         rec.studentId,
                         r.error === 'student_deceased'
                             ? 'Student deceased'
-                            : 'Student record missing'
+                            : 'Student record missing',
+                        r.error === 'student_deceased' && Number.isInteger(Number(r.deathYear))
+                            ? Number(r.deathYear) : currentYear
                     );
                     if (withdrew.success) {
                         results.withdrawals.push({
@@ -1187,7 +1226,9 @@
                 var withdrew = _commands().withdrawStudent(
                     inst.id,
                     rec.studentId,
-                    r.error === 'student_deceased' ? 'Student deceased' : 'Student record missing'
+                    r.error === 'student_deceased' ? 'Student deceased' : 'Student record missing',
+                    r.error === 'student_deceased' && Number.isInteger(Number(r.deathYear))
+                        ? Number(r.deathYear) : currentYear
                 );
                 if (withdrew.success) {
                     results.withdrawals.push({
