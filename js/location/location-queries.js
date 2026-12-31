@@ -488,7 +488,10 @@
             if (!assignment || typeof assignment.startYear !== 'number' ||
                 !isFinite(assignment.startYear) || Math.floor(assignment.startYear) !== assignment.startYear) continue;
             if (assignment.startYear > year) continue;
-            if (typeof assignment.endYear === 'number' && assignment.endYear < year) continue;
+            if (assignment.endYear !== null && assignment.endYear !== undefined &&
+                (typeof assignment.endYear !== 'number' || !isFinite(assignment.endYear) ||
+                 Math.floor(assignment.endYear) !== assignment.endYear ||
+                 assignment.endYear < assignment.startYear || assignment.endYear < year)) continue;
             candidates.push(assignment);
         }
         if (candidates.length === 0) return null;
@@ -514,7 +517,11 @@
             var assignment = place.leaderAssignments[i];
             if (!assignment || typeof assignment.startYear !== 'number' ||
                 !isFinite(assignment.startYear) || Math.floor(assignment.startYear) !== assignment.startYear ||
-                assignment.startYear > year) continue;
+                assignment.startYear > year ||
+                (assignment.endYear !== null && assignment.endYear !== undefined &&
+                    (typeof assignment.endYear !== 'number' || !isFinite(assignment.endYear) ||
+                     Math.floor(assignment.endYear) !== assignment.endYear ||
+                     assignment.endYear < assignment.startYear))) continue;
             var projected = _projectLeaderAssignment(assignment);
             projected.isActive = typeof assignment.endYear !== 'number' || assignment.endYear >= year;
             if (typeof assignment.endYear === 'number' && assignment.endYear > year) projected.endYear = null;
