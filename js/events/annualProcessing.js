@@ -384,6 +384,19 @@
             errors: []
         };
 
+        // The legacy lifecycle API has no applyAgingMortality method. Do not
+        // report characters as aged when no age/mortality operation occurred.
+        // Mortality is forward-only event generation and must be migrated
+        // separately from historical snapshot reconciliation.
+        if (!window.CharacterLifecycle ||
+            typeof window.CharacterLifecycle.applyAgingMortality !== 'function') {
+            results.errors.push({
+                system: 'character_aging',
+                error: 'Annual aging/mortality is unavailable: the legacy applyAgingMortality API is not implemented. No characters were mutated.'
+            });
+            return results;
+        }
+
         for (var i = 0; i < characters.length; i++) {
             var character = characters[i];
             if (!character || character.isDeceased) continue;
@@ -582,7 +595,17 @@
                     reason: 'Annual processing requires a valid world year.'
                 };
             }
-            var dryRun = options.dryRun === true;
+            // The legacy pipeline is not globally read-only: Industry,
+            // Settlement and household stages do not all honour dryRun.
+            // Reject it before creating a lock or invoking any domain stage.
+            if (options.dryRun === true) {
+                return {
+                    success: false,
+                    year: processYear,
+                    reason: 'Annual dry-run is unavailable because not every processing stage guarantees read-only behaviour. No stages were run.'
+                };
+            }
+            var dryRun = false;
             var showToast = options.showToast !== false;
             var worldData = window.masterData && window.masterData.data;
             if (!dryRun) {
