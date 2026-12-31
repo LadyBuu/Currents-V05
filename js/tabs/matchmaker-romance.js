@@ -65,6 +65,18 @@
     function placeId(c) {
         return (window.getCurrentLocationId && window.getCurrentLocationId(c)) || 'unknown';
     }
+
+    /** Under-20 Surprise Me pairs require the same known, exact current location. */
+    function sameKnownLocation(a, b) {
+        if (typeof window.getCurrentLocationId !== 'function') return false;
+        var locationA = window.getCurrentLocationId(a);
+        var locationB = window.getCurrentLocationId(b);
+        return !!locationA && !!locationB && locationA === locationB;
+    }
+
+    function locationRulePasses(a, b) {
+        return (age(a) >= 20 && age(b) >= 20) || sameKnownLocation(a, b);
+    }
     function placeName(id) {
         var p = id !== 'unknown' && window.getPlaceById && window.getPlaceById(id);
         return (p && (p.displayName || p.name)) || 'Location unknown';
@@ -163,7 +175,8 @@
         });
         return men.some(function (m) {
             return women.some(function (w) {
-                return agesSuit(m, w) && Math.abs(age(m) - age(w)) <= 10 && !kinship(m, w);
+                return agesSuit(m, w) && locationRulePasses(m, w) &&
+                    Math.abs(age(m) - age(w)) <= 10 && !kinship(m, w);
             });
         });
     }
@@ -332,7 +345,7 @@
             var a = window.pickRandom(available);
             var partners = available.filter(function (c) { return c.id !== a.id; });
             var b = window.pickRandom(partners);
-            if (!agesSuit(a, b)) continue;
+            if (!agesSuit(a, b) || !locationRulePasses(a, b)) continue;
             var gap = Math.abs(age(a) - age(b));
             var ageChance = gap <= 2 ? 1 : gap <= 5 ? 0.3 : gap <= 10 ? 0.1 : 0;
             if (!ageChance) continue;
