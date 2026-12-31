@@ -279,10 +279,15 @@
     // A death recorded in an earlier year must not terminate relationships
     // that only began later (for example, after a subsequent resurrection).
     // Missing start years are legacy records and retain the existing cleanup
-    // behaviour; a known future start year is never eligible for this death.
+    // behaviour. Present but malformed dates fail closed rather than being
+    // treated as legacy, and numeric year strings are accepted for imported
+    // records.
     function _startedByYear(record, year) {
-        return !record || typeof record.startYear !== 'number' ||
-            !isFinite(record.startYear) || record.startYear <= year;
+        if (!record || record.startYear === undefined || record.startYear === null) {
+            return true;
+        }
+        var startYear = Number(record.startYear);
+        return Number.isInteger(startYear) && startYear <= year;
     }
 
     // =========================================================================
@@ -357,6 +362,10 @@
         var deathYear = options.deathYear !== undefined
             ? options.deathYear
             : _getCurrentYear();
+
+        if (!Number.isInteger(deathYear) || deathYear < 1) {
+            return _fail('INVALID_DEATH_YEAR', 'A positive integer deathYear is required.');
+        }
 
         var summary = {
             characterId: characterId,
