@@ -1316,8 +1316,8 @@
         if (!dryRun && window.HouseholdEconomy &&
             typeof window.HouseholdEconomy.reconcileAnnualSalary === 'function') {
             var householdState = window.HouseholdState;
-            if (!householdState || typeof householdState.getAllHouseholds !== 'function' ||
-                !householdState._internal ||
+            if (!householdState || !householdState._internal ||
+                typeof householdState._internal.getAllHouseholdRecords !== 'function' ||
                 typeof householdState._internal.getHouseholdRecord !== 'function') {
                 results.errors.push({
                     reason: 'Household history is unavailable; stale Government salary outcomes could not be reconciled.'
@@ -1325,7 +1325,7 @@
             } else {
                 var salaryHouseholds;
                 try {
-                    salaryHouseholds = householdState.getAllHouseholds({ includeDeprecated: true });
+                    salaryHouseholds = householdState._internal.getAllHouseholdRecords({ includeDeprecated: true });
                 } catch (householdReadError) {
                     salaryHouseholds = null;
                 }
