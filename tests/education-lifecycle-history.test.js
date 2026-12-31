@@ -301,3 +301,13 @@ test('historical tuition policy resolver selects the last complete policy at or 
     institution.tuitionPolicyHistory[2].waiveTuition = 'yes';
     assert.equal(resolver(institution, 1410), null, 'malformed policy must fail closed');
 });
+
+
+test('historical tuition requires explicit historical household and wealth projections', () => {
+    const commandSource = fs.readFileSync(path.join(root, 'js/education/education-commands.js'), 'utf8');
+    const tuition = extractFunction(commandSource, 'chargeAnnualTuition');
+    assert.match(tuition, /var historicalTuitionYear = y < Number\(_getCurrentYear\(\)\)/);
+    assert.match(tuition, /options\.requireHousehold === true \|\| historicalTuitionYear/);
+    assert.match(tuition, /A historical household projection must be supplied/);
+    assert.match(tuition, /options\.requireKnownWealth === true \|\| historicalTuitionYear/);
+});
