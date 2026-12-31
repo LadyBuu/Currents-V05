@@ -33,7 +33,8 @@ test('annual apprenticeship skill writes carry a stable cross-domain operation i
     const characters = fs.readFileSync(
         path.join(__dirname, '..', 'js/character/character-commands.js'), 'utf8'
     );
-    assert.ok(apprenticeship.includes("operationId: 'apprenticeship:' + projected.id + ':annual_advance:' + year"));
+    assert.ok(apprenticeship.includes("var operationId = 'apprenticeship:' + projected.id + ':annual_advance:' + year;"));
+    assert.ok(apprenticeship.includes('operationId: operationId'));
     assert.ok(roles.includes('operationId: options.operationId'));
     assert.ok(characters.includes("operationId: typeof options.operationId === 'string'"));
     assert.ok(characters.includes("operationId: typeof entry.operationId === 'string'"));
