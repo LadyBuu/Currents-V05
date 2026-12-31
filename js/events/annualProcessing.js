@@ -637,7 +637,9 @@
                 }
 
                 var currentWorldYear = typeof window.getCurrentYear === 'function'
-                    ? Number(window.getCurrentYear()) : null;
+                    ? Number(window.getCurrentYear())
+                    : (typeof window.getCurrentYearSafe === 'function'
+                        ? Number(window.getCurrentYearSafe()) : null);
                 var requireHistoricalWealth = !Number.isInteger(currentWorldYear) ||
                     Number(year) !== currentWorldYear;
 
