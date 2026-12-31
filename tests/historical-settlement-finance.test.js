@@ -217,3 +217,19 @@ test('Education Manager loads settlement financial history before source-keyed t
         html.indexOf('education-commands.js'));
     assert.match(html, /js\/core\/world-boot\.js/);
 });
+
+
+test('every page loading settlement wealth commands also loads their financial history dependency first', () => {
+    const pages = [
+        'AnnualProcessing.html', 'EducationManager.html', 'EventsManager.html',
+        'GovernmentManager.html', 'LocationManager.html', 'SettlementManager.html'
+    ];
+    pages.forEach(page => {
+        const html = read(page);
+        const wealthIndex = html.indexOf('settlement-wealth-commands.js');
+        assert.ok(wealthIndex >= 0, page + ' should load settlement wealth commands');
+        const historyIndex = html.indexOf('settlement-financial-history.js');
+        assert.ok(historyIndex >= 0 && historyIndex < wealthIndex,
+            page + ' must load SettlementFinancialHistory before SettlementWealthCommands');
+    });
+});
