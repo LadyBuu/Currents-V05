@@ -56,7 +56,8 @@ test('Government department and position statistics resolve assignment intervals
     const assignments = [
         { id: 'a1', positionId: 'p1', characterId: 'c1', characterName: 'Ada', startYear: 1910, endYear: 1920 },
         { id: 'a2', positionId: 'p1', characterId: 'c2', characterName: 'Bea', startYear: 1921, endYear: null },
-        { id: 'a3', positionId: 'p2', characterId: 'c3', characterName: 'Cal', startYear: 1925, endYear: null }
+        { id: 'a3', positionId: 'p2', characterId: 'c3', characterName: 'Cal', startYear: 1925, endYear: null },
+        { id: 'bad', positionId: 'p3', characterId: 'c4', characterName: 'Dee', startYear: 1915, endYear: 1910 }
     ];
     const department = { id: 'dept-1', name: 'Council', positions: [{ id: 'p1' }, { id: 'p2' }], assignments };
     const queries = loadQueries([], {
@@ -101,7 +102,8 @@ test('Government assignment history analysis clips open appointments to the sele
         { id: 'a1', positionId: 'p1', characterId: 'c1', characterName: 'Ada', startYear: 1910, endYear: 1920 },
         { id: 'a2', positionId: 'p1', characterId: 'c2', characterName: 'Bea', startYear: 1921, endYear: null },
         { id: 'a3', positionId: 'p2', characterId: 'c3', characterName: 'Cal', startYear: 1925, endYear: null },
-        { id: 'legacy', positionId: 'p3', characterId: 'c4', characterName: 'Dee', endYear: null }
+        { id: 'legacy', positionId: 'p3', characterId: 'c5', characterName: 'Eve', endYear: null },
+        { id: 'bad', positionId: 'p4', characterId: 'c4', characterName: 'Dee', startYear: 1915, endYear: 1910 }
     ];
     const department = { id: 'dept-1', name: 'Council', assignments };
     const queries = loadQueries([], {
