@@ -133,7 +133,7 @@ test('a household shows the home it lives in and the school it owns', async (t) 
     await page.reload();
     await page.getByText('Alpha').first().click();
     const pane = tab => page.locator(`[data-tab-content="${tab}"]`);
-    await pane('details').getByText('Manor').waitFor({ timeout: 5000 });
+    await pane('details').getByText('Manor', { exact: true }).waitFor({ timeout: 5000 });
     await page.click('.manager-subtab[data-tab="holdings"]');
     await pane('holdings').getByText('Little School').waitFor({ timeout: 5000 });
     assert.deepEqual(errors, []);
