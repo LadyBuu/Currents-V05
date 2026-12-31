@@ -280,3 +280,24 @@ test('tuition correction paths date waiver, ownership and manual rate changes', 
     assert.match(ownership, /_recordTuitionPolicyHistory/);
     assert.match(manualTuition, /_recordTuitionPolicyHistory/);
 });
+
+
+test('historical tuition policy resolver selects the last complete policy at or before the year', () => {
+    const commandSource = fs.readFileSync(path.join(root, 'js/education/education-commands.js'), 'utf8');
+    const resolverSource = extractFunction(commandSource, '_getTuitionPolicyAtYear')
+        .replace('function _getTuitionPolicyAtYear', 'function');
+    const resolver = vm.runInNewContext('(' + resolverSource + ')');
+    const institution = {
+        tuitionPolicyHistory: [
+            { year: 1400, ownershipType: 'private', waiveTuition: false, customTuition: null, type: 'town_school', reputation: 50, tuitionPerYear: 10 },
+            { year: 1405, ownershipType: 'public', waiveTuition: false, customTuition: null, type: 'town_school', reputation: 50, tuitionPerYear: 10 },
+            { year: 1410, ownershipType: 'private', waiveTuition: true, customTuition: null, type: 'town_school', reputation: 50, tuitionPerYear: 10 }
+        ]
+    };
+    assert.equal(resolver(institution, 1404).ownershipType, 'private');
+    assert.equal(resolver(institution, 1407).ownershipType, 'public');
+    assert.equal(resolver(institution, 1410).waiveTuition, true);
+    assert.equal(resolver(institution, 1399), null);
+    institution.tuitionPolicyHistory[2].waiveTuition = 'yes';
+    assert.equal(resolver(institution, 1410), null, 'malformed policy must fail closed');
+});
