@@ -2398,10 +2398,39 @@
                 });
         }
 
+        // A backdated withdrawal can invalidate tuition already paid in
+        // later years. Reverse each affected year against its original household
+        // source key; failures remain visible and do not erase the withdrawal.
+        var warnings = [];
+        var archivedPayments = Array.isArray(withdrawnStudent.tuitionPayments)
+            ? withdrawnStudent.tuitionPayments.slice() : [];
+        for (var paymentIndex = 0; paymentIndex < archivedPayments.length; paymentIndex++) {
+            var archivedPayment = archivedPayments[paymentIndex];
+            var paymentYear = Number(archivedPayment && archivedPayment.year);
+            if (!archivedPayment || archivedPayment.status !== 'paid' ||
+                !Number.isInteger(paymentYear) || paymentYear <= withdrawalYear) continue;
+            var reversal = null;
+            try {
+                reversal = chargeAnnualTuition(institutionId, studentId, paymentYear, {
+                    persist: true
+                });
+            } catch (tuitionReversalError) {
+                reversal = {
+                    success: false,
+                    reason: tuitionReversalError && tuitionReversalError.message
+                        ? tuitionReversalError.message : 'Tuition reversal threw.'
+                };
+            }
+            if (!reversal || reversal.success !== true || reversal.reversed !== true) {
+                warnings.push('Tuition for ' + paymentYear +
+                    ' could not be reconciled after withdrawal: ' +
+                    (reversal && reversal.reason || 'No reversal was confirmed.'));
+            }
+        }
+
         // Reputation is secondary to the withdrawal itself. Do not undo a
         // completed withdrawal if reputation bookkeeping fails.
         var reputationResult = null;
-        var warnings = [];
         try {
             reputationResult = updateReputation(institutionId, -1);
         } catch (reputationError) {
