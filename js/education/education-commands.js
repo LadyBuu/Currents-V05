@@ -1512,7 +1512,10 @@
             });
         }
 
-        var year = startYear !== undefined ? startYear : _getCurrentYear();
+        var year = startYear !== undefined ? Number(startYear) : _getCurrentYear();
+        if (!Number.isInteger(year) || year < 1) {
+            return _fail('Enrollment year must be a positive integer.');
+        }
         // Deceased characters may be enrolled for historical record-keeping,
         // but never for a year after their death.
         if (student.isDeceased &&
