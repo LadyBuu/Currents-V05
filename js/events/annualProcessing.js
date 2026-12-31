@@ -183,6 +183,13 @@
                 continue;
             }
             if (historicalCharacter.isDeceased === true) {
+                // A death recorded in the selected year may still leave the
+                // person entitled to that year's salary. Only a death before
+                // the selected year makes the old annual source stale.
+                if (typeof historicalCharacter.deathYear !== 'number' ||
+                    historicalCharacter.deathYear >= year) {
+                    preservedSalarySources[salarySourceKey] = true;
+                }
                 continue;
             }
 
