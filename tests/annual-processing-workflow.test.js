@@ -277,3 +277,32 @@ test('annual workflow reports unavailable household tax collection instead of si
         /collectAllHouseholdTaxes is not available/.test(error.error)
     ));
 });
+
+
+test('annual household processing reports failed household transactions', () => {
+    const harness = loadProcessor();
+    harness.context.HouseholdState = {
+        getAllHouseholds: () => [
+            { id: 'household-failed', name: 'Failed House' },
+            { id: 'household-ok', name: 'Working House' }
+        ]
+    };
+    harness.context.HouseholdEconomy = {
+        processAnnualEconomy: householdId => householdId === 'household-failed'
+            ? { success: false, reason: 'Recurring transfer failed.' }
+            : {
+                success: true,
+                oldWealth: 100,
+                newWealth: 120,
+                netChange: 20,
+                bankrupt: false
+            }
+    };
+
+    const result = harness.context._processAllHouseholdEconomy(1431, {});
+
+    assert.equal(result.updated, 1);
+    assert.equal(result.errors.length, 1);
+    assert.equal(result.errors[0].householdId, 'household-failed');
+    assert.match(result.errors[0].reason, /Recurring transfer failed/);
+});
