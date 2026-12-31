@@ -1531,6 +1531,12 @@
 
     function advanceApprenticeshipSkills(year) {
         year = year != null ? year : _getCurrentYear();
+        if (Number(year) !== Number(_getCurrentYear())) {
+            return fail(
+                'HISTORICAL_PROGRESSION_NOT_SUPPORTED',
+                'Annual apprenticeship advancement is restricted to the live world year until skill gains and completion outcomes support year-keyed replacement and reversal.'
+            );
+        }
         var active = _queries().getActiveApprenticeships();
         if (!active.length) return ok({ year: year, advanced: [] });
 
