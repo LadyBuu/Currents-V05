@@ -434,8 +434,9 @@
     // =========================================================================
 
     function _processAllHouseholdEconomy(year, options) {
+        options = options || {};
         var households = [];
-        if (typeof window.HouseholdState !== 'undefined' && 
+        if (typeof window.HouseholdState !== 'undefined' &&
             typeof window.HouseholdState.getAllHouseholds === 'function') {
             households = window.HouseholdState.getAllHouseholds({ includeDeprecated: false });
         }
@@ -448,28 +449,42 @@
             errors: []
         };
 
+        if (!window.HouseholdEconomy ||
+            typeof window.HouseholdEconomy.processAnnualEconomy !== 'function') {
+            results.errors.push({
+                system: 'household_economy',
+                error: 'HouseholdEconomy.processAnnualEconomy is not available.'
+            });
+            return results;
+        }
+
         for (var i = 0; i < households.length; i++) {
             var household = households[i];
             try {
-                if (typeof window.HouseholdEconomy !== 'undefined' && 
-                    typeof window.HouseholdEconomy.processAnnualEconomy === 'function') {
-                    var result = window.HouseholdEconomy.processAnnualEconomy(
-                        household.id, { year: year });
-                    if (result && result.success) {
-                        results.updated++;
-                        if (result.bankrupt) {
-                            results.bankruptcies++;
-                        }
-                        results.details.push({
-                            householdId: household.id,
-                            name: household.name,
-                            oldWealth: result.oldWealth,
-                            newWealth: result.newWealth,
-                            netChange: result.netChange,
-                            bankrupt: result.bankrupt || false,
-                            event: result.event ? result.event.name : null
-                        });
+                var result = window.HouseholdEconomy.processAnnualEconomy(
+                    household.id, { year: year });
+                if (result && result.success) {
+                    results.updated++;
+                    if (result.bankrupt) {
+                        results.bankruptcies++;
                     }
+                    results.details.push({
+                        householdId: household.id,
+                        name: household.name,
+                        oldWealth: result.oldWealth,
+                        newWealth: result.newWealth,
+                        netChange: result.netChange,
+                        bankrupt: result.bankrupt || false,
+                        event: result.event ? result.event.name : null
+                    });
+                } else {
+                    results.errors.push({
+                        householdId: household.id,
+                        name: household.name || 'Unknown',
+                        reason: result && result.reason
+                            ? result.reason
+                            : 'Annual household economy returned no successful result.'
+                    });
                 }
             } catch (err) {
                 results.errors.push({
