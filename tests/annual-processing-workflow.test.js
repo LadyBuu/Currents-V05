@@ -609,3 +609,39 @@ test('annual tuition processing reports a missing historical household payer', (
     assert.equal(result.errors[0].studentId, 'student-a');
     assert.match(result.errors[0].error, /No household membership/);
 });
+
+
+test('annual salary processing reports unavailable historical eligibility dependencies', () => {
+    const harness = loadProcessor();
+    harness.context.getCharacters = () => [{
+        id: 'worker-a', name: 'Worker', birthYear: 1400,
+        professions: [{ id: 'profession-a', paysSalary: true }]
+    }];
+    const result = harness.context._processCharacterSalaries(1431, {});
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0].error, /Historical character projections are unavailable/);
+});
+
+test('annual salary processing reports a salary earner without a historical household payer', () => {
+    const harness = loadProcessor();
+    const payments = [];
+    harness.context.getCharacters = () => [{
+        id: 'worker-a', name: 'Worker', birthYear: 1400, isDeleted: false,
+        professions: [{ id: 'profession-a', paysSalary: true }]
+    }];
+    harness.context.CharacterQueries = {
+        getCharacterAtYear: () => ({ id: 'worker-a', isDeceased: false })
+    };
+    harness.context.HouseholdQueries = {
+        getCharacterHouseholdAtYear: () => null
+    };
+    harness.context.calculateCharacterSalary = () => ({ success: true, salary: 75 });
+    harness.context.receiveSalary = (...args) => { payments.push(args); return { success: true }; };
+
+    const result = harness.context._processCharacterSalaries(1431, {});
+    assert.equal(result.paid, 0);
+    assert.equal(result.errors.length, 1);
+    assert.equal(result.errors[0].characterId, 'worker-a');
+    assert.match(result.errors[0].error, /No household membership/);
+    assert.deepEqual(payments, []);
+});
