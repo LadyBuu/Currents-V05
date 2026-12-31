@@ -137,3 +137,17 @@ test('Household Departments uses dated definition projections, not current defin
     assert.doesNotMatch(tab, /departments = T\.getHouseholdDepartments\(householdId\)/);
     assert.doesNotMatch(tab, /positions = T\.getHouseholdPositions\(\{ householdId: householdId \}\)/);
 });
+
+
+test('historical household residence association is derived from dated unit occupancy', () => {
+    const residence = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'residence-system.js'),
+        'utf8'
+    );
+    assert.match(residence, /function getHouseholdResidencesAtYear/);
+    assert.match(residence, /occupancy\.occupantType !== 'household'/);
+    assert.match(residence, /occupancy\.occupantId !== householdId/);
+    assert.match(residence, /startYear: u\.assignedYear/);
+    assert.match(residence, /typeof u\.assignedYear === 'number'/);
+    assert.match(overview, /getHouseholdResidencesAtYear\(householdId, year\)/);
+});
