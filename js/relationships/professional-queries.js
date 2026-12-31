@@ -689,13 +689,16 @@
     function _isInYear(record, year) {
         if (typeof year !== 'number' || !isFinite(year) || Math.floor(year) !== year) return false;
 
-        // A historical interval needs a known beginning. Treating a legacy
-        // edge with no start year as if it existed for all recorded history
-        // invents relationships in snapshots that the data cannot support.
-        if (typeof record.startYear !== 'number' ||
-            !isFinite(record.startYear) ||
-            Math.floor(record.startYear) !== record.startYear) return false;
-        if (record.startYear > year) return false;
+        // An explicitly null startYear represents an open beginning in
+        // the relationship model. A missing or malformed startYear is
+        // different: it is legacy data with unknown chronology and must not
+        // be projected backwards as an established historical fact.
+        var hasOpenBeginning = record.startYear === null;
+        if (!hasOpenBeginning &&
+            (typeof record.startYear !== 'number' ||
+             !isFinite(record.startYear) ||
+             Math.floor(record.startYear) !== record.startYear)) return false;
+        if (!hasOpenBeginning && record.startYear > year) return false;
 
         // A present end year is part of the source fact, so malformed values
         // must not silently turn a bounded relationship into an open interval.
