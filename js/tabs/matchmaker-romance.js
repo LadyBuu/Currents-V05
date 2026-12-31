@@ -53,10 +53,12 @@
         return !(window.RoleQueries && window.RoleQueries.isExcludedFromMatchmaking(c.id));
     }
 
-    /** Automatic suggestions: anyone under 18 is only paired within two years of their age. */
+    /** Automatic suggestions: no one under 12, and anyone under 18 only within two years of their age. */
     function agesSuit(a, b) {
         var x = age(a);
         var y = age(b);
+        var youngest = (window.RomanceRules && window.RomanceRules.MIN_AGE_CASUAL_DATING) || 12;
+        if (Math.min(x, y) < youngest) return false;
         return Math.min(x, y) >= 18 || Math.abs(x - y) <= 2;
     }
 
