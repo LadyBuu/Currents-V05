@@ -2,6 +2,50 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+test('Government department salary requirements use the selected year and each appointment experience', () => {
+  let requestedYear = null;
+  const assignments = [
+    { id: 'a1', positionId: 'position', characterId: 'c1', characterName: 'Ada', startYear: 1910, endYear: 1920 },
+    { id: 'a2', positionId: 'position', characterId: 'c2', characterName: 'Bea', startYear: 1915, endYear: null }
+  ];
+  global.window = {
+    GovernmentConstants: {
+      SALARY_PROSPERITY_BASE_MODIFIER: 0.8,
+      SALARY_PROSPERITY_DIVISOR: 250,
+      SALARY_EXPERIENCE_CAP_YEARS: 20,
+      SALARY_EXPERIENCE_DIVISOR: 50,
+      SALARY_EXPERIENCE_BASE_MODIFIER: 1.0
+    },
+    GovernmentRules: {
+      getSalaryTier() { return { base: 100, multiplier: 1 }; }
+    },
+    GovernmentQueries: {
+      getPosition() { return { priority: 1, salaryOverrides: [] }; },
+      getDepartment() { return { id: 'dept', name: 'Town Council', locationId: 'town' }; },
+      getAssignmentsForDepartment(departmentId, options) {
+        requestedYear = options && options.year;
+        return assignments;
+      },
+      getPositionsForDepartment() { return [{ id: 'position' }]; }
+    },
+    SettlementProsperityQueries: {
+      getProsperityValue() { return 50; }
+    },
+    getCurrentYearSafe() { return 2025; }
+  };
+
+  delete require.cache[require.resolve('../js/government/government-economy.js')];
+  const economy = require('../js/government/government-economy.js');
+  const requirements = economy.calculateDepartmentSalaryRequirements('dept', 1919);
+
+  assert.equal(requestedYear, 1919);
+  assert.equal(requirements.snapshotYear, 1919);
+  assert.equal(requirements.filledPositions, 2);
+  assert.equal(requirements.details[0].salary, 118);
+  assert.equal(requirements.details[1].salary, 108);
+  assert.equal(requirements.totalSalaryRequirement, 226);
+});
+
 test('Government position salary uses the supplied appointment experience in the selected year', () => {
   global.window = {
     GovernmentConstants: {
