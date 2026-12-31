@@ -46,15 +46,15 @@ function load(record) {
         Number
     };
     vm.runInNewContext(
-        extractFunction(source, 'backdateEndedProfessionalEdge') +
-        '\nthis.backdate = backdateEndedProfessionalEdge;',
+        extractFunction(source, 'backdateDeathEndedRelationship') +
+        '\nthis.backdate = backdateDeathEndedRelationship;',
         context
     );
     return { result: context.backdate(record, 1920), calls };
 }
 
 test('earlier death backdates a professional edge that ended later', () => {
-    const metadata = { roleId: 'smith', notes: 'preserve me' };
+    const metadata = { roleId: 'smith', notes: 'preserve me', endReason: 'death_of_participant' };
     const record = {
         id: 'edge-1', status: 'ended', startYear: '1900', endYear: '1930', metadata
     };
@@ -86,7 +86,7 @@ test('professional edge backdating refuses unknown or already-ended chronology',
 });
 
 test('professional edge backdating preserves terminal status and requires a whole death year', () => {
-    const record = { id: 'edge-2', status: 'completed', startYear: 1900, endYear: 1930 };
+    const record = { id: 'edge-2', status: 'completed', startYear: 1900, endYear: 1930, metadata: { endReason: 'death_of_participant' } };
     const harness = load(record);
     assert.equal(harness.result.success, true);
     assert.equal(harness.calls[0].patch.status, undefined);
@@ -98,9 +98,21 @@ test('professional edge backdating preserves terminal status and requires a whol
         Object, Number
     };
     vm.runInNewContext(
-        extractFunction(source, 'backdateEndedProfessionalEdge') +
-        '\nthis.backdate = backdateEndedProfessionalEdge;',
+        extractFunction(source, 'backdateDeathEndedRelationship') +
+        '\nthis.backdate = backdateDeathEndedRelationship;',
         context
     );
     assert.equal(context.backdate(record, 1920.5).success, false);
+});
+
+
+test('death backdating does not rewrite a relationship ended for another reason', () => {
+    const record = {
+        id: 'user-ended', status: 'ended', startYear: 1900, endYear: 1930,
+        metadata: { endReason: 'resigned' }
+    };
+    const harness = load(record);
+    assert.equal(harness.result.success, false);
+    assert.equal(harness.result.code, 'EDGE_NOT_DEATH_ENDED');
+    assert.equal(harness.calls.length, 0);
 });

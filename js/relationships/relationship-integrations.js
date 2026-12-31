@@ -352,13 +352,17 @@
     // options: { deathYear? }
     // =========================================================================
 
-    // Correct an already-ended professional edge when a newly recorded
-    // earlier death proves that its existing end date is too late. Keep the
-    // terminal status (completed/ended/etc.) but move only the interval end
-    // and death reason. Unknown or malformed chronology is never guessed.
-    function backdateEndedProfessionalEdge(record, deathYear) {
+    // Correct a relationship interval only when its existing terminal
+    // reason proves that the death cascade ended it. A later user-authored
+    // breakup, resignation or other ending must never be rewritten merely
+    // because a death date was corrected backwards.
+    function backdateDeathEndedRelationship(record, deathYear) {
         if (!record || record.status === STATUS.ONGOING) {
-            return { success: false, code: 'EDGE_NOT_ENDED', message: 'A terminal professional edge is required.' };
+            return { success: false, code: 'EDGE_NOT_ENDED', message: 'A terminal relationship is required.' };
+        }
+        var metadata = Object.assign({}, record.metadata || {});
+        if (metadata.endReason !== 'death_of_participant' && metadata.endReason !== 'death_of_partner') {
+            return { success: false, code: 'EDGE_NOT_DEATH_ENDED', message: 'Relationship was not ended by the death cascade.' };
         }
         var startYear = record.startYear === undefined || record.startYear === null
             ? null : Number(record.startYear);
@@ -367,14 +371,9 @@
         if (!Number.isInteger(deathYear) || deathYear < 1 ||
             startYear === null || !Number.isInteger(startYear) || startYear > deathYear ||
             endYear === null || !Number.isInteger(endYear) || endYear <= deathYear) {
-            return { success: false, code: 'EDGE_NOT_BACKDATEABLE', message: 'Professional edge chronology does not prove that it was active in the death year.' };
+            return { success: false, code: 'EDGE_NOT_BACKDATEABLE', message: 'Relationship chronology does not prove that it was active in the corrected death year.' };
         }
-        var metadata = Object.assign({}, record.metadata || {});
-        metadata.endReason = 'death_of_participant';
-        return RC.update(record.id, {
-            endYear: deathYear,
-            metadata: metadata
-        });
+        return RC.update(record.id, { endYear: deathYear, metadata: metadata });
     }
 
     function handleCharacterDeath(characterId, options) {
@@ -410,11 +409,24 @@
         // projecting each ended id's record type. That is a cheap
         // projection: getById on the relationship query.
         try {
-        var romanceActive = RoQ.getActiveRomanticRelationships(characterId);
+        var romanceActive = RoQ.getRomanticRelationships(characterId, { includeEnded: true });
         for (var i = 0; i < romanceActive.length; i++) {
             var romance = romanceActive[i];
             if (!_startedByYear(romance, deathYear)) continue;
             var romanceRecord = window.RelationshipQueries.getById(romance.relationshipId);
+            if (romance.status && romance.status !== STATUS.ONGOING) {
+                if (Number(romance.endYear) > deathYear && romanceRecord) {
+                    var correctedRomance = backdateDeathEndedRelationship(romanceRecord, deathYear);
+                    if (correctedRomance.success) {
+                        if (romance.status === STATUS.WIDOWED) summary.romance.widowed.push(romance.relationshipId);
+                        else summary.romance.ended.push(romance.relationshipId);
+                    }
+                    else if (correctedRomance.code !== 'EDGE_NOT_DEATH_ENDED') summary.romance.failed.push({
+                        id: romance.relationshipId, code: correctedRomance.code, message: correctedRomance.message
+                    });
+                }
+                continue;
+            }
             var romanceResult = romanceRecord && romanceRecord.type === A.COMMITTED
                 ? RC.setWidowed(romance.relationshipId, deathYear)
                 : RC.end(romance.relationshipId, deathYear, 'death_of_participant');
@@ -441,10 +453,21 @@
 
         // ---- FRIENDSHIP ----
         try {
-        var friends = FQ.getFriendshipsForCharacter(characterId);
+        var friends = FQ.getFriendshipsForCharacter(characterId, { includeEnded: true });
         for (var j = 0; j < friends.length; j++) {
             var fr = friends[j];
             if (!_startedByYear(fr, deathYear)) continue;
+            if (fr.status && fr.status !== STATUS.ONGOING) {
+                if (Number(fr.endYear) > deathYear) {
+                    var friendRecord = window.RelationshipQueries.getById(fr.relationshipId);
+                    var correctedFriend = backdateDeathEndedRelationship(friendRecord, deathYear);
+                    if (correctedFriend.success) summary.friendship.ended.push(fr.relationshipId);
+                    else if (correctedFriend.code !== 'EDGE_NOT_DEATH_ENDED') summary.friendship.failed.push({
+                        id: fr.relationshipId, code: correctedFriend.code, message: correctedFriend.message
+                    });
+                }
+                continue;
+            }
             var otherId = fr.friendId;
             if (!otherId) continue;
             var fResult;
@@ -470,10 +493,22 @@
 
         // ---- RIVALRY / ENMITY ----
         try {
-        var rivals = RvQ.getRivalries(characterId);
+        var rivals = RvQ.getRivalries(characterId, { includeEnded: true });
         for (var k = 0; k < rivals.length; k++) {
             var rv = rivals[k];
-            if (!_startedByYear(rv, deathYear) || !rv.otherId) continue;
+            if (!_startedByYear(rv, deathYear)) continue;
+            if (rv.status && rv.status !== STATUS.ONGOING) {
+                if (Number(rv.endYear) > deathYear) {
+                    var rivalryRecord = window.RelationshipQueries.getById(rv.relationshipId);
+                    var correctedRivalry = backdateDeathEndedRelationship(rivalryRecord, deathYear);
+                    if (correctedRivalry.success) summary.rivalry.ended.push(rv.relationshipId);
+                    else if (correctedRivalry.code !== 'EDGE_NOT_DEATH_ENDED') summary.rivalry.failed.push({
+                        id: rv.relationshipId, code: correctedRivalry.code, message: correctedRivalry.message
+                    });
+                }
+                continue;
+            }
+            if (!rv.otherId) continue;
             var rvResult;
             try {
                 rvResult = RvC.endRivalry(characterId, rv.otherId, {
@@ -491,10 +526,22 @@
             });
         }
 
-        var enemies = RvQ.getEnmities(characterId);
+        var enemies = RvQ.getEnmities(characterId, { includeEnded: true });
         for (var m = 0; m < enemies.length; m++) {
             var en = enemies[m];
-            if (!_startedByYear(en, deathYear) || !en.otherId) continue;
+            if (!_startedByYear(en, deathYear)) continue;
+            if (en.status && en.status !== STATUS.ONGOING) {
+                if (Number(en.endYear) > deathYear) {
+                    var enmityRecord = window.RelationshipQueries.getById(en.relationshipId);
+                    var correctedEnmity = backdateDeathEndedRelationship(enmityRecord, deathYear);
+                    if (correctedEnmity.success) summary.rivalry.ended.push(en.relationshipId);
+                    else if (correctedEnmity.code !== 'EDGE_NOT_DEATH_ENDED') summary.rivalry.failed.push({
+                        id: en.relationshipId, code: correctedEnmity.code, message: correctedEnmity.message
+                    });
+                }
+                continue;
+            }
+            if (!en.otherId) continue;
             var enResult;
             try {
                 enResult = RvC.endEnmity(characterId, en.otherId, {
@@ -532,10 +579,10 @@
                 if (p.endYear !== undefined && p.endYear !== null &&
                     Number.isInteger(Number(p.endYear)) && Number(p.endYear) > deathYear) {
                     var terminalRecord = window.RelationshipQueries.getById(p.relationshipId);
-                    var backdated = backdateEndedProfessionalEdge(terminalRecord, deathYear);
+                    var backdated = backdateDeathEndedRelationship(terminalRecord, deathYear);
                     if (backdated && backdated.success) {
                         summary.professional.ended.push(p.relationshipId);
-                    } else {
+                    } else if (!backdated || backdated.code !== 'EDGE_NOT_DEATH_ENDED') {
                         summary.professional.failed.push({
                             id: p.relationshipId,
                             code: backdated && backdated.code ? backdated.code : 'PROFESSIONAL_BACKDATE_FAILED',
