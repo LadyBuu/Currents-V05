@@ -62,6 +62,8 @@ This is the active backlog only. Completed work is removed from active sections;
 
 ### ECON-FLOW-01 — Define visible economy outcomes and annual money movement
 
+- **Additional confirmed gap:** Government annual salary disbursement credits household wealth but has no corresponding Government/Settlement treasury debit. The household receipt is implemented, but the payroll funding source and matching treasury posting remain unresolved; do not treat the current transfer as a fully funded money flow.
+
 - **Status:** Active design and correctness work. The whole-system audit has confirmed that Settlement finances are currently projections rather than a reconciled treasury close; core policy and source-of-truth decisions are required before implementation.
 - **User need:** The economy should visibly explain whether households become richer or poorer over time, whether enterprises retain or distribute profits, whether taxes are actually collected, and whether settlement treasuries gain or lose money.
 - **Completed discovery:** [Cross-domain Economy and Money-Flow Audit](cross-domain-economy-money-flow-audit-2026-12-30.md) and [Whole Economic System Audit](whole-economic-system-audit-2026-12-30.md) map the current flows, confirmed gaps and recommended lightweight model.
