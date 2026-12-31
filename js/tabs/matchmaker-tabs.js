@@ -242,7 +242,12 @@
   function makeSuggestions(kind, candidates, count){var pairs=[], present={};(suggestions[kind]||[]).forEach(function(s){present[pairKey(s.a,s.b)]=true;});for(var i=0;i<candidates.length;i++)for(var j=i+1;j<candidates.length;j++){var a=candidates[i],b=candidates[j],key=pairKey(a,b);if(present[key]||(dismissedPairs[kind]&&dismissedPairs[kind].has(key)))continue;if(eligiblePair(a,b,kind))pairs.push({a:a,b:b,score:score(a,b)});}pairs.sort(function(x,y){return y.score-x.score;});return pairs.slice(0,count);}
   function refillSuggestions(kind){var remaining=Math.max(0,5-(suggestions[kind]||[]).length);if(!remaining)return;suggestions[kind]=suggestions[kind].concat(makeSuggestions(kind,suggestionPools[kind]||[],remaining));}
   // Youngest age a committed relationship accepts.
-  function marriageable(c){var min=(window.RomanceRules&&RomanceRules.MIN_AGE_COMMITTED)||14;return c._age==null||c._age>=min;}
+  function marriageable(c){
+    var min=(window.RomanceRules&&RomanceRules.MIN_AGE_COMMITTED)||14;
+    // Unknown age is not proof of eligibility. The relationship command
+    // rejects it too, so do not offer a candidate the modal cannot accept.
+    return typeof c._age==='number'&&Number.isFinite(c._age)&&c._age>=min;
+  }
   function activeSpouses(c){return window.RomanceQueries&&RomanceQueries.getRomanticRelationships?RomanceQueries.getRomanticRelationships(c.id,{activeOnly:true}):[];}
   function polyRow(field,c,on,detail){
     return '<label class="mm-poly-row"><input type="radio" name="'+field+'" value="'+esc(c.id)+'"'+(on?' checked':'')+'><span><strong>'+esc(name(c))+'</strong><small>'+esc(c._age==null?'Age unknown':c._age+' years')+' · '+esc(locName(c._loc))+(detail?' · '+esc(detail):'')+'</small></span></label>';
