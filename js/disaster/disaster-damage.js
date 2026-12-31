@@ -111,18 +111,30 @@
         var history = settlement && Array.isArray(settlement.featureHistory)
             ? settlement.featureHistory : [];
         return featureIds.filter(function(featureId) {
-            var relevant = history.filter(function(entry) {
+            var featureHistory = history.filter(function(entry) {
                 return entry && entry.featureId === featureId &&
-                    _isFiniteNumber(entry.year) && entry.year <= year;
+                    _isFiniteNumber(entry.year);
             });
-            if (relevant.length === 0) {
-                var currentYear = typeof window.getCurrentYearSafe === 'function'
-                    ? window.getCurrentYearSafe()
-                    : (typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null);
-                return !_isFiniteNumber(currentYear) || year >= currentYear;
+            var relevant = featureHistory.filter(function(entry) {
+                return entry.year <= year;
+            });
+
+            // If this feature has dated history, that history is authoritative.
+            // A first build event after the disaster year proves the feature
+            // did not yet exist; do not fall through to the legacy current-year
+            // compatibility rule merely because no event is relevant yet.
+            if (featureHistory.length > 0) {
+                if (relevant.length === 0) return false;
+                relevant.sort(function(a, b) { return a.year - b.year; });
+                return relevant[relevant.length - 1].action === 'built';
             }
-            relevant.sort(function(a, b) { return a.year - b.year; });
-            return relevant[relevant.length - 1].action === 'built';
+
+            // Legacy feature IDs without dated history remain eligible only
+            // under the existing current-year compatibility rule.
+            var currentYear = typeof window.getCurrentYearSafe === 'function'
+                ? window.getCurrentYearSafe()
+                : (typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null);
+            return !_isFiniteNumber(currentYear) || year >= currentYear;
         });
     }
 
