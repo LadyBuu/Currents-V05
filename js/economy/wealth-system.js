@@ -429,9 +429,12 @@
             else result.otherAssets += value;
         });
         var seenResidences = Object.create(null);
-        var residenceRows = historical && w.ResidenceSystem &&
-            typeof w.ResidenceSystem.getAllResidencesAtYear === 'function'
-            ? w.ResidenceSystem.getAllResidencesAtYear(referenceYear, { includeDemolished: false })
+        var hasDatedResidenceQuery = w.ResidenceSystem &&
+            typeof w.ResidenceSystem.getAllResidencesAtYear === 'function';
+        var residenceRows = historical
+            ? (hasDatedResidenceQuery
+                ? w.ResidenceSystem.getAllResidencesAtYear(referenceYear, { includeDemolished: false })
+                : [])
             : _residences();
         if (historical && _residences().length &&
             (!w.ResidenceSystem || typeof w.ResidenceSystem.getAllResidencesAtYear !== 'function')) {
