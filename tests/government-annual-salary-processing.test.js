@@ -1,0 +1,137 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+
+const source = fs.readFileSync(
+    path.join(__dirname, '..', 'js/government/government-commands.js'),
+    'utf8'
+);
+
+function extractFunction(name, nextMarker) {
+    const start = source.indexOf('function ' + name + '(');
+    const end = source.indexOf(nextMarker, start);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    return source.slice(start, end).trim().replace(/;$/, '');
+}
+
+function loadProcessor(overrides) {
+    const calls = [];
+    const departments = [{ id: 'dept-1', name: 'Public Works' }];
+    const assignments = [
+        {
+            id: 'assignment-1',
+            characterId: 'char-alive',
+            positionId: 'position-1',
+            positionName: 'Engineer',
+            characterName: 'Ari',
+            startYear: 1400,
+            endYear: null
+        },
+        {
+            id: 'assignment-2',
+            characterId: 'char-dead',
+            positionId: 'position-2',
+            positionName: 'Guard',
+            characterName: 'Bea',
+            startYear: 1400,
+            endYear: null
+        }
+    ];
+    const context = {
+        window: {},
+        Queries: {
+            getDepartments: () => departments,
+            getAssignmentsForDepartment: (id, options) => {
+                assert.equal(id, 'dept-1');
+                assert.equal(options.year, 1450);
+                return assignments;
+            }
+        },
+        _CharacterQueries: {
+            getCharacterAtYear: id => id === 'char-alive'
+                ? { id, name: 'Ari', isDeceased: false, isDeleted: false }
+                : { id, name: 'Bea', isDeceased: true, isDeleted: false }
+        },
+        _HouseholdQueries: {
+            getCharacterHouseholdAtYear: id => ({
+                id: id === 'char-alive' ? 'household-a' : 'household-b',
+                name: id === 'char-alive' ? 'House A' : 'House B'
+            })
+        },
+        _log: () => {}
+    };
+    context.window.GovernmentEconomy = {
+        calculatePositionSalary: (departmentId, positionId, assignment, year) => {
+            assert.equal(year, 1450);
+            assert.equal(assignment.id, 'assignment-1');
+            return 500;
+        }
+    };
+    context.window.HouseholdEconomy = {
+        receiveSalary: (householdId, characterId, roleId, amount, year) => {
+            calls.push({ householdId, characterId, roleId, amount, year });
+            return { success: true };
+        }
+    };
+    Object.assign(context, overrides || {});
+    const process = vm.runInNewContext(
+        '(' + extractFunction('processGovernmentSalaries', '// ---- Government type commands') + ')',
+        context
+    );
+    return { process, calls };
+}
+
+test('annual government payroll uses historical assignments, character state and household membership', () => {
+    const harness = loadProcessor();
+    const result = harness.process(1450, { showToast: false });
+
+    assert.equal(result.success, true);
+    assert.equal(result.attempted, 2);
+    assert.equal(result.paid, 1, 'a character deceased in the selected year must not receive salary');
+    assert.equal(result.totalSalaryPaid, 500);
+    assert.equal(harness.calls.length, 1);
+    assert.deepEqual(harness.calls[0], {
+        householdId: 'household-a',
+        characterId: 'char-alive',
+        roleId: 'government:dept-1:position-1',
+        amount: 500,
+        year: 1450
+    });
+});
+
+test('annual government payroll dry-run calculates payments without changing household wealth', () => {
+    const harness = loadProcessor();
+    const result = harness.process(1450, { dryRun: true, showToast: false });
+
+    assert.equal(result.success, true);
+    assert.equal(result.paid, 1);
+    assert.equal(result.totalSalaryPaid, 500);
+    assert.equal(harness.calls.length, 0);
+});
+
+test('annual government payroll reports a missing historical household rather than losing the payment silently', () => {
+    const harness = loadProcessor({
+        _HouseholdQueries: {
+            getCharacterHouseholdAtYear: () => null
+        }
+    });
+    const result = harness.process(1450, { dryRun: true, showToast: false });
+
+    assert.equal(result.success, false);
+    assert.equal(result.paid, 0);
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0].reason, /No household membership/);
+});
+
+test('GovernmentCommands exports the annual processor used by annualProcessing.js', () => {
+    assert.match(source, /processGovernmentSalaries:\s*processGovernmentSalaries/);
+    const annual = fs.readFileSync(
+        path.join(__dirname, '..', 'js/events/annualProcessing.js'),
+        'utf8'
+    );
+    assert.match(annual, /GovernmentCommands\.processGovernmentSalaries\(processYear/);
+});

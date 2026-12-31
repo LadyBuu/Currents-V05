@@ -1060,6 +1060,175 @@
         };
     }
 
+    // ---- Annual salary processing -------------------------------------------
+
+    /**
+     * Disburse annual salaries for government assignments active in the
+     * requested world-year snapshot. The annual-processing workflow owns the
+     * one-run lock; this method deliberately does not pretend to be a
+     * repeatable payroll reconciliation engine.
+     */
+    function processGovernmentSalaries(year, options) {
+        options = options || {};
+        if (typeof year !== 'number' || !isFinite(year) || Math.floor(year) !== year) {
+            return {
+                success: false,
+                year: year,
+                paid: 0,
+                totalSalaryPaid: 0,
+                details: [],
+                errors: [{ reason: 'A valid whole-number year is required.' }]
+            };
+        }
+
+        var dryRun = options.dryRun === true;
+        var departments = Queries.getDepartments({ includeDeprecated: false });
+        var results = {
+            success: true,
+            year: year,
+            attempted: 0,
+            paid: 0,
+            totalSalaryPaid: 0,
+            details: [],
+            errors: []
+        };
+
+        if (!window.GovernmentEconomy ||
+            typeof window.GovernmentEconomy.calculatePositionSalary !== 'function') {
+            return {
+                success: false,
+                year: year,
+                paid: 0,
+                totalSalaryPaid: 0,
+                details: [],
+                errors: [{ reason: 'Government salary calculation is unavailable.' }]
+            };
+        }
+        if (!_CharacterQueries || typeof _CharacterQueries.getCharacterAtYear !== 'function') {
+            return {
+                success: false,
+                year: year,
+                paid: 0,
+                totalSalaryPaid: 0,
+                details: [],
+                errors: [{ reason: 'Historical character projections are unavailable.' }]
+            };
+        }
+        if (!_HouseholdQueries ||
+            typeof _HouseholdQueries.getCharacterHouseholdAtYear !== 'function') {
+            return {
+                success: false,
+                year: year,
+                paid: 0,
+                totalSalaryPaid: 0,
+                details: [],
+                errors: [{ reason: 'Historical household membership queries are unavailable.' }]
+            };
+        }
+        if (!dryRun && (!window.HouseholdEconomy ||
+            typeof window.HouseholdEconomy.receiveSalary !== 'function')) {
+            return {
+                success: false,
+                year: year,
+                paid: 0,
+                totalSalaryPaid: 0,
+                details: [],
+                errors: [{ reason: 'Household salary receipt is unavailable.' }]
+            };
+        }
+
+        for (var d = 0; d < departments.length; d++) {
+            var department = departments[d];
+            var assignments = Queries.getAssignmentsForDepartment(department.id, { year: year });
+            for (var a = 0; a < assignments.length; a++) {
+                var assignment = assignments[a];
+                results.attempted++;
+                var character = _CharacterQueries.getCharacterAtYear(assignment.characterId, year);
+                if (!character || character.isDeleted === true || character.isDeceased === true) {
+                    continue;
+                }
+
+                var household = _HouseholdQueries.getCharacterHouseholdAtYear(
+                    assignment.characterId, year
+                );
+                if (!household) {
+                    results.errors.push({
+                        assignmentId: assignment.id,
+                        characterId: assignment.characterId,
+                        reason: 'No household membership exists in the selected year.'
+                    });
+                    continue;
+                }
+
+                var salary;
+                try {
+                    salary = window.GovernmentEconomy.calculatePositionSalary(
+                        department.id, assignment.positionId, assignment, year
+                    );
+                } catch (salaryError) {
+                    salary = null;
+                }
+                if (typeof salary !== 'number' || !isFinite(salary) || salary <= 0) {
+                    if (salary === null || salary === 0) continue;
+                    results.errors.push({
+                        assignmentId: assignment.id,
+                        characterId: assignment.characterId,
+                        reason: 'Government salary could not be calculated.'
+                    });
+                    continue;
+                }
+
+                var detail = {
+                    assignmentId: assignment.id,
+                    departmentId: department.id,
+                    departmentName: department.name,
+                    positionId: assignment.positionId,
+                    positionName: assignment.positionName || assignment.positionId,
+                    characterId: assignment.characterId,
+                    characterName: assignment.characterName || character.name || assignment.characterId,
+                    householdId: household.id,
+                    householdName: household.name || household.id,
+                    amount: salary,
+                    currency: 'G',
+                    salaryPeriod: 'annual'
+                };
+                results.details.push(detail);
+
+                if (!dryRun) {
+                    var payment = window.HouseholdEconomy.receiveSalary(
+                        household.id,
+                        assignment.characterId,
+                        'government:' + department.id + ':' + assignment.positionId,
+                        salary,
+                        year
+                    );
+                    if (!payment || payment.success !== true) {
+                        results.errors.push({
+                            assignmentId: assignment.id,
+                            characterId: assignment.characterId,
+                            reason: payment && payment.reason
+                                ? payment.reason
+                                : 'Household salary payment failed.'
+                        });
+                        continue;
+                    }
+                }
+
+                results.paid++;
+                results.totalSalaryPaid += salary;
+            }
+        }
+
+        results.success = results.errors.length === 0;
+        if (results.errors.length && options.showToast !== false && typeof window._showToast === 'function') {
+            window._showToast(
+                'Government salary processing completed with ' + results.errors.length + ' error(s).',
+                'warning'
+            );
+        }
+        return results;
+    }
+
     // ---- Government type commands --------------------------------------------
 
     function createGovernmentType(data) {
@@ -1368,6 +1537,9 @@
 
         // Salary payment (cross-domain, separate transaction)
         paySalaryForAssignment: paySalaryForAssignment,
+
+        // Annual payroll
+        processGovernmentSalaries: processGovernmentSalaries,
 
         // Government types
         createGovernmentType: createGovernmentType,
