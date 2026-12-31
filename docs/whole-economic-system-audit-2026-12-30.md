@@ -189,7 +189,7 @@ For **annual coordination**, keep progression, payroll, tax collection, enterpri
 | Priority | Finding | Required treatment |
 |---|---|---|
 | P1 | Settlement income is a projection, not actual treasury movement | Define and implement a simple annual treasury close |
-| P1 | State/public enterprise classification can overlap | Make categories mutually exclusive or deduplicate by enterprise ID |
+| P1 | State/public enterprise classification could overlap | **Resolved in PR #148:** state ownership takes precedence; public and private categories are exclusive and regression-tested |
 | P1 | Settlement projected tax and Government household tax collection may represent overlapping liabilities | Choose one assessment/collection path and one destination |
 | P1 | Household annual processing did not pass the orchestrator's selected year | **Resolved in PR #147:** explicit year is forwarded and regression-tested |
 | P1 | Household annual income may include projected salary already credited by payroll | Separate forecast income from received transactions |
