@@ -74,7 +74,7 @@
         return best;
     }
 
-    function calculatePositionSalary(departmentId, positionId) {
+    function calculatePositionSalary(departmentId, positionId, assignment) {
         var position = Queries.getPosition(departmentId, positionId);
         if (!position) return null;
 
@@ -86,12 +86,14 @@
             prosperity = _ProsperityQueries.getProsperityValue(dept.locationId);
         }
 
-        var currentAssignments = Queries.getAssignmentsForPosition(
+        var currentAssignments = assignment ? [] : Queries.getAssignmentsForPosition(
             departmentId, positionId, { activeOnly: true });
         var experienceYears = 0;
         var currentYear = _now();
-        if (currentAssignments.length > 0 && currentAssignments[0].startYear != null) {
-            experienceYears = Math.max(0, currentYear - currentAssignments[0].startYear);
+        var referenceAssignment = assignment || (currentAssignments.length > 0
+            ? currentAssignments[0] : null);
+        if (referenceAssignment && referenceAssignment.startYear != null) {
+            experienceYears = Math.max(0, currentYear - referenceAssignment.startYear);
         }
 
         return calculateSalaryFromFacts(
