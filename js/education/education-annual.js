@@ -1091,29 +1091,37 @@
             for (var aw = 0; aw < archivedWithdrawals.length; aw++) {
                 var withdrawnStudent = archivedWithdrawals[aw];
                 if (!withdrawnStudent || !withdrawnStudent.studentId) continue;
-                var hasPaidSelectedYear = (withdrawnStudent.tuitionPayments || []).some(function (payment) {
-                    return payment && Number(payment.year) === Number(currentYear) && payment.status === 'paid';
-                });
                 var withdrawnYear = Number(withdrawnStudent.withdrawalYear || withdrawnStudent.withdrawnYear);
-                if (!hasPaidSelectedYear || !Number.isInteger(withdrawnYear) || withdrawnYear >= Number(currentYear)) continue;
-                var reversalResult = _commands().chargeAnnualTuition(
-                    archiveInstitution.id, withdrawnStudent.studentId, currentYear,
-                    { persist: shouldPersist }
-                );
-                if (!reversalResult || reversalResult.success !== true) {
-                    results.errors.push({
-                        scope: 'tuition_reversal',
-                        institutionId: archiveInstitution.id,
-                        studentId: withdrawnStudent.studentId,
-                        year: currentYear,
-                        error: reversalResult && reversalResult.reason || 'Withdrawn-student tuition reversal failed',
-                        rolledBack: reversalResult && reversalResult.rolledBack === true,
-                        rollbackErrors: reversalResult && reversalResult.rollbackErrors || [],
-                        partial: reversalResult && reversalResult.partial === true
-                    });
-                    if (reversalResult && (reversalResult.partial === true ||
-                        (reversalResult.rollbackErrors && reversalResult.rollbackErrors.length))) {
-                        results.persistenceBlocked = true;
+                if (!Number.isInteger(withdrawnYear)) continue;
+                var attemptedTuitionYears = Object.create(null);
+                var paidTuitionHistory = Array.isArray(withdrawnStudent.tuitionPayments)
+                    ? withdrawnStudent.tuitionPayments.slice() : [];
+                for (var py = 0; py < paidTuitionHistory.length; py++) {
+                    var paidTuition = paidTuitionHistory[py];
+                    var paidYear = Number(paidTuition && paidTuition.year);
+                    if (!paidTuition || paidTuition.status !== 'paid' ||
+                        !Number.isInteger(paidYear) || paidYear <= withdrawnYear ||
+                        attemptedTuitionYears[paidYear]) continue;
+                    attemptedTuitionYears[paidYear] = true;
+                    var reversalResult = _commands().chargeAnnualTuition(
+                        archiveInstitution.id, withdrawnStudent.studentId, paidYear,
+                        { persist: shouldPersist }
+                    );
+                    if (!reversalResult || reversalResult.success !== true) {
+                        results.errors.push({
+                            scope: 'tuition_reversal',
+                            institutionId: archiveInstitution.id,
+                            studentId: withdrawnStudent.studentId,
+                            year: paidYear,
+                            error: reversalResult && reversalResult.reason || 'Withdrawn-student tuition reversal failed',
+                            rolledBack: reversalResult && reversalResult.rolledBack === true,
+                            rollbackErrors: reversalResult && reversalResult.rollbackErrors || [],
+                            partial: reversalResult && reversalResult.partial === true
+                        });
+                        if (reversalResult && (reversalResult.partial === true ||
+                            (reversalResult.rollbackErrors && reversalResult.rollbackErrors.length))) {
+                            results.persistenceBlocked = true;
+                        }
                     }
                 }
             }
@@ -1407,30 +1415,38 @@
         for (var aw = 0; aw < archivedWithdrawalsForInstitution.length; aw++) {
             var archivedStudent = archivedWithdrawalsForInstitution[aw];
             if (!archivedStudent || !archivedStudent.studentId) continue;
-            var hasPaidInstitutionYear = (archivedStudent.tuitionPayments || []).some(function (payment) {
-                return payment && Number(payment.year) === Number(currentYear) && payment.status === 'paid';
-            });
             var archivedWithdrawalYear = Number(
                 archivedStudent.withdrawalYear || archivedStudent.withdrawnYear
             );
-            if (!hasPaidInstitutionYear || !Number.isInteger(archivedWithdrawalYear) ||
-                archivedWithdrawalYear >= Number(currentYear)) continue;
-            var archivedReversal = _commands().chargeAnnualTuition(
-                inst.id, archivedStudent.studentId, currentYear,
-                { persist: shouldPersist }
-            );
-            if (!archivedReversal || archivedReversal.success !== true) {
-                results.errors.push({
-                    scope: 'tuition_reversal',
-                    institutionId: inst.id,
-                    studentId: archivedStudent.studentId,
-                    year: currentYear,
-                    error: archivedReversal && archivedReversal.reason ||
-                        'Withdrawn-student tuition reversal failed'
-                });
-                if (archivedReversal && (archivedReversal.partial === true ||
-                    (archivedReversal.rollbackErrors && archivedReversal.rollbackErrors.length))) {
-                    results.persistenceBlocked = true;
+            if (!Number.isInteger(archivedWithdrawalYear)) continue;
+            var attemptedInstitutionTuitionYears = Object.create(null);
+            var archivedPayments = Array.isArray(archivedStudent.tuitionPayments)
+                ? archivedStudent.tuitionPayments.slice() : [];
+            for (var ap = 0; ap < archivedPayments.length; ap++) {
+                var archivedPayment = archivedPayments[ap];
+                var archivedPaymentYear = Number(archivedPayment && archivedPayment.year);
+                if (!archivedPayment || archivedPayment.status !== 'paid' ||
+                    !Number.isInteger(archivedPaymentYear) ||
+                    archivedPaymentYear <= archivedWithdrawalYear ||
+                    attemptedInstitutionTuitionYears[archivedPaymentYear]) continue;
+                attemptedInstitutionTuitionYears[archivedPaymentYear] = true;
+                var archivedReversal = _commands().chargeAnnualTuition(
+                    inst.id, archivedStudent.studentId, archivedPaymentYear,
+                    { persist: shouldPersist }
+                );
+                if (!archivedReversal || archivedReversal.success !== true) {
+                    results.errors.push({
+                        scope: 'tuition_reversal',
+                        institutionId: inst.id,
+                        studentId: archivedStudent.studentId,
+                        year: archivedPaymentYear,
+                        error: archivedReversal && archivedReversal.reason ||
+                            'Withdrawn-student tuition reversal failed'
+                    });
+                    if (archivedReversal && (archivedReversal.partial === true ||
+                        (archivedReversal.rollbackErrors && archivedReversal.rollbackErrors.length))) {
+                        results.persistenceBlocked = true;
+                    }
                 }
             }
         }
