@@ -94,6 +94,15 @@ if (typeof window.initializeStorage === "function") {
 <script src="js/roles/role-commands.js" type="text/world"></script>
 <script src="js/roles/role-system.js" type="text/world"></script>
 <script src="js/roles/role-ui-list.js" type="text/world"></script>
+<script src="js/ranks/rank-constants.js" type="text/world"></script>
+<script src="js/ranks/rank-rules.js" type="text/world"></script>
+<script src="js/ranks/rank-state.js" type="text/world"></script>
+<script src="js/ranks/rank-queries.js" type="text/world"></script>
+<script type="text/world">
+// The rank store refuses reads until it is filled; polygamy depends on it.
+try { window.RankState.hydrateFromMasterData(window.masterData.data.ranks || [], window.masterData.data.rankInheritanceRules || {}); }
+catch (e) { console.error('[matchmaker] ranks unavailable:', e); }
+</script>
 <script src="js/relationships/relationship-types.js" type="text/world"></script>
 <script src="js/relationships/relationship-utils.js" type="text/world"></script>
 <script src="js/relationships/relationship-state.js" type="text/world"></script>

@@ -140,3 +140,13 @@ main{width:min(100%,1500px);margin:0 auto;padding:clamp(.65rem,1.8vw,1.25rem);fo
 #matchmakerApp .rm-place-head{min-height:2.75rem}
 #matchmakerApp :is(button,input,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:768px){#matchmakerApp .mm-actions button,#matchmakerApp .mm-tabs button,#matchmakerApp .rm-verdict button{min-height:2.6rem}}
+
+/* Polygamy: two numbered lists of tappable rows. */
+.mm-poly-list { display:flex; flex-direction:column; gap:.35rem; max-height:26rem; overflow-y:auto; }
+#matchmakerApp .mm-poly-row { display:flex !important; align-items:center; gap:.6rem; min-height:2.75rem; padding:.4rem .6rem; border:1px solid var(--border); border-radius:var(--radius); cursor:pointer; }
+#matchmakerApp .mm-poly-row:has(input:checked) { border-color:var(--accent); background:var(--accent-soft); }
+#matchmakerApp .mm-poly-row span { display:flex; flex-direction:column; min-width:0; }
+#matchmakerApp .mm-poly-row small, .mm-empty { color:var(--dim); }
+.mm-actions button:disabled { opacity:.45; cursor:not-allowed; }
+.rm-units { display:flex; flex-direction:column; gap:.3rem; padding-left:.8rem; border-left:2px solid var(--border); }
+@media (max-width:700px) { .mm-poly { grid-template-columns:minmax(0,1fr) !important; } .mm-poly-list { max-height:40vh; } }
