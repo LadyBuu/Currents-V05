@@ -94,6 +94,12 @@
         });
         var results = [];
         var errors = [];
+        if (ordered.length === 0) {
+            errors.push({
+                stage: 'coordinator',
+                error: 'No selected-year reconciliation stages are registered. The year context changed, but no domain outcomes were reconciled.'
+            });
+        }
         var context = {
             year: year,
             reason: options.reason || 'explicit-reconciliation',
@@ -135,7 +141,7 @@
         }
 
         return {
-            success: errors.length === 0,
+            success: errors.length === 0 && ordered.length > 0,
             year: year,
             reason: context.reason,
             noStagesRegistered: ordered.length === 0,
