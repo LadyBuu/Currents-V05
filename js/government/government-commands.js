@@ -1538,6 +1538,9 @@
         // Salary payment (cross-domain, separate transaction)
         paySalaryForAssignment: paySalaryForAssignment,
 
+        // Annual payroll
+        processGovernmentSalaries: processGovernmentSalaries,
+
         // Government types
         createGovernmentType: createGovernmentType,
         updateGovernmentType: updateGovernmentType,
