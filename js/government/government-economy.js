@@ -37,7 +37,7 @@
 
         var overrides = positionFacts.salaryOverrides;
         if (overrides && overrides.length > 0) {
-            var latest = _pickLatestOverride(overrides, context.currentYear);
+            var latest = _pickLatestOverride(overrides, context.currentYear, context.requireDatedOverrides === true);
             if (latest) return latest.salary;
         }
 
@@ -61,11 +61,12 @@
         return Math.round(salary);
     }
 
-    function _pickLatestOverride(overrides, currentYear) {
+    function _pickLatestOverride(overrides, currentYear, requireDated) {
         if (!overrides || overrides.length === 0) return null;
         var best = null;
         for (var i = 0; i < overrides.length; i++) {
             var o = overrides[i];
+            if (requireDated && !_isValidYear(o.year)) continue;
             if (o.year != null && currentYear != null && o.year > currentYear) continue;
             if (!best || (o.year != null && (best.year == null || o.year >= best.year))) {
                 best = o;
@@ -112,7 +113,7 @@
         var salaryOverrides = position.salaryOverrides || [];
         var priority = position.priority;
         if (currentYear !== _now()) {
-            var historicalOverride = _pickLatestOverride(salaryOverrides, currentYear);
+            var historicalOverride = _pickLatestOverride(salaryOverrides, currentYear, true);
             if (typeof Queries.getPositionPriorityAtYear !== 'function') return null;
             var historicalPriority = Queries.getPositionPriorityAtYear(
                 departmentId, positionId, currentYear
@@ -129,7 +130,8 @@
             {
                 prosperity: prosperity,
                 experienceYears: experienceYears,
-                currentYear: currentYear
+                currentYear: currentYear,
+                requireDatedOverrides: currentYear !== _now()
             }
         );
     }
