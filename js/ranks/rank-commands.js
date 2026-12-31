@@ -859,9 +859,17 @@
      * character, marked deprecated; the active pointer is recomputed by
      * CharacterCommands.
      */
-    function deprecateRankAssignment(characterId, rankId) {
+    function deprecateRankAssignment(characterId, rankId, options) {
+        options = options || {};
         if (!_hasId(characterId)) return _fail('characterId is required.');
         if (!_hasId(rankId)) return _fail('rankId is required.');
+
+        var effectiveYear = options.effectiveYear !== undefined
+            ? options.effectiveYear : window.getCurrentYear();
+        if (typeof effectiveYear !== 'number' || !Number.isFinite(effectiveYear) ||
+            Math.floor(effectiveYear) !== effectiveYear) {
+            return _fail('A valid effectiveYear is required.');
+        }
 
         var character = _getCharacterProjection(characterId);
         if (!character) return _fail('Character not found.');
@@ -869,7 +877,9 @@
         var policy = RR.canDeprecateRankAssignment(character, rankId);
         if (!policy.valid) return _fail(policy.reason);
 
-        var writeResult = CC.deprecateRankAssignment(characterId, rankId);
+        var writeResult = CC.deprecateRankAssignment(characterId, rankId, {
+            effectiveYear: effectiveYear
+        });
         if (!writeResult || writeResult.success !== true) {
             return _fail(writeResult && writeResult.reason
                 ? writeResult.reason
@@ -1208,7 +1218,9 @@
             }
             if (rank.deprecateOnDeath !== true) continue;
 
-            var result = deprecateRankAssignment(characterId, a.rankId);
+            var result = deprecateRankAssignment(characterId, a.rankId, {
+                effectiveYear: deathYear
+            });
             if (result.success) {
                 deprecated.push(a.rankId);
             } else {

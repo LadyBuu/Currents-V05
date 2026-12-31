@@ -904,6 +904,7 @@
                 isActive: a.isActive === true,
                 isDeprecated: a.isDeprecated === true,
                 assignedYear: _isMissing(a.assignedYear) ? null : a.assignedYear,
+                deprecatedYear: _isMissing(a.deprecatedYear) ? null : a.deprecatedYear,
                 notes: typeof a.notes === 'string' ? a.notes : '',
                 inheritedFrom: _isMissing(a.inheritedFrom) ? null : a.inheritedFrom
             });

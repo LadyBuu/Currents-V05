@@ -3711,6 +3711,7 @@
             isActive: input.isActive === true,
             isDeprecated: input.isDeprecated === true,
             assignedYear: _isMissing(input.assignedYear) ? null : input.assignedYear,
+            deprecatedYear: _isMissing(input.deprecatedYear) ? null : input.deprecatedYear,
             notes: typeof input.notes === 'string' ? input.notes : '',
             inheritedFrom: _hasId(input.inheritedFrom) ? input.inheritedFrom : null
         };
@@ -4055,9 +4056,16 @@
         });
     }
 
-    function deprecateRankAssignment(characterId, rankId) {
+    function deprecateRankAssignment(characterId, rankId, options) {
+        options = options || {};
         if (!_hasId(characterId)) return _fail('Character id is required.');
         if (!_hasId(rankId)) return _fail('rankId is required.');
+
+        var effectiveYear = options.effectiveYear !== undefined
+            ? options.effectiveYear : _professionCurrentYear();
+        if (!_isValidYearOrMissing(effectiveYear) || _isMissing(effectiveYear)) {
+            return _fail('A valid effectiveYear is required to deprecate a rank assignment.');
+        }
 
         var character = CS.getLiveCharacterForMutation(characterId);
         if (!character) return _fail('Character not found.');
@@ -4073,11 +4081,12 @@
 
         var current = _normaliseRankAssignment(existing[idx]);
         if (current.isDeprecated === true) {
-            return _ok({ unchanged: true });
+            return _ok({ unchanged: true, deprecatedYear: current.deprecatedYear || null });
         }
 
         current.isDeprecated = true;
         current.isActive = false;
+        current.deprecatedYear = effectiveYear;
         existing[idx] = current;
 
         var preferredActive = character.activeRankId === rankId
