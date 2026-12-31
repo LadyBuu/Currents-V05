@@ -61,34 +61,74 @@
         if (record.paymentFrequency == null || record.paymentFrequency === '') return salary;
         return null;
     }
+    /**
+     * Read-only employment projection for one simulation year. Records that
+     * overlap any part of the year are returned with the exact overlap and
+     * active-day count; source records are never mutated.
+     */
+    function getAtYear(characterId, year) {
+        if (!validYear(year) || year === null || year === undefined) {
+            return fail('INVALID_YEAR', 'A valid simulation year is required.');
+        }
+        if (!commands() || typeof commands().getEmploymentHistory !== 'function') {
+            return fail('COMMANDS_UNAVAILABLE', 'CharacterCommands employment APIs are unavailable.');
+        }
+        var numericYear = Number(year);
+        var start = isoYearStart(numericYear);
+        var end = isoYearEnd(numericYear);
+        var records = getHistory(characterId);
+        var result = [];
+        records.forEach(function(record) {
+            if (!record || !validDate(record.startDate) ||
+                (record.endDate && !validDate(record.endDate))) return;
+            var recordEnd = record.endDate || end;
+            var overlapStart = record.startDate > start ? record.startDate : start;
+            var overlapEnd = recordEnd < end ? recordEnd : end;
+            if (overlapStart > overlapEnd) return;
+            result.push({
+                employment: Object.assign({}, record),
+                overlapStart: overlapStart,
+                overlapEnd: overlapEnd,
+                activeDays: daysBetweenInclusive(overlapStart, overlapEnd),
+                snapshotYear: numericYear
+            });
+        });
+        return ok({ characterId: characterId, year: numericYear, records: result });
+    }
+
     function calculateAnnualIncome(characterId, year, options) {
         options = options || {};
         if (!validYear(year) || year === null || year === undefined) return fail('INVALID_YEAR', 'A valid simulation year is required.');
         var targetCurrency = String(options.currency || 'G').trim().toUpperCase();
         if (targetCurrency !== 'G') return fail('INVALID_CURRENCY', 'Only G is supported.');
-        if (!commands() || typeof commands().getEmploymentHistory !== 'function') return fail('COMMANDS_UNAVAILABLE', 'CharacterCommands employment APIs are unavailable.');
-        var history = getHistory(characterId);
-        var start = isoYearStart(Number(year)), end = isoYearEnd(Number(year));
+        var employmentAtYear = getAtYear(characterId, Number(year));
+        if (!employmentAtYear.success) return employmentAtYear;
         var yearDays = daysInYear(Number(year));
         var total = 0, included = [], excluded = [];
-        history.forEach(function(record) {
-            if (!record || record.salary === null || record.salary === undefined) return;
-            if (options.requireEndDate === true && (!record.endDate || Number(record.endDate.slice(0, 4)) > Number(year))) return;
+        employmentAtYear.records.forEach(function(projection) {
+            var record = projection.employment;
+            if (record.salary === null || record.salary === undefined) return;
+            if (options.requireEndDate === true &&
+                (!record.endDate || Number(record.endDate.slice(0, 4)) > Number(year))) return;
             if (record.currency !== targetCurrency) {
                 excluded.push({ employmentId: record.id, currency: record.currency, salary: record.salary });
                 return;
             }
-            var recordStart = record.startDate;
-            var recordEnd = record.endDate || end;
-            var overlapStart = recordStart > start ? recordStart : start;
-            var overlapEnd = recordEnd < end ? recordEnd : end;
-            if (overlapStart > overlapEnd) return;
             var annualSalary = annualizedSalary(record);
             if (annualSalary === null) return;
-            var activeDays = daysBetweenInclusive(overlapStart, overlapEnd);
-            var amount = annualSalary * activeDays / yearDays;
+            var amount = annualSalary * projection.activeDays / yearDays;
             total += amount;
-            included.push({ employmentId: record.id, employerId: record.employerId || null, employerName: record.employerName || null, workLocationId: record.workLocationId || null, employmentType: record.employmentType || 'unspecified', roleId: record.roleId, amount: round(amount), activeDays: activeDays, annualizedSalary: round(annualSalary) });
+            included.push({
+                employmentId: record.id,
+                employerId: record.employerId || null,
+                employerName: record.employerName || null,
+                workLocationId: record.workLocationId || null,
+                employmentType: record.employmentType || 'unspecified',
+                roleId: record.roleId,
+                amount: round(amount),
+                activeDays: projection.activeDays,
+                annualizedSalary: round(annualSalary)
+            });
         });
         return ok({ characterId: characterId, year: Number(year), currency: targetCurrency, amount: round(total), employmentCount: included.length, included: included, excludedOtherCurrencies: excluded });
     }
@@ -159,6 +199,7 @@
         update: update,
         end: end,
         remove: remove,
+        getAtYear: getAtYear,
         calculateAnnualIncome: calculateAnnualIncome,
         calculateHouseholdAnnualIncome: calculateHouseholdAnnualIncome,
         validateIntegrity: validateIntegrity
