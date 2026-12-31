@@ -159,6 +159,36 @@ test('annual Education reports when a later student progression blocks backdated
     assert.equal(result.skillGains.length, 0);
 });
 
+test('unrecorded historical Education progression cannot mutate current learning state', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'education', 'education-annual.js'),
+        'utf8'
+    );
+    const context = {
+        _getCharacterById: () => ({ id: 'student-a', isDeceased: false }),
+        _getCurrentYear: () => 1440,
+        window: {
+            CharacterQueries: {
+                getCharacterAtYear: id => ({ id, isDeceased: false })
+            }
+        }
+    };
+    vm.runInNewContext(
+        extractFunction(source, '_getStudentLifeAtYear') + '\n' +
+        extractFunction(source, '_advanceStudentYearWithinTransaction') +
+        '\nthis.advance = _advanceStudentYearWithinTransaction;',
+        context
+    );
+    const result = context.advance(
+        { studentId: 'student-a', enrollmentYear: 1400 },
+        { id: 'school-a', skillGainPerYear: 5 },
+        1439
+    );
+    assert.match(result.error, /historical_progression_not_supported/);
+    assert.equal(result.evaluated, false);
+    assert.equal(result.skillGains.length, 0);
+});
+
 test('same-year Education progression remains an idempotent no-op', () => {
     const source = fs.readFileSync(
         path.join(__dirname, '..', 'js', 'education', 'education-annual.js'),
