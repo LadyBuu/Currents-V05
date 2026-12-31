@@ -391,7 +391,7 @@
     // "unavailable" hint and the Create button is disabled. That is
     // a legitimate reduced-harness state, not an error.
 
-    var _creationSelection = { childId: '', adopterIds: [], childrenFilter: 'all' };
+    var _creationSelection = { childId: '', adopterIds: [], childrenFilter: 'all', parentTypeFilter: 'all' };
     var _pendingWorkspaceScroll = null;
     var _pendingWorkspaceFocus = null;
 
@@ -412,7 +412,7 @@
                 var candidate = candidates[fi];
                 if (candidate.getAttribute('data-action') === focus.action &&
                     (candidate.getAttribute('data-id') || candidate.getAttribute('data-ids') || '') === focus.value) {
-                    try { candidate.focus({ preventScroll: true }); } catch (e) { candidate.focus(); }
+                    try { candidate.focus({ preventScroll: true }); } catch (e) { /* Keep scroll position on older browsers. */ }
                     break;
                 }
             }
@@ -420,18 +420,18 @@
         var saved = _pendingWorkspaceScroll;
         if (!saved || !container) return;
         _pendingWorkspaceScroll = null;
-        var columns = container.querySelectorAll('.events-adoption-scroll');
-        for (var i = 0; i < columns.length && i < saved.columns.length; i++) {
-            columns[i].scrollTop = saved.columns[i];
-        }
-        if (typeof window.scrollTo === 'function') {
-            var restoreWindowScroll = function() { window.scrollTo(0, saved.windowY); };
-            if (typeof window.requestAnimationFrame === 'function') {
-                window.requestAnimationFrame(restoreWindowScroll);
-            } else {
-                restoreWindowScroll();
+        // Restore after the replacement DOM has completed layout. Restoring
+        // scrollTop synchronously here races the browser's layout pass, while
+        // focusing without preventScroll can yank the whole workspace.
+        var restore = function() {
+            var columns = container.querySelectorAll('.events-adoption-scroll');
+            for (var i = 0; i < columns.length && i < saved.columns.length; i++) {
+                columns[i].scrollTop = saved.columns[i];
             }
-        }
+            if (typeof window.scrollTo === 'function') window.scrollTo(0, saved.windowY);
+        };
+        if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(restore);
+        else restore();
     }
 
     function _livingCharacters() {
@@ -607,11 +607,14 @@
         _creationSelection.adopterIds = _creationSelection.adopterIds.filter(function(id){return prospective.some(function(c){return c.id===id;});});
         var couples = _couples(prospective);
         var childFilter = _creationSelection.childrenFilter || 'all';
+        var parentTypeFilter = _creationSelection.parentTypeFilter || 'all';
         var matchingCouples = couples.filter(function(pair) {
-            if (childFilter === 'none') return pair.childrenCount === 0;
-            if (childFilter === 'one') return pair.childrenCount === 1;
-            if (childFilter === 'two') return pair.childrenCount === 2;
-            if (childFilter === 'three-plus') return pair.childrenCount >= 3;
+            if (childFilter === 'none' && pair.childrenCount !== 0) return false;
+            if (childFilter === 'one' && pair.childrenCount !== 1) return false;
+            if (childFilter === 'two' && pair.childrenCount !== 2) return false;
+            if (childFilter === 'three-plus' && pair.childrenCount < 3) return false;
+            if (parentTypeFilter === 'different-sex' && !pair.isDifferentSex) return false;
+            if (parentTypeFilter === 'same-sex' && pair.isDifferentSex) return false;
             return true;
         });
         var coupledIds = {};
@@ -630,6 +633,7 @@
         }).join('') || '<p class="events-adoption-empty">No people without recorded parents.</p>';
         html += '</div></div><div class="events-adoption-column events-adoption-column--prospects"><h4>2 · Parent(s), aged '+MIN_PARENT_AGE+'+</h4>'+_searchBox('parentSearch','Find a parent by name');
         html += '<label class="events-adoption-children-filter">Children <select class="ev-adoption-input" data-input="couple-children"><option value="all"'+(childFilter==='all'?' selected':'')+'>Any number</option><option value="none"'+(childFilter==='none'?' selected':'')+'>No children</option><option value="one"'+(childFilter==='one'?' selected':'')+'>1 child</option><option value="two"'+(childFilter==='two'?' selected':'')+'>2 children</option><option value="three-plus"'+(childFilter==='three-plus'?' selected':'')+'>3+ children</option></select></label>';
+        html += '<label class="events-adoption-children-filter">Parent type <select class="ev-adoption-input" data-input="parent-type"><option value="all"'+(parentTypeFilter==='all'?' selected':'')+'>All</option><option value="different-sex"'+(parentTypeFilter==='different-sex'?' selected':'')+'>Different-sex couples</option><option value="same-sex"'+(parentTypeFilter==='same-sex'?' selected':'')+'>Same-sex couples</option><option value="singles"'+(parentTypeFilter==='singles'?' selected':'')+'>Singles</option></select></label>';
         html += '<div class="events-adoption-scroll">';
         function group(title, cards) {
             return cards.length ? '<div class="events-adoption-group-of"><h5>'+title+' ('+cards.length+')</h5>'+cards.join('')+'</div>' : '';
@@ -637,9 +641,12 @@
         function coupleCard(pair) {
             return _candidateCard(_genderSymbol(pair[0])+' '+_personName(pair[0])+' + '+_genderSymbol(pair[1])+' '+_personName(pair[1]),pair.map(function(p){return p.id;}),child,pair,pair.hasChildren,pair.startYear,'couple');
         }
-        var groups = group('Different-sex couples', matchingCouples.filter(function(pair){return pair.isDifferentSex;}).map(coupleCard)) +
-            group('Same-sex / other couples', matchingCouples.filter(function(pair){return !pair.isDifferentSex;}).map(coupleCard)) +
-            group('Singles', singles.map(function(person){return _candidateCard(_genderSymbol(person)+' '+_personName(person),[person.id],child,[person],false,null,'single');}));
+        var showDifferentSex = parentTypeFilter === 'all' || parentTypeFilter === 'different-sex';
+        var showSameSex = parentTypeFilter === 'all' || parentTypeFilter === 'same-sex';
+        var showSingles = parentTypeFilter === 'all' || parentTypeFilter === 'singles';
+        var groups = (showDifferentSex ? group('Different-sex couples', matchingCouples.filter(function(pair){return pair.isDifferentSex;}).map(coupleCard)) : '') +
+            (showSameSex ? group('Same-sex / other couples', matchingCouples.filter(function(pair){return !pair.isDifferentSex;}).map(coupleCard)) : '') +
+            (showSingles ? group('Singles', singles.map(function(person){return _candidateCard(_genderSymbol(person)+' '+_personName(person),[person.id],child,[person],false,null,'single');})) : '');
         html += groups || '<p class="events-adoption-empty">No one old enough to be a parent.</p>';
         html += '</div></div></div></section>';
         return html;
@@ -881,6 +888,11 @@
                     input.addEventListener('change', function() {
                         if (key === 'couple-children') {
                             _creationSelection.childrenFilter = input.value || 'all';
+                            _refresh();
+                            return;
+                        }
+                        if (key === 'parent-type') {
+                            _creationSelection.parentTypeFilter = input.value || 'all';
                             _refresh();
                             return;
                         }

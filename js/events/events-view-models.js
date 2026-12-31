@@ -879,9 +879,26 @@
     // 13. ADOPTION FACET: ROW
     // =========================================================================
 
-    function _adoptionDisplayName(summary) {
-        if (!summary) return '';
-        return String(summary.fullName || summary.displayName || (((summary.name || summary.firstName || '') + ' ' + (summary.surname || summary.lastName || '')).trim()) || '').trim();
+    function _adoptionDisplayName(summary, characterId) {
+        var name = summary
+            ? String(summary.fullName || summary.displayName ||
+                (((summary.name || summary.firstName || summary.givenName || '') + ' ' +
+                (summary.surname || summary.lastName || '')).trim()) || '').trim()
+            : '';
+        if (!name && _hasId(characterId)) {
+            var CQ = window.CharacterQueries;
+            if (CQ && typeof CQ.getCharacterDisplayName === 'function') {
+                try { name = String(CQ.getCharacterDisplayName(characterId) || '').trim(); } catch (e) {}
+            }
+            if (!name && CQ && typeof CQ.getCharacterById === 'function') {
+                try {
+                    var full = CQ.getCharacterById(characterId);
+                    if (full) name = String(full.fullName || full.displayName ||
+                        ((full.name || full.firstName || '') + ' ' + (full.surname || full.lastName || '')).trim()).trim();
+                } catch (e) {}
+            }
+        }
+        return name;
     }
 
     function _resolveAdoptionCharacter(id) {
@@ -933,7 +950,7 @@
             sameLocation: !!(child && adopter && child.locationId && child.locationId === adopter.locationId),
 
             childId: record.childId,
-            childDisplayName: _adoptionDisplayName(child) || record.childName || record.childDisplayName || (record.childId ? 'Unknown child · ' + record.childId : '(unknown child)'),
+            childDisplayName: _adoptionDisplayName(child, record.childId) || record.childName || record.childDisplayName || (record.childId ? 'Unknown child · ' + record.childId : '(unknown child)'),
             childAge: child && typeof child.age === 'number' ? child.age : null,
             childAgeLabel: formatAge(child ? child.age : null),
             childGender: child ? child.gender : null,
@@ -944,7 +961,7 @@
                 ? child.locationId : null,
 
             adopterId: record.adopterId,
-            adopterDisplayName: _adoptionDisplayName(adopter) || record.adopterName || record.adopterDisplayName || (record.adopterId ? 'Unknown adopter · ' + record.adopterId : '(unknown adopter)'),
+            adopterDisplayName: _adoptionDisplayName(adopter, record.adopterId) || record.adopterName || record.adopterDisplayName || (record.adopterId ? 'Unknown adopter · ' + record.adopterId : '(unknown adopter)'),
             adopterAge: adopter && typeof adopter.age === 'number' ? adopter.age : null,
             adopterAgeLabel: formatAge(adopter ? adopter.age : null),
             adopterGender: adopter ? adopter.gender : null,
