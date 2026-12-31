@@ -206,3 +206,14 @@ test('settlement wealth command applies only the correction for a stable source 
     assert.equal(settlement.financialLedger[0].wealthDelta, -50);
     assert.equal(settlement.financialLedger[0].reconciledWealthDelta, -50);
 });
+
+
+test('Education Manager loads settlement financial history before source-keyed treasury commands', () => {
+    const html = read('EducationManager.html');
+    assert.ok(html.indexOf('settlement-financial-history.js') >= 0);
+    assert.ok(html.indexOf('settlement-financial-history.js') <
+        html.indexOf('settlement-wealth-commands.js'));
+    assert.ok(html.indexOf('settlement-wealth-commands.js') <
+        html.indexOf('education-commands.js'));
+    assert.match(html, /js\/core\/world-boot\.js/);
+});
