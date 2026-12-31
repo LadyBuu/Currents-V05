@@ -360,9 +360,13 @@
         if (!record || record.status === STATUS.ONGOING) {
             return { success: false, code: 'EDGE_NOT_ENDED', message: 'A terminal professional edge is required.' };
         }
+        var startYear = record.startYear === undefined || record.startYear === null
+            ? null : Number(record.startYear);
+        var endYear = record.endYear === undefined || record.endYear === null
+            ? null : Number(record.endYear);
         if (!Number.isInteger(deathYear) || deathYear < 1 ||
-            !Number.isInteger(record.startYear) || record.startYear > deathYear ||
-            !Number.isInteger(record.endYear) || record.endYear <= deathYear) {
+            (startYear !== null && (!Number.isInteger(startYear) || startYear > deathYear)) ||
+            endYear === null || !Number.isInteger(endYear) || endYear <= deathYear) {
             return { success: false, code: 'EDGE_NOT_BACKDATEABLE', message: 'Professional edge chronology does not prove that it was active in the death year.' };
         }
         var metadata = Object.assign({}, record.metadata || {});
@@ -525,7 +529,7 @@
             var p = professional[n];
             if (!_startedByYear(p, deathYear)) continue;
             if (p.status !== STATUS.ONGOING) {
-                if (typeof p.endYear === 'number' && p.endYear > deathYear) {
+                if (p.endYear !== undefined && p.endYear !== null &&\n                    Number.isInteger(Number(p.endYear)) && Number(p.endYear) > deathYear) {
                     var terminalRecord = window.RelationshipQueries.getById(p.relationshipId);
                     var backdated = backdateEndedProfessionalEdge(terminalRecord, deathYear);
                     if (backdated && backdated.success) {

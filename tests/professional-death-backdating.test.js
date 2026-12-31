@@ -56,7 +56,7 @@ function load(record) {
 test('earlier death backdates a professional edge that ended later', () => {
     const metadata = { roleId: 'smith', notes: 'preserve me' };
     const record = {
-        id: 'edge-1', status: 'ended', startYear: 1900, endYear: 1930, metadata
+        id: 'edge-1', status: 'ended', startYear: '1900', endYear: '1930', metadata
     };
     const harness = load(record);
 
