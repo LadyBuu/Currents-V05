@@ -65,6 +65,11 @@ function loadTuitionHarness(options = {}) {
         TUITION_DEFAULTS: { defaultTuition: 10 },
         TUITION_TYPE_MULTIPLIERS: { town_school: 1 },
         getCurrentYear: () => 42,
+        CharacterQueries: {
+            getCharacterAtYear: id => id === 'student-a'
+                ? { id, name: 'Student A', isDeceased: false, isDeleted: false }
+                : null
+        },
         getCharacterById: id => id === 'student-a' ? { id, name: 'Student A' } : null,
         getCharacterHousehold: id => id === 'student-a' ? { id: 'house-a' } : null,
         HouseholdState: {
