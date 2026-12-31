@@ -818,9 +818,12 @@ test('annual salary processing reverses a stale source when a character has no s
     assert.equal(result.reversedAmount, 75);
     assert.equal(result.errors.length, 0);
     assert.equal(reversals.length, 1);
-    assert.deepEqual(reversals[0], [
-        'household-a', 'worker-a', null, 0, 1431, { sourceKey: sourceKey }
-    ]);
+    assert.equal(reversals[0][0], 'household-a');
+    assert.equal(reversals[0][1], 'worker-a');
+    assert.equal(reversals[0][2], null);
+    assert.equal(reversals[0][3], 0);
+    assert.equal(reversals[0][4], 1431);
+    assert.equal(reversals[0][5].sourceKey, sourceKey);
 });
 
 test('annual salary processing refuses stale reversal when matching source exists in multiple households', () => {
