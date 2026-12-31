@@ -37,10 +37,14 @@ function loadHistoricalProfessionQuery(profession, currentYear) {
         _hasId: value => typeof value === 'string' && value.length > 0,
         getProfession: () => profession ? JSON.parse(JSON.stringify(profession)) : null,
         _professionCurrentYear: () => currentYear,
+        _isMissing: value => value === undefined || value === null,
         module: { exports: {} }
     };
     const functions = [
         extractFunction(source, '_normaliseSkillHistory'),
+        extractFunction(source, '_normaliseNewProfession'),
+        extractFunction(source, '_normaliseProfessionFieldHistory'),
+        extractFunction(source, '_resolveProfessionFieldHistory'),
         extractFunction(source, 'getProfessionAtYear')
     ].join('\n');
     vm.runInNewContext(functions + '\nthis.getProfessionAtYear = getProfessionAtYear;', context);
@@ -172,4 +176,56 @@ test('profession removal rejects an end year before the profession start year', 
     assert.equal(result.success, false);
     assert.match(result.reason, /before its startYear/);
     assert.equal(character.professions[0].endYear, null);
+});
+
+
+test('profession primary and specialization history resolve independently by year', () => {
+    const query = loadHistoricalProfessionQuery({
+        id: 'smith', startYear: 1900, skillLevel: 50,
+        skillHistory: [{ year: 1900, skillLevel: 50, sequence: 0 }],
+        primary: false,
+        primaryHistory: [
+            { year: 1900, value: true, sequence: 0 },
+            { year: 1910, value: false, sequence: 1 },
+            { year: 1920, value: true, sequence: 2 }
+        ],
+        specs: ['Current'],
+        specHistory: [
+            { year: 1900, value: ['General'], sequence: 0 },
+            { year: 1915, value: ['Metallurgy'], sequence: 1 },
+            { year: 1920, value: ['Metallurgy', 'Casting'], sequence: 2 }
+        ]
+    }, 1920);
+
+    const beforeChange = query('c1', 'smith', 1905);
+    assert.equal(beforeChange.profession.primary, true);
+    assert.deepEqual(Array.from(beforeChange.profession.specs), ['General']);
+    assert.equal(beforeChange.historicalPrimaryUnknown, false);
+    assert.equal(beforeChange.historicalSpecializationsUnknown, false);
+
+    const middle = query('c1', 'smith', 1917);
+    assert.equal(middle.profession.primary, false);
+    assert.deepEqual(Array.from(middle.profession.specs), ['Metallurgy']);
+
+    const current = query('c1', 'smith', 1920);
+    assert.equal(current.profession.primary, true);
+    assert.deepEqual(Array.from(current.profession.specs), ['Metallurgy', 'Casting']);
+});
+
+test('legacy profession primary and specialization state is not backfilled into unknown years', () => {
+    const query = loadHistoricalProfessionQuery({
+        id: 'legacy', startYear: 1880, skillLevel: 40,
+        skillHistory: [{ year: 1880, skillLevel: 10, sequence: 0 }],
+        primary: true, specs: ['Current']
+    }, 1925);
+
+    const historical = query('c1', 'legacy', 1920);
+    assert.equal(historical.profession.primary, false);
+    assert.deepEqual(Array.from(historical.profession.specs), []);
+    assert.equal(historical.historicalPrimaryUnknown, true);
+    assert.equal(historical.historicalSpecializationsUnknown, true);
+
+    const current = query('c1', 'legacy', 1925);
+    assert.equal(current.profession.primary, true);
+    assert.deepEqual(Array.from(current.profession.specs), ['Current']);
 });
