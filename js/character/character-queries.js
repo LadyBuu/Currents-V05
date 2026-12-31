@@ -422,6 +422,14 @@
             ? literacyProjection.isLiterate : null;
         historical.historicalLiteracyUnknown = !literacyProjection ||
             literacyProjection.historicalUnknown === true;
+        var traitProjection = window.CharacterCommands &&
+            typeof window.CharacterCommands.getTraitsAtYear === 'function'
+            ? window.CharacterCommands.getTraitsAtYear(characterId, year)
+            : null;
+        historical.traits = traitProjection
+            ? traitProjection.traits : null;
+        historical.historicalTraitsUnknown = !traitProjection ||
+            traitProjection.historicalUnknown === true;
         return historical;
     }
 
