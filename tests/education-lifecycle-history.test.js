@@ -92,3 +92,78 @@ test('invalid years and missing students return an empty historical education pr
     assert.deepEqual(Array.from(queries.getStudentInstitutionsAtYear('student-3', 0)), []);
     assert.deepEqual(Array.from(queries.getStudentInstitutionsAtYear('missing', 1400)), []);
 });
+
+function extractFunction(source, name) {
+    const start = source.indexOf('    function ' + name + '(');
+    assert.notEqual(start, -1, 'function ' + name + ' exists');
+    const brace = source.indexOf('{', start);
+    let depth = 0;
+    let quote = null;
+    let escaped = false;
+    for (let i = brace; i < source.length; i++) {
+        const ch = source[i];
+        if (quote) {
+            if (escaped) escaped = false;
+            else if (ch === '\\\\') escaped = true;
+            else if (ch === quote) quote = null;
+            continue;
+        }
+        if (ch === "'" || ch === '"') { quote = ch; continue; }
+        if (ch === '{') depth++;
+        if (ch === '}' && --depth === 0) return source.slice(start, i + 1);
+    }
+    throw new Error('Unclosed function: ' + name);
+}
+
+test('annual student life-state resolution refuses historical/current conflicts', () => {
+    const annualSource = fs.readFileSync(
+        path.join(root, 'js/education/education-annual.js'), 'utf8'
+    );
+    const current = { id: 'student', isDeceased: true, deathYear: 1439 };
+    const window = {
+        CharacterQueries: {
+            getCharacterAtYear: (id, year) => ({
+                id, isDeceased: year >= 1439, deathYear: 1439
+            })
+        }
+    };
+    const context = {
+        window,
+        _getCharacterById: () => current,
+        _getCurrentYear: () => 1440
+    };
+    vm.runInNewContext(
+        extractFunction(annualSource, '_getStudentLifeAtYear') +
+        '\\nthis.resolveLife = _getStudentLifeAtYear;',
+        context
+    );
+
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(context.resolveLife('student', 1440))),
+        { success: true, isDeceased: true, deathYear: 1439 }
+    );
+    assert.equal(
+        context.resolveLife('student', 1438).reason,
+        'historical_progression_not_supported'
+    );
+});
+
+test('annual student life-state resolution does not treat an absent historical projection as a missing character', () => {
+    const annualSource = fs.readFileSync(
+        path.join(root, 'js/education/education-annual.js'), 'utf8'
+    );
+    const context = {
+        window: { CharacterQueries: { getCharacterAtYear: () => null } },
+        _getCharacterById: () => ({ id: 'student', isDeceased: false }),
+        _getCurrentYear: () => 1440
+    };
+    vm.runInNewContext(
+        extractFunction(annualSource, '_getStudentLifeAtYear') +
+        '\\nthis.resolveLife = _getStudentLifeAtYear;',
+        context
+    );
+    assert.equal(
+        context.resolveLife('student', 1430).reason,
+        'historical_student_unavailable'
+    );
+});
