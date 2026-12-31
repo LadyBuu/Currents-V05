@@ -74,12 +74,22 @@
         return best;
     }
 
-    function calculatePositionSalary(departmentId, positionId, assignment) {
+    function _isValidYear(year) {
+        return typeof year === 'number' && isFinite(year) && Math.floor(year) === year;
+    }
+
+    function calculatePositionSalary(departmentId, positionId, assignment, year) {
         var position = Queries.getPosition(departmentId, positionId);
         if (!position) return null;
 
         var dept = Queries.getDepartment(departmentId);
         if (!dept) return null;
+
+        var currentYear = _isValidYear(year) ? year : _now();
+        if (assignment) {
+            if (typeof assignment.startYear === 'number' && assignment.startYear > currentYear) return null;
+            if (typeof assignment.endYear === 'number' && assignment.endYear < currentYear) return null;
+        }
 
         var prosperity = null;
         if (dept.locationId) {
@@ -87,9 +97,8 @@
         }
 
         var currentAssignments = assignment ? [] : Queries.getAssignmentsForPosition(
-            departmentId, positionId, { activeOnly: true });
+            departmentId, positionId, { year: currentYear });
         var experienceYears = 0;
-        var currentYear = _now();
         var referenceAssignment = assignment || (currentAssignments.length > 0
             ? currentAssignments[0] : null);
         if (referenceAssignment && referenceAssignment.startYear != null) {
@@ -111,11 +120,12 @@
 
     // ---- Department salary requirements --------------------------------------
 
-    function calculateDepartmentSalaryRequirements(departmentId) {
+    function calculateDepartmentSalaryRequirements(departmentId, year) {
         var dept = Queries.getDepartment(departmentId);
         if (!dept) return null;
 
-        var assignments = Queries.getAssignmentsForDepartment(departmentId, { activeOnly: true });
+        var currentYear = _isValidYear(year) ? year : _now();
+        var assignments = Queries.getAssignmentsForDepartment(departmentId, { year: currentYear });
         var positions = Queries.getPositionsForDepartment(departmentId, {});
 
         var details = [];
@@ -123,7 +133,7 @@
 
         for (var i = 0; i < assignments.length; i++) {
             var a = assignments[i];
-            var salary = calculatePositionSalary(departmentId, a.positionId);
+            var salary = calculatePositionSalary(departmentId, a.positionId, a, currentYear);
             if (salary == null) salary = 0;
             total += salary;
             details.push({
@@ -141,6 +151,7 @@
             departmentName: dept.name,
             currency: 'G',
             salaryPeriod: 'annual',
+            snapshotYear: currentYear,
             locationId: dept.locationId,
             totalPositions: positions.length,
             filledPositions: assignments.length,
@@ -153,13 +164,14 @@
         };
     }
 
-    function calculateLocationSalaryRequirements(locationId) {
+    function calculateLocationSalaryRequirements(locationId, year) {
+        var currentYear = _isValidYear(year) ? year : _now();
         var departments = Queries.getDepartmentsByLocation(locationId, {});
         var total = 0;
         var details = [];
 
         for (var i = 0; i < departments.length; i++) {
-            var req = calculateDepartmentSalaryRequirements(departments[i].id);
+            var req = calculateDepartmentSalaryRequirements(departments[i].id, currentYear);
             if (req) {
                 total += req.totalSalaryRequirement;
                 details.push(req);
@@ -170,6 +182,7 @@
             locationId: locationId,
             currency: 'G',
             salaryPeriod: 'annual',
+            snapshotYear: currentYear,
             totalSalaryRequirement: Math.round(total),
             departments: details,
             departmentCount: details.length

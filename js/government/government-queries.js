@@ -42,6 +42,12 @@
         return a.endYear === null || a.endYear === undefined;
     }
 
+    function _currentYear() {
+        if (typeof window.getCurrentYearSafe !== 'function') return null;
+        var year = window.getCurrentYearSafe();
+        return _validSnapshotYear(year) ? year : null;
+    }
+
     function _placeSummary(locationId) {
         if (!locationId) return null;
         return _LocationQueries.getPlaceSummary
@@ -275,7 +281,7 @@
 
         var children = State.getDepartmentsByParentId(departmentId);
         var descendants = getDepartmentDescendants(departmentId);
-        var activeAssignments = State.getAssignmentsByDepartmentId(departmentId, true);
+        var activeAssignments = getAssignmentsForDepartment(departmentId, { activeOnly: true });
 
         return {
             departmentId: departmentId,
@@ -302,8 +308,11 @@
         }
 
         var activeCount = 0;
+        var snapshotYear = _currentYear();
         for (var a = 0; a < assignments.length; a++) {
-            if (_isActiveAssignment(assignments[a])) activeCount++;
+            if (snapshotYear !== null
+                ? _isAssignmentActiveAtYear(assignments[a], snapshotYear)
+                : _isActiveAssignment(assignments[a])) activeCount++;
         }
 
         return {
@@ -418,8 +427,11 @@
 
         var assignments = State.getAssignmentsByPositionId(departmentId, p.id, false);
         var activeCount = 0;
+        var snapshotYear = _currentYear();
         for (var i = 0; i < assignments.length; i++) {
-            if (_isActiveAssignment(assignments[i])) activeCount++;
+            if (snapshotYear !== null
+                ? _isAssignmentActiveAtYear(assignments[i], snapshotYear)
+                : _isActiveAssignment(assignments[i])) activeCount++;
         }
 
         return {
@@ -468,31 +480,83 @@
         return _projectAssignment(departmentId, a);
     }
 
+    function _isAssignmentActiveAtYear(assignment, year) {
+        if (!assignment) return false;
+        if (typeof assignment.startYear === 'number' && assignment.startYear > year) return false;
+        if (typeof assignment.endYear === 'number' && assignment.endYear < year) return false;
+        return true;
+    }
+
+    function _projectAssignmentAtYear(departmentId, assignment, year) {
+        var projected = _projectAssignment(departmentId, assignment);
+        projected.isActive = true;
+        if (typeof assignment.endYear === 'number' && assignment.endYear > year) {
+            projected.endYear = null;
+        }
+        projected.snapshotYear = year;
+        return projected;
+    }
+
+    function _validSnapshotYear(year) {
+        return typeof year === 'number' && isFinite(year) && Math.floor(year) === year;
+    }
+
     function getAssignmentsForDepartment(departmentId, options) {
         options = options || {};
-        var activeOnly = !!options.activeOnly;
-        var arr = State.getAssignmentsByDepartmentId(departmentId, activeOnly);
+        var hasExplicitYear = options.year !== undefined && options.year !== null;
+        if (hasExplicitYear && !_validSnapshotYear(options.year)) return [];
+        var year = hasExplicitYear ? options.year : (options.activeOnly ? _currentYear() : null);
+        var useYear = _validSnapshotYear(year);
+        var arr = State.getAssignmentsByDepartmentId(departmentId,
+            !!options.activeOnly && !useYear);
         var out = [];
-        for (var i = 0; i < arr.length; i++) out.push(_projectAssignment(departmentId, arr[i]));
+        for (var i = 0; i < arr.length; i++) {
+            if (useYear) {
+                if (!_isAssignmentActiveAtYear(arr[i], year)) continue;
+                out.push(_projectAssignmentAtYear(departmentId, arr[i], year));
+            } else {
+                out.push(_projectAssignment(departmentId, arr[i]));
+            }
+        }
         return out;
     }
 
     function getAssignmentsForPosition(departmentId, positionId, options) {
         options = options || {};
-        var activeOnly = !!options.activeOnly;
-        var arr = State.getAssignmentsByPositionId(departmentId, positionId, activeOnly);
+        var hasExplicitYear = options.year !== undefined && options.year !== null;
+        if (hasExplicitYear && !_validSnapshotYear(options.year)) return [];
+        var year = hasExplicitYear ? options.year : (options.activeOnly ? _currentYear() : null);
+        var useYear = _validSnapshotYear(year);
+        var arr = State.getAssignmentsByPositionId(departmentId, positionId,
+            !!options.activeOnly && !useYear);
         var out = [];
-        for (var i = 0; i < arr.length; i++) out.push(_projectAssignment(departmentId, arr[i]));
+        for (var i = 0; i < arr.length; i++) {
+            if (useYear) {
+                if (!_isAssignmentActiveAtYear(arr[i], year)) continue;
+                out.push(_projectAssignmentAtYear(departmentId, arr[i], year));
+            } else {
+                out.push(_projectAssignment(departmentId, arr[i]));
+            }
+        }
         return out;
     }
 
     function getAssignmentsForCharacter(characterId, options) {
         options = options || {};
-        var activeOnly = !!options.activeOnly;
-        var pairs = State.getAssignmentsByCharacterId(characterId, activeOnly);
+        var hasExplicitYear = options.year !== undefined && options.year !== null;
+        if (hasExplicitYear && !_validSnapshotYear(options.year)) return [];
+        var year = hasExplicitYear ? options.year : (options.activeOnly ? _currentYear() : null);
+        var useYear = _validSnapshotYear(year);
+        var pairs = State.getAssignmentsByCharacterId(characterId,
+            !!options.activeOnly && !useYear);
         var out = [];
         for (var i = 0; i < pairs.length; i++) {
-            out.push(_projectAssignment(pairs[i].departmentId, pairs[i].assignment));
+            if (useYear) {
+                if (!_isAssignmentActiveAtYear(pairs[i].assignment, year)) continue;
+                out.push(_projectAssignmentAtYear(pairs[i].departmentId, pairs[i].assignment, year));
+            } else {
+                out.push(_projectAssignment(pairs[i].departmentId, pairs[i].assignment));
+            }
         }
         return out;
     }
@@ -500,23 +564,8 @@
     // Historical appointments are resolved from their dated interval,
     // not the present-day endYear-derived active flag.
     function getAssignmentsForCharacterAtYear(characterId, year) {
-        if (typeof characterId !== 'string' || !characterId ||
-            typeof year !== 'number' || !isFinite(year) || Math.floor(year) !== year) return [];
-
-        var pairs = State.getAssignmentsByCharacterId(characterId, false);
-        var out = [];
-        for (var i = 0; i < pairs.length; i++) {
-            var assignment = pairs[i].assignment;
-            if (!assignment) continue;
-            if (typeof assignment.startYear === 'number' && assignment.startYear > year) continue;
-            if (typeof assignment.endYear === 'number' && assignment.endYear < year) continue;
-            var projected = _projectAssignment(pairs[i].departmentId, assignment);
-            projected.isActive = true;
-            if (typeof assignment.endYear === 'number' && assignment.endYear > year) projected.endYear = null;
-            projected.snapshotYear = year;
-            out.push(projected);
-        }
-        return out;
+        if (typeof characterId !== 'string' || !characterId || !_validSnapshotYear(year)) return [];
+        return getAssignmentsForCharacter(characterId, { year: year });
     }
 
     function getAssignmentHistory(departmentId, positionId, characterId, options) {
@@ -559,8 +608,9 @@
         if (!a) return null;
         var position = a.positionId ? State.getPositionById(departmentId, a.positionId) : null;
         var role = a.roleIdAtAssignment ? _roleSummary(a.roleIdAtAssignment) : null;
+        var year = _currentYear();
 
-        return {
+        var projected = {
             id: a.id,
             departmentId: departmentId,
             positionId: a.positionId,
@@ -575,8 +625,9 @@
             roleIdAtAssignment: a.roleIdAtAssignment || null,
             roleNameAtAssignment: role ? role.name : null,
             skillLevelAtAssignment: a.skillLevelAtAssignment != null ? a.skillLevelAtAssignment : null,
-            isActive: _isActiveAssignment(a)
+            isActive: year !== null ? _isAssignmentActiveAtYear(a, year) : _isActiveAssignment(a)
         };
+        return projected;
     }
 
     function _projectAssignmentHistoryEntry(departmentId, a) {
@@ -606,7 +657,7 @@
             minExperience: position.minExperience
         };
 
-        var existing = State.getAssignmentsByPositionId(departmentId, positionId, true);
+        var existing = getAssignmentsForPosition(departmentId, positionId, { activeOnly: true });
         var assigned = {};
         for (var e = 0; e < existing.length; e++) assigned[existing[e].characterId] = true;
 
