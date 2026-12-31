@@ -1080,7 +1080,7 @@
             };
         }
         var currentYear = _professionCurrentYear();
-        if (currentYear === year && history.length === 0) {
+        if (currentYear === year) {
             return {
                 characterId: characterId,
                 year: year,
