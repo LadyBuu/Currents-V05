@@ -3046,10 +3046,15 @@
                 return { success: true, skipped: true, reason: 'Graduation year is unknown.' };
             }
             if (graduationYear < y) {
+                var graduationReason = 'Student graduated before the selected tuition year';
                 return prior
-                    ? _reverseAnnualTuitionPayment(
-                        inst, student, prior, y, 'Student graduated before the selected tuition year', options, studentRosterKey
-                    )
+                    ? (options.dryRun === true
+                        ? { success: true, preview: true, reversed: true,
+                            refundedAmount: prior.amount, amount: 0,
+                            householdId: prior.householdId, year: y, reason: graduationReason }
+                        : _reverseAnnualTuitionPayment(
+                            inst, student, prior, y, graduationReason, options, studentRosterKey
+                        ))
                     : { success: true, skipped: true, reason: 'Student graduated before the selected year' };
             }
         }
@@ -3061,10 +3066,15 @@
                 return { success: true, skipped: true, reason: 'Withdrawal year is unknown.' };
             }
             if (withdrawalYear < y) {
+                var withdrawalReason = 'Student withdrew before the selected tuition year';
                 return prior
-                    ? _reverseAnnualTuitionPayment(
-                        inst, student, prior, y, 'Student withdrew before the selected tuition year', options, studentRosterKey
-                    )
+                    ? (options.dryRun === true
+                        ? { success: true, preview: true, reversed: true,
+                            refundedAmount: prior.amount, amount: 0,
+                            householdId: prior.householdId, year: y, reason: withdrawalReason }
+                        : _reverseAnnualTuitionPayment(
+                            inst, student, prior, y, withdrawalReason, options, studentRosterKey
+                        ))
                     : { success: true, skipped: true, reason: 'Student withdrew before the selected year' };
             }
             if (withdrawalYear === y) {
