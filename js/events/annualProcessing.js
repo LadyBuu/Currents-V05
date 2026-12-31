@@ -206,7 +206,16 @@
                 if (!prof) continue;
                 var historicalProfession = window.CharacterCommands.getProfessionAtYear(
                     char.id, prof.id, year);
-                if (!historicalProfession || !historicalProfession.profession) continue;
+                if (!historicalProfession || !historicalProfession.profession) {
+                    salaryCalculationFailed = true;
+                    results.errors.push({
+                        characterId: char.id,
+                        characterName: char.name,
+                        roleId: prof.id,
+                        error: 'Historical profession projection is unavailable; prior annual salary was preserved.'
+                    });
+                    continue;
+                }
                 if (historicalProfession.historicalPaysSalaryUnknown === true ||
                     historicalProfession.profession.historicalPaysSalaryUnknown === true) {
                     salaryCalculationFailed = true;
