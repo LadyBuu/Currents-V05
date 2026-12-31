@@ -105,12 +105,12 @@ This is the active backlog only. Completed work is removed from active sections;
 
 ### DATA-01 — Legacy/imported-world integrity fixtures and EventLog retention
 
-- **Status:** Implemented; automated verification pending.
+- **Status:** Complete. Representative legacy/imported-world integrity fixtures and the EventLog retention policy pass the full regression and Pages build checks.
 - **Implemented:** Added clean minimal legacy, partially missing imported-world, and malformed legacy fixtures against the production read-only integrity report. Coverage checks omitted optional collections, dangling live references across Household/Education/Industry, historical EventLog subject provenance, malformed record/container shapes, stable issue identities and no mutation of imported payloads.
 - **EventLog decision:** The 5,000-entry cap is accepted as a bounded recent-history feed, not a lifetime archive. New events evict the oldest entries first. Full-world JSON exports include only retained entries; evicted entries are not recoverable. No automatic archival is currently provided.
 - **Tests:** Added boundary tests for oldest-first eviction at 5,001 entries, no trimming below the cap, and malformed legacy EventLog container recovery.
 - **Audit:** [DATA-01 Legacy/Imported-World Integrity and EventLog Retention Audit](data-01-legacy-import-integrity-audit-2026-12-30.md). [EventLog Retention Policy](event-log-retention-policy.md).
-- **Acceptance:** Representative fixtures and retention policy are implemented. Keep open until Node, Chromium and Pages CI pass. Exhaustive compatibility across every historic export revision is explicitly outside this task's representative-fixture acceptance boundary.
+- **Acceptance:** Met. Node 512/512 and Chromium 85 passed, 0 failed, 1 skipped in [run 52868171967](https://github.com/LadyBuu/Currents-V05/actions/runs/52868171967); GitHub Pages build/deployment passed in [run 52868385048](https://github.com/LadyBuu/Currents-V05/actions/runs/52868385048). The skipped browser test is the separately tracked Story Organiser interoperability round trip. Exhaustive compatibility across every historic export revision remains outside this task's representative-fixture acceptance boundary.
 
 ## P2 — Integration and maintainability
 
