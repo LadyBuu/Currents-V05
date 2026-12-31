@@ -178,3 +178,24 @@ test('retired themes are removed from the registry, CSS, and standalone manager 
     assert.doesNotMatch(roles, new RegExp("id: '" + retired + "'"));
   }
 });
+
+
+test('patch tool retries storage initialization after an early dependency-order failure', () => {
+  const manager = loadManager();
+  const window = manager.__window;
+  const elements = manager.__elements;
+  let attempts = 0;
+  window.initializeStorage = () => {
+    attempts++;
+    window.masterData = {
+      schemaVersion: 1,
+      savedAt: '2026-01-01T00:00:00.000Z',
+      data: { characters: [{ id: 'c1', name: 'Loaded after retry' }] }
+    };
+    return { ok: true };
+  };
+  elements['wpm-load-current'].listeners.click();
+  assert.equal(attempts, 1);
+  assert.equal(elements['wpm-original-status'].textContent.includes('1 characters'), true);
+  assert.equal(elements['wpm-apply-storage'].disabled, true);
+});
