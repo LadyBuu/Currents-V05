@@ -366,6 +366,10 @@
         // even if the global or institution-specific pipeline is run repeatedly.
         if (typeof studentRecord.lastAnnualProcessedYear === 'number' &&
             studentRecord.lastAnnualProcessedYear >= currentYear) {
+            if (studentRecord.lastAnnualProcessedYear > currentYear) {
+                result.error = 'historical_progression_not_supported: student progression is already recorded through a later year (' +
+                    studentRecord.lastAnnualProcessedYear + '); this stage cannot safely reconstruct an earlier outcome.';
+            }
             return result;
         }
 
