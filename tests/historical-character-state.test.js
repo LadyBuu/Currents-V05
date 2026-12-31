@@ -73,7 +73,7 @@ test('selected-year reconciliation restores dated character life state without c
     const start = commands.indexOf('function reconcileLifeStateAtYear(');
     const end = commands.indexOf('function _isISOEmploymentDate(', start);
     const implementation = commands.slice(start, end);
-    assert.match(implementation, /character\.deathYear <= year/);
+    assert.match(implementation, /getCharacterLifeStateAtYear\(character, year\)/);
     assert.match(implementation, /updates: \{ isDeceased: shouldBeDeceased \}/);
     assert.match(implementation, /CS\.updateCharacters\(changes/);
     assert.match(implementation, /var saved = persist\(\)/);
