@@ -67,7 +67,7 @@ test('earlier death backdates a professional edge that ended later', () => {
     assert.equal(harness.calls[0].patch.metadata.endReason, 'death_of_participant');
     assert.equal(harness.calls[0].patch.metadata.roleId, 'smith');
     assert.equal(harness.calls[0].patch.metadata.notes, 'preserve me');
-    assert.equal(record.endYear, 1930);
+    assert.equal(record.endYear, '1930');
 });
 
 test('professional edge backdating refuses unknown or already-ended chronology', () => {
