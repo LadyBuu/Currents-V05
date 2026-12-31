@@ -116,6 +116,23 @@
             errors: []
         };
 
+        if (!window.CharacterQueries ||
+            typeof window.CharacterQueries.getCharacterAtYear !== 'function') {
+            results.errors.push({
+                system: 'character_salary',
+                error: 'Historical character projections are unavailable; annual salary eligibility could not be evaluated.'
+            });
+            return results;
+        }
+        if (!window.HouseholdQueries ||
+            typeof window.HouseholdQueries.getCharacterHouseholdAtYear !== 'function') {
+            results.errors.push({
+                system: 'character_salary',
+                error: 'Historical household membership queries are unavailable; annual salary recipients could not be resolved.'
+            });
+            return results;
+        }
+
         for (var i = 0; i < characters.length; i++) {
             var char = characters[i];
             if (!char || char.isDeleted) continue;
@@ -123,14 +140,19 @@
             // Annual processing is explicitly year-scoped. The live character
             // record may now be deceased even though the person was alive in
             // the selected historical snapshot (or vice versa).
-            var historicalCharacter = window.CharacterQueries &&
-                typeof window.CharacterQueries.getCharacterAtYear === 'function'
-                ? window.CharacterQueries.getCharacterAtYear(char.id, year)
-                : null;
-            if (!historicalCharacter || historicalCharacter.isDeceased === true) continue;
+            var historicalCharacter = window.CharacterQueries.getCharacterAtYear(char.id, year);
+            if (!historicalCharacter) {
+                if (typeof char.birthYear === 'number' && char.birthYear > year) continue;
+                results.errors.push({
+                    characterId: char.id,
+                    characterName: char.name,
+                    error: 'Historical character projection is missing for a character who should exist in the selected year.'
+                });
+                continue;
+            }
+            if (historicalCharacter.isDeceased === true) continue;
 
             var household = _getCharacterHouseholdAtYear(char.id, year);
-            if (!household) continue;
 
             // Resolve profession eligibility against the selected year. The
             // live character record may contain a profession that starts later
@@ -201,8 +223,8 @@
                 results.details.push({
                     characterId: char.id,
                     characterName: char.name,
-                    householdId: household.id,
-                    householdName: household.name,
+                    householdId: household ? household.id : null,
+                    householdName: household ? household.name : null,
                     salaries: characterSalaries,
                     paymentStatus: 'failed',
                     error: 'At least one profession salary could not be calculated; prior annual salary was preserved.'
@@ -218,6 +240,25 @@
             }
 
             if (totalSalary > 0) {
+                if (!household) {
+                    results.total++;
+                    results.errors.push({
+                        characterId: char.id,
+                        characterName: char.name,
+                        error: 'No household membership exists for this salary earner in the selected year.'
+                    });
+                    results.details.push({
+                        characterId: char.id,
+                        characterName: char.name,
+                        householdId: null,
+                        householdName: null,
+                        totalSalary: totalSalary,
+                        salaries: characterSalaries,
+                        paymentStatus: 'failed'
+                    });
+                    continue;
+                }
+
                 results.processed++;
 
                 var paymentResult = dryRun
