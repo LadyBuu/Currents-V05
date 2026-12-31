@@ -86,3 +86,52 @@ test('rank deprecation records its effective year and death cascades pass the de
     assert.match(ranks, /deprecateRankAssignment\(characterId, a\.rankId, \{\s*effectiveYear: deathYear/);
     assert.match(state, /deprecatedYear: _isMissing\(a\.deprecatedYear\) \? null : a\.deprecatedYear/);
 });
+
+
+test('death-triggered rank deprecation skips assignments created after the death year', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'ranks', 'rank-commands.js'),
+        'utf8'
+    );
+    const assignments = [
+        { rankId: 'old', assignedYear: 1900, isDeprecated: false },
+        { rankId: 'later', assignedYear: 1925, isDeprecated: false }
+    ];
+    const deprecated = [];
+    const context = {
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _getCharacterProjection: () => ({ rankAssignments: assignments }),
+        RS: { getRank: () => ({ deprecateOnDeath: true, numbered: false }) },
+        deprecateRankAssignment: (characterId, rankId, options) => {
+            deprecated.push({ rankId, year: options.effectiveYear });
+            return { success: true };
+        },
+        _ok: data => Object.assign({ success: true }, data || {}),
+        _fail: reason => ({ success: false, reason }),
+        _isValidYearOrMissing: value => value === undefined || value === null ||
+            (typeof value === 'number' && Number.isInteger(value) && value >= 1),
+        _resolveYear: value => value,
+        window: { getCurrentYear: () => 1930 },
+        renumberRankHolders: () => ({ success: true, fixedCount: 0 })
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'deprecateRanksOnDeath') +
+        '\nthis.run = deprecateRanksOnDeath;',
+        context
+    );
+
+    const result = context.run('c1', { deathYear: 1920 });
+    assert.equal(result.success, true);
+    assert.equal(deprecated.length, 1);
+    assert.equal(deprecated[0].rankId, 'old');
+    assert.equal(deprecated[0].year, 1920);
+});
+
+test('rank assignment cannot be deprecated before its assigned year', () => {
+    const commands = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    assert.match(commands, /current\.assignedYear > effectiveYear/);
+    assert.match(commands, /cannot be deprecated before its assignedYear/);
+});
