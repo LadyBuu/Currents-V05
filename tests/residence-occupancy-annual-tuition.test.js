@@ -20,6 +20,19 @@ test('residence occupancy is stored independently from household membership', ()
     assert.match(source, /occupantId: u\.householdId/);
 });
 
+test('legacy occupancy migration uses the recorded effective vacancy year', () => {
+    const source = read('js/households/residence-system.js');
+    const start = source.indexOf('function _migrateLegacyOccupancy()');
+    const end = source.indexOf('function addOccupancy(', start);
+    assert.ok(start >= 0 && end > start);
+    const migration = source.slice(start, end);
+    assert.match(migration, /associationHistory = Array\.isArray\(u\.associationHistory\)/);
+    assert.match(migration, /association\.householdId !== active\.occupantId/);
+    assert.match(migration, /associationEnd >= active\.startYear/);
+    assert.match(migration, /historicalEndYear !== null[\s\S]*?historicalEndYear : _getCurrentYear\(\)/);
+    assert.match(migration, /u\.vacantYear >= active\.startYear/);
+});
+
 test('ownerless rental agreements are valid and preserve tenant rent expenses', () => {
     const source = read('js/households/residence-system.js');
     const start = source.indexOf('function createRentalAgreement(');
