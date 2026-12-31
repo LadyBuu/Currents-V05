@@ -145,7 +145,32 @@
             (last ? ' · last ended ' + esc(last) : '') + '</small></button>';
     }
 
+    /** Who could be matched: alive, unattached and not excluded by their role. */
+    function available(entry) {
+        return !entry.c.isDeceased && entry.h.status !== 'partnered' && autoMatchable(entry.c);
+    }
+
+    /** Is there at least one man and woman here that Suggest would consider? */
+    function hasPair(entries) {
+        var men = [];
+        var women = [];
+        entries.filter(available).forEach(function (entry) {
+            var gender = String(entry.c.gender || '').toLowerCase();
+            if (gender === 'male') men.push(entry.c);
+            else if (gender === 'female') women.push(entry.c);
+        });
+        return men.some(function (m) {
+            return women.some(function (w) {
+                return agesSuit(m, w) && Math.abs(age(m) - age(w)) <= 10 && !kinship(m, w);
+            });
+        });
+    }
+
+    // Filled while the list is drawn, for "Suggest here".
+    var pools = {};
+
     function placesHtml() {
+        pools = {};
         var peopleByPlace = {};
         eligibleCharacters().forEach(function (c) {
             var h = history(c);
@@ -173,35 +198,58 @@
 
         var tree = window.LocationViewModels && typeof LocationViewModels.buildLocationTree === 'function'
             ? LocationViewModels.buildLocationTree({}) : [];
-        function hasPeople(node) {
-            if (peopleByPlace[node.id]) return true;
-            return (node.children || []).some(hasPeople);
+        function everyone(id) {
+            var group = peopleByPlace[id];
+            return group ? group.male.concat(group.female, group.other) : [];
         }
-        function descendantCount(node) {
-            var count = (peopleByPlace[node.id] ? peopleByPlace[node.id].male.length +
-                peopleByPlace[node.id].female.length + peopleByPlace[node.id].other.length : 0);
-            (node.children || []).forEach(function (child) { count += descendantCount(child); });
-            return count;
+        /** Everyone living in the place or anywhere inside it. */
+        function inside(node) {
+            return (node.children || []).reduce(function (all, child) {
+                return all.concat(inside(child));
+            }, everyone(node.id));
         }
-        function renderNode(node, depth) {
-            if (!hasPeople(node)) return '';
+        function tally(entries, gender) {
+            return entries.filter(function (e) { return String(e.c.gender || '').toLowerCase() === gender; }).length;
+        }
+        function verdict(node, parent, pair, below) {
+            if (below) {
+                return '<div class="rm-verdict"><span>Smaller places inside ' + esc(node.name) +
+                    ' have a match. Start there.</span></div>';
+            }
+            if (pair) {
+                return '<div class="rm-verdict rm-verdict--yes"><span>A match is possible in ' + esc(node.name) +
+                    '.</span><button type="button" data-rm="suggest-here" data-id="' + esc(node.id) +
+                    '">Suggest matches here</button></div>';
+            }
+            return '<div class="rm-verdict"><span>No match within ' + esc(node.name) + '. ' +
+                (parent ? 'Look wider, in ' + esc(parent.name) + '.' : 'There is nowhere wider to look.') +
+                '</span></div>';
+        }
+        function renderNode(node, depth, parent) {
+            var all = inside(node);
+            if (!all.length) return '';
             var group = peopleByPlace[node.id];
-            var ownCount = group ? group.male.length + group.female.length + group.other.length : 0;
-            var total = descendantCount(node);
-            var children = (node.children || []).map(function (child) { return renderNode(child, depth + 1); }).join('');
+            var children = (node.children || []).map(function (child) { return renderNode(child, depth + 1, node); }).join('');
+            var below = (node.children || []).some(function (child) { return pools[child.id] && pools[child.id].pair; });
+            var pair = below || hasPair(all);
+            pools[node.id] = { name: node.name, pair: pair,
+                people: all.filter(available).map(function (e) { return e.c; }) };
             var open = !Object.prototype.hasOwnProperty.call(closedPlaces, node.id) || !closedPlaces[node.id];
             return '<section class="rm-place mm-location mm-location--level-' + Math.min(depth + 1, 5) + '">' +
                 '<button type="button" class="rm-place-head" data-rm="place" data-id="' + esc(node.id) +
                 '" aria-expanded="' + open + '"><span class="rm-place-title"><strong>' + esc(node.name) +
                 '</strong><small>' + esc(node.typeName || 'Location') + '</small></span>' +
-                '<span class="rm-place-count">' + total + ' people' + (ownCount && children ? ' · ' + ownCount + ' here' : '') + '</span>' +
+                '<span class="rm-place-count">♂ ' + tally(all, 'male') + ' · ♀ ' + tally(all, 'female') +
+                (pair && !below ? ' <span class="rm-pair-chip">♡ match here</span>' : '') + '</span>' +
                 '<span class="rm-place-chevron">' + (open ? '▼' : '▶') + '</span></button>' +
-                (open ? '<div class="rm-place-content">' + (group ? '<div class="rm-location-own">' +
-                    peopleHtml(node.id) + '</div>' : '') + (children ? '<div class="rm-location-children">' +
-                    children + '</div>' : '') + '</div>' : '') + '</section>';
+                (open ? '<div class="rm-place-content">' + verdict(node, parent, pair, below) +
+                    (children ? '<div class="rm-location-children">' + children + '</div>' : '') +
+                    (group ? '<div class="rm-location-own">' +
+                        (children ? '<h4>Living in ' + esc(node.name) + ' itself</h4>' : '') +
+                        peopleHtml(node.id) + '</div>' : '') + '</div>' : '') + '</section>';
         }
 
-        var html = tree.map(function (node) { return renderNode(node, 0); }).join('');
+        var html = tree.map(function (node) { return renderNode(node, 0, null); }).join('');
         var unknown = peopleByPlace.unknown;
         if (unknown) {
             var unknownCount = unknown.male.length + unknown.female.length + unknown.other.length;
@@ -258,15 +306,17 @@
     function html() {
         return '<div class="rm">' + filtersHtml() +
             '<div class="mm-actions"><button type="button" data-rm="surprise">Surprise Me (5 Matches)</button>' +
-            '<button type="button" data-rm="late-spring">Late Spring (Widowed)</button></div>' +
+            '<button type="button" data-rm="late-spring">Late Spring (Widowed)</button>' +
+            '<button type="button" data-rm="expand-all">Open all places</button>' +
+            '<button type="button" data-rm="collapse-all">Close all places</button></div>' +
             '<div class="rm-places">' + placesHtml() + '</div>' + barHtml() + '</div>';
     }
 
     // ------------------------------------------------------- surprise matches
 
     /** Opposite-sex suggestions are preferred; same-sex suggestions remain possible at a lower rate. */
-    function surpriseMatches(limit) {
-        var singles = eligibleCharacters().filter(function (c) {
+    function surpriseMatches(limit, pool) {
+        var singles = (pool || eligibleCharacters()).filter(function (c) {
             return !c.isDeceased && autoMatchable(c) && history(c).status !== 'partnered';
         });
         var used = new Set();
@@ -306,8 +356,8 @@
         }, context);
     }
 
-    function openSurprise() {
-        var found = surpriseMatches(5);
+    function openSurprise(pool, where) {
+        var found = surpriseMatches(5, pool);
         if (!found.length) { window.showToast('No compatible matches found', 'error'); return; }
         var cards = found.map(function (pair, i) {
             var a = pair.pair[0];
@@ -326,7 +376,7 @@
                 '<button type="button" class="btn primary" data-accept="' + i + '">Accept Match</button></div>';
         }).join('');
         window.openModal({
-            title: 'Surprise Matches',
+            title: where ? 'Matches in ' + where : 'Surprise Matches',
             contentHtml: '<div class="rm-modal">' + cards +
                 '<small>Accept a match to choose the relationship type, start year and living arrangements.</small></div>',
             cancelText: 'Close',
@@ -422,6 +472,12 @@
         var action = el.getAttribute('data-rm');
         var id = el.getAttribute('data-id');
         if (action === 'surprise') { openSurprise(); return; }
+        if (action === 'suggest-here' && pools[id]) { openSurprise(pools[id].people, pools[id].name); return; }
+        if (action === 'expand-all') closedPlaces = {};
+        if (action === 'collapse-all') {
+            closedPlaces = { unknown: true };
+            Object.keys(pools).forEach(function (key) { closedPlaces[key] = true; });
+        }
         if (action === 'late-spring') { openLateSpring(); return; }
         if (action === 'create') {
             var pair = Array.from(selected).map(function (x) { return window.CharacterQueries.getCharacter(x); });
