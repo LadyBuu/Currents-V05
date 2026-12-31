@@ -517,7 +517,8 @@
         }
         if (typeof window.SettlementCommands !== 'undefined' &&
             typeof window.SettlementCommands.updateWealth === 'function') {
-            return window.SettlementCommands.updateWealth(locationId, delta, reason);
+            return window.SettlementCommands.updateWealth(locationId,
+                typeof options.fallbackDelta === 'number' ? options.fallbackDelta : delta, reason);
         }
         throw new Error(
             'education-commands.js requires SettlementWealthCommands.adjustWealth ' +
@@ -3240,23 +3241,27 @@
         if (inst.ownershipType !== 'public') {
             return _fail('Only public schools receive government funding');
         }
-
         var calc = calculatePublicSchoolFunding(institutionId, year);
         if (!calc.success) return calc;
 
         var y = calc.year;
         var funding = calc.funding;
         var history = (inst.governmentFundingHistory || []).slice();
-        var prior = history.find(function(entry) {
+        var matches = history.filter(function(entry) {
             return entry && entry.year === y;
         });
-        if (prior) {
+        if (matches.length > 1) {
+            return _fail('Multiple public funding records exist for this year; reconcile them before retrying.');
+        }
+        var prior = matches.length ? matches[0] : null;
+        if (prior && prior.locationId && prior.locationId !== inst.locationId) {
+            return _fail('The school location changed after public funding was paid; coordinated settlement migration is required.');
+        }
+        if (prior && Math.abs((Number(prior.amount) || 0) - funding) < 0.000001 &&
+            Number(prior.students) === calc.studentCount) {
             return _ok({
-                institutionId: institutionId,
-                year: y,
-                funding: prior.amount,
-                studentCount: prior.students,
-                alreadyProcessed: true
+                institutionId: institutionId, year: y, funding: prior.amount,
+                studentCount: prior.students, alreadyProcessed: true
             });
         }
 
@@ -3264,14 +3269,24 @@
         if (!institutionSnapshot) {
             return _fail('Could not snapshot the public institution before funding.');
         }
+        var sourceKey = 'annual-public-school-funding:' + institutionId + ':' + y;
+        var legacyReasonPrefix = 'Education funding for ' + inst.name;
+        var previousFunding = prior && _isFiniteNumber(Number(prior.amount))
+            ? Number(prior.amount) : 0;
+        var fundingDelta = funding - previousFunding;
 
-        // Move money first. Do not write a successful funding record if the
-        // settlement debit fails.
+        // Move only the difference in treasury wealth. The dated settlement
+        // ledger replaces the prior source outcome when the same year is
+        // corrected, including events already folded into its opening balance.
         var debitResult;
         try {
             debitResult = _updateSettlementWealth(inst.locationId, -funding,
-                'Education funding for ' + inst.name +
-                ' (' + calc.studentCount + ' students)');
+                'Education funding for ' + inst.name + ' (' + calc.studentCount + ' students)', {
+                    year: y,
+                    sourceKey: sourceKey,
+                    legacyReasonPrefix: legacyReasonPrefix,
+                    fallbackDelta: -fundingDelta
+                });
         } catch (e) {
             return _fail('Settlement funding debit failed: ' +
                 (e && e.message ? e.message : 'unknown error'));
@@ -3282,7 +3297,12 @@
             });
         }
 
-        history.push({ year: y, amount: funding, students: calc.studentCount });
+        var replacement = {
+            year: y, amount: funding, students: calc.studentCount,
+            locationId: inst.locationId, sourceKey: sourceKey
+        };
+        if (prior) history[history.indexOf(prior)] = replacement;
+        else history.push(replacement);
         if (history.length > 40) history = history.slice(-40);
         var updated = _state()._updateInstitution(institutionId, {
             governmentFunding: funding,
@@ -3290,35 +3310,37 @@
             lastFunded: y,
             governmentFundingHistory: history
         });
-        if (!updated) {
-            // Compensate the debit if the institution record cannot be updated.
-            var rollbackResult;
+
+        var rollbackFunding = function(reason) {
             try {
-                rollbackResult = _updateSettlementWealth(inst.locationId, funding,
-                    'Rollback failed education funding record for ' + inst.name);
+                return _updateSettlementWealth(inst.locationId, -previousFunding,
+                    reason, {
+                        year: y,
+                        sourceKey: sourceKey,
+                        legacyReasonPrefix: legacyReasonPrefix,
+                        fallbackDelta: fundingDelta
+                    });
             } catch (rollbackError) {
-                return _fail('Funding record failed and settlement rollback threw; settlement balance may remain debited', {
-                    compensationSucceeded: false,
-                    compensationError: rollbackError.message || 'unknown error'
-                });
+                return { success: false, reason: rollbackError.message || 'unknown rollback error' };
             }
+        };
+        if (!updated) {
+            var rollbackResult = rollbackFunding(
+                'Rollback failed education funding record for ' + inst.name
+            );
             if (!rollbackResult || rollbackResult.success !== true) {
-                return _fail('Funding record failed and settlement rollback was rejected; settlement balance may remain debited', {
+                return _fail('Funding record failed and settlement rollback was rejected or could not be confirmed.', {
                     compensationSucceeded: false,
                     compensationResult: rollbackResult || null
                 });
             }
-            return _fail('Funding record failed; settlement debit was successfully reversed', {
+            return _fail('Funding record failed; settlement debit was successfully reversed.', {
                 compensationSucceeded: true
             });
         }
 
         var persisted = false;
-        try {
-            persisted = _persist() === true;
-        } catch (persistError) {
-            persisted = false;
-        }
+        try { persisted = _persist() === true; } catch (persistError) { persisted = false; }
         if (!persisted) {
             var institutionRestore = _state()._transactionRestoreInstitution(institutionSnapshot);
             if (!institutionRestore || institutionRestore.success !== true) {
@@ -3332,20 +3354,9 @@
                     }]
                 });
             }
-
-            var fundingCompensation;
-            try {
-                fundingCompensation = _updateSettlementWealth(
-                    inst.locationId, funding,
-                    'Rollback unpersisted education funding for ' + inst.name
-                );
-            } catch (compensationError) {
-                return _fail('Public funding record persistence failed and settlement compensation threw.', {
-                    partial: true,
-                    compensationSucceeded: false,
-                    compensationError: compensationError.message || 'unknown error'
-                });
-            }
+            var fundingCompensation = rollbackFunding(
+                'Rollback unpersisted education funding for ' + inst.name
+            );
             if (!fundingCompensation || fundingCompensation.success !== true) {
                 return _fail('Public funding record persistence failed and settlement compensation was rejected.', {
                     partial: true,
@@ -3360,9 +3371,7 @@
         }
 
         return _ok({
-            institutionId: institutionId,
-            year: y,
-            funding: funding,
+            institutionId: institutionId, year: y, funding: funding,
             studentCount: calc.studentCount
         });
     }
