@@ -35,12 +35,17 @@ function loadQueries(pairs, stateOverrides, locationOverrides) {
 }
 
 test('government appointments resolve historically after a later death ended the current assignment', () => {
-    const assignment = { id: 'office-1', characterId: 'c1', characterName: 'Ada', startYear: 1910, endYear: 1920, endReason: 'death' };
-    const queries = loadQueries([{ departmentId: 'dept-1', assignment }]);
+    const assignment = { id: 'office-1', positionId: 'p1', characterId: 'c1', characterName: 'Ada', startYear: 1910, endYear: 1920, endReason: 'death' };
+    const queries = loadQueries([{ departmentId: 'dept-1', assignment }], {
+        getPositionById: () => ({ id: 'p1', name: 'Modern Office Name' })
+    });
     const historical = queries.getAssignmentsForCharacterAtYear('c1', 1919);
     assert.equal(historical.length, 1);
     assert.equal(historical[0].isActive, true);
     assert.equal(historical[0].snapshotYear, 1919);
+    assert.equal(historical[0].positionName, null);
+    assert.equal(historical[0].currentPositionName, 'Modern Office Name');
+    assert.equal(historical[0].definitionHistoryUnknown, true);
     assert.equal(queries.getAssignmentsForCharacterAtYear('c1', 1921).length, 0);
     assert.equal(queries.getAssignmentsForCharacterAtYear('c1', 1910.5).length, 0);
     assert.equal(assignment.endYear, 1920);
