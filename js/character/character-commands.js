@@ -2122,7 +2122,8 @@
         }).map(function (entry, index) {
             return { year: entry.year, skillLevel: entry.skillLevel,
                 sequence: typeof entry.sequence === 'number' ? entry.sequence : index,
-                source: typeof entry.source === 'string' ? entry.source : 'recorded' };
+                source: typeof entry.source === 'string' ? entry.source : 'recorded',
+                operationId: typeof entry.operationId === 'string' ? entry.operationId : null };
         }).sort(function (a, b) { return a.year - b.year || a.sequence - b.sequence; });
     }
 
@@ -2396,7 +2397,9 @@
                 }, 0);
                 next.skillHistory.push({
                     year: skillYear, skillLevel: updates.skillLevel,
-                    sequence: lastSequence + 1, source: 'skill-updated'
+                    sequence: lastSequence + 1, source: options.source || 'skill-updated',
+                    operationId: typeof options.operationId === 'string' && options.operationId.trim()
+                        ? options.operationId.trim() : null
                 });
             }
             next.skillLevel = updates.skillLevel;
