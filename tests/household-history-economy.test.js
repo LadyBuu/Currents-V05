@@ -25,8 +25,10 @@ test('last household death resolves historical membership and closure wealth wit
   assert.ok(handler.includes('hasLaterMembershipEvents'));
   assert.ok(handler.includes('membershipEntry.leftYear > y'));
   assert.ok(handler.includes('headChangeAlreadyRecorded'));
-  assert.ok(handler.includes('Number(a.endYear) <= y'));
-  assert.ok(handler.includes('Number(a.startYear) > y'));
+  assert.ok(handler.includes('var assignmentEndYear = Number(a.endYear)'));
+  assert.ok(handler.includes('assignmentEndYear <= y'));
+  assert.ok(handler.includes('var assignmentStartYear = Number(a.startYear)'));
+  assert.ok(handler.includes('assignmentStartYear > y'));
   assert.ok(handler.indexOf('terminalWealthSnapshot') < handler.indexOf('household.wealth = 0'));
   assert.ok(handler.includes("reason: 'Last household member died'"));
 });
