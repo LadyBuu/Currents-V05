@@ -1110,7 +1110,9 @@
      *                    Defaults to getCurrentYear().
      *   getMortalityRate(character, age, year)  ->  number | null
      *   chooseDeathCause(character, age, year)  ->  { deathCause, deathCauseDetail? }
-     *   random()                                ->  number in [0,1)
+     *   random()                                ->  number in [0,1), overrides seed
+     *   seed                                    ->  string | finite number; derives stable
+     *                                               random rolls per character and year
      *   maxDeaths                               ->  number | undefined
      *   skipSettlements                         ->  boolean | undefined
      *                    When true, the settlement annual step is
