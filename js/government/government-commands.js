@@ -570,7 +570,7 @@
                 ? pos.priorityHistory[pos.priorityHistory.length - 1].year : effectiveYear;
             // A backdated correction changes the historical projection but
             // must not roll the current canonical priority backwards.
-            if (effectiveYear < latestPriorityYear) delete positionUpdates.priority;
+            if (effectiveYear > _now() || effectiveYear < latestPriorityYear) delete positionUpdates.priority;
         }
         State._updatePosition(departmentId, positionId, positionUpdates, C.ALLOWED_POSITION_FIELDS);
         _commit(C.EVENTS.POSITION_UPDATED, { departmentId: departmentId, positionId: positionId });
