@@ -2808,18 +2808,30 @@
         }
 
         var priorPayments = Array.isArray(student.tuitionPayments) ? student.tuitionPayments : [];
-        var prior = priorPayments.find(function (payment) {
+        var priorMatches = priorPayments.filter(function (payment) {
             return payment && Number(payment.year) === y && payment.status === 'paid';
         });
-        if (prior) {
-            return { success: true, skipped: true, alreadyPaid: true, amount: prior.amount };
+        if (priorMatches.length > 1) {
+            return _fail('Multiple paid tuition records exist for this student and year; reconcile the records before retrying.');
+        }
+        var prior = priorMatches.length ? priorMatches[0] : null;
+        if (prior && (typeof prior.amount !== 'number' || !isFinite(prior.amount) || prior.amount < 0)) {
+            return _fail('The existing tuition payment has an invalid amount; refusing an unsafe correction.');
         }
 
         var tuition = _calculateTuition(inst, y);
         if (!tuition || tuition.success !== true) {
             return _fail(tuition && tuition.reason || 'Tuition calculation failed');
         }
-        if (!(tuition.tuition > 0)) return { success: true, skipped: true, reason: 'No tuition due' };
+        if (typeof tuition.tuition !== 'number' || !isFinite(tuition.tuition) || tuition.tuition < 0) {
+            return _fail('Calculated annual tuition is invalid.');
+        }
+        if (!prior && tuition.tuition === 0) {
+            return { success: true, skipped: true, reason: 'No tuition due' };
+        }
+        if (prior && Math.abs(prior.amount - tuition.tuition) < 0.000001) {
+            return { success: true, skipped: true, alreadyPaid: true, amount: prior.amount };
+        }
 
         var character = _getCharacterById(studentId);
         if (!character) return _fail('Student character not found');
@@ -2828,11 +2840,17 @@
             return { success: true, skipped: true, unpaid: true,
                 reason: 'Student has no financial household', amount: tuition.tuition };
         }
+        if (prior && prior.householdId && prior.householdId !== household.id) {
+            return _fail('The student household changed after tuition was paid; a coordinated household reversal is required before changing this payment.');
+        }
+        var priorAmount = prior ? prior.amount : 0;
+        var additionalDue = tuition.tuition - priorAmount;
         var availableWealth = _getHouseholdWealth(household.id);
-        if (Number(availableWealth) < tuition.tuition) {
+        if (additionalDue > 0 && Number(availableWealth) < additionalDue) {
             return { success: true, skipped: true, unpaid: true,
-                reason: 'Household cannot afford annual tuition',
-                amount: tuition.tuition, availableWealth: Number(availableWealth) || 0,
+                reason: 'Household cannot afford the tuition increase',
+                amount: tuition.tuition, additionalDue: additionalDue,
+                availableWealth: Number(availableWealth) || 0,
                 householdId: household.id };
         }
 
@@ -2873,7 +2891,12 @@
                 apply: function (context) {
                     var payment = _trackTuitionExpense(
                         context.householdId, context.amount, context.institutionId,
-                        context.studentId, context.year, { skipPersist: true }
+                        context.studentId, context.year, {
+                            skipPersist: true,
+                            sourceKey: 'annual-tuition:' + context.institutionId + ':' +
+                                context.studentId + ':' + context.year,
+                            expectedPriorAmount: prior ? prior.amount : 0
+                        }
                     );
                     if (!payment || payment.success !== true) {
                         return { success: false,
@@ -2903,15 +2926,29 @@
                     return institutionSnapshot;
                 },
                 apply: function (context) {
+                    var replacementPayment = {
+                        year: context.year,
+                        amount: context.amount,
+                        householdId: context.householdId,
+                        status: 'paid',
+                        paidAt: paymentTime,
+                        sourceKey: 'annual-tuition:' + context.institutionId + ':' +
+                            context.studentId + ':' + context.year
+                    };
+                    var updatedPayments = priorPayments.slice();
+                    if (prior) {
+                        var priorIndex = updatedPayments.indexOf(prior);
+                        if (priorIndex < 0) {
+                            return { success: false, reason: 'Existing tuition payment could not be located for replacement.' };
+                        }
+                        updatedPayments[priorIndex] = replacementPayment;
+                    } else {
+                        updatedPayments.push(replacementPayment);
+                    }
                     var updatedStudent = Object.assign({}, student, {
-                        tuitionPayments: priorPayments.concat([{
-                            year: context.year,
-                            amount: context.amount,
-                            householdId: context.householdId,
-                            status: 'paid',
-                            paidAt: paymentTime
-                        }]),
-                        tuitionPaid: Number(student.tuitionPaid || 0) + context.amount,
+                        tuitionPayments: updatedPayments,
+                        tuitionPaid: Math.max(0, Number(student.tuitionPaid || 0) -
+                            (prior ? prior.amount : 0) + context.amount),
                         tuitionYear: context.year
                     });
                     var updatedRoster = roster.slice();
