@@ -917,3 +917,60 @@ test('Diagnostics completeness audit prefers a known current location over birth
         await new Promise(resolve => server.close(resolve));
     }
 });
+
+
+test('household wipe clears deleted membership history but preserves residence provenance', async () => {
+    const { server, url } = await startFixtureServer();
+    const browser = await chromium.launch({ headless: true });
+    try {
+        const page = await openDiagnostics(browser, url, {
+            currentYear: 42,
+            households: [{ id: 'house-1', members: [{ characterId: 'char-1' }] }],
+            characters: [{
+                id: 'char-1',
+                household: 'house-1',
+                householdId: 'house-1',
+                householdHistory: [{ householdId: 'house-1', joinedYear: 10, leftYear: null }]
+            }],
+            residences: [{
+                id: 'residence-1',
+                units: [{
+                    unitNumber: 1,
+                    householdId: 'house-1',
+                    householdName: 'House One',
+                    isVacant: false,
+                    associationHistory: [{ householdId: 'house-1', startedYear: 10, endedYear: null }]
+                }],
+                associationHistory: [{ householdId: 'house-1', unitNumber: 1, startedYear: 10, endedYear: null }],
+                vacancyHistory: [],
+                history: [],
+                timeline: []
+            }],
+            enterprises: [],
+            educationalInstitutions: []
+        });
+        await page.locator('[data-wipe="households"]').click();
+        const description = await page.locator('#wipeModalDescription').textContent();
+        assert.match(description, /character household membership history is cleared/i);
+        assert.match(description, /Residence association and vacancy history are retained/i);
+        await page.locator('#wipeConfirmInput').fill('DELETE HOUSEHOLDS');
+        await page.locator('#wipeConfirm').click();
+        const result = await page.evaluate(() => ({
+            status: document.getElementById('diagnosticsStatus').textContent,
+            character: window.masterData.data.characters[0],
+            residence: window.masterData.data.residences[0]
+        }));
+        assert.match(result.status, /wiped and saved successfully/);
+        assert.deepEqual(result.character.householdHistory, []);
+        assert.equal(result.character.householdId, '');
+        assert.equal(result.residence.units[0].householdId, null);
+        assert.equal(result.residence.units[0].isVacant, true);
+        assert.equal(result.residence.units[0].associationHistory[0].endedYear, 42);
+        assert.equal(result.residence.associationHistory[0].endedYear, 42);
+        assert.equal(result.residence.vacancyHistory.length, 1);
+        await page.close();
+    } finally {
+        await browser.close();
+        await new Promise(resolve => server.close(resolve));
+    }
+});
