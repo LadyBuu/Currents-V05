@@ -644,6 +644,7 @@
         var characters = _getCharacters();
         var out = [];
         var seenEpisodes = Object.create(null);
+        var seenLegacyEpisodes = Object.create(null);
 
         function appendWithdrawal(record, character, isArchived) {
             if (!record || !record.studentId) return;
@@ -651,10 +652,16 @@
                 ? record.withdrawalYear : record.withdrawnYear;
             var legacyEpisodeKey = record.studentId + ':' +
                 (withdrawnYear === undefined || withdrawnYear === null ? 'unknown' : String(withdrawnYear));
-            var episodeKey = record.withdrawalEpisodeId || legacyEpisodeKey;
-            if (seenEpisodes[episodeKey] || seenEpisodes[legacyEpisodeKey]) return;
-            seenEpisodes[episodeKey] = true;
-            seenEpisodes[legacyEpisodeKey] = true;
+            if (record.withdrawalEpisodeId) {
+                if (seenEpisodes[record.withdrawalEpisodeId]) return;
+                seenEpisodes[record.withdrawalEpisodeId] = true;
+                // Suppress a matching legacy character projection without
+                // suppressing a second archive episode from the same year.
+                seenLegacyEpisodes[legacyEpisodeKey] = true;
+            } else {
+                if (seenLegacyEpisodes[legacyEpisodeKey]) return;
+                seenLegacyEpisodes[legacyEpisodeKey] = true;
+            }
             var isDeceased = !!(character && character.isDeceased === true);
             var payments = isArchived && Array.isArray(record.tuitionPayments)
                 ? record.tuitionPayments.map(function (payment) { return _freeze(payment); })
