@@ -91,8 +91,12 @@
             if (typeof assignment.endYear === 'number' && assignment.endYear < currentYear) return null;
         }
 
+        // Prosperity is currently a live Settlement projection, not a
+        // year-indexed fact. Never feed today's value into a historical
+        // salary calculation. Until Settlement exposes dated prosperity
+        // inputs, historical salaries use the neutral 1.0 location modifier.
         var prosperity = null;
-        if (dept.locationId) {
+        if (dept.locationId && currentYear === _now()) {
             prosperity = _ProsperityQueries.getProsperityValue(dept.locationId);
         }
 
