@@ -481,9 +481,18 @@
     }
 
     function _isAssignmentActiveAtYear(assignment, year) {
-        if (!assignment) return false;
-        if (typeof assignment.startYear === 'number' && assignment.startYear > year) return false;
-        if (typeof assignment.endYear === 'number' && assignment.endYear < year) return false;
+        if (!assignment ||
+            typeof assignment.startYear !== 'number' ||
+            !isFinite(assignment.startYear) ||
+            Math.floor(assignment.startYear) !== assignment.startYear ||
+            assignment.startYear > year) return false;
+        if (assignment.endYear !== null && assignment.endYear !== undefined) {
+            if (typeof assignment.endYear !== 'number' ||
+                !isFinite(assignment.endYear) ||
+                Math.floor(assignment.endYear) !== assignment.endYear ||
+                assignment.endYear < assignment.startYear ||
+                assignment.endYear < year) return false;
+        }
         return true;
     }
 
