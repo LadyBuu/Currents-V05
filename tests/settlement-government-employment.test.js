@@ -76,7 +76,8 @@ test('Government appointments contribute state employment and annual G payroll',
     departments: [{ id: 'dept', locationId: 'district' }],
     assignments: [
       { id: 'a1', departmentId: 'dept', characterId: 'official-a', positionId: 'mayor', startYear: 2020, endYear: null },
-      { id: 'a2', departmentId: 'dept', characterId: 'official-b', positionId: 'clerk', startYear: 2022, endYear: null }
+      // A future end year must remain active in the 2025 snapshot.
+      { id: 'a2', departmentId: 'dept', characterId: 'official-b', positionId: 'clerk', startYear: 2022, endYear: 2026 }
     ],
     salaries: { 'dept:mayor': 1200, 'dept:clerk': 600 }
   });
