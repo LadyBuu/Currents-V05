@@ -45,6 +45,87 @@
         return c && typeof c.removeEmploymentRecord === 'function'
             ? c.removeEmploymentRecord(characterId, employmentId) : fail('COMMANDS_UNAVAILABLE', 'CharacterCommands employment APIs are unavailable.');
     }
+
+    /**
+     * Ends employment contracts that were active at the recorded death year.
+     * Year precision means the final active day is the end of that year.
+     * Later employment records are left untouched so a retry of an earlier
+     * death cannot terminate work acquired after a resurrection.
+     */
+    function handleCharacterDeath(characterId, options) {
+        options = options || {};
+        if (typeof characterId !== 'string' || !characterId) {
+            return fail('MISSING_ID', 'characterId is required.');
+        }
+        var deathYear = options.deathYear;
+        if (!Number.isInteger(deathYear) || deathYear < 1) {
+            return fail('INVALID_YEAR', 'A valid deathYear is required.');
+        }
+
+        var history = getHistory(characterId);
+        if (!Array.isArray(history)) {
+            return fail('EMPLOYMENT_HISTORY_UNAVAILABLE', 'Employment history could not be read.');
+        }
+        var deathDate = isoYearEnd(deathYear);
+        var ended = [];
+        var skipped = [];
+        var errors = [];
+
+        for (var i = 0; i < history.length; i++) {
+            var record = history[i];
+            if (!record || typeof record.id !== 'string' || !record.id) continue;
+            if (!validDate(record.startDate)) {
+                errors.push({
+                    employmentId: record.id,
+                    reason: 'Employment start date is missing or invalid; death-year overlap cannot be determined.'
+                });
+                continue;
+            }
+            if (record.startDate > deathDate) {
+                skipped.push(record.id);
+                continue;
+            }
+            if (record.endDate !== null && record.endDate !== undefined) {
+                if (!validDate(record.endDate)) {
+                    errors.push({
+                        employmentId: record.id,
+                        reason: 'Employment end date is invalid; death-year overlap cannot be determined.'
+                    });
+                    continue;
+                }
+                if (record.endDate <= deathDate) {
+                    skipped.push(record.id);
+                    continue;
+                }
+            }
+
+            var result = end(
+                characterId,
+                record.id,
+                deathDate,
+                'Employment ended due to death in ' + deathYear
+            );
+            if (result && result.success === true) {
+                ended.push(record.id);
+            } else {
+                errors.push({
+                    employmentId: record.id,
+                    reason: result && result.reason
+                        ? result.reason : 'Employment record could not be ended.'
+                });
+            }
+        }
+
+        return {
+            success: errors.length === 0,
+            code: errors.length ? 'EMPLOYMENT_DEATH_CASCADE_PARTIAL_FAILURE' : null,
+            characterId: characterId,
+            deathYear: deathYear,
+            ended: ended,
+            skipped: skipped,
+            errors: errors
+        };
+    }
     function annualizedSalary(record) {
         var salary = Number(record.salary);
         if (!Number.isFinite(salary) || salary < 0) return null;
@@ -199,6 +280,7 @@
         update: update,
         end: end,
         remove: remove,
+        handleCharacterDeath: handleCharacterDeath,
         getAtYear: getAtYear,
         calculateAnnualIncome: calculateAnnualIncome,
         calculateHouseholdAnnualIncome: calculateHouseholdAnnualIncome,
