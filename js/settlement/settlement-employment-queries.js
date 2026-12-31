@@ -264,16 +264,6 @@
         Object.keys(governmentWorkers.workerIds).forEach(function(id) { alreadyCountedWorkers[id] = true; });
         var householdServiceWorkers = _getHouseholdServiceWorkers(locationIds, currentYear, alreadyCountedWorkers);
         var householdEmployeeCount = Object.keys(householdServiceWorkers.workerIds).length;
-        var householdPaidEmployeeCount = Object.keys(householdServiceWorkers.workerIds).filter(function(id) {
-            return householdServiceWorkers.paidWorkerIds[id];
-        }).length;
-        var paidHouseholdWorkersAlsoSelfEmployed = Object.keys(householdServiceWorkers.paidWorkerIds).filter(function(id) {
-            return !!selfEmployedWorkers[id] && !enterpriseWorkerIds[id];
-        }).length;
-        var householdUnpaidEmployeeCount = Math.max(0, householdEmployeeCount - householdPaidEmployeeCount);
-        var paidGovernmentWorkersAlsoSelfEmployed = Object.keys(governmentWorkers.paidWorkerIds).filter(function(id) {
-            return !!selfEmployedWorkers[id] && !enterpriseWorkerIds[id];
-        }).length;
 
         var stateEmployed = Object.keys(governmentWorkers.workerIds).length;
         var publicEmployed = 0;
@@ -320,13 +310,16 @@
         totalWages += householdServiceWorkers.totalWages;
 
         var totalEmployed = stateEmployed + publicEmployed + privateEmployed;
-        // Self-employment and unpaid household service count as work, but
-        // are not employee wage earners. Paid household servants join the
-        // wage denominator once per person, regardless of concurrent jobs.
-        var wageEmploymentCount = Math.max(0,
-            totalEmployed - selfEmployedCount - householdUnpaidEmployeeCount +
-            paidHouseholdWorkersAlsoSelfEmployed +
-            paidGovernmentWorkersAlsoSelfEmployed);
+        // Build the wage denominator from the same person-level sources as
+        // payroll. This naturally deduplicates concurrent jobs across
+        // enterprises, Government and household service, while excluding
+        // self-employment and unpaid appointments unless the person also has
+        // a paid job.
+        var wageWorkerIds = Object.create(null);
+        Object.keys(enterpriseWorkerIds).forEach(function(id) { wageWorkerIds[id] = true; });
+        Object.keys(governmentWorkers.paidWorkerIds).forEach(function(id) { wageWorkerIds[id] = true; });
+        Object.keys(householdServiceWorkers.paidWorkerIds).forEach(function(id) { wageWorkerIds[id] = true; });
+        var wageEmploymentCount = Object.keys(wageWorkerIds).length;
         var unemployed = Math.max(0, workingAgePopulation - totalEmployed);
 
         var employmentRate = workingAgePopulation > 0
