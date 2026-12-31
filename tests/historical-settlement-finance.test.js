@@ -76,7 +76,7 @@ test('settlement wealth and debt commands write dated ledger events', () => {
     const wealth = read('js/settlement/settlement-wealth-commands.js');
     const debt = read('js/settlement/settlement-debt-commands.js');
     const annual = read('js/settlement/settlement-annual-processor.js');
-    assert.match(wealth, /history\.record\(candidate, year, delta, 0/);
+    assert.match(wealth, /history\.record\(candidate, year, effectiveDelta, 0/);
     assert.match(debt, /_recordFinancial\(/);
     assert.match(debt, /'borrow'/);
     assert.match(debt, /'debt_repayment'/);
