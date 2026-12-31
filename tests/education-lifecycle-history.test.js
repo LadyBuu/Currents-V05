@@ -190,6 +190,7 @@ test('withdrawal archives the complete student record and restores the archive o
     const withdrawal = extractFunction(commandSource, 'withdrawStudent');
     assert.match(withdrawal, /var previousWithdrawals = Array\.isArray\(inst\.withdrawals\)/);
     assert.match(withdrawal, /var withdrawnStudent = Object\.assign\(\{\}, students\[idx\]/);
+    assert.match(withdrawal, /withdrawalEpisodeId: _generateId\('edu-withdrawal'\)/);
     assert.match(withdrawal, /withdrawalYear: withdrawalYear/);
     assert.match(withdrawal, /withdrawals: withdrawals/);
     assert.equal((withdrawal.match(/withdrawals: previousWithdrawals/g) || []).length, 2);
