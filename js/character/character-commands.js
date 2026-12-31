@@ -1865,6 +1865,7 @@
             salaryHistory: Array.isArray(data.salaryHistory)
                 ? data.salaryHistory.slice()
                 : [],
+            compensationHistory: _normaliseProfessionCompensationHistory(data.compensationHistory),
             salaryLastCalculated: _isMissing(data.salaryLastCalculated)
                 ? null
                 : data.salaryLastCalculated,
@@ -1934,6 +1935,66 @@
         } : { known: false, value: null };
     }
 
+    function _normaliseProfessionCompensationHistory(history) {
+        if (!Array.isArray(history)) return [];
+        return history.filter(function (entry) {
+            return entry && typeof entry.year === 'number' && isFinite(entry.year) &&
+                Math.floor(entry.year) === entry.year &&
+                typeof entry.baseSalary === 'number' && isFinite(entry.baseSalary) &&
+                entry.baseSalary >= 0 &&
+                (entry.customSalary === null ||
+                    (typeof entry.customSalary === 'number' && isFinite(entry.customSalary) &&
+                        entry.customSalary >= 0));
+        }).map(function (entry, index) {
+            return {
+                year: entry.year,
+                baseSalary: entry.baseSalary,
+                customSalary: entry.customSalary,
+                sequence: typeof entry.sequence === 'number' && isFinite(entry.sequence)
+                    ? entry.sequence : index,
+                source: typeof entry.source === 'string' ? entry.source : 'recorded'
+            };
+        }).sort(function (a, b) { return a.year - b.year || a.sequence - b.sequence; });
+    }
+
+    function _resolveProfessionCompensationHistory(history, year) {
+        var entries = _normaliseProfessionCompensationHistory(history);
+        var selected = null;
+        for (var i = 0; i < entries.length; i++) {
+            if (entries[i].year > year) break;
+            selected = entries[i];
+        }
+        return selected ? {
+            known: true,
+            baseSalary: selected.baseSalary,
+            customSalary: selected.customSalary
+        } : { known: false, baseSalary: null, customSalary: null };
+    }
+
+    function _appendProfessionCompensationHistory(profession, year, baseSalary, customSalary, source) {
+        var history = _normaliseProfessionCompensationHistory(profession.compensationHistory);
+        if (history.length === 0) {
+            history.push({
+                year: year,
+                baseSalary: profession.baseSalary,
+                customSalary: profession.customSalary,
+                sequence: 0,
+                source: 'legacy-baseline'
+            });
+        }
+        var sequence = history.reduce(function (max, entry) {
+            return Math.max(max, entry.sequence);
+        }, 0) + 1;
+        history.push({
+            year: year,
+            baseSalary: baseSalary,
+            customSalary: customSalary,
+            sequence: sequence,
+            source: source || 'compensation-updated'
+        });
+        profession.compensationHistory = history;
+    }
+
     function _normaliseSkillHistory(history) {
         if (!Array.isArray(history)) return [];
         return history.filter(function (entry) {
@@ -1966,6 +2027,9 @@
         var primaryAtYear = _resolveProfessionFieldHistory(profession.primaryHistory, year, false);
         var specsAtYear = _resolveProfessionFieldHistory(profession.specHistory, year, true);
         var paysSalaryAtYear = _resolveProfessionFieldHistory(profession.paysSalaryHistory, year, false);
+        var compensationAtYear = _resolveProfessionCompensationHistory(
+            profession.compensationHistory, year
+        );
         var projectedProfession = _normaliseNewProfession(profession);
         projectedProfession.primary = primaryAtYear.known
             ? primaryAtYear.value
@@ -1976,6 +2040,13 @@
         projectedProfession.paysSalary = paysSalaryAtYear.known
             ? paysSalaryAtYear.value
             : (currentYear === year ? projectedProfession.paysSalary : false);
+        projectedProfession.baseSalary = compensationAtYear.known
+            ? compensationAtYear.baseSalary
+            : (currentYear === year ? projectedProfession.baseSalary : 0);
+        projectedProfession.customSalary = compensationAtYear.known
+            ? compensationAtYear.customSalary
+            : (currentYear === year ? projectedProfession.customSalary : null);
+        projectedProfession.historicalSalaryTermsUnknown = !compensationAtYear.known && currentYear !== year;
         projectedProfession.historicalPrimaryUnknown = !primaryAtYear.known && currentYear !== year;
         projectedProfession.historicalSpecializationsUnknown = !specsAtYear.known && currentYear !== year;
         projectedProfession.historicalPaysSalaryUnknown = !paysSalaryAtYear.known && currentYear !== year;
@@ -2139,6 +2210,16 @@
                 sequence: 0, source: 'profession-created'
             });
         }
+        if (newProfession.compensationHistory.length === 0 &&
+            typeof initialSkillYear === 'number' && isFinite(initialSkillYear)) {
+            newProfession.compensationHistory.push({
+                year: initialSkillYear,
+                baseSalary: newProfession.baseSalary,
+                customSalary: newProfession.customSalary,
+                sequence: 0,
+                source: 'profession-created'
+            });
+        }
         next.push(newProfession);
 
         var writeResult = _writeProfessions(characterId, next);
@@ -2251,17 +2332,35 @@
             }
             next.specs = updates.specs.slice();
         }
-        if (updates.baseSalary !== undefined) {
-            if (!_isValidSalaryOrMissing(updates.baseSalary)) {
-                return _fail('baseSalary must be a non-negative number.');
-            }
-            next.baseSalary = updates.baseSalary;
+        if (updates.baseSalary !== undefined && !_isValidSalaryOrMissing(updates.baseSalary)) {
+            return _fail('baseSalary must be a non-negative number.');
         }
-        if (updates.customSalary !== undefined) {
-            if (!_isValidSalaryOrMissing(updates.customSalary)) {
-                return _fail('customSalary must be a non-negative number or null.');
+        if (updates.customSalary !== undefined && !_isValidSalaryOrMissing(updates.customSalary)) {
+            return _fail('customSalary must be a non-negative number or null.');
+        }
+        if (updates.baseSalary !== undefined || updates.customSalary !== undefined) {
+            var nextBaseSalary = updates.baseSalary !== undefined
+                ? updates.baseSalary : next.baseSalary;
+            var nextCustomSalary = updates.customSalary !== undefined
+                ? updates.customSalary : next.customSalary;
+            if (nextBaseSalary !== current.baseSalary || nextCustomSalary !== current.customSalary) {
+                var compensationYear = options.effectiveYear !== undefined
+                    ? options.effectiveYear : _professionCurrentYear();
+                if (typeof compensationYear !== 'number' || !isFinite(compensationYear) ||
+                    Math.floor(compensationYear) !== compensationYear) {
+                    return _fail('A valid effectiveYear is required to record profession compensation history.');
+                }
+                if ((typeof next.startYear === 'number' && compensationYear < next.startYear) ||
+                    (typeof next.endYear === 'number' && compensationYear > next.endYear)) {
+                    return _fail('Compensation can only change while the profession is active.');
+                }
+                _appendProfessionCompensationHistory(
+                    next, compensationYear, nextBaseSalary, nextCustomSalary,
+                    'profession-compensation-updated'
+                );
             }
-            next.customSalary = updates.customSalary;
+            next.baseSalary = nextBaseSalary;
+            next.customSalary = nextCustomSalary;
         }
         if (updates.salaryHistory !== undefined) {
             if (!Array.isArray(updates.salaryHistory)) {
