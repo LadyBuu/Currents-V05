@@ -2528,9 +2528,10 @@
             ? household.departments : [];
 
         for (var i = 0; i < departments.length; i++) {
-            if ((departments[i].name || '').toLowerCase()
-                === trimmed.toLowerCase()) {
-                return _fail('DUPLICATE_NAME', 'Department already exists');
+            if (departments[i].removedYear === undefined || departments[i].removedYear === null) {
+                if ((departments[i].name || '').toLowerCase() === trimmed.toLowerCase()) {
+                    return _fail('DUPLICATE_NAME', 'Department already exists');
+                }
             }
         }
 
@@ -2602,7 +2603,8 @@
         }
         if (idx === -1 || departments[idx].removedYear !== undefined && departments[idx].removedYear !== null) return _fail('NOT_FOUND', 'Department not found');
         var removalYear = _resolveYear(options.year);
-        if (removalYear === null) return _fail('INVALID_YEAR', 'Invalid department removal year');
+        if (removalYear === null || (typeof departments[idx].createdYear === 'number'
+            && removalYear < departments[idx].createdYear)) return _fail('INVALID_YEAR', 'Department removal year must be on or after creation');
 
         if (options.transferMembers !== false
             && Array.isArray(household.members)) {
@@ -2642,7 +2644,8 @@
         }
         if (!dept || (dept.removedYear !== undefined && dept.removedYear !== null)) return _fail('NOT_FOUND', 'Department not found');
         var effectiveYear = _resolveYear(updates.year);
-        if (effectiveYear === null) return _fail('INVALID_YEAR', 'Invalid department effective year');
+        if (effectiveYear === null || (typeof dept.createdYear === 'number'
+            && effectiveYear < dept.createdYear)) return _fail('INVALID_YEAR', 'Department update year must be on or after creation');
 
         if (updates.name !== undefined && updates.name !== null) {
             var trimmed = String(updates.name).trim();
@@ -3131,7 +3134,8 @@
         }
 
         var effectiveYear = _resolveYear(updates.year);
-        if (effectiveYear === null) return _fail('INVALID_YEAR', 'Invalid position effective year');
+        if (effectiveYear === null || (typeof position.createdYear === 'number'
+            && effectiveYear < position.createdYear)) return _fail('INVALID_YEAR', 'Position update year must be on or after creation');
         var allowed = ['name', 'departmentId', 'requiredRoleId',
             'minSkillLevel', 'description', 'priority'];
         for (var i = 0; i < allowed.length; i++) {
@@ -3158,7 +3162,8 @@
         if (!position) return _fail('NOT_FOUND', 'Position not found');
 
         var deletionYear = _resolveYear(options.year);
-        if (deletionYear === null) return _fail('INVALID_YEAR', 'Invalid position deletion year');
+        if (deletionYear === null || (typeof position.createdYear === 'number'
+            && deletionYear < position.createdYear)) return _fail('INVALID_YEAR', 'Position deletion year must be on or after creation');
         if (position.deletedYear !== undefined && position.deletedYear !== null) return _fail('NOT_FOUND', 'Position already deleted');
         position.deletedYear = deletionYear;
         if (!Array.isArray(position.history)) position.history = [];
