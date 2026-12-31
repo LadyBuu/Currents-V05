@@ -265,6 +265,8 @@ test('tuition policy history is initialized at founding and records dated policy
     assert.match(commandSource, /function _getTuitionPolicyAtYear/);
     assert.match(commandSource, /tuitionPolicyHistory = _recordTuitionPolicyHistory/);
     assert.match(commandSource, /Historical tuition policy is unavailable/);
+    assert.match(commandSource, /selected\.ownershipType\) === -1/);
+    assert.match(commandSource, /typeof selected\.waiveTuition !== 'boolean'/);
     assert.match(stateSource, /'tuitionPolicyHistory'/);
     assert.match(stateSource, /if \(!Array\.isArray\(inst\.tuitionPolicyHistory\)\) inst\.tuitionPolicyHistory = \[\]/);
 });
