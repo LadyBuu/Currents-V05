@@ -232,13 +232,15 @@
                     continue;
                 }
                 if (historicalProfession.historicalPaysSalaryUnknown === true ||
-                    historicalProfession.profession.historicalPaysSalaryUnknown === true) {
+                    historicalProfession.profession.historicalPaysSalaryUnknown === true ||
+                    historicalProfession.historicalSalaryTermsUnknown === true ||
+                    historicalProfession.profession.historicalSalaryTermsUnknown === true) {
                     salaryCalculationFailed = true;
                     results.errors.push({
                         characterId: char.id,
                         characterName: char.name,
                         roleId: prof.id,
-                        error: 'Historical salary eligibility is unknown for this profession; prior annual salary was preserved.'
+                        error: 'Historical salary eligibility is unknown or compensation terms are unknown for this profession; prior annual salary was preserved.'
                     });
                     continue;
                 }
@@ -246,7 +248,10 @@
                 if (prof.paysSalary === false) continue;
 
                 try {
-                    var salaryResult = _calculateCharacterSalary(char.id, prof.id, { year: year });
+                    var salaryResult = _calculateCharacterSalary(char.id, prof.id, {
+                        year: year,
+                        profession: prof
+                    });
                     if (!salaryResult || salaryResult.success !== true ||
                         typeof salaryResult.salary !== 'number' ||
                         !isFinite(salaryResult.salary) || salaryResult.salary < 0) {

@@ -930,3 +930,75 @@ test('annual salary stale cleanup preserves salary when death occurred in the se
     assert.equal(result.reversed, 0);
     assert.deepEqual(reversals, []);
 });
+
+
+test('annual payroll refuses unknown historical profession compensation and preserves prior salary', () => {
+    const harness = loadProcessor();
+    const payments = [];
+    harness.context.getCharacters = () => [{
+        id: 'worker-a', name: 'Worker', isDeleted: false,
+        professions: [{ id: 'profession-a', paysSalary: true }]
+    }];
+    harness.context.CharacterQueries = {
+        getCharacterAtYear: () => ({ id: 'worker-a', isDeceased: false })
+    };
+    harness.context.HouseholdQueries = {
+        getCharacterHouseholdAtYear: () => ({ id: 'household-a', name: 'House A' })
+    };
+    harness.context.CharacterCommands = {
+        getProfessions: () => [{ id: 'profession-a', paysSalary: true }],
+        getProfessionAtYear: () => ({
+            profession: { id: 'profession-a', paysSalary: true, historicalSalaryTermsUnknown: true },
+            historicalSalaryTermsUnknown: true
+        })
+    };
+    harness.context.calculateCharacterSalary = () => ({ success: true, salary: 900 });
+    harness.context.HouseholdEconomy = {
+        reconcileAnnualSalary: (...args) => { payments.push(args); return { success: true }; }
+    };
+
+    const result = harness.context._processCharacterSalaries(1431, { showToast: false });
+    assert.equal(result.paid, 0);
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0].error, /compensation terms are unknown/);
+    assert.deepEqual(payments, []);
+});
+
+test('annual salary calculator receives the selected-year profession projection', () => {
+    const harness = loadProcessor();
+    let receivedOptions = null;
+    harness.context.getCharacters = () => [{
+        id: 'worker-a', name: 'Worker', isDeleted: false,
+        professions: [{ id: 'profession-a', paysSalary: true }]
+    }];
+    harness.context.CharacterQueries = {
+        getCharacterAtYear: () => ({ id: 'worker-a', isDeceased: false })
+    };
+    harness.context.HouseholdQueries = {
+        getCharacterHouseholdAtYear: () => ({ id: 'household-a', name: 'House A' })
+    };
+    harness.context.CharacterCommands = {
+        getProfessions: () => [{ id: 'profession-a', paysSalary: true }],
+        getProfessionAtYear: () => ({
+            profession: {
+                id: 'profession-a', paysSalary: true,
+                baseSalary: 1500, customSalary: 1200,
+                historicalSalaryTermsUnknown: false
+            }
+        })
+    };
+    harness.context.calculateCharacterSalary = (characterId, professionId, options) => {
+        receivedOptions = options;
+        return { success: true, salary: options.profession.customSalary };
+    };
+    harness.context.HouseholdEconomy = {
+        reconcileAnnualSalary: () => ({ success: true })
+    };
+
+    const result = harness.context._processCharacterSalaries(1431, { showToast: false });
+    assert.equal(result.paid, 1);
+    assert.equal(result.totalAmount, 1200);
+    assert.equal(receivedOptions.year, 1431);
+    assert.equal(receivedOptions.profession.baseSalary, 1500);
+    assert.equal(receivedOptions.profession.customSalary, 1200);
+});
