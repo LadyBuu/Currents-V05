@@ -48,3 +48,8 @@ test('annual Education rejects non-current years before hydration or financial m
     assert.match(institutionBody, /scope: 'historical_replay'/);
     assert.ok(institutionBody.indexOf('scope: \'historical_replay\'') < institutionBody.indexOf('_ensureEducationStateHydrated()'));
 });
+
+
+test('failed withdrawn-student tuition reversal makes annual Education unsuccessful', () => {
+    assert.match(source, /e\.scope === 'withdrawal' \|\| e\.scope === 'tuition_reversal'/);
+});
