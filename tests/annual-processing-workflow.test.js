@@ -265,6 +265,10 @@ test('annual character salary failures are not reported as paid', () => {
     harness.context.HouseholdQueries = {
         getCharacterHouseholdAtYear: () => ({ id: 'household-a', name: 'House A' })
     };
+    harness.context.CharacterCommands = {
+        getProfessions: () => [{ id: 'profession-a', paysSalary: true }],
+        getProfessionAtYear: () => ({ profession: { id: 'profession-a', paysSalary: true } })
+    };
     harness.context.calculateCharacterSalary = () => ({
         success: true,
         salary: 75,
@@ -638,6 +642,10 @@ test('annual salary processing reports a salary earner without a historical hous
     };
     harness.context.HouseholdQueries = {
         getCharacterHouseholdAtYear: () => null
+    };
+    harness.context.CharacterCommands = {
+        getProfessions: () => [{ id: 'profession-a', paysSalary: true }],
+        getProfessionAtYear: () => ({ profession: { id: 'profession-a', paysSalary: true } })
     };
     harness.context.calculateCharacterSalary = () => ({ success: true, salary: 75 });
     harness.context.receiveSalary = (...args) => { payments.push(args); return { success: true }; };
