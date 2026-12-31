@@ -44,8 +44,7 @@ function loadProcessor(overrides) {
     const context = {
         window: {
             HouseholdState: {
-                getAllHouseholds: () => [],
-                _internal: { getHouseholdRecord: () => null }
+                _internal: { getAllHouseholdRecords: () => [], getHouseholdRecord: () => null }
             }
         },
         Queries: {
@@ -207,8 +206,7 @@ test('annual Government payroll reverses stale source-keyed outcomes for ended a
             }
         },
         householdState: {
-            getAllHouseholds: () => [{ id: 'household-old' }],
-            _internal: { getHouseholdRecord: id => id === 'household-old' ? record : null }
+            _internal: { getAllHouseholdRecords: () => [{ id: 'household-old' }], getHouseholdRecord: id => id === 'household-old' ? record : null }
         }
     });
 
@@ -257,8 +255,7 @@ test('annual Government payroll preserves a salary source for a death in the sel
             }
         },
         householdState: {
-            getAllHouseholds: () => [{ id: 'household-b' }],
-            _internal: { getHouseholdRecord: () => record }
+            _internal: { getAllHouseholdRecords: () => [{ id: 'household-b' }], getHouseholdRecord: () => record }
         }
     });
 
@@ -303,8 +300,7 @@ test('annual Government payroll reverses a source when the character died before
             }
         },
         householdState: {
-            getAllHouseholds: () => [{ id: 'household-b' }],
-            _internal: { getHouseholdRecord: () => record }
+            _internal: { getAllHouseholdRecords: () => [{ id: 'household-b' }], getHouseholdRecord: () => record }
         }
     });
 
