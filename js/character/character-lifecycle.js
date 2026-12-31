@@ -455,6 +455,26 @@
         );
     }
 
+    // A seeded roll is derived independently for each character/year pair.
+    // Replaying a partially completed annual run with the same seed therefore
+    // produces the same mortality and cause rolls regardless of iteration
+    // order or which characters were already marked deceased.
+    function _createSeededMortalityRandom(seed, characterId, year) {
+        var input = String(seed) + '|' + String(characterId) + '|' + String(year);
+        var state = 2166136261;
+        for (var i = 0; i < input.length; i++) {
+            state = Math.imul(state ^ input.charCodeAt(i), 16777619) >>> 0;
+        }
+        if (state === 0) state = 2654435769;
+        return function() {
+            state = (state + 1831565813) >>> 0;
+            var value = state;
+            value = Math.imul(value ^ (value >>> 15), value | 1);
+            value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+            return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
     function _logEvent(category, type, message, subjects) {
         if (typeof window.logEvent === 'function') {
             window.logEvent(category, type, message, subjects);
@@ -1126,6 +1146,11 @@
         if (!_isPlainObject(options)) {
             return { success: false, reason: 'options must be a plain object.' };
         }
+        if (options.seed !== undefined && options.seed !== null &&
+            typeof options.seed !== 'string' &&
+            !(typeof options.seed === 'number' && Number.isFinite(options.seed))) {
+            return { success: false, reason: 'options.seed must be a string or finite number.' };
+        }
 
         // Resolve start year: explicit option first, else current year.
         var startYear;
@@ -1176,7 +1201,14 @@
                 var live = CS.getLiveCharacterForMutation(projection.id);
                 if (!live || live.isDeceased === true) continue;
 
-                var evaluation = _evaluateCharacterForYear(live, year, options);
+                var evaluationOptions = options;
+                if (options.seed !== undefined && options.seed !== null &&
+                    typeof options.random !== 'function') {
+                    evaluationOptions = Object.assign({}, options, {
+                        random: _createSeededMortalityRandom(options.seed, live.id, year)
+                    });
+                }
+                var evaluation = _evaluateCharacterForYear(live, year, evaluationOptions);
                 if (!evaluation.died) continue;
 
                 var dieResult = _die(live, year, evaluation);
