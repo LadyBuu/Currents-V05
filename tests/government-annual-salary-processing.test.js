@@ -81,6 +81,9 @@ function loadProcessor(overrides) {
             return { success: true };
         }
     };
+    if (overrides && overrides.householdEconomy) {
+        context.window.HouseholdEconomy = overrides.householdEconomy;
+    }
     Object.assign(context, overrides || {});
     const process = vm.runInNewContext(
         '(' + extractFunction('processGovernmentSalaries', '// ---- Government type commands') + ')',
@@ -138,4 +141,29 @@ test('GovernmentCommands exports the annual processor used by annualProcessing.j
         'utf8'
     );
     assert.match(annual, /GovernmentCommands\.processGovernmentSalaries\(processYear/);
+});
+
+
+test('annual government payroll uses assignment-keyed salary reconciliation when available', () => {
+    const calls = [];
+    const harness = loadProcessor({
+        householdEconomy: {
+            reconcileAnnualSalary: (householdId, characterId, roleId, amount, year, options) => {
+                calls.push({ householdId, characterId, roleId, amount, year, sourceKey: options && options.sourceKey });
+                return { success: true };
+            }
+        }
+    });
+    const result = harness.process(1450, { showToast: false });
+
+    assert.equal(result.success, true);
+    assert.equal(result.paid, 1);
+    assert.deepEqual(calls, [{
+        householdId: 'household-a',
+        characterId: 'char-alive',
+        roleId: 'government:dept-1:position-1',
+        amount: 500,
+        year: 1450,
+        sourceKey: 'annual-government-salary:1450:assignment-1'
+    }]);
 });

@@ -1168,7 +1168,8 @@
             };
         }
         if (!dryRun && (!window.HouseholdEconomy ||
-            typeof window.HouseholdEconomy.receiveSalary !== 'function')) {
+            (typeof window.HouseholdEconomy.reconcileAnnualSalary !== 'function' &&
+             typeof window.HouseholdEconomy.receiveSalary !== 'function'))) {
             return {
                 success: false,
                 year: year,
@@ -1237,13 +1238,19 @@
                 results.details.push(detail);
 
                 if (!dryRun) {
-                    var payment = window.HouseholdEconomy.receiveSalary(
-                        household.id,
-                        assignment.characterId,
-                        'government:' + department.id + ':' + assignment.positionId,
-                        salary,
-                        year
-                    );
+                    var roleId = 'government:' + department.id + ':' + assignment.positionId;
+                    var payment = typeof window.HouseholdEconomy.reconcileAnnualSalary === 'function'
+                        ? window.HouseholdEconomy.reconcileAnnualSalary(
+                            household.id,
+                            assignment.characterId,
+                            roleId,
+                            salary,
+                            year,
+                            { sourceKey: 'annual-government-salary:' + year + ':' + assignment.id }
+                        )
+                        : window.HouseholdEconomy.receiveSalary(
+                            household.id, assignment.characterId, roleId, salary, year
+                        );
                     if (!payment || payment.success !== true) {
                         results.errors.push({
                             assignmentId: assignment.id,

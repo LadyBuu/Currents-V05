@@ -1340,7 +1340,8 @@
      * source between households requires a coordinated two-household
      * compensation boundary, not two unrelated credits.
      */
-    function reconcileAnnualSalary(householdId, characterId, roleId, salary, year) {
+    function reconcileAnnualSalary(householdId, characterId, roleId, salary, year, options) {
+        options = options || {};
         if (!_isFiniteNumber(salary) || salary < 0) {
             return _fail('INVALID_SALARY', 'Annual salary must be a finite non-negative number');
         }
@@ -1351,7 +1352,9 @@
             return _fail('INVALID_CHARACTER', 'Annual salary requires a character id');
         }
 
-        var sourceKey = 'annual-character-salary:' + year + ':' + characterId;
+        var sourceKey = typeof options.sourceKey === 'string' && options.sourceKey
+            ? options.sourceKey
+            : 'annual-character-salary:' + year + ':' + characterId;
         var state = window.HouseholdState;
         if (!state || !state._internal ||
             typeof state._internal.getHouseholdRecord !== 'function') {
@@ -1448,6 +1451,8 @@
                     ledgerEntry.amount = salary;
                 }
                 ledgerEntry.sourceKey = sourceKey;
+                ledgerEntry.characterId = characterId;
+                ledgerEntry.roleId = roleId || null;
             } else {
                 // A legacy history row may predate wealth-ledger coverage.
                 // Record only the correction delta, never replay the already
@@ -1462,6 +1467,8 @@
             if (historyEntry) {
                 historyEntry.amount = salary;
                 historyEntry.sourceKey = sourceKey;
+                historyEntry.characterId = characterId;
+                historyEntry.roleId = roleId || null;
                 historyEntry.timestamp = Date.now();
             } else {
                 economy.salaryIncomeHistory.push({
@@ -1495,6 +1502,8 @@
             }
             if (transaction) {
                 transaction.sourceKey = sourceKey;
+                transaction.characterId = characterId;
+                transaction.roleId = roleId || null;
                 transaction.amount = salary;
                 transaction.oldWealth = newWealth - salary;
                 transaction.newWealth = newWealth;
