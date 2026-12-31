@@ -143,6 +143,7 @@
             if (!Array.isArray(currentProfessions) || currentProfessions.length === 0) continue;
 
             var characterSalaries = [];
+            var salaryCalculationFailed = false;
 
             for (var j = 0; j < currentProfessions.length; j++) {
                 var prof = currentProfessions[j];
@@ -158,7 +159,21 @@
 
                 try {
                     var salaryResult = _calculateCharacterSalary(char.id, prof.id, { year: year });
-                    if (salaryResult && salaryResult.success && salaryResult.salary > 0) {
+                    if (!salaryResult || salaryResult.success !== true ||
+                        typeof salaryResult.salary !== 'number' ||
+                        !isFinite(salaryResult.salary) || salaryResult.salary < 0) {
+                        salaryCalculationFailed = true;
+                        results.errors.push({
+                            characterId: char.id,
+                            characterName: char.name,
+                            roleId: prof.id,
+                            error: salaryResult && salaryResult.reason
+                                ? salaryResult.reason
+                                : 'Salary calculation returned no valid annual amount.'
+                        });
+                        continue;
+                    }
+                    if (salaryResult.salary > 0) {
                         characterSalaries.push({
                             profession: prof,
                             salary: salaryResult.salary,
@@ -166,6 +181,7 @@
                         });
                     }
                 } catch (e) {
+                    salaryCalculationFailed = true;
                     results.errors.push({
                         characterId: char.id,
                         characterName: char.name,
@@ -173,6 +189,25 @@
                         error: e.message || 'Unknown error'
                     });
                 }
+            }
+
+            // A character's annual salary is one aggregate outcome. If any
+            // eligible profession failed to calculate, committing the partial
+            // sum would silently overwrite a previously reconciled full salary.
+            // Leave the prior outcome untouched and report the whole character
+            // as failed so a later retry can safely calculate every role.
+            if (salaryCalculationFailed) {
+                results.total++;
+                results.details.push({
+                    characterId: char.id,
+                    characterName: char.name,
+                    householdId: household.id,
+                    householdName: household.name,
+                    salaries: characterSalaries,
+                    paymentStatus: 'failed',
+                    error: 'At least one profession salary could not be calculated; prior annual salary was preserved.'
+                });
+                continue;
             }
 
             if (characterSalaries.length === 0) continue;
