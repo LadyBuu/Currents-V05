@@ -302,8 +302,12 @@
             nameHistory: nameHistory,
             currentNameInfo: currentNameInfo,
             enterpriseCount: enterpriseCount,
-            livingCount: status ? (status.livingCount || 0) : 0,
-            deceasedCount: status ? (status.deceasedCount || 0) : 0,
+            livingCount: status ? (status.livingCount || 0) : members.filter(function (member) {
+                return member && member.isDeceased !== true;
+            }).length,
+            deceasedCount: status ? (status.deceasedCount || 0) : members.filter(function (member) {
+                return member && member.isDeceased === true;
+            }).length,
             totalMembers: members.length,
             year: year
         };
