@@ -6,14 +6,15 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
-function loadQueries(household, characters) {
+function loadQueries(household, characters, assignments) {
+    assignments = assignments || [];
     const internal = {
         getHouseholdRecord: id => id === household.id ? household : null,
         getAllHouseholdRecords: () => [household],
         getPositionRecord: () => null,
         getAllPositionRecords: () => [],
-        getAssignmentRecord: () => null,
-        getAllAssignmentRecords: () => []
+        getAssignmentRecord: id => assignments.find(item => item.id === id) || null,
+        getAllAssignmentRecords: () => assignments
     };
     const window = {
         HouseholdState: { _internal: internal },
@@ -213,4 +214,75 @@ test('legacy member detail histories remain unknown before their first dated eve
     assert.equal(projection.role, null);
     assert.equal(projection.type, null);
     assert.equal(projection.departmentId, null);
+});
+
+
+test('household assignment projections respect inclusive historical year intervals', () => {
+    const household = { id: 'h1', members: [] };
+    const assignments = [
+        { id: 'ended-later', householdId: 'h1', positionId: 'p1', characterId: 'c1',
+            startYear: 1910, endYear: 1920, title: 'Steward' },
+        { id: 'future', householdId: 'h1', positionId: 'p1', characterId: 'c2',
+            startYear: 1920, endYear: null, title: 'Clerk' },
+        { id: 'ended-before', householdId: 'h1', positionId: 'p2', characterId: 'c3',
+            startYear: 1900, endYear: 1918, title: 'Cook' },
+        { id: 'legacy-undated-start', householdId: 'h1', positionId: 'p2', characterId: 'c4',
+            endYear: null, title: 'Legacy role' }
+    ];
+    const queries = loadQueries(household, [], assignments);
+
+    const at1919 = queries.getAssignmentsForHouseholdAtYear('h1', 1919);
+    assert.deepEqual(Array.from(at1919, item => item.id).sort(),
+        ['ended-later', 'legacy-undated-start']);
+    assert.equal(at1919.find(item => item.id === 'ended-later').isActive, true);
+    assert.equal(at1919.find(item => item.id === 'ended-later').endYear, null);
+    assert.equal(at1919.find(item => item.id === 'ended-later').snapshotYear, 1919);
+
+    assert.deepEqual(
+        Array.from(queries.getAssignmentsForHouseholdAtYear('h1', 1920), item => item.id).sort(),
+        ['ended-later', 'future', 'legacy-undated-start']
+    );
+    assert.deepEqual(
+        Array.from(queries.getAssignmentsForHouseholdAtYear('h1', 1921), item => item.id).sort(),
+        ['future', 'legacy-undated-start']
+    );
+    assert.deepEqual(
+        Array.from(queries.getAssignmentsForCharacterAtYear('c1', 1921)), []
+    );
+    assert.equal(queries.getAssignmentsForPositionAtYear('p1', 1919).length, 1);
+    assert.deepEqual(queries.getAssignmentsForHouseholdAtYear('h1', 1919.5), []);
+});
+
+test('historical household staff uses selected-year membership and assignments', () => {
+    const household = {
+        id: 'h1',
+        members: [
+            { characterId: 'staffer', joinedYear: 1910, type: 'staff', departmentId: 'dept-a' },
+            { characterId: 'future', joinedYear: 1920, type: 'staff', departmentId: 'dept-a' }
+        ]
+    };
+    const characters = [
+        { id: 'staffer', name: 'Staffer', birthYear: 1880, householdHistory: [
+            { householdId: 'h1', joinedYear: 1910, leftYear: null, type: 'staff',
+                typeHistory: [{ year: 1910, sequence: 0, type: 'staff' }] }
+        ] },
+        { id: 'future', name: 'Future', birthYear: 1890, householdHistory: [
+            { householdId: 'h1', joinedYear: 1920, leftYear: null, type: 'staff',
+                typeHistory: [{ year: 1920, sequence: 0, type: 'staff' }] }
+        ] }
+    ];
+    const assignments = [
+        { id: 'current-at-snapshot', householdId: 'h1', positionId: 'p1',
+            characterId: 'staffer', startYear: 1912, endYear: 1925, title: 'Steward' },
+        { id: 'future-assignment', householdId: 'h1', positionId: 'p2',
+            characterId: 'staffer', startYear: 1920, endYear: null, title: 'Clerk' },
+        { id: 'future-staffer-assignment', householdId: 'h1', positionId: 'p3',
+            characterId: 'future', startYear: 1920, endYear: null, title: 'Cook' }
+    ];
+    const queries = loadQueries(household, characters, assignments);
+    const staff = queries.getHouseholdStaff('h1', { referenceYear: 1919 });
+    assert.equal(staff.length, 1);
+    assert.equal(staff[0].characterId, 'staffer');
+    assert.deepEqual(Array.from(staff[0].assignments, item => item.id), ['current-at-snapshot']);
+    assert.equal(staff[0].assignments[0].snapshotYear, 1919);
 });
