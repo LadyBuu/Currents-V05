@@ -1267,6 +1267,20 @@
         return _LocationQueries.getLeaderHistory(placeId);
     }
 
+    function getLeaderAtYear(placeId, year) {
+        if (!_validSnapshotYear(year) || typeof _LocationQueries.getLeaderAtYear !== 'function') return null;
+        return _LocationQueries.getLeaderAtYear(placeId, year);
+    }
+
+    function getLeaderHistoryAtYear(placeId, year) {
+        if (!_validSnapshotYear(year) || typeof _LocationQueries.getLeaderHistoryAtYear !== 'function') return [];
+        return _LocationQueries.getLeaderHistoryAtYear(placeId, year);
+    }
+
+    function getLeaderCountAtYear(placeId, year) {
+        return getLeaderHistoryAtYear(placeId, year).length;
+    }
+
     function getLeaderCount(placeId) {
         var history = getLeaderHistory(placeId);
         return history.length;
@@ -1405,6 +1419,9 @@
         getCurrentLeader: getCurrentLeader,
         getLeaderEligibilityStatus: getLeaderEligibilityStatus,
         getLeaderHistory: getLeaderHistory,
+        getLeaderAtYear: getLeaderAtYear,
+        getLeaderHistoryAtYear: getLeaderHistoryAtYear,
+        getLeaderCountAtYear: getLeaderCountAtYear,
         getLeaderCount: getLeaderCount,
         getActiveLeaderCount: getActiveLeaderCount,
         getLeadersByLocation: getLeadersByLocation,
