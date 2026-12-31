@@ -645,3 +645,18 @@ test('annual salary processing reports a salary earner without a historical hous
     assert.match(result.errors[0].error, /No household membership/);
     assert.deepEqual(payments, []);
 });
+
+
+test('annual workflow reports empty education and unavailable apprenticeship progression stages', () => {
+    const annual = read('js/events/annualProcessing.js');
+    const educationStart = annual.indexOf('if (!dryRun && options.processEducation !== false)');
+    const apprenticeshipStart = annual.indexOf('if (!dryRun && options.processApprenticeships !== false)', educationStart);
+    const financeStart = annual.indexOf('// 5. PROCESS EDUCATION FINANCES', apprenticeshipStart);
+    const educationStage = annual.slice(educationStart, apprenticeshipStart);
+    const apprenticeshipStage = annual.slice(apprenticeshipStart, financeStart);
+
+    assert.match(educationStage, /EducationAnnual\.processAnnualEducation returned no result/);
+    assert.match(educationStage, /educationResults\.success === false/);
+    assert.match(apprenticeshipStage, /ApprenticeshipCommands\.advanceApprenticeshipSkills is not available/);
+    assert.match(apprenticeshipStage, /apprenticeshipResults\.success !== true/);
+});

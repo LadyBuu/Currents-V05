@@ -961,6 +961,19 @@
                                     })
                                 );
                             }
+                            if (educationResults.success === false &&
+                                (!educationResults.errors || educationResults.errors.length === 0)) {
+                                results.errors.push({
+                                    system: 'education_learning',
+                                    error: educationResults.reason ||
+                                        'Annual education learning did not complete successfully.'
+                                });
+                            }
+                        } else {
+                            results.errors.push({
+                                system: 'education_learning',
+                                error: 'EducationAnnual.processAnnualEducation returned no result.'
+                            });
                         }
                     } else {
                         results.errors.push({
@@ -994,6 +1007,11 @@
                                     : 'One or more apprenticeship progression updates failed.'
                             });
                         }
+                    } else {
+                        results.errors.push({
+                            system: 'apprenticeship_progression',
+                            error: 'ApprenticeshipCommands.advanceApprenticeshipSkills is not available.'
+                        });
                     }
                 } catch (apprenticeshipError) {
                     results.errors.push({
