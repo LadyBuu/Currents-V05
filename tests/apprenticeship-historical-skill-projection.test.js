@@ -70,7 +70,7 @@ test('historical apprenticeship projection uses profession skill from the select
 });
 
 test('unknown historical apprenticeship skill is not presented as zero or current skill', () => {
-    const [projection] = queries.getAllApprenticeshipsAtYear(1909);
+    const [projection] = queries.getAllApprenticeshipsAtYear(1912);
     assert.equal(projection.skillLevel, null);
     assert.equal(projection.stage, null);
     assert.equal(projection.historicalSkillUnknown, true);
