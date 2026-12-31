@@ -588,18 +588,29 @@
     function _processAllHouseholdEconomy(year, options) {
         options = options || {};
         var households = [];
-        if (typeof window.HouseholdState !== 'undefined' &&
-            typeof window.HouseholdState.getAllHouseholds === 'function') {
+        var householdStateAvailable = typeof window.HouseholdState !== 'undefined' &&
+            typeof window.HouseholdState.getAllHouseholds === 'function';
+        if (householdStateAvailable) {
             households = window.HouseholdState.getAllHouseholds({ includeDeprecated: false });
         }
 
         var results = {
-            total: households.length,
+            total: Array.isArray(households) ? households.length : 0,
             updated: 0,
             bankruptcies: 0,
             details: [],
             errors: []
         };
+
+        if (!householdStateAvailable || !Array.isArray(households)) {
+            results.errors.push({
+                system: 'household_economy',
+                error: !householdStateAvailable
+                    ? 'HouseholdState.getAllHouseholds is not available; annual household coverage could not be enumerated.'
+                    : 'HouseholdState.getAllHouseholds did not return a valid household list.'
+            });
+            return results;
+        }
 
         if (!window.HouseholdEconomy ||
             typeof window.HouseholdEconomy.processAnnualEconomy !== 'function') {
