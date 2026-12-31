@@ -124,20 +124,16 @@ test('markDeceased refuses invalid mortality dates before writing', () => {
 });
 
 
-test('markDeceased copies complete murder and execution metadata into the dated event', () => {
-    const character = { id: 'c1', birthYear: 1890, isDeceased: false };
+test('markDeceased copies complete murder metadata into the dated event', () => {
+    const character = { id: 'murder-victim', birthYear: 1890, isDeceased: false };
     const { markDeceased } = loadMarkDeceased(character);
-    const result = markDeceased('c1', {
+    const result = markDeceased('murder-victim', {
         deathYear: 1920,
         deathCause: 'murder',
         isMurder: true,
         killerId: 'killer-1',
         murderMotive: 'revenge',
-        murderMethod: 'poisoning',
-        isExecution: true,
-        executionReason: 'treason',
-        executionMethod: 'hanging',
-        executionLocation: 'Old Square'
+        murderMethod: 'poisoning'
     });
 
     assert.equal(result.success, true);
@@ -153,6 +149,39 @@ test('markDeceased copies complete murder and execution metadata into the dated 
             killerId: 'killer-1',
             murderMotive: 'revenge',
             murderMethod: 'poisoning',
+            isExecution: false,
+            executionReason: null,
+            executionMethod: null,
+            executionLocation: null
+        }
+    );
+});
+
+test('markDeceased copies complete execution metadata into the dated event', () => {
+    const character = { id: 'executed-character', birthYear: 1890, isDeceased: false };
+    const { markDeceased } = loadMarkDeceased(character);
+    const result = markDeceased('executed-character', {
+        deathYear: 1920,
+        deathCause: 'execution',
+        isExecution: true,
+        executionReason: 'treason',
+        executionMethod: 'hanging',
+        executionLocation: 'Old Square'
+    });
+
+    assert.equal(result.success, true);
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(character.lifeEvents[0])),
+        {
+            type: 'death',
+            year: 1920,
+            deathCause: 'execution',
+            deathCauseDetail: '',
+            deathNotes: '',
+            isMurder: false,
+            killerId: null,
+            murderMotive: null,
+            murderMethod: null,
             isExecution: true,
             executionReason: 'treason',
             executionMethod: 'hanging',
