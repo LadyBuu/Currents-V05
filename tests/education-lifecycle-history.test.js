@@ -203,7 +203,8 @@ test('annual tuition can locate archived withdrawn students for year-keyed rever
     assert.match(tuition, /student\.withdrawn === true/);
     const annualSource = fs.readFileSync(path.join(root, 'js/education/education-annual.js'), 'utf8');
     assert.match(annualSource, /archivedWithdrawals/);
-    assert.match(annualSource, /hasPaidSelectedYear/);
+    assert.match(annualSource, /paidTuitionHistory/);
+    assert.match(annualSource, /attemptedInstitutionTuitionYears/);
     assert.match(annualSource, /scope: 'tuition_reversal'/);
 });
 
