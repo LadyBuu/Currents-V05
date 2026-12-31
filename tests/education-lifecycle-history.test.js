@@ -251,18 +251,27 @@ test('withdrawal query exposes the archived tuition ledger without losing lifecy
                 tuitionPayments: [
                     { year: 1404, amount: 30, status: 'reversed', sourceKey: 'annual-tuition:school:student-finance:1404' }
                 ]
+            },
+            {
+                studentId: 'student-finance',
+                withdrawalEpisodeId: 'episode-3',
+                enrollmentYear: 1403,
+                withdrawalYear: 1403,
+                withdrawnReason: 'Same-year departure',
+                tuitionPayments: []
             }
         ]
     };
     const queries = loadQueries(character, institution);
     const withdrawals = queries.getInstitutionWithdrawals('school');
-    assert.equal(withdrawals.length, 2);
+    assert.equal(withdrawals.length, 3);
     assert.equal(withdrawals[0].institutionId, 'school');
     assert.equal(withdrawals[0].institutionName, null);
     assert.equal(withdrawals[0].withdrawnYear, 1403);
     assert.equal(withdrawals[0].tuitionPayments[0].amount, 25);
     assert.equal(withdrawals[1].withdrawnYear, 1405);
     assert.equal(withdrawals[1].tuitionPayments[0].amount, 30);
+    assert.equal(withdrawals[2].withdrawnYear, 1403);
 });
 
 
