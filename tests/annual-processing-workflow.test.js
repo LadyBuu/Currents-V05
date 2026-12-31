@@ -672,3 +672,12 @@ test('annual household economy reports unavailable household enumeration', () =>
     assert.equal(result.errors.length, 1);
     assert.match(result.errors[0].error, /HouseholdState\.getAllHouseholds is not available/);
 });
+
+
+test('annual tuition processing reports unavailable institution enumeration', () => {
+    const harness = loadProcessor();
+    harness.context.EducationState = {};
+    const result = harness.context._processTuitionPayments(1431, {});
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0].error, /EducationState\.getAllInstitutions is not available/);
+});
