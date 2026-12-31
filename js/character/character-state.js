@@ -1173,6 +1173,14 @@
             birthYear: _isMissing(c.birthYear) ? null : c.birthYear,
             isDeceased: c.isDeceased === true,
             deathYear: _isMissing(c.deathYear) ? null : c.deathYear,
+            // Life events are dated source facts. Keep them in the semantic
+            // projection so historical queries can resolve multiple deaths
+            // and resurrections without mutating the canonical record.
+            lifeEvents: Array.isArray(c.lifeEvents)
+                ? c.lifeEvents.filter(function (event) {
+                    return event && typeof event === 'object';
+                }).map(function (event) { return Object.assign({}, event); })
+                : [],
             deathCause: _isMissing(c.deathCause) ? null : c.deathCause,
             deathCauseDetail: _isMissing(c.deathCauseDetail) ? null : c.deathCauseDetail,
             deathNotes: _isMissing(c.deathNotes) ? null : c.deathNotes,
