@@ -552,7 +552,15 @@
         var positionUpdates = Object.assign({}, updates);
         delete positionUpdates.year;
         if (hasPriorityUpdate) {
-            if (!Array.isArray(pos.priorityHistory)) pos.priorityHistory = [];
+            if (!Array.isArray(pos.priorityHistory) || pos.priorityHistory.length === 0) {
+                // A legacy position has no trustworthy earlier baseline.
+                // Preserve its known current value at the current year before
+                // inserting a backdated correction.
+                pos.priorityHistory = [{
+                    year: _now(),
+                    priority: pos.priority
+                }];
+            }
             pos.priorityHistory.push({
                 year: effectiveYear,
                 priority: updates.priority
