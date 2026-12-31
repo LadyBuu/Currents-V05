@@ -1210,6 +1210,10 @@
         for (var i = 0; i < assignments.length; i++) {
             var a = assignments[i];
             if (!a || a.isDeprecated === true) continue;
+            // A rank assigned after this recorded death belongs to a later
+            // life interval (for example after resurrection). Retrying an
+            // earlier death cascade must not deprecate that later assignment.
+            if (typeof a.assignedYear === 'number' && a.assignedYear > deathYear) continue;
 
             var rank = RS.getRank(a.rankId);
             if (!rank) {
