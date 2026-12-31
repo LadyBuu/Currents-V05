@@ -795,7 +795,9 @@
 
         var analysis = {
             departmentId: departmentId,
-            departmentName: dept.name,
+            departmentName: hasYear && year !== _currentYear() ? null : dept.name,
+            currentDepartmentName: hasYear && year !== _currentYear() ? dept.name : null,
+            departmentDefinitionHistoricalUnknown: hasYear && year !== _currentYear(),
             totalAssignments: assignments.length,
             activeAssignments: 0,
             endedAssignments: 0,
