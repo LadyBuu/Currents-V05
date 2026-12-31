@@ -513,6 +513,11 @@
         if (hasEffectiveYear && !hasPriorityUpdate) {
             return _fail('An effective year is currently supported only for position priority changes', C.CODES.VALIDATION);
         }
+        if (hasEffectiveYear && Object.keys(updates).some(function(key) {
+            return key !== 'year' && key !== 'priority';
+        })) {
+            return _fail('A dated priority correction cannot also change undated position fields', C.CODES.VALIDATION);
+        }
         var effectiveYear = hasEffectiveYear ? updates.year : _now();
         if (hasPriorityUpdate &&
             (typeof window.isValidYear !== 'function' || window.isValidYear(effectiveYear) !== true)) {
