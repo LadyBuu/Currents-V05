@@ -253,6 +253,10 @@
     return '<label class="mm-poly-row"><input type="radio" name="'+field+'" value="'+esc(c.id)+'"'+(on?' checked':'')+'><span><strong>'+esc(name(c))+'</strong><small>'+esc(c._age==null?'Age unknown':c._age+' years')+' · '+esc(locName(c._loc))+(detail?' · '+esc(detail):'')+'</small></span></label>';
   }
   function polygamyHtml(list){
+    if (window.matchmakerRankLoadError) {
+      return '<p class="mm-empty">Polygamy is unavailable because rank data could not be loaded: ' +
+        esc(window.matchmakerRankLoadError) + '</p>';
+    }
     var ranks=window.RankQueries&&RankQueries.getAllRanks?RankQueries.getAllRanks():[];
     var allowed={};ranks.forEach(function(r){if(r.allowsMultipleSpouses)allowed[r.id]=r;});
     var eligible=list.filter(function(c){return allowed[c.activeRankId]&&marriageable(c);}).sort(function(a,b){return (b._age||0)-(a._age||0);});
