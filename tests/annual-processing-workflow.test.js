@@ -22,6 +22,13 @@ function loadProcessor(saveResults) {
         },
         getCharacters: () => [],
         getPlaces: () => [],
+        HouseholdState: {
+            getAllHouseholds: () => [],
+            _internal: { getHouseholdRecord: () => null }
+        },
+        HouseholdEconomy: {
+            reconcileAnnualSalary: () => ({ success: true })
+        },
         logEvent: () => {},
         _showToast: () => {}
     };
