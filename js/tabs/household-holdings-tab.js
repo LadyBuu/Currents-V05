@@ -287,6 +287,7 @@
         return '' +
             '<div class="hh-tab">' +
                 _renderHeader() +
+                '<div class="hh-econ-ownership-note" role="note">Current ownership and live asset values. This is a management view, not a historical snapshot; use the dated Overview, Economy and Activity projections when reviewing earlier years.</div>' +
                 _renderStats(d) +
                 _renderEnterpriseSection(d) +
                 _renderSchoolSection(d) +
