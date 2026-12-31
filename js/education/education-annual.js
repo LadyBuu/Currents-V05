@@ -525,6 +525,7 @@
         }
 
         var qualificationAwards = Array.isArray(studentRecord.qualificationAwards) ? studentRecord.qualificationAwards.slice() : [];
+        var awardsEarnedThisYear = [];
         if (degree) {
             var degreeAwards = Array.isArray(degree.awards) && degree.awards.length
                 ? degree.awards
@@ -538,14 +539,16 @@
                 qualificationAwards
             );
             eligibleAwards.forEach(function (award) {
-                qualificationAwards.push({
+                var earnedAward = {
                     year: award.year,
                     awardedYear: currentYear,
                     qualificationLevel: award.qualificationLevel,
                     qualificationTitle: award.qualificationTitle,
                     degreeId: degree.id,
                     degreeName: degree.name
-                });
+                };
+                qualificationAwards.push(earnedAward);
+                awardsEarnedThisYear.push(Object.assign({}, earnedAward));
             });
         }
 
@@ -596,6 +599,7 @@
                     degreeYear: degree ? degreeYear : null,
                     creditsEarned: degree ? creditsThisYear : 0,
                     completedDisciplineIds: degree ? completedThisYear.slice() : [],
+                    qualificationAwardsEarned: awardsEarnedThisYear.slice(),
                     readyForGraduation: result.readyForGraduation === true
                 };
                 var priorIndex = existingHistory.findIndex(function (entry) {
