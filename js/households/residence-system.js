@@ -3562,12 +3562,15 @@
                     active = null;
                     changed = true;
                 }
-                if (occupied && !active) {
+                // A legacy unit without assignedYear has no trustworthy
+                // effective date. Do not manufacture one from the current year.
+                if (occupied && !active && typeof u.assignedYear === 'number'
+                    && isFinite(u.assignedYear)) {
                     d.residenceOccupancies.push({
                         id: _generateId('occupancy'),
                         residenceId: r.id, unitId: u.id,
                         occupantType: 'household', occupantId: u.householdId,
-                        startYear: typeof u.assignedYear === 'number' ? u.assignedYear : _getCurrentYear(),
+                        startYear: u.assignedYear,
                         endYear: null, legacyUnitKey: key,
                         source: 'legacy_unit_migration', createdAt: Date.now()
                     });
