@@ -88,12 +88,12 @@ This is the active backlog only. Completed work is removed from active sections;
 
 **Acceptance criteria:** Historical snapshots resolve the same facts regardless of navigation order; selecting an earlier year never deletes later events; death/resurrection cycles preserve their full dated history and correctly project cross-domain consequences; historical salary, tuition, tax, enterprise and settlement outcomes reflect the selected year's facts; repeated unchanged-year reconciliation is idempotent; changed inputs replace/reverse stale outcomes without touching other years; retries after partial failure are safe; missing/failed stages are visible; legacy records have documented compatibility behaviour; and the full relevant Node, browser, import/export and storage regression suites pass.
 
-#### Parallel storage work by cousin (separate workstream)
+#### Parallel work completed by cousin (separate workstream)
 
-- Cousin's [IndexedDB migration plan](indexeddb-migration-plan.md) records the storage migration as **implemented for steps 1–4**: an IndexedDB-backed `world-store`, synchronous in-memory `window.masterData` and `saveMasterData()` compatibility, storage readiness/page boot sequencing, asynchronous flush handling for callers, migration of existing localStorage data, backup preservation and browser-test boot helpers.
-- The plan explicitly records **step 5 still outstanding**: remove the old localStorage/compression writer and retire the legacy backup only after the new path has had its safety window. Keep legacy decoders for existing raw JSON and SWLZW1/2/3 saves.
-- The plan's implementation differs from its original proposal: no `previous` IndexedDB record and no `beforeunload` warning; writes are issued immediately and tested for survival across immediate reload/tab close. The old save is retained as `stillwaters_master_backup`. Treat these as the implemented design, not as unfinished original-plan requirements.
-- This is a separate storage workstream, not ANNUAL-01 completion. Annual reconciliation must use the current storage contract and must not modify `storage.js`, `world-store.js` or page boot scripts in a way that conflicts with cousin's migration/cleanup. Coordinate through the documented storage API and tests.
+- Cousin's IndexedDB migration is **complete**. The IndexedDB-backed world store, compatibility layer, storage readiness/boot sequencing, asynchronous flush handling, migration of existing localStorage data and browser persistence coverage are in place. The storage workstream is no longer an active implementation blocker for ANNUAL-01.
+- Cousin's Matchmaker work is also complete and is no longer off-limits for routine maintenance.
+- **Diagnostics Manager remains under cousin's ownership.** Do not modify its files or functionality unless the user explicitly reassigns that work.
+- This remains a separate workstream, not ANNUAL-01 completion. Annual reconciliation must use the current storage contract and preserve existing world data.
 
 - **Related but separate backlog dependencies:** ECON-FLOW-01 owns treasury funding, tax collection and Settlement annual close policy; ROLE-EMP-01 owns institution-linked employment policy; EMP-AGG-01 owns Education salary semantics. ANNUAL-01 must integrate their agreed interfaces, not silently decide their policy.
 
