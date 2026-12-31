@@ -772,3 +772,32 @@ test('annual salary cleanup supports a non-mutating stale-credit preview', () =>
     assert.equal(results.staleSalaryReconciled, 0);
     assert.equal(results.errors.length, 0);
 });
+
+
+test('annual salary cleanup isolates a thrown stale reconciliation and continues', () => {
+    const harness = loadProcessor();
+    const prefix = 'annual-character-salary:1431:';
+    harness.context.HouseholdState = {
+        getAllHouseholds: () => [{
+            id: 'household-a',
+            economy: {
+                salaryIncomeHistory: [
+                    { sourceKey: prefix + 'throws', characterId: 'throws', amount: 10 },
+                    { sourceKey: prefix + 'works', characterId: 'works', amount: 20 }
+                ]
+            }
+        }]
+    };
+    harness.context.HouseholdEconomy = {
+        reconcileAnnualSalary: (householdId, characterId) => {
+            if (characterId === 'throws') throw new Error('Ledger exploded.');
+            return { success: true };
+        }
+    };
+    const results = { errors: [], staleSalaryReconciled: 0, staleSalaryPreview: 0 };
+    harness.context._reconcileStaleCharacterSalaries(1431, {}, {}, results, false);
+
+    assert.equal(results.staleSalaryReconciled, 1);
+    assert.equal(results.errors.length, 1);
+    assert.match(results.errors[0].error, /Ledger exploded/);
+});
