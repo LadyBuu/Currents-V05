@@ -465,7 +465,7 @@
      * Resolves an age from a character projection, a character id, or a
      * numeric age. Returns null for anything else.
      */
-    function _resolveAge(input) {
+    function _resolveAge(input, year) {
         if (input === null || input === undefined) return null;
 
         if (typeof input === 'number') {
@@ -475,11 +475,11 @@
         if (typeof input === 'string') {
             var projection = CS.getCharacter(input);
             if (!projection) return null;
-            return _ageOfProjection(projection);
+            return year !== undefined ? getAgeAtYear(projection, year) : _ageOfProjection(projection);
         }
 
         if (typeof input === 'object') {
-            return _ageOfProjection(input);
+            return year !== undefined ? getAgeAtYear(input, year) : _ageOfProjection(input);
         }
 
         return null;
@@ -707,8 +707,8 @@
     // 3. LIFE STAGE CLASSIFICATION
     // =========================================================================
 
-    function getLifeStage(charOrAge) {
-        var age = _resolveAge(charOrAge);
+    function getLifeStage(charOrAge, year) {
+        var age = _resolveAge(charOrAge, year);
         if (age === null) return null;
 
         var stages = window.LIFE_STAGES;
@@ -736,8 +736,8 @@
         return null;
     }
 
-    function getLifeStageName(charOrAge) {
-        var stage = getLifeStage(charOrAge);
+    function getLifeStageName(charOrAge, year) {
+        var stage = getLifeStage(charOrAge, year);
         return stage ? stage.name : null;
     }
 
@@ -745,8 +745,8 @@
     // 4. AGE GROUP CLASSIFICATION
     // =========================================================================
 
-    function getAgeGroup(charOrAge) {
-        var age = _resolveAge(charOrAge);
+    function getAgeGroup(charOrAge, year) {
+        var age = _resolveAge(charOrAge, year);
         if (age === null) return null;
 
         var groups = window.AGE_GROUPS;
@@ -781,15 +781,22 @@
         return window.AGE_GROUPS.indexOf(group);
     }
 
-    function isElderly(charOrAge) {
-        var age = _resolveAge(charOrAge);
+    function isElderly(charOrAge, year) {
+        var age = _resolveAge(charOrAge, year);
         if (age === null) return null;
         return age >= 60;
     }
 
-    function groupCharactersByAgeGroup(characters, excludeDeceased) {
+    function groupCharactersByAgeGroup(characters, excludeDeceased, year) {
         if (!Array.isArray(characters)) return {};
         if (excludeDeceased === undefined) excludeDeceased = true;
+
+        // Supplying a year opts into the historical read model. Preserve the
+        // legacy two-argument behaviour for existing current-state callers.
+        if (year !== undefined) {
+            if (!window.isValidYear || !window.isValidYear(year)) return {};
+            return groupCharactersByAgeGroupAtYear(characters, year, !excludeDeceased);
+        }
 
         var groups = {};
         var ageGroups = window.AGE_GROUPS;
