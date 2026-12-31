@@ -54,7 +54,7 @@ function loadRestoreLiving(character) {
         _ok: value => Object.assign({ success: true }, value)
     };
     vm.runInNewContext(
-        extractFunction(source, 'restoreLiving') + '\\nthis.restoreLiving = restoreLiving;',
+        extractFunction(source, 'restoreLiving') + '\nthis.restoreLiving = restoreLiving;',
         context
     );
     return context.restoreLiving;
@@ -92,7 +92,7 @@ function loadUpdateDeathRecord(character) {
         _requireMortalityRules: () => ({ ok: true })
     };
     vm.runInNewContext(
-        extractFunction(source, 'updateDeathRecord') + '\\nthis.updateDeathRecord = updateDeathRecord;',
+        extractFunction(source, 'updateDeathRecord') + '\nthis.updateDeathRecord = updateDeathRecord;',
         context
     );
     return context.updateDeathRecord;
