@@ -510,6 +510,9 @@
 
         var hasEffectiveYear = Object.prototype.hasOwnProperty.call(updates, 'year');
         var hasPriorityUpdate = Object.prototype.hasOwnProperty.call(updates, 'priority');
+        if (hasPriorityUpdate && (typeof updates.priority !== 'number' || !isFinite(updates.priority))) {
+            return _fail('Position priority must be a finite number', C.CODES.VALIDATION);
+        }
         if (hasEffectiveYear && !hasPriorityUpdate) {
             return _fail('An effective year is currently supported only for position priority changes', C.CODES.VALIDATION);
         }
