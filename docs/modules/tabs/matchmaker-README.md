@@ -78,8 +78,12 @@ parent are preferred before candidates whose nearest shared ancestor is
 higher in the location tree. The canonical location hierarchy distance is
 used, so custom location types and deeper-than-standard hierarchies work
 without relying on location names. Unknown or disconnected locations are a
-last-resort tier. Age-gap and gender-preference rules still apply within every
-tier, and accepted pairs are removed from the remaining candidate pool.
+last-resort tier for adult pairs. If either person is under 20, Surprise Me
+requires both people to have the same exact, known current location; it will
+not pair them across locations or treat two unknown locations as a match.
+This is a hard rule in both the Romance tab and the shared matchmaking query.
+Age-gap and gender-preference rules still apply, and accepted pairs are
+removed from the remaining candidate pool.
 
 
 ## Shared character identity markers
