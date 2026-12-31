@@ -134,7 +134,7 @@ test('annual student life-state resolution refuses historical/current conflicts'
     };
     vm.runInNewContext(
         extractFunction(annualSource, '_getStudentLifeAtYear') +
-        '\\nthis.resolveLife = _getStudentLifeAtYear;',
+        '\nthis.resolveLife = _getStudentLifeAtYear;',
         context
     );
 
@@ -159,7 +159,7 @@ test('annual student life-state resolution does not treat an absent historical p
     };
     vm.runInNewContext(
         extractFunction(annualSource, '_getStudentLifeAtYear') +
-        '\\nthis.resolveLife = _getStudentLifeAtYear;',
+        '\nthis.resolveLife = _getStudentLifeAtYear;',
         context
     );
     assert.equal(
