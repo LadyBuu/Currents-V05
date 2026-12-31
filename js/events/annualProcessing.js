@@ -184,21 +184,46 @@
 
             if (totalSalary > 0) {
                 results.processed++;
+
+                var paymentResult = dryRun
+                    ? { success: true, preview: true }
+                    : _receiveSalary(household.id, char.id, null, totalSalary, year);
+                var paymentSucceeded = paymentResult === true ||
+                    (paymentResult && paymentResult.success === true);
+
+                if (!paymentSucceeded) {
+                    results.errors.push({
+                        characterId: char.id,
+                        characterName: char.name,
+                        householdId: household.id,
+                        error: paymentResult && paymentResult.reason
+                            ? paymentResult.reason
+                            : 'Salary payment could not be recorded.'
+                    });
+                    results.details.push({
+                        characterId: char.id,
+                        characterName: char.name,
+                        householdId: household.id,
+                        householdName: household.name,
+                        totalSalary: totalSalary,
+                        salaries: characterSalaries,
+                        paymentStatus: 'failed'
+                    });
+                    results.total++;
+                    continue;
+                }
+
                 results.paid++;
                 results.totalAmount += totalSalary;
-
                 results.details.push({
                     characterId: char.id,
                     characterName: char.name,
                     householdId: household.id,
                     householdName: household.name,
                     totalSalary: totalSalary,
-                    salaries: characterSalaries
+                    salaries: characterSalaries,
+                    paymentStatus: dryRun ? 'preview' : 'paid'
                 });
-
-                if (!dryRun) {
-                    _receiveSalary(household.id, char.id, null, totalSalary, year);
-                }
             }
 
             results.total++;

@@ -60,6 +60,7 @@ This is the active backlog only. Completed work is removed from active sections;
 - **Household annual economy:** Household annual wealth processing replaces the year-keyed `annual_economy` event instead of blindly appending another budget event. Recurring transfers use occurrence keys. This is a useful repeatability precedent, not proof that every household, payroll, tax or settlement operation is reversible.
 - **Government role assignment:** PR #166 integrated required-role assignment. Government appointment queries and salary requirements use explicit-year inputs.
 - **Historical salary eligibility follow-up:** Annual character salary processing now checks each current profession through `CharacterCommands.getProfessionAtYear` before calculating a selected-year payment. This excludes professions whose recorded `startYear` is later than the selected year. It does not yet recover professions removed from the current record, nor provide dated profession-end/specialisation/primary-profession history; those remain in item 4 below.
+- **Salary payment reporting follow-up:** Annual character salary processing now counts a salary as paid only when the household ledger command confirms success. Failed or unavailable payment writes are surfaced in the annual result and excluded from the reported paid total; regression coverage verifies the failure path.
 - **Reconciliation honesty:** PR #174 ensures a year change cannot report success when the coordinator has no domain outcomes registered.
 
 #### Remaining implementation work

@@ -247,6 +247,40 @@ test('annual character salaries exclude professions that begin after the selecte
     }]);
 });
 
+test('annual character salary failures are not reported as paid', () => {
+    const harness = loadProcessor();
+    harness.context.getCharacters = () => [{
+        id: 'char-a',
+        name: 'Ari',
+        isDeleted: false,
+        professions: [{ id: 'profession-a', paysSalary: true }]
+    }];
+    harness.context.CharacterQueries = {
+        getCharacterAtYear: () => ({ id: 'char-a', isDeceased: false })
+    };
+    harness.context.HouseholdQueries = {
+        getCharacterHouseholdAtYear: () => ({ id: 'household-a', name: 'House A' })
+    };
+    harness.context.calculateCharacterSalary = () => ({
+        success: true,
+        salary: 75,
+        breakdown: {}
+    });
+    harness.context.receiveSalary = () => ({
+        success: false,
+        reason: 'Household ledger write failed.'
+    });
+
+    const result = harness.context._processCharacterSalaries(1431, { showToast: false });
+
+    assert.equal(result.processed, 1);
+    assert.equal(result.paid, 0);
+    assert.equal(result.totalAmount, 0);
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0].error, /ledger write failed/);
+    assert.equal(result.details[0].paymentStatus, 'failed');
+});
+
 test('annual tuition charges a selected-year student once and uses historical household membership', () => {
     const harness = loadProcessor();
     const tuitionCalls = [];
