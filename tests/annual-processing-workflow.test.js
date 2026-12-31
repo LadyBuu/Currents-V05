@@ -328,14 +328,22 @@ test('annual dry-run is rejected before locking or running any stages', () => {
     assert.equal(harness.getSaves(), 0);
 });
 
-test('annual aging reports the missing mortality implementation instead of claiming characters aged', () => {
+test('annual aging is a read-only selected-year life-state projection', () => {
     const harness = loadProcessor();
-    harness.context.getCharacters = () => [{
-        id: 'character-a',
-        name: 'Ari',
-        birthYear: 1400,
-        isDeceased: false
-    }];
+    let projectionYear = null;
+    harness.context.getCharacters = () => {
+        throw new Error('canonical current-state characters must not be used');
+    };
+    harness.context.CharacterQueries = {
+        getAllCharactersAtYear: (year, options) => {
+            projectionYear = year;
+            assert.deepEqual(options, { includeDeceased: true });
+            return [
+                { id: 'character-alive', name: 'Ari', surname: 'North', age: 40, isDeceased: false },
+                { id: 'character-dead', name: 'Bea', surname: 'South', age: 63, isDeceased: true }
+            ];
+        }
+    };
     harness.context.CharacterLifecycle = {
         advanceMortality: () => {
             throw new Error('forward mortality must not be substituted');
@@ -344,8 +352,14 @@ test('annual aging reports the missing mortality implementation instead of claim
 
     const result = harness.context._processCharacterAging(1440);
 
-    assert.equal(result.aged, 0);
-    assert.equal(result.died, 0);
-    assert.equal(result.errors.length, 1);
-    assert.match(result.errors[0].error, /applyAgingMortality API is not implemented/);
+    assert.equal(projectionYear, 1440);
+    assert.equal(result.total, 2);
+    assert.equal(result.aged, 1);
+    assert.equal(result.died, 1);
+    assert.equal(result.snapshotOnly, true);
+    assert.equal(result.errors.length, 0);
+    assert.equal(result.details[0].action, 'alive-in-selected-year');
+    assert.equal(result.details[0].age, 40);
+    assert.equal(result.details[1].action, 'deceased-in-selected-year');
+    assert.equal(result.details[1].age, 63);
 });
