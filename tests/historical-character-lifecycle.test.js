@@ -137,5 +137,5 @@ test('explicit-year lifecycle classifiers reject invalid historical years', () =
     assert.equal(lifecycle.getLifeStageName(character, 1919.5), null);
     assert.equal(lifecycle.getAgeGroup(character, 1919.5), null);
     assert.equal(lifecycle.isElderly(character, 1919.5), null);
-    assert.deepEqual(lifecycle.groupCharactersByAgeGroup([character], true, 1919.5), {});
+    assert.equal(Object.keys(lifecycle.groupCharactersByAgeGroup([character], true, 1919.5)).length, 0);
 });
