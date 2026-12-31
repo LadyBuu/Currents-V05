@@ -144,6 +144,8 @@ test('historical Government salary fails closed when position priority history i
   delete require.cache[require.resolve('../js/government/government-economy.js')];
   const economy = require('../js/government/government-economy.js');
   assert.equal(economy.calculatePositionSalary('dept', 'position', null, 1919), null);
+  assert.equal(economy.calculatePositionSalary('dept', 'position', null, 1919.5), null);
+  assert.equal(economy.calculateDepartmentSalaryRequirements('dept', 1919.5), null);
 
   global.window.GovernmentQueries.getAssignmentsForDepartment = () => [{
     id: 'a1', positionId: 'position', characterId: 'c1',
@@ -173,6 +175,7 @@ test('historical location Government salary refuses current department jurisdict
   };
   delete require.cache[require.resolve('../js/government/government-economy.js')];
   const economy = require('../js/government/government-economy.js');
+  assert.equal(economy.calculateLocationSalaryRequirements('town', 1919.5), null);
   const result = economy.calculateLocationSalaryRequirements('town', 1919);
   assert.equal(result.totalSalaryRequirement, null);
   assert.equal(result.salaryCalculationComplete, false);
