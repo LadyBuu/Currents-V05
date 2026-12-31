@@ -73,6 +73,37 @@ test('annual processing does not start when the durable lock cannot be saved', (
     assert.equal(harness.getSaves(), 1);
 });
 
+test('annual household processing receives the explicitly selected year', () => {
+    const harness = loadProcessor();
+    const calls = [];
+    harness.context.HouseholdState = {
+        getAllHouseholds: () => [
+            { id: 'household-a', name: 'A' },
+            { id: 'household-b', name: 'B' }
+        ]
+    };
+    harness.context.HouseholdEconomy = {
+        processAnnualEconomy: (householdId, options) => {
+            calls.push({ householdId: householdId, year: options && options.year });
+            return {
+                success: true,
+                oldWealth: 100,
+                newWealth: 110,
+                netChange: 10,
+                bankrupt: false
+            };
+        }
+    };
+
+    const result = harness.context._processAllHouseholdEconomy(1431, {});
+    assert.equal(result.updated, 2);
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].householdId, 'household-a');
+    assert.equal(calls[0].year, 1431);
+    assert.equal(calls[1].householdId, 'household-b');
+    assert.equal(calls[1].year, 1431);
+});
+
 test('annual workflow is explicit, reports its scope and exposes the report accessibly', () => {
     const page = read('AnnualProcessing.html');
     const dashboard = read('index.html');

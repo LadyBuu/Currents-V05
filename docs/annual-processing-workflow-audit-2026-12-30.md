@@ -1,7 +1,7 @@
 # ANNUAL-01 Full Annual Processing Workflow
 
 **Date:** 2026-12-30  
-**Status:** Implemented; Node and Chromium regression suites pass.
+**Status:** Implemented; explicit household-year propagation regression added. Full CI verification pending.
 
 ## Findings
 
@@ -15,7 +15,7 @@ The annual processor was exported but had no user-facing entry point. The existi
 - Added a durable per-year attempt record to `masterData.data.annualProcessingRuns`. The lock is saved before annual stages begin. A failed preflight save aborts before processing. Any later attempt for that year is rejected, including after a partial run or final save failure, because retrying could duplicate side effects.
 - Added Industry and Settlement annual processing to the coordinated pipeline.
 - Industry annual processing accepts and propagates an explicit year, rather than silently using the current global year.
-- Household annual processing receives the orchestrator's selected year explicitly. The prior call omitted the options argument and could fall back to the current global year during a historical run.
+- Household annual processing now receives the orchestrator's selected year explicitly. Previously the orchestrator called `processAnnualEconomy(household.id)`, allowing the household module to fall back to the current global year during a historical annual run.
 - Added Node regression tests for lock persistence, duplicate-attempt rejection, preflight save failure, page wiring, local script references, inclusion of the Industry and Settlement stages, and explicit year propagation to each household annual processing call.
 
 ## Processing stages
@@ -32,4 +32,4 @@ The coordinated workflow spans multiple domain-owned persistence boundaries. It 
 
 - Added `tests/annual-processing-workflow.test.js`.
 - Confirmed every local script referenced by `AnnualProcessing.html` exists in the repository tree.
-- GitHub Actions [run 52870351529](https://github.com/LadyBuu/Currents-V05/actions/runs/52870351529) passed Node 513/513 and Chromium 86 passed, 0 failed, 1 skipped. The new household selected-year regression passed with the full Node suite.
+- GitHub Actions results were not available for the latest commits at the time this audit was written. Do not treat Node, Chromium or Pages verification as passed until a workflow run confirms them.
