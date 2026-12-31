@@ -335,14 +335,19 @@
 
     function _reconcileStaleCharacterSalaries(year, activeSourceKeys, preserveCharacterIds, results, dryRun) {
         var state = window.HouseholdState;
-        if (!state || typeof state.getAllHouseholds !== 'function') {
+        var households;
+        if (state && typeof state.getAllHouseholdRecords === 'function') {
+            households = state.getAllHouseholdRecords({ includeDeprecated: true });
+        } else if (window.HouseholdQueries &&
+            typeof window.HouseholdQueries.getAllHouseholds === 'function') {
+            households = window.HouseholdQueries.getAllHouseholds({ includeDeprecated: true });
+        } else {
             results.errors.push({
                 system: 'character_salary_reconciliation',
-                error: 'HouseholdState.getAllHouseholds is unavailable; stale annual salary outcomes could not be checked.'
+                error: 'HouseholdState.getAllHouseholdRecords and HouseholdQueries.getAllHouseholds are unavailable; stale annual salary outcomes could not be checked.'
             });
             return;
         }
-        var households = state.getAllHouseholds({ includeDeprecated: true });
         if (!Array.isArray(households)) {
             results.errors.push({
                 system: 'character_salary_reconciliation',
@@ -767,9 +772,13 @@
         options = options || {};
         var households = [];
         var householdStateAvailable = typeof window.HouseholdState !== 'undefined' &&
-            typeof window.HouseholdState.getAllHouseholds === 'function';
+            typeof window.HouseholdState.getAllHouseholdRecords === 'function';
+        var householdQueryAvailable = typeof window.HouseholdQueries !== 'undefined' &&
+            typeof window.HouseholdQueries.getAllHouseholds === 'function';
         if (householdStateAvailable) {
-            households = window.HouseholdState.getAllHouseholds({ includeDeprecated: false });
+            households = window.HouseholdState.getAllHouseholdRecords({ includeDeprecated: false });
+        } else if (householdQueryAvailable) {
+            households = window.HouseholdQueries.getAllHouseholds({ includeDeprecated: false });
         }
 
         var results = {
@@ -783,9 +792,9 @@
         if (!householdStateAvailable || !Array.isArray(households)) {
             results.errors.push({
                 system: 'household_economy',
-                error: !householdStateAvailable
-                    ? 'HouseholdState.getAllHouseholds is not available; annual household coverage could not be enumerated.'
-                    : 'HouseholdState.getAllHouseholds did not return a valid household list.'
+                error: !householdStateAvailable && !householdQueryAvailable
+                    ? 'HouseholdState.getAllHouseholdRecords and HouseholdQueries.getAllHouseholds are unavailable; annual household coverage could not be enumerated.'
+                    : 'Annual household enumeration did not return a valid household list.'
             });
             return results;
         }
