@@ -16,6 +16,7 @@ test('education progression stores a durable outcome for each processed year', (
     assert.match(source, /skillGains:\s*result\.skillGains\.map/);
     assert.match(source, /creditsEarned:\s*degree \? creditsThisYear : 0/);
     assert.match(source, /completedDisciplineIds:\s*degree \? completedThisYear\.slice\(\) : \[\]/);
+    assert.match(source, /qualificationAwardsEarned:\s*awardsEarnedThisYear\.slice\(\)/);
 });
 
 test('repeating a year with a recorded progression outcome is idempotently skipped', () => {
