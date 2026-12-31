@@ -1734,7 +1734,8 @@
         isElderly: isElderly,
         groupCharactersByAgeGroup: groupCharactersByAgeGroup,
 
-        advanceMortality: advanceMortality,\n        previewMortality: previewMortality,
+        advanceMortality: advanceMortality,
+        previewMortality: previewMortality,
 
         killCharacter: killCharacter,
         retryDeathCascade: retryDeathCascade,
