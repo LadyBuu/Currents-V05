@@ -1082,7 +1082,7 @@
         }
 
         // Withdrawn students leave the active roster, but retained payments
-        // still need reversal when their withdrawal predates this tuition year.
+        // still need reversal for every paid year after their withdrawal.
         for (var awi = 0; awi < annualInstitutions.length; awi++) {
             var archiveInstitution = _state()._getInstitutionCanonical(annualInstitutions[awi].id);
             if (!archiveInstitution || archiveInstitution.status === 'demolished') continue;
