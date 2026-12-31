@@ -15,7 +15,27 @@ const ready = () => {
 };
 
 async function waitForWorldReady(page) {
-    await page.waitForFunction(ready);
+    const pageErrors = [];
+    const onPageError = error => pageErrors.push(error && error.message || String(error));
+    page.on('pageerror', onPageError);
+    try {
+        await page.waitForFunction(ready);
+    } catch (error) {
+        const diagnostics = await page.evaluate(() => ({
+            worldReady: window.worldReady === true,
+            bootScriptPresent: !!document.querySelector('script[src$="world-boot.js"]'),
+            alerts: Array.from(document.querySelectorAll('[role="alert"]'))
+                .map(element => element.textContent || '')
+        }));
+        throw new Error(
+            'Timed out waiting for world boot. Diagnostics: ' +
+            JSON.stringify(diagnostics) +
+            (pageErrors.length ? '; page errors: ' + pageErrors.join(' | ') : '') +
+            '; ' + (error && error.message || error)
+        );
+    } finally {
+        page.off('pageerror', onPageError);
+    }
     const failure = await page.evaluate(() => {
         const alerts = Array.from(document.querySelectorAll('[role="alert"]'));
         const alert = alerts.find(element =>
