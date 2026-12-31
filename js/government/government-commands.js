@@ -1331,7 +1331,17 @@
                     for (var sh = 0; sh < salaryHouseholds.length; sh++) {
                         var salaryHousehold = salaryHouseholds[sh];
                         if (!salaryHousehold || typeof salaryHousehold.id !== 'string') continue;
-                        var salaryRecord = householdState._internal.getHouseholdRecord(salaryHousehold.id);
+                        var salaryRecord;
+                        try {
+                            salaryRecord = householdState._internal.getHouseholdRecord(salaryHousehold.id);
+                        } catch (recordReadError) {
+                            results.errors.push({
+                                householdId: salaryHousehold.id,
+                                reason: recordReadError && recordReadError.message
+                                    ? recordReadError.message : 'Household salary history could not be read.'
+                            });
+                            continue;
+                        }
                         var salaryEconomy = salaryRecord && salaryRecord.economy;
                         if (!salaryEconomy) continue;
 
@@ -1376,14 +1386,23 @@
                             });
                             return;
                         }
-                        var reversal = window.HouseholdEconomy.reconcileAnnualSalary(
-                            householdIds[0],
-                            characterIds[0],
-                            roleIds[0] || null,
-                            0,
-                            year,
-                            { sourceKey: staleSourceKey }
-                        );
+                        var reversal;
+                        try {
+                            reversal = window.HouseholdEconomy.reconcileAnnualSalary(
+                                householdIds[0],
+                                characterIds[0],
+                                roleIds[0] || null,
+                                0,
+                                year,
+                                { sourceKey: staleSourceKey }
+                            );
+                        } catch (reversalError) {
+                            reversal = {
+                                success: false,
+                                reason: reversalError && reversalError.message
+                                    ? reversalError.message : 'Stale Government salary reversal threw.'
+                            };
+                        }
                         if (!reversal || reversal.success !== true) {
                             results.errors.push({
                                 sourceKey: staleSourceKey,
