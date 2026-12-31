@@ -493,6 +493,16 @@
         if (typeof assignment.endYear === 'number' && assignment.endYear > year) {
             projected.endYear = null;
         }
+        if (year !== _currentYear()) {
+            // Position and role labels are mutable definitions without a
+            // complete dated history. Keep IDs and assignment-time facts,
+            // but do not present today's labels as historical names.
+            projected.currentPositionName = projected.positionName;
+            projected.positionName = null;
+            projected.currentRoleName = projected.roleNameAtAssignment;
+            projected.roleNameAtAssignment = null;
+            projected.definitionHistoryUnknown = true;
+        }
         projected.snapshotYear = year;
         return projected;
     }
