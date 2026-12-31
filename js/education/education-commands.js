@@ -4029,18 +4029,23 @@
         if (!institutionSnapshot) return _fail('Could not snapshot the private institution before profit processing.');
 
         var sourceKey = 'annual-school-profit:' + institutionId + ':' + calc.year;
+        // If ownership was removed, replace the previous household's annual
+        // source outcome with zero instead of leaving an orphaned profit credit.
+        var transferHouseholdId = householdId || (prior && prior.householdId) || null;
+        var transferAmount = householdId ? calc.profit : 0;
+        var previousProfitAmount = prior ? Number(prior.profit) || 0 : 0;
         var transferResult = null;
-        if (householdId) {
+        if (transferHouseholdId) {
             try {
                 if (window.HouseholdEconomy &&
                     typeof window.HouseholdEconomy.receiveSchoolProfit === 'function') {
                     transferResult = window.HouseholdEconomy.receiveSchoolProfit(
-                        householdId, calc.profit, institutionId, calc.year,
+                        transferHouseholdId, transferAmount, institutionId, calc.year,
                         { sourceKey: sourceKey }
                     );
                 } else {
                     transferResult = _updateHouseholdWealth(
-                        householdId, calc.profit - (prior ? prior.profit : 0),
+                        transferHouseholdId, transferAmount - previousProfitAmount,
                         'Profit from ' + inst.name
                     );
                 }
@@ -4058,7 +4063,8 @@
         var replacement = {
             year: calc.year, profit: calc.profit, income: calc.income,
             expenses: calc.expenses, students: calc.studentCount,
-            householdId: householdId
+            householdId: householdId,
+            sourceKey: sourceKey
         };
         if (prior) history[history.indexOf(prior)] = replacement;
         else history.push(replacement);
@@ -4069,17 +4075,17 @@
             netProfit: calc.profit, profitHistory: history
         });
         var rollbackOwner = function(reason) {
-            if (!householdId) return { success: true };
+            if (!transferHouseholdId) return { success: true };
             try {
                 if (window.HouseholdEconomy &&
                     typeof window.HouseholdEconomy.receiveSchoolProfit === 'function') {
                     return window.HouseholdEconomy.receiveSchoolProfit(
-                        householdId, prior ? prior.profit : 0, institutionId, calc.year,
+                        transferHouseholdId, previousProfitAmount, institutionId, calc.year,
                         { sourceKey: sourceKey }
                     );
                 }
                 return _updateHouseholdWealth(
-                    householdId, (prior ? prior.profit : 0) - calc.profit, reason
+                    transferHouseholdId, previousProfitAmount - transferAmount, reason
                 );
             } catch (rollbackError) {
                 return { success: false, reason: rollbackError.message || 'unknown rollback error' };
