@@ -36,3 +36,36 @@ test('overview treats adoptive parents as parents and derives their extended kin
   assert.match(source, /getAuntAndUncleIdsAtYear\(adoptiveParentId, snapshotYear\)/);
   assert.match(source, /getCousinsAtYear\(adoptiveParentId, snapshotYear\)/);
 });
+
+
+test('adoption modal previews every participant age at the selected adoption year', () => {
+  const source = read('js/character/modals-children-adoption.js');
+  assert.match(source, /id="adoption-age-preview"/);
+  assert.match(source, /id="adoption-child-age"/);
+  assert.match(source, /id="adoption-parent-age-'\+index\+'"/);
+  assert.match(source, /yearInput\.addEventListener\('input',refreshAges\)/);
+  assert.match(source, /_ageAtYearLabel\(person, year\)/);
+  assert.match(source, /Not yet born/);
+});
+
+test('legal adoption roles are non-exclusive, allowing two fathers or two mothers', () => {
+  const source = read('js/character/family-rules.js');
+  const context = { window: {}, module: { exports: {} }, Array, Map, Set, Math };
+  require('node:vm').runInNewContext(source, context);
+  const rules = context.window.FamilyRules;
+  const facts = {
+    childId: 'child',
+    adopterIds: ['parent-b'],
+    childHasLivingBiologicalParents: false,
+    biologicalParentsConsent: true,
+    conflictWithExistingLegalParentAtRole: true
+  };
+  assert.equal(rules.canCreateAdoption(facts).valid, true);
+});
+
+test('adoption command checks same-adopter idempotency without treating a shared role as a conflict', () => {
+  const source = read('js/character/family-commands.js');
+  assert.match(source, /Legal parent roles are descriptive labels, not exclusive slots/);
+  assert.match(source, /parentType: FR\.PARENT_TYPE\.LEGAL\s*\n\s*\}\)/);
+  assert.doesNotMatch(source, /conflictWithExistingLegalParentAtRole:\s*conflict/);
+});
