@@ -115,7 +115,7 @@ test('a household shows the home it lives in and the school it owns', async (t) 
             throw new Error(home && home.reason || 'Could not create residence');
         }
         const residenceId = home.data.residenceId;
-        const residence = window.ResidenceSystem.getResidence(residenceId);
+        const residence = (window.masterData.data.residences || []).find(item => item && item.id === residenceId);
         const unit = residence && residence.units && residence.units[0];
         if (!unit) throw new Error('Created residence has no assignable unit');
         const assigned = window.ResidenceSystem.assignHouseholdToUnit(
