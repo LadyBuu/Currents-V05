@@ -83,9 +83,13 @@
         return true;
     }
 
+    // A short list starts open; a long one starts as headings only.
+    var shownCount = 0;
+    function isOpen(id) { return closed[id] === undefined ? shownCount <= 6 : !closed[id]; }
+
     function cardHtml(couple) {
         var id = couple.rel.id;
-        var open = !closed[id];
+        var open = isOpen(id);
         var since = couple.rel.startYear;
         var kids = children(couple);
         var lastBorn = kids.length && born(kids[0]) !== null ? ' · last child born ' + born(kids[0]) : '';
@@ -117,6 +121,7 @@
 
     function listHtml() {
         var list = couples().filter(matches);
+        shownCount = list.length;
         return list.length ? list.map(cardHtml).join('')
             : '<p class="rm-empty">No current relationships. Create them in the Romance tab.</p>';
     }
@@ -181,7 +186,7 @@
             var id = el.getAttribute('data-id');
             if (el.getAttribute('data-hb') === 'filters') { filtersOpen = !filtersOpen; redraw(); return; }
             if (el.getAttribute('data-hb') === 'end') { openEnd(id); return; }
-            closed[id] = !closed[id];
+            closed[id] = isOpen(id);
             redraw();
         });
         root.addEventListener('input', function (e) {

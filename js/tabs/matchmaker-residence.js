@@ -10,6 +10,7 @@
     var filtersOpen = true;
     var pickedHousehold = null;
     var pickedUnit = null; // "residenceId:unitNumber"
+    var openBuildings = {};
     var host = null;
     var redraw = function () {};
 
@@ -102,6 +103,33 @@
             '" aria-pressed="' + on + '"><strong>' + esc(title) + '</strong><small>' + esc(detail) + '</small></button>';
     }
 
+    // Units of one building share a heading; the best home for the chosen household comes first.
+    function unitsHtml(units, household) {
+        var order = [];
+        var byBuilding = {};
+        units.forEach(function (v) {
+            if (!byBuilding[v.r.id]) { byBuilding[v.r.id] = []; order.push(v.r.id); }
+            byBuilding[v.r.id].push(v);
+        });
+        if (household) {
+            order.sort(function (a, b) { return fit(household, byBuilding[b][0]).score - fit(household, byBuilding[a][0]).score; });
+        }
+        return order.map(function (id) {
+            var list = byBuilding[id];
+            var verdict = household ? fit(household, list[0]).tone[1] + ' · ' : '';
+            var rows = list.map(function (v) {
+                return row('unit', v.key, pickedUnit === v.key, v.label,
+                    verdict + 'Room for ' + v.room + ' · ' + placeName(v.r.locationId) + ' · ' + vacatedNote(v.unit));
+            }).join('');
+            if (list.length === 1) return rows;
+            var open = openBuildings[id] === true || list.some(function (v) { return v.key === pickedUnit; });
+            return '<button type="button" class="rm-row rm-building" data-rs="building" data-id="' + esc(id) +
+                '" aria-expanded="' + open + '"><strong>' + (open ? '▼ ' : '▶ ') + esc(list[0].r.name) + '</strong><small>' +
+                esc(verdict + list.length + ' vacant units · ' + placeName(list[0].r.locationId)) + '</small></button>' +
+                (open ? '<div class="rm-units">' + rows + '</div>' : '');
+        }).join('');
+    }
+
     function listHtml() {
         var q = search.toLowerCase();
         var households = homeless();
@@ -125,10 +153,7 @@
                     e.size + (e.size === 1 ? ' member · ' : ' members · ') + placeName(e.h.locationId));
             }).join('') || '<p class="rm-empty">Everyone is housed</p>') + '</div>' +
             '<div class="rm-column"><h4>Vacant (' + shownUnits.length + ')</h4>' +
-            (shownUnits.map(function (v) {
-                return row('unit', v.key, pickedUnit === v.key, v.label,
-                    'Room for ' + v.room + ' · ' + placeName(v.r.locationId) + ' · ' + vacatedNote(v.unit));
-            }).join('') || '<p class="rm-empty">Nothing vacant. Add residences in Household Manager.</p>') +
+            (unitsHtml(shownUnits, households.filter(function (e) { return e.h.id === pickedHousehold; })[0]) || '<p class="rm-empty">Nothing vacant. Add residences in Household Manager.</p>') +
             '</div></div></section>' +
             (best ? '<h3 class="rm-heading">Suggested matches</h3>' + best : '');
     }
@@ -193,6 +218,7 @@
             if (action === 'filters') { filtersOpen = !filtersOpen; redraw(); return; }
             if (action === 'assign') { openAssign(el.getAttribute('data-household'), el.getAttribute('data-unit')); return; }
             if (action === 'assign-picked') { openAssign(pickedHousehold, pickedUnit); return; }
+            if (action === 'building') openBuildings[id] = el.getAttribute('aria-expanded') !== 'true';
             if (action === 'household') pickedHousehold = pickedHousehold === id ? null : id;
             if (action === 'unit') pickedUnit = pickedUnit === id ? null : id;
             if (action === 'clear') pickedHousehold = pickedUnit = null;
