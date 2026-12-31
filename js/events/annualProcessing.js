@@ -287,7 +287,9 @@
         var results = {
             total: 0,
             processed: 0,
+            paid: 0,
             totalAmount: 0,
+            paidAmount: 0,
             details: [],
             errors: []
         };
@@ -335,9 +337,16 @@
 
                 if (actualTuition > 0) {
                     results.processed++;
-                    results.totalAmount += actualTuition;
 
-                    results.details.push({
+                    var tuitionPayment = dryRun
+                        ? { success: true, preview: true }
+                        : _trackTuitionExpense(
+                            household.id, actualTuition, inst.id, student.id, year
+                        );
+                    var tuitionSucceeded = tuitionPayment &&
+                        tuitionPayment.success === true;
+
+                    var tuitionDetail = {
                         institutionId: inst.id,
                         institutionName: inst.name,
                         studentId: student.id,
@@ -345,28 +354,28 @@
                         householdId: household.id,
                         householdName: household.name,
                         tuition: actualTuition,
-                        waived: inst.waiveTuition
-                    });
+                        waived: inst.waiveTuition,
+                        paymentStatus: dryRun ? 'preview' : (tuitionSucceeded ? 'paid' : 'failed')
+                    };
+                    results.details.push(tuitionDetail);
 
-                    if (!dryRun) {
-                        // trackTuitionExpense is itself the wealth mutation.
-                        // Applying updateHouseholdWealth as well charged the
-                        // same tuition twice and wrote two ledger entries.
-                        var tuitionPayment = _trackTuitionExpense(
-                            household.id, actualTuition, inst.id, student.id, year
-                        );
-                        if (!tuitionPayment || tuitionPayment.success !== true) {
-                            results.errors.push({
-                                institutionId: inst.id,
-                                studentId: student.id,
-                                error: tuitionPayment && tuitionPayment.reason
-                                    ? tuitionPayment.reason
-                                    : 'Tuition expense could not be recorded.'
-                            });
+                    if (dryRun || tuitionSucceeded) {
+                        results.totalAmount += actualTuition;
+                        if (!dryRun) {
+                            results.paid++;
+                            results.paidAmount += actualTuition;
                         }
+                    } else {
+                        results.errors.push({
+                            institutionId: inst.id,
+                            studentId: student.id,
+                            householdId: household.id,
+                            error: tuitionPayment && tuitionPayment.reason
+                                ? tuitionPayment.reason
+                                : 'Tuition expense could not be recorded.'
+                        });
                     }
                 }
-
                 results.total++;
             }
         }
