@@ -325,6 +325,7 @@
                     exists: true,
                     alive: !eventDeceased,
                     deceased: eventDeceased,
+                    deathYear: eventDeceased ? latestEvent.year : null,
                     status: eventDeceased ? 'deceased' : 'alive'
                 };
             }
