@@ -174,3 +174,58 @@ test('unsupported schema versions remain rejected rather than relabelled', () =>
     assert.match(result.message, /no migration path from schema version 2 to 7/);
     assert.equal(harness.localStorage.getItem('stillwaters_master'), null);
 });
+
+
+test('import and storage round-trip preserve dated character death and resurrection events', () => {
+    const harness = createHarness();
+    const lifeEvents = [
+        {
+            type: 'death',
+            year: 1910,
+            deathCause: 'murder',
+            isMurder: true,
+            killerId: 'killer-1',
+            murderMotive: 'revenge',
+            murderMethod: 'poisoning'
+        },
+        { type: 'resurrection', year: 1915 },
+        {
+            type: 'death',
+            year: 1920,
+            deathCause: 'execution',
+            isExecution: true,
+            executionReason: 'treason',
+            executionMethod: 'hanging',
+            executionLocation: 'Old Square'
+        }
+    ];
+    const result = harness.window.importMasterDataText(JSON.stringify({
+        schemaVersion: 7,
+        savedAt: '2026-12-31T00:00:00.000Z',
+        data: {
+            characters: [{
+                id: 'multi-life-character',
+                name: 'Ada',
+                birthYear: 1880,
+                isDeceased: true,
+                deathYear: 1920,
+                deathCause: 'execution',
+                lifeEvents
+            }],
+            places: []
+        }
+    }));
+
+    assert.equal(result.ok, true, result.message);
+    const saved = readStoredEnvelope(harness.localStorage);
+    assert.deepEqual(
+        saved.data.characters[0].lifeEvents,
+        lifeEvents
+    );
+
+    const exported = JSON.parse(JSON.stringify(saved));
+    assert.deepEqual(
+        exported.data.characters[0].lifeEvents,
+        lifeEvents
+    );
+});

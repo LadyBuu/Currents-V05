@@ -1357,7 +1357,22 @@
                     deathNotes: _isMissing(deathData.deathNotes) ? '' : String(deathData.deathNotes),
                     isMurder: deathData.isMurder === true,
                     killerId: _isMissing(deathData.killerId) ? null : deathData.killerId,
-                    isExecution: deathData.isExecution === true
+                    murderMotive: _isMissing(deathData.murderMotive)
+                        ? null
+                        : String(deathData.murderMotive),
+                    murderMethod: _isMissing(deathData.murderMethod)
+                        ? null
+                        : String(deathData.murderMethod),
+                    isExecution: deathData.isExecution === true,
+                    executionReason: _isMissing(deathData.executionReason)
+                        ? null
+                        : String(deathData.executionReason),
+                    executionMethod: _isMissing(deathData.executionMethod)
+                        ? null
+                        : String(deathData.executionMethod),
+                    executionLocation: _isMissing(deathData.executionLocation)
+                        ? null
+                        : String(deathData.executionLocation)
                 }]),
             updatedAt: Date.now()
         };
@@ -1416,6 +1431,7 @@
             return _fail('MortalityRules.validateDeathRecord is required.');
         }
 
+        var previousDeathYear = character.deathYear;
         var next = {
             characterId: characterId,
             deathYear: character.deathYear,
@@ -1486,19 +1502,42 @@
             })
             : [];
         var deathEventIndex = -1;
-        var latestDeathIndex = -1;
-        var latestResurrectionIndex = -1;
+        var latestLifeEvent = null;
+        var latestLifeEventIndex = -1;
         for (var li = 0; li < lifeEvents.length; li++) {
             var lifeEvent = lifeEvents[li];
-            if (!lifeEvent || typeof lifeEvent !== 'object') continue;
-            if (lifeEvent.type === 'death') latestDeathIndex = li;
-            else if (lifeEvent.type === 'resurrection') latestResurrectionIndex = li;
+            if (!lifeEvent || typeof lifeEvent !== 'object'
+                || (lifeEvent.type !== 'death' && lifeEvent.type !== 'resurrection')
+                || !_isValidYearOrMissing(lifeEvent.year) || _isMissing(lifeEvent.year)) continue;
+            if (!latestLifeEvent || lifeEvent.year > latestLifeEvent.year
+                || (lifeEvent.year === latestLifeEvent.year && li > latestLifeEventIndex)) {
+                latestLifeEvent = lifeEvent;
+                latestLifeEventIndex = li;
+            }
         }
-        // A deceased character's current life cycle ends with the latest
-        // death event. Prefer that event even if an earlier version of this
-        // command already changed the summary year without changing history.
-        if (latestDeathIndex > latestResurrectionIndex) {
-            deathEventIndex = latestDeathIndex;
+        // Match the historical resolver: effective year orders events first,
+        // with array order breaking ties within a year. Imported arrays need
+        // not already be sorted chronologically.
+        if (latestLifeEvent && latestLifeEvent.type === 'death') {
+            deathEventIndex = latestLifeEventIndex;
+        }
+        var latestResurrectionYear = null;
+        var latestResurrectionIndex = -1;
+        for (var resurrectionIndex = 0; resurrectionIndex < lifeEvents.length; resurrectionIndex++) {
+            var resurrectionEvent = lifeEvents[resurrectionIndex];
+            if (!resurrectionEvent || resurrectionEvent.type !== 'resurrection'
+                || !_isValidYearOrMissing(resurrectionEvent.year) || _isMissing(resurrectionEvent.year)) continue;
+            if (latestResurrectionYear === null || resurrectionEvent.year > latestResurrectionYear
+                || (resurrectionEvent.year === latestResurrectionYear && resurrectionIndex > latestResurrectionIndex)) {
+                latestResurrectionYear = resurrectionEvent.year;
+                latestResurrectionIndex = resurrectionIndex;
+            }
+        }
+        if (latestResurrectionYear !== null &&
+            (next.deathYear < latestResurrectionYear ||
+                (next.deathYear === latestResurrectionYear &&
+                    deathEventIndex >= 0 && deathEventIndex < latestResurrectionIndex))) {
+            return _fail('Corrected death year would place the current death before a later resurrection event.');
         }
         var correctedDeathEvent = deathEventIndex >= 0
             ? Object.assign({}, lifeEvents[deathEventIndex])
@@ -1506,8 +1545,29 @@
                 type: 'death',
                 isMurder: character.isMurder === true,
                 killerId: _isMissing(character.killerId) ? null : character.killerId,
-                isExecution: character.isExecution === true
+                murderMotive: _isMissing(character.murderMotive) ? null : character.murderMotive,
+                murderMethod: _isMissing(character.murderMethod) ? null : character.murderMethod,
+                isExecution: character.isExecution === true,
+                executionReason: _isMissing(character.executionReason) ? null : character.executionReason,
+                executionMethod: _isMissing(character.executionMethod) ? null : character.executionMethod,
+                executionLocation: _isMissing(character.executionLocation) ? null : character.executionLocation
             };
+        // Older dated death events predate the full metadata shape. Preserve
+        // values already stored on the event and fill only absent properties
+        // from the canonical top-level death record.
+        [
+            'murderMotive',
+            'murderMethod',
+            'executionReason',
+            'executionMethod',
+            'executionLocation'
+        ].forEach(function (field) {
+            if (typeof correctedDeathEvent[field] === 'undefined') {
+                correctedDeathEvent[field] = _isMissing(character[field])
+                    ? null
+                    : character[field];
+            }
+        });
         correctedDeathEvent.type = 'death';
         correctedDeathEvent.year = next.deathYear;
         correctedDeathEvent.deathCause = next.deathCause;
@@ -1536,7 +1596,32 @@
                 ? result.reason
                 : 'CharacterState refused the death record correction.');
         }
-        return _ok({ characterId: characterId, deathYear: next.deathYear, deathCause: next.deathCause });
+
+        // A corrected death year changes the effective interval for every
+        // death-triggered domain fact. Re-run only the idempotent death
+        // cascade; handlers now distinguish death-ended intervals from
+        // independent later endings and preserve unrelated history.
+        var cascadeReconciliation = null;
+        if (next.deathYear !== previousDeathYear &&
+            window.CharacterLifecycle &&
+            typeof window.CharacterLifecycle.retryDeathCascade === 'function') {
+            try {
+                cascadeReconciliation = window.CharacterLifecycle.retryDeathCascade(characterId);
+            } catch (cascadeError) {
+                cascadeReconciliation = {
+                    success: false,
+                    code: 'DEATH_CASCADE_RECONCILIATION_FAILED',
+                    reason: cascadeError && cascadeError.message
+                        ? cascadeError.message : String(cascadeError)
+                };
+            }
+        }
+        return _ok({
+            characterId: characterId,
+            deathYear: next.deathYear,
+            deathCause: next.deathCause,
+            cascadeReconciliation: cascadeReconciliation
+        });
     }
 
     /**
@@ -1583,8 +1668,40 @@
         // Never erase the previous death record: later historical snapshots
         // still need to resolve the interval during which the character died.
         var lifeEvents = Array.isArray(character.lifeEvents) ? character.lifeEvents.slice() : [];
-        if (lifeEvents.length === 0 && typeof previousDeathRecord.deathYear === 'number') {
-            lifeEvents.push(Object.assign({ type: 'death', year: previousDeathRecord.deathYear }, previousDeathRecord));
+        var latestLifeEvent = null;
+        var latestLifeEventIndex = -1;
+        for (var eventIndex = 0; eventIndex < lifeEvents.length; eventIndex++) {
+            var lifeEvent = lifeEvents[eventIndex];
+            if (!lifeEvent || (lifeEvent.type !== 'death' && lifeEvent.type !== 'resurrection')
+                || !_isValidYearOrMissing(lifeEvent.year) || _isMissing(lifeEvent.year)) continue;
+            if (!latestLifeEvent || lifeEvent.year > latestLifeEvent.year
+                || (lifeEvent.year === latestLifeEvent.year && eventIndex > latestLifeEventIndex)) {
+                latestLifeEvent = lifeEvent;
+                latestLifeEventIndex = eventIndex;
+            }
+        }
+
+        // A missing legacy death cannot be inserted before a later
+        // resurrection while the character is marked currently deceased.
+        // That would leave the top-level summary and dated life-state history
+        // in direct conflict, so refuse before writing anything.
+        if (latestLifeEvent && latestLifeEvent.type === 'resurrection' &&
+            typeof previousDeathRecord.deathYear === 'number' &&
+            previousDeathRecord.deathYear < latestLifeEvent.year) {
+            return _fail('The legacy death year is earlier than the latest resurrection event.');
+        }
+
+        // A legacy record can have unrelated or partial lifeEvents without
+        // containing the current death. Preserve those events, but seed the
+        // missing canonical death before appending the resurrection.
+        var currentDeathAlreadyRecorded = latestLifeEvent
+            && latestLifeEvent.type === 'death'
+            && latestLifeEvent.year === previousDeathRecord.deathYear;
+        if (!currentDeathAlreadyRecorded && typeof previousDeathRecord.deathYear === 'number') {
+            lifeEvents.push(Object.assign(
+                { type: 'death', year: previousDeathRecord.deathYear },
+                previousDeathRecord
+            ));
         }
         lifeEvents.push({ type: 'resurrection', year: resurrectionYear });
 
