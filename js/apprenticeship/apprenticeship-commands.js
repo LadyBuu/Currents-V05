@@ -464,7 +464,7 @@
      * cannot be updated. Character skill is owned by CharacterCommands;
      * this module may restore only the exact pre-write skill value.
      */
-    function _restoreProfessionSkill(characterId, roleId, previousProfession, effectiveYear) {
+    function _restoreProfessionSkill(characterId, roleId, previousProfession, effectiveYear, operationId) {
         if (!previousProfession ||
             typeof previousProfession.skillLevel !== 'number') {
             return {
@@ -477,7 +477,11 @@
                 characterId,
                 roleId,
                 { skillLevel: previousProfession.skillLevel },
-                { effectiveYear: effectiveYear }
+                {
+                    effectiveYear: effectiveYear,
+                    operationId: operationId ? operationId + ':rollback' : undefined,
+                    source: 'apprenticeship-annual-rollback'
+                }
             );
             if (result && result.success === true) return { success: true };
             return {
@@ -1593,12 +1597,20 @@
                 }) : [];
             var recordedAnnualEvent = null;
             var recordedAnnualIndex = -1;
-            for (var sh = 0; sh < skillHistory.length; sh++) {
+            for (var sh = skillHistory.length - 1; sh >= 0; sh--) {
                 if (skillHistory[sh] && skillHistory[sh].operationId === operationId) {
                     recordedAnnualEvent = skillHistory[sh];
                     recordedAnnualIndex = sh;
                     break;
                 }
+            }
+            var annualEventWasRolledBack = recordedAnnualIndex >= 0 &&
+                skillHistory.slice(recordedAnnualIndex + 1).some(function (entry) {
+                    return entry && entry.operationId === operationId + ':rollback';
+                });
+            if (annualEventWasRolledBack) {
+                recordedAnnualEvent = null;
+                recordedAnnualIndex = -1;
             }
 
             var currentSkill = previousProfession.skillLevel;
@@ -1659,7 +1671,8 @@
                     projected.apprenticeId,
                     projected.roleId,
                     previousProfession,
-                    year
+                    year,
+                    operationId
                 );
                 failed.push({
                     apprenticeshipId: projected.id,
@@ -1687,7 +1700,8 @@
                     projected.apprenticeId,
                     projected.roleId,
                     previousProfession,
-                    year
+                    year,
+                    operationId
                 );
                 failed.push({
                     apprenticeshipId: rel.id,
