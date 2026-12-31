@@ -37,7 +37,7 @@ test('automatic Matchmaker policy limits pairs involving someone under 18 to two
 
 test('both automatic Matchmaker paths enforce the age policy', () => {
     const source = read('js/tabs/matchmaker-romance.js');
-    assert.match(source, /if \(!agesSuit\(a, b\)\) continue/);
+    assert.match(source, /if \(!agesSuit\(a, b\) \|\| !locationRulePasses\(a, b\)\) continue/);
     assert.match(source, /!kinship\(a, b\) && agesSuit\(a, b\)/);
 });
 

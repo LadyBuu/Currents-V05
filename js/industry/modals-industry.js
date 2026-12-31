@@ -958,7 +958,7 @@
             return '<div class="enterprise-history-row"><span>' + _escapeHtml(holderName) + ' (' + _escapeHtml(item.holderType) + ')</span><span>' + _escapeHtml(String(item.shares)) + ' shares · ' + percentage + '%</span></div>';
         }).join('') || '<div class="modal-empty">No shareholders recorded.</div>';
         var dividendTotal = (enterprise.dividendHistory || []).reduce(function (sum, item) { return sum + (Number(item.amount) || 0); }, 0);
-        var valuationHistoryRows = (enterprise.valuationHistory || []).slice().reverse().map(function (entry) { return '<div class="enterprise-history-row"><span>' + _escapeHtml(String(entry.year)) + ' · ' + _escapeHtml(entry.method || 'manual') + '</span><span>' + _escapeHtml(String(entry.estimatedValue)) + ' ' + _escapeHtml(entry.currency || enterprise.valuationCurrency || 'EUR') + ' equity</span></div>'; }).join('') || '<div class="modal-empty">No valuation history recorded.</div>';
+        var valuationHistoryRows = (enterprise.valuationHistory || []).slice().reverse().map(function (entry) { return '<div class="enterprise-history-row"><span>' + _escapeHtml(String(entry.year)) + ' · ' + _escapeHtml(entry.method || 'manual') + '</span><span>' + _escapeHtml(String(entry.estimatedValue)) + ' ' + _escapeHtml(entry.currency || enterprise.valuationCurrency || 'G') + ' equity</span></div>'; }).join('') || '<div class="modal-empty">No valuation history recorded.</div>';
 
         var content = `
             <style>

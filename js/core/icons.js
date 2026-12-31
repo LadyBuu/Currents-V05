@@ -309,6 +309,18 @@
     '<rect x="14" y="4" width="3" height="14" fill="currentColor" rx="0.5"/>',
     '<line x1="2" y1="18" x2="18" y2="18" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>'
   ]);
+  Icons.COIN = _createIconMulti([
+    '<circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+    '<path d="M12 7.8a3 3 0 1 0 0 4.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'
+  ]);
+  Icons.COIN_PLUS = _createIconMulti([
+    '<circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+    '<path d="M10 7v6M7 10h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'
+  ]);
+  Icons.COIN_MINUS = _createIconMulti([
+    '<circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+    '<path d="M7 10h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'
+  ]);
   Icons.HOUSEHOLD = _createIconMulti([
     '<path d="M3,11 L10,4 L17,11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
     '<rect x="5" y="10" width="10" height="8" fill="none" stroke="currentColor" stroke-width="1.5" rx="0.5"/>',

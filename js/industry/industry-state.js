@@ -372,7 +372,7 @@
         out.dividendPayoutRate = _isMissing(r.dividendPayoutRate) ? 1 : r.dividendPayoutRate;
         out.otherPayroll = _isMissing(r.otherPayroll) ? 0 : r.otherPayroll;
         out.estimatedValue = _isMissing(r.estimatedValue) ? null : r.estimatedValue;
-        out.valuationCurrency = typeof r.valuationCurrency === 'string' ? r.valuationCurrency : 'EUR';
+        out.valuationCurrency = typeof r.valuationCurrency === 'string' ? r.valuationCurrency : 'G';
         out.valuationMethod = typeof r.valuationMethod === 'string' ? r.valuationMethod : '';
         out.valuationYear = _isMissing(r.valuationYear) ? null : r.valuationYear;
         out.valuationHistory = Array.isArray(r.valuationHistory) ? r.valuationHistory.map(function (entry) { return Object.assign({}, entry); }) : [];

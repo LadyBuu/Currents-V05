@@ -504,8 +504,8 @@
         var content =
             '<div class="modal-mb-16">' +
                 '<div class="residence-note">' +
-                    'Creating a new residence in <strong>' +
-                    _esc(resolvedLocationName) + '</strong>' +
+                    (resolvedLocationId ? 'Creating a new residence in <strong>' +
+                    _esc(resolvedLocationName) + '</strong>' : 'Pick where this residence is below.') +
                 '</div>' +
                 '<div class="modal-mb-12">' +
                     '<label class="modal-field-label">Residence Name *</label>' +
@@ -544,7 +544,7 @@
             '</div>';
 
         var modal = _openModal({
-            title: 'Add Residence to ' + (resolvedLocationName || 'Location'),
+            title: resolvedLocationId ? 'Add Residence to ' + resolvedLocationName : 'Add Residence',
             content: content,
             confirmText: 'Create Residence',
             cancelText: 'Cancel',
