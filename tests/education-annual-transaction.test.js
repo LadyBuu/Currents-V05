@@ -161,6 +161,8 @@ test('annual tuition debits the household and records payment in one durable tra
     assert.equal(result.success, true, JSON.stringify(result));
     assert.equal(result.amount, 100);
     assert.equal(harness.household.wealth, 400);
+    assert.equal(harness.household.economy.tuitionExpensesHistory[0].sourceKey,
+        'annual-tuition:school-a:student-a:42');
     assert.equal(harness.household.economy.tuitionExpenses, 100);
     assert.equal(harness.institution.students[0].tuitionPayments.length, 1);
     assert.equal(harness.institution.students[0].tuitionPaid, 100);
@@ -292,4 +294,25 @@ test('annual tuition refunds a same-year decrease and keeps one payment record',
     assert.equal(harness.household.economy.tuitionExpensesHistory.length, 1);
     assert.equal(harness.institution.students[0].tuitionPayments.length, 1);
     assert.equal(harness.institution.students[0].tuitionPaid, 60);
+});
+
+
+test('annual tuition uses one stable source key across household and institution records', () => {
+    const commands = fs.readFileSync(path.join(root, 'js/education/education-commands.js'), 'utf8');
+    const educationStart = commands.indexOf('function chargeAnnualTuition');
+    const educationEnd = commands.indexOf('function updateTuition', educationStart);
+    const annualCharge = commands.slice(educationStart, educationEnd);
+    assert.match(annualCharge, /sourceKey: 'annual-tuition:' \+ context\.institutionId/);
+    assert.match(annualCharge, /prior\.householdId !== household\.id/);
+    assert.match(annualCharge, /prior \? prior\.amount : 0/);
+    assert.match(annualCharge, /updatedPayments\[priorIndex\] = replacementPayment/);
+
+    const economy = fs.readFileSync(path.join(root, 'js/households/household-economy.js'), 'utf8');
+    const householdStart = economy.indexOf('function trackTuitionExpense');
+    const householdEnd = economy.indexOf('function getTuitionExpenses', householdStart);
+    const reconciliation = economy.slice(householdStart, householdEnd);
+    assert.match(reconciliation, /var delta = tuition - previousAmount/);
+    assert.match(reconciliation, /economy\.tuitionExpenses = [\s\S]*?\+ delta/);
+    assert.match(reconciliation, /ledgerEntry\.amount = -tuition/);
+    assert.match(reconciliation, /historyEntry\.amount = tuition/);
 });
