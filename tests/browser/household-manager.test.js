@@ -111,7 +111,10 @@ test('a household shows the home it lives in and the school it owns', async (t) 
         const H = window.HouseholdCommands;
         const id = H.createHousehold({ name: 'Alpha', locationId: 'town' }).data.householdId;
         const home = window.ResidenceSystem.createResidence('Manor', 'town', 'house', { builtYear: 40 });
-        const residenceId = window.masterData.data.residences[0].id;
+        if (!home || home.success !== true || !home.data || !home.data.residenceId) {
+            throw new Error(home && home.reason || 'Could not create residence');
+        }
+        const residenceId = home.data.residenceId;
         const residence = window.ResidenceSystem.getResidence(residenceId);
         const unit = residence && residence.units && residence.units[0];
         if (!unit) throw new Error('Created residence has no assignable unit');
