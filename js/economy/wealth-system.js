@@ -429,15 +429,28 @@
             else result.otherAssets += value;
         });
         var seenResidences = Object.create(null);
-        if (historical && _residences().length) {
+        var residenceRows = historical && w.ResidenceSystem &&
+            typeof w.ResidenceSystem.getAllResidencesAtYear === 'function'
+            ? w.ResidenceSystem.getAllResidencesAtYear(referenceYear, { includeDemolished: false })
+            : _residences();
+        if (historical && _residences().length &&
+            (!w.ResidenceSystem || typeof w.ResidenceSystem.getAllResidencesAtYear !== 'function')) {
             result.unknownSources.push('Residence ownership and valuations are not fully year-addressable');
-        } else _residences().forEach(function (r) {
+        }
+        residenceRows.forEach(function (r) {
             if (!r || !r.id || r.isDemolished === true || r.status === 'demolished') return;
             var owned = (r.ownerType === 'household' && householdSet[r.ownerId]) || (r.ownerType === 'character' && characterSet[r.ownerId]);
             if (!owned || seenResidences[r.id]) return;
             seenResidences[r.id] = true;
+            if (historical && (r.historicalOwnerUnknown === true || r.historicalValueUnknown === true)) {
+                result.unknownSources.push('Residence ownership or valuation history: ' + r.id);
+                return;
+            }
             var value = Number(r.estimatedValue);
-            if (!finite(value) || value < 0) return;
+            if (!finite(value) || value < 0) {
+                if (historical) result.unknownSources.push('Residence valuation: ' + r.id);
+                return;
+            }
             result.propertyWealth += value;
             if (r.ownerType === 'household') result.householdOwnedPropertyValue += value;
             else if (r.ownerType === 'character') result.memberOwnedPropertyValue += value;
