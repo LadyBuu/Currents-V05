@@ -193,14 +193,57 @@ function _collectDeathEvents(characters) {
     var events = [];
     for (var i = 0; i < characters.length; i++) {
         var char = characters[i];
-        if (char.isDeceased && char.deathYear) {
-            var fullName = (char.name + ' ' + (char.surname || '')).trim();
+        if (!char) continue;
+
+        var fullName = (char.name + ' ' + (char.surname || '')).trim();
+        var datedDeaths = [];
+        var lifeEvents = Array.isArray(char.lifeEvents) ? char.lifeEvents : [];
+
+        // Timeline facts come from the dated event history, not the current
+        // isDeceased flag. A later resurrection must not erase an earlier
+        // death from the historical timeline.
+        for (var j = 0; j < lifeEvents.length; j++) {
+            var lifeEvent = lifeEvents[j];
+            if (!lifeEvent || lifeEvent.type !== 'death' ||
+                typeof lifeEvent.year !== 'number' || !isFinite(lifeEvent.year)) {
+                continue;
+            }
+            datedDeaths.push({
+                year: lifeEvent.year,
+                cause: lifeEvent.deathCause || lifeEvent.cause || 'Unknown',
+                sourceIndex: j
+            });
+        }
+
+        // Legacy records may not yet have a dated lifeEvents entry. Preserve
+        // their current death summary, but never duplicate a matching fact.
+        if (char.isDeceased === true &&
+            typeof char.deathYear === 'number' && isFinite(char.deathYear)) {
+            var hasCurrentDeathFact = datedDeaths.some(function (death) {
+                return death.year === char.deathYear;
+            });
+            if (!hasCurrentDeathFact) {
+                datedDeaths.push({
+                    year: char.deathYear,
+                    cause: char.deathCause || 'Unknown',
+                    sourceIndex: -1,
+                    legacy: true
+                });
+            }
+        }
+
+        for (var k = 0; k < datedDeaths.length; k++) {
+            var death = datedDeaths[k];
+            var isCurrentLegacyFact = char.isDeceased === true &&
+                death.year === char.deathYear;
             events.push({
-                id: 'death_' + char.id,
-                year: char.deathYear,
+                id: isCurrentLegacyFact && k === datedDeaths.length - 1
+                    ? 'death_' + char.id
+                    : 'death_' + char.id + '_' + death.year + '_' + death.sourceIndex,
+                year: death.year,
                 type: 'death',
                 title: fullName + ' died',
-                description: 'Cause: ' + (char.deathCause || 'Unknown'),
+                description: 'Cause: ' + death.cause,
                 characterId: char.id,
                 characterName: char.name,
                 characterSurname: char.surname || '',
