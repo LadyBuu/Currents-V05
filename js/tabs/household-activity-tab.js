@@ -372,7 +372,7 @@
             if (!log) return null;
             var cfg = _config(log.action);
             return {
-                year: log.year || currentYear,
+                year: (typeof log.year === 'number' && isFinite(log.year)) ? log.year : null,
                 type: log.action || 'unknown',
                 label: cfg.label,
                 details: log.details || '',
@@ -391,7 +391,7 @@
             if (!log) return null;
             var cfg = _config(log.type);
             return {
-                year: log.year || currentYear,
+                year: (typeof log.year === 'number' && isFinite(log.year)) ? log.year : null,
                 type: log.type || 'unknown',
                 label: log.message || cfg.label,
                 details: log.eventName || log.details || '',
@@ -434,7 +434,7 @@
                 : 'enterprise_transferred';
             var cfg = _config(type);
             return {
-                year: e.year || currentYear,
+                year: (typeof e.year === 'number' && isFinite(e.year)) ? e.year : null,
                 type: type,
                 label: cfg.label,
                 details: action + ' enterprise: ' + (e.enterpriseId || 'Unknown'),
@@ -454,7 +454,7 @@
             var type = (r.action === 'assigned') ? 'residence_assigned' : 'residence_unassigned';
             var cfg = _config(type);
             return {
-                year: r.year || currentYear,
+                year: (typeof r.year === 'number' && isFinite(r.year)) ? r.year : null,
                 type: type,
                 label: cfg.label,
                 details: (r.action || '') + ' residence: ' + (r.residenceName || 'Unknown'),
@@ -473,7 +473,7 @@
             if (!n) return null;
             var cfg = _config('household_renamed');
             return {
-                year: n.year || currentYear,
+                year: (typeof n.year === 'number' && isFinite(n.year)) ? n.year : null,
                 type: 'household_renamed',
                 label: cfg.label,
                 details: 'Renamed from "' + (n.oldName || '?') + '" to "' + n.newName + '"' +
