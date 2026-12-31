@@ -1325,7 +1325,7 @@
             } else {
                 var salaryHouseholds;
                 try {
-                    salaryHouseholds = householdState.getAllHouseholds();
+                    salaryHouseholds = householdState.getAllHouseholds({ includeDeprecated: true });
                 } catch (householdReadError) {
                     salaryHouseholds = null;
                 }
