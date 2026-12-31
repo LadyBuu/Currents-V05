@@ -3653,7 +3653,6 @@
         _internal.getAllHouseholdRecords({ includeDeprecated: true }).forEach(function (household) {
             var householdChanged = false;
             var idx = Array.isArray(household.members) ? _findMember(household, characterId) : -1;
-            if (idx === -1) return;
 
             // Resolve membership and life state in the death year, not from
             // today's household roster. A member who joined after the death,
@@ -3680,13 +3679,37 @@
                     if (!historicalMemberById[characterId]) return;
                 }
             }
+            if (!historicalMembers && idx === -1) return;
+            var historicalDeceasedMember = historicalMembers
+                ? historicalMemberById[characterId] : null;
 
             // Succession is independent of household closure. Use the
             // selected-year character projection for eligibility, while only
             // promoting someone who is still a current household member.
-            if (household.members[idx].isHead === true) {
-                var deceasedHead = Object.assign({}, household.members[idx]);
-                var successorId = _rules.pickSuccessor(household, function (id) {
+            var wasHead = historicalDeceasedMember
+                ? historicalDeceasedMember.isHead === true
+                : (idx !== -1 && household.members[idx].isHead === true);
+            if (wasHead) {
+                var deceasedHead = Object.assign(
+                    {},
+                    idx !== -1 ? household.members[idx] : {},
+                    historicalDeceasedMember || {},
+                    { characterId: characterId, isHead: true }
+                );
+                var successorHousehold = household;
+                if (historicalMembers) {
+                    successorHousehold = {
+                        members: historicalMembers.map(function (member) {
+                            return {
+                                characterId: member.characterId,
+                                type: member.type,
+                                isHead: member.isHead,
+                                joinedYear: member.joinedYear
+                            };
+                        })
+                    };
+                }
+                var successorId = _rules.pickSuccessor(successorHousehold, function (id) {
                     if (id === characterId) return null;
                     if (historicalMembers) {
                         var historicalMember = historicalMemberById[id];
@@ -3694,9 +3717,13 @@
                     }
                     return _getCharacterById(id);
                 });
-                if (successorId) {
+                var successorIsCurrentMember = successorId &&
+                    _findMember(household, successorId) !== -1;
+                if (successorIsCurrentMember) {
                     _rules.applyHeadChange(household, successorId, y, 'Succession after death');
-                } else {
+                } else if (idx !== -1 && household.members[idx].isHead === true) {
+                    // Do not leave a deceased current head in place when the
+                    // historical successor has since left the household.
                     household.members[idx].isHead = false;
                     household.members[idx].headSince = null;
                     household.members[idx].role = 'Family Member';
@@ -3820,7 +3847,9 @@
         });
         var assignments = _internal.getAllAssignmentRecords();
         assignments.forEach(function (a) {
-            if (!a || a.characterId !== characterId || a.endYear != null) return;
+            if (!a || a.characterId !== characterId) return;
+            if (typeof a.startYear === 'number' && a.startYear > y) return;
+            if (typeof a.endYear === 'number' && a.endYear <= y) return;
             a.endYear = Math.max(y, a.startYear != null ? a.startYear : y);
             a.endReason = 'Holder died or was removed';
             a.updatedAt = Date.now();
