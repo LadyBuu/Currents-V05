@@ -158,16 +158,20 @@
         var positions;
         var assignments;
         try {
-            departments = T.getHouseholdDepartments(householdId) || [];
             var queryApi = T.queries();
-            members = queryApi && typeof queryApi.getHouseholdMembersAtYear === 'function'
-                ? queryApi.getHouseholdMembersAtYear(householdId, year)
-                : T.getHouseholdMembers(householdId, { referenceYear: year }) || [];
-            positions = T.getHouseholdPositions({ householdId: householdId }) || [];
-            if (!queryApi || typeof queryApi.getAssignmentsForHouseholdAtYear !== 'function') {
-                throw new Error('HouseholdQueries.getAssignmentsForHouseholdAtYear is required for historical department staff.');
+            if (!queryApi || typeof queryApi.getHouseholdDepartmentsAtYear !== 'function'
+                || typeof queryApi.getHouseholdPositionsAtYear !== 'function'
+                || typeof queryApi.getHouseholdMembersAtYear !== 'function'
+                || typeof queryApi.getAssignmentsForHouseholdAtYear !== 'function') {
+                throw new Error('Dated department, position, membership and assignment projections are required.');
             }
-            assignments = queryApi.getAssignmentsForHouseholdAtYear(householdId, year) || [];
+            departments = queryApi.getHouseholdDepartmentsAtYear(householdId, year);
+            positions = queryApi.getHouseholdPositionsAtYear({ householdId: householdId }, year);
+            members = queryApi.getHouseholdMembersAtYear(householdId, year);
+            assignments = queryApi.getAssignmentsForHouseholdAtYear(householdId, year);
+            if (!departments || !positions || !members || !assignments) {
+                throw new Error('Historical Household records could not be projected for the selected year.');
+            }
         } catch (e) {
             return {
                 error: 'Could not read departments: ' +
