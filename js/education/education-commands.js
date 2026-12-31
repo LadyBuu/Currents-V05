@@ -3301,9 +3301,20 @@
             }
             tuitionInstitution = Object.assign({}, inst, historicalPolicy);
         }
-        if (student.tuitionWaived === true || tuitionInstitution.waiveTuition === true ||
-            tuitionInstitution.ownershipType === 'public') {
-            return { success: true, skipped: true, reason: 'Tuition is waived' };
+        var tuitionWaivedInSelectedYear = student.tuitionWaived === true ||
+            tuitionInstitution.waiveTuition === true ||
+            tuitionInstitution.ownershipType === 'public';
+        if (tuitionWaivedInSelectedYear) {
+            var waiverReason = 'Tuition was waived in the selected year';
+            return prior
+                ? (options.dryRun === true
+                    ? { success: true, preview: true, reversed: true,
+                        refundedAmount: prior.amount, amount: 0,
+                        householdId: prior.householdId, year: y, reason: waiverReason }
+                    : _reverseAnnualTuitionPayment(
+                        inst, student, prior, y, waiverReason, options, studentRosterKey
+                    ))
+                : { success: true, skipped: true, reason: 'Tuition is waived' };
         }
 
         var tuition = _calculateTuition(tuitionInstitution, y);
@@ -3313,7 +3324,17 @@
         if (typeof tuition.tuition !== 'number' || !isFinite(tuition.tuition) || tuition.tuition < 0) {
             return _fail('Calculated annual tuition is invalid.');
         }
-        if (!prior && tuition.tuition === 0) {
+        if (tuition.tuition === 0) {
+            if (prior) {
+                var zeroTuitionReason = 'No tuition was due in the selected year';
+                return options.dryRun === true
+                    ? { success: true, preview: true, reversed: true,
+                        refundedAmount: prior.amount, amount: 0,
+                        householdId: prior.householdId, year: y, reason: zeroTuitionReason }
+                    : _reverseAnnualTuitionPayment(
+                        inst, student, prior, y, zeroTuitionReason, options, studentRosterKey
+                    );
+            }
             return { success: true, skipped: true, reason: 'No tuition due' };
         }
         var character = _getCharacterById(studentId);
