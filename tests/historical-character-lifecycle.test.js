@@ -237,3 +237,103 @@ test('seeded mortality rejects invalid seed values before evaluating characters'
     assert.equal(result.success, false);
     assert.match(result.reason, /seed must be a string or finite number/);
 });
+
+
+test('mortality preview is explicit-year, non-mutating and respects simulated deaths and births', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    const records = [
+        { id: 'alpha', name: 'Alpha', birthYear: 1890 },
+        { id: 'beta', name: 'Beta', birthYear: 1911 }
+    ];
+    const before = JSON.stringify(records);
+    const evaluated = [];
+    let committedDeaths = 0;
+    let settlementRuns = 0;
+    const context = {
+        window: {
+            getCharacters: () => records,
+            getCharacterLifeStateAtYear: (character, year) => {
+                if (year < character.birthYear) {
+                    return { exists: false, alive: false };
+                }
+                if (typeof character.deathYear === 'number' && year >= character.deathYear) {
+                    return { exists: true, alive: false, deceased: true };
+                }
+                return { exists: true, alive: true, deceased: false };
+            },
+            markDeceased: () => { committedDeaths++; },
+            SettlementAnnualProcessor: {
+                processAllSettlementsAnnual: () => { settlementRuns++; }
+            }
+        },
+        _isValidYear: year => Number.isInteger(year) && year > 0,
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        _createSeededMortalityRandom: (seed, id, year) => () => 0.5,
+        _evaluateCharacterForYear: (character, year) => {
+            evaluated.push({ id: character.id, year });
+            return (character.id === 'alpha' && year === 1911) ||
+                (character.id === 'beta' && year === 1912)
+                ? { died: true, cause: 'natural', causeDetail: 'Natural causes', ageAtDeath: year - character.birthYear }
+                : { died: false };
+        }
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'previewMortality') + '\nthis.previewMortality = previewMortality;',
+        context
+    );
+
+    const result = context.previewMortality(2, { startYear: 1910, seed: 'preview-1' });
+    assert.equal(result.success, true);
+    assert.equal(result.previewOnly, true);
+    assert.deepEqual(Array.from(result.evaluatedYears), [1911, 1912]);
+    assert.deepEqual(Array.from(result.predictions, item => [item.characterId, item.deathYear]), [
+        ['alpha', 1911],
+        ['beta', 1912]
+    ]);
+    assert.equal(result.predictionCount, 2);
+    assert.equal(committedDeaths, 0);
+    assert.equal(settlementRuns, 0);
+    assert.equal(JSON.stringify(records), before);
+    assert.deepEqual(evaluated, [
+        { id: 'alpha', year: 1911 },
+        { id: 'beta', year: 1911 },
+        { id: 'beta', year: 1912 }
+    ]);
+});
+
+test('mortality preview requires an explicit year and reports a capped preview', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    const records = [{ id: 'alpha', birthYear: 1890 }];
+    const context = {
+        window: {
+            getCharacters: () => records,
+            getCharacterLifeStateAtYear: () => ({ exists: true, alive: true })
+        },
+        _isValidYear: year => Number.isInteger(year) && year > 0,
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        _createSeededMortalityRandom: () => () => 0.5,
+        _evaluateCharacterForYear: (character, year) => ({
+            died: true, cause: 'natural', causeDetail: '', ageAtDeath: year - character.birthYear
+        })
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'previewMortality') + '\nthis.previewMortality = previewMortality;',
+        context
+    );
+
+    const missingYear = context.previewMortality(1, {});
+    assert.equal(missingYear.success, false);
+    assert.match(missingYear.reason, /explicit valid world year/);
+
+    const capped = context.previewMortality(5, { startYear: 1900, maxDeaths: 1, seed: 'cap' });
+    assert.equal(capped.success, true);
+    assert.equal(capped.predictionCount, 1);
+    assert.equal(capped.truncated, true);
+    assert.deepEqual(Array.from(capped.evaluatedYears), [1901]);
+});
