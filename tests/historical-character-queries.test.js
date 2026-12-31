@@ -35,6 +35,23 @@ function loadQueries(records) {
                     return { isLiterate: record.isLiterate === true, historicalUnknown: false };
                 }
                 return { isLiterate: null, historicalUnknown: true };
+            },
+            getTraitsAtYear: (id, year) => {
+                const record = records.find(item => item.id === id);
+                if (!record) return null;
+                const history = Array.isArray(record.traitHistory)
+                    ? record.traitHistory.filter(entry => entry &&
+                        Number.isInteger(entry.year) && Array.isArray(entry.traits) &&
+                        entry.year <= year).slice().sort((a, b) =>
+                            a.year - b.year || (a.sequence || 0) - (b.sequence || 0))
+                    : [];
+                if (history.length) {
+                    return { traits: history[history.length - 1].traits.slice(), historicalUnknown: false };
+                }
+                if (year === 1921 && (!Array.isArray(record.traitHistory) || record.traitHistory.length === 0)) {
+                    return { traits: Array.isArray(record.traits) ? record.traits.slice() : [], historicalUnknown: false };
+                }
+                return { traits: null, historicalUnknown: true };
             }
         }
     };
@@ -114,4 +131,28 @@ test('historical character projections resolve dated literacy without backfillin
     assert.equal(after.historicalLiteracyUnknown, false);
     assert.equal(legacy.isLiterate, null);
     assert.equal(legacy.historicalLiteracyUnknown, true);
+});
+
+
+test('historical character projections resolve dated traits and mark legacy trait history unknown', () => {
+    const queries = loadQueries([
+        {
+            id: 'dated', birthYear: 1880, isDeceased: false,
+            traits: ['brave'],
+            traitHistory: [
+                { year: 1900, traits: ['curious'], sequence: 0 },
+                { year: 1915, traits: ['brave', 'kind'], sequence: 1 }
+            ]
+        },
+        { id: 'legacy', birthYear: 1880, isDeceased: false, traits: ['brave'] }
+    ]);
+    const before = queries.getCharacterAtYear('dated', 1910);
+    const after = queries.getCharacterAtYear('dated', 1915);
+    const legacy = queries.getCharacterAtYear('legacy', 1910);
+    assert.deepEqual(Array.from(before.traits), ['curious']);
+    assert.equal(before.historicalTraitsUnknown, false);
+    assert.deepEqual(Array.from(after.traits), ['brave', 'kind']);
+    assert.equal(after.historicalTraitsUnknown, false);
+    assert.equal(legacy.traits, null);
+    assert.equal(legacy.historicalTraitsUnknown, true);
 });
