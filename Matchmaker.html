@@ -14,22 +14,22 @@
 <div class="year-input"><label for="yearInput">Year</label><input type="number" id="yearInput" min="1" step="1"><button class="tb-btn" id="setYearBtn" type="button">Set</button></div>
 <div class="theme-toggle" role="group" aria-label="Theme"><button class="tb-btn theme-toggle__btn" id="themeBtn" aria-label="Choose theme" title="Choose theme" type="button" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-.7-.6-1.2-1.3-1.2h-1.8a1.8 1.8 0 0 1-1.5-2.8A2 2 0 0 0 14.7 5H12z"/><circle cx="7.5" cy="11" r=".8" fill="currentColor" stroke="none"/><circle cx="10" cy="7.5" r=".8" fill="currentColor" stroke="none"/><circle cx="6.8" cy="15" r=".8" fill="currentColor" stroke="none"/></svg><span id="themeName" hidden>Dark</span></button><ul class="theme-toggle__menu" id="themeMenu" role="menu" hidden></ul></div>
 </div><div class="topbar-row topbar-row--tools"><div class="topbar-tool-actions"><button id="importBtn" class="tb-btn " type="button" aria-label="World data import" title="World data import"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg><span>World data import</span></button><button id="exportBtn" class="tb-btn primary" type="button" aria-label="World data export" title="World data export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 14v6h16v-6"/></svg><span>World data export</span></button></div></div></nav><section id="matchmakerAgeFilters" class="mm-age-filters" aria-label="Filter characters by age"><strong>Age ranges</strong><label><input type="checkbox" data-age-range="under18" checked> Under 18</label><label><input type="checkbox" data-age-range="18-24" checked> 18–24</label><label><input type="checkbox" data-age-range="25-34" checked> 25–34</label><label><input type="checkbox" data-age-range="35-44" checked> 35–44</label><label><input type="checkbox" data-age-range="45-54" checked> 45–54</label><label><input type="checkbox" data-age-range="55-64" checked> 55–64</label><label><input type="checkbox" data-age-range="65-74" checked> 65–74</label><label><input type="checkbox" data-age-range="75plus" checked> 75+</label><label><input type="checkbox" data-age-range="unknown" checked> Unknown</label></section><main><div id="matchmakerApp"></div></main>
-<script src="js/core/constants/constants.js"></script>
-<script src="js/core/constants/age-constants.js"></script>
-<script src="js/core/constants/character-constants.js"></script>
-<script src="js/core/constants/character-traits.js"></script>
-<script src="js/core/constants/location-constants.js"></script>
-<script src="js/core/constants/relationship-constants.js"></script>
-<script src="js/core/formatting.js"></script>
-<script src="js/core/currency.js"></script>
-<script src="js/core/icons.js"></script>
-<script src="js/core/collections.js"></script>
-<script src="js/core/ids.js"></script>
-<script src="js/core/randomness.js"></script>
-<script src="js/core/time.js"></script>
-<script src="js/core/storage-schema.js"></script>
-<script src="js/core/world-store.js"></script>
-<script src="js/core/storage.js"></script>
+<script src="js/core/constants/constants.js" type="text/world"></script>
+<script src="js/core/constants/age-constants.js" type="text/world"></script>
+<script src="js/core/constants/character-constants.js" type="text/world"></script>
+<script src="js/core/constants/character-traits.js" type="text/world"></script>
+<script src="js/core/constants/location-constants.js" type="text/world"></script>
+<script src="js/core/constants/relationship-constants.js" type="text/world"></script>
+<script src="js/core/formatting.js" type="text/world"></script>
+<script src="js/core/currency.js" type="text/world"></script>
+<script src="js/core/icons.js" type="text/world"></script>
+<script src="js/core/collections.js" type="text/world"></script>
+<script src="js/core/ids.js" type="text/world"></script>
+<script src="js/core/randomness.js" type="text/world"></script>
+<script src="js/core/time.js" type="text/world"></script>
+<script src="js/core/storage-schema.js" type="text/world"></script>
+<script src="js/core/world-store.js" type="text/world"></script>
+<script src="js/core/storage.js" type="text/world"></script>
 <script type="text/world">
 // Matchmaker is a standalone page, so initialize the shared save before
 // any domain modules read window.masterData.
@@ -174,7 +174,7 @@ try {
 <script src="js/religion/religion-view-models.js" type="text/world"></script>
 <script src="js/religion/religion-render.js" type="text/world"></script>
 <script src="js/religion/religion-ui-state.js" type="text/world"></script>
-<!-- <script src="js/religion/modals-religion.js"></script> -->
+<!-- <script src="js/religion/modals-religion.js" type="text/world"></script> -->
 <script src="js/religion/religion-bootstrap.js" type="text/world"></script>
 <script src="js/culture/culture-constants.js" type="text/world"></script>
 <script src="js/culture/culture-validation.js" type="text/world"></script>

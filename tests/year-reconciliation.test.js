@@ -119,3 +119,16 @@ test('stage registry changes during reconciliation take effect on the next run',
     assert.equal(secondRun.success, true);
     assert.deepEqual(calls, ['first', 'third']);
 });
+
+
+test('an empty stage registry is reported as unreconciled rather than successful', () => {
+    const coordinator = createCoordinator();
+    const result = coordinator.reconcile(1920, { reason: 'year-selection' });
+
+    assert.equal(result.success, false);
+    assert.equal(result.noStagesRegistered, true);
+    assert.equal(result.stages.length, 0);
+    assert.equal(result.errors.length, 1);
+    assert.equal(result.errors[0].stage, 'coordinator');
+    assert.match(result.errors[0].error, /no selected-year reconciliation stages are registered/i);
+});
