@@ -1077,7 +1077,7 @@
             customTuition: true
         };
         var protectedFields = [
-            'id', 'students', 'graduates', 'teachers', 'headmaster',
+            'id', 'students', 'graduates', 'withdrawals', 'teachers', 'headmaster',
             'headmasterHistory', 'history', 'status', 'demolishedAt',
             'demolishedReason', 'demolishedRecord', 'foundedYear',
             'tuitionHistory', 'tuitionPolicyHistory', 'governmentFundingHistory', 'profitHistory'
