@@ -167,6 +167,10 @@ test('annual character salaries use historical life state and household membersh
             return { id: 'historical-household', name: 'Historical House' };
         }
     };
+    harness.context.CharacterCommands = {
+        getProfessions: () => [{ id: 'profession-a', paysSalary: true }],
+        getProfessionAtYear: () => ({ profession: { id: 'profession-a', paysSalary: true } })
+    };
     harness.context.calculateCharacterSalary = () => ({
         success: true,
         salary: 75,
@@ -711,4 +715,51 @@ test('annual aging rejects malformed historical character projection results', (
     assert.equal(result.total, 0);
     assert.equal(result.errors.length, 1);
     assert.match(result.errors[0].error, /invalid character list/);
+});
+
+
+test('annual salary processing reports unavailable historical profession queries', () => {
+    const harness = loadProcessor();
+    harness.context.getCharacters = () => [{
+        id: 'worker-a', name: 'Worker', birthYear: 1400, isDeleted: false,
+        professions: [{ id: 'profession-a', paysSalary: true }]
+    }];
+    harness.context.CharacterQueries = {
+        getCharacterAtYear: () => ({ id: 'worker-a', isDeceased: false })
+    };
+    harness.context.HouseholdQueries = {
+        getCharacterHouseholdAtYear: () => ({ id: 'household-a', name: 'House A' })
+    };
+    const result = harness.context._processCharacterSalaries(1431, {});
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0].error, /Historical profession queries are unavailable/);
+});
+
+test('annual salary preserves prior outcome when historical paysSalary eligibility is unknown', () => {
+    const harness = loadProcessor();
+    const payments = [];
+    harness.context.getCharacters = () => [{
+        id: 'worker-a', name: 'Worker', birthYear: 1400, isDeleted: false,
+        professions: [{ id: 'profession-a', paysSalary: true }]
+    }];
+    harness.context.CharacterQueries = {
+        getCharacterAtYear: () => ({ id: 'worker-a', isDeceased: false })
+    };
+    harness.context.HouseholdQueries = {
+        getCharacterHouseholdAtYear: () => ({ id: 'household-a', name: 'House A' })
+    };
+    harness.context.CharacterCommands = {
+        getProfessions: () => [{ id: 'profession-a', paysSalary: true }],
+        getProfessionAtYear: () => ({
+            profession: { id: 'profession-a', paysSalary: true, historicalPaysSalaryUnknown: true },
+            historicalPaysSalaryUnknown: true
+        })
+    };
+    harness.context.calculateCharacterSalary = () => ({ success: true, salary: 75 });
+    harness.context.receiveSalary = (...args) => { payments.push(args); return { success: true }; };
+    const result = harness.context._processCharacterSalaries(1431, {});
+    assert.equal(result.paid, 0);
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0].error, /Historical salary eligibility is unknown/);
+    assert.deepEqual(payments, []);
 });
