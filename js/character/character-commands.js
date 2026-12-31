@@ -2325,7 +2325,8 @@
      * @param {string} specializationName
      * @returns {{ success: boolean, reason?: string, unchanged?: boolean, specs?: string[] }}
      */
-    function addProfessionSpecialization(characterId, roleId, specializationName) {
+    function addProfessionSpecialization(characterId, roleId, specializationName, options) {
+        options = options || {};
         if (!_hasId(characterId)) return _fail('Character id is required.');
         if (!_hasId(roleId)) return _fail('roleId is required.');
         if (typeof specializationName !== 'string'
@@ -2353,7 +2354,7 @@
 
         specs.push(specializationName);
 
-        var updateResult = updateProfession(characterId, roleId, { specs: specs });
+        var updateResult = updateProfession(characterId, roleId, { specs: specs }, options);
         if (!updateResult || updateResult.success !== true) {
             return _fail(updateResult && updateResult.reason
                 ? updateResult.reason
