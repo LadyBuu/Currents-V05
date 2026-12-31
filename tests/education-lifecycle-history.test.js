@@ -279,6 +279,7 @@ test('tuition policy history is initialized at founding and records dated policy
     const commandSource = fs.readFileSync(path.join(root, 'js/education/education-commands.js'), 'utf8');
     const stateSource = fs.readFileSync(path.join(root, 'js/education/education-state.js'), 'utf8');
     assert.match(commandSource, /tuitionPolicyHistory:\s*\[\{/);
+    assert.match(commandSource, /Initial tuition policy requires finite reputation/);
     assert.match(commandSource, /function _recordTuitionPolicyHistory/);
     assert.match(commandSource, /function _getTuitionPolicyAtYear/);
     assert.match(commandSource, /tuitionPolicyHistory = _recordTuitionPolicyHistory/);
