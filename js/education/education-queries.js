@@ -649,8 +649,9 @@
             if (!record || !record.studentId) return;
             var withdrawnYear = record.withdrawalYear !== undefined
                 ? record.withdrawalYear : record.withdrawnYear;
-            var episodeKey = record.studentId + ':' +
-                (withdrawnYear === undefined || withdrawnYear === null ? 'unknown' : String(withdrawnYear));
+            var episodeKey = record.withdrawalEpisodeId ||
+                (record.studentId + ':' +
+                    (withdrawnYear === undefined || withdrawnYear === null ? 'unknown' : String(withdrawnYear)));
             if (seenEpisodes[episodeKey]) return;
             seenEpisodes[episodeKey] = true;
             var isDeceased = !!(character && character.isDeceased === true);
