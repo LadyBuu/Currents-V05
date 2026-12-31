@@ -1029,6 +1029,9 @@
                 'Field "' + key + '" is not an allowed residence field');
         }
 
+        if (updates.year !== undefined && updates.estimatedValue === undefined) {
+            return _fail('INVALID_INPUT', 'An effective year is currently supported only for valuation updates');
+        }
         var year = updates.year === undefined ? _getCurrentYear() : _resolveYear(updates.year);
         if (year === null) return _fail('INVALID_YEAR', 'A valid effective year is required');
         if (updates.estimatedValue !== undefined) {
@@ -2054,6 +2057,9 @@
 
         var year = _resolveYear(options.ownerSince);
         if (year === null) return _fail('INVALID_YEAR', 'Invalid owner-since year');
+        if (typeof r.builtYear === 'number' && year < r.builtYear) {
+            return _fail('INVALID_YEAR', 'Ownership cannot begin before the residence build year');
+        }
 
         if (!Array.isArray(r.ownershipHistory)) r.ownershipHistory = [];
         var previousOwner = null;
