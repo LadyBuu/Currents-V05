@@ -63,3 +63,24 @@ test('standalone institution annual processing retries archived withdrawn-studen
     assert.match(institution, /scope: 'tuition_reversal'/);
     assert.match(institution, /e\.scope === 'tuition_reversal' \|\| e\.scope === 'persist'/);
 });
+
+
+test('school finance calculators reject historical years while their source inputs are mutable current state', () => {
+    const commandSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js/education/education-commands.js'), 'utf8'
+    );
+    const publicStart = commandSource.indexOf('function calculatePublicSchoolFunding(');
+    const privateStart = commandSource.indexOf('function calculatePrivateSchoolProfit(');
+    assert.notEqual(publicStart, -1);
+    assert.notEqual(privateStart, -1);
+    const publicEnd = commandSource.indexOf('function applyGovernmentFunding(', publicStart);
+    const privateEnd = commandSource.indexOf('function processPrivateSchoolProfit(', privateStart);
+    const publicCalc = commandSource.slice(publicStart, publicEnd);
+    const privateCalc = commandSource.slice(privateStart, privateEnd);
+    assert.match(publicCalc, /Number\(y\) !== Number\(_getCurrentYear\(\)\)/);
+    assert.ok(publicCalc.indexOf('Historical public-school funding is unavailable') <
+        publicCalc.indexOf('var studentCount'));
+    assert.match(privateCalc, /Number\(y\) !== Number\(_getCurrentYear\(\)\)/);
+    assert.ok(privateCalc.indexOf('Historical private-school profit is unavailable') <
+        privateCalc.indexOf('_calculateTuition'));
+});
