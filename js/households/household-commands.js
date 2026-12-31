@@ -3846,8 +3846,11 @@
                 for (var hm = 0; hm < historicalMembers.length; hm++) {
                     var historicalMember = historicalMembers[hm];
                     if (!historicalMember || historicalMember.characterId === characterId) continue;
-                    if (!historicalMember.character ||
-                        historicalMember.character.isDeceased !== true) livingCount++;
+                    // The nested character snapshot may expose the
+                    // current legacy flag. Use the projection's resolved
+                    // selected-year status instead, or a later death can make
+                    // an earlier household death appear to have emptied it.
+                    if (historicalMember.isDeceased !== true) livingCount++;
                 }
             } else {
                 // Legacy fallback for worlds without historical membership

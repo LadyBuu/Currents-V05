@@ -1,0 +1,109 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+function extractFunction(source, name) {
+    const start = source.indexOf('    function ' + name + '(');
+    assert.notEqual(start, -1, 'function ' + name + ' exists');
+    const brace = source.indexOf('{', start);
+    let depth = 0;
+    let quote = null;
+    let escaped = false;
+    for (let i = brace; i < source.length; i++) {
+        const ch = source[i];
+        if (quote) {
+            if (escaped) escaped = false;
+            else if (ch === '\\\\') escaped = true;
+            else if (ch === quote) quote = null;
+            continue;
+        }
+        if (ch === "'" || ch === '"' || ch === '`') { quote = ch; continue; }
+        if (ch === '{') depth++;
+        if (ch === '}' && --depth === 0) return source.slice(start, i + 1);
+    }
+    throw new Error('Unclosed function: ' + name);
+}
+
+function loadDeathHandler(household, historicalMembers) {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-commands.js'),
+        'utf8'
+    );
+    let commits = 0;
+    const assignments = [];
+    const window = {
+        HouseholdQueries: {
+            getHouseholdMembersAtYear: () => historicalMembers
+        },
+        HouseholdEconomy: {
+            getHouseholdWealthAtYear: () => ({ known: true, wealth: 900 }),
+            getHouseholdDebtAtYear: () => ({ known: true, value: 0 }),
+            getHouseholdResourceAtYear: () => ({ known: true, value: 10 })
+        },
+        getCharacters: () => [],
+        getCharacterById: id => historicalMembers.find(member => member.characterId === id)?.character || null
+    };
+    const context = {
+        window,
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _resolveYear: value => Number.isInteger(value) ? value : 1920,
+        _findMember: (record, id) => record.members.findIndex(member => member.characterId === id),
+        _internal: {
+            getAllHouseholdRecords: () => [household],
+            getAllAssignmentRecords: () => assignments,
+            replaceHouseholdAssignments() {}
+        },
+        _rules: { pickSuccessor: () => null, applyHeadChange() {} },
+        _commit() { commits++; },
+        _ok: data => Object.assign({ success: true }, data),
+        _fail: (code, reason) => ({ success: false, code, reason }),
+        Date,
+        Object,
+        Array,
+        Math,
+        isFinite
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'handleCharacterDeath') + '\nthis.handle = handleCharacterDeath;',
+        context
+    );
+    return { handle: context.handle, get commits() { return commits; } };
+}
+
+test('household death uses selected-year life state, not a member current deceased flag', () => {
+    const household = {
+        id: 'h1',
+        members: [
+            { characterId: 'deceased-in-1920', joinedYear: 1900, isHead: false },
+            { characterId: 'dies-later', joinedYear: 1900, isHead: false }
+        ],
+        wealth: 900,
+        economy: {}
+    };
+    const historicalMembers = [
+        {
+            characterId: 'deceased-in-1920',
+            isDeceased: true,
+            character: { id: 'deceased-in-1920', isDeceased: true }
+        },
+        {
+            characterId: 'dies-later',
+            isDeceased: false,
+            character: { id: 'dies-later', isDeceased: true, deathYear: 1930 }
+        }
+    ];
+    const harness = loadDeathHandler(household, historicalMembers);
+
+    const result = harness.handle('deceased-in-1920', 1920);
+
+    assert.equal(result.success, true);
+    assert.equal(result.changed, false);
+    assert.deepEqual(Array.from(result.closedHouseholds), []);
+    assert.equal(household.economy.terminalWealthHistory, undefined);
+    assert.equal(household.wealth, 900);
+    assert.equal(harness.commits, 0);
+});
