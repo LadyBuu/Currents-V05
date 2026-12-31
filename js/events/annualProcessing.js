@@ -388,11 +388,10 @@
         var state = window.HouseholdState;
         var economy = window.HouseholdEconomy;
         if (!state || typeof state.getAllHouseholds !== 'function' ||
-            !state._internal || typeof state._internal.getHouseholdRecord !== 'function' ||
-            !economy || typeof economy.reconcileAnnualSalary !== 'function') {
+            !state._internal || typeof state._internal.getHouseholdRecord !== 'function') {
             results.errors.push({
                 system: 'character_salary',
-                error: 'Stale annual salary reconciliation is unavailable; previous salary credits may remain.'
+                error: 'Household enumeration is unavailable; stale annual salary reconciliation could not run.'
             });
             return;
         }
@@ -433,7 +432,17 @@
             }
         }
 
-        Object.keys(candidates).forEach(function(sourceKey) {
+        var candidateKeys = Object.keys(candidates);
+        if (candidateKeys.length > 0 &&
+            (!economy || typeof economy.reconcileAnnualSalary !== 'function')) {
+            results.errors.push({
+                system: 'character_salary',
+                error: 'Stale annual salary reconciliation is unavailable; previous salary credits may remain.'
+            });
+            return;
+        }
+
+        candidateKeys.forEach(function(sourceKey) {
             var matches = candidates[sourceKey];
             if (matches.length !== 1) {
                 results.errors.push({
