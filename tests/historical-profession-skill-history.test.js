@@ -244,6 +244,10 @@ test('changing primary profession writes a dated event without rewriting earlier
         _hasId: value => typeof value === 'string' && value.length > 0,
         _isMissing: value => value === undefined || value === null,
         _professionCurrentYear: () => 1920,
+        getProfessionAtYear: (characterId, professionId) => ({
+            profession: { primary: character.professions.find(item => item.id === professionId).primary },
+            historicalPrimaryUnknown: true
+        }),
         _fail: reason => ({ success: false, reason }),
         _ok: data => Object.assign({ success: true }, data || {}),
         CS: {
@@ -280,6 +284,10 @@ test('profession specialization updates record the supplied effective year', () 
         _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
         _isValidSkillLevel: value => typeof value === 'number' && value >= 0 && value <= 100,
         _professionCurrentYear: () => 1920,
+        getProfessionAtYear: () => ({
+            profession: { specs: ['General'] },
+            historicalSpecializationsUnknown: false
+        }),
         _fail: reason => ({ success: false, reason }),
         _ok: data => Object.assign({ success: true }, data || {}),
         CS: {
