@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
-function loadQueries(pairs, stateOverrides) {
+function loadQueries(pairs, stateOverrides, locationOverrides) {
     const state = Object.assign({
             getAssignmentsByCharacterId: () => pairs,
             getPositionById: () => null,
@@ -20,7 +20,7 @@ function loadQueries(pairs, stateOverrides) {
         GovernmentState: state,
         GovernmentRules: {},
         CharacterQueries: { getCharacterFacts: () => null },
-        LocationQueries: {},
+        LocationQueries: Object.assign({}, locationOverrides || {}),
         RankQueries: { getRankSummary: () => null },
         SettlementQueries: {},
         SettlementProsperityQueries: {}
@@ -140,4 +140,19 @@ test('historical Government succession resolves the holder but does not rank can
     assert.equal(plan.candidateAssessmentAvailable, false);
     assert.equal(plan.candidates.length, 0);
     assert.equal(plan.hasSuccessor, false);
+});
+
+test('Government leader queries expose selected-year Location leader projections', () => {
+    const leader = { id: 'leader-1', characterId: 'c1', startYear: 1910, endYear: 1920, isActive: true, snapshotYear: 1919 };
+    const history = [leader];
+    const queries = loadQueries([], {}, {
+        getLeaderAtYear: (_placeId, year) => year === 1919 ? leader : null,
+        getLeaderHistoryAtYear: (_placeId, year) => year === 1919 ? history : []
+    });
+
+    assert.equal(queries.getLeaderAtYear('place-1', 1919).characterId, 'c1');
+    assert.equal(queries.getLeaderHistoryAtYear('place-1', 1919).length, 1);
+    assert.equal(queries.getLeaderCountAtYear('place-1', 1919), 1);
+    assert.equal(queries.getLeaderAtYear('place-1', 1919.5), null);
+    assert.deepEqual(queries.getLeaderHistoryAtYear('place-1', 1919.5), []);
 });
