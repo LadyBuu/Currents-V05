@@ -249,12 +249,26 @@
 
             for (var j = 0; j < inst.students.length; j++) {
                 var studentRecord = inst.students[j];
-                if (studentRecord.graduated) continue;
+                if (!studentRecord) continue;
 
-                var student = _getCharacterById(studentRecord.studentId);
-                if (!student || student.isDeceased) continue;
+                var enrollmentYear = typeof studentRecord.enrollmentYear === 'number'
+                    ? studentRecord.enrollmentYear : null;
+                var graduationYear = typeof studentRecord.graduationYear === 'number'
+                    ? studentRecord.graduationYear : null;
+                if (enrollmentYear !== null && year <= enrollmentYear) continue;
+                if (graduationYear !== null && year > graduationYear) continue;
+                if (studentRecord.graduated === true && graduationYear === null) continue;
 
-                var household = _getCharacterHousehold(student.id);
+                var student = window.CharacterQueries &&
+                    typeof window.CharacterQueries.getCharacterAtYear === 'function'
+                    ? window.CharacterQueries.getCharacterAtYear(studentRecord.studentId, year)
+                    : null;
+                if (!student || student.isDeceased === true || student.isDeleted === true) continue;
+
+                var household = window.HouseholdQueries &&
+                    typeof window.HouseholdQueries.getCharacterHouseholdAtYear === 'function'
+                    ? window.HouseholdQueries.getCharacterHouseholdAtYear(student.id, year)
+                    : null;
                 if (!household) continue;
 
                 var actualTuition = tuition;
@@ -278,8 +292,21 @@
                     });
 
                     if (!dryRun) {
-                        _trackTuitionExpense(household.id, actualTuition, inst.id, student.id, year);
-                        _updateHouseholdWealth(household.id, -actualTuition, 'Tuition for ' + inst.name + ' - ' + student.name);
+                        // trackTuitionExpense is itself the wealth mutation.
+                        // Applying updateHouseholdWealth as well charged the
+                        // same tuition twice and wrote two ledger entries.
+                        var tuitionPayment = _trackTuitionExpense(
+                            household.id, actualTuition, inst.id, student.id, year
+                        );
+                        if (!tuitionPayment || tuitionPayment.success !== true) {
+                            results.errors.push({
+                                institutionId: inst.id,
+                                studentId: student.id,
+                                error: tuitionPayment && tuitionPayment.reason
+                                    ? tuitionPayment.reason
+                                    : 'Tuition expense could not be recorded.'
+                            });
+                        }
                     }
                 }
 
