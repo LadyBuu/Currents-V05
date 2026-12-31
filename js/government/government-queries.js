@@ -1022,7 +1022,7 @@
             departmentId: departmentId,
             name: null,
             currentPositionName: position.name,
-            priority: null,
+            priority: getPositionPriorityAtYear(departmentId, positionId, year),
             currentPriority: position.priority,
             referenceYear: year,
             totalAssignments: total,
