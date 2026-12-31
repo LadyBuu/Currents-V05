@@ -20,14 +20,33 @@ function loadTuitionHarness(options = {}) {
         students: [{
             studentId: 'student-a',
             enrollmentYear: 40,
-            tuitionPayments: [],
-            tuitionPaid: 0
+            graduated: options.graduated === true,
+            graduationYear: options.graduationYear === undefined ? null : options.graduationYear,
+            withdrawn: options.withdrawn === true,
+            withdrawalYear: options.withdrawalYear === undefined ? null : options.withdrawalYear,
+            tuitionPayments: options.priorPayment ? [Object.assign({}, options.priorPayment)] : [],
+            tuitionPaid: options.priorPayment ? options.priorPayment.amount : 0
         }]
     };
+    const priorPayment = options.priorPayment || null;
+    const priorSourceKey = priorPayment
+        ? priorPayment.sourceKey || 'annual-tuition:school-a:student-a:42'
+        : null;
     let household = {
         id: 'house-a',
-        wealth: 500,
-        economy: { tuitionExpenses: 0, tuitionExpensesHistory: [], transactions: [] }
+        wealth: 500 - (priorPayment ? priorPayment.amount : 0),
+        economy: {
+            tuitionExpenses: priorPayment ? priorPayment.amount : 0,
+            tuitionExpensesHistory: priorPayment ? [{
+                year: 42,
+                institutionId: 'school-a',
+                studentId: 'student-a',
+                amount: priorPayment.amount,
+                settled: true,
+                sourceKey: priorSourceKey
+            }] : [],
+            transactions: []
+        }
     };
     let saveCalls = 0;
     let householdWrites = 0;
