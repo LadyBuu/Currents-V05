@@ -84,3 +84,17 @@ test('school finance calculators reject historical years while their source inpu
     assert.ok(privateCalc.indexOf('Historical private-school profit is unavailable') <
         privateCalc.indexOf('_calculateTuition'));
 });
+
+
+test('private school profit removes an orphaned household credit when the owner is cleared', () => {
+    const commandSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js/education/education-commands.js'), 'utf8'
+    );
+    const start = commandSource.indexOf('function processPrivateSchoolProfit(');
+    const end = commandSource.indexOf('function processAllSchoolFinances(', start);
+    const process = commandSource.slice(start, end);
+    assert.match(process, /transferHouseholdId = householdId \|\| \(prior && prior\.householdId\)/);
+    assert.match(process, /var transferAmount = householdId \? calc\.profit : 0/);
+    assert.match(process, /householdId: householdId,[\s\S]*?sourceKey: sourceKey/);
+    assert.match(process, /transferHouseholdId, previousProfitAmount/);
+});
