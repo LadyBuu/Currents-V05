@@ -773,6 +773,8 @@ test('annual salary processing reverses stale source-keyed credits but preserves
 });
 
 test('annual salary processing previews stale credits without mutating them', () => {
+    harness.context.CharacterQueries = { getCharacterAtYear: () => null };
+    harness.context.HouseholdQueries = { getCharacterHouseholdAtYear: () => null };
     const harness = loadProcessor();
     const prefix = 'annual-character-salary:1431:';
     const calls = [];
@@ -800,6 +802,8 @@ test('annual salary processing previews stale credits without mutating them', ()
 });
 
 test('annual salary processing isolates a thrown stale reconciliation and continues', () => {
+    harness.context.CharacterQueries = { getCharacterAtYear: () => null };
+    harness.context.HouseholdQueries = { getCharacterHouseholdAtYear: () => null };
     const harness = loadProcessor();
     const prefix = 'annual-character-salary:1431:';
     harness.context.HouseholdState = {
@@ -827,6 +831,8 @@ test('annual salary processing isolates a thrown stale reconciliation and contin
 
 
 test('annual salary cleanup refuses a source key duplicated across household records', () => {
+    harness.context.CharacterQueries = { getCharacterAtYear: () => null };
+    harness.context.HouseholdQueries = { getCharacterHouseholdAtYear: () => null };
     const harness = loadProcessor();
     const prefix = 'annual-character-salary:1431:';
     const calls = [];
