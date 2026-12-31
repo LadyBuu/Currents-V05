@@ -106,15 +106,30 @@
         var dryRun = options.dryRun || false;
         var showToast = options.showToast !== false;
 
+        var hasCharacterEnumeration = typeof window.getCharacters === 'function' ||
+            (window.masterData && window.masterData.data &&
+                Array.isArray(window.masterData.data.characters));
         var characters = _getCharacters();
         var results = {
             total: 0,
             processed: 0,
             paid: 0,
             totalAmount: 0,
+            reversed: 0,
+            reversedAmount: 0,
             details: [],
             errors: []
         };
+        var activeSalarySources = Object.create(null);
+        var preservedSalarySources = Object.create(null);
+
+        if (!hasCharacterEnumeration || !Array.isArray(characters)) {
+            results.errors.push({
+                system: 'character_salary',
+                error: 'Character enumeration is unavailable or malformed; annual salary outcomes were not reconciled.'
+            });
+            return results;
+        }
 
         if (!window.CharacterQueries ||
             typeof window.CharacterQueries.getCharacterAtYear !== 'function') {
@@ -144,14 +159,22 @@
 
         for (var i = 0; i < characters.length; i++) {
             var char = characters[i];
-            if (!char || char.isDeleted) continue;
+            if (!char) continue;
+            var salarySourceKey = 'annual-character-salary:' + year + ':' + char.id;
+            if (char.isDeleted) {
+                preservedSalarySources[salarySourceKey] = true;
+                continue;
+            }
 
             // Annual processing is explicitly year-scoped. The live character
             // record may now be deceased even though the person was alive in
             // the selected historical snapshot (or vice versa).
             var historicalCharacter = window.CharacterQueries.getCharacterAtYear(char.id, year);
             if (!historicalCharacter) {
-                if (typeof char.birthYear === 'number' && char.birthYear > year) continue;
+                if (typeof char.birthYear === 'number' && char.birthYear > year) {
+                    continue;
+                }
+                preservedSalarySources[salarySourceKey] = true;
                 results.errors.push({
                     characterId: char.id,
                     characterName: char.name,
@@ -159,7 +182,16 @@
                 });
                 continue;
             }
-            if (historicalCharacter.isDeceased === true) continue;
+            if (historicalCharacter.isDeceased === true) {
+                // A death recorded in the selected year may still leave the
+                // person entitled to that year's salary. Only a death before
+                // the selected year makes the old annual source stale.
+                if (typeof historicalCharacter.deathYear !== 'number' ||
+                    historicalCharacter.deathYear >= year) {
+                    preservedSalarySources[salarySourceKey] = true;
+                }
+                continue;
+            }
 
             var household = _getCharacterHouseholdAtYear(char.id, year);
 
@@ -169,6 +201,7 @@
             // sufficient historical eligibility check.
             var currentProfessions = window.CharacterCommands.getProfessions(char.id, year);
             if (!Array.isArray(currentProfessions)) {
+                preservedSalarySources[salarySourceKey] = true;
                 results.errors.push({
                     characterId: char.id,
                     characterName: char.name,
@@ -176,7 +209,9 @@
                 });
                 continue;
             }
-            if (currentProfessions.length === 0) continue;
+            if (currentProfessions.length === 0) {
+                continue;
+            }
 
             var characterSalaries = [];
             var salaryCalculationFailed = false;
@@ -186,7 +221,16 @@
                 if (!prof) continue;
                 var historicalProfession = window.CharacterCommands.getProfessionAtYear(
                     char.id, prof.id, year);
-                if (!historicalProfession || !historicalProfession.profession) continue;
+                if (!historicalProfession || !historicalProfession.profession) {
+                    salaryCalculationFailed = true;
+                    results.errors.push({
+                        characterId: char.id,
+                        characterName: char.name,
+                        roleId: prof.id,
+                        error: 'Historical profession projection is unavailable; prior annual salary was preserved.'
+                    });
+                    continue;
+                }
                 if (historicalProfession.historicalPaysSalaryUnknown === true ||
                     historicalProfession.profession.historicalPaysSalaryUnknown === true) {
                     salaryCalculationFailed = true;
@@ -241,6 +285,7 @@
             // Leave the prior outcome untouched and report the whole character
             // as failed so a later retry can safely calculate every role.
             if (salaryCalculationFailed) {
+                preservedSalarySources[salarySourceKey] = true;
                 results.total++;
                 results.details.push({
                     characterId: char.id,
@@ -254,7 +299,9 @@
                 continue;
             }
 
-            if (characterSalaries.length === 0) continue;
+            if (characterSalaries.length === 0) {
+                continue;
+            }
 
             var totalSalary = 0;
             for (var j = 0; j < characterSalaries.length; j++) {
@@ -290,6 +337,7 @@
                     (paymentResult && paymentResult.success === true);
 
                 if (!paymentSucceeded) {
+                    preservedSalarySources[salarySourceKey] = true;
                     results.errors.push({
                         characterId: char.id,
                         characterName: char.name,
@@ -310,7 +358,7 @@
                     results.total++;
                     continue;
                 }
-
+                activeSalarySources[salarySourceKey] = true;
                 results.paid++;
                 results.totalAmount += totalSalary;
                 results.details.push({
@@ -327,7 +375,112 @@
             results.total++;
         }
 
+        if (!dryRun) {
+            _reverseStaleAnnualCharacterSalarySources(
+                year, activeSalarySources, preservedSalarySources, results
+            );
+        }
+
         return results;
+    }
+
+    function _reverseStaleAnnualCharacterSalarySources(year, activeSources, preservedSources, results) {
+        var state = window.HouseholdState;
+        var economy = window.HouseholdEconomy;
+        if (!state || typeof state.getAllHouseholds !== 'function' ||
+            !state._internal || typeof state._internal.getHouseholdRecord !== 'function') {
+            results.errors.push({
+                system: 'character_salary',
+                error: 'Household enumeration is unavailable; stale annual salary reconciliation could not run.'
+            });
+            return;
+        }
+
+        var households = state.getAllHouseholds({ includeDeprecated: false });
+        if (!Array.isArray(households)) {
+            results.errors.push({
+                system: 'character_salary',
+                error: 'Household enumeration failed during stale salary reconciliation.'
+            });
+            return;
+        }
+
+        var prefix = 'annual-character-salary:' + year + ':';
+        var candidates = Object.create(null);
+        for (var hi = 0; hi < households.length; hi++) {
+            var household = households[hi];
+            if (!household || !household.id) continue;
+            var record = state._internal.getHouseholdRecord(household.id);
+            var history = record && record.economy && record.economy.salaryIncomeHistory;
+            if (!Array.isArray(history)) continue;
+            for (var si = 0; si < history.length; si++) {
+                var entry = history[si];
+                if (!entry || entry.year !== year || typeof entry.characterId !== 'string') continue;
+                var sourceKey = typeof entry.sourceKey === 'string' && entry.sourceKey
+                    ? entry.sourceKey
+                    : prefix + entry.characterId;
+                if (sourceKey.indexOf(prefix) !== 0 ||
+                    activeSources[sourceKey] || preservedSources[sourceKey]) continue;
+                if (typeof entry.amount !== 'number' || !isFinite(entry.amount) || entry.amount <= 0) continue;
+                if (!candidates[sourceKey]) candidates[sourceKey] = [];
+                candidates[sourceKey].push({
+                    householdId: household.id,
+                    characterId: entry.characterId,
+                    roleId: entry.roleId || null,
+                    amount: entry.amount
+                });
+            }
+        }
+
+        var candidateKeys = Object.keys(candidates);
+        if (candidateKeys.length > 0 &&
+            (!economy || typeof economy.reconcileAnnualSalary !== 'function')) {
+            results.errors.push({
+                system: 'character_salary',
+                error: 'Stale annual salary reconciliation is unavailable; previous salary credits may remain.'
+            });
+            return;
+        }
+
+        candidateKeys.forEach(function(sourceKey) {
+            var matches = candidates[sourceKey];
+            if (matches.length !== 1) {
+                results.errors.push({
+                    system: 'character_salary',
+                    sourceKey: sourceKey,
+                    error: 'Multiple household salary records match this annual source; stale reversal was refused.'
+                });
+                return;
+            }
+            var stale = matches[0];
+            var reversal = economy.reconcileAnnualSalary(
+                stale.householdId,
+                stale.characterId,
+                stale.roleId,
+                0,
+                year,
+                { sourceKey: sourceKey }
+            );
+            if (!reversal || reversal.success !== true) {
+                results.errors.push({
+                    system: 'character_salary',
+                    sourceKey: sourceKey,
+                    householdId: stale.householdId,
+                    characterId: stale.characterId,
+                    error: reversal && reversal.reason
+                        ? reversal.reason : 'Stale annual salary could not be reversed.'
+                });
+                return;
+            }
+            results.reversed++;
+            results.reversedAmount += stale.amount;
+            results.details.push({
+                characterId: stale.characterId,
+                householdId: stale.householdId,
+                reversedAmount: stale.amount,
+                paymentStatus: 'reversed'
+            });
+        });
     }
 
     function _getCharacterHousehold(characterId) {
