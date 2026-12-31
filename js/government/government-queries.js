@@ -480,19 +480,20 @@
         return _projectAssignment(departmentId, a);
     }
 
-    function _isAssignmentActiveAtYear(assignment, year) {
-        if (!assignment ||
-            typeof assignment.startYear !== 'number' ||
+    function _hasValidAssignmentInterval(assignment) {
+        if (!assignment || typeof assignment.startYear !== 'number' ||
             !isFinite(assignment.startYear) ||
-            Math.floor(assignment.startYear) !== assignment.startYear ||
-            assignment.startYear > year) return false;
-        if (assignment.endYear !== null && assignment.endYear !== undefined) {
-            if (typeof assignment.endYear !== 'number' ||
-                !isFinite(assignment.endYear) ||
-                Math.floor(assignment.endYear) !== assignment.endYear ||
-                assignment.endYear < assignment.startYear ||
-                assignment.endYear < year) return false;
-        }
+            Math.floor(assignment.startYear) !== assignment.startYear) return false;
+        if (assignment.endYear === null || assignment.endYear === undefined) return true;
+        return typeof assignment.endYear === 'number' &&
+            isFinite(assignment.endYear) &&
+            Math.floor(assignment.endYear) === assignment.endYear &&
+            assignment.endYear >= assignment.startYear;
+    }
+
+    function _isAssignmentActiveAtYear(assignment, year) {
+        if (!_hasValidAssignmentInterval(assignment) || assignment.startYear > year) return false;
+        if (typeof assignment.endYear === 'number' && assignment.endYear < year) return false;
         return true;
     }
 
@@ -805,7 +806,7 @@
             if (hasYear) {
                 // A missing start year cannot establish that an appointment
                 // existed in an earlier snapshot.
-                if (typeof source.startYear !== 'number' || source.startYear > year) continue;
+                if (!_hasValidAssignmentInterval(source) || source.startYear > year) continue;
                 assignments.push(_projectAssignmentAtYear(departmentId, source, year));
             } else {
                 assignments.push(_projectAssignment(departmentId, source));
@@ -916,7 +917,7 @@
         var byPosition = {};
         for (var i = 0; i < assignments.length; i++) {
             var a = assignments[i];
-            if (typeof a.startYear !== 'number' || a.startYear > year) continue;
+            if (!_hasValidAssignmentInterval(a) || a.startYear > year) continue;
             started.push(a);
             if (_isAssignmentActiveAtYear(a, year)) active++;
             if (a.positionId) byPosition[a.positionId] = true;
@@ -950,7 +951,7 @@
             var departmentHasHistory = false;
             for (var j = 0; j < assignments.length; j++) {
                 var a = assignments[j];
-                if (typeof a.startYear !== 'number' || a.startYear > year) continue;
+                if (!_hasValidAssignmentInterval(a) || a.startYear > year) continue;
                 departmentHasHistory = true;
                 assignmentCount++;
                 if (_isAssignmentActiveAtYear(a, year)) activeAssignmentCount++;
