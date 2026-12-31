@@ -571,7 +571,7 @@
         };
 
         try {
-            if (typeof window.EducationAnnual !== 'undefined' && 
+            if (typeof window.EducationAnnual !== 'undefined' &&
                 typeof window.EducationAnnual._processSchoolFinances === 'function') {
                 var financeResults = window.EducationAnnual._processSchoolFinances(year, {
                     silent: true,
@@ -583,26 +583,53 @@
                     results.errors = financeResults.errors || [];
                     results.totalFunding = financeResults.totalFunding || 0;
                     results.totalProfit = financeResults.totalProfit || 0;
-                    results.success = financeResults.success !== false;
-                }
-            } else {
-                // Fallback: try using EducationCommands directly
-                if (typeof window.EducationCommands !== 'undefined' && 
-                    typeof window.EducationCommands.processAllSchoolFinances === 'function') {
-                    var financeResults = window.EducationCommands.processAllSchoolFinances(year);
-                    if (financeResults && financeResults.success) {
-                        var r = financeResults.results;
-                        results.publicFunding = r.publicFunding || [];
-                        results.privateProfits = r.privateProfits || [];
-                        results.errors = r.errors || [];
-                        results.totalFunding = financeResults.totalFunding || 0;
-                        results.totalProfit = financeResults.totalProfit || 0;
+                    results.success = financeResults.success !== false && results.errors.length === 0;
+                    if (financeResults.success === false && results.errors.length === 0) {
+                        results.errors.push({
+                            error: financeResults.reason ||
+                                'Education annual school finance processing did not complete successfully.'
+                        });
                     }
                 } else {
+                    results.success = false;
                     results.errors.push({
-                        error: 'Education finance system not available'
+                        error: 'Education annual school finance processing returned no result.'
                     });
                 }
+            } else if (typeof window.EducationCommands !== 'undefined' &&
+                typeof window.EducationCommands.processAllSchoolFinances === 'function') {
+                // EducationCommands returns finance arrays and totals at the top level.
+                // Accept the older nested results envelope as a compatibility shape.
+                var financeResults = window.EducationCommands.processAllSchoolFinances(year);
+                if (financeResults) {
+                    var financeData = financeResults.results &&
+                        typeof financeResults.results === 'object'
+                        ? financeResults.results : financeResults;
+                    results.publicFunding = financeData.publicFunding || [];
+                    results.privateProfits = financeData.privateProfits || [];
+                    results.errors = financeData.errors || [];
+                    results.totalFunding = typeof financeData.totalFunding === 'number'
+                        ? financeData.totalFunding : (financeResults.totalFunding || 0);
+                    results.totalProfit = typeof financeData.totalProfit === 'number'
+                        ? financeData.totalProfit : (financeResults.totalProfit || 0);
+                    results.success = financeResults.success !== false && results.errors.length === 0;
+                    if (financeResults.success === false && results.errors.length === 0) {
+                        results.errors.push({
+                            error: financeResults.reason ||
+                                'Education school finance processing did not complete successfully.'
+                        });
+                    }
+                } else {
+                    results.success = false;
+                    results.errors.push({
+                        error: 'Education school finance processing returned no result.'
+                    });
+                }
+            } else {
+                results.success = false;
+                results.errors.push({
+                    error: 'Education finance system not available.'
+                });
             }
         } catch (err) {
             results.errors.push({
