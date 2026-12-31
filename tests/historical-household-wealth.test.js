@@ -100,7 +100,7 @@ test('wealth mutation no longer references tuition-only variables', () => {
 test('wealth ledger is exposed through the household economy API', () => {
     assert.match(source, /getHouseholdWealthAtYear: getHouseholdWealthAtYear/);
     assert.match(source, /_recordWealthLedger\(economy, y, salary, 'salary_received'/);
-    assert.match(source, /_recordWealthLedger\(economy, y, -tuition, 'tuition_paid'/);
+    assert.match(source, /_recordWealthLedger\(\s*economy, y, sourceKey && historyEntry \? -delta : -tuition/);
     assert.match(source, /_recordWealthLedger\(economy, year, -oldWealth, 'bankruptcy'/);
 });
 
