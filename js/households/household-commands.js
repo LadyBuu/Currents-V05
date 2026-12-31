@@ -3717,7 +3717,7 @@
                 for (var hm = 0; hm < historicalMembers.length; hm++) {
                     var historicalMember = historicalMembers[hm];
                     if (!historicalMember || historicalMember.characterId === characterId) continue;
-                    if (historicalMember.character &&
+                    if (!historicalMember.character ||
                         historicalMember.character.isDeceased !== true) livingCount++;
                 }
             } else {
