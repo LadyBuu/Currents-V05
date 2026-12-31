@@ -306,3 +306,47 @@ test('annual household processing reports failed household transactions', () => 
     assert.equal(result.errors[0].householdId, 'household-failed');
     assert.match(result.errors[0].reason, /Recurring transfer failed/);
 });
+
+test('annual dry-run is rejected before locking or running any stages', () => {
+    const harness = loadProcessor();
+    let stageCalls = 0;
+    harness.context.HouseholdState = {
+        getAllHouseholds: () => {
+            stageCalls += 1;
+            return [];
+        }
+    };
+
+    const result = harness.context.processFullAnnualUpdate(1442, {
+        dryRun: true,
+        showToast: false
+    });
+
+    assert.equal(result.success, false);
+    assert.match(result.reason, /not every processing stage guarantees read-only/);
+    assert.equal(stageCalls, 0, 'no domain stage may run during an unsupported dry-run');
+    assert.equal(harness.data.annualProcessingRuns, undefined, 'dry-run rejection must not create a durable lock');
+    assert.equal(harness.getSaves(), 0);
+});
+
+test('annual aging reports the missing mortality implementation instead of claiming characters aged', () => {
+    const harness = loadProcessor();
+    harness.context.getCharacters = () => [{
+        id: 'character-a',
+        name: 'Ari',
+        birthYear: 1400,
+        isDeceased: false
+    }];
+    harness.context.CharacterLifecycle = {
+        advanceMortality: () => {
+            throw new Error('forward mortality must not be substituted');
+        }
+    };
+
+    const result = harness.context._processCharacterAging(1440);
+
+    assert.equal(result.aged, 0);
+    assert.equal(result.died, 0);
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0].error, /applyAgingMortality API is not implemented/);
+});
