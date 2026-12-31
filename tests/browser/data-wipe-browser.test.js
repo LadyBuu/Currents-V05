@@ -853,3 +853,67 @@ test('priority managers persist and reload canonical world state through the rea
         await new Promise(resolve => server.close(resolve));
     }
 });
+
+
+test('Diagnostics completeness audit prefers a known current location over birthplace', async () => {
+    const { server, url } = await startFixtureServer();
+    const browser = await chromium.launch({ headless: true });
+    try {
+        const page = await browser.newPage();
+        await page.goto(url + 'Diagnostics.html');
+        await page.waitForFunction(() =>
+            document.getElementById('auditStatus') &&
+            document.getElementById('auditStatus').textContent.includes('World integrity')
+        );
+        const result = await page.evaluate(() => {
+            const data = window.masterData.data;
+            data.places = [{ id: 'current-place', name: 'Current Town' }];
+            data.characters = [
+                {
+                    id: 'known-current-location',
+                    name: 'Current',
+                    birthplaceId: 'missing-birthplace',
+                    currentLocationId: 'current-place',
+                    moves: []
+                },
+                {
+                    id: 'birthplace-fallback',
+                    name: 'Born',
+                    birthplaceId: 'current-place',
+                    currentLocationId: null,
+                    moves: []
+                },
+                {
+                    id: 'no-known-location',
+                    name: 'Missing',
+                    birthplaceId: 'missing-birthplace',
+                    currentLocationId: null,
+                    moves: []
+                },
+                {
+                    id: 'deceased-no-location',
+                    name: 'Deceased',
+                    isDeceased: true,
+                    birthplaceId: null,
+                    currentLocationId: null,
+                    moves: []
+                }
+            ];
+            window.dispatchEvent(new Event('masterDataUpdated'));
+            const group = document.querySelector('[data-audit-check="no-location"]');
+            return {
+                count: group.querySelector('.audit-group-count').textContent,
+                rows: group.querySelectorAll('.audit-issue-name').length,
+                text: group.textContent
+            };
+        });
+        assert.equal(result.count, '1');
+        assert.equal(result.rows, 1);
+        assert.match(result.text, /Missing/);
+        assert.doesNotMatch(result.text, /Current|Born|Deceased/);
+        await page.close();
+    } finally {
+        await browser.close();
+        await new Promise(resolve => server.close(resolve));
+    }
+});
