@@ -329,3 +329,37 @@ test('profession specialization updates record the supplied effective year', () 
         [1915, ['General', 'Metallurgy']]
     ]);
 });
+
+
+test('getProfessions returns historical primary and specialization projections for a selected year', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    const character = {
+        id: 'c1',
+        professions: [{ id: 'smith' }, { id: 'teacher' }]
+    };
+    const context = {
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _professionCurrentYear: () => 1920,
+        CS: { getLiveCharacterForMutation: () => character },
+        getProfessionAtYear: (characterId, professionId, year) => ({
+            profession: {
+                id: professionId,
+                primary: professionId === 'teacher' && year >= 1910,
+                specs: professionId === 'smith' && year < 1915 ? ['General'] : []
+            }
+        })
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'getProfessions') +
+        '\\nthis.getProfessions = getProfessions;',
+        context
+    );
+    const professions = context.getProfessions('c1', 1912);
+    assert.equal(professions.length, 2);
+    assert.equal(professions[0].primary, false);
+    assert.deepEqual(Array.from(professions[0].specs), ['General']);
+    assert.equal(professions[1].primary, true);
+});
