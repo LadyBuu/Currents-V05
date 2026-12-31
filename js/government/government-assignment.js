@@ -122,11 +122,16 @@
 
     // ---- Succession ----------------------------------------------------------
 
-    function getSuccessionPlan(departmentId, positionId) {
+    function getSuccessionPlan(departmentId, positionId, options) {
+        options = options || {};
+        var hasYear = options.year !== undefined;
+        var year = options.year;
+        if (hasYear && (typeof year !== 'number' || !isFinite(year) || Math.floor(year) !== year)) return null;
         var position = Queries.getPosition(departmentId, positionId);
         if (!position) return null;
 
-        var currentAssignments = Queries.getAssignmentsForPosition(departmentId, positionId, { activeOnly: true });
+        var currentAssignments = Queries.getAssignmentsForPosition(departmentId, positionId,
+            hasYear ? { activeOnly: true, year: year } : { activeOnly: true });
         var currentHolder = currentAssignments.length > 0 ? {
             assignmentId: currentAssignments[0].id,
             characterId: currentAssignments[0].characterId,
@@ -135,12 +140,17 @@
             title: currentAssignments[0].title
         } : null;
 
-        var candidates = getQualifiedCandidates(departmentId, positionId, { limit: 10 });
+        var currentYear = typeof window.getCurrentYearSafe === 'function'
+            ? window.getCurrentYearSafe() : null;
+        var historicalCandidatesUnavailable = hasYear && year !== currentYear;
+        var candidates = historicalCandidatesUnavailable ? [] :
+            getQualifiedCandidates(departmentId, positionId, { limit: 10 });
 
         return {
             positionId: positionId,
             positionName: position.name,
             departmentId: departmentId,
+            referenceYear: hasYear ? year : currentYear,
             currentHolder: currentHolder,
             candidates: candidates.map(function(c) {
                 return {
@@ -153,6 +163,10 @@
                     score: c.score
                 };
             }),
+            candidateAssessmentAvailable: !historicalCandidatesUnavailable,
+            candidateAssessmentReason: historicalCandidatesUnavailable
+                ? 'Historical rank, role and skill eligibility facts are not fully dated'
+                : null,
             hasSuccessor: candidates.length > 0,
             successorCount: candidates.length,
             topCandidate: candidates.length > 0 ? {
