@@ -3735,6 +3735,8 @@
             if (livingCount === 0) {
                 var economy = household.economy && typeof household.economy === 'object'
                     ? Object.assign({}, household.economy) : {};
+                var createdTerminalSnapshot = false;
+                var preserveCurrentWealth = true;
                 if (!economy.terminalWealthSnapshot) {
                     var wealthResult = window.HouseholdEconomy &&
                         typeof window.HouseholdEconomy.getHouseholdWealthAtYear === 'function'
@@ -3769,7 +3771,7 @@
                         return member && member.characterId !== characterId &&
                             !historicalMemberById[member.characterId];
                     });
-                    var preserveCurrentWealth = !wealthKnown || hasLaterWealthEvents || hasLaterMembers;
+                    preserveCurrentWealth = !wealthKnown || hasLaterWealthEvents || hasLaterMembers;
 
                     economy.terminalWealthSnapshot = {
                         year: y,
@@ -3786,11 +3788,11 @@
                     closedHouseholds.push(household.id);
                     changed = true;
                     householdChanged = true;
+                    createdTerminalSnapshot = true;
                 }
-                // Do not zero a present-day balance when later ledger or
-                // membership facts exist, or when no dated balance baseline
-                // can establish the death-year amount.
-                if (household.economy.terminalWealthSnapshot.currentWealthPreserved !== true &&
+                // Only the first closure transition may zero the current
+                // balance. A retry must never erase later transactions.
+                if (createdTerminalSnapshot && preserveCurrentWealth !== true &&
                     household.wealth !== 0) {
                     household.wealth = 0;
                     changed = true;
