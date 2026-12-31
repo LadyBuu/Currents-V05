@@ -414,6 +414,14 @@
             lifeState.deathYear !== undefined ? lifeState.deathYear : projection.deathYear,
             year
         );
+        var literacyProjection = window.CharacterCommands &&
+            typeof window.CharacterCommands.getLiteracyAtYear === 'function'
+            ? window.CharacterCommands.getLiteracyAtYear(characterId, year)
+            : null;
+        historical.isLiterate = literacyProjection
+            ? literacyProjection.isLiterate : null;
+        historical.historicalLiteracyUnknown = !literacyProjection ||
+            literacyProjection.historicalUnknown === true;
         return historical;
     }
 

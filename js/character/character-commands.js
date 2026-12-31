@@ -3779,7 +3779,60 @@
         return character.isLiterate === true;
     }
 
-    function setLiterate(characterId, value) {
+    function _normaliseLiteracyHistory(history) {
+        if (!Array.isArray(history)) return [];
+        return history.filter(function (entry) {
+            return entry && typeof entry.year === 'number' && isFinite(entry.year) &&
+                Math.floor(entry.year) === entry.year && typeof entry.value === 'boolean';
+        }).map(function (entry, index) {
+            return {
+                year: entry.year,
+                value: entry.value,
+                sequence: typeof entry.sequence === 'number' && isFinite(entry.sequence)
+                    ? entry.sequence : index,
+                source: typeof entry.source === 'string' ? entry.source : 'recorded'
+            };
+        }).sort(function (a, b) { return a.year - b.year || a.sequence - b.sequence; });
+    }
+
+    function getLiteracyAtYear(characterId, year) {
+        if (!_hasId(characterId) || typeof year !== 'number' ||
+            !isFinite(year) || Math.floor(year) !== year || year < 1) return null;
+        var character = CS.getLiveCharacterForMutation(characterId);
+        if (!character || character.isDeleted === true) return null;
+        var history = _normaliseLiteracyHistory(character.literacyHistory);
+        var selected = null;
+        for (var i = 0; i < history.length; i++) {
+            if (history[i].year > year) break;
+            selected = history[i];
+        }
+        if (selected) {
+            return {
+                characterId: characterId,
+                year: year,
+                isLiterate: selected.value,
+                historicalUnknown: false
+            };
+        }
+        var currentYear = _professionCurrentYear();
+        if (currentYear === year && history.length === 0) {
+            return {
+                characterId: characterId,
+                year: year,
+                isLiterate: character.isLiterate === true,
+                historicalUnknown: false
+            };
+        }
+        return {
+            characterId: characterId,
+            year: year,
+            isLiterate: null,
+            historicalUnknown: true
+        };
+    }
+
+    function setLiterate(characterId, value, options) {
+        options = options || {};
         if (!_hasId(characterId)) return _fail('Character id is required.');
         if (typeof value !== 'boolean') {
             return _fail('value must be a boolean.');
@@ -3791,12 +3844,42 @@
             return _fail('Character is soft-deleted. Restore first to modify.');
         }
 
-        if (character.isLiterate === value) {
-            return _ok({ isLiterate: value, unchanged: true });
+        var effectiveYear = options.effectiveYear !== undefined
+            ? options.effectiveYear : _professionCurrentYear();
+        if (typeof effectiveYear !== 'number' || !isFinite(effectiveYear) ||
+            Math.floor(effectiveYear) !== effectiveYear || effectiveYear < 1) {
+            return _fail('A valid effectiveYear is required to record literacy history.');
         }
+
+        var projection = getLiteracyAtYear(characterId, effectiveYear);
+        if (projection && projection.historicalUnknown !== true &&
+            projection.isLiterate === value) {
+            return _ok({ isLiterate: value, effectiveYear: effectiveYear, unchanged: true });
+        }
+
+        var history = _normaliseLiteracyHistory(character.literacyHistory);
+        if (history.length === 0) {
+            history.push({
+                year: effectiveYear,
+                value: character.isLiterate === true,
+                sequence: 0,
+                source: 'legacy-baseline'
+            });
+        }
+        var sequence = history.reduce(function (max, entry) {
+            return Math.max(max, entry.sequence);
+        }, 0) + 1;
+        history.push({
+            year: effectiveYear,
+            value: value,
+            sequence: sequence,
+            source: 'literacy-updated'
+        });
+        history.sort(function (a, b) { return a.year - b.year || a.sequence - b.sequence; });
 
         var update = CS.applyDomainFieldPatch(characterId, {
             isLiterate: value,
+            literacyHistory: history,
             updatedAt: Date.now()
         });
         if (!update || update.success !== true) {
@@ -3805,7 +3888,7 @@
                 : 'CharacterState refused the literacy write.');
         }
 
-        return _ok({ isLiterate: value, unchanged: false });
+        return _ok({ isLiterate: value, effectiveYear: effectiveYear, unchanged: false });
     }
 
     // =========================================================================
@@ -4443,6 +4526,7 @@
         updateSubjectProgressBatch: updateSubjectProgressBatch,
 
         isLiterate: isLiterate,
+        getLiteracyAtYear: getLiteracyAtYear,
         setLiterate: setLiterate,
 
         initializeRankContainers: initializeRankContainers,
