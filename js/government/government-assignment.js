@@ -180,7 +180,11 @@
     // Uses Queries.getAssignmentHistory so projections stay consistent with the
     // rest of the read layer.
 
-    function analyzeAssignmentHistory(departmentId) {
+    function analyzeAssignmentHistory(departmentId, options) {
+        options = options || {};
+        if (typeof Queries.analyzeAssignmentHistory === 'function') {
+            return Queries.analyzeAssignmentHistory(departmentId, options);
+        }
         var dept = Queries.getDepartment(departmentId);
         if (!dept) return null;
 
