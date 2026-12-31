@@ -566,11 +566,20 @@
                 priority: updates.priority
             });
             pos.priorityHistory.sort(function(a, b) { return a.year - b.year; });
-            var latestPriorityYear = pos.priorityHistory.length
-                ? pos.priorityHistory[pos.priorityHistory.length - 1].year : effectiveYear;
-            // A backdated correction changes the historical projection but
-            // must not roll the current canonical priority backwards.
-            if (effectiveYear > _now() || effectiveYear < latestPriorityYear) delete positionUpdates.priority;
+            var latestCurrentPriorityYear = -Infinity;
+            for (var priorityIndex = 0; priorityIndex < pos.priorityHistory.length; priorityIndex++) {
+                var priorityEvent = pos.priorityHistory[priorityIndex];
+                if (priorityEvent && typeof priorityEvent.year === 'number' &&
+                    priorityEvent.year <= _now() && priorityEvent.year > latestCurrentPriorityYear) {
+                    latestCurrentPriorityYear = priorityEvent.year;
+                }
+            }
+            // Backdated corrections and future-scheduled changes update the
+            // historical projection without rolling the current value away
+            // from the latest event effective by the current world year.
+            if (effectiveYear > _now() || effectiveYear < latestCurrentPriorityYear) {
+                delete positionUpdates.priority;
+            }
         }
         State._updatePosition(departmentId, positionId, positionUpdates, C.ALLOWED_POSITION_FIELDS);
         _commit(C.EVENTS.POSITION_UPDATED, { departmentId: departmentId, positionId: positionId });
