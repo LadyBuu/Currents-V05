@@ -26,8 +26,13 @@
         var changed = 0;
         _departments().forEach(function (dept) {
             (dept.assignments || []).forEach(function (a) {
-                if (a.characterId !== characterId) return;
-                if (a.endYear !== null && a.endYear !== undefined) return;
+                if (!a || a.characterId !== characterId) return;
+                // A later appointment may belong to a post-resurrection life
+                // interval. An earlier death cascade must not terminate it.
+                if (typeof a.startYear === 'number' && a.startYear > year) return;
+                // Preserve appointments already ended by this year, but
+                // backdate a scheduled/later end when death occurred first.
+                if (typeof a.endYear === 'number' && a.endYear <= year) return;
                 a.endYear = typeof a.startYear === 'number' ? Math.max(year, a.startYear) : year;
                 a.endReason = 'death';
                 changed++;
