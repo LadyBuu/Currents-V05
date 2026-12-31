@@ -276,6 +276,15 @@
         return Object.assign({ success: true }, data || {});
     }
 
+    // A death recorded in an earlier year must not terminate relationships
+    // that only began later (for example, after a subsequent resurrection).
+    // Missing start years are legacy records and retain the existing cleanup
+    // behaviour; a known future start year is never eligible for this death.
+    function _startedByYear(record, year) {
+        return !record || typeof record.startYear !== 'number' ||
+            !isFinite(record.startYear) || record.startYear <= year;
+    }
+
     // =========================================================================
     // 2. APPRENTICESHIP COMMANDS ACCESSOR
     // =========================================================================
@@ -368,36 +377,27 @@
         // projection: getById on the relationship query.
         try {
         var romanceActive = RoQ.getActiveRomanticRelationships(characterId);
-        if (romanceActive.length > 0) {
-            var romanceBatch = RoC.endAllRomanticForCharacter(characterId, {
-                endYear: deathYear,
-                reason: 'death_of_participant',
-                widowedInstead: true
-            });
-
-            if (!romanceBatch.success) {
-                summary.romance.failed.push({
-                    id: null,
-                    code: romanceBatch.code || 'ROMANCE_BATCH_FAILED',
-                    message: romanceBatch.message || 'unknown'
-                });
+        for (var i = 0; i < romanceActive.length; i++) {
+            var romance = romanceActive[i];
+            if (!_startedByYear(romance, deathYear)) continue;
+            var romanceRecord = window.RelationshipQueries.getById(romance.relationshipId);
+            var romanceResult = romanceRecord && romanceRecord.type === A.COMMITTED
+                ? RC.setWidowed(romance.relationshipId, deathYear)
+                : RC.end(romance.relationshipId, deathYear, 'death_of_participant');
+            if (romanceResult && romanceResult.success === true) {
+                if (romanceRecord && romanceRecord.type === A.COMMITTED) {
+                    summary.romance.widowed.push(romance.relationshipId);
+                } else {
+                    summary.romance.ended.push(romance.relationshipId);
+                }
             } else {
-                // The batch command reports which relationship ids it
-                // ended. Classify each one into the widowed vs ended
-                // buckets by looking up its archetype (committed →
-                // widowed, anything else → ended).
-                for (var i = 0; i < romanceBatch.ended.length; i++) {
-                    var relId = romanceBatch.ended[i];
-                    var relRecord = window.RelationshipQueries.getById(relId);
-                    if (relRecord && relRecord.type === A.COMMITTED) {
-                        summary.romance.widowed.push(relId);
-                    } else {
-                        summary.romance.ended.push(relId);
-                    }
-                }
-                for (var f = 0; f < romanceBatch.failed.length; f++) {
-                    summary.romance.failed.push(romanceBatch.failed[f]);
-                }
+                summary.romance.failed.push({
+                    id: romance.relationshipId,
+                    code: romanceResult && romanceResult.code ? romanceResult.code : 'ROMANCE_END_FAILED',
+                    message: romanceResult && (romanceResult.message || romanceResult.reason)
+                        ? (romanceResult.message || romanceResult.reason)
+                        : 'Romantic relationship could not be ended.'
+                });
             }
         }
 
@@ -410,6 +410,7 @@
         var friends = FQ.getFriendshipsForCharacter(characterId);
         for (var j = 0; j < friends.length; j++) {
             var fr = friends[j];
+            if (!_startedByYear(fr, deathYear)) continue;
             var otherId = fr.friendId;
             if (!otherId) continue;
             var fResult;
@@ -438,7 +439,7 @@
         var rivals = RvQ.getRivalries(characterId);
         for (var k = 0; k < rivals.length; k++) {
             var rv = rivals[k];
-            if (!rv.otherId) continue;
+            if (!_startedByYear(rv, deathYear) || !rv.otherId) continue;
             var rvResult;
             try {
                 rvResult = RvC.endRivalry(characterId, rv.otherId, {
@@ -459,7 +460,7 @@
         var enemies = RvQ.getEnmities(characterId);
         for (var m = 0; m < enemies.length; m++) {
             var en = enemies[m];
-            if (!en.otherId) continue;
+            if (!_startedByYear(en, deathYear) || !en.otherId) continue;
             var enResult;
             try {
                 enResult = RvC.endEnmity(characterId, en.otherId, {
@@ -487,6 +488,7 @@
         var professional = PQ.getProfessionalRelationships(characterId);
         for (var n = 0; n < professional.length; n++) {
             var p = professional[n];
+            if (!_startedByYear(p, deathYear)) continue;
             var endResult;
 
             if (p.type === A.APPRENTICESHIP) {
