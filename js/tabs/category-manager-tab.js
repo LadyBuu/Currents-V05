@@ -395,7 +395,7 @@
         var RC = _roleCommands();
         if (!RS || !RC) {
             container.innerHTML =
-                '<div class="rcat-unavailable">' +
+                '<div class="dm-empty dm-empty--error">' +
                     'Category manager requires RoleState and RoleCommands. ' +
                     'Load role-state.js and role-commands.js first.' +
                 '</div>';
@@ -405,7 +405,7 @@
         var categories = _getCategoriesMap();
         if (categories === null) {
             container.innerHTML =
-                '<div class="rcat-unavailable">' +
+                '<div class="dm-empty dm-empty--error">' +
                     'RoleState.getCategories() is not available. ' +
                     'Ensure role-state.js is loaded and initialized.' +
                 '</div>';
@@ -433,7 +433,7 @@
     function _renderHeader(count, totalRoles) {
         var addIcon = _icon('PLUS');
         var addBtn =
-            '<button type="button" class="rcat-btn rcat-btn--primary"' +
+            '<button type="button" class="dm-btn dm-btn--primary"' +
                 ' data-action="start-add">' +
                 (addIcon ? addIcon : '') + ' Add Category' +
             '</button>';
@@ -445,15 +445,9 @@
         }
 
         return (
-            '<div class="rcat__header">' +
-                '<div>' +
-                    '<div class="rcat__title">' +
-                        'Categories' +
-                        '<span class="rcat__count">(' + count + ')</span>' +
-                    '</div>' +
-                    '<div class="rcat__subtitle">' + _esc(subtitle) + '</div>' +
-                '</div>' +
-                '<div class="rcat__header-actions">' + addBtn + '</div>' +
+            '<div class="dm-toolbar">' +
+                '<span class="dm-toolbar-info">' + _esc(subtitle) + '</span>' +
+                addBtn +
             '</div>'
         );
     }
@@ -466,14 +460,14 @@
         var saveLabel = _formState.mode === 'rename' ? 'Save' : 'Add';
 
         return (
-            '<div class="rcat-inline" data-mode="' + _esc(_formState.mode) + '">' +
+            '<div class="dm-inline" data-mode="' + _esc(_formState.mode) + '">' +
                 '<label for="rcat-inline-name">' + _esc(label) + '</label>' +
                 '<input type="text" id="rcat-inline-name"' +
                     ' value="' + _esc(value) + '"' +
                     ' placeholder="Category name">' +
-                '<button type="button" class="rcat-btn rcat-btn--primary"' +
+                '<button type="button" class="dm-btn dm-btn--primary"' +
                     ' data-action="inline-save">' + _esc(saveLabel) + '</button>' +
-                '<button type="button" class="rcat-btn"' +
+                '<button type="button" class="dm-btn"' +
                     ' data-action="inline-cancel">Cancel</button>' +
             '</div>'
         );
@@ -482,8 +476,8 @@
     function _renderTable(rows) {
         if (rows.length === 0) {
             return (
-                '<div class="rcat-empty">No categories defined. ' +
-                '<span class="rcat-empty__sub">' +
+                '<div class="dm-empty">No categories defined. ' +
+                '<span class="dm-empty__sub">' +
                 'Click "Add Category" to create the first one.' +
                 '</span></div>'
             );
@@ -498,16 +492,16 @@
             var actions = '';
 
             if (row.isSystem) {
-                actions = '<span class="rcat-sys">system</span>';
+                actions = '<span class="dm-sys">system</span>';
             } else {
                 actions =
-                    '<button type="button" class="rcat-btn rcat-btn--icon"' +
+                    '<button type="button" class="dm-btn dm-btn--icon"' +
                         ' data-action="start-rename"' +
                         ' data-category-id="' + _esc(row.id) + '"' +
                         ' title="Rename">' +
                         (editIcon ? editIcon : 'Rename') +
                     '</button>' +
-                    '<button type="button" class="rcat-btn rcat-btn--icon rcat-btn--danger"' +
+                    '<button type="button" class="dm-btn dm-btn--icon dm-btn--danger"' +
                         ' data-action="delete"' +
                         ' data-category-id="' + _esc(row.id) + '"' +
                         ' data-role-count="' + row.roleCount + '"' +
@@ -519,21 +513,21 @@
             rowsHtml +=
                 '<tr data-category-id="' + _esc(row.id) + '">' +
                     '<td>' +
-                        '<span class="rcat-table__name">' + _esc(row.name) + '</span>' +
-                        '<span class="rcat-table__id">' + _esc(row.id) + '</span>' +
+                        '<span class="dm-name">' + _esc(row.name) + '</span>' +
+                        '<span class="dm-id">' + _esc(row.id) + '</span>' +
                     '</td>' +
-                    '<td class="rcat-table__num">' + row.roleCount + '</td>' +
-                    '<td class="rcat-table__actions">' + actions + '</td>' +
+                    '<td class="dm-col-num">' + row.roleCount + '</td>' +
+                    '<td class="dm-col-actions">' + actions + '</td>' +
                 '</tr>';
         }
 
         return (
-            '<table class="rcat-table">' +
+            '<table class="dm-table">' +
                 '<thead>' +
                     '<tr>' +
                         '<th>Category</th>' +
-                        '<th class="rcat-table__num">Roles</th>' +
-                        '<th class="rcat-table__actions">Actions</th>' +
+                        '<th class="dm-col-num">Roles</th>' +
+                        '<th class="dm-col-actions">Actions</th>' +
                     '</tr>' +
                 '</thead>' +
                 '<tbody>' + rowsHtml + '</tbody>' +

@@ -213,12 +213,12 @@
     function _renderToolbar(count) {
         var plus = _icon('PLUS');
         return (
-            '<div class="gtm-toolbar">' +
-                '<span class="gtm-toolbar-info">' +
-                    '<span class="gtm-count">' + count + '</span>' +
+            '<div class="dm-toolbar">' +
+                '<span class="dm-toolbar-info">' +
+                    '<span class="dm-count">' + count + '</span>' +
                     ' government type' + (count === 1 ? '' : 's') + ' defined' +
                 '</span>' +
-                '<button type="button" class="btn primary" data-action="add-type">' +
+                '<button type="button" class="dm-btn dm-btn--primary" data-action="add-type">' +
                     (plus ? plus : '') +
                     '<span>Add Type</span>' +
                 '</button>' +
@@ -241,14 +241,14 @@
 
     function _renderTable(types, usage) {
         var html =
-            '<table class="gtm-table">' +
+            '<table class="dm-table">' +
                 '<thead><tr>' +
-                    '<th class="gtm-col-icon">Icon</th>' +
+                    '<th class="dm-col-icon dm-hide-sm">Icon</th>' +
                     '<th>Name</th>' +
-                    '<th>Description</th>' +
-                    '<th>Allowed Ranks</th>' +
-                    '<th class="gtm-col-num">Used By</th>' +
-                    '<th class="gtm-col-actions">Actions</th>' +
+                    '<th class="dm-hide-sm">Description</th>' +
+                    '<th class="dm-hide-sm">Allowed Ranks</th>' +
+                    '<th class="dm-col-num">Used By</th>' +
+                    '<th class="dm-col-actions">Actions</th>' +
                 '</tr></thead><tbody>';
 
         for (var i = 0; i < types.length; i++) {
@@ -263,8 +263,8 @@
         var description = type.description || '';
         var iconSvg = _typeIcon(type);
         var iconCell = iconSvg
-            ? '<span class="gtm-icon">' + iconSvg + '</span>'
-            : '<span class="gtm-icon gtm-icon-fallback">·</span>';
+            ? '<span class="dm-icon">' + iconSvg + '</span>'
+            : '<span class="dm-icon dm-icon-fallback">·</span>';
 
         // ---- Allowed ranks cell ----
         var rankCell;
@@ -272,7 +272,7 @@
             ? type.allowedRankIds
             : [];
         if (allowedIds.length === 0) {
-            rankCell = '<span class="gtm-dim">All</span>';
+            rankCell = '<span class="dm-dim">All</span>';
         } else {
             var names = [];
             for (var r = 0; r < allowedIds.length; r++) {
@@ -283,7 +283,7 @@
                 // RoleQueries unavailable or the rank ids don't resolve.
                 // Show the count — honest signal that the ids exist but
                 // the names could not be resolved.
-                rankCell = '<span class="gtm-dim">' +
+                rankCell = '<span class="dm-dim">' +
                     allowedIds.length + ' rank' +
                     (allowedIds.length === 1 ? '' : 's') +
                     '</span>';
@@ -295,7 +295,7 @@
         // ---- Usage cell ----
         var usageCell;
         if (usedBy === null || usedBy === undefined || usedBy === 0) {
-            usageCell = '<span class="gtm-dim">—</span>';
+            usageCell = '<span class="dm-dim">—</span>';
         } else {
             usageCell = '<span class="location-tree-badge">' + usedBy + '</span>';
         }
@@ -305,23 +305,23 @@
 
         return (
             '<tr>' +
-                '<td class="gtm-col-icon">' + iconCell + '</td>' +
-                '<td class="gtm-name">' + esc(name) + '</td>' +
-                '<td class="gtm-desc">' +
+                '<td class="dm-col-icon dm-hide-sm">' + iconCell + '</td>' +
+                '<td class="dm-name">' + esc(name) + '</td>' +
+                '<td class="dm-clip dm-hide-sm">' +
                     (description
                         ? esc(description)
-                        : '<span class="gtm-dim">—</span>') +
+                        : '<span class="dm-dim">—</span>') +
                 '</td>' +
-                '<td class="gtm-ranks">' + rankCell + '</td>' +
-                '<td class="gtm-col-num">' + usageCell + '</td>' +
-                '<td class="gtm-col-actions">' +
-                    '<button type="button" class="btn" ' +
-                        'data-action="edit-type" data-type-id="' + esc(type.id) + '">' +
+                '<td class="dm-clip dm-hide-sm">' + rankCell + '</td>' +
+                '<td class="dm-col-num">' + usageCell + '</td>' +
+                '<td class="dm-col-actions">' +
+                    '<button type="button" class="dm-btn" ' +
+                        'data-action="edit-type" aria-label="Edit type" data-type-id="' + esc(type.id) + '">' +
                         (editIcon ? editIcon : '') +
                         '<span>Edit</span>' +
                     '</button>' +
-                    '<button type="button" class="btn gtm-danger" ' +
-                        'data-action="delete-type" data-type-id="' + esc(type.id) + '">' +
+                    '<button type="button" class="dm-btn dm-btn--danger" ' +
+                        'data-action="delete-type" aria-label="Delete type" data-type-id="' + esc(type.id) + '">' +
                         (trashIcon ? trashIcon : '') +
                         '<span>Delete</span>' +
                     '</button>' +

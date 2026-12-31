@@ -185,12 +185,12 @@
     function _renderToolbar(count) {
         var plus = _icon('PLUS');
         return (
-            '<div class="ltm-toolbar">' +
-                '<span class="ltm-toolbar-info">' +
-                    '<span class="ltm-count">' + count + '</span>' +
+            '<div class="dm-toolbar">' +
+                '<span class="dm-toolbar-info">' +
+                    '<span class="dm-count">' + count + '</span>' +
                     ' location type' + (count === 1 ? '' : 's') + ' defined' +
                 '</span>' +
-                '<button type="button" class="btn primary" data-action="add-type">' +
+                '<button type="button" class="dm-btn dm-btn--primary" data-action="add-type">' +
                     (plus ? plus : '') +
                     '<span>Add Type</span>' +
                 '</button>' +
@@ -213,14 +213,14 @@
 
     function _renderTable(types, usage) {
         var html =
-            '<table class="ltm-table">' +
+            '<table class="dm-table">' +
                 '<thead><tr>' +
-                    '<th class="ltm-col-icon">Icon</th>' +
+                    '<th class="dm-col-icon dm-hide-sm">Icon</th>' +
                     '<th>Name</th>' +
-                    '<th class="ltm-col-num">Priority</th>' +
-                    '<th class="ltm-col-num">Level</th>' +
-                    '<th class="ltm-col-num">Used By</th>' +
-                    '<th class="ltm-col-actions">Actions</th>' +
+                    '<th class="dm-col-num dm-hide-sm">Priority</th>' +
+                    '<th class="dm-col-num">Level</th>' +
+                    '<th class="dm-col-num">Used By</th>' +
+                    '<th class="dm-col-actions">Actions</th>' +
                 '</tr></thead><tbody>';
 
         for (var i = 0; i < types.length; i++) {
@@ -238,31 +238,31 @@
 
         var iconSvg = _priorityIcon(priority);
         var iconCell = iconSvg
-            ? '<span class="ltm-icon">' + iconSvg + '</span>'
-            : '<span class="ltm-icon ltm-icon-fallback">' + priority + '</span>';
+            ? '<span class="dm-icon">' + iconSvg + '</span>'
+            : '<span class="dm-icon dm-icon-fallback">' + priority + '</span>';
 
         var editIcon = _icon('EDIT');
         var trashIcon = _icon('TRASH');
 
         return (
             '<tr>' +
-                '<td class="ltm-col-icon">' + iconCell + '</td>' +
-                '<td class="ltm-name">' + esc(name) + '</td>' +
-                '<td class="ltm-col-num">' + priority + '</td>' +
-                '<td class="ltm-col-num ltm-dim">' + esc(levelLabel) + '</td>' +
-                '<td class="ltm-col-num">' +
+                '<td class="dm-col-icon dm-hide-sm">' + iconCell + '</td>' +
+                '<td class="dm-name">' + esc(name) + '</td>' +
+                '<td class="dm-col-num dm-hide-sm">' + priority + '</td>' +
+                '<td class="dm-col-num dm-dim">' + esc(levelLabel) + '</td>' +
+                '<td class="dm-col-num">' +
                     (isUsed
                         ? '<span class="location-tree-badge">' + usedBy + '</span>'
-                        : '<span class="ltm-dim">—</span>') +
+                        : '<span class="dm-dim">—</span>') +
                 '</td>' +
-                '<td class="ltm-col-actions">' +
-                    '<button type="button" class="btn" ' +
-                        'data-action="edit-type" data-type-id="' + esc(type.id) + '">' +
+                '<td class="dm-col-actions">' +
+                    '<button type="button" class="dm-btn" ' +
+                        'data-action="edit-type" aria-label="Edit type" data-type-id="' + esc(type.id) + '">' +
                         (editIcon ? editIcon : '') +
                         '<span>Edit</span>' +
                     '</button>' +
-                    '<button type="button" class="btn ltm-danger" ' +
-                        'data-action="delete-type" data-type-id="' + esc(type.id) + '"' +
+                    '<button type="button" class="dm-btn dm-btn--danger" ' +
+                        'data-action="delete-type" aria-label="Delete type" data-type-id="' + esc(type.id) + '"' +
                         (isUsed ? ' disabled title="Type is in use"' : '') + '>' +
                         (trashIcon ? trashIcon : '') +
                         '<span>Delete</span>' +

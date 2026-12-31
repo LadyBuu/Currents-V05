@@ -28,7 +28,7 @@ A patch is a JSON object with `format: "currents-patch"`, `version: 1`, and a no
 }
 ```
 
-The optional `expected` object is a concurrency guard. Every listed field must match the original record before any changes are applied. Record IDs cannot be changed.
+The optional `expected` object is a concurrency guard. Every listed field must exist on the original record and match it before any changes are applied. A missing field is not the same as `null`: patch generators must only list fields the source record has. The review reports every failing operation at once. A plain `update`/`insert`/`delete` aimed at an object collection is treated as its keyed form, using `id` or `key` as the object key. Record IDs cannot be changed.
 
 ### Keyed-object update
 
@@ -50,7 +50,7 @@ Some world data is stored as an object keyed by a stable identifier rather than 
 - `update-keyed` updates fields on the record stored at the exact object key.
 - `insert-keyed` creates a record at a new object key. Its `record` is an object and does not need an `id` field.
 - `delete-keyed` removes the record at that key and requires `confirm: true`.
-- Keyed operations require an existing non-array object collection. They never treat an array as a keyed object or silently convert one data shape into another.
+- Keyed operations require an existing non-array object collection. They never treat an array as a keyed object or convert the data shape.
 - Keys are exact and case-sensitive. Empty and prototype-sensitive keys (`__proto__`, `prototype`, and `constructor`) are rejected.
 - Keyed updates use the same optional `expected` conflict guard as array updates.
 
@@ -105,7 +105,7 @@ Deletion requires the explicit `confirm: true` flag.
 
 - The original world export must have a top-level `data` object.
 - Existing array collections are checked for duplicate non-empty IDs before patching.
-- Array operations must target an existing array collection; keyed operations must target an existing object collection.
+- Keyed operations must target an existing object collection.
 - Updates and deletes must resolve to exactly one record by ID.
 - Expected-old-value mismatches stop the entire patch.
 - Duplicate inserted IDs and duplicate IDs after patching are rejected.

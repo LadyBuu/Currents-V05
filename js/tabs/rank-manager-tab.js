@@ -211,17 +211,17 @@
         var plus = _icon('PLUS');
         var warn = _icon('WARNING');
         return (
-            '<div class="rtm-toolbar">' +
-                '<span class="rtm-toolbar-info">' +
-                    '<span class="rtm-count">' + count + '</span>' +
+            '<div class="dm-toolbar">' +
+                '<span class="dm-toolbar-info">' +
+                    '<span class="dm-count">' + count + '</span>' +
                     ' rank' + (count === 1 ? '' : 's') + ' defined' +
                 '</span>' +
-                '<div class="rtm-toolbar-actions">' +
-                    '<button type="button" class="btn rtm-warn" data-action="fix-issues">' +
+                '<div class="dm-actions">' +
+                    '<button type="button" class="dm-btn dm-btn--warn" data-action="fix-issues">' +
                         (warn ? warn : '') +
                         '<span>Fix Issues</span>' +
                     '</button>' +
-                    '<button type="button" class="btn primary" data-action="add-rank">' +
+                    '<button type="button" class="dm-btn dm-btn--primary" data-action="add-rank">' +
                         (plus ? plus : '') +
                         '<span>Add Rank</span>' +
                     '</button>' +
@@ -245,15 +245,15 @@
 
     function _renderTable(ranks) {
         var html =
-            '<table class="rtm-table">' +
+            '<table class="dm-table">' +
                 '<thead><tr>' +
-                    '<th class="rtm-col-sym">Symbol</th>' +
+                    '<th class="dm-col-icon">Symbol</th>' +
                     '<th>Name</th>' +
-                    '<th class="rtm-col-level">Level</th>' +
-                    '<th class="rtm-col-num">Priority</th>' +
-                    '<th class="rtm-col-num">Holders</th>' +
-                    '<th>Inheritance</th>' +
-                    '<th class="rtm-col-actions">Actions</th>' +
+                    '<th class="dm-col-level">Level</th>' +
+                    '<th class="dm-col-num dm-hide-sm">Priority</th>' +
+                    '<th class="dm-col-num">Holders</th>' +
+                    '<th class="dm-hide-sm">Inheritance</th>' +
+                    '<th class="dm-col-actions">Actions</th>' +
                 '</tr></thead><tbody>';
 
         for (var i = 0; i < ranks.length; i++) {
@@ -274,7 +274,7 @@
         if (holders > 0) {
             holderCell = '<span class="location-tree-badge">' + holders + '</span>';
         } else {
-            holderCell = '<span class="rtm-dim">—</span>';
+            holderCell = '<span class="dm-dim">—</span>';
         }
 
         var editIcon = _icon('EDIT');
@@ -287,27 +287,27 @@
         // the reason from the user.
         return (
             '<tr>' +
-                '<td class="rtm-col-sym"><span class="rtm-symbol">' +
+                '<td class="dm-col-icon"><span class="dm-symbol">' +
                     esc(symbol) +
                 '</span></td>' +
-                '<td class="rtm-name">' + esc(rank.name || '(unnamed)') + '</td>' +
-                '<td class="rtm-col-level rtm-dim">' + esc(levelName) + '</td>' +
-                '<td class="rtm-col-num">' + priority + '</td>' +
-                '<td class="rtm-col-num">' + holderCell + '</td>' +
-                '<td class="rtm-inherit rtm-dim">' + esc(inheritance) + '</td>' +
-                '<td class="rtm-col-actions">' +
-                    '<button type="button" class="btn" ' +
+                '<td class="dm-name">' + esc(rank.name || '(unnamed)') + '</td>' +
+                '<td class="dm-col-level dm-dim">' + esc(levelName) + '</td>' +
+                '<td class="dm-col-num dm-hide-sm">' + priority + '</td>' +
+                '<td class="dm-col-num">' + holderCell + '</td>' +
+                '<td class="dm-clip dm-dim dm-hide-sm">' + esc(inheritance) + '</td>' +
+                '<td class="dm-col-actions">' +
+                    '<button type="button" class="dm-btn" ' +
                         'data-action="details" data-rank-id="' + esc(rank.id) + '">' +
                         (detailsIcon ? detailsIcon : '') +
                         '<span>Details</span>' +
                     '</button>' +
-                    '<button type="button" class="btn" ' +
-                        'data-action="edit" data-rank-id="' + esc(rank.id) + '">' +
+                    '<button type="button" class="dm-btn" ' +
+                        'data-action="edit" aria-label="Edit rank" data-rank-id="' + esc(rank.id) + '">' +
                         (editIcon ? editIcon : '') +
                         '<span>Edit</span>' +
                     '</button>' +
-                    '<button type="button" class="btn rtm-danger" ' +
-                        'data-action="delete" data-rank-id="' + esc(rank.id) + '">' +
+                    '<button type="button" class="dm-btn dm-btn--danger" ' +
+                        'data-action="delete" aria-label="Delete rank" data-rank-id="' + esc(rank.id) + '">' +
                         (trashIcon ? trashIcon : '') +
                         '<span>Delete</span>' +
                     '</button>' +
@@ -514,8 +514,8 @@
                             : '') +
                     '</div>' +
                     '<div class="rtm-issues-actions">' +
-                        '<button type="button" class="btn" data-action="select-all">Select All</button>' +
-                        '<button type="button" class="btn" data-action="select-none">Select None</button>' +
+                        '<button type="button" class="dm-btn" data-action="select-all">Select All</button>' +
+                        '<button type="button" class="dm-btn" data-action="select-none">Select None</button>' +
                     '</div>' +
                 '</div>' +
                 '<div class="rtm-issues-hint">' +

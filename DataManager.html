@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="css/common.css" />
     <link rel="stylesheet" href="css/data-manager.css" />
     <link rel="stylesheet" href="css/world-patch-manager.css" />
+    <link rel="stylesheet" href="css/type-tabs.css">
     <link rel="stylesheet" href="css/manager-shell.css" />
 
 
@@ -63,7 +64,7 @@
                     <section class="wpm-card">
                         <h2>1. Original world export</h2>
                         <p>Patch an exported world file, or use the world currently loaded in this browser.</p>
-                        <button id="wpm-load-current" class="btn" type="button">Use current browser world</button>
+                        <button id="wpm-load-current" class="dm-btn" type="button">Use current browser world</button>
                         <p class="wpm-status">Or choose an exported world JSON:</p>
                         <label class="wpm-file-label"><span>Choose world JSON</span><input id="wpm-original-file" type="file" accept=".json,application/json"></label>
                         <p id="wpm-original-status" class="wpm-status" aria-live="polite">No world file loaded.</p>
@@ -80,14 +81,24 @@
                         <p id="wpm-patch-status" class="wpm-status" aria-live="polite">Paste a Currents patch here, or upload a patch file.</p>
                     </section>
                 </div>
+                <details class="wpm-card">
+                    <summary>Rules for whoever writes your patches</summary>
+                    <pre id="wpm-rules" class="wpm-rules">Write a currents-patch JSON file, version 1.
+- "expected" lists only fields that exist on the record in my export, with their exact values. Never add a missing field as null: missing and null are different.
+- Array collections: type "update", "insert" or "delete", addressed by "id".
+- Object collections (e.g. nameLists, settlementData): type "update-keyed", "insert-keyed" or "delete-keyed", addressed by "key".
+- Deletes need "confirm": true.
+- Before sending, check every "expected" value against my export.</pre>
+                    <button id="wpm-copy-rules" class="dm-btn" type="button">Copy</button>
+                </details>
                 <section class="wpm-review">
                     <h2>3. Review and validate</h2>
                     <p class="wpm-intro">The patch is checked against the selected original before anything is changed. Stable IDs and optional expected-old-values prevent edits landing on the wrong record or overwriting newer data.</p>
                     <div id="wpm-preview" aria-live="polite"><p class="wpm-status">Load an original world and a valid patch to see the review.</p></div>
                     <div class="wpm-export-row">
                         <input id="wpm-output-name" class="wpm-output-name" type="text" aria-label="Output filename" placeholder="Optional output filename">
-                        <button id="wpm-apply" class="btn" type="button" disabled>Apply patch and export JSON</button>
-                        <button id="wpm-apply-storage" class="btn primary" type="button" disabled>Apply patch to browser storage</button>
+                        <button id="wpm-apply" class="dm-btn" type="button" disabled>Apply patch and export JSON</button>
+                        <button id="wpm-apply-storage" class="dm-btn dm-btn--primary" type="button" disabled>Apply patch to browser storage</button>
                     </div>
                     <p id="wpm-export-status" class="wpm-status" aria-live="polite"></p>
                 </section>
@@ -96,47 +107,6 @@
     </div>
 
 </div>
-
-<!-- ============================================================ -->
-<!-- PRELOAD                                                       -->
-<!-- ============================================================ -->
-<script>
-    (function() {
-        'use strict';
-        try {
-            var STORAGE_KEY = 'stillwaters_master';
-            var stored = localStorage.getItem(STORAGE_KEY);
-            if (stored) {
-                var parsed = JSON.parse(stored);
-                if (parsed && parsed.data) {
-                    window.masterData = parsed;
-                }
-            }
-        } catch (e) {}
-
-        if (!window.masterData || !window.masterData.data) {
-            window.masterData = {
-                version: '2.0',
-                lastUpdated: new Date().toISOString(),
-                data: {
-                    characters: [],
-                    places: [],
-                    ranks: [],
-                    rankInheritanceRules: {},
-                    roles: [],
-                    categories: {},
-                    locationTypes: [],
-                    governmentTypes: [],
-                    governmentDepartments: [],
-                    governmentHistory: [],
-                    households: [],
-                    residences: [],
-                    currentYear: 1250
-                }
-            };
-        }
-    })();
-</script>
 
 <!-- ============================================================ -->
 <!-- CORE CONSTANTS                                                -->
@@ -480,6 +450,22 @@
             });
         });
 
+        function toast(message, type) {
+            if (typeof window.showToast === 'function') window.showToast(message, type);
+        }
+        function syncYear() {
+            var year = window.getCurrentYear ? window.getCurrentYear() : window.masterData.data.currentYear;
+            document.getElementById('yearInput').value = year == null ? '' : year;
+        }
+        function renderActiveTab() {
+            var btn = document.querySelector('.panel-tabs .manager-subtab.active');
+            if (btn) switchTab(btn.dataset.tab);
+        }
+        window.addEventListener('masterDataUpdated', function () {
+            syncYear();
+            renderActiveTab();
+        });
+
         // --- Select and reconcile year ---
         document.getElementById('setYearBtn').addEventListener('click', function() {
             var rawYear = document.getElementById('yearInput').value;
@@ -523,7 +509,11 @@
 
             if (!reconciliation.success) {
                 console.error('[DataManager] Selected-year reconciliation reported errors:', reconciliation.errors);
+                toast('Year set, but some records could not be updated.', 'warning');
+            } else {
+                toast('Year set to ' + val + '.', 'success');
             }
+            renderActiveTab();
         });
 
         // --- Export ---
@@ -549,72 +539,14 @@
             if (!file) return;
             var reader = new FileReader();
             reader.onload = function(e) {
-                try {
-                    var imported = JSON.parse(e.target.result);
-                    var dataToImport = null;
-                    if (imported.data && imported.version) {
-                        dataToImport = imported;
-                    } else if (imported.places || imported.characters) {
-                        dataToImport = {
-                            version: '2.0',
-                            lastUpdated: new Date().toISOString(),
-                            data: imported
-                        };
-                    } else if (imported.data) {
-                        dataToImport = {
-                            version: '2.0',
-                            lastUpdated: new Date().toISOString(),
-                            data: imported.data
-                        };
-                    }
-                    if (!dataToImport) { alert('Invalid format'); return; }
-
-                    window.masterData = dataToImport;
-
-                    var saveOk = true;
-                    if (typeof window.saveMasterData === 'function') {
-                        saveOk = window.saveMasterData();
-                    }
-                    if (saveOk === false) {
-                        var err = (typeof window.getLastSaveError === 'function')
-                            ? window.getLastSaveError()
-                            : null;
-                        alert('Import parsed but save failed: ' +
-                            (err && err.message ? err.message : 'unknown error'));
-                    }
-
-                    if (window.LocationState && typeof window.LocationState.refresh === 'function') {
-                        window.LocationState.refresh();
-                    }
-                    if (window.GovernmentState && typeof window.GovernmentState.hydrateFromMasterData === 'function') {
-                        window.GovernmentState.hydrateFromMasterData();
-                    }
-                    if (window.RankState && typeof window.RankState.hydrateFromMasterData === 'function') {
-                        var d = window.masterData.data || {};
-                        window.RankState.hydrateFromMasterData(
-                            Array.isArray(d.ranks) ? d.ranks : [],
-                            (d.rankInheritanceRules
-                                && typeof d.rankInheritanceRules === 'object'
-                                && !Array.isArray(d.rankInheritanceRules))
-                                ? d.rankInheritanceRules
-                                : {}
-                        );
-                    }
-                    if (window.RoleState && typeof window.RoleState.refresh === 'function') {
-                        try { window.RoleState.refresh(); } catch (e) {}
-                    }
-
-                    Object.keys(TAB_RENDERERS).forEach(function(key) {
-                        var btn = document.querySelector('.panel-tabs .manager-subtab[data-tab="' + key + '"]');
-                        if (btn && btn.classList.contains('active')) {
-                            TAB_RENDERERS[key]();
-                        }
-                    });
-
-                    alert('Import successful!');
-                } catch(err) {
-                    alert('Invalid JSON: ' + err.message);
+                if (!window.confirm('Replace the whole world in this browser with "' + file.name + '"? Export first if you want to keep the current one.')) return;
+                // Same checked pipeline as every other import: migrate, validate, save.
+                var result = window.importMasterDataText(String(e.target.result));
+                if (!result || result.ok !== true) {
+                    toast('Import failed: ' + ((result && (result.message || result.error)) || 'unknown error'), 'error');
+                    return;
                 }
+                toast('World imported.', 'success');
             };
             reader.readAsText(file);
             this.value = '';
@@ -622,6 +554,7 @@
 
         // --- Initial render ---
         injectIcons();
+        syncYear();
 
         if (window.LocationTypeManager) {
             window.LocationTypeManager.renderTypeList('tab-locationtypes');
