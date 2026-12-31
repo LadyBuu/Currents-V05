@@ -350,15 +350,6 @@
             });
             return;
         }
-        if (!dryRun && (!window.HouseholdEconomy ||
-            typeof window.HouseholdEconomy.reconcileAnnualSalary !== 'function')) {
-            results.errors.push({
-                system: 'character_salary_reconciliation',
-                error: 'HouseholdEconomy.reconcileAnnualSalary is unavailable; stale annual salary outcomes could not be reversed.'
-            });
-            return;
-        }
-
         var prefix = 'annual-character-salary:' + year + ':';
         var seen = Object.create(null);
         for (var i = 0; i < households.length; i++) {
@@ -377,6 +368,17 @@
 
                 if (dryRun) {
                     results.staleSalaryPreview++;
+                    continue;
+                }
+                if (!window.HouseholdEconomy ||
+                    typeof window.HouseholdEconomy.reconcileAnnualSalary !== 'function') {
+                    results.errors.push({
+                        system: 'character_salary_reconciliation',
+                        householdId: household.id,
+                        characterId: characterId || null,
+                        sourceKey: sourceKey,
+                        error: 'HouseholdEconomy.reconcileAnnualSalary is unavailable; stale annual salary outcome could not be reversed.'
+                    });
                     continue;
                 }
 
