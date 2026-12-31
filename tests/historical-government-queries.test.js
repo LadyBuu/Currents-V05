@@ -87,6 +87,8 @@ test('Government department and position statistics resolve assignment intervals
     assert.equal(aggregate.activeAssignmentCount, 1);
     assert.equal(aggregate.occupiedPositionCount, 1);
     assert.equal(aggregate.positionCount, null);
+    assert.equal(queries.getStatistics({ year: 1921 }).assignmentCount, 2);
+    assert.equal(queries.getPositionStatistics('dept-1', 'p1', { year: 1921 }).activeAssignments, 1);
 });
 
 test('Government assignment history analysis clips open appointments to the selected year', () => {
@@ -115,6 +117,7 @@ test('Government assignment history analysis clips open appointments to the sele
     assert.equal(at1921.averageTenure, 10);
 
     assert.equal(queries.analyzeAssignmentHistory('dept-1', { year: 1921.5 }), null);
+    assert.equal(queries.getAssignmentStatistics('dept-1', { year: 1921 }).activeAssignments, 1);
     assert.equal(assignments[0].endYear, 1920);
 });
 
