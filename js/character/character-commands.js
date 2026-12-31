@@ -1899,9 +1899,12 @@
         var isSpecs = field === 'specs';
         var history = _normaliseProfessionFieldHistory(profession[historyField], isSpecs);
         if (history.length === 0) {
+            var baselineValue = isSpecs
+                ? profession.specs.slice()
+                : (field === 'paysSalary' ? profession.paysSalary !== false : profession.primary === true);
             history.push({
                 year: year,
-                value: isSpecs ? profession.specs.slice() : profession.primary === true,
+                value: baselineValue,
                 sequence: 0,
                 source: 'legacy-baseline'
             });
