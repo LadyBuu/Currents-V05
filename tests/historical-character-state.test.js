@@ -186,3 +186,22 @@ test('life-state projection exposes the effective death year for the selected hi
     assert.equal(resolve(character, 1932).deathYear, 1930);
     assert.equal(resolve(character, 1927).deathYear, null);
 });
+
+
+test('editing the current death record also corrects its dated life event', () => {
+    const commands = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    const start = commands.indexOf('function updateDeathRecord(');
+    const end = commands.indexOf('function restoreLiving(', start);
+    const implementation = commands.slice(start, end);
+
+    assert.match(implementation, /var lifeEvents = Array\.isArray\(character\.lifeEvents\)/);
+    assert.match(implementation, /lifeEvent\.type === 'death'/);
+    assert.match(implementation, /latestDeathIndex > latestResurrectionIndex/);
+    assert.match(implementation, /correctedDeathEvent\.year = next\.deathYear/);
+    assert.match(implementation, /correctedDeathEvent\.deathCause = next\.deathCause/);
+    assert.match(implementation, /update\.lifeEvents = lifeEvents/);
+    assert.match(implementation, /lifeEvents\.push\(correctedDeathEvent\)/);
+});
