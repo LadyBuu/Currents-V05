@@ -1196,6 +1196,9 @@
     function deprecateRanksOnDeath(characterId, options) {
         options = options || {};
         if (!_hasId(characterId)) return _fail('characterId is required.');
+        var deathYear = _isValidYearOrMissing(options.deathYear)
+            ? _resolveYear(options.deathYear)
+            : window.getCurrentYear();
 
         var character = _getCharacterProjection(characterId);
         if (!character) return _fail('Character not found.');
@@ -1247,9 +1250,7 @@
 
         return _ok({
             characterId: characterId,
-            deathYear: _isValidYearOrMissing(options.deathYear)
-                ? _resolveYear(options.deathYear)
-                : window.getCurrentYear(),
+            deathYear: deathYear,
             deprecated: deprecated,
             renumbered: renumbered,
             errors: errors
