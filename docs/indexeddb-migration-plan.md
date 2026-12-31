@@ -1,6 +1,13 @@
 # IndexedDB migration plan
 
-Status: **planned, no code yet** (2026-12-30).
+Status: **implemented** (2026-12-31). The sections below are the original plan; this is how the build differs.
+
+- Pages did not need boot changes one by one. Later scripts are marked `type="text/world"` and `js/core/world-boot.js` (always last) runs them once the world is read. **New pages and new scripts must follow this.**
+- `js/core/world-store.js` holds the database copy, so `storage.js` and `saveMasterData()` stay synchronous. `flushPendingSave()` did not need to return a Promise; only import waits for the disk.
+- There is no `previous` record and no `beforeunload` warning. Writes are issued immediately with `commit()`, tested to survive an instant reload or tab close.
+- The old save is moved to `stillwaters_master_backup`.
+- Browser tests use `tests/browser/helpers/world-ready.js` to wait for the boot.
+- Steps 1 to 4 shipped together. Step 5 (removing the old compression writer and backup) is still to do.
 
 ## Why
 
