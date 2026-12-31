@@ -193,6 +193,21 @@
             };
         }
 
+        // Do not leak a later household-closure snapshot into an
+        // earlier selected year. The query returns the latest closure fact
+        // effective on or before this year's view.
+        var historicalHouseholdSnapshot = null;
+        var householdQueries = T.queries();
+        if (householdQueries &&
+            typeof householdQueries.getHouseholdSnapshotAtYear === 'function') {
+            historicalHouseholdSnapshot = householdQueries.getHouseholdSnapshotAtYear(
+                householdId, year
+            );
+        }
+        summary.terminalWealthSnapshot = historicalHouseholdSnapshot
+            ? historicalHouseholdSnapshot.terminalWealthSnapshot || null
+            : null;
+
         var HE = T.economy();
         if (!HE) {
             return {
