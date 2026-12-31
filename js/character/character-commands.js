@@ -1886,6 +1886,8 @@
         projectedProfession.specs = specsAtYear.known
             ? specsAtYear.value
             : (currentYear === year ? projectedProfession.specs.slice() : []);
+        projectedProfession.historicalPrimaryUnknown = !primaryAtYear.known && currentYear !== year;
+        projectedProfession.historicalSpecializationsUnknown = !specsAtYear.known && currentYear !== year;
 
         return {
             profession: projectedProfession,
