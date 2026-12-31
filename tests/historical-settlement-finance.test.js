@@ -190,15 +190,15 @@ test('settlement wealth command applies only the correction for a stable source 
     };
     vm.runInNewContext(read('js/settlement/settlement-wealth-commands.js'), context);
 
-    const first = context.window.SettlementWealthCommands.adjustWealth('town-a', -100, {
-        year: 1920, sourceKey: 'annual-school-funding:school-a:1920'
-    });
+    const first = context.window.SettlementWealthCommands.reconcileWealth(
+        'town-a', 'annual-school-funding:school-a:1920', -100, { year: 1920 }
+    );
     assert.equal(first.success, true);
     assert.equal(settlement.wealth, 900);
 
-    const corrected = context.window.SettlementWealthCommands.adjustWealth('town-a', -50, {
-        year: 1920, sourceKey: 'annual-school-funding:school-a:1920'
-    });
+    const corrected = context.window.SettlementWealthCommands.reconcileWealth(
+        'town-a', 'annual-school-funding:school-a:1920', -50, { year: 1920 }
+    );
     assert.equal(corrected.success, true);
     assert.equal(corrected.delta, 50);
     assert.equal(settlement.wealth, 950);
