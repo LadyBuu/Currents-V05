@@ -480,6 +480,7 @@
 
         // Life / death
         isDeceased: true,
+        lifeEvents: true,
         deathYear: true,
         deathCause: true,
         deathCauseDetail: true,
