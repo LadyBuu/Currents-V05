@@ -658,6 +658,9 @@
 
                 results.processed++;
                 if (!paymentResult || paymentResult.success !== true) {
+                    var failedAmount = paymentResult && typeof paymentResult.amount === 'number'
+                        ? paymentResult.amount : 0;
+                    results.totalAmount += failedAmount;
                     var failure = {
                         institutionId: inst.id,
                         studentId: studentRecord.studentId,
@@ -671,6 +674,7 @@
                         institutionName: inst.name,
                         studentId: studentRecord.studentId,
                         householdId: household ? household.id : null,
+                        tuition: failedAmount,
                         paymentStatus: 'failed',
                         error: failure.error
                     });
