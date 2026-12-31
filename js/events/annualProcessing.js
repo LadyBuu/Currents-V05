@@ -568,9 +568,27 @@
             return results;
         }
 
-        var characters = window.CharacterQueries.getAllCharactersAtYear(year, {
-            includeDeceased: true
-        });
+        var characters;
+        try {
+            characters = window.CharacterQueries.getAllCharactersAtYear(year, {
+                includeDeceased: true
+            });
+        } catch (projectionError) {
+            results.errors.push({
+                system: 'character_aging',
+                error: projectionError && projectionError.message
+                    ? projectionError.message
+                    : 'Historical character projection failed. No characters were mutated.'
+            });
+            return results;
+        }
+        if (!Array.isArray(characters)) {
+            results.errors.push({
+                system: 'character_aging',
+                error: 'Historical character projection returned an invalid character list. No characters were mutated.'
+            });
+            return results;
+        }
         results.total = characters.length;
 
         for (var i = 0; i < characters.length; i++) {
