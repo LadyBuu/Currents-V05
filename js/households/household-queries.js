@@ -913,6 +913,8 @@
         if (!Array.isArray(household.departments)) return [];
         var result = [];
         for (var i = 0; i < household.departments.length; i++) {
+            if (household.departments[i] && household.departments[i].removedYear !== undefined
+                && household.departments[i].removedYear !== null) continue;
             var s = _snapshotDepartment(household.departments[i]);
             if (s) result.push(s);
         }
@@ -923,7 +925,8 @@
         var household = _internal.getHouseholdRecord(householdId);
         if (!household || !Array.isArray(household.departments)) return null;
         for (var i = 0; i < household.departments.length; i++) {
-            if (household.departments[i].id === departmentId) {
+            if (household.departments[i].id === departmentId
+                && (household.departments[i].removedYear === undefined || household.departments[i].removedYear === null)) {
                 return _snapshotDepartment(household.departments[i]);
             }
         }
@@ -1194,6 +1197,7 @@
         var result = [];
         for (var i = 0; i < all.length; i++) {
             var p = all[i];
+            if (p && p.deletedYear !== undefined && p.deletedYear !== null) continue;
             if (options.householdId && p.householdId !== options.householdId) {
                 continue;
             }
