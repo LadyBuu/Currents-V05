@@ -181,6 +181,12 @@
         var a = findAsset(assetId);
         if (!a) return fail('Asset not found.', 'NOT_FOUND');
         if (a.status === 'disposed') return fail('A disposed asset cannot be edited.');
+        var valuationYear = null;
+        if (updates.estimatedValue !== undefined) {
+            valuationYear = updates.year === undefined ? currentYear() : year(updates.year);
+            if (valuationYear === null) return fail('Valuation year must be a valid integer year.');
+            if (Number.isInteger(a.acquiredYear) && valuationYear < a.acquiredYear) return fail('Valuation year cannot precede asset acquisition.');
+        }
         var allowed = ['name', 'type', 'estimatedValue', 'currency', 'incomeAnnual', 'valuationMethod', 'valuationNotes', 'year', 'notes'];
         Object.keys(updates).forEach(function (k) { if (allowed.indexOf(k) === -1) throw new Error('Unsupported asset field: ' + k); });
         if (updates.name !== undefined) {
@@ -207,9 +213,6 @@
             if (!finite(val) || val < 0) return fail('Estimated value must be a non-negative finite number.');
             val = round(val);
             if (val !== Number(a.estimatedValue)) {
-                var valuationYear = updates.year === undefined ? currentYear() : year(updates.year);
-                if (valuationYear === null) return fail('Valuation year must be a valid integer year.');
-                if (valuationYear < a.acquiredYear) return fail('Valuation year cannot precede asset acquisition.');
                 if (!Array.isArray(a.valueHistory)) a.valueHistory = [];
                 a.valueHistory.push({ year: valuationYear, sequence: _nextHistorySequence(a.valueHistory), value: val, method: String(updates.valuationMethod || a.valuationMethod || 'manual'), notes: String(updates.valuationNotes || '') });
                 a.valueHistory.sort(function (x, y) { return x.year - y.year || (x.sequence || 0) - (y.sequence || 0); });
