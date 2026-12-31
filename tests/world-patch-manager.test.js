@@ -116,7 +116,6 @@ test('patches cannot assign prototype-sensitive record fields', () => {
   assert.throws(() => manager.parsePatch({ format: 'currents-patch', version: 1, operations: [{ type: 'update', collection: 'characters', id: 'c1', changes: { ['__proto__']: { polluted: true } } }] }), /__proto__/);
 });
 
-
 test('current browser world can be patched and saved through the validated import API', () => {
   const manager = loadManager();
   const window = manager.__window;
@@ -179,7 +178,6 @@ test('retired themes are removed from the registry, CSS, and standalone manager 
   }
 });
 
-
 test('patch tool retries storage initialization after an early dependency-order failure', () => {
   const manager = loadManager();
   const window = manager.__window;
@@ -213,4 +211,9 @@ test('plain update on an object collection is applied by key', () => {
   const original = { data: { nameLists: { north: { male: [] } } } };
   const result = manager.applyPatch(original, { format: 'currents-patch', version: 1, operations: [{ type: 'update', collection: 'nameLists', id: 'north', changes: { male: ['Ari'] } }] });
   assert.equal(result.output.data.nameLists.north.male[0], 'Ari');
+});
+
+test('service worker cache version is bumped so clients receive current patch-manager code', () => {
+  const worker = fs.readFileSync('service-worker.js', 'utf8');
+  assert.match(worker, /var CACHE_NAME = 'currents-v05-shell-v2';/);
 });
