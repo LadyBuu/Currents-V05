@@ -951,7 +951,7 @@ test('household wipe clears deleted membership history but preserves residence p
         });
         await page.locator('[data-wipe="households"]').click();
         const description = await page.locator('#wipeModalDescription').textContent();
-        assert.match(description, /character household membership history is cleared/i);
+        assert.match(description, /clears character household membership history/i);
         assert.match(description, /Residence association and vacancy history are retained/i);
         await page.locator('#wipeConfirmInput').fill('DELETE HOUSEHOLDS');
         await page.locator('#wipeConfirm').click();
