@@ -2983,9 +2983,9 @@
                 transaction && transaction.reason
                     ? transaction.reason : 'Annual tuition reversal failed.',
                 {
-                    amount: tuition.tuition,
+                    amount: prior.amount,
                     year: y,
-                    householdId: household.id,
+                    householdId: prior.householdId,
                     transactionCode: transaction && transaction.code,
                     rolledBack: transaction && transaction.rolledBack === true,
                     rollbackErrors: transaction && transaction.rollbackErrors || [],
@@ -3327,6 +3327,9 @@
                     ? transaction.reason
                     : 'Annual tuition transaction failed.',
                 {
+                    amount: tuition.tuition,
+                    year: y,
+                    householdId: household.id,
                     transactionCode: transaction && transaction.code,
                     rolledBack: transaction && transaction.rolledBack === true,
                     rollbackErrors: transaction && transaction.rollbackErrors || [],
