@@ -69,7 +69,7 @@ function loadAssignment(professions) {
         },
         Rules: {
             planAssignment: input => {
-                assert.deepEqual(Array.from(input.character.roleIds), professions.map(p => p.id));
+                assert.equal(Array.from(input.character.roleIds).join(','), professions.map(p => p.id).join(','));
                 assert.equal(input.character.skillLevels[role.id],
                     professions.find(p => p.id === role.id)?.skillLevel);
                 const alreadyHasRole = input.character.roleIds.indexOf(role.id) !== -1;
