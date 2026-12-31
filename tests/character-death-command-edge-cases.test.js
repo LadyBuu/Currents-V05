@@ -28,6 +28,38 @@ function extractFunction(source, name) {
     throw new Error('Unclosed function: ' + name);
 }
 
+
+function loadRestoreLiving(character) {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    const context = {
+        CS: {
+            getLiveCharacterForMutation: id => id === character.id ? character : null,
+            updateCharacter: (id, patch) => {
+                Object.assign(character, patch);
+                return { success: true };
+            }
+        },
+        window: {
+            getCurrentYear: () => 1925,
+            isValidYear: year => Number.isInteger(year) && year > 0
+        },
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isMissing: value => value === undefined || value === null,
+        _isValidYearOrMissing: value => value === undefined || value === null ||
+            (Number.isInteger(value) && value > 0),
+        _fail: reason => ({ success: false, reason }),
+        _ok: value => Object.assign({ success: true }, value)
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'restoreLiving') + '\\nthis.restoreLiving = restoreLiving;',
+        context
+    );
+    return context.restoreLiving;
+}
+
 function loadMarkDeceased(character, validation) {
     const source = fs.readFileSync(
         path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
@@ -188,4 +220,44 @@ test('markDeceased copies complete execution metadata into the dated event', () 
             executionLocation: 'Old Square'
         }
     );
+});
+
+
+test('restoreLiving seeds a missing legacy death event even when other life events exist', () => {
+    const character = {
+        id: 'legacy-multi-life',
+        birthYear: 1880,
+        isDeceased: true,
+        deathYear: 1920,
+        deathCause: 'execution',
+        deathCauseDetail: 'Treason',
+        deathNotes: 'Historical note',
+        isMurder: false,
+        killerId: null,
+        murderMotive: null,
+        murderMethod: null,
+        isExecution: true,
+        executionReason: 'treason',
+        executionMethod: 'hanging',
+        executionLocation: 'Old Square',
+        lifeEvents: [
+            { type: 'custom', year: 1905, note: 'unrelated legacy event' },
+            { type: 'resurrection', year: 1915 }
+        ]
+    };
+    const restoreLiving = loadRestoreLiving(character);
+    const result = restoreLiving('legacy-multi-life');
+
+    assert.equal(result.success, true);
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(character.lifeEvents.map(event => event.type))),
+        ['custom', 'resurrection', 'death', 'resurrection']
+    );
+    const death = character.lifeEvents[2];
+    assert.equal(death.year, 1920);
+    assert.equal(death.deathCause, 'execution');
+    assert.equal(death.executionReason, 'treason');
+    assert.equal(death.executionMethod, 'hanging');
+    assert.equal(death.executionLocation, 'Old Square');
+    assert.equal(character.lifeEvents[3].year, 1925);
 });
