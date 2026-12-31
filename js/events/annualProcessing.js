@@ -817,7 +817,7 @@
             // =====================================================================
             if (options.collectTaxes !== false) {
                 try {
-                    if (typeof window.GovernmentCommands !== 'undefined' && 
+                    if (typeof window.GovernmentCommands !== 'undefined' &&
                         typeof window.GovernmentCommands.collectAllHouseholdTaxes === 'function') {
                         var taxResults = window.GovernmentCommands.collectAllHouseholdTaxes(processYear, {
                             showToast: false,
@@ -828,12 +828,32 @@
                             results.government.totalTaxCollected = taxResults.totalCollected || 0;
                             if (taxResults.errors && taxResults.errors.length > 0) {
                                 results.errors = results.errors.concat(
-                                    taxResults.errors.map(function(e) { 
-                                        return { system: 'tax_collection', error: e.reason, locationId: e.locationId };
+                                    taxResults.errors.map(function(e) {
+                                        return {
+                                            system: 'tax_collection',
+                                            error: e.reason || e.error || 'Household tax collection failed.',
+                                            locationId: e.locationId || null
+                                        };
                                     })
                                 );
                             }
+                            if (taxResults.success === false && (!taxResults.errors || !taxResults.errors.length)) {
+                                results.errors.push({
+                                    system: 'tax_collection',
+                                    error: taxResults.reason || 'Household tax collection did not complete successfully.'
+                                });
+                            }
+                        } else {
+                            results.errors.push({
+                                system: 'tax_collection',
+                                error: 'Household tax collection returned no result.'
+                            });
                         }
+                    } else {
+                        results.errors.push({
+                            system: 'tax_collection',
+                            error: 'GovernmentCommands.collectAllHouseholdTaxes is not available.'
+                        });
                     }
                 } catch (err) {
                     results.errors.push({ system: 'tax_collection', error: err.message });
