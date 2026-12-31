@@ -1400,6 +1400,41 @@
             }
         }
 
+        // Standalone institution runs must reconcile the same archived
+        // withdrawn-student tuition outcomes as the settlement-wide runner.
+        var archivedWithdrawalsForInstitution = Array.isArray(refreshedForTuition.withdrawals)
+            ? refreshedForTuition.withdrawals.slice() : [];
+        for (var aw = 0; aw < archivedWithdrawalsForInstitution.length; aw++) {
+            var archivedStudent = archivedWithdrawalsForInstitution[aw];
+            if (!archivedStudent || !archivedStudent.studentId) continue;
+            var hasPaidInstitutionYear = (archivedStudent.tuitionPayments || []).some(function (payment) {
+                return payment && Number(payment.year) === Number(currentYear) && payment.status === 'paid';
+            });
+            var archivedWithdrawalYear = Number(
+                archivedStudent.withdrawalYear || archivedStudent.withdrawnYear
+            );
+            if (!hasPaidInstitutionYear || !Number.isInteger(archivedWithdrawalYear) ||
+                archivedWithdrawalYear >= Number(currentYear)) continue;
+            var archivedReversal = _commands().chargeAnnualTuition(
+                inst.id, archivedStudent.studentId, currentYear,
+                { persist: shouldPersist }
+            );
+            if (!archivedReversal || archivedReversal.success !== true) {
+                results.errors.push({
+                    scope: 'tuition_reversal',
+                    institutionId: inst.id,
+                    studentId: archivedStudent.studentId,
+                    year: currentYear,
+                    error: archivedReversal && archivedReversal.reason ||
+                        'Withdrawn-student tuition reversal failed'
+                });
+                if (archivedReversal && (archivedReversal.partial === true ||
+                    (archivedReversal.rollbackErrors && archivedReversal.rollbackErrors.length))) {
+                    results.persistenceBlocked = true;
+                }
+            }
+        }
+
         results.processedStudentCount = _uniqueTouchedStudents(results).length;
         delete results._evaluatedStudentIds;
 
@@ -1499,7 +1534,7 @@
 
         var fatalErrors = results.errors.filter(function (e) {
             return e.scope === 'learning' || e.scope === 'withdrawal' ||
-                e.scope === 'persist';
+                e.scope === 'tuition_reversal' || e.scope === 'persist';
         });
         results.success = fatalErrors.length === 0;
 
