@@ -764,7 +764,14 @@
             ? Object.assign({}, record.economy)
             : {};
         economy.transactions = Array.isArray(economy.transactions)
-            ? economy.transactions.slice()
+            ? economy.transactions.map(function(entry) {
+                return entry && typeof entry === 'object' ? Object.assign({}, entry) : entry;
+            })
+            : [];
+        economy.salaryIncomeHistory = Array.isArray(economy.salaryIncomeHistory)
+            ? economy.salaryIncomeHistory.map(function(entry) {
+                return entry && typeof entry === 'object' ? Object.assign({}, entry) : entry;
+            })
             : [];
         ['wealthLedger', 'debtLedger', 'foodLedger', 'livestockLedger', 'goodsLedger']
             .forEach(function (key) {
@@ -1320,6 +1327,191 @@
             roleId: roleId || null,
             amount: salary,
             year: y
+        });
+    }
+
+    /**
+     * Reconciles one character's annual household salary as a replaceable
+     * year-scoped outcome. The source key is stable across retries and salary
+     * corrections, so a changed calculation adjusts the existing credit
+     * instead of appending another payment.
+     *
+     * Recipient changes are deliberately refused here: moving an existing
+     * source between households requires a coordinated two-household
+     * compensation boundary, not two unrelated credits.
+     */
+    function reconcileAnnualSalary(householdId, characterId, roleId, salary, year) {
+        if (!_isFiniteNumber(salary) || salary < 0) {
+            return _fail('INVALID_SALARY', 'Annual salary must be a finite non-negative number');
+        }
+        if (!_isFiniteNumber(year) || Math.floor(year) !== year) {
+            return _fail('INVALID_YEAR', 'Annual salary requires a whole-number year');
+        }
+        if (typeof characterId !== 'string' || !characterId) {
+            return _fail('INVALID_CHARACTER', 'Annual salary requires a character id');
+        }
+
+        var sourceKey = 'annual-character-salary:' + year + ':' + characterId;
+        var state = window.HouseholdState;
+        if (!state || !state._internal ||
+            typeof state._internal.getHouseholdRecord !== 'function') {
+            return _fail('STATE_UNAVAILABLE', 'HouseholdState is not available');
+        }
+
+        // Detect a previously reconciled source in another household. Never
+        // silently credit the new recipient while leaving the old credit in
+        // place.
+        var allHouseholds = typeof state.getAllHouseholds === 'function'
+            ? state.getAllHouseholds() : [];
+        for (var hi = 0; hi < allHouseholds.length; hi++) {
+            var other = allHouseholds[hi];
+            if (!other || other.id === householdId) continue;
+            var otherRecord = state._internal.getHouseholdRecord(other.id);
+            var otherHistory = otherRecord && otherRecord.economy &&
+                otherRecord.economy.salaryIncomeHistory;
+            if (Array.isArray(otherHistory) && otherHistory.some(function(entry) {
+                return entry && (entry.sourceKey === sourceKey ||
+                    (!entry.sourceKey && entry.year === year &&
+                     entry.characterId === characterId && (entry.roleId || null) === (roleId || null)));
+            })) {
+                return _fail('SALARY_RECIPIENT_CHANGED',
+                    'This annual salary is already recorded against another household; recipient migration needs a coordinated reversal.');
+            }
+        }
+
+        var household = _queries.getHousehold(householdId);
+        if (!household) return _fail('NOT_FOUND', 'Household not found');
+
+        return _applyMutation(householdId, function(record) {
+            var currentWealth = _isFiniteNumber(record.wealth) ? record.wealth : 0;
+            var economy = _copyEconomy(record);
+            if (!Array.isArray(economy.salaryIncomeHistory)) economy.salaryIncomeHistory = [];
+
+            var historyMatches = [];
+            for (var i = 0; i < economy.salaryIncomeHistory.length; i++) {
+                var history = economy.salaryIncomeHistory[i];
+                if (!history) continue;
+                if (history.sourceKey === sourceKey ||
+                    (!history.sourceKey && history.year === year &&
+                     history.characterId === characterId && (history.roleId || null) === (roleId || null))) {
+                    historyMatches.push(history);
+                }
+            }
+            if (historyMatches.length > 1) {
+                return { __abort: true, code: 'AMBIGUOUS_LEGACY_SALARY',
+                    reason: 'Multiple legacy salary entries match this character and year; refusing an unsafe automatic merge.' };
+            }
+
+            var ledgerMatches = [];
+            for (var li = 0; li < economy.wealthLedger.length; li++) {
+                var ledgerEvent = economy.wealthLedger[li];
+                if (!ledgerEvent) continue;
+                if (ledgerEvent.sourceKey === sourceKey ||
+                    (ledgerEvent.type === 'salary_received' && !ledgerEvent.sourceKey &&
+                     ledgerEvent.year === year && ledgerEvent.characterId === characterId &&
+                     (ledgerEvent.roleId || null) === (roleId || null))) {
+                    ledgerMatches.push(ledgerEvent);
+                }
+            }
+            if (ledgerMatches.length > 1) {
+                return { __abort: true, code: 'AMBIGUOUS_LEGACY_SALARY',
+                    reason: 'Multiple legacy salary ledger entries match this character and year; refusing an unsafe automatic merge.' };
+            }
+
+            var historyEntry = historyMatches.length ? historyMatches[0] : null;
+            var ledgerEntry = ledgerMatches.length ? ledgerMatches[0] : null;
+            var ledgerSalaryAmount = ledgerEntry && _isFiniteNumber(ledgerEntry.reconciledSalaryAmount)
+                ? ledgerEntry.reconciledSalaryAmount
+                : (ledgerEntry && _isFiniteNumber(ledgerEntry.amount) ? ledgerEntry.amount : null);
+            var previousAmount = historyEntry && _isFiniteNumber(historyEntry.amount)
+                ? historyEntry.amount
+                : (ledgerSalaryAmount !== null ? ledgerSalaryAmount : 0);
+            if (historyEntry && ledgerEntry && ledgerSalaryAmount !== null &&
+                Math.abs(historyEntry.amount - ledgerSalaryAmount) > 0.000001) {
+                return { __abort: true, code: 'SALARY_HISTORY_MISMATCH',
+                    reason: 'Salary history and wealth ledger disagree; refusing to guess which balance is authoritative.' };
+            }
+
+            var delta = salary - previousAmount;
+            var newWealth = currentWealth + delta;
+            if (ledgerEntry) {
+                if (ledgerEntry.includedInOpeningBalance === true &&
+                    _isFiniteNumber(economy.wealthLedgerOpeningBalance)) {
+                    economy.wealthLedgerOpeningBalance += delta;
+                }
+                if (ledgerEntry.type === 'salary_adjustment' &&
+                    _isFiniteNumber(ledgerEntry.reconciledSalaryAmount)) {
+                    ledgerEntry.amount = (_isFiniteNumber(ledgerEntry.amount)
+                        ? ledgerEntry.amount : 0) + delta;
+                    ledgerEntry.reconciledSalaryAmount = salary;
+                } else {
+                    ledgerEntry.amount = salary;
+                }
+                ledgerEntry.sourceKey = sourceKey;
+            } else {
+                // A legacy history row may predate wealth-ledger coverage.
+                // Record only the correction delta, never replay the already
+                // paid original amount into the historical balance.
+                var salaryEvent = _recordWealthLedger(economy, year, historyEntry ? delta : salary,
+                    historyEntry ? 'salary_adjustment' : 'salary_received', {
+                        characterId: characterId, roleId: roleId || null, sourceKey: sourceKey
+                    }, currentWealth);
+                if (historyEntry && salaryEvent) salaryEvent.reconciledSalaryAmount = salary;
+            }
+
+            if (historyEntry) {
+                historyEntry.amount = salary;
+                historyEntry.sourceKey = sourceKey;
+                historyEntry.timestamp = Date.now();
+            } else {
+                economy.salaryIncomeHistory.push({
+                    year: year, characterId: characterId, roleId: roleId || null,
+                    amount: salary, sourceKey: sourceKey, timestamp: Date.now()
+                });
+            }
+            var salaryHistoryCap = C.THRESHOLDS.MAX_SALARY_HISTORY;
+            if (economy.salaryIncomeHistory.length > salaryHistoryCap) {
+                economy.salaryIncomeHistory = economy.salaryIncomeHistory.slice(-salaryHistoryCap);
+            }
+
+            economy.salaryIncome = (_isFiniteNumber(economy.salaryIncome)
+                ? economy.salaryIncome : 0) + delta;
+            var transaction = null;
+            var transactionMatches = 0;
+            for (var ti = economy.transactions.length - 1; ti >= 0; ti--) {
+                var candidateTransaction = economy.transactions[ti];
+                if (!candidateTransaction || candidateTransaction.type !== 'salary_received') continue;
+                if (candidateTransaction.sourceKey === sourceKey ||
+                    (!candidateTransaction.sourceKey && candidateTransaction.year === year &&
+                     candidateTransaction.characterId === characterId &&
+                     (candidateTransaction.roleId || null) === (roleId || null))) {
+                    transaction = candidateTransaction;
+                    transactionMatches++;
+                }
+            }
+            if (transactionMatches > 1) {
+                return { __abort: true, code: 'AMBIGUOUS_LEGACY_SALARY',
+                    reason: 'Multiple legacy salary transactions match this character and year; refusing an unsafe automatic merge.' };
+            }
+            if (transaction) {
+                transaction.sourceKey = sourceKey;
+                transaction.amount = salary;
+                transaction.oldWealth = newWealth - salary;
+                transaction.newWealth = newWealth;
+                transaction.timestamp = Date.now();
+            } else {
+                _pushTransaction(economy, {
+                    year: year, type: 'salary_received', amount: salary,
+                    roleId: roleId || null, characterId: characterId,
+                    sourceKey: sourceKey, oldWealth: currentWealth,
+                    newWealth: newWealth, timestamp: Date.now()
+                });
+            }
+
+            return { wealth: newWealth, economy: economy };
+        }, {
+            characterId: characterId, roleId: roleId || null,
+            amount: salary, year: year, sourceKey: sourceKey
         });
     }
 
@@ -2506,6 +2698,7 @@
 
         // ===== Salary / tuition / school =====
         receiveSalary: receiveSalary,
+        reconcileAnnualSalary: reconcileAnnualSalary,
         getSalaryIncome: getSalaryIncome,
         getTotalSalariesReceived: getTotalSalariesReceived,
         trackTuitionExpense: trackTuitionExpense,

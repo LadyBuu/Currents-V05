@@ -261,10 +261,17 @@
     }
 
     function _receiveSalary(householdId, characterId, roleId, amount, year) {
+        if (window.HouseholdEconomy &&
+            typeof window.HouseholdEconomy.reconcileAnnualSalary === 'function') {
+            return window.HouseholdEconomy.reconcileAnnualSalary(
+                householdId, characterId, roleId, amount, year
+            );
+        }
+        // Compatibility fallback for reduced test harnesses and older integrations.
         if (typeof window.receiveSalary === 'function') {
             return window.receiveSalary(householdId, characterId, roleId, amount, year);
         }
-        if (typeof window.HouseholdEconomy !== 'undefined' && window.HouseholdEconomy.receiveSalary) {
+        if (window.HouseholdEconomy && typeof window.HouseholdEconomy.receiveSalary === 'function') {
             return window.HouseholdEconomy.receiveSalary(householdId, characterId, roleId, amount, year);
         }
         return false;
