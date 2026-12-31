@@ -3399,30 +3399,21 @@
     function processPrivateSchoolProfit(institutionId, year) {
         var inst = _state()._getInstitutionCanonical(institutionId);
         if (!inst) return _fail('Institution not found');
-        if (inst.ownershipType !== 'private') {
-            return _fail('Only private schools generate profit');
-        }
+        if (inst.ownershipType !== 'private') return _fail('Only private schools generate profit');
         var calc = calculatePrivateSchoolProfit(institutionId, year);
         if (!calc.success) return calc;
 
         var history = (inst.profitHistory || []).slice();
-        var prior = history.find(function(entry) {
+        var matches = history.filter(function(entry) {
             return entry && entry.year === calc.year;
         });
-        if (prior) {
-            return _ok({
-                institutionId: institutionId,
-                year: calc.year,
-                profit: prior.profit,
-                ownerId: inst.ownerId,
-                ownerType: inst.ownerType,
-                alreadyProcessed: true
-            });
+        if (matches.length > 1) {
+            return _fail('Multiple private-school profit records exist for this year; reconcile them before retrying.');
         }
-
-        var institutionSnapshot = _state()._transactionSnapshotInstitution(institutionId);
-        if (!institutionSnapshot) {
-            return _fail('Could not snapshot the private institution before profit processing.');
+        var prior = matches.length ? matches[0] : null;
+        if (prior && prior.householdId && inst.ownerType === 'household' &&
+            prior.householdId !== inst.ownerId) {
+            return _fail('The school owner household changed after profit was paid; coordinated recipient migration is required.');
         }
 
         var householdId = null;
@@ -3438,12 +3429,37 @@
             } else {
                 return _fail('Unsupported private school owner type');
             }
+        }
+        if (prior && prior.householdId && householdId && prior.householdId !== householdId) {
+            return _fail('The school owner household changed after profit was paid; coordinated recipient migration is required.');
+        }
+        if (prior && Math.abs((Number(prior.profit) || 0) - calc.profit) < 0.000001 &&
+            (prior.householdId || null) === (householdId || null)) {
+            return _ok({
+                institutionId: institutionId, year: calc.year, profit: prior.profit,
+                ownerId: inst.ownerId, ownerType: inst.ownerType, alreadyProcessed: true
+            });
+        }
 
-            var transferResult;
+        var institutionSnapshot = _state()._transactionSnapshotInstitution(institutionId);
+        if (!institutionSnapshot) return _fail('Could not snapshot the private institution before profit processing.');
+
+        var sourceKey = 'annual-school-profit:' + institutionId + ':' + calc.year;
+        var transferResult = null;
+        if (householdId) {
             try {
-                transferResult = _updateHouseholdWealth(
-                    householdId, calc.profit, 'Profit from ' + inst.name
-                );
+                if (window.HouseholdEconomy &&
+                    typeof window.HouseholdEconomy.receiveSchoolProfit === 'function') {
+                    transferResult = window.HouseholdEconomy.receiveSchoolProfit(
+                        householdId, calc.profit, institutionId, calc.year,
+                        { sourceKey: sourceKey }
+                    );
+                } else {
+                    transferResult = _updateHouseholdWealth(
+                        householdId, calc.profit - (prior ? prior.profit : 0),
+                        'Profit from ' + inst.name
+                    );
+                }
             } catch (e) {
                 return _fail('Private school profit transfer failed: ' +
                     (e && e.message ? e.message : 'unknown error'));
@@ -3455,59 +3471,55 @@
             }
         }
 
-        history.push({
-            year: calc.year,
-            profit: calc.profit,
-            income: calc.income,
-            expenses: calc.expenses,
-            students: calc.studentCount
-        });
+        var replacement = {
+            year: calc.year, profit: calc.profit, income: calc.income,
+            expenses: calc.expenses, students: calc.studentCount,
+            householdId: householdId
+        };
+        if (prior) history[history.indexOf(prior)] = replacement;
+        else history.push(replacement);
         if (history.length > 40) history = history.slice(-40);
+
         var updated = _state()._updateInstitution(institutionId, {
-            annualIncome: calc.income,
-            annualExpenses: calc.expenses,
-            netProfit: calc.profit,
-            profitHistory: history
+            annualIncome: calc.income, annualExpenses: calc.expenses,
+            netProfit: calc.profit, profitHistory: history
         });
-        if (!updated) {
-            if (householdId) {
-                var rollbackResult;
-                try {
-                    rollbackResult = _updateHouseholdWealth(
-                        householdId, -calc.profit,
-                        'Rollback failed private school profit record for ' + inst.name
+        var rollbackOwner = function(reason) {
+            if (!householdId) return { success: true };
+            try {
+                if (window.HouseholdEconomy &&
+                    typeof window.HouseholdEconomy.receiveSchoolProfit === 'function') {
+                    return window.HouseholdEconomy.receiveSchoolProfit(
+                        householdId, prior ? prior.profit : 0, institutionId, calc.year,
+                        { sourceKey: sourceKey }
                     );
-                } catch (rollbackError) {
-                    return _fail('Profit record failed and household rollback threw; owner balance may remain changed', {
-                        compensationSucceeded: false,
-                        compensationError: rollbackError.message || 'unknown error'
-                    });
                 }
-                if (!rollbackResult || rollbackResult.success !== true) {
-                    return _fail('Profit record failed and household rollback was rejected; owner balance may remain changed', {
-                        compensationSucceeded: false,
-                        compensationResult: rollbackResult || null
-                    });
-                }
-                return _fail('Profit record failed; owner transfer was successfully reversed', {
-                    compensationSucceeded: true
+                return _updateHouseholdWealth(
+                    householdId, (prior ? prior.profit : 0) - calc.profit, reason
+                );
+            } catch (rollbackError) {
+                return { success: false, reason: rollbackError.message || 'unknown rollback error' };
+            }
+        };
+        if (!updated) {
+            var rollbackResult = rollbackOwner('Rollback failed private school profit record for ' + inst.name);
+            if (!rollbackResult || rollbackResult.success !== true) {
+                return _fail('Profit record failed and owner rollback was not confirmed.', {
+                    compensationSucceeded: false, compensationResult: rollbackResult || null
                 });
             }
-            return _fail('Private school profit record could not be saved');
+            return _fail('Profit record failed; owner transfer was successfully reversed.', {
+                compensationSucceeded: true
+            });
         }
 
         var persisted = false;
-        try {
-            persisted = _persist() === true;
-        } catch (persistError) {
-            persisted = false;
-        }
+        try { persisted = _persist() === true; } catch (persistError) { persisted = false; }
         if (!persisted) {
             var institutionRestore = _state()._transactionRestoreInstitution(institutionSnapshot);
             if (!institutionRestore || institutionRestore.success !== true) {
-                return _fail('Private school profit record persistence failed and institution restoration could not be confirmed.', {
-                    partial: true,
-                    compensationSucceeded: false,
+                return _fail('Private school profit persistence failed and institution restoration could not be confirmed.', {
+                    partial: true, compensationSucceeded: false,
                     rollbackErrors: [{
                         participant: 'education-institution',
                         reason: institutionRestore && institutionRestore.reason
@@ -3515,42 +3527,20 @@
                     }]
                 });
             }
-
-            if (householdId) {
-                var profitCompensation;
-                try {
-                    profitCompensation = _updateHouseholdWealth(
-                        householdId, -calc.profit,
-                        'Rollback unpersisted private school profit for ' + inst.name
-                    );
-                } catch (compensationError) {
-                    return _fail('Private school profit record persistence failed and owner compensation threw.', {
-                        partial: true,
-                        compensationSucceeded: false,
-                        compensationError: compensationError.message || 'unknown error'
-                    });
-                }
-                if (!profitCompensation || profitCompensation.success !== true) {
-                    return _fail('Private school profit record persistence failed and owner compensation was rejected.', {
-                        partial: true,
-                        compensationSucceeded: false,
-                        compensationResult: profitCompensation || null
-                    });
-                }
+            var compensation = rollbackOwner('Rollback unpersisted private school profit for ' + inst.name);
+            if (!compensation || compensation.success !== true) {
+                return _fail('Private school profit persistence failed and owner compensation was rejected.', {
+                    partial: true, compensationSucceeded: false,
+                    compensationResult: compensation || null
+                });
             }
-
-            return _fail('Private school profit record persistence failed; owner transfer was reversed.', {
-                compensationSucceeded: true,
-                partial: false
+            return _fail('Private school profit persistence failed; owner transfer was reversed.', {
+                compensationSucceeded: true, partial: false
             });
         }
-
         return _ok({
-            institutionId: institutionId,
-            year: calc.year,
-            profit: calc.profit,
-            ownerId: inst.ownerId,
-            ownerType: inst.ownerType
+            institutionId: institutionId, year: calc.year, profit: calc.profit,
+            ownerId: inst.ownerId, ownerType: inst.ownerType
         });
     }
 
