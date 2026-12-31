@@ -197,7 +197,7 @@
         var eventPayload = {
             type: 'wealthAdjusted',
             year: year,
-            delta: delta,
+            delta: effectiveDelta,
             wealthBefore: wealthBefore,
             wealthAfter: wealthAfter
         };
