@@ -79,6 +79,67 @@
             return true;
         }).map(assetSnapshot);
     }
+    function _latestDatedEntry(entries, referenceYear) {
+        if (!Array.isArray(entries)) return null;
+        var best = null, bestYear = -Infinity, bestSequence = -Infinity;
+        entries.forEach(function (entry, index) {
+            if (!entry || !Number.isInteger(entry.year) || entry.year > referenceYear) return;
+            var sequence = Number.isInteger(entry.sequence) ? entry.sequence : index;
+            if (entry.year > bestYear || (entry.year === bestYear && sequence >= bestSequence)) {
+                best = entry; bestYear = entry.year; bestSequence = sequence;
+            }
+        });
+        return best;
+    }
+    function _nextHistorySequence(entries) {
+        return (Array.isArray(entries) ? entries : []).reduce(function (max, entry) {
+            return Math.max(max, entry && Number.isInteger(entry.sequence) ? entry.sequence : -1);
+        }, -1) + 1;
+    }
+    function _assetAtYear(asset, referenceYear, includeDisposed) {
+        if (!asset || !Number.isInteger(asset.acquiredYear) || asset.acquiredYear > referenceYear) return null;
+        if (!Array.isArray(asset.ownershipHistory) || !asset.ownershipHistory.length ||
+            !Array.isArray(asset.valueHistory) || !asset.valueHistory.length) return null;
+        var owner = _latestDatedEntry(asset.ownershipHistory, referenceYear);
+        var valuation = _latestDatedEntry(asset.valueHistory, referenceYear);
+        if (!owner || !valuation || typeof owner.ownerType !== 'string' ||
+            typeof owner.ownerId !== 'string' || !finite(Number(valuation.value)) ||
+            Number(valuation.value) < 0) return null;
+        var disposal = _latestDatedEntry(asset.disposalHistory, referenceYear);
+        var disposed = !!disposal;
+        if (disposed && includeDisposed !== true) return null;
+        var projected = assetSnapshot(asset);
+        projected.ownerType = owner.ownerType;
+        projected.ownerId = owner.ownerId;
+        projected.ownerName = owner.ownerName || null;
+        projected.estimatedValue = round(Number(valuation.value));
+        projected.status = disposed ? 'disposed' : 'active';
+        projected.disposedYear = disposed ? disposal.year : null;
+        projected.disposalValue = disposed ? disposal.value : null;
+        projected.snapshotYear = referenceYear;
+        projected.historicalProjection = true;
+        return projected;
+    }
+    function getAssetAtYear(assetId, referenceYear, options) {
+        var y = year(referenceYear);
+        if (y === null) return null;
+        var asset = findAsset(assetId);
+        return asset ? _assetAtYear(asset, y, options && options.includeDisposed === true) : null;
+    }
+    function getAssetsAtYear(referenceYear, filters) {
+        filters = filters || {};
+        var y = year(referenceYear);
+        if (y === null) return [];
+        return list(ASSETS).map(function (asset) {
+            return _assetAtYear(asset, y, filters.includeDisposed === true);
+        }).filter(function (asset) {
+            if (!asset) return false;
+            if (filters.ownerType && asset.ownerType !== filters.ownerType) return false;
+            if (filters.ownerId && asset.ownerId !== filters.ownerId) return false;
+            if (filters.type && asset.type !== filters.type) return false;
+            return true;
+        });
+    }
     function createAsset(input) {
         input = input || {};
         var name = String(input.name || '').trim();
@@ -146,9 +207,14 @@
             if (!finite(val) || val < 0) return fail('Estimated value must be a non-negative finite number.');
             val = round(val);
             if (val !== Number(a.estimatedValue)) {
+                var valuationYear = updates.year === undefined ? currentYear() : year(updates.year);
+                if (valuationYear === null) return fail('Valuation year must be a valid integer year.');
+                if (valuationYear < a.acquiredYear) return fail('Valuation year cannot precede asset acquisition.');
                 if (!Array.isArray(a.valueHistory)) a.valueHistory = [];
-                a.valueHistory.push({ year: year(updates.year) === null ? currentYear() : year(updates.year), value: val, method: String(updates.valuationMethod || a.valuationMethod || 'manual'), notes: String(updates.valuationNotes || '') });
-                a.estimatedValue = val;
+                a.valueHistory.push({ year: valuationYear, sequence: _nextHistorySequence(a.valueHistory), value: val, method: String(updates.valuationMethod || a.valuationMethod || 'manual'), notes: String(updates.valuationNotes || '') });
+                a.valueHistory.sort(function (x, y) { return x.year - y.year || (x.sequence || 0) - (y.sequence || 0); });
+                var latestValuation = _latestDatedEntry(a.valueHistory, Number.MAX_SAFE_INTEGER);
+                a.estimatedValue = latestValuation ? Number(latestValuation.value) : val;
             }
         }
         if (updates.valuationMethod !== undefined) a.valuationMethod = String(updates.valuationMethod || '');
@@ -167,9 +233,14 @@
         if (a.ownerType === ownerType && a.ownerId === nextId) return ok({ asset: assetSnapshot(a), unchanged: true });
         var y = year(options.year == null ? currentYear() : options.year);
         if (y === null) return fail('Transfer year must be a valid integer year.');
+        if (y < a.acquiredYear) return fail('Transfer year cannot precede asset acquisition.');
         if (!Array.isArray(a.ownershipHistory)) a.ownershipHistory = [];
-        a.ownershipHistory.push({ year: y, action: 'transferred', previousOwnerType: a.ownerType, previousOwnerId: a.ownerId, ownerType: ownerType, ownerId: nextId, ownerName: nextName || null, reason: String(options.reason || '') });
-        a.ownerType = ownerType; a.ownerId = nextId; a.ownerName = nextName || null; a.updatedAt = Date.now();
+        var priorOwner = _latestDatedEntry(a.ownershipHistory, y);
+        a.ownershipHistory.push({ year: y, sequence: _nextHistorySequence(a.ownershipHistory), action: 'transferred', previousOwnerType: priorOwner && priorOwner.ownerType || null, previousOwnerId: priorOwner && priorOwner.ownerId || null, ownerType: ownerType, ownerId: nextId, ownerName: nextName || null, reason: String(options.reason || '') });
+        a.ownershipHistory.sort(function (x, y) { return x.year - y.year || (x.sequence || 0) - (y.sequence || 0); });
+        var latestOwner = _latestDatedEntry(a.ownershipHistory, Number.MAX_SAFE_INTEGER);
+        if (latestOwner) { a.ownerType = latestOwner.ownerType; a.ownerId = latestOwner.ownerId; a.ownerName = latestOwner.ownerName || null; }
+        a.updatedAt = Date.now();
         notify('assetTransferred', { assetId: assetId });
         return ok({ asset: assetSnapshot(a) });
     }
@@ -181,6 +252,7 @@
         var y = year(options.year == null ? currentYear() : options.year);
         var value = options.disposalValue == null || options.disposalValue === '' ? null : Number(options.disposalValue);
         if (y === null) return fail('Disposal year must be a valid integer year.');
+        if (y < a.acquiredYear) return fail('Disposal year cannot precede asset acquisition.');
         if (value !== null && (!finite(value) || value < 0)) return fail('Disposal value must be a non-negative finite number.');
         if (!Array.isArray(a.disposalHistory)) a.disposalHistory = [];
         var entry = { year: y, value: value === null ? null : round(value), reason: String(options.reason || '') };
@@ -396,7 +468,7 @@
         return { valid: errors.length === 0, errors: errors, count: list(ASSETS).length };
     }
     w.WealthSystem = Object.freeze({
-        ASSET_TYPES: TYPES.slice(), getAsset: getAsset, getAssets: getAssets,
+        ASSET_TYPES: TYPES.slice(), getAsset: getAsset, getAssets: getAssets, getAssetAtYear: getAssetAtYear, getAssetsAtYear: getAssetsAtYear,
         createAsset: createAsset, updateAsset: updateAsset, transferAsset: transferAsset,
         disposeAsset: disposeAsset, calculateNetWorth: calculateNetWorth,
         getCharacterNetWorth: getCharacterNetWorth, getHouseholdNetWorth: getHouseholdNetWorth,
