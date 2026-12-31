@@ -117,7 +117,7 @@
             details: [],
             errors: []
         };
-        var resolvedSalarySources = Object.create(null);
+        var activeSalarySources = Object.create(null);
         var preservedSalarySources = Object.create(null);
 
         if (!window.CharacterQueries ||
@@ -161,7 +161,7 @@
             var historicalCharacter = window.CharacterQueries.getCharacterAtYear(char.id, year);
             if (!historicalCharacter) {
                 if (typeof char.birthYear === 'number' && char.birthYear > year) {
-                    resolvedSalarySources[salarySourceKey] = true;
+                    activeSalarySources[salarySourceKey] = true;
                     continue;
                 }
                 preservedSalarySources[salarySourceKey] = true;
@@ -365,14 +365,14 @@
 
         if (!dryRun) {
             _reverseStaleAnnualCharacterSalarySources(
-                year, resolvedSalarySources, preservedSalarySources, results
+                year, activeSalarySources, preservedSalarySources, results
             );
         }
 
         return results;
     }
 
-    function _reverseStaleAnnualCharacterSalarySources(year, resolvedSources, preservedSources, results) {
+    function _reverseStaleAnnualCharacterSalarySources(year, activeSources, preservedSources, results) {
         var state = window.HouseholdState;
         var economy = window.HouseholdEconomy;
         if (!state || typeof state.getAllHouseholds !== 'function' ||
@@ -409,7 +409,7 @@
                     ? entry.sourceKey
                     : prefix + entry.characterId;
                 if (sourceKey.indexOf(prefix) !== 0 ||
-                    resolvedSources[sourceKey] || preservedSources[sourceKey]) continue;
+                    activeSources[sourceKey] || preservedSources[sourceKey]) continue;
                 if (typeof entry.amount !== 'number' || !isFinite(entry.amount) || entry.amount <= 0) continue;
                 if (!candidates[sourceKey]) candidates[sourceKey] = [];
                 candidates[sourceKey].push({
