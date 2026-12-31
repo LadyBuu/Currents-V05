@@ -212,7 +212,8 @@
         'minSkillLevel',
         'genderRestriction',
         'requiredRankId',
-        'minExperience'
+        'minExperience',
+        'year'
     ];
 
     var ALLOWED_ASSIGNMENT_FIELDS = [

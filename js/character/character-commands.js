@@ -3338,7 +3338,10 @@
             qualificationAwarded: incoming.qualificationAwarded !== undefined ? incoming.qualificationAwarded : (base.qualificationAwarded || null),
             qualificationAwards: Array.isArray(incoming.qualificationAwards)
                 ? incoming.qualificationAwards.map(function (award) { return Object.assign({}, award); })
-                : (Array.isArray(base.qualificationAwards) ? base.qualificationAwards.map(function (award) { return Object.assign({}, award); }) : [])
+                : (Array.isArray(base.qualificationAwards) ? base.qualificationAwards.map(function (award) { return Object.assign({}, award); }) : []),
+            statusHistory: Array.isArray(incoming.statusHistory)
+                ? incoming.statusHistory.map(function (event) { return Object.assign({}, event); })
+                : (Array.isArray(base.statusHistory) ? base.statusHistory.map(function (event) { return Object.assign({}, event); }) : [])
         };
     }
 
@@ -3443,12 +3446,25 @@
             return _fail('Character has already completed this education programme.');
         }
 
+        var enrollmentYear = _isMissing(data.enrolledYear)
+            ? window.getCurrentYear() : Number(data.enrolledYear);
+        if (!Number.isInteger(enrollmentYear) || enrollmentYear < 1) {
+            return _fail('Enrollment year must be a positive integer.');
+        }
+        var statusHistory = Array.isArray(current && current.statusHistory)
+            ? current.statusHistory.map(function (event) { return Object.assign({}, event); }) : [];
+        statusHistory.push({
+            year: enrollmentYear,
+            status: 'enrolled',
+            degreeId: data.degreeId || null,
+            reason: 'enrollment'
+        });
+        statusHistory.sort(function (a, b) { return Number(a.year) - Number(b.year); });
         var entry = _normaliseEducationEntry(current, {
+            statusHistory: statusHistory,
             institutionName: data.institutionName,
             institutionType: data.institutionType,
-            enrolledYear: _isMissing(data.enrolledYear)
-                ? window.getCurrentYear()
-                : data.enrolledYear,
+            enrolledYear: enrollmentYear,
             graduated: false,
             graduationYear: null,
             grantedRole: null,
@@ -3571,11 +3587,23 @@
             return _fail('Character has already graduated from this institution.');
         }
 
+        var graduationYear = _isMissing(data.graduationYear)
+            ? window.getCurrentYear() : Number(data.graduationYear);
+        if (!Number.isInteger(graduationYear) || graduationYear < 1) {
+            return _fail('Graduation year must be a positive integer.');
+        }
+        var statusHistory = Array.isArray(current.statusHistory)
+            ? current.statusHistory.map(function (event) { return Object.assign({}, event); }) : [];
+        statusHistory.push({
+            year: graduationYear,
+            status: 'graduated',
+            reason: 'graduation'
+        });
+        statusHistory.sort(function (a, b) { return Number(a.year) - Number(b.year); });
         var entry = _normaliseEducationEntry(current, {
+            statusHistory: statusHistory,
             graduated: true,
-            graduationYear: _isMissing(data.graduationYear)
-                ? window.getCurrentYear()
-                : data.graduationYear,
+            graduationYear: graduationYear,
             grantedRole: _isMissing(data.grantedRole) ? null : data.grantedRole,
             degreeId: data.degreeId,
             degreeName: data.degreeName,
@@ -3651,12 +3679,23 @@
             return _fail('Character has already graduated from this institution.');
         }
 
+        var withdrawalYear = _isMissing(data.year) ? window.getCurrentYear() : Number(data.year);
+        if (!Number.isInteger(withdrawalYear) || withdrawalYear < 1) {
+            return _fail('Withdrawal year must be a positive integer.');
+        }
+        var statusHistory = Array.isArray(current.statusHistory)
+            ? current.statusHistory.map(function (event) { return Object.assign({}, event); }) : [];
+        statusHistory.push({
+            year: withdrawalYear,
+            status: 'withdrawn',
+            reason: _isMissing(data.reason) ? 'Withdrew' : String(data.reason)
+        });
+        statusHistory.sort(function (a, b) { return Number(a.year) - Number(b.year); });
         var entry = _normaliseEducationEntry(current, {
+            statusHistory: statusHistory,
             withdrawn: true,
             withdrawnReason: _isMissing(data.reason) ? 'Withdrew' : data.reason,
-            withdrawnYear: _isMissing(data.year)
-                ? window.getCurrentYear()
-                : data.year
+            withdrawnYear: withdrawalYear
         });
 
         var write = _writeEducationEntry(characterId, institutionId, entry);
@@ -3703,11 +3742,23 @@
             return _fail('Character has already graduated from this institution.');
         }
 
+        var graduationYear = _isMissing(data.graduationYear)
+            ? window.getCurrentYear() : Number(data.graduationYear);
+        if (!Number.isInteger(graduationYear) || graduationYear < 1) {
+            return _fail('Graduation year must be a positive integer.');
+        }
+        var statusHistory = Array.isArray(current.statusHistory)
+            ? current.statusHistory.map(function (event) { return Object.assign({}, event); }) : [];
+        statusHistory.push({
+            year: graduationYear,
+            status: 'graduated',
+            reason: 'graduation'
+        });
+        statusHistory.sort(function (a, b) { return Number(a.year) - Number(b.year); });
         var entry = _normaliseEducationEntry(current, {
+            statusHistory: statusHistory,
             graduated: true,
-            graduationYear: _isMissing(data.graduationYear)
-                ? window.getCurrentYear()
-                : data.graduationYear,
+            graduationYear: graduationYear,
             grantedRole: _isMissing(data.grantedRole) ? null : data.grantedRole,
             degreeId: data.degreeId,
             degreeName: data.degreeName,

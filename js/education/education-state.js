@@ -269,6 +269,7 @@
     var _CONTAINER_ARRAY_FIELDS = [
         'students',
         'graduates',
+        'withdrawals',
         'teachers',
         'curriculum',
         'degrees',
@@ -276,6 +277,7 @@
         'history',
         'headmasterHistory',
         'tuitionHistory',
+        'tuitionPolicyHistory',
         'governmentFundingHistory',
         'profitHistory'
     ];
@@ -712,6 +714,7 @@
         // normalized arrays.
         if (!Array.isArray(inst.students)) inst.students = [];
         if (!Array.isArray(inst.graduates)) inst.graduates = [];
+        if (!Array.isArray(inst.withdrawals)) inst.withdrawals = [];
         if (!Array.isArray(inst.teachers)) inst.teachers = [];
         if (!Array.isArray(inst.curriculum)) inst.curriculum = [];
         if (!Array.isArray(inst.degrees)) inst.degrees = [];
@@ -719,6 +722,7 @@
         if (!Array.isArray(inst.history)) inst.history = [];
         if (!Array.isArray(inst.headmasterHistory)) inst.headmasterHistory = [];
         if (!Array.isArray(inst.tuitionHistory)) inst.tuitionHistory = [];
+        if (!Array.isArray(inst.tuitionPolicyHistory)) inst.tuitionPolicyHistory = [];
         if (!Array.isArray(inst.governmentFundingHistory)) {
             inst.governmentFundingHistory = [];
         }

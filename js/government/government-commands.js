@@ -481,7 +481,12 @@
             genderRestriction: data.genderRestriction || C.GENDER_EITHER,
             requiredRankId: data.requiredRankId || null,
             minExperience: data.minExperience != null ? data.minExperience : 0,
-            salaryOverrides: []
+            salaryOverrides: [],
+            createdYear: _now(),
+            priorityHistory: [{
+                year: _now(),
+                priority: data.priority != null ? data.priority : C.DEFAULT_POSITION_PRIORITY
+            }]
         };
 
         State._addPosition(departmentId, position);
@@ -502,6 +507,28 @@
 
         var fieldErr = _validateFieldAllowlist(updates, C.ALLOWED_POSITION_FIELDS, 'position');
         if (fieldErr) return _fail(fieldErr, C.CODES.VALIDATION);
+
+        var hasEffectiveYear = Object.prototype.hasOwnProperty.call(updates, 'year');
+        var hasPriorityUpdate = Object.prototype.hasOwnProperty.call(updates, 'priority');
+        if (hasPriorityUpdate && (typeof updates.priority !== 'number' || !isFinite(updates.priority))) {
+            return _fail('Position priority must be a finite number', C.CODES.VALIDATION);
+        }
+        if (hasEffectiveYear && !hasPriorityUpdate) {
+            return _fail('An effective year is currently supported only for position priority changes', C.CODES.VALIDATION);
+        }
+        if (hasEffectiveYear && Object.keys(updates).some(function(key) {
+            return key !== 'year' && key !== 'priority';
+        })) {
+            return _fail('A dated priority correction cannot also change undated position fields', C.CODES.VALIDATION);
+        }
+        var effectiveYear = hasEffectiveYear ? updates.year : _now();
+        if (hasPriorityUpdate &&
+            (typeof window.isValidYear !== 'function' || window.isValidYear(effectiveYear) !== true)) {
+            return _fail('Position priority effective year must be a valid world year', C.CODES.VALIDATION);
+        }
+        if (hasPriorityUpdate && typeof pos.createdYear === 'number' && effectiveYear < pos.createdYear) {
+            return _fail('Position priority cannot be changed before the position was created', C.CODES.VALIDATION);
+        }
 
         if (Object.prototype.hasOwnProperty.call(updates, 'requiredRankId')) {
             var rankError = _validateRequiredRankReference(updates.requiredRankId);
@@ -525,7 +552,39 @@
             if (!hier.valid) return _fail(hier.reason, C.CODES.CYCLE);
         }
 
-        State._updatePosition(departmentId, positionId, updates, C.ALLOWED_POSITION_FIELDS);
+        var positionUpdates = Object.assign({}, updates);
+        delete positionUpdates.year;
+        if (hasPriorityUpdate) {
+            if (!Array.isArray(pos.priorityHistory) || pos.priorityHistory.length === 0) {
+                // A legacy position has no trustworthy earlier baseline.
+                // Preserve its known current value at the current year before
+                // inserting a backdated correction.
+                pos.priorityHistory = [{
+                    year: _now(),
+                    priority: pos.priority
+                }];
+            }
+            pos.priorityHistory.push({
+                year: effectiveYear,
+                priority: updates.priority
+            });
+            pos.priorityHistory.sort(function(a, b) { return a.year - b.year; });
+            var latestCurrentPriorityYear = -Infinity;
+            for (var priorityIndex = 0; priorityIndex < pos.priorityHistory.length; priorityIndex++) {
+                var priorityEvent = pos.priorityHistory[priorityIndex];
+                if (priorityEvent && typeof priorityEvent.year === 'number' &&
+                    priorityEvent.year <= _now() && priorityEvent.year > latestCurrentPriorityYear) {
+                    latestCurrentPriorityYear = priorityEvent.year;
+                }
+            }
+            // Backdated corrections and future-scheduled changes update the
+            // historical projection without rolling the current value away
+            // from the latest event effective by the current world year.
+            if (effectiveYear > _now() || effectiveYear < latestCurrentPriorityYear) {
+                delete positionUpdates.priority;
+            }
+        }
+        State._updatePosition(departmentId, positionId, positionUpdates, C.ALLOWED_POSITION_FIELDS);
         _commit(C.EVENTS.POSITION_UPDATED, { departmentId: departmentId, positionId: positionId });
 
         _log('government', 'position_updated',
@@ -1026,9 +1085,17 @@
         var v = Rules.validateSalaryUpdate(positionId, newSalary);
         if (!v.valid) return _fail(v.reason, C.CODES.VALIDATION);
 
+        var effectiveYear = options.year != null ? options.year : _now();
+        if (typeof window.isValidYear !== 'function' || window.isValidYear(effectiveYear) !== true) {
+            return _fail('Salary override year must be a valid world year', C.CODES.VALIDATION);
+        }
+        if (typeof pos.createdYear === 'number' && effectiveYear < pos.createdYear) {
+            return _fail('Salary override cannot predate the position', C.CODES.VALIDATION);
+        }
+
         State._appendSalaryOverride(departmentId, positionId, {
             salary: newSalary,
-            year: options.year != null ? options.year : _now(),
+            year: effectiveYear,
             reason: options.reason || 'Manual adjustment'
         });
 

@@ -79,6 +79,67 @@
             return true;
         }).map(assetSnapshot);
     }
+    function _latestDatedEntry(entries, referenceYear) {
+        if (!Array.isArray(entries)) return null;
+        var best = null, bestYear = -Infinity, bestSequence = -Infinity;
+        entries.forEach(function (entry, index) {
+            if (!entry || !Number.isInteger(entry.year) || entry.year > referenceYear) return;
+            var sequence = Number.isInteger(entry.sequence) ? entry.sequence : index;
+            if (entry.year > bestYear || (entry.year === bestYear && sequence >= bestSequence)) {
+                best = entry; bestYear = entry.year; bestSequence = sequence;
+            }
+        });
+        return best;
+    }
+    function _nextHistorySequence(entries) {
+        return (Array.isArray(entries) ? entries : []).reduce(function (max, entry) {
+            return Math.max(max, entry && Number.isInteger(entry.sequence) ? entry.sequence : -1);
+        }, -1) + 1;
+    }
+    function _assetAtYear(asset, referenceYear, includeDisposed) {
+        if (!asset || !Number.isInteger(asset.acquiredYear) || asset.acquiredYear > referenceYear) return null;
+        if (!Array.isArray(asset.ownershipHistory) || !asset.ownershipHistory.length ||
+            !Array.isArray(asset.valueHistory) || !asset.valueHistory.length) return null;
+        var owner = _latestDatedEntry(asset.ownershipHistory, referenceYear);
+        var valuation = _latestDatedEntry(asset.valueHistory, referenceYear);
+        if (!owner || !valuation || typeof owner.ownerType !== 'string' ||
+            typeof owner.ownerId !== 'string' || !finite(Number(valuation.value)) ||
+            Number(valuation.value) < 0) return null;
+        var disposal = _latestDatedEntry(asset.disposalHistory, referenceYear);
+        var disposed = !!disposal;
+        if (disposed && includeDisposed !== true) return null;
+        var projected = assetSnapshot(asset);
+        projected.ownerType = owner.ownerType;
+        projected.ownerId = owner.ownerId;
+        projected.ownerName = owner.ownerName || null;
+        projected.estimatedValue = round(Number(valuation.value));
+        projected.status = disposed ? 'disposed' : 'active';
+        projected.disposedYear = disposed ? disposal.year : null;
+        projected.disposalValue = disposed ? disposal.value : null;
+        projected.snapshotYear = referenceYear;
+        projected.historicalProjection = true;
+        return projected;
+    }
+    function getAssetAtYear(assetId, referenceYear, options) {
+        var y = year(referenceYear);
+        if (y === null) return null;
+        var asset = findAsset(assetId);
+        return asset ? _assetAtYear(asset, y, options && options.includeDisposed === true) : null;
+    }
+    function getAssetsAtYear(referenceYear, filters) {
+        filters = filters || {};
+        var y = year(referenceYear);
+        if (y === null) return [];
+        return list(ASSETS).map(function (asset) {
+            return _assetAtYear(asset, y, filters.includeDisposed === true);
+        }).filter(function (asset) {
+            if (!asset) return false;
+            if (filters.ownerType && asset.ownerType !== filters.ownerType) return false;
+            if (filters.ownerId && asset.ownerId !== filters.ownerId) return false;
+            if (filters.type && asset.type !== filters.type) return false;
+            return true;
+        });
+    }
     function createAsset(input) {
         input = input || {};
         var name = String(input.name || '').trim();
@@ -120,6 +181,12 @@
         var a = findAsset(assetId);
         if (!a) return fail('Asset not found.', 'NOT_FOUND');
         if (a.status === 'disposed') return fail('A disposed asset cannot be edited.');
+        var valuationYear = null;
+        if (updates.estimatedValue !== undefined) {
+            valuationYear = updates.year === undefined ? currentYear() : year(updates.year);
+            if (valuationYear === null) return fail('Valuation year must be a valid integer year.');
+            if (Number.isInteger(a.acquiredYear) && valuationYear < a.acquiredYear) return fail('Valuation year cannot precede asset acquisition.');
+        }
         var allowed = ['name', 'type', 'estimatedValue', 'currency', 'incomeAnnual', 'valuationMethod', 'valuationNotes', 'year', 'notes'];
         Object.keys(updates).forEach(function (k) { if (allowed.indexOf(k) === -1) throw new Error('Unsupported asset field: ' + k); });
         if (updates.name !== undefined) {
@@ -145,10 +212,13 @@
             var val = Number(updates.estimatedValue);
             if (!finite(val) || val < 0) return fail('Estimated value must be a non-negative finite number.');
             val = round(val);
-            if (val !== Number(a.estimatedValue)) {
+            var priorValuation = _latestDatedEntry(a.valueHistory, valuationYear);
+            if (!priorValuation || val !== Number(priorValuation.value)) {
                 if (!Array.isArray(a.valueHistory)) a.valueHistory = [];
-                a.valueHistory.push({ year: year(updates.year) === null ? currentYear() : year(updates.year), value: val, method: String(updates.valuationMethod || a.valuationMethod || 'manual'), notes: String(updates.valuationNotes || '') });
-                a.estimatedValue = val;
+                a.valueHistory.push({ year: valuationYear, sequence: _nextHistorySequence(a.valueHistory), value: val, method: String(updates.valuationMethod || a.valuationMethod || 'manual'), notes: String(updates.valuationNotes || '') });
+                a.valueHistory.sort(function (x, y) { return x.year - y.year || (x.sequence || 0) - (y.sequence || 0); });
+                var latestValuation = _latestDatedEntry(a.valueHistory, Number.MAX_SAFE_INTEGER);
+                a.estimatedValue = latestValuation ? Number(latestValuation.value) : val;
             }
         }
         if (updates.valuationMethod !== undefined) a.valuationMethod = String(updates.valuationMethod || '');
@@ -164,12 +234,22 @@
         if (a.status === 'disposed') return fail('A disposed asset cannot be transferred.');
         var nextId = String(ownerId || ''), nextName = String(options.ownerName || '').trim();
         if (!ownerValid(ownerType, nextId, nextName)) return fail('The new asset owner reference is invalid.');
-        if (a.ownerType === ownerType && a.ownerId === nextId) return ok({ asset: assetSnapshot(a), unchanged: true });
         var y = year(options.year == null ? currentYear() : options.year);
         if (y === null) return fail('Transfer year must be a valid integer year.');
+        if (Number.isInteger(a.acquiredYear) && y < a.acquiredYear) return fail('Transfer year cannot precede asset acquisition.');
         if (!Array.isArray(a.ownershipHistory)) a.ownershipHistory = [];
-        a.ownershipHistory.push({ year: y, action: 'transferred', previousOwnerType: a.ownerType, previousOwnerId: a.ownerId, ownerType: ownerType, ownerId: nextId, ownerName: nextName || null, reason: String(options.reason || '') });
-        a.ownerType = ownerType; a.ownerId = nextId; a.ownerName = nextName || null; a.updatedAt = Date.now();
+        var priorOwner = _latestDatedEntry(a.ownershipHistory, y);
+        if (priorOwner && priorOwner.ownerType === ownerType && priorOwner.ownerId === nextId) {
+            return ok({ asset: assetSnapshot(a), unchanged: true });
+        }
+        if (!priorOwner && a.ownerType === ownerType && a.ownerId === nextId) {
+            return ok({ asset: assetSnapshot(a), unchanged: true });
+        }
+        a.ownershipHistory.push({ year: y, sequence: _nextHistorySequence(a.ownershipHistory), action: 'transferred', previousOwnerType: priorOwner && priorOwner.ownerType || null, previousOwnerId: priorOwner && priorOwner.ownerId || null, ownerType: ownerType, ownerId: nextId, ownerName: nextName || null, reason: String(options.reason || '') });
+        a.ownershipHistory.sort(function (x, y) { return x.year - y.year || (x.sequence || 0) - (y.sequence || 0); });
+        var latestOwner = _latestDatedEntry(a.ownershipHistory, Number.MAX_SAFE_INTEGER);
+        if (latestOwner) { a.ownerType = latestOwner.ownerType; a.ownerId = latestOwner.ownerId; a.ownerName = latestOwner.ownerName || null; }
+        a.updatedAt = Date.now();
         notify('assetTransferred', { assetId: assetId });
         return ok({ asset: assetSnapshot(a) });
     }
@@ -181,6 +261,7 @@
         var y = year(options.year == null ? currentYear() : options.year);
         var value = options.disposalValue == null || options.disposalValue === '' ? null : Number(options.disposalValue);
         if (y === null) return fail('Disposal year must be a valid integer year.');
+        if (y < a.acquiredYear) return fail('Disposal year cannot precede asset acquisition.');
         if (value !== null && (!finite(value) || value < 0)) return fail('Disposal value must be a non-negative finite number.');
         if (!Array.isArray(a.disposalHistory)) a.disposalHistory = [];
         var entry = { year: y, value: value === null ? null : round(value), reason: String(options.reason || '') };
@@ -256,43 +337,85 @@
             liquidWealth: 0, propertyWealth: 0, investmentWealth: 0, businessHoldings: 0,
             otherAssets: 0, totalAssets: 0, totalLiabilities: 0, netWorth: 0,
             assets: [], properties: [], businessInterests: [], liabilities: [],
-            excludedOtherCurrencies: []
+            excludedOtherCurrencies: [],
+            historical: referenceYear !== currentYear(),
+            historicalComplete: referenceYear === currentYear(),
+            unknownSources: []
         };
         var seenChars = Object.keys(characterSet);
+        var historical = referenceYear !== currentYear();
+        var householdCashKnown = true, householdDebtKnown = true;
         if (type === 'household' || type === 'family') {
             householdIds.forEach(function (hid) {
                 var h = household(hid);
-                if (h) {
-                    var householdCash = Number(h.wealth) || 0;
+                if (!h) return;
+                var householdCash, debt;
+                if (historical) {
+                    var householdEconomy = w.HouseholdEconomy;
+                    var cashSnapshot = householdEconomy && typeof householdEconomy.getHouseholdWealthAtYear === 'function'
+                        ? householdEconomy.getHouseholdWealthAtYear(hid, referenceYear) : null;
+                    var debtSnapshot = householdEconomy && typeof householdEconomy.getHouseholdDebtAtYear === 'function'
+                        ? householdEconomy.getHouseholdDebtAtYear(hid, referenceYear) : null;
+                    if (cashSnapshot && cashSnapshot.known === true && finite(cashSnapshot.wealth)) {
+                        householdCash = cashSnapshot.wealth;
+                        result.householdCash += householdCash;
+                        result.liquidWealth += householdCash;
+                    } else {
+                        householdCashKnown = false;
+                        result.unknownSources.push('Household cash: ' + hid);
+                    }
+                    if (debtSnapshot && debtSnapshot.known === true && finite(debtSnapshot.value)) {
+                        debt = Math.max(0, debtSnapshot.value);
+                        result.householdDebt += debt;
+                        result.totalLiabilities += debt;
+                        if (debt) result.liabilities.push({ ownerType: 'household', ownerId: hid, amount: debt, label: (h.name || hid) + ' debt' });
+                    } else {
+                        householdDebtKnown = false;
+                        result.unknownSources.push('Household debt: ' + hid);
+                    }
+                } else {
+                    householdCash = Number(h.wealth) || 0;
                     result.householdCash += householdCash;
                     result.liquidWealth += householdCash;
-                    var debt = Math.max(0, Number(h.debt) || 0);
+                    debt = Math.max(0, Number(h.debt) || 0);
                     result.householdDebt += debt;
                     result.totalLiabilities += debt;
                     if (debt) result.liabilities.push({ ownerType: 'household', ownerId: hid, amount: debt, label: (h.name || hid) + ' debt' });
                 }
             });
         }
-        seenChars.forEach(function (cid) {
-            var c = character(cid);
-            if (!c) return;
-            var personalCash = Number(c.wealth) || 0;
-            var personalBank = _bankTotal(cid, cur);
-            result.memberCash += personalCash;
-            result.memberBankBalances += personalBank;
-            result.liquidWealth += personalCash + personalBank;
-            var personalDebt = Math.max(0, Number(c.debt) || 0);
-            if (personalDebt > 0) {
-                result.memberDebt += personalDebt;
-                result.totalLiabilities += personalDebt;
-                result.liabilities.push({ ownerType: 'character', ownerId: cid, amount: personalDebt, label: 'Personal debt' });
-            }
-        });
+        if (historical && seenChars.length) {
+            result.unknownSources.push('Member cash, bank balances and personal debt have no dated balance history');
+        } else {
+            seenChars.forEach(function (cid) {
+                var c = character(cid);
+                if (!c) return;
+                var personalCash = Number(c.wealth) || 0;
+                var personalBank = _bankTotal(cid, cur);
+                result.memberCash += personalCash;
+                result.memberBankBalances += personalBank;
+                result.liquidWealth += personalCash + personalBank;
+                var personalDebt = Math.max(0, Number(c.debt) || 0);
+                if (personalDebt > 0) {
+                    result.memberDebt += personalDebt;
+                    result.totalLiabilities += personalDebt;
+                    result.liabilities.push({ ownerType: 'character', ownerId: cid, amount: personalDebt, label: 'Personal debt' });
+                }
+            });
+        }
         var owners = Object.create(null);
         householdIds.forEach(function (hid) { owners['household|' + hid] = true; });
         seenChars.forEach(function (cid) { owners['character|' + cid] = true; });
         var seenAssets = Object.create(null);
-        getAssets({ includeDisposed: false }).forEach(function (a) {
+        if (historical) {
+            list(ASSETS).forEach(function (rawAsset) {
+                if (!rawAsset || (Number.isInteger(rawAsset.acquiredYear) && rawAsset.acquiredYear > referenceYear)) return;
+                if (!_assetAtYear(rawAsset, referenceYear, true)) {
+                    result.unknownSources.push('Asset ownership or valuation history: ' + (rawAsset.id || 'unknown asset'));
+                }
+            });
+        }
+        (historical ? getAssetsAtYear(referenceYear) : getAssets({ includeDisposed: false })).forEach(function (a) {
             if (!a || !a.id || seenAssets[a.id]) return;
             if (!owners[a.ownerType + '|' + a.ownerId]) return;
             seenAssets[a.id] = true;
@@ -306,20 +429,44 @@
             else result.otherAssets += value;
         });
         var seenResidences = Object.create(null);
-        _residences().forEach(function (r) {
+        var hasDatedResidenceQuery = w.ResidenceSystem &&
+            typeof w.ResidenceSystem.getAllResidencesAtYear === 'function';
+        var residenceRows = historical
+            ? (hasDatedResidenceQuery
+                ? w.ResidenceSystem.getAllResidencesAtYear(referenceYear, { includeDemolished: false })
+                : [])
+            : _residences();
+        if (historical && _residences().length &&
+            (!w.ResidenceSystem || typeof w.ResidenceSystem.getAllResidencesAtYear !== 'function')) {
+            result.unknownSources.push('Residence ownership and valuations are not fully year-addressable');
+        }
+        residenceRows.forEach(function (r) {
             if (!r || !r.id || r.isDemolished === true || r.status === 'demolished') return;
+            if (historical && r.historicalOwnerUnknown === true) {
+                result.unknownSources.push('Residence ownership history: ' + r.id);
+                return;
+            }
             var owned = (r.ownerType === 'household' && householdSet[r.ownerId]) || (r.ownerType === 'character' && characterSet[r.ownerId]);
             if (!owned || seenResidences[r.id]) return;
             seenResidences[r.id] = true;
+            if (historical && (r.historicalOwnerUnknown === true || r.historicalValueUnknown === true)) {
+                result.unknownSources.push('Residence ownership or valuation history: ' + r.id);
+                return;
+            }
             var value = Number(r.estimatedValue);
-            if (!finite(value) || value < 0) return;
+            if (!finite(value) || value < 0) {
+                if (historical) result.unknownSources.push('Residence valuation: ' + r.id);
+                return;
+            }
             result.propertyWealth += value;
             if (r.ownerType === 'household') result.householdOwnedPropertyValue += value;
             else if (r.ownerType === 'character') result.memberOwnedPropertyValue += value;
             result.properties.push({ id: r.id, name: r.name || r.id, ownerType: r.ownerType, ownerId: r.ownerId, estimatedValue: value, currency: cur });
         });
         var seenEnterprises = Object.create(null);
-        _enterprises().forEach(function (e) {
+        if (historical && _enterprises().length) {
+            result.unknownSources.push('Enterprise ownership and equity are not fully year-addressable');
+        } else _enterprises().forEach(function (e) {
             if (!e || !e.id || seenEnterprises[e.id]) return;
             var equity = Number(e.estimatedValue);
             if (!finite(equity) || equity < 0) return;
@@ -358,12 +505,19 @@
                 seenEnterprises[e.id] = true;
             }
         });
-        result.householdCash = round(result.householdCash);
-        result.memberCash = round(result.memberCash);
-        result.memberBankBalances = round(result.memberBankBalances);
-        result.personalLiquidWealth = round(result.memberCash + result.memberBankBalances);
-        result.householdDebt = round(result.householdDebt);
-        result.memberDebt = round(result.memberDebt);
+        result.householdCash = householdCashKnown ? round(result.householdCash) : null;
+        result.memberCash = historical && seenChars.length ? null : round(result.memberCash);
+        result.memberBankBalances = historical && seenChars.length ? null : round(result.memberBankBalances);
+        result.personalLiquidWealth = historical && seenChars.length ? null : round(result.memberCash + result.memberBankBalances);
+        result.householdDebt = householdDebtKnown ? round(result.householdDebt) : null;
+        result.memberDebt = historical && seenChars.length ? null : round(result.memberDebt);
+        result.householdCashKnown = householdCashKnown;
+        result.householdDebtKnown = householdDebtKnown;
+        result.historicalComplete = result.unknownSources.length === 0;
+        if (historical && result.unknownSources.length) {
+            result.memberCash = historical && seenChars.length ? null : result.memberCash;
+            result.memberBankBalances = historical && seenChars.length ? null : result.memberBankBalances;
+        }
         result.householdOwnedAssetValue = round(result.householdOwnedAssetValue);
         result.memberOwnedAssetValue = round(result.memberOwnedAssetValue);
         result.householdOwnedPropertyValue = round(result.householdOwnedPropertyValue);
@@ -377,7 +531,8 @@
         result.otherAssets = round(result.otherAssets);
         result.totalAssets = round(result.liquidWealth + result.propertyWealth + result.investmentWealth + result.businessHoldings + result.otherAssets);
         result.totalLiabilities = round(result.totalLiabilities);
-        result.netWorth = round(result.totalAssets - result.totalLiabilities);
+        result.netWorth = historical && !result.historicalComplete
+            ? null : round(result.totalAssets - result.totalLiabilities);
         return ok({ summary: result });
     }
     function getCharacterNetWorth(characterId, options) { return calculateNetWorth({ type: 'character', id: characterId }, options); }
@@ -396,7 +551,7 @@
         return { valid: errors.length === 0, errors: errors, count: list(ASSETS).length };
     }
     w.WealthSystem = Object.freeze({
-        ASSET_TYPES: TYPES.slice(), getAsset: getAsset, getAssets: getAssets,
+        ASSET_TYPES: TYPES.slice(), getAsset: getAsset, getAssets: getAssets, getAssetAtYear: getAssetAtYear, getAssetsAtYear: getAssetsAtYear,
         createAsset: createAsset, updateAsset: updateAsset, transferAsset: transferAsset,
         disposeAsset: disposeAsset, calculateNetWorth: calculateNetWorth,
         getCharacterNetWorth: getCharacterNetWorth, getHouseholdNetWorth: getHouseholdNetWorth,

@@ -1,0 +1,23 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+test('annual apprenticeship advancement rejects historical years before reading or mutating apprenticeships', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js/apprenticeship/apprenticeship-commands.js'),
+        'utf8'
+    );
+    const start = source.indexOf('function advanceApprenticeshipSkills(year)');
+    assert.notEqual(start, -1);
+    const end = source.indexOf('// 17. CROSS-DOMAIN LISTENER', start);
+    const annual = source.slice(start, end);
+    const guard = annual.indexOf('Number(year) !== Number(_getCurrentYear())');
+    const read = annual.indexOf('_queries().getActiveApprenticeships()');
+    assert.ok(guard >= 0);
+    assert.ok(read > guard, 'historical guard must run before reading active apprenticeships');
+    assert.match(annual, /HISTORICAL_PROGRESSION_NOT_SUPPORTED/);
+    assert.match(annual, /skill gains and completion outcomes support year-keyed replacement and reversal/);
+});

@@ -130,3 +130,24 @@ test('legacy rent adjustments seed a dated rental baseline before changing rent'
     assert.match(implementation, /startYear: typeof r\.rentStartYear === 'number' \? r\.rentStartYear : y/);
     assert.match(implementation, /action: 'rent_adjusted'/);
 });
+
+
+test('residence valuations are dated and historical reads do not reuse later values', () => {
+    const source = read('js/households/residence-system.js');
+    assert.match(source, /valueHistory: \[\{ year: year, value: initialValue/);
+    assert.match(source, /function getResidenceAtYear\(residenceId, referenceYear\)/);
+    assert.match(source, /var valueHistory = Array\.isArray\(record\.valueHistory\)/);
+    assert.match(source, /result\.historicalValueUnknown = true/);
+    assert.match(source, /Valuation year cannot precede the residence build year/);
+});
+
+test('backdated residence ownership changes preserve the latest current owner', () => {
+    const source = read('js/households/residence-system.js');
+    const start = source.indexOf('function setResidenceOwner(');
+    const end = source.indexOf('function getResidenceOwner(', start);
+    const implementation = source.slice(start, end);
+    assert.match(implementation, /previousOwner/);
+    assert.match(implementation, /r\.ownershipHistory\.sort/);
+    assert.match(implementation, /var latestOwner = r\.ownershipHistory/);
+    assert.match(implementation, /r\.ownerId = latestOwner\.ownerId/);
+});

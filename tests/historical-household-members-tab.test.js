@@ -26,7 +26,7 @@ test('Household Members reads membership, headship and status for the selected y
     assert.match(source, /getHouseholdMembersAtYear\(householdId, year\)/);
     assert.match(source, /getHouseholdHeadAtYear\(householdId, year\)/);
     assert.match(source, /getHouseholdStatusAtYear\(householdId, year\)/);
-    assert.match(source, /member\.leftYear <= year/);
+    assert.match(source, /getFormerHouseholdMembersAtYear\(householdId, year\)/);
     assert.match(source, /getFormerHouseholdMembersAtYear\(householdId, year\)/);
 });
 
@@ -72,4 +72,115 @@ test('Department membership pickers use selected-year members', () => {
     assert.match(departments, /function _membersAtSelectedYear\(householdId\)/);
     assert.match(departments, /return _membersAtSelectedYear\(householdId\)/);
     assert.doesNotMatch(departments, /T\.getHouseholdMembers\(householdId\)/);
+});
+
+test('Household Overview does not fall back to present-day status or residence for historical years', () => {
+    assert.match(overview, /getHouseholdStatusAtYear\(householdId, year\)/);
+    assert.match(overview, /: null;/);
+    assert.match(overview, /getHouseholdResidencesAtYear\(householdId, year\)/);
+    assert.doesNotMatch(overview, /summary\.residenceId/);
+    assert.doesNotMatch(overview, /: T\.getHouseholdStatus\(householdId\)/);
+    assert.doesNotMatch(overview, /: RS\.getResidence\(summary\.residenceId\)/);
+    assert.match(overview, /getHouseholdWealthAtYear\(householdId, year\)/);
+    assert.match(overview, /householdWealth: householdWealth/);
+    assert.match(overview, /d\.householdWealth === null/);
+    assert.doesNotMatch(overview, /String\(h\.wealth \|\| 0\)/);
+    assert.match(overview, /members\.filter\(function \(member\)/);
+});
+
+test('Household Members never falls back to present-day headship or status', () => {
+    assert.match(source, /getHouseholdMembersAtYear\(householdId, year\)/);
+    assert.match(source, /getFormerHouseholdMembersAtYear\(householdId, year\)/);
+    assert.match(source, /getHouseholdHeadAtYear\(householdId, year\)/);
+    assert.match(source, /getHouseholdStatusAtYear\(householdId, year\)/);
+    assert.doesNotMatch(source, /T\.getHouseholdHead\(householdId\)/);
+    assert.doesNotMatch(source, /T\.getHouseholdStatus\(householdId\)/);
+    assert.match(source, /selected-year membership, headship and status projections are required/);
+});
+
+
+test('department and position definitions retain effective-year history', () => {
+    assert.match(commands, /createdYear: createdYear/);
+    assert.match(commands, /action: 'created', name: dept\.name/);
+    assert.match(commands, /departments\[idx\]\.removedYear = removalYear/);
+    assert.match(commands, /action: 'removed', name: departments\[idx\]\.name/);
+    assert.match(commands, /dept\.history\.push\(\{ year: effectiveYear/);
+    assert.match(commands, /createdYear: _resolveYear\(data\.year\)/);
+    assert.match(commands, /position\.history\.push\(\{ year: effectiveYear/);
+    assert.match(commands, /position\.deletedYear = deletionYear/);
+    assert.match(commands, /action: 'deleted', name: position\.name/);
+});
+
+test('Household Holdings labels live ownership and valuations as current-state management data', () => {
+    const holdings = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'tabs', 'household-holdings-tab.js'),
+        'utf8'
+    );
+    assert.match(holdings, /Current ownership and live asset values/);
+    assert.match(holdings, /not a historical snapshot/);
+});
+
+test('single-position lookup hides deleted positions from current-state consumers', () => {
+    const queries = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-queries.js'),
+        'utf8'
+    );
+    assert.match(queries, /function getHouseholdPosition\(positionId\)[\s\S]*?if \(!position \|\| \(position\.deletedYear !== undefined && position\.deletedYear !== null\)\)/);
+});
+
+test('dated department and position query projections exclude unknown legacy definitions', () => {
+    const queries = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-queries.js'),
+        'utf8'
+    );
+    assert.match(queries, /function getHouseholdDepartmentsAtYear/);
+    assert.match(queries, /typeof department\.createdYear !== 'number'/);
+    assert.match(queries, /latest\.action === 'removed'/);
+    assert.match(queries, /function getHouseholdPositionsAtYear/);
+    assert.match(queries, /typeof position\.createdYear !== 'number'/);
+    assert.match(queries, /latest\.action === 'deleted'/);
+    assert.match(queries, /getHouseholdDepartmentsAtYear: getHouseholdDepartmentsAtYear/);
+    assert.match(queries, /getHouseholdPositionsAtYear: getHouseholdPositionsAtYear/);
+});
+
+test('Household Departments uses dated definition projections, not current definitions', () => {
+    const tab = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'tabs', 'household-departments-tab.js'),
+        'utf8'
+    );
+    assert.match(tab, /getHouseholdDepartmentsAtYear\(householdId, year\)/);
+    assert.match(tab, /getHouseholdPositionsAtYear\(\{ householdId: householdId \}, year\)/);
+    const collect = tab.slice(tab.indexOf('function _collect('), tab.indexOf('function _activeCount('));
+    assert.doesNotMatch(collect, /T\.getHouseholdDepartments\(/);
+    assert.doesNotMatch(collect, /T\.getHouseholdPositions\(/);
+});
+
+
+test('historical household residence association is derived from dated unit occupancy', () => {
+    const residence = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'residence-system.js'),
+        'utf8'
+    );
+    assert.match(residence, /function getHouseholdResidencesAtYear/);
+    assert.match(residence, /occupancy\.occupantType !== 'household'/);
+    assert.match(residence, /occupancy\.occupantId !== householdId/);
+    assert.match(residence, /startYear: u\.assignedYear/);
+    assert.match(residence, /typeof u\.assignedYear === 'number'/);
+    assert.match(overview, /getHouseholdResidencesAtYear\(householdId, year\)/);
+});
+
+
+test('historical household snapshots never reuse the mutable current wealth field', () => {
+    const queries = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-queries.js'),
+        'utf8'
+    );
+    const snapshot = queries.slice(
+        queries.indexOf('function getHouseholdSnapshot('),
+        queries.indexOf('function getCharacterHouseholdSnapshot(')
+    );
+    assert.match(snapshot, /Number\(year\) === Number\(_getCurrentYear\(\)\)/);
+    assert.match(snapshot, /getHouseholdWealthAtYear\(householdId, year\)/);
+    assert.match(snapshot, /wealthAtSnapshot = null/);
+    assert.match(snapshot, /terminalWealthSnapshot\.wealthKnown !== false/);
 });

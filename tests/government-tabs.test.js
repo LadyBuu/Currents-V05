@@ -79,3 +79,14 @@ test('Government Manager has component styling beyond tiny migration utility cla
     assert.match(css, /\.gov-renderer-error/);
     assert.match(css, /@media \(max-width:\s*640px\)/);
 });
+
+test('Government History excludes undated legacy appointments from selected-year views', () => {
+    const source = fs.readFileSync(
+        path.join(root, 'js/tabs/government-history-tab.js'), 'utf8'
+    );
+    assert.match(source, /Historical views require evidence of an effective start year/);
+    assert.match(source, /typeof assignment\.startYear !== 'number'/);
+    assert.match(source, /Math\.floor\(assignment\.startYear\) !== assignment\.startYear/);
+    assert.match(source, /assignment\.startYear <= year/);
+    assert.match(source, /assignment\.endYear < assignment\.startYear/);
+});

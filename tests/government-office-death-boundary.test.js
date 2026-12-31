@@ -56,3 +56,35 @@ test('Government death cleanup registration forwards the recorded death year', (
     assert.equal(result.ended, 1);
 });
 
+
+
+test('Government death cleanup handles numeric-string dates without ending later appointments', () => {
+    const departments = [{
+        id: 'dept-a',
+        assignments: [
+            { characterId: 'c1', startYear: '1925', endYear: null },
+            { characterId: 'c1', startYear: '1900', endYear: '1918' },
+            { characterId: 'c1', startYear: '1900', endYear: '1930' }
+        ]
+    }];
+    const harness = loadOfficeRelease(departments);
+    const result = harness.api.handleCharacterDeath('c1', 1920);
+
+    assert.equal(result.success, true);
+    assert.equal(result.ended, 1);
+    assert.equal(departments[0].assignments[0].endYear, null);
+    assert.equal(departments[0].assignments[1].endYear, '1918');
+    assert.equal(departments[0].assignments[2].endYear, 1920);
+});
+
+test('Government death cleanup rejects an invalid year without mutation', () => {
+    const departments = [{ id: 'dept-a', assignments: [
+        { characterId: 'c1', startYear: 1900, endYear: null }
+    ] }];
+    const harness = loadOfficeRelease(departments);
+    const result = harness.api.handleCharacterDeath('c1', 1920.5);
+
+    assert.equal(result.success, false);
+    assert.equal(departments[0].assignments[0].endYear, null);
+    assert.equal(harness.getRehydrations(), 0);
+});

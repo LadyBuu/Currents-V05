@@ -480,9 +480,19 @@
         return _projectAssignment(departmentId, a);
     }
 
+    function _hasValidAssignmentInterval(assignment) {
+        if (!assignment || typeof assignment.startYear !== 'number' ||
+            !isFinite(assignment.startYear) ||
+            Math.floor(assignment.startYear) !== assignment.startYear) return false;
+        if (assignment.endYear === null || assignment.endYear === undefined) return true;
+        return typeof assignment.endYear === 'number' &&
+            isFinite(assignment.endYear) &&
+            Math.floor(assignment.endYear) === assignment.endYear &&
+            assignment.endYear >= assignment.startYear;
+    }
+
     function _isAssignmentActiveAtYear(assignment, year) {
-        if (!assignment) return false;
-        if (typeof assignment.startYear === 'number' && assignment.startYear > year) return false;
+        if (!_hasValidAssignmentInterval(assignment) || assignment.startYear > year) return false;
         if (typeof assignment.endYear === 'number' && assignment.endYear < year) return false;
         return true;
     }
@@ -492,6 +502,16 @@
         projected.isActive = true;
         if (typeof assignment.endYear === 'number' && assignment.endYear > year) {
             projected.endYear = null;
+        }
+        if (year !== _currentYear()) {
+            // Position and role labels are mutable definitions without a
+            // complete dated history. Keep IDs and assignment-time facts,
+            // but do not present today's labels as historical names.
+            projected.currentPositionName = projected.positionName;
+            projected.positionName = null;
+            projected.currentRoleName = projected.roleNameAtAssignment;
+            projected.roleNameAtAssignment = null;
+            projected.definitionHistoryUnknown = true;
         }
         projected.snapshotYear = year;
         return projected;
@@ -711,11 +731,16 @@
         return out;
     }
 
-    function getSuccessionPlan(departmentId, positionId) {
+    function getSuccessionPlan(departmentId, positionId, options) {
+        options = options || {};
+        var hasYear = options.year !== undefined;
+        var year = options.year;
+        if (hasYear && !_validSnapshotYear(year)) return null;
         var position = State.getPositionById(departmentId, positionId);
         if (!position) return null;
 
-        var currentAssignments = State.getAssignmentsByPositionId(departmentId, positionId, true);
+        var currentAssignments = getAssignmentsForPosition(departmentId, positionId,
+            hasYear ? { activeOnly: true, year: year } : { activeOnly: true });
         var currentHolder = currentAssignments.length > 0 ? {
             assignmentId: currentAssignments[0].id,
             characterId: currentAssignments[0].characterId,
@@ -724,14 +749,22 @@
             title: currentAssignments[0].title
         } : null;
 
-        var candidates = getQualifiedCandidates(departmentId, positionId, {
-            limit: C.SUCCESSION_CANDIDATE_LIMIT
-        });
+        // Candidate eligibility depends on dated rank, role and skill facts.
+        // Those projections are not complete yet, so a historical plan must
+        // not rank people using their present-day qualifications.
+        var historicalCandidatesUnavailable = hasYear && year !== _currentYear();
+        var candidates = historicalCandidatesUnavailable ? [] :
+            getQualifiedCandidates(departmentId, positionId, {
+                limit: C.SUCCESSION_CANDIDATE_LIMIT
+            });
 
         return {
             positionId: positionId,
-            positionName: position.name,
+            positionName: hasYear && year !== _currentYear() ? null : position.name,
+            currentPositionName: hasYear && year !== _currentYear() ? position.name : null,
             departmentId: departmentId,
+            referenceYear: hasYear ? year : _currentYear(),
+            positionDefinitionHistoricalUnknown: hasYear && year !== _currentYear(),
             currentHolder: currentHolder,
             candidates: candidates.map(function(c) {
                 return {
@@ -744,6 +777,10 @@
                     score: c.score
                 };
             }),
+            candidateAssessmentAvailable: !historicalCandidatesUnavailable,
+            candidateAssessmentReason: historicalCandidatesUnavailable
+                ? 'Historical rank, role and skill eligibility facts are not fully dated'
+                : null,
             hasSuccessor: candidates.length > 0,
             successorCount: candidates.length,
             topCandidate: candidates.length > 0 ? {
@@ -753,15 +790,34 @@
         };
     }
 
-    function analyzeAssignmentHistory(departmentId) {
+    function analyzeAssignmentHistory(departmentId, options) {
+        options = options || {};
+        var hasYear = options.year !== undefined;
+        var year = options.year;
+        if (hasYear && !_validSnapshotYear(year)) return null;
+
         var dept = State.getDepartmentById(departmentId);
         if (!dept) return null;
 
-        var assignments = State.getAssignmentsByDepartmentId(departmentId, false);
+        var allAssignments = State.getAssignmentsByDepartmentId(departmentId, false);
+        var assignments = [];
+        for (var sourceIndex = 0; sourceIndex < allAssignments.length; sourceIndex++) {
+            var source = allAssignments[sourceIndex];
+            if (hasYear) {
+                // A missing start year cannot establish that an appointment
+                // existed in an earlier snapshot.
+                if (!_hasValidAssignmentInterval(source) || source.startYear > year) continue;
+                assignments.push(_projectAssignmentAtYear(departmentId, source, year));
+            } else {
+                assignments.push(_projectAssignment(departmentId, source));
+            }
+        }
 
         var analysis = {
             departmentId: departmentId,
-            departmentName: dept.name,
+            departmentName: hasYear && year !== _currentYear() ? null : dept.name,
+            currentDepartmentName: hasYear && year !== _currentYear() ? dept.name : null,
+            departmentDefinitionHistoricalUnknown: hasYear && year !== _currentYear(),
             totalAssignments: assignments.length,
             activeAssignments: 0,
             endedAssignments: 0,
@@ -772,7 +828,8 @@
             longestServing: null,
             shortestServing: null,
             mostRecent: null,
-            referenceYear: _now()
+            referenceYear: hasYear ? year : _now(),
+            historical: hasYear
         };
 
         var totalTenure = 0;
@@ -780,7 +837,9 @@
 
         for (var i = 0; i < assignments.length; i++) {
             var a = assignments[i];
-            var isActive = _isActiveAssignment(a);
+            var isActive = hasYear
+                ? _isAssignmentActiveAtYear(a, year)
+                : _isActiveAssignment(a);
 
             if (isActive) analysis.activeAssignments++;
             else analysis.endedAssignments++;
@@ -795,9 +854,9 @@
                 analysis.byCharacter[a.characterId] = (analysis.byCharacter[a.characterId] || 0) + 1;
             }
 
-            if (!isActive && a.startYear != null && a.endYear != null) {
-                var tenure = a.endYear - a.startYear;
-                if (tenure < 0) tenure = 0;
+            var tenureEnd = hasYear && isActive ? year : a.endYear;
+            if (!isActive && a.startYear != null && tenureEnd != null) {
+                var tenure = Math.max(0, tenureEnd - a.startYear);
                 totalTenure += tenure;
                 tenureCount++;
 
@@ -806,7 +865,7 @@
                         characterId: a.characterId,
                         characterName: a.characterName,
                         startYear: a.startYear,
-                        endYear: a.endYear,
+                        endYear: tenureEnd,
                         tenure: tenure,
                         positionId: a.positionId
                     };
@@ -816,7 +875,7 @@
                         characterId: a.characterId,
                         characterName: a.characterName,
                         startYear: a.startYear,
-                        endYear: a.endYear,
+                        endYear: tenureEnd,
                         tenure: tenure,
                         positionId: a.positionId
                     };
@@ -842,9 +901,144 @@
         return analysis;
     }
 
+    /**
+     * Historical department statistics deliberately count only dated
+     * appointment facts. Department and position definitions do not yet
+     * have effective-year history, so definition-derived totals are null
+     * instead of leaking today's mutable definitions into earlier years.
+     */
+    function getDepartmentStatisticsAtYear(departmentId, year) {
+        if (!_validSnapshotYear(year)) return null;
+        var dept = State.getDepartmentById(departmentId);
+        if (!dept) return null;
+        var assignments = State.getAssignmentsByDepartmentId(departmentId, false);
+        var started = [];
+        var active = 0;
+        var byPosition = {};
+        for (var i = 0; i < assignments.length; i++) {
+            var a = assignments[i];
+            if (!_hasValidAssignmentInterval(a) || a.startYear > year) continue;
+            started.push(a);
+            if (_isAssignmentActiveAtYear(a, year)) active++;
+            if (a.positionId) byPosition[a.positionId] = true;
+        }
+        return {
+            departmentId: departmentId,
+            departmentName: null,
+            currentDepartmentName: dept.name,
+            departmentDefinitionHistoricalUnknown: true,
+            referenceYear: year,
+            assignmentCount: started.length,
+            activeAssignmentCount: active,
+            endedAssignmentCount: started.length - active,
+            occupiedPositionCount: Object.keys(byPosition).length,
+            positionCount: null,
+            rolePositionCount: null,
+            vacantPositionCount: null,
+            positionDefinitionsHistoricalUnknown: true
+        };
+    }
+
+    function getStatisticsAtYear(year) {
+        if (!_validSnapshotYear(year)) return null;
+        var departments = State.getAllDepartments();
+        var departmentCount = 0;
+        var assignmentCount = 0;
+        var activeAssignmentCount = 0;
+        var occupiedPositionIds = {};
+        for (var i = 0; i < departments.length; i++) {
+            var assignments = departments[i].assignments || [];
+            var departmentHasHistory = false;
+            for (var j = 0; j < assignments.length; j++) {
+                var a = assignments[j];
+                if (!_hasValidAssignmentInterval(a) || a.startYear > year) continue;
+                departmentHasHistory = true;
+                assignmentCount++;
+                if (_isAssignmentActiveAtYear(a, year)) activeAssignmentCount++;
+                if (a.positionId) occupiedPositionIds[departments[i].id + ':' + a.positionId] = true;
+            }
+            if (departmentHasHistory) departmentCount++;
+        }
+        return {
+            referenceYear: year,
+            departmentCount: null,
+            departmentsWithAppointments: departmentCount,
+            governmentTypeCount: null,
+            positionCount: null,
+            rolePositionCount: null,
+            assignmentCount: assignmentCount,
+            activeAssignmentCount: activeAssignmentCount,
+            endedAssignmentCount: assignmentCount - activeAssignmentCount,
+            occupiedPositionCount: Object.keys(occupiedPositionIds).length,
+            vacantPositionCount: null,
+            definitionHistoryAvailable: false
+        };
+    }
+
+    function getPositionPriorityAtYear(departmentId, positionId, year) {
+        if (!_validSnapshotYear(year)) return null;
+        var position = State.getPositionById(departmentId, positionId);
+        if (!position) return null;
+        if (typeof position.createdYear === 'number' && year < position.createdYear) return null;
+        if (!Array.isArray(position.priorityHistory)) {
+            return year === _currentYear() && typeof position.priority === 'number'
+                ? position.priority : null;
+        }
+        var selected = null;
+        for (var i = 0; i < position.priorityHistory.length; i++) {
+            var event = position.priorityHistory[i];
+            if (!event || typeof event.year !== 'number' ||
+                !isFinite(event.year) || Math.floor(event.year) !== event.year ||
+                typeof event.priority !== 'number' || event.year > year) continue;
+            if (!selected || event.year >= selected.year) selected = event;
+        }
+        if (selected) return selected.priority;
+        return year === _currentYear() && typeof position.priority === 'number'
+            ? position.priority : null;
+    }
+
+    function getPositionStatisticsAtYear(departmentId, positionId, year) {
+        if (!_validSnapshotYear(year)) return null;
+        var position = State.getPositionById(departmentId, positionId);
+        if (!position) return null;
+        var assignments = State.getAssignmentsByPositionId(departmentId, positionId, false);
+        var total = 0;
+        var active = 0;
+        var tenureTotal = 0;
+        var tenureCount = 0;
+        for (var i = 0; i < assignments.length; i++) {
+            var a = assignments[i];
+            if (!_hasValidAssignmentInterval(a) || a.startYear > year) continue;
+            total++;
+            if (_isAssignmentActiveAtYear(a, year)) {
+                active++;
+            } else if (typeof a.endYear === 'number') {
+                tenureTotal += Math.max(0, a.endYear - a.startYear);
+                tenureCount++;
+            }
+        }
+        return {
+            positionId: positionId,
+            departmentId: departmentId,
+            name: null,
+            currentPositionName: position.name,
+            priority: getPositionPriorityAtYear(departmentId, positionId, year),
+            currentPriority: position.priority,
+            referenceYear: year,
+            totalAssignments: total,
+            activeAssignments: active,
+            endedAssignments: total - active,
+            averageTenure: tenureCount > 0 ? Math.round(tenureTotal / tenureCount * 10) / 10 : 0,
+            isVacant: active === 0,
+            positionDefinitionHistoricalUnknown: true
+        };
+    }
+
     // ---- Statistics ----------------------------------------------------------
 
-    function getStatistics() {
+    function getStatistics(options) {
+        options = options || {};
+        if (options.year !== undefined) return getStatisticsAtYear(options.year);
         var departments = State.getAllDepartments();
         var types = State.getAllGovernmentTypes();
 
@@ -878,7 +1072,9 @@
         };
     }
 
-    function getPositionStatistics(departmentId, positionId) {
+    function getPositionStatistics(departmentId, positionId, options) {
+        options = options || {};
+        if (options.year !== undefined) return getPositionStatisticsAtYear(departmentId, positionId, options.year);
         var position = State.getPositionById(departmentId, positionId);
         if (!position) return null;
 
@@ -909,8 +1105,8 @@
         };
     }
 
-    function getAssignmentStatistics(departmentId) {
-        return analyzeAssignmentHistory(departmentId);
+    function getAssignmentStatistics(departmentId, options) {
+        return analyzeAssignmentHistory(departmentId, options);
     }
 
     // ---- Comparisons ---------------------------------------------------------
@@ -1113,6 +1309,20 @@
         return _LocationQueries.getLeaderHistory(placeId);
     }
 
+    function getLeaderAtYear(placeId, year) {
+        if (!_validSnapshotYear(year) || typeof _LocationQueries.getLeaderAtYear !== 'function') return null;
+        return _LocationQueries.getLeaderAtYear(placeId, year);
+    }
+
+    function getLeaderHistoryAtYear(placeId, year) {
+        if (!_validSnapshotYear(year) || typeof _LocationQueries.getLeaderHistoryAtYear !== 'function') return [];
+        return _LocationQueries.getLeaderHistoryAtYear(placeId, year);
+    }
+
+    function getLeaderCountAtYear(placeId, year) {
+        return getLeaderHistoryAtYear(placeId, year).length;
+    }
+
     function getLeaderCount(placeId) {
         var history = getLeaderHistory(placeId);
         return history.length;
@@ -1229,6 +1439,10 @@
         getStatistics: getStatistics,
         getPositionStatistics: getPositionStatistics,
         getAssignmentStatistics: getAssignmentStatistics,
+        getDepartmentStatisticsAtYear: getDepartmentStatisticsAtYear,
+        getStatisticsAtYear: getStatisticsAtYear,
+        getPositionStatisticsAtYear: getPositionStatisticsAtYear,
+        getPositionPriorityAtYear: getPositionPriorityAtYear,
 
         // Comparisons
         compareDepartments: compareDepartments,
@@ -1248,6 +1462,9 @@
         getCurrentLeader: getCurrentLeader,
         getLeaderEligibilityStatus: getLeaderEligibilityStatus,
         getLeaderHistory: getLeaderHistory,
+        getLeaderAtYear: getLeaderAtYear,
+        getLeaderHistoryAtYear: getLeaderHistoryAtYear,
+        getLeaderCountAtYear: getLeaderCountAtYear,
         getLeaderCount: getLeaderCount,
         getActiveLeaderCount: getActiveLeaderCount,
         getLeadersByLocation: getLeadersByLocation,

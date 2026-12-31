@@ -16,7 +16,8 @@ test('last household death resolves historical membership and closure wealth wit
   assert.ok(handler.includes('livingCount === 0'));
   assert.ok(handler.includes('getHouseholdMembersAtYear'));
   assert.ok(handler.includes('getHouseholdWealthAtYear'));
-  assert.ok(handler.includes('historicalMember.character.isDeceased'));
+  assert.ok(handler.includes('historicalMember.isDeceased !== true'));
+  assert.ok(!handler.includes('historicalMember.character.isDeceased'));
   assert.ok(handler.includes('wealthKnown: wealthKnown'));
   assert.ok(handler.includes('currentWealthPreserved: preserveCurrentWealth'));
   assert.ok(handler.includes('createdTerminalSnapshot && preserveCurrentWealth !== true'));
@@ -24,8 +25,10 @@ test('last household death resolves historical membership and closure wealth wit
   assert.ok(handler.includes('hasLaterMembershipEvents'));
   assert.ok(handler.includes('membershipEntry.leftYear > y'));
   assert.ok(handler.includes('headChangeAlreadyRecorded'));
-  assert.ok(handler.includes('a.endYear <= y'));
-  assert.ok(handler.includes('a.startYear > y'));
+  assert.ok(handler.includes('var assignmentEndYear = Number(a.endYear)'));
+  assert.ok(handler.includes('assignmentEndYear <= y'));
+  assert.ok(handler.includes('var assignmentStartYear = Number(a.startYear)'));
+  assert.ok(handler.includes('assignmentStartYear > y'));
   assert.ok(handler.indexOf('terminalWealthSnapshot') < handler.indexOf('household.wealth = 0'));
   assert.ok(handler.includes("reason: 'Last household member died'"));
 });
@@ -78,7 +81,7 @@ test('former members are projected from completed character household history', 
 
 test('members tab separates departed people from current members', () => {
   const source = read('js/tabs/household-members-tab.js');
-  assert.ok(source.includes('queryApi.getFormerHouseholdMembers(householdId)'));
+  assert.ok(source.includes('queryApi.getFormerHouseholdMembersAtYear(householdId, year)'));
   assert.ok(source.includes('(d.formerMembers || []).concat(deceased)'));
   assert.ok(source.includes("? 'Left'"));
   assert.ok(source.includes('member.leftReason'));

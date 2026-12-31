@@ -288,6 +288,37 @@
         return window.getCharacterById(id);
     }
 
+    // Resolve the student's life state in the year being processed. A later
+    // death must not turn an earlier living student into a withdrawal. When a
+    // historical projection disagrees with current life state, cumulative
+    // academic state cannot be safely rewritten by this annual processor.
+    function _getStudentLifeAtYear(studentId, year) {
+        var current = _getCharacterById(studentId);
+        if (!current) return { success: false, reason: 'student_not_found' };
+        var worldYear = _getCurrentYear();
+        if (Number(year) === Number(worldYear)) {
+            return {
+                success: true,
+                isDeceased: current.isDeceased === true,
+                deathYear: current.deathYear
+            };
+        }
+        var queries = window.CharacterQueries;
+        if (!queries || typeof queries.getCharacterAtYear !== 'function') {
+            return { success: false, reason: 'historical_life_state_unavailable' };
+        }
+        var projected = queries.getCharacterAtYear(studentId, year);
+        if (!projected) return { success: false, reason: 'historical_student_unavailable' };
+        if ((projected.isDeceased === true) !== (current.isDeceased === true)) {
+            return { success: false, reason: 'historical_progression_not_supported' };
+        }
+        return {
+            success: true,
+            isDeceased: projected.isDeceased === true,
+            deathYear: projected.deathYear
+        };
+    }
+
     function _getCurrentYear() {
         if (typeof window.getCurrentYear !== 'function') {
             throw new Error('education-annual.js requires getCurrentYear');
@@ -349,27 +380,50 @@
             error: null
         };
 
-        var student = _getCharacterById(studentRecord.studentId);
-        if (!student) {
-            result.error = 'student_not_found';
-            return result;
-        }
-        if (student.isDeceased) {
-            result.error = 'student_deceased';
-            return result;
-        }
-
         var yearsEnrolled = currentYear - studentRecord.enrollmentYear;
         if (yearsEnrolled < 1) return result;
 
-        // A student receives at most one annual advancement per calendar year,
-        // even if the global or institution-specific pipeline is run repeatedly.
+        // Year-keyed outcomes are the durable idempotency record. The legacy
+        // high-water mark remains a compatibility boundary for old saves that
+        // predate progressionHistory; it is not treated as a historical snapshot.
+        var progressionHistory = Array.isArray(studentRecord.progressionHistory)
+            ? studentRecord.progressionHistory : [];
+        var recordedYear = progressionHistory.some(function (entry) {
+            return entry && Number(entry.year) === Number(currentYear) &&
+                entry.status === 'completed';
+        });
+        if (recordedYear) return result;
         if (typeof studentRecord.lastAnnualProcessedYear === 'number' &&
             studentRecord.lastAnnualProcessedYear >= currentYear) {
             if (studentRecord.lastAnnualProcessedYear > currentYear) {
                 result.error = 'historical_progression_not_supported: student progression is already recorded through a later year (' +
                     studentRecord.lastAnnualProcessedYear + '); this stage cannot safely reconstruct an earlier outcome.';
             }
+            return result;
+        }
+
+        // Academic progression mutates cumulative skill and qualification
+        // state. Until source-keyed replacement exists, only the live world
+        // year may be advanced. A historical projection can explain life
+        // status, but it cannot safely author today's canonical progression.
+        if (Number(currentYear) !== Number(_getCurrentYear())) {
+            result.error = 'historical_progression_not_supported: annual learning can only mutate the current world year until progression outcomes are reversible.';
+            return result;
+        }
+
+        var lifeAtYear = _getStudentLifeAtYear(studentRecord.studentId, currentYear);
+        if (!lifeAtYear.success) {
+            result.error = lifeAtYear.reason;
+            return result;
+        }
+        var student = _getCharacterById(studentRecord.studentId);
+        if (!student) {
+            result.error = 'student_not_found';
+            return result;
+        }
+        if (lifeAtYear.isDeceased) {
+            result.error = 'student_deceased';
+            result.deathYear = lifeAtYear.deathYear;
             return result;
         }
 
@@ -515,6 +569,7 @@
         }
 
         var qualificationAwards = Array.isArray(studentRecord.qualificationAwards) ? studentRecord.qualificationAwards.slice() : [];
+        var awardsEarnedThisYear = [];
         if (degree) {
             var degreeAwards = Array.isArray(degree.awards) && degree.awards.length
                 ? degree.awards
@@ -528,14 +583,16 @@
                 qualificationAwards
             );
             eligibleAwards.forEach(function (award) {
-                qualificationAwards.push({
+                var earnedAward = {
                     year: award.year,
                     awardedYear: currentYear,
                     qualificationLevel: award.qualificationLevel,
                     qualificationTitle: award.qualificationTitle,
                     degreeId: degree.id,
                     degreeName: degree.name
-                });
+                };
+                qualificationAwards.push(earnedAward);
+                awardsEarnedThisYear.push(Object.assign({}, earnedAward));
             });
         }
 
@@ -568,8 +625,38 @@
 
         var updatedStudents = (institution.students || []).map(function(record) {
             if (record && record.studentId === student.id && !record.graduated) {
+                var existingHistory = Array.isArray(record.progressionHistory)
+                    ? record.progressionHistory.slice() : [];
+                var outcome = {
+                    year: currentYear,
+                    status: 'completed',
+                    institutionId: institution.id,
+                    skillGains: result.skillGains.map(function (gain) {
+                        return {
+                            subjectId: gain.subjectId,
+                            subjectName: gain.subjectName,
+                            gain: gain.gain,
+                            newLevel: gain.newLevel
+                        };
+                    }),
+                    degreeId: degree ? degree.id : null,
+                    degreeYear: degree ? degreeYear : null,
+                    creditsEarned: degree ? creditsThisYear : 0,
+                    completedDisciplineIds: degree ? completedThisYear.slice() : [],
+                    qualificationAwardsEarned: awardsEarnedThisYear.slice(),
+                    readyForGraduation: result.readyForGraduation === true
+                };
+                var priorIndex = existingHistory.findIndex(function (entry) {
+                    return entry && Number(entry.year) === Number(currentYear);
+                });
+                if (priorIndex >= 0) existingHistory[priorIndex] = outcome;
+                else existingHistory.push(outcome);
+                existingHistory.sort(function (a, b) {
+                    return Number(a.year) - Number(b.year);
+                });
                 return Object.assign({}, record, {
                     lastAnnualProcessedYear: currentYear,
+                    progressionHistory: existingHistory,
                     degreeYear: degree ? degreeYear : record.degreeYear,
                     earnedCredits: degree ? Number(record.earnedCredits || 0) + creditsThisYear : record.earnedCredits,
                     qualificationAwards: degree ? qualificationAwards : record.qualificationAwards,
@@ -606,6 +693,11 @@
         var preflightStudent = _getCharacterById(studentRecord.studentId);
         if (!preflightStudent || preflightStudent.isDeceased ||
             currentYear - studentRecord.enrollmentYear < 1 ||
+            (Array.isArray(studentRecord.progressionHistory) &&
+                studentRecord.progressionHistory.some(function (entry) {
+                    return entry && Number(entry.year) === Number(currentYear) &&
+                        entry.status === 'completed';
+                })) ||
             (typeof studentRecord.lastAnnualProcessedYear === 'number' &&
                 studentRecord.lastAnnualProcessedYear >= currentYear) ||
             typeof institution.skillGainPerYear !== 'number' ||
@@ -736,7 +828,9 @@
                         rec.studentId,
                         r.error === 'student_deceased'
                             ? 'Student deceased'
-                            : 'Student record missing'
+                            : 'Student record missing',
+                        r.error === 'student_deceased' && Number.isInteger(Number(r.deathYear))
+                            ? Number(r.deathYear) : currentYear
                     );
                     if (withdrew.success) {
                         results.withdrawals.push({
@@ -893,6 +987,25 @@
         options = options || {};
 
         var currentYear = (year !== undefined) ? year : _getCurrentYear();
+        if (Number(currentYear) !== Number(_getCurrentYear())) {
+            return {
+                year: currentYear,
+                success: false,
+                status: 'failed',
+                processedStudentCount: 0,
+                skillGains: [],
+                withdrawals: [],
+                readyForGraduation: [],
+                graduations: [],
+                tuitionPayments: [],
+                finances: null,
+                budgetProcessing: null,
+                errors: [{
+                    scope: 'historical_replay',
+                    error: 'Annual Education cannot process a non-current year: learning, tuition, budgets and school finance do not yet support complete year-keyed replacement and reversal.'
+                }]
+            };
+        }
         _ensureEducationStateHydrated();
         var autoGraduate = options.autoGraduate === true;
         var processFinances = options.processFinances !== false;
@@ -963,6 +1076,55 @@
                     if (tuitionResult.partial === true ||
                         (tuitionResult.rollbackErrors && tuitionResult.rollbackErrors.length)) {
                         results.persistenceBlocked = true;
+                    }
+                }
+            }
+        }
+
+        // Withdrawn students leave the active roster, but retained payments
+        // still need reversal for every paid year after their withdrawal.
+        for (var awi = 0; awi < annualInstitutions.length; awi++) {
+            var archiveInstitution = _state()._getInstitutionCanonical(annualInstitutions[awi].id);
+            if (!archiveInstitution || archiveInstitution.status === 'demolished') continue;
+            var archivedWithdrawals = Array.isArray(archiveInstitution.withdrawals)
+                ? archiveInstitution.withdrawals.slice() : [];
+            for (var aw = 0; aw < archivedWithdrawals.length; aw++) {
+                var withdrawnStudent = archivedWithdrawals[aw];
+                if (!withdrawnStudent || !withdrawnStudent.studentId) continue;
+                var withdrawnYear = Number(withdrawnStudent.withdrawalYear || withdrawnStudent.withdrawnYear);
+                if (!Number.isInteger(withdrawnYear)) continue;
+                var attemptedTuitionYears = Object.create(null);
+                var paidTuitionHistory = Array.isArray(withdrawnStudent.tuitionPayments)
+                    ? withdrawnStudent.tuitionPayments.slice() : [];
+                for (var py = 0; py < paidTuitionHistory.length; py++) {
+                    var paidTuition = paidTuitionHistory[py];
+                    var paidYear = Number(paidTuition && paidTuition.year);
+                    if (!paidTuition || paidTuition.status !== 'paid' ||
+                        !Number.isInteger(paidYear) || paidYear <= withdrawnYear ||
+                        attemptedTuitionYears[paidYear]) continue;
+                    attemptedTuitionYears[paidYear] = true;
+                    var reversalResult = _commands().chargeAnnualTuition(
+                        archiveInstitution.id, withdrawnStudent.studentId, paidYear,
+                        {
+                            persist: shouldPersist,
+                            withdrawalEpisodeId: withdrawnStudent.withdrawalEpisodeId
+                        }
+                    );
+                    if (!reversalResult || reversalResult.success !== true) {
+                        results.errors.push({
+                            scope: 'tuition_reversal',
+                            institutionId: archiveInstitution.id,
+                            studentId: withdrawnStudent.studentId,
+                            year: paidYear,
+                            error: reversalResult && reversalResult.reason || 'Withdrawn-student tuition reversal failed',
+                            rolledBack: reversalResult && reversalResult.rolledBack === true,
+                            rollbackErrors: reversalResult && reversalResult.rollbackErrors || [],
+                            partial: reversalResult && reversalResult.partial === true
+                        });
+                        if (reversalResult && (reversalResult.partial === true ||
+                            (reversalResult.rollbackErrors && reversalResult.rollbackErrors.length))) {
+                            results.persistenceBlocked = true;
+                        }
                     }
                 }
             }
@@ -1050,7 +1212,7 @@
         // Fatal vs non-fatal error classification.
         var fatalErrors = results.errors.filter(function (e) {
             return e.scope === 'persist' || e.scope === 'learning' ||
-                e.scope === 'withdrawal';
+                e.scope === 'withdrawal' || e.scope === 'tuition_reversal';
         });
 
         results.success = fatalErrors.length === 0;
@@ -1080,6 +1242,24 @@
     function processAnnualInstitution(institutionId, year, options) {
         options = options || {};
         var currentYear = (year !== undefined) ? year : _getCurrentYear();
+        if (Number(currentYear) !== Number(_getCurrentYear())) {
+            return {
+                institutionId: institutionId,
+                year: currentYear,
+                status: 'failed',
+                success: false,
+                skillGains: [],
+                withdrawals: [],
+                readyForGraduation: [],
+                graduations: [],
+                finances: null,
+                errors: [{
+                    scope: 'historical_replay',
+                    error: 'Annual Education cannot process a non-current year: student progression, tuition and school finance do not yet support complete year-keyed replacement and reversal.'
+                }],
+                processedStudentCount: 0
+            };
+        }
         _ensureEducationStateHydrated();
         var processFinance = options.processFinance !== false;
         var shouldPersist = options.persist !== false;
@@ -1139,7 +1319,9 @@
                 var withdrew = _commands().withdrawStudent(
                     inst.id,
                     rec.studentId,
-                    r.error === 'student_deceased' ? 'Student deceased' : 'Student record missing'
+                    r.error === 'student_deceased' ? 'Student deceased' : 'Student record missing',
+                    r.error === 'student_deceased' && Number.isInteger(Number(r.deathYear))
+                        ? Number(r.deathYear) : currentYear
                 );
                 if (withdrew.success) {
                     results.withdrawals.push({
@@ -1225,6 +1407,52 @@
                 if (tuitionResult.partial === true ||
                     (tuitionResult.rollbackErrors && tuitionResult.rollbackErrors.length)) {
                     results.persistenceBlocked = true;
+                }
+            }
+        }
+
+        // Standalone institution runs must reconcile the same archived
+        // withdrawn-student tuition outcomes as the settlement-wide runner.
+        var archivedWithdrawalsForInstitution = Array.isArray(refreshedForTuition.withdrawals)
+            ? refreshedForTuition.withdrawals.slice() : [];
+        for (var aw = 0; aw < archivedWithdrawalsForInstitution.length; aw++) {
+            var archivedStudent = archivedWithdrawalsForInstitution[aw];
+            if (!archivedStudent || !archivedStudent.studentId) continue;
+            var archivedWithdrawalYear = Number(
+                archivedStudent.withdrawalYear || archivedStudent.withdrawnYear
+            );
+            if (!Number.isInteger(archivedWithdrawalYear)) continue;
+            var attemptedInstitutionTuitionYears = Object.create(null);
+            var archivedPayments = Array.isArray(archivedStudent.tuitionPayments)
+                ? archivedStudent.tuitionPayments.slice() : [];
+            for (var ap = 0; ap < archivedPayments.length; ap++) {
+                var archivedPayment = archivedPayments[ap];
+                var archivedPaymentYear = Number(archivedPayment && archivedPayment.year);
+                if (!archivedPayment || archivedPayment.status !== 'paid' ||
+                    !Number.isInteger(archivedPaymentYear) ||
+                    archivedPaymentYear <= archivedWithdrawalYear ||
+                    attemptedInstitutionTuitionYears[archivedPaymentYear]) continue;
+                attemptedInstitutionTuitionYears[archivedPaymentYear] = true;
+                var archivedReversal = _commands().chargeAnnualTuition(
+                    inst.id, archivedStudent.studentId, archivedPaymentYear,
+                    {
+                        persist: shouldPersist,
+                        withdrawalEpisodeId: archivedStudent.withdrawalEpisodeId
+                    }
+                );
+                if (!archivedReversal || archivedReversal.success !== true) {
+                    results.errors.push({
+                        scope: 'tuition_reversal',
+                        institutionId: inst.id,
+                        studentId: archivedStudent.studentId,
+                        year: archivedPaymentYear,
+                        error: archivedReversal && archivedReversal.reason ||
+                            'Withdrawn-student tuition reversal failed'
+                    });
+                    if (archivedReversal && (archivedReversal.partial === true ||
+                        (archivedReversal.rollbackErrors && archivedReversal.rollbackErrors.length))) {
+                        results.persistenceBlocked = true;
+                    }
                 }
             }
         }
@@ -1328,7 +1556,7 @@
 
         var fatalErrors = results.errors.filter(function (e) {
             return e.scope === 'learning' || e.scope === 'withdrawal' ||
-                e.scope === 'persist';
+                e.scope === 'tuition_reversal' || e.scope === 'persist';
         });
         results.success = fatalErrors.length === 0;
 

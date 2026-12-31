@@ -80,3 +80,33 @@ test('historical death cascade does not end relationships that start after death
     assert.equal(result.success, true);
     assert.deepEqual(harness.calls, [['widowed', 'before-death', 1920]]);
 });
+
+
+test('historical death cascade accepts numeric-string dates but preserves later relationships', () => {
+    const harness = loadIntegrations({
+        romance: [
+            { relationshipId: 'legacy-before', startYear: '1910', record: { id: 'legacy-before', type: 'committed' } },
+            { relationshipId: 'future-string', startYear: '1921', record: { id: 'future-string', type: 'committed' } },
+            { relationshipId: 'malformed-start', startYear: 'unknown', record: { id: 'malformed-start', type: 'committed' } }
+        ]
+    });
+
+    const result = harness.integrations.handleCharacterDeath('c1', { deathYear: 1920 });
+
+    assert.equal(result.success, true);
+    assert.deepEqual(harness.calls, [['widowed', 'legacy-before', 1920]]);
+});
+
+test('historical death cascade rejects invalid death years before mutating relationships', () => {
+    const harness = loadIntegrations({
+        romance: [{ relationshipId: 'relationship', startYear: 1910, record: { id: 'relationship', type: 'committed' } }],
+        friendships: [{ relationshipId: 'friendship', friendId: 'friend', startYear: 1910 }]
+    });
+
+    for (const deathYear of [0, -1, 1920.5, '1920', NaN, Infinity]) {
+        const result = harness.integrations.handleCharacterDeath('c1', { deathYear });
+        assert.equal(result.success, false);
+        assert.equal(result.code, 'INVALID_DEATH_YEAR');
+    }
+    assert.deepEqual(harness.calls, []);
+});

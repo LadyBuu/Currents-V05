@@ -177,21 +177,17 @@
         var departments;
         try {
             var queryApi = T.queries();
-            members = queryApi && typeof queryApi.getHouseholdMembersAtYear === 'function'
-                ? queryApi.getHouseholdMembersAtYear(householdId, year)
-                : T.getHouseholdMembers(householdId, { referenceYear: year }) || [];
-            formerMembers = queryApi && typeof queryApi.getFormerHouseholdMembersAtYear === 'function'
-                ? queryApi.getFormerHouseholdMembersAtYear(householdId, year)
-                : queryApi && typeof queryApi.getFormerHouseholdMembers === 'function'
-                    ? queryApi.getFormerHouseholdMembers(householdId).filter(function (member) {
-                        return member && typeof member.leftYear === 'number' && member.leftYear <= year;
-                    }) : [];
-            head = queryApi && typeof queryApi.getHouseholdHeadAtYear === 'function'
-                ? queryApi.getHouseholdHeadAtYear(householdId, year)
-                : T.getHouseholdHead(householdId);
-            status = queryApi && typeof queryApi.getHouseholdStatusAtYear === 'function'
-                ? queryApi.getHouseholdStatusAtYear(householdId, year)
-                : T.getHouseholdStatus(householdId);
+            if (!queryApi ||
+                typeof queryApi.getHouseholdMembersAtYear !== 'function' ||
+                typeof queryApi.getFormerHouseholdMembersAtYear !== 'function' ||
+                typeof queryApi.getHouseholdHeadAtYear !== 'function' ||
+                typeof queryApi.getHouseholdStatusAtYear !== 'function') {
+                throw new Error('HouseholdQueries selected-year membership, headship and status projections are required.');
+            }
+            members = queryApi.getHouseholdMembersAtYear(householdId, year) || [];
+            formerMembers = queryApi.getFormerHouseholdMembersAtYear(householdId, year) || [];
+            head = queryApi.getHouseholdHeadAtYear(householdId, year);
+            status = queryApi.getHouseholdStatusAtYear(householdId, year);
             departments = T.getHouseholdDepartments(householdId) || [];
         } catch (e) {
             return {

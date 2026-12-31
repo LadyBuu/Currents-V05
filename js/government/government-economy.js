@@ -37,7 +37,7 @@
 
         var overrides = positionFacts.salaryOverrides;
         if (overrides && overrides.length > 0) {
-            var latest = _pickLatestOverride(overrides, context.currentYear);
+            var latest = _pickLatestOverride(overrides, context.currentYear, context.requireDatedOverrides === true);
             if (latest) return latest.salary;
         }
 
@@ -61,11 +61,12 @@
         return Math.round(salary);
     }
 
-    function _pickLatestOverride(overrides, currentYear) {
+    function _pickLatestOverride(overrides, currentYear, requireDated) {
         if (!overrides || overrides.length === 0) return null;
         var best = null;
         for (var i = 0; i < overrides.length; i++) {
             var o = overrides[i];
+            if (requireDated && !_isValidYear(o.year)) continue;
             if (o.year != null && currentYear != null && o.year > currentYear) continue;
             if (!best || (o.year != null && (best.year == null || o.year >= best.year))) {
                 best = o;
@@ -79,6 +80,7 @@
     }
 
     function calculatePositionSalary(departmentId, positionId, assignment, year) {
+        if (year !== undefined && year !== null && !_isValidYear(year)) return null;
         var position = Queries.getPosition(departmentId, positionId);
         if (!position) return null;
 
@@ -91,8 +93,12 @@
             if (typeof assignment.endYear === 'number' && assignment.endYear < currentYear) return null;
         }
 
+        // Prosperity is currently a live Settlement projection, not a
+        // year-indexed fact. Never feed today's value into a historical
+        // salary calculation. Until Settlement exposes dated prosperity
+        // inputs, historical salaries use the neutral 1.0 location modifier.
         var prosperity = null;
-        if (dept.locationId) {
+        if (dept.locationId && currentYear === _now()) {
             prosperity = _ProsperityQueries.getProsperityValue(dept.locationId);
         }
 
@@ -105,15 +111,31 @@
             experienceYears = Math.max(0, currentYear - referenceAssignment.startYear);
         }
 
+        var salaryOverrides = position.salaryOverrides || [];
+        var priority = position.priority;
+        var datedPriority = typeof Queries.getPositionPriorityAtYear === 'function'
+            ? Queries.getPositionPriorityAtYear(departmentId, positionId, currentYear)
+            : null;
+        if (currentYear !== _now()) {
+            var historicalOverride = _pickLatestOverride(salaryOverrides, currentYear, true);
+            if (!historicalOverride && datedPriority == null) return null;
+            priority = datedPriority;
+        } else if (datedPriority != null) {
+            // This also activates a future-effective priority event when the
+            // selected world year reaches it, without mutating on read.
+            priority = datedPriority;
+        }
+
         return calculateSalaryFromFacts(
             {
-                priority: position.priority,
-                salaryOverrides: position.salaryOverrides || []
+                priority: priority,
+                salaryOverrides: salaryOverrides
             },
             {
                 prosperity: prosperity,
                 experienceYears: experienceYears,
-                currentYear: currentYear
+                currentYear: currentYear,
+                requireDatedOverrides: currentYear !== _now()
             }
         );
     }
@@ -121,6 +143,7 @@
     // ---- Department salary requirements --------------------------------------
 
     function calculateDepartmentSalaryRequirements(departmentId, year) {
+        if (year !== undefined && year !== null && !_isValidYear(year)) return null;
         var dept = Queries.getDepartment(departmentId);
         if (!dept) return null;
 
@@ -130,42 +153,66 @@
 
         var details = [];
         var total = 0;
+        var calculationIncomplete = false;
 
         for (var i = 0; i < assignments.length; i++) {
             var a = assignments[i];
             var salary = calculatePositionSalary(departmentId, a.positionId, a, currentYear);
-            if (salary == null) salary = 0;
-            total += salary;
+            if (salary == null) {
+                calculationIncomplete = true;
+            } else {
+                total += salary;
+            }
             details.push({
                 assignmentId: a.id,
                 characterId: a.characterId,
                 characterName: a.characterName,
                 positionId: a.positionId,
                 positionName: a.positionName,
-                salary: salary
+                salary: salary,
+                calculationAvailable: salary != null
             });
         }
 
+        var historical = currentYear !== _now();
         return {
             departmentId: departmentId,
-            departmentName: dept.name,
+            departmentName: historical ? null : dept.name,
+            currentDepartmentName: historical ? dept.name : null,
             currency: 'G',
             salaryPeriod: 'annual',
             snapshotYear: currentYear,
-            locationId: dept.locationId,
-            totalPositions: positions.length,
+            locationId: historical ? null : dept.locationId,
+            currentLocationId: historical ? dept.locationId : null,
+            totalPositions: historical ? null : positions.length,
             filledPositions: assignments.length,
-            vacantPositions: positions.length - assignments.length,
-            totalSalaryRequirement: Math.round(total),
-            averageSalary: assignments.length > 0
+            vacantPositions: historical ? null : positions.length - assignments.length,
+            totalSalaryRequirement: calculationIncomplete ? null : Math.round(total),
+            averageSalary: calculationIncomplete ? null : (assignments.length > 0
                 ? Math.round(total / assignments.length)
-                : 0,
+                : 0),
+            salaryCalculationComplete: !calculationIncomplete,
+            positionDefinitionHistoricalUnknown: historical,
             details: details
         };
     }
 
     function calculateLocationSalaryRequirements(locationId, year) {
+        if (year !== undefined && year !== null && !_isValidYear(year)) return null;
         var currentYear = _isValidYear(year) ? year : _now();
+        if (currentYear !== _now()) {
+            return {
+                locationId: locationId,
+                currency: 'G',
+                salaryPeriod: 'annual',
+                snapshotYear: currentYear,
+                totalSalaryRequirement: null,
+                departments: [],
+                departmentCount: null,
+                salaryCalculationComplete: false,
+                reason: 'Historical department jurisdiction and position definitions are not fully dated'
+            };
+        }
         var departments = Queries.getDepartmentsByLocation(locationId, {});
         var total = 0;
         var details = [];

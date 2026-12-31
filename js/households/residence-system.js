@@ -408,6 +408,7 @@
         if (!Array.isArray(r.vacancyHistory))      r.vacancyHistory = [];
         if (!Array.isArray(r.damageHistory))       r.damageHistory = [];
         if (!Array.isArray(r.ownershipHistory))    r.ownershipHistory = [];
+        if (!Array.isArray(r.valueHistory))        r.valueHistory = [];
         if (!Array.isArray(r.rentalHistory))       r.rentalHistory = [];
         if (!Array.isArray(r.rentPayments))        r.rentPayments = [];
         if (!Array.isArray(r.staffPositions))      r.staffPositions = [];
@@ -843,6 +844,10 @@
         var year = _resolveYear(options.builtYear);
         if (year === null) return _fail('INVALID_YEAR', 'Invalid built year');
 
+        var initialValue = options.estimatedValue !== undefined ? Number(options.estimatedValue) : 500;
+        if (typeof initialValue !== 'number' || !isFinite(initialValue) || initialValue < 0) {
+            return _fail('INVALID_VALUE', 'Estimated value must be a non-negative finite number');
+        }
         var id = _generateId('res');
         var residence = {
             id: id,
@@ -858,9 +863,8 @@
             builtYear: year,
             status: RESIDENCE_STATUS.ACTIVE,
             condition: options.condition || 'good',
-            estimatedValue: options.estimatedValue !== undefined
-                ? options.estimatedValue
-                : 500,
+            estimatedValue: initialValue,
+            valueHistory: [{ year: year, value: initialValue, sequence: 0, method: 'initial' }],
             notes: options.notes || '',
             description: options.description || '',
             features: Array.isArray(options.features) ? options.features.slice() : [],
@@ -890,7 +894,14 @@
             ownerId: options.ownerId || null,
             ownerName: options.ownerName || null,
             ownerSince: options.ownerSince || null,
-            ownershipHistory: [],
+            ownershipHistory: options.ownerType && options.ownerId ? [{
+                ownerType: options.ownerType,
+                ownerId: options.ownerId,
+                ownerName: options.ownerName || null,
+                year: typeof options.ownerSince === 'number' ? options.ownerSince : year,
+                sequence: 0,
+                action: 'created'
+            }] : [],
 
             renterType: null,
             renterId: null,
@@ -964,7 +975,8 @@
         foundedYear: true,
         features: true,
         maxUnits: true,
-        status: true
+        status: true,
+        year: true
     };
 
     var _DOMAIN_OWNED_RESIDENCE_FIELDS = {
@@ -1017,7 +1029,16 @@
                 'Field "' + key + '" is not an allowed residence field');
         }
 
-        var year = _getCurrentYear();
+        if (updates.year !== undefined && updates.estimatedValue === undefined) {
+            return _fail('INVALID_INPUT', 'An effective year is currently supported only for valuation updates');
+        }
+        var year = updates.year === undefined ? _getCurrentYear() : _resolveYear(updates.year);
+        if (year === null) return _fail('INVALID_YEAR', 'A valid effective year is required');
+        if (updates.estimatedValue !== undefined) {
+            var nextValue = Number(updates.estimatedValue);
+            if (!isFinite(nextValue) || nextValue < 0) return _fail('INVALID_VALUE', 'Estimated value must be a non-negative finite number');
+            if (typeof r.builtYear === 'number' && year < r.builtYear) return _fail('INVALID_YEAR', 'Valuation year cannot precede the residence build year');
+        }
         var changed = [];
 
         if (updates.locationId !== undefined) {
@@ -1028,13 +1049,40 @@
             changed.push('locationId');
         }
 
-        var scalarFields = ['condition', 'notes', 'description', 'estimatedValue',
+        var scalarFields = ['condition', 'notes', 'description',
             'builtYear', 'foundedYear', 'features', 'maxUnits'];
         for (var i = 0; i < scalarFields.length; i++) {
             var k = scalarFields[i];
             if (updates[k] !== undefined) {
                 r[k] = updates[k];
                 changed.push(k);
+            }
+        }
+
+        if (updates.estimatedValue !== undefined) {
+            if (!Array.isArray(r.valueHistory)) r.valueHistory = [];
+            var previousValue = null;
+            r.valueHistory.forEach(function (entry, index) {
+                if (!entry || typeof entry.year !== 'number' || entry.year > year) return;
+                var sequence = typeof entry.sequence === 'number' ? entry.sequence : index;
+                if (!previousValue || entry.year > previousValue.year ||
+                    (entry.year === previousValue.year && sequence >= previousValue.sequence)) {
+                    previousValue = { year: entry.year, sequence: sequence, value: entry.value };
+                }
+            });
+            if (!previousValue || Number(previousValue.value) !== nextValue) {
+                r.valueHistory.push({
+                    year: year,
+                    sequence: r.valueHistory.length,
+                    value: nextValue,
+                    method: 'manual'
+                });
+                r.valueHistory.sort(function (a, b) {
+                    return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
+                });
+                var latestValue = r.valueHistory[r.valueHistory.length - 1];
+                r.estimatedValue = latestValue.value;
+                changed.push('estimatedValue');
             }
         }
 
@@ -1053,7 +1101,7 @@
             return _ok({ residenceId: residenceId, changed: false });
         }
 
-        r.lastUpdated = year;
+        r.lastUpdated = typeof r.lastUpdated === 'number' ? Math.max(r.lastUpdated, year) : year;
 
         _commit('residenceUpdated', {
             residenceId: residenceId,
@@ -2009,34 +2057,56 @@
 
         var year = _resolveYear(options.ownerSince);
         if (year === null) return _fail('INVALID_YEAR', 'Invalid owner-since year');
-
-        var oldOwnerId = r.ownerId;
-        var oldOwnerType = r.ownerType;
-        var oldOwnerName = r.ownerName;
-
-        r.ownerType = ownerType;
-        r.ownerId = ownerId;
-        r.ownerName = options.ownerName || _lookupOwnerName(ownerType, ownerId);
-        r.ownerSince = year;
+        if (typeof r.builtYear === 'number' && year < r.builtYear) {
+            return _fail('INVALID_YEAR', 'Ownership cannot begin before the residence build year');
+        }
 
         if (!Array.isArray(r.ownershipHistory)) r.ownershipHistory = [];
+        var previousOwner = null;
+        r.ownershipHistory.forEach(function (entry, index) {
+            if (!entry || typeof entry.year !== 'number' || entry.year > year) return;
+            var sequence = typeof entry.sequence === 'number' ? entry.sequence : index;
+            if (!previousOwner || entry.year > previousOwner.year ||
+                (entry.year === previousOwner.year && sequence >= previousOwner.sequence)) {
+                previousOwner = {
+                    year: entry.year, sequence: sequence,
+                    ownerType: entry.ownerType, ownerId: entry.ownerId,
+                    ownerName: entry.ownerName
+                };
+            }
+        });
+        if (previousOwner && previousOwner.ownerType === ownerType && previousOwner.ownerId === ownerId) {
+            return _ok({ residenceId: residenceId, ownerType: ownerType, ownerId: ownerId, unchanged: true });
+        }
+        var ownerName = options.ownerName || _lookupOwnerName(ownerType, ownerId);
         r.ownershipHistory.push({
             ownerType: ownerType,
             ownerId: ownerId,
-            ownerName: r.ownerName,
+            ownerName: ownerName,
             year: year,
+            sequence: r.ownershipHistory.length,
             action: 'set_owner',
-            previousOwnerId: oldOwnerId,
-            previousOwnerType: oldOwnerType,
-            previousOwnerName: oldOwnerName,
+            previousOwnerId: previousOwner ? previousOwner.ownerId : r.ownerId || null,
+            previousOwnerType: previousOwner ? previousOwner.ownerType : r.ownerType || null,
+            previousOwnerName: previousOwner ? previousOwner.ownerName : r.ownerName || null,
             timestamp: Date.now()
         });
+        r.ownershipHistory.sort(function (a, b) {
+            return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
+        });
+        var latestOwner = r.ownershipHistory[r.ownershipHistory.length - 1];
+        if (latestOwner) {
+            r.ownerType = latestOwner.ownerType || null;
+            r.ownerId = latestOwner.ownerId || null;
+            r.ownerName = latestOwner.ownerName || null;
+            r.ownerSince = latestOwner.year;
+        }
 
         if (!r.renterId) {
             r.rentalStatus = RENTAL_STATUS.VACANT;
         }
 
-        r.lastUpdated = year;
+        r.lastUpdated = typeof r.lastUpdated === 'number' ? Math.max(r.lastUpdated, year) : year;
 
         _commit('residenceOwnerSet', {
             residenceId: residenceId,
@@ -2808,6 +2878,24 @@
         if (typeof record.builtYear === 'number' && record.builtYear > referenceYear) return null;
         var result = _snapshotResidence(record);
         result.snapshotYear = referenceYear;
+        var valueHistory = Array.isArray(record.valueHistory) ? record.valueHistory : [];
+        var valueEntry = null;
+        valueHistory.forEach(function (entry, index) {
+            if (!entry || typeof entry.year !== 'number' || entry.year > referenceYear ||
+                typeof entry.value !== 'number' || !isFinite(entry.value) || entry.value < 0) return;
+            var sequence = typeof entry.sequence === 'number' ? entry.sequence : index;
+            if (!valueEntry || entry.year > valueEntry.year ||
+                (entry.year === valueEntry.year && sequence >= valueEntry.sequence)) {
+                valueEntry = { year: entry.year, sequence: sequence, value: entry.value };
+            }
+        });
+        if (valueEntry) {
+            result.estimatedValue = valueEntry.value;
+            result.valueEffectiveYear = valueEntry.year;
+        } else if (referenceYear !== _getCurrentYear()) {
+            result.estimatedValue = null;
+            result.historicalValueUnknown = true;
+        }
         result.isDemolished = typeof record.demolishedYear === 'number'
             && record.demolishedYear <= referenceYear;
         result.historicalDemolitionUnknown = record.isDemolished === true
@@ -2834,7 +2922,7 @@
             result.ownerId = null;
             result.ownerName = null;
             result.ownerSince = null;
-            result.historicalOwnerUnknown = ownership.length === 0;
+            result.historicalOwnerUnknown = ownership.length === 0 && !!(record.ownerType || record.ownerId);
         }
 
         var rentals = Array.isArray(record.rentalHistory) ? record.rentalHistory : [];
@@ -2885,6 +2973,41 @@
 
         result.occupancies = getOccupantsAtResidence(residenceId, referenceYear);
         result.isVacant = result.occupancies.length === 0;
+        return result;
+    }
+
+    function getHouseholdResidencesAtYear(householdId, referenceYear) {
+        if (!householdId || typeof referenceYear !== 'number' || !isFinite(referenceYear)
+            || Math.floor(referenceYear) !== referenceYear) return null;
+        var residences = getAllResidencesAtYear(referenceYear, { includeDemolished: true });
+        var result = [];
+        residences.forEach(function (residence) {
+            if (!residence || !Array.isArray(residence.occupancies)) return;
+            residence.occupancies.forEach(function (occupancy) {
+                if (!occupancy || occupancy.occupantType !== 'household'
+                    || occupancy.occupantId !== householdId) return;
+                var unitNumber = null;
+                var units = Array.isArray(residence.units) ? residence.units : [];
+                for (var i = 0; i < units.length; i++) {
+                    if (occupancy.unitId && units[i].id === occupancy.unitId) {
+                        unitNumber = units[i].unitNumber;
+                        break;
+                    }
+                }
+                result.push({
+                    residenceId: residence.id,
+                    residenceName: residence.name || '',
+                    unitId: occupancy.unitId || null,
+                    unitNumber: unitNumber,
+                    associatedYear: occupancy.startYear,
+                    snapshotYear: referenceYear,
+                    occupancyId: occupancy.id
+                });
+            });
+        });
+        result.sort(function (a, b) {
+            return (a.associatedYear || 0) - (b.associatedYear || 0);
+        });
         return result;
     }
 
@@ -3527,12 +3650,15 @@
                     active = null;
                     changed = true;
                 }
-                if (occupied && !active) {
+                // A legacy unit without assignedYear has no trustworthy
+                // effective date. Do not manufacture one from the current year.
+                if (occupied && !active && typeof u.assignedYear === 'number'
+                    && isFinite(u.assignedYear)) {
                     d.residenceOccupancies.push({
                         id: _generateId('occupancy'),
                         residenceId: r.id, unitId: u.id,
                         occupantType: 'household', occupantId: u.householdId,
-                        startYear: typeof u.assignedYear === 'number' ? u.assignedYear : _getCurrentYear(),
+                        startYear: u.assignedYear,
                         endYear: null, legacyUnitKey: key,
                         source: 'legacy_unit_migration', createdAt: Date.now()
                     });
@@ -3763,6 +3889,7 @@
         getResidence: getResidence,
         getResidenceAtYear: getResidenceAtYear,
         getAllResidencesAtYear: getAllResidencesAtYear,
+        getHouseholdResidencesAtYear: getHouseholdResidencesAtYear,
         getAllResidences: getAllResidences,
         getResidencesByLocation: getResidencesByLocation,
         getResidencesByOwner: getResidencesByOwner,

@@ -880,12 +880,41 @@
         };
     }
 
+    function getHouseholdDepartmentsAtYear(householdId, referenceYear) {
+        if (typeof referenceYear !== 'number' || !isFinite(referenceYear)
+            || Math.floor(referenceYear) !== referenceYear) return null;
+        var household = _internal.getHouseholdRecord(householdId);
+        if (!household) return null;
+        var departments = Array.isArray(household.departments) ? household.departments : [];
+        var result = [];
+        departments.forEach(function (department) {
+            if (!department || typeof department.createdYear !== 'number'
+                || department.createdYear > referenceYear
+                || !Array.isArray(department.history) || !department.history.length) return;
+            var latest = null;
+            department.history.forEach(function (event) {
+                if (!event || typeof event.year !== 'number' || event.year > referenceYear) return;
+                if (!latest || event.year >= latest.year) latest = event;
+            });
+            if (!latest || latest.action === 'removed') return;
+            result.push({
+                id: department.id, name: latest.name || '',
+                headId: latest.headId || null, headName: latest.headName || null,
+                createdYear: department.createdYear, snapshotYear: referenceYear,
+                historyKnown: true
+            });
+        });
+        return result;
+    }
+
     function getHouseholdDepartments(householdId) {
         var household = _internal.getHouseholdRecord(householdId);
         if (!household) return null;
         if (!Array.isArray(household.departments)) return [];
         var result = [];
         for (var i = 0; i < household.departments.length; i++) {
+            if (household.departments[i] && household.departments[i].removedYear !== undefined
+                && household.departments[i].removedYear !== null) continue;
             var s = _snapshotDepartment(household.departments[i]);
             if (s) result.push(s);
         }
@@ -896,7 +925,8 @@
         var household = _internal.getHouseholdRecord(householdId);
         if (!household || !Array.isArray(household.departments)) return null;
         for (var i = 0; i < household.departments.length; i++) {
-            if (household.departments[i].id === departmentId) {
+            if (household.departments[i].id === departmentId
+                && (household.departments[i].removedYear === undefined || household.departments[i].removedYear === null)) {
                 return _snapshotDepartment(household.departments[i]);
             }
         }
@@ -1028,8 +1058,26 @@
         }
 
         var terminalWealthSnapshot = _snapshotTerminalWealth(household, year);
-        var wealthAtSnapshot = household.wealth !== undefined ? household.wealth : null;
-        if (terminalWealthSnapshot && Number(year) === Number(terminalWealthSnapshot.year)) {
+        var wealthAtSnapshot = null;
+        if (Number(year) === Number(_getCurrentYear())) {
+            wealthAtSnapshot = household.wealth !== undefined ? household.wealth : null;
+        } else {
+            var householdEconomy = window.HouseholdEconomy;
+            if (householdEconomy && typeof householdEconomy.getHouseholdWealthAtYear === 'function') {
+                try {
+                    var datedWealth = householdEconomy.getHouseholdWealthAtYear(householdId, year);
+                    if (datedWealth && datedWealth.known === true &&
+                        typeof datedWealth.wealth === 'number' && isFinite(datedWealth.wealth)) {
+                        wealthAtSnapshot = datedWealth.wealth;
+                    }
+                } catch (wealthError) {
+                    wealthAtSnapshot = null;
+                }
+            }
+        }
+        if (terminalWealthSnapshot && Number(year) === Number(terminalWealthSnapshot.year) &&
+            terminalWealthSnapshot.wealthKnown !== false &&
+            typeof terminalWealthSnapshot.wealth === 'number') {
             wealthAtSnapshot = terminalWealthSnapshot.wealth;
         }
 
@@ -1125,8 +1173,44 @@
         };
     }
 
+    function getHouseholdPositionsAtYear(options, referenceYear) {
+        options = options || {};
+        if (typeof referenceYear !== 'number' || !isFinite(referenceYear)
+            || Math.floor(referenceYear) !== referenceYear) return null;
+        var all = _internal.getAllPositionRecords();
+        var result = [];
+        all.forEach(function (position) {
+            if (!position || (options.householdId && position.householdId !== options.householdId)
+                || typeof position.createdYear !== 'number' || position.createdYear > referenceYear
+                || !Array.isArray(position.history) || !position.history.length) return;
+            var latest = null;
+            position.history.forEach(function (event) {
+                if (!event || typeof event.year !== 'number' || event.year > referenceYear) return;
+                if (!latest || event.year >= latest.year) latest = event;
+            });
+            if (!latest || latest.action === 'deleted') return;
+            if (options.departmentId && latest.departmentId !== options.departmentId) return;
+            result.push({
+                id: position.id, name: latest.name || '',
+                householdId: position.householdId || null,
+                departmentId: latest.departmentId || null,
+                requiredRoleId: latest.requiredRoleId || null,
+                minSkillLevel: latest.minSkillLevel !== undefined ? latest.minSkillLevel : 0,
+                description: latest.description || '',
+                priority: latest.priority !== undefined ? latest.priority : null,
+                createdYear: position.createdYear, snapshotYear: referenceYear,
+                historyKnown: true
+            });
+        });
+        return result;
+    }
+
     function getHouseholdPosition(positionId) {
-        return _snapshotPosition(_internal.getPositionRecord(positionId));
+        var position = _internal.getPositionRecord(positionId);
+        if (!position || (position.deletedYear !== undefined && position.deletedYear !== null)) {
+            return null;
+        }
+        return _snapshotPosition(position);
     }
 
     function getHouseholdPositions(options) {
@@ -1135,6 +1219,7 @@
         var result = [];
         for (var i = 0; i < all.length; i++) {
             var p = all[i];
+            if (p && p.deletedYear !== undefined && p.deletedYear !== null) continue;
             if (options.householdId && p.householdId !== options.householdId) {
                 continue;
             }
@@ -1822,12 +1907,14 @@
 
         // Departments
         getHouseholdDepartments: getHouseholdDepartments,
+        getHouseholdDepartmentsAtYear: getHouseholdDepartmentsAtYear,
         getHouseholdDepartment: getHouseholdDepartment,
         getHouseholdMembersByDepartment: getHouseholdMembersByDepartment,
 
         // Positions
         getHouseholdPosition: getHouseholdPosition,
         getHouseholdPositions: getHouseholdPositions,
+        getHouseholdPositionsAtYear: getHouseholdPositionsAtYear,
 
         // Assignments
         getHouseholdAssignment: getHouseholdAssignment,

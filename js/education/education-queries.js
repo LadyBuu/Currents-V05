@@ -640,29 +640,91 @@
     // canonical education record remains on the character for historical reads.
     function getInstitutionWithdrawals(institutionId, includeCharacterData) {
         if (!institutionId) return [];
-        var characters = _getCharacters(), out = [];
-        for (var i = 0; i < characters.length; i++) {
-            var character = characters[i];
-            if (!character || !character.id || !character.education) continue;
-            var record = character.education[institutionId];
-            if (!record || record.withdrawn !== true || record.graduated === true) continue;
-            var isDeceased = character.isDeceased === true;
-            out.push(Object.freeze({
-                studentId: character.id,
-                studentName: record.studentName || _formatName(character),
-                enrollmentYear: typeof record.enrolledYear === 'number' ? record.enrolledYear :
-                    (typeof record.enrollmentYear === 'number' ? record.enrollmentYear : null),
-                withdrawnYear: typeof record.withdrawnYear === 'number' ? record.withdrawnYear : null,
-                withdrawnReason: record.withdrawnReason || 'Withdrew',
+        var institution = _getEducationState().getInstitution(institutionId);
+        var characters = _getCharacters();
+        var out = [];
+        var seenEpisodes = Object.create(null);
+        var seenLegacyEpisodes = Object.create(null);
+
+        function appendWithdrawal(record, character, isArchived) {
+            if (!record || !record.studentId) return;
+            var withdrawnYear = record.withdrawalYear !== undefined
+                ? record.withdrawalYear : record.withdrawnYear;
+            var legacyEpisodeKey = record.studentId + ':' +
+                (withdrawnYear === undefined || withdrawnYear === null ? 'unknown' : String(withdrawnYear));
+            if (record.withdrawalEpisodeId) {
+                if (seenEpisodes[record.withdrawalEpisodeId]) return;
+                seenEpisodes[record.withdrawalEpisodeId] = true;
+                // Suppress a matching legacy character projection without
+                // suppressing a second archive episode from the same year.
+                seenLegacyEpisodes[legacyEpisodeKey] = true;
+            } else {
+                if (seenLegacyEpisodes[legacyEpisodeKey]) return;
+                seenLegacyEpisodes[legacyEpisodeKey] = true;
+            }
+            var isDeceased = !!(character && character.isDeceased === true);
+            var payments = isArchived && Array.isArray(record.tuitionPayments)
+                ? record.tuitionPayments.map(function (payment) { return _freeze(payment); })
+                : [];
+            var rawEnrollmentYear = record.enrollmentYear !== undefined
+                ? record.enrollmentYear : record.enrolledYear;
+            var normalizedWithdrawalYear = withdrawnYear === undefined ||
+                withdrawnYear === null || withdrawnYear === ''
+                ? NaN : Number(withdrawnYear);
+            var normalizedEnrollmentYear = rawEnrollmentYear === undefined ||
+                rawEnrollmentYear === null || rawEnrollmentYear === ''
+                ? NaN : Number(rawEnrollmentYear);
+            out.push(_freeze({
+                institutionId: institutionId,
+                institutionName: institution ? institution.name || null : null,
+                institutionType: institution ? institution.type || null : null,
+                studentId: record.studentId,
+                withdrawalEpisodeId: record.withdrawalEpisodeId || null,
+                studentName: record.studentName ||
+                    (character ? _formatName(character) : 'Unknown student'),
+                enrollmentYear: Number.isInteger(normalizedEnrollmentYear)
+                    ? normalizedEnrollmentYear : null,
+                enrolledYear: Number.isInteger(normalizedEnrollmentYear)
+                    ? normalizedEnrollmentYear : null,
+                withdrawnYear: Number.isInteger(normalizedWithdrawalYear)
+                    ? normalizedWithdrawalYear : null,
+                withdrawalYear: Number.isInteger(normalizedWithdrawalYear)
+                    ? normalizedWithdrawalYear : null,
+                withdrawnReason: record.withdrawalReason || record.withdrawnReason || 'Withdrew',
+                withdrawalReason: record.withdrawalReason || record.withdrawnReason || 'Withdrew',
                 degreeId: record.degreeId || null,
                 degreeName: record.degreeName || null,
                 degreeYear: record.degreeYear || null,
                 earnedCredits: Number(record.earnedCredits || 0),
                 qualificationTitle: record.qualificationTitle || null,
-                age: includeCharacterData ? _calculateAge(character.birthYear, isDeceased, isDeceased ? character.deathYear : null) : null,
-                gender: includeCharacterData ? (character.gender || null) : null,
+                tuitionPayments: payments,
+                age: includeCharacterData && character
+                    ? _calculateAge(character.birthYear, isDeceased, isDeceased ? character.deathYear : null)
+                    : null,
+                gender: includeCharacterData && character ? (character.gender || null) : null,
                 isDeceased: isDeceased
             }));
+        }
+
+        // Canonical institution archives preserve every withdrawal episode and
+        // its tuition ledger, including episodes followed by re-enrolment.
+        var archived = institution && Array.isArray(institution.withdrawals)
+            ? institution.withdrawals : [];
+        for (var a = 0; a < archived.length; a++) {
+            var archivedRecord = archived[a];
+            var archivedCharacter = archivedRecord
+                ? _getCharacterById(archivedRecord.studentId) : null;
+            appendWithdrawal(archivedRecord, archivedCharacter, true);
+        }
+
+        // Legacy character-only withdrawal records remain visible when no
+        // matching institution archive exists.
+        for (var i = 0; i < characters.length; i++) {
+            var character = characters[i];
+            if (!character || !character.id || !character.education) continue;
+            var record = character.education[institutionId];
+            if (!record || record.withdrawn !== true || record.graduated === true) continue;
+            appendWithdrawal(Object.assign({}, record, { studentId: character.id }), character, false);
         }
         return out;
     }
@@ -742,6 +804,74 @@
             }
         }
 
+        return out;
+    }
+
+    /**
+     * Returns the student's institution status at an explicit world year.
+     * New records use the dated lifecycle events written by CharacterCommands.
+     * Legacy records are projected only when their lifecycle dates are known;
+     * current roster membership is never used to invent an earlier status.
+     */
+    function getStudentInstitutionsAtYear(studentId, year) {
+        if (!studentId || !Number.isInteger(year) || year < 1) return [];
+        var character = _getCharacterById(studentId);
+        if (!character || !character.education || typeof character.education !== 'object') return [];
+        var out = [];
+        Object.keys(character.education).forEach(function (institutionId) {
+            var record = character.education[institutionId];
+            if (!record || typeof record !== 'object') return;
+            var events = Array.isArray(record.statusHistory) ? record.statusHistory : [];
+            var status = null;
+            var statusYear = null;
+            if (events.length) {
+                var eligible = events.map(function (event, index) {
+                    return { event: event, index: index };
+                }).filter(function (item) {
+                    return item.event && Number.isInteger(Number(item.event.year)) &&
+                        Number(item.event.year) <= year &&
+                        ['enrolled', 'withdrawn', 'graduated'].indexOf(item.event.status) !== -1;
+                }).sort(function (a, b) {
+                    return Number(a.event.year) - Number(b.event.year) || a.index - b.index;
+                });
+                if (!eligible.length) return;
+                var latest = eligible[eligible.length - 1].event;
+                status = latest.status;
+                statusYear = Number(latest.year);
+            } else {
+                var enrolledYear = Number(record.enrolledYear);
+                if (!Number.isInteger(enrolledYear) || enrolledYear < 1 || enrolledYear > year) return;
+                status = 'enrolled';
+                statusYear = enrolledYear;
+                var withdrawnYear = Number(record.withdrawnYear);
+                var graduationYear = Number(record.graduationYear);
+                if (record.withdrawn === true && Number.isInteger(withdrawnYear) &&
+                    withdrawnYear >= enrolledYear && withdrawnYear <= year) {
+                    status = 'withdrawn';
+                    statusYear = withdrawnYear;
+                }
+                if (record.graduated === true && Number.isInteger(graduationYear) &&
+                    graduationYear >= enrolledYear && graduationYear <= year &&
+                    (status !== 'withdrawn' || graduationYear >= statusYear)) {
+                    status = 'graduated';
+                    statusYear = graduationYear;
+                }
+            }
+            out.push(_freeze({
+                studentId: studentId,
+                institutionId: institutionId,
+                institutionName: record.institutionName || institutionId,
+                status: status,
+                statusYear: statusYear,
+                enrollmentYear: typeof record.enrolledYear === 'number' ? record.enrolledYear : null,
+                graduationYear: status === 'graduated' ? statusYear : null,
+                withdrawnYear: status === 'withdrawn' ? statusYear : null,
+                degreeId: record.degreeId || null,
+                degreeName: record.degreeName || null,
+                degreeYear: record.degreeYear || null,
+                earnedCredits: Number(record.earnedCredits || 0)
+            }));
+        });
         return out;
     }
 
@@ -1709,6 +1839,7 @@
         getInstitutionWithdrawals: getInstitutionWithdrawals,
         getInstitutionTeachers: getInstitutionTeachers,
         getStudentInstitutions: getStudentInstitutions,
+        getStudentInstitutionsAtYear: getStudentInstitutionsAtYear,
         isStudentEnrolled: isStudentEnrolled,
 
         getHeadmaster: getHeadmaster,

@@ -289,9 +289,21 @@
     }
 
     function _isAssignmentInYear(assignment, year) {
-        if (!assignment || year === null) return !!assignment;
-        if (typeof assignment.startYear === 'number' && assignment.startYear > year) return false;
-        if (typeof assignment.endYear === 'number' && assignment.endYear < year) return false;
+        if (!assignment) return false;
+        if (year === null) return true;
+        // Historical views require evidence of an effective start year.
+        // Undated legacy appointments remain available in the live view only.
+        if (typeof assignment.startYear !== 'number' ||
+            !isFinite(assignment.startYear) ||
+            Math.floor(assignment.startYear) !== assignment.startYear ||
+            assignment.startYear > year) return false;
+        if (assignment.endYear !== null && assignment.endYear !== undefined) {
+            if (typeof assignment.endYear !== 'number' ||
+                !isFinite(assignment.endYear) ||
+                Math.floor(assignment.endYear) !== assignment.endYear ||
+                assignment.endYear < assignment.startYear ||
+                assignment.endYear < year) return false;
+        }
         return true;
     }
 
@@ -301,7 +313,15 @@
         if (year === undefined) year = _getSnapshotYear();
         if (year === null) return assignments.slice();
         return assignments.filter(function(assignment) {
-            return assignment && !(typeof assignment.startYear === 'number' && assignment.startYear > year);
+            return assignment && typeof assignment.startYear === 'number' &&
+                isFinite(assignment.startYear) &&
+                Math.floor(assignment.startYear) === assignment.startYear &&
+                assignment.startYear <= year &&
+                (assignment.endYear === null || assignment.endYear === undefined ||
+                    (typeof assignment.endYear === 'number' &&
+                     isFinite(assignment.endYear) &&
+                     Math.floor(assignment.endYear) === assignment.endYear &&
+                     assignment.endYear >= assignment.startYear));
         }).map(function(assignment) {
             var projected = Object.assign({}, assignment);
             projected.isActive = typeof assignment.endYear !== 'number' || assignment.endYear >= year;

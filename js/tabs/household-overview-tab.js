@@ -160,11 +160,14 @@
         var head = Q && typeof Q.getHouseholdHeadAtYear === 'function'
             ? Q.getHouseholdHeadAtYear(householdId, year)
             : members.filter(function (member) { return member.isHead; })[0] || null;
+        // Never substitute present-day status into a historical snapshot.
+        // If the year-aware projection is unavailable, status is unknown.
         var status = Q && typeof Q.getHouseholdStatusAtYear === 'function'
             ? Q.getHouseholdStatusAtYear(householdId, year)
-            : T.getHouseholdStatus(householdId);
+            : null;
         var departments = T.getHouseholdDepartments(householdId) || [];
         var consolidatedNetWorth = null;
+        var householdWealth = null;
         try {
             var economy = T.economy();
             if (economy && typeof economy.getHouseholdNetWorth === 'function') {
@@ -173,31 +176,40 @@
                     consolidatedNetWorth = netWorthResult.summary.netWorth;
                 }
             }
-        } catch (e) { consolidatedNetWorth = null; }
+            if (economy && typeof economy.getHouseholdWealthAtYear === 'function') {
+                var wealthSnapshot = economy.getHouseholdWealthAtYear(householdId, year);
+                if (wealthSnapshot && wealthSnapshot.known === true &&
+                    typeof wealthSnapshot.wealth === 'number') {
+                    householdWealth = wealthSnapshot.wealth;
+                }
+            }
+        } catch (e) {
+            consolidatedNetWorth = null;
+            householdWealth = null;
+        }
 
         var locationName = summary.locationId
             ? T.placeName(summary.locationId)
             : 'Unknown';
 
-        // Residence — degrade gracefully when ResidenceSystem is absent.
+        // Principal residence is derived from dated unit occupancy, not the
+        // mutable household.residenceId reverse pointer.
         var residenceInfo = null;
-        if (summary.residenceId) {
-            var RS = T.residence();
-            if (RS && (typeof RS.getResidenceAtYear === 'function' || typeof RS.getResidence === 'function')) {
-                try {
-                    var res = typeof RS.getResidenceAtYear === 'function'
-                        ? RS.getResidenceAtYear(summary.residenceId, year)
-                        : RS.getResidence(summary.residenceId);
-                    if (res) {
-                        residenceInfo = {
-                            id: res.id,
-                            name: res.name,
-                            unitNumber: summary.residenceUnitNumber || null,
-                            associatedYear: summary.associatedYear || null
-                        };
-                    }
-                } catch (e) { /* leave null */ }
-            }
+        var RS = T.residence();
+        if (RS && typeof RS.getHouseholdResidencesAtYear === 'function') {
+            try {
+                var householdResidences = RS.getHouseholdResidencesAtYear(householdId, year);
+                if (Array.isArray(householdResidences) && householdResidences.length) {
+                    var principal = householdResidences[0];
+                    residenceInfo = {
+                        id: principal.residenceId,
+                        name: principal.residenceName,
+                        unitNumber: principal.unitNumber,
+                        associatedYear: principal.associatedYear,
+                        additionalUnits: Math.max(0, householdResidences.length - 1)
+                    };
+                }
+            } catch (e) { /* leave unavailable when occupancy history cannot be read */ }
         }
 
         // Physical whereabouts are independent from household membership
@@ -274,6 +286,7 @@
         return {
             household: summary,
             consolidatedNetWorth: consolidatedNetWorth,
+            householdWealth: householdWealth,
             head: head,
             status: status,
             members: members,
@@ -284,8 +297,12 @@
             nameHistory: nameHistory,
             currentNameInfo: currentNameInfo,
             enterpriseCount: enterpriseCount,
-            livingCount: status ? (status.livingCount || 0) : 0,
-            deceasedCount: status ? (status.deceasedCount || 0) : 0,
+            livingCount: status ? (status.livingCount || 0) : members.filter(function (member) {
+                return member && member.isDeceased !== true;
+            }).length,
+            deceasedCount: status ? (status.deceasedCount || 0) : members.filter(function (member) {
+                return member && member.isDeceased === true;
+            }).length,
             totalMembers: members.length,
             year: year
         };
@@ -453,7 +470,8 @@
                 d.deceasedCount + ' deceased)'],
             ['COIN', 'Consolidated Net Worth', d.consolidatedNetWorth === null
                 ? 'Unavailable' : T.esc(String(d.consolidatedNetWorth)) + ' gold'],
-            ['COIN', 'Household Cash', T.esc(String(h.wealth || 0)) + ' gold'],
+            ['COIN', 'Household Cash', d.householdWealth === null
+                ? 'Unavailable' : T.esc(String(d.householdWealth)) + ' gold'],
             ['CIRCLE_DOT', 'Reputation', T.esc(String(h.reputation || 0))]
         ];
 

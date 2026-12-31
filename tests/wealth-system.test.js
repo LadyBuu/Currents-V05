@@ -202,9 +202,14 @@ test('dated household net worth excludes members before joining and after death'
         ].filter(m => m.joinedYear <= options.referenceYear);
     };
     const past = W.getHouseholdNetWorth('hh1', { year: 1980 });
-    assert.equal(past.summary.memberCash, 930);
+    assert.equal(past.summary.memberCash, null);
+    assert.equal(past.summary.memberBankBalances, null);
+    assert.equal(past.summary.netWorth, null);
+    assert.equal(past.summary.historicalComplete, false);
+    assert.ok(past.summary.unknownSources.includes('Member cash, bank balances and personal debt have no dated balance history'));
     const later = W.getHouseholdNetWorth('hh1', { year: 2025 });
-    assert.equal(later.summary.memberCash, 1030);
+    assert.equal(later.summary.memberCash, null);
+    assert.equal(later.summary.netWorth, null);
 });
 
 test('household queries exclude future-dated current membership records', () => {
@@ -256,4 +261,125 @@ test('a one-person household includes personal bank accounts in consolidated net
     assert.equal(result.summary.memberCash, 7500);
     assert.equal(result.summary.memberBankBalances, 350000);
     assert.equal(result.summary.netWorth, 357500);
+});
+
+
+test('asset ownership, valuation and disposal are projected at the requested year', () => {
+    const W = setup();
+    const created = W.createAsset({
+        name: 'Family Portfolio', type: 'investment_portfolio',
+        ownerType: 'character', ownerId: 'alice', estimatedValue: 100,
+        currency: 'G', acquiredYear: 1980
+    });
+    const assetId = created.asset.id;
+    assert.equal(W.updateAsset(assetId, { estimatedValue: 250, year: 1990 }).success, true);
+    assert.equal(W.transferAsset(assetId, 'household', 'hh1', { year: 2000 }).success, true);
+    assert.equal(W.updateAsset(assetId, { estimatedValue: 400, year: 2010 }).success, true);
+    assert.equal(W.disposeAsset(assetId, { year: 2020, disposalValue: 350 }).success, true);
+
+    assert.equal(W.getAssetAtYear(assetId, 1979), null);
+    const acquired = W.getAssetAtYear(assetId, 1985);
+    assert.equal(acquired.ownerType, 'character');
+    assert.equal(acquired.ownerId, 'alice');
+    assert.equal(acquired.estimatedValue, 100);
+    const valued = W.getAssetAtYear(assetId, 1995);
+    assert.equal(valued.estimatedValue, 250);
+    assert.equal(valued.ownerId, 'alice');
+    const transferred = W.getAssetAtYear(assetId, 2005);
+    assert.equal(transferred.ownerType, 'household');
+    assert.equal(transferred.ownerId, 'hh1');
+    assert.equal(transferred.estimatedValue, 250);
+    assert.equal(W.getAssetAtYear(assetId, 2025), null);
+    assert.equal(W.getAssetAtYear(assetId, 2025, { includeDisposed: true }).status, 'disposed');
+});
+
+test('backdated asset corrections preserve the latest current valuation and owner', () => {
+    const W = setup();
+    const created = W.createAsset({
+        name: 'Dated Asset', type: 'bond', ownerType: 'character', ownerId: 'alice',
+        estimatedValue: 100, currency: 'G', acquiredYear: 1980
+    });
+    const assetId = created.asset.id;
+    W.updateAsset(assetId, { estimatedValue: 500, year: 2010 });
+    W.transferAsset(assetId, 'household', 'hh1', { year: 2010 });
+    W.updateAsset(assetId, { estimatedValue: 200, year: 1990 });
+    W.transferAsset(assetId, 'household', 'hh2', { year: 1990 });
+    const current = W.getAsset(assetId);
+    assert.equal(current.estimatedValue, 500);
+    assert.equal(current.ownerId, 'hh1');
+    assert.equal(W.getAssetAtYear(assetId, 1995).estimatedValue, 200);
+    assert.equal(W.getAssetAtYear(assetId, 1995).ownerId, 'hh2');
+    assert.equal(W.updateAsset(assetId, { estimatedValue: 1, year: 1979 }).success, false);
+    assert.equal(W.transferAsset(assetId, 'household', 'hh2', { year: 1979 }).success, false);
+    assert.equal(W.disposeAsset(assetId, { year: 1979 }).success, false);
+});
+
+
+test('historical asset queries omit records without dated ownership and valuation baselines', () => {
+    const W = setup();
+    window.masterData.data.householdAssets = [{
+        id: 'legacy-asset', name: 'Undated legacy asset', ownerType: 'household',
+        ownerId: 'hh1', estimatedValue: 999
+    }];
+    assert.equal(W.getAssetAtYear('legacy-asset', 1980), null);
+    assert.deepEqual(W.getAssetsAtYear(1980), []);
+});
+
+test('historical asset query filters use projected rather than current ownership', () => {
+    const W = setup();
+    const created = W.createAsset({
+        name: 'Transferred Asset', type: 'investment_portfolio', ownerType: 'character',
+        ownerId: 'alice', estimatedValue: 100, currency: 'G', acquiredYear: 1980
+    });
+    W.transferAsset(created.asset.id, 'household', 'hh1', { year: 2000 });
+    assert.equal(W.getAssetsAtYear(1990, { ownerType: 'character', ownerId: 'alice' }).length, 1);
+    assert.equal(W.getAssetsAtYear(1990, { ownerType: 'household', ownerId: 'hh1' }).length, 0);
+    assert.equal(W.getAssetsAtYear(2010, { ownerType: 'household', ownerId: 'hh1' }).length, 1);
+});
+
+
+test('historical household net worth uses dated cash and debt and excludes live property and enterprise values', () => {
+    const W = setup();
+    window.masterData.data.householdAssets = [{
+        id: 'legacy-undated', name: 'Legacy asset', ownerType: 'household',
+        ownerId: 'hh1', estimatedValue: 900
+    }];
+    window.HouseholdEconomy = {
+        getHouseholdWealthAtYear(id, year) {
+            return { known: true, wealth: year === 1980 ? 300 : 350, year };
+        },
+        getHouseholdDebtAtYear(id, year) {
+            return { known: true, value: year === 1980 ? 40 : 30, year };
+        }
+    };
+    const result = W.getHouseholdNetWorth('hh1', { year: 1980 });
+    assert.equal(result.summary.householdCash, 300);
+    assert.equal(result.summary.householdDebt, 40);
+    assert.equal(result.summary.memberCash, null);
+    assert.equal(result.summary.propertyWealth, 0);
+    assert.equal(result.summary.businessHoldings, 0);
+    assert.equal(result.summary.netWorth, null);
+    assert.ok(result.summary.unknownSources.some(x => x.includes('Residence ownership')));
+    assert.ok(result.summary.unknownSources.some(x => x.includes('Enterprise ownership')));
+    assert.ok(result.summary.unknownSources.some(x => x.includes('legacy-undated')));
+});
+
+
+test('backdated asset changes can restore a current owner or value in an earlier year', () => {
+    const W = setup();
+    const created = W.createAsset({
+        name: 'Current Owner Asset', type: 'bond', ownerType: 'character', ownerId: 'alice',
+        estimatedValue: 100, currency: 'G', acquiredYear: 1980
+    });
+    const assetId = created.asset.id;
+    W.updateAsset(assetId, { estimatedValue: 500, year: 2010 });
+    W.transferAsset(assetId, 'household', 'hh1', { year: 2010 });
+    const before = W.getAsset(assetId).valueHistory.length;
+    W.updateAsset(assetId, { estimatedValue: 500, year: 1990 });
+    W.transferAsset(assetId, 'household', 'hh1', { year: 1990 });
+    assert.equal(W.getAsset(assetId).estimatedValue, 500);
+    assert.equal(W.getAsset(assetId).ownerId, 'hh1');
+    assert.equal(W.getAsset(assetId).valueHistory.length, before + 1);
+    assert.equal(W.getAssetAtYear(assetId, 1995).estimatedValue, 500);
+    assert.equal(W.getAssetAtYear(assetId, 1995).ownerId, 'hh1');
 });

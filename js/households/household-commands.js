@@ -989,7 +989,8 @@
         requiredRoleId: true,
         minSkillLevel: true,
         description: true,
-        priority: true
+        priority: true,
+        year: true
     };
 
     // =========================================================================
@@ -2527,18 +2528,24 @@
             ? household.departments : [];
 
         for (var i = 0; i < departments.length; i++) {
-            if ((departments[i].name || '').toLowerCase()
-                === trimmed.toLowerCase()) {
-                return _fail('DUPLICATE_NAME', 'Department already exists');
+            if (departments[i].removedYear === undefined || departments[i].removedYear === null) {
+                if ((departments[i].name || '').toLowerCase() === trimmed.toLowerCase()) {
+                    return _fail('DUPLICATE_NAME', 'Department already exists');
+                }
             }
         }
 
+        var createdYear = _resolveYear(options.year);
+        if (createdYear === null) return _fail('INVALID_YEAR', 'Invalid department effective year');
         var dept = {
             id: _generateId('dept'),
             name: trimmed,
             headId: null,
             headName: null,
-            createdAt: Date.now()
+            createdAt: Date.now(),
+            createdYear: createdYear,
+            removedYear: null,
+            history: []
         };
 
         if (options.headId) {
@@ -2569,6 +2576,7 @@
                 (head.surname ? ' ' + head.surname : '');
         }
 
+        dept.history.push({ year: createdYear, action: 'created', name: dept.name, headId: dept.headId, headName: dept.headName });
         departments.push(dept);
         household.departments = departments;
         household.updatedAt = Date.now();
@@ -2593,18 +2601,38 @@
         for (var i = 0; i < departments.length; i++) {
             if (departments[i].id === departmentId) { idx = i; break; }
         }
-        if (idx === -1) return _fail('NOT_FOUND', 'Department not found');
+        if (idx === -1 || departments[idx].removedYear !== undefined && departments[idx].removedYear !== null) return _fail('NOT_FOUND', 'Department not found');
+        var removalYear = _resolveYear(options.year);
+        if (removalYear === null || (typeof departments[idx].createdYear === 'number'
+            && removalYear < departments[idx].createdYear)) return _fail('INVALID_YEAR', 'Department removal year must be on or after creation');
 
         if (options.transferMembers !== false
             && Array.isArray(household.members)) {
             for (var j = 0; j < household.members.length; j++) {
-                if (household.members[j].departmentId === departmentId) {
-                    household.members[j].departmentId = null;
+                var member = household.members[j];
+                if (!member || member.departmentId !== departmentId) continue;
+                if (member.characterId) {
+                    var historyUpdate = _updateCharacterMembershipDetails(
+                        member.characterId, householdId, { departmentId: null },
+                        removalYear, member
+                    );
+                    if (!historyUpdate || historyUpdate.success !== true) {
+                        return _fail(
+                            historyUpdate && historyUpdate.code
+                                ? historyUpdate.code : 'MEMBERSHIP_HISTORY_UPDATE_FAILED',
+                            historyUpdate && historyUpdate.reason
+                                ? historyUpdate.reason
+                                : 'Could not record the member department transfer.'
+                        );
+                    }
                 }
+                member.departmentId = null;
             }
         }
 
-        departments.splice(idx, 1);
+        departments[idx].removedYear = removalYear;
+        if (!Array.isArray(departments[idx].history)) departments[idx].history = [];
+        departments[idx].history.push({ year: removalYear, action: 'removed', name: departments[idx].name, headId: departments[idx].headId, headName: departments[idx].headName });
         household.updatedAt = Date.now();
 
         _commit('householdDepartmentRemoved', {
@@ -2616,6 +2644,7 @@
     }
 
     function updateDepartment(householdId, departmentId, updates) {
+        updates = updates || {};
         var household = _internal.getHouseholdRecord(householdId);
         if (!household) return _fail('NOT_FOUND', 'Household not found');
 
@@ -2628,7 +2657,10 @@
                 break;
             }
         }
-        if (!dept) return _fail('NOT_FOUND', 'Department not found');
+        if (!dept || (dept.removedYear !== undefined && dept.removedYear !== null)) return _fail('NOT_FOUND', 'Department not found');
+        var effectiveYear = _resolveYear(updates.year);
+        if (effectiveYear === null || (typeof dept.createdYear === 'number'
+            && effectiveYear < dept.createdYear)) return _fail('INVALID_YEAR', 'Department update year must be on or after creation');
 
         if (updates.name !== undefined && updates.name !== null) {
             var trimmed = String(updates.name).trim();
@@ -2669,6 +2701,8 @@
             }
         }
 
+        if (!Array.isArray(dept.history)) dept.history = [];
+        dept.history.push({ year: effectiveYear, action: 'updated', name: dept.name, headId: dept.headId, headName: dept.headName });
         household.updatedAt = Date.now();
 
         _commit('householdDepartmentUpdated', {
@@ -3082,9 +3116,14 @@
             description: data.description || '',
             priority: data.priority !== undefined ? data.priority : 10,
             createdAt: Date.now(),
-            updatedAt: Date.now()
+            updatedAt: Date.now(),
+            createdYear: _resolveYear(data.year),
+            deletedYear: null,
+            history: []
         };
 
+        if (position.createdYear === null) return _fail('INVALID_YEAR', 'Invalid position effective year');
+        position.history.push({ year: position.createdYear, action: 'created', name: position.name, departmentId: position.departmentId, requiredRoleId: position.requiredRoleId, minSkillLevel: position.minSkillLevel, description: position.description, priority: position.priority });
         _addPositionRecord(position);
 
         _commit('householdPositionCreated', {
@@ -3097,6 +3136,7 @@
     }
 
     function updatePosition(positionId, updates) {
+        updates = updates || {};
         var position = _internal.getPositionRecord(positionId);
         if (!position) return _fail('NOT_FOUND', 'Position not found');
 
@@ -3108,6 +3148,9 @@
             }
         }
 
+        var effectiveYear = _resolveYear(updates.year);
+        if (effectiveYear === null || (typeof position.createdYear === 'number'
+            && effectiveYear < position.createdYear)) return _fail('INVALID_YEAR', 'Position update year must be on or after creation');
         var allowed = ['name', 'departmentId', 'requiredRoleId',
             'minSkillLevel', 'description', 'priority'];
         for (var i = 0; i < allowed.length; i++) {
@@ -3115,6 +3158,8 @@
             if (updates[k] !== undefined) position[k] = updates[k];
         }
         position.updatedAt = Date.now();
+        if (!Array.isArray(position.history)) position.history = [];
+        position.history.push({ year: effectiveYear, action: 'updated', name: position.name, departmentId: position.departmentId, requiredRoleId: position.requiredRoleId, minSkillLevel: position.minSkillLevel, description: position.description, priority: position.priority });
 
         var all = _internal.getAllPositionRecords();
         _internal.replaceHouseholdPositions(all);
@@ -3131,10 +3176,18 @@
         var position = _internal.getPositionRecord(positionId);
         if (!position) return _fail('NOT_FOUND', 'Position not found');
 
-        _removePositionRecord(positionId);
+        var deletionYear = _resolveYear(options.year);
+        if (deletionYear === null || (typeof position.createdYear === 'number'
+            && deletionYear < position.createdYear)) return _fail('INVALID_YEAR', 'Position deletion year must be on or after creation');
+        if (position.deletedYear !== undefined && position.deletedYear !== null) return _fail('NOT_FOUND', 'Position already deleted');
+        position.deletedYear = deletionYear;
+        if (!Array.isArray(position.history)) position.history = [];
+        position.history.push({ year: deletionYear, action: 'deleted', name: position.name, departmentId: position.departmentId, requiredRoleId: position.requiredRoleId, minSkillLevel: position.minSkillLevel, description: position.description, priority: position.priority });
+        var allPositions = _internal.getAllPositionRecords();
+        _internal.replaceHouseholdPositions(allPositions);
 
         var removedAssignments = [];
-        if (options.removeAssignments !== false) {
+        if (options.removeAssignments === true) {
             var assignments = _internal.getAllAssignmentRecords();
             var filtered = [];
             for (var i = 0; i < assignments.length; i++) {
@@ -3793,8 +3846,11 @@
                 for (var hm = 0; hm < historicalMembers.length; hm++) {
                     var historicalMember = historicalMembers[hm];
                     if (!historicalMember || historicalMember.characterId === characterId) continue;
-                    if (!historicalMember.character ||
-                        historicalMember.character.isDeceased !== true) livingCount++;
+                    // The nested character snapshot may expose the
+                    // current legacy flag. Use the projection's resolved
+                    // selected-year status instead, or a later death can make
+                    // an earlier household death appear to have emptied it.
+                    if (historicalMember.isDeceased !== true) livingCount++;
                 }
             } else {
                 // Legacy fallback for worlds without historical membership
@@ -3927,9 +3983,17 @@
         var assignments = _internal.getAllAssignmentRecords();
         assignments.forEach(function (a) {
             if (!a || a.characterId !== characterId) return;
-            if (typeof a.startYear === 'number' && a.startYear > y) return;
-            if (typeof a.endYear === 'number' && a.endYear <= y) return;
-            a.endYear = Math.max(y, a.startYear != null ? a.startYear : y);
+            if (a.startYear !== undefined && a.startYear !== null) {
+                var assignmentStartYear = Number(a.startYear);
+                if (!Number.isInteger(assignmentStartYear) || assignmentStartYear > y) return;
+            }
+            if (a.endYear !== undefined && a.endYear !== null) {
+                var assignmentEndYear = Number(a.endYear);
+                if (!Number.isInteger(assignmentEndYear) || assignmentEndYear <= y) return;
+            }
+            var assignmentStart = a.startYear !== undefined && a.startYear !== null
+                ? Number(a.startYear) : y;
+            a.endYear = Math.max(y, assignmentStart);
             a.endReason = 'Holder died or was removed';
             a.updatedAt = Date.now();
             changed = true;

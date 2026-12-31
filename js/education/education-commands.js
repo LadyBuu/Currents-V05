@@ -766,6 +766,52 @@
         return false;
     }
 
+    function _recordTuitionPolicyHistory(institution, patch, year) {
+        var effectiveYear = Number(year);
+        if (!Number.isInteger(effectiveYear) || effectiveYear < 1) return null;
+        patch = patch || {};
+        var entry = {
+            year: effectiveYear,
+            ownershipType: patch.ownershipType !== undefined ? patch.ownershipType : institution.ownershipType,
+            waiveTuition: patch.waiveTuition !== undefined ? patch.waiveTuition === true : institution.waiveTuition === true,
+            customTuition: patch.customTuition !== undefined ? patch.customTuition : institution.customTuition,
+            type: patch.type !== undefined ? patch.type : institution.type,
+            reputation: patch.reputation !== undefined ? patch.reputation : institution.reputation,
+            tuitionPerYear: patch.tuitionPerYear !== undefined ? patch.tuitionPerYear : institution.tuitionPerYear
+        };
+        var history = (Array.isArray(institution.tuitionPolicyHistory)
+            ? institution.tuitionPolicyHistory : []).filter(function (existing) {
+                return !existing || Number(existing.year) !== effectiveYear;
+            });
+        history.push(entry);
+        history.sort(function (a, b) { return Number(a.year) - Number(b.year); });
+        return history;
+    }
+
+    function _getTuitionPolicyAtYear(institution, year) {
+        var effectiveYear = Number(year);
+        if (!Number.isInteger(effectiveYear) || effectiveYear < 1 ||
+            !Array.isArray(institution.tuitionPolicyHistory)) return null;
+        var eligible = institution.tuitionPolicyHistory.filter(function (entry) {
+            return entry && Number.isInteger(Number(entry.year)) &&
+                Number(entry.year) >= 1 && Number(entry.year) <= effectiveYear;
+        }).sort(function (a, b) { return Number(a.year) - Number(b.year); });
+        if (!eligible.length) return null;
+        var selected = eligible[eligible.length - 1];
+        if (['public', 'private', 'religious'].indexOf(selected.ownershipType) === -1 ||
+            typeof selected.waiveTuition !== 'boolean' ||
+            typeof selected.type !== 'string' || !selected.type ||
+            typeof selected.reputation !== 'number' || !isFinite(selected.reputation) ||
+            (selected.customTuition !== null &&
+                (typeof selected.customTuition !== 'number' ||
+                    !isFinite(selected.customTuition) || selected.customTuition < 0)) ||
+            typeof selected.tuitionPerYear !== 'number' ||
+            !isFinite(selected.tuitionPerYear) || selected.tuitionPerYear < 0) {
+            return null;
+        }
+        return selected;
+    }
+
     // =========================================================================
     // 5. INSTITUTION CRUD
     // =========================================================================
@@ -843,6 +889,17 @@
         }
 
         var currentYear = _getCurrentYear();
+        var foundedYear = opts.foundedYear !== undefined ? Number(opts.foundedYear) : currentYear;
+        if (!Number.isInteger(foundedYear) || foundedYear < 1) return _fail('foundedYear must be a positive integer');
+        var initialReputation = opts.reputation !== undefined
+            ? Number(opts.reputation) : Number(typeDef.baseReputation);
+        var initialTuitionPerYear = (opts.tuitionPerYear !== undefined)
+            ? Number(opts.tuitionPerYear) : Number(typeDef.baseTuition);
+        if (!isFinite(initialReputation) || !isFinite(initialTuitionPerYear) ||
+            initialTuitionPerYear < 0) {
+            return _fail('Initial tuition policy requires finite reputation and a non-negative tuition rate');
+        }
+        var initialWaiveTuition = opts.waiveTuition === true;
         var curriculum = opts.curriculum || [
             { type: 'subject', id: 'literacy',   name: 'Literacy',          icon: '⌇', baseLearnRate: 15 },
             { type: 'subject', id: 'basic_math', name: 'Basic Mathematics', icon: '⌇', baseLearnRate: 10 }
@@ -860,15 +917,13 @@
             graduates: [],
             teachers: [],
             degrees: [],
-            foundedYear: opts.foundedYear !== undefined ? opts.foundedYear : currentYear,
+            foundedYear: foundedYear,
             curriculum: curriculum,
             taughtRoles: opts.taughtRoles || [],
             isSpecialized: !!(opts.specializationCategory &&
                 (opts.taughtRoles || []).length > 0),
             specializationCategory: opts.specializationCategory || null,
-            reputation: opts.reputation !== undefined
-                ? opts.reputation
-                : typeDef.baseReputation,
+            reputation: initialReputation,
             maxStudents: opts.maxStudents || typeDef.maxStudents,
             description: opts.description || typeDef.description,
             requiredYears: opts.requiredYears || typeDef.requiredYears,
@@ -879,12 +934,19 @@
             history: [],
 
             baseTuition: typeDef.baseTuition,
-            tuitionPerYear: (opts.tuitionPerYear !== undefined)
-                ? opts.tuitionPerYear
-                : typeDef.baseTuition,
+            tuitionPerYear: initialTuitionPerYear,
             customTuition: null,
             tuitionHistory: [],
-            waiveTuition: opts.waiveTuition === true,
+            tuitionPolicyHistory: [{
+                year: foundedYear,
+                ownershipType: ownershipType,
+                waiveTuition: initialWaiveTuition,
+                customTuition: null,
+                type: typeDef.id,
+                reputation: initialReputation,
+                tuitionPerYear: initialTuitionPerYear
+            }],
+            waiveTuition: initialWaiveTuition,
 
             ownershipType: ownershipType,
             ownerId: ownerId,
@@ -1015,10 +1077,10 @@
             customTuition: true
         };
         var protectedFields = [
-            'id', 'students', 'graduates', 'teachers', 'headmaster',
+            'id', 'students', 'graduates', 'withdrawals', 'teachers', 'headmaster',
             'headmasterHistory', 'history', 'status', 'demolishedAt',
             'demolishedReason', 'demolishedRecord', 'foundedYear',
-            'tuitionHistory', 'governmentFundingHistory', 'profitHistory'
+            'tuitionHistory', 'tuitionPolicyHistory', 'governmentFundingHistory', 'profitHistory'
         ];
         var keys = Object.keys(updates);
         if (keys.length === 0) return _ok({ institutionId: institutionId, unchanged: true });
@@ -1167,6 +1229,14 @@
             patch.customTuition !== null &&
             (!Number.isFinite(patch.customTuition) || patch.customTuition < 0)) {
             return _fail('customTuition must be null or a non-negative finite number');
+        }
+        var tuitionPolicyChanged = (patch.type !== undefined && patch.type !== inst.type) ||
+            (patch.ownershipType !== undefined && patch.ownershipType !== inst.ownershipType) ||
+            (patch.reputation !== undefined && patch.reputation !== inst.reputation) ||
+            (patch.tuitionPerYear !== undefined && patch.tuitionPerYear !== inst.tuitionPerYear) ||
+            (patch.customTuition !== undefined && patch.customTuition !== inst.customTuition);
+        if (tuitionPolicyChanged) {
+            patch.tuitionPolicyHistory = _recordTuitionPolicyHistory(inst, patch, year);
         }
         if (patch.name !== undefined) patch.name = patch.name.trim();
 
@@ -1420,9 +1490,15 @@
         });
     }
 
-    function fireTeacher(institutionId, teacherId, reason) {
+    function fireTeacher(institutionId, teacherId, reason, endYear) {
         if (!institutionId || !teacherId) {
             return _fail('institutionId and teacherId are required');
+        }
+
+        var departureYear = endYear === undefined || endYear === null
+            ? _getCurrentYear() : Number(endYear);
+        if (!Number.isInteger(departureYear) || departureYear < 1) {
+            return _fail('Teacher departure year must be a positive integer.');
         }
 
         var inst = _state()._getInstitutionCanonical(institutionId);
@@ -1448,7 +1524,7 @@
         var historyEvent = null;
         try {
             historyEvent = _history().recordTeacherDeparted(
-                institutionId, teacherId, _getCurrentYear(), reason || 'Dismissed', ''
+                institutionId, teacherId, departureYear, reason || 'Dismissed', ''
             );
         } catch (historyError) {
             return _fail('Teacher departure history failed: ' +
@@ -1506,7 +1582,10 @@
             });
         }
 
-        var year = startYear !== undefined ? startYear : _getCurrentYear();
+        var year = startYear !== undefined ? Number(startYear) : _getCurrentYear();
+        if (!Number.isInteger(year) || year < 1) {
+            return _fail('Enrollment year must be a positive integer.');
+        }
         // Deceased characters may be enrolled for historical record-keeping,
         // but never for a year after their death.
         if (student.isDeceased &&
@@ -2224,6 +2303,7 @@
         }
 
         var previousStudents = inst.students.slice();
+        var previousWithdrawals = Array.isArray(inst.withdrawals) ? inst.withdrawals.slice() : [];
         var previousHistory = Array.isArray(inst.history) ? inst.history.slice() : [];
         var withdrawalYear = requestedWithdrawalYear === undefined ||
             requestedWithdrawalYear === null || requestedWithdrawalYear === ''
@@ -2261,11 +2341,25 @@
         }
 
         var students = previousStudents.slice();
+        var withdrawnStudent = Object.assign({}, students[idx], {
+            withdrawalEpisodeId: _generateId('edu-withdrawal'),
+            withdrawn: true,
+            withdrawalYear: withdrawalYear,
+            withdrawnYear: withdrawalYear,
+            withdrawalReason: withdrawalReason,
+            withdrawnReason: withdrawalReason
+        });
         students.splice(idx, 1);
+        // Keep separate withdrawal episodes. A student may re-enrol and
+        // withdraw again; replacing by studentId would erase the earlier
+        // episode's tuition ledger and historical boundary.
+        var withdrawals = previousWithdrawals.slice();
+        withdrawals.push(withdrawnStudent);
         var institutionUpdate = null;
         try {
             institutionUpdate = state._updateInstitution(institutionId, {
-                students: students
+                students: students,
+                withdrawals: withdrawals
             });
         } catch (institutionError) {
             institutionUpdate = null;
@@ -2297,6 +2391,7 @@
             try {
                 var rosterRestore = state._updateInstitution(institutionId, {
                     students: previousStudents,
+                    withdrawals: previousWithdrawals,
                     history: previousHistory
                 });
                 if (!rosterRestore) rollbackErrors.push('institution roster/history restore failed');
@@ -2352,6 +2447,7 @@
             try {
                 var historyRestore = state._updateInstitution(institutionId, {
                     students: previousStudents,
+                    withdrawals: previousWithdrawals,
                     history: previousHistory
                 });
                 if (!historyRestore) historyRollbackErrors.push('institution roster/history restore failed');
@@ -2374,10 +2470,40 @@
                 });
         }
 
+        // A backdated withdrawal can invalidate tuition already paid in
+        // later years. Reverse each affected year against its original household
+        // source key; failures remain visible and do not erase the withdrawal.
+        var warnings = [];
+        var archivedPayments = Array.isArray(withdrawnStudent.tuitionPayments)
+            ? withdrawnStudent.tuitionPayments.slice() : [];
+        for (var paymentIndex = 0; paymentIndex < archivedPayments.length; paymentIndex++) {
+            var archivedPayment = archivedPayments[paymentIndex];
+            var paymentYear = Number(archivedPayment && archivedPayment.year);
+            if (!archivedPayment || archivedPayment.status !== 'paid' ||
+                !Number.isInteger(paymentYear) || paymentYear <= withdrawalYear) continue;
+            var reversal = null;
+            try {
+                reversal = chargeAnnualTuition(institutionId, studentId, paymentYear, {
+                    persist: true,
+                    withdrawalEpisodeId: withdrawnStudent.withdrawalEpisodeId
+                });
+            } catch (tuitionReversalError) {
+                reversal = {
+                    success: false,
+                    reason: tuitionReversalError && tuitionReversalError.message
+                        ? tuitionReversalError.message : 'Tuition reversal threw.'
+                };
+            }
+            if (!reversal || reversal.success !== true || reversal.reversed !== true) {
+                warnings.push('Tuition for ' + paymentYear +
+                    ' could not be reconciled after withdrawal: ' +
+                    (reversal && reversal.reason || 'No reversal was confirmed.'));
+            }
+        }
+
         // Reputation is secondary to the withdrawal itself. Do not undo a
         // completed withdrawal if reputation bookkeeping fails.
         var reputationResult = null;
-        var warnings = [];
         try {
             reputationResult = updateReputation(institutionId, -1);
         } catch (reputationError) {
@@ -2694,14 +2820,34 @@
 
     function handleCharacterDeath(characterId, year) {
         var failures = [];
+        var deathYear = year === undefined || year === null
+            ? _getCurrentYear() : Number(year);
+        if (!Number.isInteger(deathYear) || deathYear < 1) {
+            return _fail('A valid death year is required.');
+        }
+
+        function startedByDeathYear(record, field) {
+            if (!record || record[field] === undefined || record[field] === null) return true;
+            var startYear = Number(record[field]);
+            return Number.isInteger(startYear) && startYear <= deathYear;
+        }
+
         (window.masterData.data.educationalInstitutions || []).forEach(function (inst) {
             if (!inst) return;
-            if (inst.headmaster && inst.headmaster.characterId === characterId) {
-                var ended = endHeadmasterTerm(inst.id, year, 'Died or was removed');
+            // A character may have been resurrected and appointed again.
+            // Only close the appointment that existed in the recorded death
+            // year; a later term must survive an earlier death replay.
+            if (inst.headmaster && inst.headmaster.characterId === characterId &&
+                startedByDeathYear(inst.headmaster, 'startYear')) {
+                var ended = endHeadmasterTerm(inst.id, deathYear, 'Died or was removed');
                 if (!ended.success) failures.push(ended.reason);
             }
-            if ((inst.teachers || []).some(function (t) { return t.teacherId === characterId; })) {
-                var fired = fireTeacher(inst.id, characterId, 'Died or was removed');
+            var activeTeacher = (inst.teachers || []).some(function (teacher) {
+                return teacher && teacher.teacherId === characterId &&
+                    startedByDeathYear(teacher, 'hiredYear');
+            });
+            if (activeTeacher) {
+                var fired = fireTeacher(inst.id, characterId, 'Died or was removed', deathYear);
                 if (!fired.success) failures.push(fired.reason);
             }
         });
@@ -2926,8 +3072,12 @@
                         ? institution.students.slice() : [];
                     var updatedGraduates = Array.isArray(institution.graduates)
                         ? institution.graduates.slice() : [];
+                    var updatedWithdrawals = Array.isArray(institution.withdrawals)
+                        ? institution.withdrawals.slice() : [];
                     var updatedRoster = studentRosterKey === 'graduates'
-                        ? updatedGraduates : updatedStudents;
+                        ? updatedGraduates
+                        : (studentRosterKey === 'withdrawals'
+                            ? updatedWithdrawals : updatedStudents);
                     var studentIndex = -1;
                     for (var i = 0; i < updatedRoster.length; i++) {
                         if (updatedRoster[i] && updatedRoster[i].studentId === studentId) {
@@ -2941,7 +3091,8 @@
                     updatedRoster[studentIndex] = updatedStudent;
                     var updated = ES._updateInstitution(institutionId, {
                         students: updatedStudents,
-                        graduates: updatedGraduates
+                        graduates: updatedGraduates,
+                        withdrawals: updatedWithdrawals
                     });
                     if (!updated) {
                         return { success: false, reason: 'Institution tuition reversal record could not be saved.' };
@@ -3001,23 +3152,64 @@
         var y = year === undefined ? _getCurrentYear() : Number(year);
         if (!isFinite(y)) return _fail('Invalid academic year');
         var studentRosterKey = 'students';
-        var roster = Array.isArray(inst.students) ? inst.students.slice() : [];
-        var index = -1, student = null;
-        for (var i = 0; i < roster.length; i++) {
-            if (roster[i] && roster[i].studentId === studentId) {
-                index = i;
-                student = roster[i];
-                break;
-            }
-        }
-        if (!student) {
-            studentRosterKey = 'graduates';
-            roster = Array.isArray(inst.graduates) ? inst.graduates.slice() : [];
-            for (var gi = 0; gi < roster.length; gi++) {
-                if (roster[gi] && roster[gi].studentId === studentId) {
-                    index = gi;
-                    student = roster[gi];
+        var roster = [];
+        var index = -1;
+        var student = null;
+
+        var archivedRoster = Array.isArray(inst.withdrawals) ? inst.withdrawals : [];
+        if (options.withdrawalEpisodeId) {
+            roster = archivedRoster.slice();
+            studentRosterKey = 'withdrawals';
+            for (var wi = 0; wi < roster.length; wi++) {
+                if (roster[wi] && roster[wi].studentId === studentId &&
+                    roster[wi].withdrawalEpisodeId === options.withdrawalEpisodeId) {
+                    index = wi;
+                    student = roster[wi];
                     break;
+                }
+            }
+            if (!student) return _fail('The requested withdrawal episode could not be found.');
+        } else {
+            // Active/re-enrolled students own their current-year outcome. The
+            // annual withdrawal-retry path passes an episode ID explicitly so
+            // an older archived payment cannot hijack a new enrolment's charge.
+            roster = Array.isArray(inst.students) ? inst.students.slice() : [];
+            for (var i = 0; i < roster.length; i++) {
+                if (roster[i] && roster[i].studentId === studentId) {
+                    index = i;
+                    student = roster[i];
+                    break;
+                }
+            }
+            if (!student) {
+                studentRosterKey = 'graduates';
+                roster = Array.isArray(inst.graduates) ? inst.graduates.slice() : [];
+                for (var gi = 0; gi < roster.length; gi++) {
+                    if (roster[gi] && roster[gi].studentId === studentId) {
+                        index = gi;
+                        student = roster[gi];
+                        break;
+                    }
+                }
+            }
+            if (!student) {
+                var archivedMatches = [];
+                for (var ai = 0; ai < archivedRoster.length; ai++) {
+                    var archivedEntry = archivedRoster[ai];
+                    if (!archivedEntry || archivedEntry.studentId !== studentId) continue;
+                    var ownsYearPayment = (archivedEntry.tuitionPayments || []).some(function (payment) {
+                        return payment && Number(payment.year) === y && payment.status === 'paid';
+                    });
+                    if (ownsYearPayment) archivedMatches.push({ entry: archivedEntry, index: ai });
+                }
+                if (archivedMatches.length > 1) {
+                    return _fail('Multiple withdrawn-student tuition records exist for this student and year; reconcile the records before retrying.');
+                }
+                if (archivedMatches.length === 1) {
+                    studentRosterKey = 'withdrawals';
+                    roster = archivedRoster.slice();
+                    index = archivedMatches[0].index;
+                    student = roster[index];
                 }
             }
         }
@@ -3131,34 +3323,68 @@
             }
         }
 
-        if (student.tuitionWaived === true || inst.waiveTuition === true ||
-            inst.ownershipType === 'public') {
-            return { success: true, skipped: true, reason: 'Tuition is waived' };
+        var tuitionInstitution = inst;
+        if (y < Number(_getCurrentYear())) {
+            var historicalPolicy = _getTuitionPolicyAtYear(inst, y);
+            if (!historicalPolicy) {
+                return _fail('Historical tuition policy is unavailable for the selected year; current ownership and waiver settings were not substituted.', {
+                    year: y,
+                    institutionId: institutionId
+                });
+            }
+            tuitionInstitution = Object.assign({}, inst, historicalPolicy);
+        }
+        var tuitionWaivedInSelectedYear = student.tuitionWaived === true ||
+            tuitionInstitution.waiveTuition === true ||
+            tuitionInstitution.ownershipType === 'public';
+        if (tuitionWaivedInSelectedYear) {
+            var waiverReason = 'Tuition was waived in the selected year';
+            return prior
+                ? (options.dryRun === true
+                    ? { success: true, preview: true, reversed: true,
+                        refundedAmount: prior.amount, amount: 0,
+                        householdId: prior.householdId, year: y, reason: waiverReason }
+                    : _reverseAnnualTuitionPayment(
+                        inst, student, prior, y, waiverReason, options, studentRosterKey
+                    ))
+                : { success: true, skipped: true, reason: 'Tuition is waived' };
         }
 
-        var tuition = _calculateTuition(inst, y);
+        var tuition = _calculateTuition(tuitionInstitution, y);
         if (!tuition || tuition.success !== true) {
             return _fail(tuition && tuition.reason || 'Tuition calculation failed');
         }
         if (typeof tuition.tuition !== 'number' || !isFinite(tuition.tuition) || tuition.tuition < 0) {
             return _fail('Calculated annual tuition is invalid.');
         }
-        if (!prior && tuition.tuition === 0) {
+        if (tuition.tuition === 0) {
+            if (prior) {
+                var zeroTuitionReason = 'No tuition was due in the selected year';
+                return options.dryRun === true
+                    ? { success: true, preview: true, reversed: true,
+                        refundedAmount: prior.amount, amount: 0,
+                        householdId: prior.householdId, year: y, reason: zeroTuitionReason }
+                    : _reverseAnnualTuitionPayment(
+                        inst, student, prior, y, zeroTuitionReason, options, studentRosterKey
+                    );
+            }
             return { success: true, skipped: true, reason: 'No tuition due' };
         }
         var character = _getCharacterById(studentId);
         if (!character) return _fail('Student character not found', { amount: tuition.tuition, year: y });
+        var historicalTuitionYear = y < Number(_getCurrentYear());
         var household = options.household && options.household.id
             ? options.household
-            : (options.requireHousehold === true ? null : _getCharacterHousehold(studentId));
+            : ((options.requireHousehold === true || historicalTuitionYear)
+                ? null : _getCharacterHousehold(studentId));
         if (!household) {
             if (prior) {
                 return _fail('The prior tuition payment exists but the selected-year household recipient is unavailable.', {
                     amount: tuition.tuition, year: y
                 });
             }
-            if (options.requireHousehold === true) {
-                return _fail('No historical household membership exists for the student in the selected year.', {
+            if (options.requireHousehold === true || historicalTuitionYear) {
+                return _fail('A historical household projection must be supplied for the selected tuition year; current household membership is not a valid substitute.', {
                     amount: tuition.tuition, year: y
                 });
             }
@@ -3177,7 +3403,7 @@
         var additionalDue = tuition.tuition - priorAmount;
         var hasProjectedWealth = typeof options.availableWealth === 'number' &&
             isFinite(options.availableWealth);
-        if (options.requireKnownWealth === true && !hasProjectedWealth) {
+        if ((options.requireKnownWealth === true || historicalTuitionYear) && !hasProjectedWealth) {
             return _fail('Historical household wealth is unknown for the selected year; refusing an unsafe tuition affordability decision.', {
                 amount: tuition.tuition, year: y, householdId: household.id
             });
@@ -3366,7 +3592,8 @@
         }
 
         if (newTuition === null) {
-            _state()._updateInstitution(institutionId, { customTuition: null });
+            var clearedPolicy = _recordTuitionPolicyHistory(inst, { customTuition: null }, _getCurrentYear());
+            _state()._updateInstitution(institutionId, { customTuition: null, tuitionPolicyHistory: clearedPolicy });
             return _ok({
                 institutionId: institutionId,
                 tuition: null,
@@ -3390,10 +3617,14 @@
             });
             _state()._updateInstitution(institutionId, {
                 customTuition: bounded,
-                tuitionHistory: history
+                tuitionHistory: history,
+                tuitionPolicyHistory: _recordTuitionPolicyHistory(inst, { customTuition: bounded }, year)
             });
         } else {
-            _state()._updateInstitution(institutionId, { customTuition: bounded });
+            _state()._updateInstitution(institutionId, {
+                customTuition: bounded,
+                tuitionPolicyHistory: _recordTuitionPolicyHistory(inst, { customTuition: bounded }, year)
+            });
         }
 
         return _ok({
@@ -3413,7 +3644,10 @@
             return _fail('Public schools already have free tuition');
         }
 
-        _state()._updateInstitution(institutionId, { waiveTuition: !!waiveTuition });
+        _state()._updateInstitution(institutionId, {
+            waiveTuition: !!waiveTuition,
+            tuitionPolicyHistory: _recordTuitionPolicyHistory(inst, { waiveTuition: !!waiveTuition }, _getCurrentYear())
+        });
         return _ok({
             institutionId: institutionId,
             waiveTuition: !!waiveTuition
@@ -3487,6 +3721,7 @@
             return _fail('Unknown ownershipType: ' + ownershipType);
         }
 
+        patch.tuitionPolicyHistory = _recordTuitionPolicyHistory(inst, patch, _getCurrentYear());
         _state()._updateInstitution(institutionId, patch);
         return _ok({ institutionId: institutionId, ownershipType: ownershipType });
     }
@@ -3550,6 +3785,9 @@
         }
 
         var y = year !== undefined ? year : _getCurrentYear();
+        if (Number(y) !== Number(_getCurrentYear())) {
+            return _fail('Historical public-school funding is unavailable until student counts and settlement prosperity have dated source projections.', { year: y });
+        }
         var studentCount = (inst.students || []).filter(function(s) {
             return !s.graduated;
         }).length;
@@ -3728,6 +3966,9 @@
         }
 
         var y = year !== undefined ? year : _getCurrentYear();
+        if (Number(y) !== Number(_getCurrentYear())) {
+            return _fail('Historical private-school profit is unavailable until student, staffing, tuition and ownership inputs have dated source projections.', { year: y });
+        }
         var tuitionResult = _calculateTuition(inst, y);
         var tuition = tuitionResult.success ? tuitionResult.tuition : 0;
         var students = (inst.students || []).filter(function(s) {
@@ -3808,18 +4049,23 @@
         if (!institutionSnapshot) return _fail('Could not snapshot the private institution before profit processing.');
 
         var sourceKey = 'annual-school-profit:' + institutionId + ':' + calc.year;
+        // If ownership was removed, replace the previous household's annual
+        // source outcome with zero instead of leaving an orphaned profit credit.
+        var transferHouseholdId = householdId || (prior && prior.householdId) || null;
+        var transferAmount = householdId ? calc.profit : 0;
+        var previousProfitAmount = prior ? Number(prior.profit) || 0 : 0;
         var transferResult = null;
-        if (householdId) {
+        if (transferHouseholdId) {
             try {
                 if (window.HouseholdEconomy &&
                     typeof window.HouseholdEconomy.receiveSchoolProfit === 'function') {
                     transferResult = window.HouseholdEconomy.receiveSchoolProfit(
-                        householdId, calc.profit, institutionId, calc.year,
+                        transferHouseholdId, transferAmount, institutionId, calc.year,
                         { sourceKey: sourceKey }
                     );
                 } else {
                     transferResult = _updateHouseholdWealth(
-                        householdId, calc.profit - (prior ? prior.profit : 0),
+                        transferHouseholdId, transferAmount - previousProfitAmount,
                         'Profit from ' + inst.name
                     );
                 }
@@ -3837,7 +4083,8 @@
         var replacement = {
             year: calc.year, profit: calc.profit, income: calc.income,
             expenses: calc.expenses, students: calc.studentCount,
-            householdId: householdId
+            householdId: householdId,
+            sourceKey: sourceKey
         };
         if (prior) history[history.indexOf(prior)] = replacement;
         else history.push(replacement);
@@ -3848,17 +4095,17 @@
             netProfit: calc.profit, profitHistory: history
         });
         var rollbackOwner = function(reason) {
-            if (!householdId) return { success: true };
+            if (!transferHouseholdId) return { success: true };
             try {
                 if (window.HouseholdEconomy &&
                     typeof window.HouseholdEconomy.receiveSchoolProfit === 'function') {
                     return window.HouseholdEconomy.receiveSchoolProfit(
-                        householdId, prior ? prior.profit : 0, institutionId, calc.year,
+                        transferHouseholdId, previousProfitAmount, institutionId, calc.year,
                         { sourceKey: sourceKey }
                     );
                 }
                 return _updateHouseholdWealth(
-                    householdId, (prior ? prior.profit : 0) - calc.profit, reason
+                    transferHouseholdId, previousProfitAmount - transferAmount, reason
                 );
             } catch (rollbackError) {
                 return { success: false, reason: rollbackError.message || 'unknown rollback error' };
