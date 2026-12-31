@@ -168,3 +168,19 @@ test('historical household residence association is derived from dated unit occu
     assert.match(residence, /typeof u\.assignedYear === 'number'/);
     assert.match(overview, /getHouseholdResidencesAtYear\(householdId, year\)/);
 });
+
+
+test('historical household snapshots never reuse the mutable current wealth field', () => {
+    const queries = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-queries.js'),
+        'utf8'
+    );
+    const snapshot = queries.slice(
+        queries.indexOf('function getHouseholdSnapshot('),
+        queries.indexOf('function getCharacterHouseholdSnapshot(')
+    );
+    assert.match(snapshot, /Number\(year\) === Number\(_getCurrentYear\(\)\)/);
+    assert.match(snapshot, /getHouseholdWealthAtYear\(householdId, year\)/);
+    assert.match(snapshot, /wealthAtSnapshot = null/);
+    assert.match(snapshot, /terminalWealthSnapshot\.wealthKnown !== false/);
+});
