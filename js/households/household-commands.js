@@ -3987,14 +3987,20 @@
                 var assignmentStartYear = Number(a.startYear);
                 if (!Number.isInteger(assignmentStartYear) || assignmentStartYear > y) return;
             }
+            var assignmentEndYear = null;
             if (a.endYear !== undefined && a.endYear !== null) {
-                var assignmentEndYear = Number(a.endYear);
+                assignmentEndYear = Number(a.endYear);
                 if (!Number.isInteger(assignmentEndYear) || assignmentEndYear <= y) return;
+                // Only revise an existing interval when its reason identifies
+                // the death cascade. Older generic "died or was removed"
+                // reasons are ambiguous and are deliberately left alone.
+                if (a.endReason !== 'Holder died') return;
             }
             var assignmentStart = a.startYear !== undefined && a.startYear !== null
                 ? Number(a.startYear) : y;
+            if (!Number.isInteger(assignmentStart) || assignmentStart > y) return;
             a.endYear = Math.max(y, assignmentStart);
-            a.endReason = 'Holder died or was removed';
+            a.endReason = 'Holder died';
             a.updatedAt = Date.now();
             changed = true;
         });
