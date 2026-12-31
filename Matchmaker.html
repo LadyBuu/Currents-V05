@@ -100,8 +100,20 @@ if (typeof window.initializeStorage === "function") {
 <script src="js/ranks/rank-queries.js" type="text/world"></script>
 <script type="text/world">
 // The rank store refuses reads until it is filled; polygamy depends on it.
-try { window.RankState.hydrateFromMasterData(window.masterData.data.ranks || [], window.masterData.data.rankInheritanceRules || {}); }
-catch (e) { console.error('[matchmaker] ranks unavailable:', e); }
+window.matchmakerRankLoadError = null;
+try {
+    if (!window.masterData || !window.masterData.data || !window.RankState ||
+        typeof window.RankState.hydrateFromMasterData !== 'function') {
+        throw new Error('World or rank state is unavailable.');
+    }
+    window.RankState.hydrateFromMasterData(
+        window.masterData.data.ranks || [],
+        window.masterData.data.rankInheritanceRules || {}
+    );
+} catch (e) {
+    window.matchmakerRankLoadError = e && e.message ? e.message : String(e);
+    console.error('[matchmaker] ranks unavailable:', e);
+}
 </script>
 <script src="js/relationships/relationship-types.js" type="text/world"></script>
 <script src="js/relationships/relationship-utils.js" type="text/world"></script>
