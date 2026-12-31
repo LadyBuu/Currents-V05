@@ -435,6 +435,7 @@ test('a deceased character can be restored without undoing household succession'
             living: c.isDeceased === false,
             deathYear: c.deathYear,
             deathCause: c.deathCause,
+            lifeEvents: c.lifeEvents,
             murder: c.isMurder,
             execution: c.isExecution,
             offices: {
@@ -445,10 +446,16 @@ test('a deceased character can be restored without undoing household succession'
         };
     });
     assert.equal(result.living, true);
-    assert.equal(result.deathYear, null);
-    assert.equal(result.deathCause, null);
+    assert.equal(result.deathYear, 1250,
+        'restoration preserves the dated death record instead of erasing history');
+    assert.equal(typeof result.deathCause, 'string');
+    assert.ok(result.deathCause.length > 0);
     assert.equal(result.murder, false);
     assert.equal(result.execution, false);
+    assert.ok(Array.isArray(result.lifeEvents));
+    assert.deepEqual(result.lifeEvents.slice(-2).map(event => [event.type, event.year]), [
+        ['death', 1250], ['resurrection', 1250]
+    ]);
     assert.equal(result.offices.leader, null);
     assert.deepEqual(result.offices.heads, ['bo']);
     assert.deepEqual(errors, []);
