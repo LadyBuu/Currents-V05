@@ -44,7 +44,7 @@
             if (typeof op.collection !== 'string' || !/^[A-Za-z][A-Za-z0-9_]*$/.test(op.collection)) throw new Error('Operation ' + n + ' has an invalid collection name.');
             var keyed = op.type.indexOf('-keyed') !== -1;
             if (keyed && (typeof op.key !== 'string' || !op.key.trim() || ['__proto__', 'prototype', 'constructor'].indexOf(op.key) !== -1)) throw new Error('Keyed operation ' + n + ' needs a safe, non-empty object key.');
-            if (!keyed && op.type !== 'insert' && (typeof op.id !== 'string' || !op.id.trim())) throw new Error('Operation ' + n + ' needs a non-empty record ID.');
+            if (!keyed && op.type !== 'insert' && !(typeof op.id === 'string' && op.id.trim()) && !(typeof op.key === 'string' && op.key.trim())) throw new Error('Operation ' + n + ' needs a non-empty record ID.');
             if ((op.type === 'update' || op.type === 'update-keyed') && (!op.changes || typeof op.changes !== 'object' || Array.isArray(op.changes) || !Object.keys(op.changes).length)) throw new Error('Update operation ' + n + ' needs a non-empty changes object.');
             if (op.type === 'insert' && (!op.record || typeof op.record !== 'object' || Array.isArray(op.record) || typeof op.record.id !== 'string' || !op.record.id.trim())) throw new Error('Insert operation ' + n + ' needs a record object with a string ID.');
             if (op.type === 'insert-keyed' && (!op.record || typeof op.record !== 'object' || Array.isArray(op.record))) throw new Error('Keyed insert operation ' + n + ' needs a record object.');
@@ -65,13 +65,26 @@
         }
         return found;
     }
+    // A missing field and a null field are different on purpose.
     function checkExpected(record, expected, label) {
         if (!expected) return;
+        var problems = [];
         Object.keys(expected).forEach(function (key) {
-            if (stableStringify(record[key]) !== stableStringify(expected[key])) {
-                throw new Error(label + ' conflict on "' + key + '": expected ' + JSON.stringify(expected[key]) + ', found ' + JSON.stringify(record[key]) + '.');
+            if (!Object.prototype.hasOwnProperty.call(record, key)) {
+                problems.push(label + ' conflict on "' + key + '": expected ' + JSON.stringify(expected[key]) + ', but the record has no such field (leave it out of "expected").');
+            } else if (stableStringify(record[key]) !== stableStringify(expected[key])) {
+                problems.push(label + ' conflict on "' + key + '": expected ' + JSON.stringify(expected[key]) + ', found ' + JSON.stringify(record[key]) + '.');
             }
         });
+        if (problems.length) throw new Error(problems.join('\n'));
+    }
+    // "update"/"insert"/"delete" aimed at an object collection (e.g. nameLists)
+    // are read as their keyed forms.
+    function asKeyed(op, collection) {
+        if (op.type.indexOf('-keyed') !== -1 || !collection || typeof collection !== 'object' || Array.isArray(collection)) return op;
+        var key = op.key || op.id || (op.record && op.record.id);
+        if (typeof key !== 'string' || ['__proto__', 'prototype', 'constructor'].indexOf(key) !== -1) return op;
+        return { type: op.type + '-keyed', collection: op.collection, key: key, record: op.record, changes: op.changes, expected: op.expected };
     }
     function validateUniqueIds(data) {
         Object.keys(data).forEach(function (name) {
@@ -92,8 +105,10 @@
         var beforeData = getWorldData(original);
         validateUniqueIds(beforeData);
         var changes = [];
-        patch.operations.forEach(function (op, index) {
-            var collection = data[op.collection];
+        var problems = [];
+        function applyOne(rawOp, index) {
+            var collection = data[rawOp.collection];
+            var op = asKeyed(rawOp, collection);
             var keyed = op.type.indexOf('-keyed') !== -1;
             if (keyed) {
                 if (!collection || typeof collection !== 'object' || Array.isArray(collection)) throw new Error('Operation ' + (index + 1) + ': "' + op.collection + '" is not an existing keyed-object collection.');
@@ -122,6 +137,7 @@
                 changes.push({ operation: 'Insert', collection: op.collection, id: newId, fields: Object.keys(op.record) });
                 return;
             }
+            if (!op.id) throw new Error('Operation ' + (index + 1) + ': array records are addressed by "id".');
             var position = findById(collection, op.id);
             if (position === -1) throw new Error('Operation ' + (index + 1) + ': record "' + op.id + '" was not found in "' + op.collection + '".');
             var record = collection[position];
@@ -130,7 +146,16 @@
             var fields = Object.keys(op.changes);
             fields.forEach(function (field) { record[field] = clone(op.changes[field]); });
             changes.push({ operation: 'Update', collection: op.collection, id: op.id, fields: fields });
+        }
+        // Try every operation so one review lists every problem.
+        patch.operations.forEach(function (op, index) {
+            try { applyOne(op, index); } catch (error) { problems.push(error.message); }
         });
+        if (problems.length) {
+            var failure = new Error(problems.join('\n'));
+            failure.problems = failure.message.split('\n');
+            throw failure;
+        }
         validateUniqueIds(data);
         return { output: output, changes: changes, beforeData: beforeData, afterData: data };
     }
@@ -197,10 +222,25 @@
         } catch (error) {
             var message = document.createElement('p');
             message.className = 'wpm-result-error';
-            message.textContent = 'Patch cannot be applied: ' + error.message;
+            var problems = error.problems || [error.message];
+            message.textContent = 'Patch cannot be applied (' + problems.length + ' problem' + (problems.length === 1 ? '' : 's') + '). Nothing was changed.';
             preview.appendChild(message);
+            var problemList = document.createElement('ul');
+            problemList.className = 'wpm-change-list wpm-result-error';
+            problems.forEach(function (text) {
+                var item = document.createElement('li');
+                item.textContent = text;
+                problemList.appendChild(item);
+            });
+            preview.appendChild(problemList);
         }
     }
+    var copyRules = root.querySelector('#wpm-copy-rules');
+    if (copyRules) copyRules.addEventListener('click', function () {
+        var text = root.querySelector('#wpm-rules').textContent;
+        navigator.clipboard.writeText(text).then(function () { copyRules.textContent = 'Copied'; },
+            function () { copyRules.textContent = 'Select the text and copy it'; });
+    });
     originalInput.addEventListener('change', function () {
         var file = this.files && this.files[0];
         if (!file) return;

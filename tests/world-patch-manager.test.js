@@ -199,3 +199,18 @@ test('patch tool retries storage initialization after an early dependency-order 
   assert.equal(elements['wpm-original-status'].textContent.includes('1 characters'), true);
   assert.equal(elements['wpm-apply-storage'].disabled, true);
 });
+
+test('review reports every conflict and keeps missing distinct from null', () => {
+  const manager = loadManager();
+  const original = { data: { households: [{ id: 'h1' }, { id: 'h2', residenceId: null }] } };
+  const patch = { format: 'currents-patch', version: 1, operations: ['h1', 'h2', 'h3'].map(id => (
+    { type: 'update', collection: 'households', id, expected: { residenceId: null }, changes: { residenceId: 'r' } })) };
+  assert.throws(() => manager.applyPatch(original, patch), error => error.problems.length === 2 && /no such field/.test(error.problems[0]) && /h3/.test(error.problems[1]));
+});
+
+test('plain update on an object collection is applied by key', () => {
+  const manager = loadManager();
+  const original = { data: { nameLists: { north: { male: [] } } } };
+  const result = manager.applyPatch(original, { format: 'currents-patch', version: 1, operations: [{ type: 'update', collection: 'nameLists', id: 'north', changes: { male: ['Ari'] } }] });
+  assert.equal(result.output.data.nameLists.north.male[0], 'Ari');
+});

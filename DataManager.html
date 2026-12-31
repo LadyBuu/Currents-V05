@@ -63,7 +63,7 @@
                     <section class="wpm-card">
                         <h2>1. Original world export</h2>
                         <p>Patch an exported world file, or use the world currently loaded in this browser.</p>
-                        <button id="wpm-load-current" class="btn" type="button">Use current browser world</button>
+                        <button id="wpm-load-current" class="dm-btn" type="button">Use current browser world</button>
                         <p class="wpm-status">Or choose an exported world JSON:</p>
                         <label class="wpm-file-label"><span>Choose world JSON</span><input id="wpm-original-file" type="file" accept=".json,application/json"></label>
                         <p id="wpm-original-status" class="wpm-status" aria-live="polite">No world file loaded.</p>
@@ -80,14 +80,24 @@
                         <p id="wpm-patch-status" class="wpm-status" aria-live="polite">Paste a Currents patch here, or upload a patch file.</p>
                     </section>
                 </div>
+                <details class="wpm-card">
+                    <summary>Rules for whoever writes your patches</summary>
+                    <pre id="wpm-rules" class="wpm-rules">Write a currents-patch JSON file, version 1.
+- "expected" lists only fields that exist on the record in my export, with their exact values. Never add a missing field as null: missing and null are different.
+- Array collections: type "update", "insert" or "delete", addressed by "id".
+- Object collections (e.g. nameLists, settlementData): type "update-keyed", "insert-keyed" or "delete-keyed", addressed by "key".
+- Deletes need "confirm": true.
+- Before sending, check every "expected" value against my export.</pre>
+                    <button id="wpm-copy-rules" class="dm-btn" type="button">Copy</button>
+                </details>
                 <section class="wpm-review">
                     <h2>3. Review and validate</h2>
                     <p class="wpm-intro">The patch is checked against the selected original before anything is changed. Stable IDs and optional expected-old-values prevent edits landing on the wrong record or overwriting newer data.</p>
                     <div id="wpm-preview" aria-live="polite"><p class="wpm-status">Load an original world and a valid patch to see the review.</p></div>
                     <div class="wpm-export-row">
                         <input id="wpm-output-name" class="wpm-output-name" type="text" aria-label="Output filename" placeholder="Optional output filename">
-                        <button id="wpm-apply" class="btn" type="button" disabled>Apply patch and export JSON</button>
-                        <button id="wpm-apply-storage" class="btn primary" type="button" disabled>Apply patch to browser storage</button>
+                        <button id="wpm-apply" class="dm-btn" type="button" disabled>Apply patch and export JSON</button>
+                        <button id="wpm-apply-storage" class="dm-btn dm-btn--primary" type="button" disabled>Apply patch to browser storage</button>
                     </div>
                     <p id="wpm-export-status" class="wpm-status" aria-live="polite"></p>
                 </section>
