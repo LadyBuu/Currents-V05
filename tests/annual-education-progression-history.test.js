@@ -31,3 +31,20 @@ test('legacy high-water markers still block unsafe historical replay', () => {
     assert.match(source, /historical_progression_not_supported/);
     assert.match(source, /lastAnnualProcessedYear: currentYear/);
 });
+
+
+test('annual Education rejects non-current years before hydration or financial mutations', () => {
+    const entry = source.indexOf('function processAnnualEducation(');
+    const institutionEntry = source.indexOf('function processAnnualInstitution(');
+    assert.notEqual(entry, -1);
+    assert.notEqual(institutionEntry, -1);
+
+    const annualBody = source.slice(entry, institutionEntry);
+    const institutionBody = source.slice(institutionEntry);
+    assert.match(annualBody, /Number\(currentYear\) !== Number\(_getCurrentYear\(\)\)/);
+    assert.match(annualBody, /scope: 'historical_replay'/);
+    assert.ok(annualBody.indexOf('scope: \'historical_replay\'') < annualBody.indexOf('_ensureEducationStateHydrated()'));
+    assert.match(institutionBody, /Number\(currentYear\) !== Number\(_getCurrentYear\(\)\)/);
+    assert.match(institutionBody, /scope: 'historical_replay'/);
+    assert.ok(institutionBody.indexOf('scope: \'historical_replay\'') < institutionBody.indexOf('_ensureEducationStateHydrated()'));
+});
