@@ -202,3 +202,12 @@ test('annual tuition can locate archived withdrawn students for year-keyed rever
     assert.match(annualSource, /hasPaidSelectedYear/);
     assert.match(annualSource, /scope: 'tuition_reversal'/);
 });
+
+
+test('tuition reversal writes the archived withdrawal roster rather than recreating an active student', () => {
+    const commandSource = fs.readFileSync(path.join(root, 'js/education/education-commands.js'), 'utf8');
+    const reversal = extractFunction(commandSource, '_reverseAnnualTuitionPayment');
+    assert.match(reversal, /var updatedWithdrawals = Array\.isArray\(institution\.withdrawals\)/);
+    assert.match(reversal, /studentRosterKey === 'withdrawals'/);
+    assert.match(reversal, /withdrawals: updatedWithdrawals/);
+});

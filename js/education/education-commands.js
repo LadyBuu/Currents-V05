@@ -2970,8 +2970,12 @@
                         ? institution.students.slice() : [];
                     var updatedGraduates = Array.isArray(institution.graduates)
                         ? institution.graduates.slice() : [];
+                    var updatedWithdrawals = Array.isArray(institution.withdrawals)
+                        ? institution.withdrawals.slice() : [];
                     var updatedRoster = studentRosterKey === 'graduates'
-                        ? updatedGraduates : updatedStudents;
+                        ? updatedGraduates
+                        : (studentRosterKey === 'withdrawals'
+                            ? updatedWithdrawals : updatedStudents);
                     var studentIndex = -1;
                     for (var i = 0; i < updatedRoster.length; i++) {
                         if (updatedRoster[i] && updatedRoster[i].studentId === studentId) {
@@ -2985,7 +2989,8 @@
                     updatedRoster[studentIndex] = updatedStudent;
                     var updated = ES._updateInstitution(institutionId, {
                         students: updatedStudents,
-                        graduates: updatedGraduates
+                        graduates: updatedGraduates,
+                        withdrawals: updatedWithdrawals
                     });
                     if (!updated) {
                         return { success: false, reason: 'Institution tuition reversal record could not be saved.' };
