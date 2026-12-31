@@ -857,3 +857,31 @@ test('annual salary processing refuses stale reversal when matching source exist
     assert.match(result.errors[0].error, /Multiple household salary records/);
     assert.deepEqual(reversals, []);
 });
+
+
+test('annual salary does not reverse prior outcomes when character enumeration is unavailable', () => {
+    const harness = loadProcessor();
+    const reversals = [];
+    harness.context.getCharacters = undefined;
+    harness.context.masterData.data.characters = undefined;
+    harness.context.HouseholdState = {
+        getAllHouseholds: () => [{ id: 'household-a' }],
+        _internal: {
+            getHouseholdRecord: () => ({
+                economy: {
+                    salaryIncomeHistory: [{
+                        year: 1431, characterId: 'worker-a', roleId: null,
+                        amount: 75, sourceKey: 'annual-character-salary:1431:worker-a'
+                    }]
+                }
+            })
+        }
+    };
+    harness.context.HouseholdEconomy = {
+        reconcileAnnualSalary: (...args) => { reversals.push(args); return { success: true }; }
+    };
+    const result = harness.context._processCharacterSalaries(1431, {});
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0].error, /Character enumeration is unavailable/);
+    assert.deepEqual(reversals, []);
+});
