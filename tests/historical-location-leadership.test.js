@@ -35,7 +35,8 @@ test('location leadership is projected from dated assignments for the selected y
         leaderAssignments: [
             { id: 'leader-1', characterId: 'old', startYear: 1900, endYear: 1910, isActive: false },
             { id: 'leader-2', characterId: 'current-in-1919', startYear: 1911, endYear: 1920, isActive: false },
-            { id: 'leader-3', characterId: 'future', startYear: 1921, endYear: null, isActive: true }
+            { id: 'leader-3', characterId: 'future', startYear: 1921, endYear: null, isActive: true },
+            { id: 'leader-4', characterId: 'malformed', startYear: 1915, endYear: 1910, isActive: false }
         ]
     };
     const queries = loadQueries(place);
@@ -46,6 +47,7 @@ test('location leadership is projected from dated assignments for the selected y
     assert.equal(current.snapshotYear, 1919);
     const history = queries.getLeaderHistoryAtYear('town', 1919);
     assert.deepEqual(Array.from(history, item => item.characterId), ['current-in-1919', 'old']);
+    assert.equal(history.some(item => item.characterId === 'malformed'), false);
     assert.equal(history[1].isActive, false);
     assert.equal(queries.getLeaderAtYear('town', 1921).characterId, 'future');
     assert.equal(queries.getLeaderAtYear('town', 1900.5), null);
