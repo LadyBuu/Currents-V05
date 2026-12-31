@@ -456,3 +456,56 @@ test('mortality preview and forward commitment share a stable default seed for t
     assert.equal(committedB.deathCount, 0);
     assert.ok(commitmentSeeds.every(item => item.seed === expectedSeed));
 });
+
+
+test('historical age uses the death event for the selected life cycle', () => {
+    const character = {
+        id: 'multi-life',
+        birthYear: 1900,
+        isDeceased: true,
+        deathYear: 1930,
+        lifeEvents: [
+            { type: 'death', year: 1920, deathCause: 'illness' },
+            { type: 'resurrection', year: 1925 },
+            { type: 'death', year: 1930, deathCause: 'accident' }
+        ]
+    };
+    const lifecycle = loadLifecycle([character]);
+
+    assert.equal(lifecycle.getAgeAtYear('multi-life', 1919), 19);
+    assert.equal(lifecycle.getAgeAtYear('multi-life', 1922), 20);
+    assert.equal(lifecycle.getAgeAtYear('multi-life', 1927), 27);
+    assert.equal(lifecycle.getAgeAtYear('multi-life', 1931), 30);
+    assert.equal(character.deathYear, 1930);
+});
+
+test('same-year death and resurrection ordering follows life-event array order', () => {
+    const deathThenResurrection = {
+        id: 'alive-at-year-end',
+        birthYear: 1900,
+        isDeceased: true,
+        deathYear: 1920,
+        lifeEvents: [
+            { type: 'death', year: 1920 },
+            { type: 'resurrection', year: 1920 }
+        ]
+    };
+    const resurrectionThenDeath = {
+        id: 'deceased-at-year-end',
+        birthYear: 1900,
+        isDeceased: true,
+        deathYear: 1920,
+        lifeEvents: [
+            { type: 'resurrection', year: 1920 },
+            { type: 'death', year: 1920 }
+        ]
+    };
+    const lifecycle = loadLifecycle([deathThenResurrection, resurrectionThenDeath]);
+
+    assert.equal(lifecycle.getAgeAtYear('alive-at-year-end', 1920), 20);
+    assert.equal(lifecycle.getAgeAtYear('deceased-at-year-end', 1920), 20);
+    assert.equal(lifecycle.getLifeStageAtYear('alive-at-year-end', 1920).name, 'Adult');
+    assert.equal(lifecycle.getLifeStageAtYear('deceased-at-year-end', 1920).name, 'Adult');
+    assert.equal(deathThenResurrection.isDeceased, true);
+    assert.equal(resurrectionThenDeath.isDeceased, true);
+});
