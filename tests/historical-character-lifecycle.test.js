@@ -288,7 +288,7 @@ test('mortality preview is explicit-year, non-mutating and respects simulated de
     const result = context.previewMortality(2, { startYear: 1910, seed: 'preview-1' });
     assert.equal(result.success, true);
     assert.equal(result.previewOnly, true);
-    assert.deepEqual(result.evaluatedYears, [1911, 1912]);
+    assert.deepEqual(Array.from(result.evaluatedYears), [1911, 1912]);
     assert.deepEqual(result.predictions.map(item => [item.characterId, item.deathYear]), [
         ['alpha', 1911],
         ['beta', 1912]
@@ -334,5 +334,5 @@ test('mortality preview requires an explicit year and reports a capped preview',
     assert.equal(capped.success, true);
     assert.equal(capped.predictionCount, 1);
     assert.equal(capped.truncated, true);
-    assert.deepEqual(capped.evaluatedYears, [1901]);
+    assert.deepEqual(Array.from(capped.evaluatedYears), [1901]);
 });
