@@ -267,8 +267,8 @@ test('changing primary profession writes a dated event without rewriting earlier
         extractFunction(source, '_findProfessionIndex'),
         extractFunction(source, '_writeProfessions'),
         extractFunction(source, 'setPrimaryProfession')
-    ].join('\\n');
-    vm.runInNewContext(functions + '\\nthis.setPrimaryProfession = setPrimaryProfession;', context);
+    ].join('\n');
+    vm.runInNewContext(functions + '\nthis.setPrimaryProfession = setPrimaryProfession;', context);
 
     const result = context.setPrimaryProfession('c1', 'teacher', { effectiveYear: 1910 });
     assert.equal(result.success, true);
@@ -320,8 +320,8 @@ test('profession specialization updates record the supplied effective year', () 
         extractFunction(source, '_findProfessionIndex'),
         extractFunction(source, '_writeProfessions'),
         extractFunction(source, 'updateProfession')
-    ].join('\\n');
-    vm.runInNewContext(functions + '\\nthis.updateProfession = updateProfession;', context);
+    ].join('\n');
+    vm.runInNewContext(functions + '\nthis.updateProfession = updateProfession;', context);
 
     const result = context.updateProfession(
         'c1', 'smith', { specs: ['General', 'Metallurgy'] }, { effectiveYear: 1915 }
@@ -357,7 +357,7 @@ test('getProfessions returns historical primary and specialization projections f
     };
     vm.runInNewContext(
         extractFunction(source, 'getProfessions') +
-        '\\nthis.getProfessions = getProfessions;',
+        '\nthis.getProfessions = getProfessions;',
         context
     );
     const professions = context.getProfessions('c1', 1912);
@@ -391,8 +391,8 @@ test('primary profession cannot be assigned before the profession starts', () =>
         extractFunction(source, '_appendProfessionFieldHistory'),
         extractFunction(source, '_findProfessionIndex'),
         extractFunction(source, 'setPrimaryProfession')
-    ].join('\\n');
-    vm.runInNewContext(functions + '\\nthis.setPrimaryProfession = setPrimaryProfession;', context);
+    ].join('\n');
+    vm.runInNewContext(functions + '\nthis.setPrimaryProfession = setPrimaryProfession;', context);
     const result = context.setPrimaryProfession('c1', 'future', { effectiveYear: 1919 });
     assert.equal(result.success, false);
     assert.match(result.reason, /must be active/);
@@ -429,8 +429,8 @@ test('specialization history rejects changes outside the profession interval', (
         extractFunction(source, '_appendProfessionFieldHistory'),
         extractFunction(source, '_findProfessionIndex'),
         extractFunction(source, 'updateProfession')
-    ].join('\\n');
-    vm.runInNewContext(functions + '\\nthis.updateProfession = updateProfession;', context);
+    ].join('\n');
+    vm.runInNewContext(functions + '\nthis.updateProfession = updateProfession;', context);
     const result = context.updateProfession(
         'c1', 'smith', { specs: ['General', 'Metallurgy'] }, { effectiveYear: 1911 }
     );
