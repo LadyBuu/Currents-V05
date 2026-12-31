@@ -42,6 +42,7 @@ function loadHistoricalProfessionQuery(profession, currentYear) {
     };
     const functions = [
         extractFunction(source, '_normaliseSkillHistory'),
+        extractFunction(source, '_normaliseProfessionCompensationHistory'),
         extractFunction(source, '_normaliseNewProfession'),
         extractFunction(source, '_normaliseProfessionFieldHistory'),
         extractFunction(source, '_resolveProfessionFieldHistory'),
@@ -136,6 +137,7 @@ test('removing a profession records an effective end year instead of deleting it
         }
     };
     const functions = [
+        extractFunction(source, '_normaliseProfessionCompensationHistory'),
         extractFunction(source, '_normaliseNewProfession'),
         extractFunction(source, '_findProfessionIndex'),
         extractFunction(source, '_writeProfessions'),
@@ -177,6 +179,7 @@ test('profession removal rejects an end year before the profession start year', 
         CS: { getLiveCharacterForMutation: () => character }
     };
     const functions = [
+        extractFunction(source, '_normaliseProfessionCompensationHistory'),
         extractFunction(source, '_normaliseNewProfession'),
         extractFunction(source, '_findProfessionIndex'),
         extractFunction(source, 'removeProfession')
@@ -260,6 +263,7 @@ test('changing primary profession writes a dated event without rewriting earlier
         }
     };
     const functions = [
+        extractFunction(source, '_normaliseProfessionCompensationHistory'),
         extractFunction(source, '_normaliseNewProfession'),
         extractFunction(source, '_normaliseProfessionFieldHistory'),
         extractFunction(source, '_appendProfessionFieldHistory'),
@@ -300,6 +304,7 @@ test('profession specialization updates record the supplied effective year', () 
         }
     };
     const functions = [
+        extractFunction(source, '_normaliseProfessionCompensationHistory'),
         extractFunction(source, '_normaliseNewProfession'),
         extractFunction(source, '_normaliseSkillHistory'),
         extractFunction(source, '_normaliseProfessionFieldHistory'),
@@ -347,6 +352,7 @@ test('primary profession cannot be assigned before the profession starts', () =>
         CS: { getLiveCharacterForMutation: () => character }
     };
     const functions = [
+        extractFunction(source, '_normaliseProfessionCompensationHistory'),
         extractFunction(source, '_normaliseNewProfession'),
         extractFunction(source, '_normaliseProfessionFieldHistory'),
         extractFunction(source, '_appendProfessionFieldHistory'),
@@ -374,6 +380,7 @@ test('specialization history rejects changes outside the profession interval', (
         CS: { getLiveCharacterForMutation: () => character }
     };
     const functions = [
+        extractFunction(source, '_normaliseProfessionCompensationHistory'),
         extractFunction(source, '_normaliseNewProfession'),
         extractFunction(source, '_normaliseSkillHistory'),
         extractFunction(source, '_normaliseProfessionFieldHistory'),
@@ -452,6 +459,7 @@ test('profession paysSalary changes record a dated eligibility event', () => {
         }
     };
     const functions = [
+        extractFunction(source, '_normaliseProfessionCompensationHistory'),
         extractFunction(source, '_normaliseNewProfession'),
         extractFunction(source, '_normaliseProfessionFieldHistory'),
         extractFunction(source, '_appendProfessionFieldHistory'),
@@ -547,9 +555,9 @@ test('profession compensation updates append one dated combined terms event', ()
         '_appendProfessionCompensationHistory', 'getProfession', '_findProfessionIndex',
         'getProfessionAtYear', '_writeProfessions', 'updateProfession'
     ];
-    const functions = names.map(name => extractFunction(source, name)).join('\\n');
+    const functions = names.map(name => extractFunction(source, name)).join('\n');
     vm.runInNewContext(functions +
-        '\\nthis.updateProfession = updateProfession; this.getProfessionAtYear = getProfessionAtYear;', context);
+        '\nthis.updateProfession = updateProfession; this.getProfessionAtYear = getProfessionAtYear;', context);
 
     const result = context.updateProfession('c1', 'smith', {
         baseSalary: 1500, customSalary: 1200
@@ -606,8 +614,8 @@ test('profession compensation cannot be changed outside its active interval', ()
         '_appendProfessionCompensationHistory', 'getProfession', '_findProfessionIndex',
         'getProfessionAtYear', '_writeProfessions', 'updateProfession'
     ];
-    const functions = names.map(name => extractFunction(source, name)).join('\\n');
-    vm.runInNewContext(functions + '\\nthis.updateProfession = updateProfession;', context);
+    const functions = names.map(name => extractFunction(source, name)).join('\n');
+    vm.runInNewContext(functions + '\nthis.updateProfession = updateProfession;', context);
     const result = context.updateProfession('c1', 'smith', { baseSalary: 1500 }, { effectiveYear: 1911 });
     assert.equal(result.success, false);
     assert.match(result.reason, /only change while the profession is active/);
