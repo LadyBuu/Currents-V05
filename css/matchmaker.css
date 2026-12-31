@@ -130,3 +130,13 @@ main{width:min(100%,1500px);margin:0 auto;padding:clamp(.65rem,1.8vw,1.25rem);fo
  #matchmakerApp .rm-row small{font-size:.6rem}
 }
 @media(prefers-reduced-motion:reduce){#matchmakerApp .mm-tabs button,#matchmakerApp .mm-actions button,#matchmakerApp .mm-suggestion button{transition:none}}
+
+/* Matchmaker: nested places and touch pass */
+#matchmakerApp .mm-intro{margin:.45rem .1rem;color:var(--dim);font-size:.78rem}
+#matchmakerApp .rm-verdict{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem;font-size:.72rem;color:var(--dim)}
+#matchmakerApp .rm-verdict--yes{color:var(--text)}
+#matchmakerApp .rm-verdict button{min-height:2.2rem;padding:.3rem .7rem;border:1px solid var(--accent);border-radius:var(--radius);background:transparent;color:var(--accent);font:600 .72rem var(--f-body);cursor:pointer}
+#matchmakerApp .rm-pair-chip{margin-left:.3rem;padding:.05rem .35rem;border:1px solid var(--accent);border-radius:999px;color:var(--accent);white-space:nowrap}
+#matchmakerApp .rm-place-head{min-height:2.75rem}
+#matchmakerApp :is(button,input,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:768px){#matchmakerApp .mm-actions button,#matchmakerApp .mm-tabs button,#matchmakerApp .rm-verdict button{min-height:2.6rem}}

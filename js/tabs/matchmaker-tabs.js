@@ -46,6 +46,14 @@
   }
   var selectedPolygamy = { eligible: null, single: null };
   var hasRendered = false;
+  // One plain sentence on what each tab is for.
+  var intros = {
+    romance: 'Places are nested: start with the smallest one, and look wider only if it has no match.',
+    friendship: 'Tick two or more people to make them friends, or ask for suggestions.',
+    polygamy: 'For ranks that allow several spouses: pick one person from each list.',
+    heartbreak: 'Current couples. Open a place to end a relationship.',
+    residence: 'Households without a home, and the vacant homes they could move into.'
+  };
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function chars() {
     var all = window.CharacterQueries && CharacterQueries.getAllCharacters ? CharacterQueries.getAllCharacters() : [];
@@ -206,7 +214,7 @@
     var hadLocationTree = hasRendered && root.querySelector('details[data-location-id]') !== null;
     // Remove the previous body-level action bar before rebuilding the app.
     Array.prototype.forEach.call(document.querySelectorAll('body > .mm-floating-match'), function (bar) { bar.parentNode.removeChild(bar); });
-    root.innerHTML='<nav class="mm-tabs">'+tabs.map(function(t){return '<button data-tab="'+t+'" class="'+(active===t?'active':'')+'">'+t.charAt(0).toUpperCase()+t.slice(1)+'</button>';}).join('')+'</nav><div class="mm-pane">'+(active==='romance'?MatchmakerRomance.html() : active==='heartbreak'?MatchmakerHeartbreak.html() : active==='residence'?MatchmakerResidence.html() : active==='friendship'?'<div class="mm-actions"><button data-action="suggest-friendship">Suggest friends</button><button data-action="match-friendship">Create friendship(s)</button></div>'+selectedKinshipHtml('friendship')+'<div class="mm-suggestions">'+suggestionHtml('friendship')+'</div>'+grouped(filtered(list),'friendship') :polygamyHtml(filtered(list))+polygamyKinshipHtml())+floatingActionsHtml()+'</div>';
+    root.innerHTML='<nav class="mm-tabs">'+tabs.map(function(t){return '<button type="button" data-tab="'+t+'" aria-pressed="'+(active===t)+'" class="'+(active===t?'active':'')+'">'+t.charAt(0).toUpperCase()+t.slice(1)+'</button>';}).join('')+'</nav><p class="mm-intro">'+intros[active]+'</p><div class="mm-pane">'+(active==='romance'?MatchmakerRomance.html() : active==='heartbreak'?MatchmakerHeartbreak.html() : active==='residence'?MatchmakerResidence.html() : active==='friendship'?'<div class="mm-actions"><button data-action="suggest-friendship">Suggest friends</button><button data-action="match-friendship">Create friendship(s)</button></div>'+selectedKinshipHtml('friendship')+'<div class="mm-suggestions">'+suggestionHtml('friendship')+'</div>'+grouped(filtered(list),'friendship') :polygamyHtml(filtered(list))+polygamyKinshipHtml())+floatingActionsHtml()+'</div>';
     // Apply state after every render, including the very first one. The old
     // guard accidentally skipped the entire initial-open pass.
     Array.prototype.forEach.call(root.querySelectorAll('details[data-location-id]'), function (item) {
