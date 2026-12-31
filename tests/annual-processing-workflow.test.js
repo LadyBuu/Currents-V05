@@ -191,6 +191,62 @@ test('annual character salaries use historical life state and household membersh
 });
 
 
+test('annual character salaries exclude professions that begin after the selected year', () => {
+    const harness = loadProcessor();
+    const payments = [];
+    harness.context.getCharacters = () => [{
+        id: 'char-a',
+        name: 'Ari',
+        isDeleted: false,
+        professions: [
+            { id: 'profession-old', paysSalary: true, startYear: 1400 },
+            { id: 'profession-future', paysSalary: true, startYear: 1440 }
+        ]
+    }];
+    harness.context.CharacterQueries = {
+        getCharacterAtYear: () => ({ id: 'char-a', isDeceased: false })
+    };
+    harness.context.HouseholdQueries = {
+        getCharacterHouseholdAtYear: () => ({ id: 'household-a', name: 'House A' })
+    };
+    harness.context.CharacterCommands = {
+        getProfessions: () => [
+            { id: 'profession-old', paysSalary: true, startYear: 1400 },
+            { id: 'profession-future', paysSalary: true, startYear: 1440 }
+        ],
+        getProfessionAtYear: (characterId, professionId, year) => {
+            assert.equal(characterId, 'char-a');
+            assert.equal(year, 1431);
+            return professionId === 'profession-old'
+                ? { profession: { id: professionId, paysSalary: true, startYear: 1400 } }
+                : null;
+        }
+    };
+    harness.context.calculateCharacterSalary = (characterId, professionId) => ({
+        success: true,
+        salary: professionId === 'profession-old' ? 50 : 900,
+        breakdown: {}
+    });
+    harness.context.receiveSalary = (householdId, characterId, roleId, amount, year) => {
+        payments.push({ householdId, characterId, roleId, amount, year });
+        return { success: true };
+    };
+
+    const result = harness.context._processCharacterSalaries(1431, { showToast: false });
+
+    assert.equal(result.paid, 1);
+    assert.equal(result.totalAmount, 50);
+    assert.equal(result.details[0].salaries.length, 1);
+    assert.equal(result.details[0].salaries[0].profession.id, 'profession-old');
+    assert.deepEqual(payments, [{
+        householdId: 'household-a',
+        characterId: 'char-a',
+        roleId: null,
+        amount: 50,
+        year: 1431
+    }]);
+});
+
 test('annual tuition charges a selected-year student once and uses historical household membership', () => {
     const harness = loadProcessor();
     const tuitionCalls = [];
