@@ -42,7 +42,12 @@ function loadProcessor(overrides) {
         }
     ];
     const context = {
-        window: {\n            HouseholdState: {\n                getAllHouseholds: () => [],\n                _internal: { getHouseholdRecord: () => null }\n            }\n        },
+        window: {
+            HouseholdState: {
+                getAllHouseholds: () => [],
+                _internal: { getHouseholdRecord: () => null }
+            }
+        },
         Queries: {
             getDepartments: options => {
                 assert.equal(options.includeDeprecated, true,
