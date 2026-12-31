@@ -311,3 +311,13 @@ test('historical tuition requires explicit historical household and wealth proje
     assert.match(tuition, /A historical household projection must be supplied/);
     assert.match(tuition, /options\.requireKnownWealth === true \|\| historicalTuitionYear/);
 });
+
+
+test('historical tuition waiver or zero-rate correction reverses an existing paid outcome', () => {
+    const commandSource = fs.readFileSync(path.join(root, 'js/education/education-commands.js'), 'utf8');
+    const tuition = extractFunction(commandSource, 'chargeAnnualTuition');
+    assert.match(tuition, /var tuitionWaivedInSelectedYear/);
+    assert.match(tuition, /Tuition was waived in the selected year/);
+    assert.match(tuition, /_reverseAnnualTuitionPayment\([\s\S]*?zeroTuitionReason/);
+    assert.match(tuition, /if \(tuition\.tuition === 0\)/);
+});
