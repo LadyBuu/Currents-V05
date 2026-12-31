@@ -569,8 +569,8 @@ test('profession compensation updates append one dated combined terms event', ()
     ]);
     const before = context.getProfessionAtYear('c1', 'smith', 1919);
     const after = context.getProfessionAtYear('c1', 'smith', 1920);
-    assert.equal(before.profession.baseSalary, 1000);
-    assert.equal(before.profession.customSalary, null);
+    assert.equal(before.profession.historicalSalaryTermsUnknown, true,
+        'the legacy pre-change salary cannot be projected into an earlier year without a dated baseline');
     assert.equal(after.profession.baseSalary, 1500);
     assert.equal(after.profession.customSalary, 1200);
 });
