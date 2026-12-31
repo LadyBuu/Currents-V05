@@ -2835,18 +2835,6 @@
             return _fail('The prior tuition payment could not be located for reversal.');
         }
 
-        if (options.dryRun === true) {
-            return {
-                success: true,
-                preview: true,
-                amount: tuition.tuition,
-                priorAmount: priorAmount,
-                additionalDue: additionalDue,
-                householdId: household.id,
-                year: y
-            };
-        }
-
         var TX = window.CrossDomainTransaction;
         var ES = _state();
         var HS = window.HouseholdState;
@@ -3193,6 +3181,18 @@
                 amount: tuition.tuition, additionalDue: additionalDue,
                 availableWealth: Number(availableWealth) || 0,
                 householdId: household.id };
+        }
+
+        if (options.dryRun === true) {
+            return {
+                success: true,
+                preview: true,
+                amount: tuition.tuition,
+                priorAmount: priorAmount,
+                additionalDue: additionalDue,
+                householdId: household.id,
+                year: y
+            };
         }
 
         var TX = window.CrossDomainTransaction;
