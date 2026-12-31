@@ -1106,3 +1106,32 @@ test('annual tuition processes graduate roster records and reports historical re
         household: null
     }]);
 });
+
+
+test('annual tuition dry-run separates refund previews from completed refunds', () => {
+    const harness = loadProcessor();
+    harness.context.EducationState = {
+        getAllInstitutions: () => [{
+            id: 'school-a',
+            name: 'School A',
+            students: [],
+            graduates: [{ studentId: 'student-a', enrollmentYear: 1400, graduated: true, graduationYear: 1420 }]
+        }]
+    };
+    harness.context.EducationCommands = {
+        chargeAnnualTuition: () => ({
+            success: true,
+            preview: true,
+            reversed: true,
+            refundedAmount: 125,
+            amount: 0,
+            householdId: 'original-household'
+        })
+    };
+
+    const result = harness.context._processTuitionPayments(1431, { dryRun: true });
+    assert.equal(result.refunded, 0);
+    assert.equal(result.refundedAmount, 0);
+    assert.equal(result.refundPreviewAmount, 125);
+    assert.equal(result.details[0].paymentStatus, 'refund-preview');
+});
