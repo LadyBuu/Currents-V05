@@ -660,3 +660,15 @@ test('annual workflow reports empty education and unavailable apprenticeship pro
     assert.match(apprenticeshipStage, /ApprenticeshipCommands\.advanceApprenticeshipSkills is not available/);
     assert.match(apprenticeshipStage, /apprenticeshipResults\.success !== true/);
 });
+
+
+test('annual household economy reports unavailable household enumeration', () => {
+    const harness = loadProcessor();
+    harness.context.HouseholdEconomy = {
+        processAnnualEconomy: () => ({ success: true })
+    };
+    harness.context.HouseholdState = {};
+    const result = harness.context._processAllHouseholdEconomy(1431, {});
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0].error, /HouseholdState\.getAllHouseholds is not available/);
+});
