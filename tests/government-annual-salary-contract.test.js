@@ -13,7 +13,7 @@ test('Government salary requirements explicitly use annual G units', () => {
     assert.match(economy, /Position salary calculations and overrides are annual G amounts/);
     assert.match(economy, /currency:\s*'G',[\s\S]*?salaryPeriod:\s*'annual'/);
     assert.match(economy, /salaryPeriod:\s*'annual',[\s\S]*?totalSalaryRequirement:/);
-    assert.match(economy, /totalSalaryRequirement:\s*Math\.round\(total\)/);
+    assert.match(economy, /totalSalaryRequirement:\s*calculationIncomplete\s*\?\s*null\s*:\s*Math\.round\(total\)/);
 });
 
 test('Government salary credit is an explicit one-time annual transfer, not recurring payroll', () => {
@@ -53,4 +53,25 @@ test('Government salary overrides do not take effect before their recorded year'
     const selector = economy.slice(start, end);
     assert.match(selector, /o\.year != null && currentYear != null && o\.year > currentYear\) continue/);
     assert.match(selector, /o\.year >= best\.year/);
+});
+
+test('Government position priority and salary override inputs retain effective years', () => {
+    const commands = read('js/government/government-commands.js');
+    const queries = read('js/government/government-queries.js');
+    const economy = read('js/government/government-economy.js');
+    assert.match(commands, /priorityHistory:\s*\[\{\s*year:\s*_now\(\),\s*priority:/);
+    assert.match(commands, /updates\.year/);
+    assert.match(commands, /latestCurrentPriorityYear/);
+    assert.match(commands, /Salary override year must be a valid world year/);
+    assert.match(queries, /function getPositionPriorityAtYear/);
+    assert.match(queries, /getPositionPriorityAtYear:\s*getPositionPriorityAtYear/);
+    assert.match(economy, /requireDatedOverrides:\s*currentYear !== _now\(\)/);
+    assert.match(economy, /Historical department jurisdiction and position definitions are not fully dated/);
+});
+
+test('Government historical salary calculations reject invalid explicit years', () => {
+    const economy = read('js/government/government-economy.js');
+    assert.match(economy, /function calculatePositionSalary[\s\S]*?year !== undefined && year !== null && !_isValidYear\(year\)\) return null/);
+    assert.match(economy, /function calculateDepartmentSalaryRequirements[\s\S]*?year !== undefined && year !== null && !_isValidYear\(year\)\) return null/);
+    assert.match(economy, /function calculateLocationSalaryRequirements[\s\S]*?year !== undefined && year !== null && !_isValidYear\(year\)\) return null/);
 });
