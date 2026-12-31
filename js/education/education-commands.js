@@ -2835,6 +2835,18 @@
             return _fail('The prior tuition payment could not be located for reversal.');
         }
 
+        if (options.dryRun === true) {
+            return {
+                success: true,
+                preview: true,
+                amount: tuition.tuition,
+                priorAmount: priorAmount,
+                additionalDue: additionalDue,
+                householdId: household.id,
+                year: y
+            };
+        }
+
         var TX = window.CrossDomainTransaction;
         var ES = _state();
         var HS = window.HouseholdState;
@@ -3032,6 +3044,10 @@
             return _fail('The existing tuition payment has an invalid amount; refusing an unsafe correction.');
         }
 
+        if (y <= Number(student.enrollmentYear)) {
+            return { success: true, skipped: true, reason: 'Enrolment year tuition is charged at enrolment' };
+        }
+
         if (student.graduated === true) {
             var graduationYear = Number(student.graduationYear);
             if (!Number.isInteger(graduationYear) || graduationYear < 1) {
@@ -3067,9 +3083,53 @@
             }
         }
 
-        if (y <= Number(student.enrollmentYear)) {
-            return { success: true, skipped: true, reason: 'Enrolment year tuition is charged at enrolment' };
+        var historicalCharacter = null;
+        if (window.CharacterQueries &&
+            typeof window.CharacterQueries.getCharacterAtYear === 'function') {
+            try {
+                historicalCharacter = window.CharacterQueries.getCharacterAtYear(studentId, y);
+            } catch (characterQueryError) {
+                historicalCharacter = null;
+            }
         }
+        if (!historicalCharacter) {
+            if (prior) {
+                return _fail('Historical student life state is unavailable; refusing to retain or reverse a prior tuition payment by guess.');
+            }
+            return { success: true, skipped: true, reason: 'Student has no historical character projection' };
+        }
+        if (historicalCharacter.isDeleted === true) {
+            if (prior) {
+                return _fail('Student deletion year is unavailable; refusing an unsafe tuition reversal.');
+            }
+            return { success: true, skipped: true, reason: 'Student was deleted' };
+        }
+        if (historicalCharacter.isDeceased === true) {
+            var deathYear = Number(historicalCharacter.deathYear);
+            if (!Number.isInteger(deathYear) || deathYear < 1) {
+                if (prior) return _fail('Death year is unknown; refusing an unsafe tuition reversal.');
+                return { success: true, skipped: true, reason: 'Death year is unknown' };
+            }
+            if (deathYear < y) {
+                return prior
+                    ? (options.dryRun === true
+                        ? { success: true, preview: true, reversed: true,
+                            refundedAmount: prior.amount, amount: 0,
+                            householdId: prior.householdId, year: y,
+                            reason: 'Student died before the selected tuition year' }
+                        : _reverseAnnualTuitionPayment(
+                            inst, student, prior, y,
+                            'Student died before the selected tuition year', options, studentRosterKey
+                        ))
+                    : { success: true, skipped: true, reason: 'Student died before the selected year' };
+            }
+            if (deathYear === y) {
+                return { success: true, skipped: true, alreadyPaid: !!prior,
+                    amount: prior ? prior.amount : 0,
+                    reason: 'Death occurred in the selected year; partial-year tuition is not defined.' };
+            }
+        }
+
         if (student.tuitionWaived === true || inst.waiveTuition === true ||
             inst.ownershipType === 'public') {
             return { success: true, skipped: true, reason: 'Tuition is waived' };
@@ -3091,8 +3151,13 @@
 
         var character = _getCharacterById(studentId);
         if (!character) return _fail('Student character not found');
-        var household = _getCharacterHousehold(studentId);
+        var household = options.household && options.household.id
+            ? options.household
+            : (options.requireHousehold === true ? null : _getCharacterHousehold(studentId));
         if (!household) {
+            if (prior) {
+                return _fail('The prior tuition payment exists but the selected-year household recipient is unavailable.');
+            }
             return { success: true, skipped: true, unpaid: true,
                 reason: 'Student has no financial household', amount: tuition.tuition };
         }
@@ -3101,7 +3166,9 @@
         }
         var priorAmount = prior ? prior.amount : 0;
         var additionalDue = tuition.tuition - priorAmount;
-        var availableWealth = _getHouseholdWealth(household.id);
+        var availableWealth = typeof options.availableWealth === 'number' &&
+            isFinite(options.availableWealth)
+            ? options.availableWealth : _getHouseholdWealth(household.id);
         if (additionalDue > 0 && Number(availableWealth) < additionalDue) {
             return { success: true, skipped: true, unpaid: true,
                 reason: 'Household cannot afford the tuition increase',
