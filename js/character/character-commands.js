@@ -1887,8 +1887,10 @@
             // profession from that list immediately. Explicit historical
             // queries retain the inclusive endYear boundary.
             if (typeof p.endYear === 'number' &&
-                (!explicitYear || (referenceYear !== null && referenceYear !== undefined &&
-                    referenceYear > p.endYear))) continue;
+                ((explicitYear && referenceYear !== null && referenceYear !== undefined &&
+                    referenceYear > p.endYear) ||
+                    (!explicitYear && referenceYear !== null && referenceYear !== undefined &&
+                        referenceYear >= p.endYear))) continue;
             out.push(_normaliseNewProfession(p));
         }
         return out;
