@@ -140,3 +140,36 @@ test('household death cleanup does not end assignments that start after death', 
     assert.equal(assignments[2].endYear, 1918);
     assert.equal(harness.commits, 1);
 });
+
+
+test('corrected earlier death backdates only assignments ended by death', () => {
+    const household = {
+        id: 'h1',
+        members: [{ characterId: 'deceased', joinedYear: 1900, isHead: false }],
+        wealth: 900,
+        economy: {}
+    };
+    const historicalMembers = [{
+        characterId: 'deceased',
+        isDeceased: true,
+        character: { id: 'deceased', isDeceased: true }
+    }];
+    const assignments = [
+        { id: 'death-ended', characterId: 'deceased', startYear: 1900, endYear: 1920, endReason: 'Holder died' },
+        { id: 'removed-by-user', characterId: 'deceased', startYear: 1900, endYear: 1920, endReason: 'Holder removed' },
+        { id: 'legacy-ambiguous', characterId: 'deceased', startYear: 1900, endYear: 1920, endReason: 'Holder died or was removed' },
+        { id: 'ended-before-death', characterId: 'deceased', startYear: 1900, endYear: 1910, endReason: 'Holder died' },
+        { id: 'future', characterId: 'deceased', startYear: 1925, endYear: null }
+    ];
+    const harness = loadDeathHandler(household, historicalMembers, assignments);
+
+    const result = harness.handle('deceased', 1915);
+
+    assert.equal(result.success, true);
+    assert.equal(assignments[0].endYear, 1915);
+    assert.equal(assignments[0].endReason, 'Holder died');
+    assert.equal(assignments[1].endYear, 1920);
+    assert.equal(assignments[2].endYear, 1920);
+    assert.equal(assignments[3].endYear, 1910);
+    assert.equal(assignments[4].endYear, null);
+});
