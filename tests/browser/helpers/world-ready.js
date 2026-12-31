@@ -4,8 +4,28 @@
 // can be after the browser's load event. Make goto() and reload() wait for it.
 const { chromium } = require('playwright');
 
+const bootFailure = () => {
+    const alerts = Array.from(document.querySelectorAll('[role="alert"]'));
+    return alerts.find(element =>
+        (element.textContent || '').indexOf('The saved world could not be opened') === 0
+    ) || null;
+};
+
 const ready = () => window.worldReady === true ||
-    !document.querySelector('script[src$="world-boot.js"]');
+    !document.querySelector('script[src$="world-boot.js"]') ||
+    !!bootFailure();
+
+async function waitForWorldReady(page) {
+    await waitForWorldReady(page);
+    const failure = await page.evaluate(() => {
+        const alerts = Array.from(document.querySelectorAll('[role="alert"]'));
+        const alert = alerts.find(element =>
+            (element.textContent || '').indexOf('The saved world could not be opened') === 0
+        );
+        return alert ? alert.textContent : null;
+    });
+    if (failure) throw new Error('World boot failed: ' + failure);
+}
 
 function patchPage(page) {
     if (page.__worldReady) return page;
