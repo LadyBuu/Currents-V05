@@ -42,7 +42,7 @@ function loadProcessor(overrides) {
         }
     ];
     const context = {
-        window: {},
+        window: {\n            HouseholdState: {\n                getAllHouseholds: () => [],\n                _internal: { getHouseholdRecord: () => null }\n            }\n        },
         Queries: {
             getDepartments: options => {
                 assert.equal(options.includeDeprecated, true,
@@ -83,6 +83,9 @@ function loadProcessor(overrides) {
     };
     if (overrides && overrides.householdEconomy) {
         context.window.HouseholdEconomy = overrides.householdEconomy;
+    }
+    if (overrides && overrides.householdState) {
+        context.window.HouseholdState = overrides.householdState;
     }
     Object.assign(context, overrides || {});
     const process = vm.runInNewContext(
@@ -166,4 +169,142 @@ test('annual government payroll uses assignment-keyed salary reconciliation when
         year: 1450,
         sourceKey: 'annual-government-salary:1450:assignment-1'
     }]);
+});
+
+
+test('annual Government payroll reverses stale source-keyed outcomes for ended assignments', () => {
+    const calls = [];
+    const staleRole = 'government:dept-1:old-position';
+    const record = {
+        economy: {
+            salaryIncomeHistory: [{
+                year: 1450,
+                characterId: 'char-old',
+                roleId: staleRole,
+                amount: 300,
+                sourceKey: 'annual-government-salary:1450:old-assignment'
+            }],
+            wealthLedger: [{
+                type: 'salary_received',
+                year: 1450,
+                characterId: 'char-old',
+                roleId: staleRole,
+                amount: 300,
+                sourceKey: 'annual-government-salary:1450:old-assignment'
+            }]
+        }
+    };
+    const harness = loadProcessor({
+        householdEconomy: {
+            reconcileAnnualSalary: (householdId, characterId, roleId, amount, year, options) => {
+                calls.push({ householdId, characterId, roleId, amount, year, sourceKey: options.sourceKey });
+                return { success: true };
+            }
+        },
+        householdState: {
+            getAllHouseholds: () => [{ id: 'household-old' }],
+            _internal: { getHouseholdRecord: id => id === 'household-old' ? record : null }
+        }
+    });
+
+    const result = harness.process(1450, { showToast: false });
+    assert.equal(result.success, true);
+    assert.equal(result.staleReversed, 1);
+    assert.ok(calls.some(call =>
+        call.sourceKey === 'annual-government-salary:1450:old-assignment' &&
+        call.householdId === 'household-old' &&
+        call.amount === 0
+    ));
+});
+
+test('annual Government payroll preserves a salary source for a death in the selected year', () => {
+    const calls = [];
+    const sourceKey = 'annual-government-salary:1450:assignment-2';
+    const record = {
+        economy: {
+            salaryIncomeHistory: [{
+                year: 1450,
+                characterId: 'char-dead',
+                roleId: 'government:dept-1:position-2',
+                amount: 250,
+                sourceKey
+            }],
+            wealthLedger: [{
+                type: 'salary_received',
+                year: 1450,
+                characterId: 'char-dead',
+                roleId: 'government:dept-1:position-2',
+                amount: 250,
+                sourceKey
+            }]
+        }
+    };
+    const harness = loadProcessor({
+        _CharacterQueries: {
+            getCharacterAtYear: id => id === 'char-alive'
+                ? { id, name: 'Ari', isDeceased: false, isDeleted: false }
+                : { id, name: 'Bea', isDeceased: true, deathYear: 1450, isDeleted: false }
+        },
+        householdEconomy: {
+            reconcileAnnualSalary: (householdId, characterId, roleId, amount, year, options) => {
+                calls.push({ sourceKey: options.sourceKey, amount });
+                return { success: true };
+            }
+        },
+        householdState: {
+            getAllHouseholds: () => [{ id: 'household-b' }],
+            _internal: { getHouseholdRecord: () => record }
+        }
+    });
+
+    const result = harness.process(1450, { showToast: false });
+    assert.equal(result.success, true);
+    assert.equal(result.staleReversed, 0);
+    assert.equal(calls.some(call => call.sourceKey === sourceKey && call.amount === 0), false);
+});
+
+test('annual Government payroll reverses a source when the character died before the selected year', () => {
+    const calls = [];
+    const sourceKey = 'annual-government-salary:1450:assignment-2';
+    const record = {
+        economy: {
+            salaryIncomeHistory: [{
+                year: 1450,
+                characterId: 'char-dead',
+                roleId: 'government:dept-1:position-2',
+                amount: 250,
+                sourceKey
+            }],
+            wealthLedger: [{
+                type: 'salary_received',
+                year: 1450,
+                characterId: 'char-dead',
+                roleId: 'government:dept-1:position-2',
+                amount: 250,
+                sourceKey
+            }]
+        }
+    };
+    const harness = loadProcessor({
+        _CharacterQueries: {
+            getCharacterAtYear: id => id === 'char-alive'
+                ? { id, name: 'Ari', isDeceased: false, isDeleted: false }
+                : { id, name: 'Bea', isDeceased: true, deathYear: 1449, isDeleted: false }
+        },
+        householdEconomy: {
+            reconcileAnnualSalary: (householdId, characterId, roleId, amount, year, options) => {
+                calls.push({ sourceKey: options.sourceKey, amount });
+                return { success: true };
+            }
+        },
+        householdState: {
+            getAllHouseholds: () => [{ id: 'household-b' }],
+            _internal: { getHouseholdRecord: () => record }
+        }
+    });
+
+    const result = harness.process(1450, { showToast: false });
+    assert.equal(result.success, true);
+    assert.equal(result.staleReversed, 1);
+    assert.ok(calls.some(call => call.sourceKey === sourceKey && call.amount === 0));
 });
