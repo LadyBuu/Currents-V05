@@ -428,8 +428,8 @@ test('primary profession correction compares the selected year rather than the l
         extractFunction(source, '_findProfessionIndex'),
         extractFunction(source, '_writeProfessions'),
         extractFunction(source, 'setPrimaryProfession')
-    ].join('\\n');
-    vm.runInNewContext(functions + '\\nthis.setPrimaryProfession = setPrimaryProfession;', context);
+    ].join('\n');
+    vm.runInNewContext(functions + '\nthis.setPrimaryProfession = setPrimaryProfession;', context);
     const result = context.setPrimaryProfession('c1', 'teacher', { effectiveYear: 1910 });
     assert.equal(result.success, true);
     assert.deepEqual(Array.from(character.professions[0].primaryHistory, item => [item.year, item.value]), [
