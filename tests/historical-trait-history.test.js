@@ -83,7 +83,7 @@ test('trait changes retain dated snapshots and deterministic same-year correctio
     const removed = commands.removeTrait('c1', 'brave', { effectiveYear: 1910 });
     assert.equal(removed.success, true);
     assert.deepEqual(Array.from(commands.getTraitsAtYear('c1', 1910).traits), ['wise']);
-    assert.deepEqual(Array.from(character.traitHistory, entry => [entry.year, entry.traits, entry.sequence]), [
+    assert.deepEqual(Array.from(character.traitHistory, entry => [entry.year, Array.from(entry.traits), entry.sequence]), [
         [1910, ['curious'], 0],
         [1910, ['brave'], 1],
         [1910, ['brave', 'wise'], 2],
