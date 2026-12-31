@@ -70,13 +70,13 @@ test('Government active assignment queries use selected-year start and end inter
     const queries = loadQueries(records, 1919);
 
     const current = queries.getAssignmentsForDepartment('dept', { activeOnly: true });
-    assert.deepEqual(current.map(item => item.id).sort(), ['future-end', 'ongoing']);
+    assert.deepEqual(Array.from(current, item => item.id).sort(), ['future-end', 'ongoing']);
     assert.equal(current.find(item => item.id === 'future-end').isActive, true);
     assert.equal(current.find(item => item.id === 'future-end').endYear, null);
     assert.equal(current.find(item => item.id === 'future-end').snapshotYear, 1919);
 
     const byPosition = queries.getAssignmentsForPosition('dept', 'position', { year: 1919 });
-    assert.deepEqual(byPosition.map(item => item.id).sort(), ['future-end', 'ongoing']);
+    assert.deepEqual(Array.from(byPosition, item => item.id).sort(), ['future-end', 'ongoing']);
 
     const byCharacter = queries.getAssignmentsForCharacter('c1', { year: 1919 });
     assert.equal(byCharacter.length, 1);
