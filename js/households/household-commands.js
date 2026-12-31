@@ -3854,7 +3854,8 @@
                         economy.wealthLedger.some(function (event) {
                             return event && typeof event.year === 'number' && event.year > y;
                         });
-                    var hasLaterMembershipEvents = !historicalMembers;
+                    var hasLaterMembershipEvents = !historicalMembers ||
+                        typeof window.getCharacters !== 'function';
                     if (!hasLaterMembershipEvents && typeof window.getCharacters === 'function') {
                         try {
                             var allCharacters = window.getCharacters();
