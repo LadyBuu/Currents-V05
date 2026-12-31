@@ -363,7 +363,9 @@
         var showToast = options.showToast !== false;
 
         var institutions = [];
-        if (typeof window.EducationState !== 'undefined' && window.EducationState.getAllInstitutions) {
+        var educationStateAvailable = typeof window.EducationState !== 'undefined' &&
+            typeof window.EducationState.getAllInstitutions === 'function';
+        if (educationStateAvailable) {
             institutions = window.EducationState.getAllInstitutions();
         }
 
@@ -376,6 +378,16 @@
             details: [],
             errors: []
         };
+
+        if (!educationStateAvailable || !Array.isArray(institutions)) {
+            results.errors.push({
+                system: 'tuition',
+                error: !educationStateAvailable
+                    ? 'EducationState.getAllInstitutions is not available; tuition obligations could not be enumerated.'
+                    : 'EducationState.getAllInstitutions did not return a valid institution list.'
+            });
+            return results;
+        }
 
         for (var i = 0; i < institutions.length; i++) {
             var inst = institutions[i];
