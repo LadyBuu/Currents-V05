@@ -135,3 +135,65 @@ test('full annual processor includes industry and settlement stages for the sele
     assert.match(industry, /year: options\.year,[\s\S]*?persist: false/);
     assert.match(industry, /options\.year === undefined \|\| options\.year === null/);
 });
+
+
+test('annual tuition charges a selected-year student once and uses historical household membership', () => {
+    const harness = loadProcessor();
+    const tuitionCalls = [];
+    const wealthCalls = [];
+    harness.context.EducationState = {
+        getAllInstitutions: () => [{
+            id: 'school-a',
+            name: 'School A',
+            ownershipType: 'private',
+            waiveTuition: false,
+            students: [
+                {
+                    studentId: 'student-graduated-later',
+                    enrollmentYear: 1400,
+                    graduated: true,
+                    graduationYear: 1460
+                },
+                {
+                    studentId: 'student-not-enrolled-yet',
+                    enrollmentYear: 1455,
+                    graduated: false
+                }
+            ]
+        }]
+    };
+    harness.context.calculateTuition = () => ({ success: true, tuition: 200 });
+    harness.context.CharacterQueries = {
+        getCharacterAtYear: id => ({
+            id,
+            name: 'Student',
+            isDeceased: false,
+            isDeleted: false
+        })
+    };
+    harness.context.HouseholdQueries = {
+        getCharacterHouseholdAtYear: (id, year) => {
+            assert.equal(year, 1450);
+            return { id: 'historical-household', name: 'Historical House' };
+        }
+    };
+    harness.context.trackTuitionExpense = (householdId, amount, institutionId, studentId, year) => {
+        tuitionCalls.push({ householdId, amount, institutionId, studentId, year });
+        return { success: true };
+    };
+    harness.context.updateHouseholdWealth = (...args) => wealthCalls.push(args);
+
+    const result = harness.context._processTuitionPayments(1450, { showToast: false });
+
+    assert.equal(result.processed, 1);
+    assert.equal(result.totalAmount, 200);
+    assert.equal(tuitionCalls.length, 1);
+    assert.deepEqual(tuitionCalls[0], {
+        householdId: 'historical-household',
+        amount: 200,
+        institutionId: 'school-a',
+        studentId: 'student-graduated-later',
+        year: 1450
+    });
+    assert.equal(wealthCalls.length, 0, 'tuition tracking already applies the wealth debit');
+});
