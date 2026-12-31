@@ -853,3 +853,124 @@ test('priority managers persist and reload canonical world state through the rea
         await new Promise(resolve => server.close(resolve));
     }
 });
+
+
+test('Diagnostics completeness audit prefers a known current location over birthplace', async () => {
+    const { server, url } = await startFixtureServer();
+    const browser = await chromium.launch({ headless: true });
+    try {
+        const page = await browser.newPage();
+        await page.goto(url + 'Diagnostics.html');
+        await page.waitForFunction(() =>
+            document.getElementById('auditStatus') &&
+            document.getElementById('auditStatus').textContent.includes('World integrity')
+        );
+        const result = await page.evaluate(() => {
+            const data = window.masterData.data;
+            data.places = [{ id: 'current-place', name: 'Current Town' }];
+            data.characters = [
+                {
+                    id: 'known-current-location',
+                    name: 'Current',
+                    birthplaceId: 'missing-birthplace',
+                    currentLocationId: 'current-place',
+                    moves: []
+                },
+                {
+                    id: 'birthplace-fallback',
+                    name: 'Born',
+                    birthplaceId: 'current-place',
+                    currentLocationId: null,
+                    moves: []
+                },
+                {
+                    id: 'no-known-location',
+                    name: 'Missing',
+                    birthplaceId: 'missing-birthplace',
+                    currentLocationId: null,
+                    moves: []
+                },
+                {
+                    id: 'deceased-no-location',
+                    name: 'Deceased',
+                    isDeceased: true,
+                    birthplaceId: null,
+                    currentLocationId: null,
+                    moves: []
+                }
+            ];
+            window.dispatchEvent(new Event('masterDataUpdated'));
+            const group = document.querySelector('[data-audit-check="no-location"]');
+            return {
+                count: group.querySelector('.audit-group-count').textContent,
+                rows: group.querySelectorAll('.audit-issue-name').length,
+                text: group.textContent
+            };
+        });
+        assert.equal(result.count, '1');
+        assert.equal(result.rows, 1);
+        assert.match(result.text, /Missing/);
+        assert.doesNotMatch(result.text, /Current|Born|Deceased/);
+        await page.close();
+    } finally {
+        await browser.close();
+        await new Promise(resolve => server.close(resolve));
+    }
+});
+
+
+test('household wipe clears deleted membership history but preserves residence provenance', async () => {
+    const { server, url } = await startFixtureServer();
+    const browser = await chromium.launch({ headless: true });
+    try {
+        const page = await openDiagnostics(browser, url, {
+            currentYear: 42,
+            households: [{ id: 'house-1', members: [{ characterId: 'char-1' }] }],
+            characters: [{
+                id: 'char-1',
+                household: 'house-1',
+                householdId: 'house-1',
+                householdHistory: [{ householdId: 'house-1', joinedYear: 10, leftYear: null }]
+            }],
+            residences: [{
+                id: 'residence-1',
+                units: [{
+                    unitNumber: 1,
+                    householdId: 'house-1',
+                    householdName: 'House One',
+                    isVacant: false,
+                    associationHistory: [{ householdId: 'house-1', startedYear: 10, endedYear: null }]
+                }],
+                associationHistory: [{ householdId: 'house-1', unitNumber: 1, startedYear: 10, endedYear: null }],
+                vacancyHistory: [],
+                history: [],
+                timeline: []
+            }],
+            enterprises: [],
+            educationalInstitutions: []
+        });
+        await page.locator('[data-wipe="households"]').click();
+        const description = await page.locator('#wipeModalDescription').textContent();
+        assert.match(description, /character household membership history is cleared/i);
+        assert.match(description, /Residence association and vacancy history are retained/i);
+        await page.locator('#wipeConfirmInput').fill('DELETE HOUSEHOLDS');
+        await page.locator('#wipeConfirm').click();
+        const result = await page.evaluate(() => ({
+            status: document.getElementById('diagnosticsStatus').textContent,
+            character: window.masterData.data.characters[0],
+            residence: window.masterData.data.residences[0]
+        }));
+        assert.match(result.status, /wiped and saved successfully/);
+        assert.deepEqual(result.character.householdHistory, []);
+        assert.equal(result.character.householdId, '');
+        assert.equal(result.residence.units[0].householdId, null);
+        assert.equal(result.residence.units[0].isVacant, true);
+        assert.equal(result.residence.units[0].associationHistory[0].endedYear, 42);
+        assert.equal(result.residence.associationHistory[0].endedYear, 42);
+        assert.equal(result.residence.vacancyHistory.length, 1);
+        await page.close();
+    } finally {
+        await browser.close();
+        await new Promise(resolve => server.close(resolve));
+    }
+});

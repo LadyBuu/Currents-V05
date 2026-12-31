@@ -82,7 +82,9 @@
 
     // Where someone lives now: their latest move, otherwise their birthplace.
     function currentPlace(character, data) {
-        var id = character.birthplaceId || character.currentLocationId;
+        // Prefer the explicit live location when no move history is available.
+        // Birthplace is only a fallback, not a substitute for a known current address.
+        var id = character.currentLocationId || character.birthplaceId;
         var latest = -Infinity;
         (Array.isArray(character.moves) ? character.moves : []).forEach(function (move) {
             var year = move && Number(move.year);

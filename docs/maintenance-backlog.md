@@ -1,6 +1,6 @@
 # Maintenance Backlog
 
-**Last reconciled:** 2026-12-31 (annual snapshot implementation status and cousin's IndexedDB migration update)  
+**Last reconciled:** 2026-12-31 (annual snapshot implementation, IndexedDB migration and Diagnostics page review)  
 **Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
@@ -35,6 +35,16 @@ This is the active backlog only. Completed work is removed from active sections;
 - **Regression results:** Node **387/387 passed**. Chromium **84 passed, 0 failed, 1 skipped**. The only skipped test is Story Organiser export/import, deferred to INTEROP-01. GitHub Pages build and deployment passed.
 - **Audit:** [EDU-02 Annual Education Pipeline Transaction Audit](education-annual-pipeline-transaction-audit-2026-12-30.md).
 - **Acceptance:** Met. EDU-03 remains the next Education backlog item.
+
+## P1 — Diagnostics and maintenance safety
+
+### DIAG-01 — Diagnostics and destructive maintenance safety
+
+- **Status:** Core Diagnostics & Repair page reviewed; implementation is in place and the latest browser coverage exercises the real page, persistence, rollback and integrity rendering. This pass found and corrected one completeness false-positive: when a character has a valid `currentLocationId` but an invalid `birthplaceId`, the audit now trusts the explicit current location first and uses birthplace only as a fallback.
+- **Implemented:** Read-only integrity and completeness reporting; domain issue grouping with expandable state retained across refreshes; record navigation; current-location completeness checks that do not flag deceased characters; Data Wipe cards with explicit scope and retained-history policy; typed confirmation; preflight blocks for unsafe household/character wipes; cross-domain live-reference cleanup; rollback snapshots for canonical, RelationshipState and FamilyState data; post-wipe reference validation; persistence verification; full-project reset; import/export, refresh and year-setting controls.
+- **Verified coverage:** Actual Diagnostics page in Chromium; import dependencies loaded; valid and invalid integrity fixtures across characters, family, relationships, locations, households, settlement, crime, vendettas, disasters and EventLog; audit non-mutation; successful location wipe and durable reload; character wipe failure and rollback; retained historical provenance; cross-tab stale-save conflict protection; manager-shell storage save/reload.
+- **Follow-up:** Expand wipe-reference coverage for each domain-specific live reference shape and malformed legacy payloads. Review the completeness checks against selected-year semantics, especially parent/guardian intervals and Government leader assignments. Make backup-export success feedback reflect an actual completed download rather than the immediate click handler. Keep integrity checks read-only; do not add automatic repair. Household wipe copy now explicitly distinguishes cleared character household membership history from retained residence association/vacancy provenance, with a browser regression for that contract.
+- **Acceptance:** Each wipe has an explicit, accurate scope; all live references are either safely cleared or the operation fails before destructive mutation; historical provenance is retained intentionally; successful writes survive reload; failed writes restore the complete pre-wipe state or report that durable rollback could not be confirmed; audit reads never mutate canonical world data.
 
 ## P2 — Annual processing and economy decisions
 
@@ -129,7 +139,6 @@ This is the active backlog only. Completed work is removed from active sections;
 
 - Cousin's IndexedDB migration is **complete**. The IndexedDB-backed world store, compatibility layer, storage readiness/boot sequencing, asynchronous flush handling, migration of existing localStorage data and browser persistence coverage are in place. The storage workstream is no longer an active implementation blocker for ANNUAL-01.
 - Cousin's Matchmaker work is also complete and is no longer off-limits for routine maintenance.
-- **Diagnostics Manager remains under cousin's ownership.** Do not modify its files or functionality unless the user explicitly reassigns that work.
 - This remains a separate workstream, not ANNUAL-01 completion. Annual reconciliation must use the current storage contract and preserve existing world data.
 
 - **Related but separate backlog dependencies:** ECON-FLOW-01 owns treasury funding, tax collection and Settlement annual close policy; ROLE-EMP-01 owns institution-linked employment policy; EMP-AGG-01 owns Education salary semantics. ANNUAL-01 must integrate their agreed interfaces, not silently decide their policy.
