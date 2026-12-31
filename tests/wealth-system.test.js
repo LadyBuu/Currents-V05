@@ -257,3 +257,54 @@ test('a one-person household includes personal bank accounts in consolidated net
     assert.equal(result.summary.memberBankBalances, 350000);
     assert.equal(result.summary.netWorth, 357500);
 });
+
+
+test('asset ownership, valuation and disposal are projected at the requested year', () => {
+    const W = setup();
+    const created = W.createAsset({
+        name: 'Family Portfolio', type: 'investment_portfolio',
+        ownerType: 'character', ownerId: 'alice', estimatedValue: 100,
+        currency: 'G', acquiredYear: 1980
+    });
+    const assetId = created.asset.id;
+    assert.equal(W.updateAsset(assetId, { estimatedValue: 250, year: 1990 }).success, true);
+    assert.equal(W.transferAsset(assetId, 'household', 'hh1', { year: 2000 }).success, true);
+    assert.equal(W.updateAsset(assetId, { estimatedValue: 400, year: 2010 }).success, true);
+    assert.equal(W.disposeAsset(assetId, { year: 2020, disposalValue: 350 }).success, true);
+
+    assert.equal(W.getAssetAtYear(assetId, 1979), null);
+    const acquired = W.getAssetAtYear(assetId, 1985);
+    assert.equal(acquired.ownerType, 'character');
+    assert.equal(acquired.ownerId, 'alice');
+    assert.equal(acquired.estimatedValue, 100);
+    const valued = W.getAssetAtYear(assetId, 1995);
+    assert.equal(valued.estimatedValue, 250);
+    assert.equal(valued.ownerId, 'alice');
+    const transferred = W.getAssetAtYear(assetId, 2005);
+    assert.equal(transferred.ownerType, 'household');
+    assert.equal(transferred.ownerId, 'hh1');
+    assert.equal(transferred.estimatedValue, 250);
+    assert.equal(W.getAssetAtYear(assetId, 2025), null);
+    assert.equal(W.getAssetAtYear(assetId, 2025, { includeDisposed: true }).status, 'disposed');
+});
+
+test('backdated asset corrections preserve the latest current valuation and owner', () => {
+    const W = setup();
+    const created = W.createAsset({
+        name: 'Dated Asset', type: 'bond', ownerType: 'character', ownerId: 'alice',
+        estimatedValue: 100, currency: 'G', acquiredYear: 1980
+    });
+    const assetId = created.asset.id;
+    W.updateAsset(assetId, { estimatedValue: 500, year: 2010 });
+    W.transferAsset(assetId, 'household', 'hh1', { year: 2010 });
+    W.updateAsset(assetId, { estimatedValue: 200, year: 1990 });
+    W.transferAsset(assetId, 'household', 'hh2', { year: 1990 });
+    const current = W.getAsset(assetId);
+    assert.equal(current.estimatedValue, 500);
+    assert.equal(current.ownerId, 'hh1');
+    assert.equal(W.getAssetAtYear(assetId, 1995).estimatedValue, 200);
+    assert.equal(W.getAssetAtYear(assetId, 1995).ownerId, 'hh2');
+    assert.equal(W.updateAsset(assetId, { estimatedValue: 1, year: 1979 }).success, false);
+    assert.equal(W.transferAsset(assetId, 'household', 'hh2', { year: 1979 }).success, false);
+    assert.equal(W.disposeAsset(assetId, { year: 1979 }).success, false);
+});
