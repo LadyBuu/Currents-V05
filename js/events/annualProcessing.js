@@ -359,13 +359,16 @@
                     };
                     results.details.push(tuitionDetail);
 
-                    if (dryRun || tuitionSucceeded) {
-                        results.totalAmount += actualTuition;
-                        if (!dryRun) {
-                            results.paid++;
-                            results.paidAmount += actualTuition;
-                        }
-                    } else {
+                    // totalAmount is the assessed/preview amount, not the
+                    // amount successfully debited. paidAmount is the cash
+                    // movement confirmed by the household ledger.
+                    results.totalAmount += actualTuition;
+                    if (tuitionSucceeded && !dryRun) {
+                        results.paid++;
+                        results.paidAmount += actualTuition;
+                    }
+
+                    if (!dryRun && !tuitionSucceeded) {
                         results.errors.push({
                             institutionId: inst.id,
                             studentId: student.id,
