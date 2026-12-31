@@ -372,3 +372,48 @@ test('updateDeathRecord creates a full metadata death event for legacy records w
     assert.equal(character.lifeEvents[0].executionMethod, 'hanging');
     assert.equal(character.lifeEvents[0].executionLocation, 'Old Square');
 });
+
+
+test('restoreLiving refuses to seed a death before a later recorded resurrection', () => {
+    const character = {
+        id: 'out-of-order-legacy-death',
+        birthYear: 1880,
+        isDeceased: true,
+        deathYear: 1920,
+        deathCause: 'illness',
+        lifeEvents: [{ type: 'resurrection', year: 1925 }]
+    };
+    const restoreLiving = loadRestoreLiving(character);
+    const before = JSON.stringify(character);
+    const result = restoreLiving('out-of-order-legacy-death');
+
+    assert.equal(result.success, false);
+    assert.match(result.reason, /earlier than the latest resurrection/);
+    assert.equal(JSON.stringify(character), before);
+});
+
+test('updateDeathRecord refuses to move the current death before a later resurrection', () => {
+    const character = {
+        id: 'death-correction-crosses-resurrection',
+        birthYear: 1880,
+        isDeceased: true,
+        deathYear: 1930,
+        deathCause: 'accident',
+        deathCauseDetail: '',
+        deathNotes: '',
+        isMurder: false,
+        killerId: null,
+        isExecution: false,
+        lifeEvents: [
+            { type: 'death', year: 1930, deathCause: 'accident' },
+            { type: 'resurrection', year: 1925 }
+        ]
+    };
+    const updateDeathRecord = loadUpdateDeathRecord(character);
+    const before = JSON.stringify(character);
+    const result = updateDeathRecord('death-correction-crosses-resurrection', { deathYear: 1920 });
+
+    assert.equal(result.success, false);
+    assert.match(result.reason, /before a later resurrection/);
+    assert.equal(JSON.stringify(character), before);
+});
