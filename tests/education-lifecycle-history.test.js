@@ -387,3 +387,11 @@ test('tuition reconciliation selects the withdrawal episode that owns the select
     assert.match(tuition, /Multiple withdrawn-student tuition records exist/);
     assert.match(tuition, /studentRosterKey = 'withdrawals'/);
 });
+
+
+test('withdrawal and tuition-policy histories cannot be overwritten through generic institution edits', () => {
+    const commandSource = fs.readFileSync(path.join(root, 'js/education/education-commands.js'), 'utf8');
+    const updateInstitution = extractFunction(commandSource, 'updateInstitution');
+    assert.match(updateInstitution, /'withdrawals'/);
+    assert.match(updateInstitution, /'tuitionPolicyHistory'/);
+});
