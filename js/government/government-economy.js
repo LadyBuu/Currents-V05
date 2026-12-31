@@ -80,6 +80,7 @@
     }
 
     function calculatePositionSalary(departmentId, positionId, assignment, year) {
+        if (year !== undefined && year !== null && !_isValidYear(year)) return null;
         var position = Queries.getPosition(departmentId, positionId);
         if (!position) return null;
 
@@ -142,6 +143,7 @@
     // ---- Department salary requirements --------------------------------------
 
     function calculateDepartmentSalaryRequirements(departmentId, year) {
+        if (year !== undefined && year !== null && !_isValidYear(year)) return null;
         var dept = Queries.getDepartment(departmentId);
         if (!dept) return null;
 
@@ -196,6 +198,7 @@
     }
 
     function calculateLocationSalaryRequirements(locationId, year) {
+        if (year !== undefined && year !== null && !_isValidYear(year)) return null;
         var currentYear = _isValidYear(year) ? year : _now();
         if (currentYear !== _now()) {
             return {
