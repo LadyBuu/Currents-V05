@@ -727,6 +727,9 @@ test('annual salary cleanup reverses stale source-keyed credits but preserves un
                     { sourceKey: prefix + 'dead', characterId: 'dead', roleId: null, amount: 75 },
                     { sourceKey: prefix + 'active', characterId: 'active', roleId: null, amount: 50 },
                     { sourceKey: prefix + 'uncertain', characterId: 'uncertain', roleId: null, amount: 25 }
+                ],
+                wealthLedger: [
+                    { sourceKey: prefix + 'ledger-only', characterId: 'ledger-only', roleId: null, type: 'salary_received', amount: 30 }
                 ]
             }
         }]
@@ -747,9 +750,10 @@ test('annual salary cleanup reverses stale source-keyed credits but preserves un
         false
     );
 
-    assert.equal(calls.length, 1);
+    assert.equal(calls.length, 2);
     assert.deepEqual(calls[0], ['household-a', 'dead', null, 0, 1431]);
-    assert.equal(results.staleSalaryReconciled, 1);
+    assert.deepEqual(calls[1], ['household-a', 'ledger-only', null, 0, 1431]);
+    assert.equal(results.staleSalaryReconciled, 2);
     assert.equal(results.errors.length, 0);
 });
 
