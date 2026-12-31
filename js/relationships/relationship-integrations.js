@@ -352,6 +352,27 @@
     // options: { deathYear? }
     // =========================================================================
 
+    // Correct an already-ended professional edge when a newly recorded
+    // earlier death proves that its existing end date is too late. Keep the
+    // terminal status (completed/ended/etc.) but move only the interval end
+    // and death reason. Unknown or malformed chronology is never guessed.
+    function backdateEndedProfessionalEdge(record, deathYear) {
+        if (!record || record.status === STATUS.ONGOING) {
+            return { success: false, code: 'EDGE_NOT_ENDED', message: 'A terminal professional edge is required.' };
+        }
+        if (!Number.isInteger(deathYear) || deathYear < 1 ||
+            !Number.isInteger(record.startYear) || record.startYear > deathYear ||
+            !Number.isInteger(record.endYear) || record.endYear <= deathYear) {
+            return { success: false, code: 'EDGE_NOT_BACKDATEABLE', message: 'Professional edge chronology does not prove that it was active in the death year.' };
+        }
+        var metadata = Object.assign({}, record.metadata || {});
+        metadata.endReason = 'death_of_participant';
+        return RC.update(record.id, {
+            endYear: deathYear,
+            metadata: metadata
+        });
+    }
+
     function handleCharacterDeath(characterId, options) {
         options = options || {};
 
@@ -494,10 +515,33 @@
         // ---- PROFESSIONAL ----
         try {
         var apprenticeshipCommands = _getApprenticeshipCommands();
-        var professional = PQ.getProfessionalRelationships(characterId);
+        // Include ended edges: a later correction to an earlier death
+        // must backdate a professional interval that was incorrectly allowed
+        // to continue after the death. The domain terminal commands only
+        // accept active edges, so ended-later records use the guarded
+        // correction primitive above.
+        var professional = PQ.getProfessionalRelationships(characterId, { includeEnded: true });
         for (var n = 0; n < professional.length; n++) {
             var p = professional[n];
             if (!_startedByYear(p, deathYear)) continue;
+            if (p.status !== STATUS.ONGOING) {
+                if (typeof p.endYear === 'number' && p.endYear > deathYear) {
+                    var terminalRecord = window.RelationshipQueries.getById(p.relationshipId);
+                    var backdated = backdateEndedProfessionalEdge(terminalRecord, deathYear);
+                    if (backdated && backdated.success) {
+                        summary.professional.ended.push(p.relationshipId);
+                    } else {
+                        summary.professional.failed.push({
+                            id: p.relationshipId,
+                            code: backdated && backdated.code ? backdated.code : 'PROFESSIONAL_BACKDATE_FAILED',
+                            message: backdated && backdated.message ? backdated.message : 'Professional edge could not be backdated to death.'
+                        });
+                    }
+                }
+                // An edge already ended on/before death, or with unknown
+                // chronology, is not rewritten.
+                continue;
+            }
             var endResult;
 
             if (p.type === A.APPRENTICESHIP) {
