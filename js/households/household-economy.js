@@ -1405,10 +1405,10 @@
             var ledgerMatches = [];
             for (var li = 0; li < economy.wealthLedger.length; li++) {
                 var ledgerEvent = economy.wealthLedger[li];
-                if (!ledgerEvent || ledgerEvent.type !== 'salary_received') continue;
+                if (!ledgerEvent) continue;
                 if (ledgerEvent.sourceKey === sourceKey ||
-                    (!ledgerEvent.sourceKey && ledgerEvent.year === year &&
-                     ledgerEvent.characterId === characterId &&
+                    (ledgerEvent.type === 'salary_received' && !ledgerEvent.sourceKey &&
+                     ledgerEvent.year === year && ledgerEvent.characterId === characterId &&
                      (ledgerEvent.roleId || null) === (roleId || null))) {
                     ledgerMatches.push(ledgerEvent);
                 }
@@ -1420,11 +1420,14 @@
 
             var historyEntry = historyMatches.length ? historyMatches[0] : null;
             var ledgerEntry = ledgerMatches.length ? ledgerMatches[0] : null;
+            var ledgerSalaryAmount = ledgerEntry && _isFiniteNumber(ledgerEntry.reconciledSalaryAmount)
+                ? ledgerEntry.reconciledSalaryAmount
+                : (ledgerEntry && _isFiniteNumber(ledgerEntry.amount) ? ledgerEntry.amount : null);
             var previousAmount = historyEntry && _isFiniteNumber(historyEntry.amount)
                 ? historyEntry.amount
-                : (ledgerEntry && _isFiniteNumber(ledgerEntry.amount) ? ledgerEntry.amount : 0);
-            if (historyEntry && ledgerEntry && _isFiniteNumber(ledgerEntry.amount) &&
-                Math.abs(historyEntry.amount - ledgerEntry.amount) > 0.000001) {
+                : (ledgerSalaryAmount !== null ? ledgerSalaryAmount : 0);
+            if (historyEntry && ledgerEntry && ledgerSalaryAmount !== null &&
+                Math.abs(historyEntry.amount - ledgerSalaryAmount) > 0.000001) {
                 return { __abort: true, code: 'SALARY_HISTORY_MISMATCH',
                     reason: 'Salary history and wealth ledger disagree; refusing to guess which balance is authoritative.' };
             }
@@ -1436,16 +1439,24 @@
                     _isFiniteNumber(economy.wealthLedgerOpeningBalance)) {
                     economy.wealthLedgerOpeningBalance += delta;
                 }
-                ledgerEntry.amount = salary;
+                if (ledgerEntry.type === 'salary_adjustment' &&
+                    _isFiniteNumber(ledgerEntry.reconciledSalaryAmount)) {
+                    ledgerEntry.amount = (_isFiniteNumber(ledgerEntry.amount)
+                        ? ledgerEntry.amount : 0) + delta;
+                    ledgerEntry.reconciledSalaryAmount = salary;
+                } else {
+                    ledgerEntry.amount = salary;
+                }
                 ledgerEntry.sourceKey = sourceKey;
             } else {
                 // A legacy history row may predate wealth-ledger coverage.
-                // In that case record only the correction delta, never replay
-                // the already-paid original amount into the historical balance.
-                _recordWealthLedger(economy, year, historyEntry ? delta : salary,
+                // Record only the correction delta, never replay the already
+                // paid original amount into the historical balance.
+                var salaryEvent = _recordWealthLedger(economy, year, historyEntry ? delta : salary,
                     historyEntry ? 'salary_adjustment' : 'salary_received', {
                         characterId: characterId, roleId: roleId || null, sourceKey: sourceKey
                     }, currentWealth);
+                if (historyEntry && salaryEvent) salaryEvent.reconciledSalaryAmount = salary;
             }
 
             if (historyEntry) {
@@ -1457,6 +1468,10 @@
                     year: year, characterId: characterId, roleId: roleId || null,
                     amount: salary, sourceKey: sourceKey, timestamp: Date.now()
                 });
+            }
+            var salaryHistoryCap = C.THRESHOLDS.MAX_SALARY_HISTORY;
+            if (economy.salaryIncomeHistory.length > salaryHistoryCap) {
+                economy.salaryIncomeHistory = economy.salaryIncomeHistory.slice(-salaryHistoryCap);
             }
 
             economy.salaryIncome = (_isFiniteNumber(economy.salaryIncome)
