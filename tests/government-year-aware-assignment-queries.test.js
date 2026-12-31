@@ -65,6 +65,14 @@ test('Government active assignment queries use selected-year start and end inter
         { departmentId: 'dept', assignment: {
             id: 'ongoing', positionId: 'position', characterId: 'c4',
             startYear: 1915, endYear: null
+        } },
+        { departmentId: 'dept', assignment: {
+            id: 'legacy-undated', positionId: 'position', characterId: 'c5',
+            endYear: null
+        } },
+        { departmentId: 'dept', assignment: {
+            id: 'malformed-interval', positionId: 'position', characterId: 'c6',
+            startYear: 1915, endYear: 1910
         } }
     ];
     const queries = loadQueries(records, 1919);
@@ -83,6 +91,10 @@ test('Government active assignment queries use selected-year start and end inter
     assert.equal(byCharacter[0].snapshotYear, 1919);
     assert.equal(queries.getAssignmentsForCharacterAtYear('c1', 1919).length, 1);
     assert.equal(queries.getAssignmentsForDepartment('dept', { year: 1919.5 }).length, 0);
+    assert.equal(current.some(item => item.id === 'legacy-undated'), false);
+    assert.equal(current.some(item => item.id === 'malformed-interval'), false);
+    assert.equal(byPosition.some(item => item.id === 'legacy-undated'), false);
+    assert.equal(byPosition.some(item => item.id === 'malformed-interval'), false);
 });
 
 test('unfiltered Government assignment history marks future appointments inactive in the current snapshot', () => {
