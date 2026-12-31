@@ -533,3 +533,9 @@ test('annual school finance surfaces per-institution and missing-result failures
     assert.equal(missing.success, false);
     assert.match(missing.errors[0].error, /returned no result/);
 });
+
+
+test('annual workflow preserves reason-only school finance error details', () => {
+    const annual = read('js/events/annualProcessing.js');
+    assert.match(annual, /e\.error \|\| e\.reason \|\| e\.message \|\| 'School finance processing failed\.'/);
+});
