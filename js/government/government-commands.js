@@ -1131,9 +1131,13 @@
             attempted: 0,
             paid: 0,
             totalSalaryPaid: 0,
+            staleReversed: 0,
             details: [],
             errors: []
         };
+        var activeSourceKeys = Object.create(null);
+        var protectedSourceKeys = Object.create(null);
+        var governmentSalarySourcePrefix = 'annual-government-salary:' + year + ':';
 
         if (!window.GovernmentEconomy ||
             typeof window.GovernmentEconomy.calculatePositionSalary !== 'function') {
@@ -1186,8 +1190,26 @@
             for (var a = 0; a < assignments.length; a++) {
                 var assignment = assignments[a];
                 results.attempted++;
+                if (!assignment || typeof assignment.id !== 'string' || !assignment.id) {
+                    results.errors.push({
+                        assignmentId: assignment && assignment.id || null,
+                        reason: 'Government assignment has no stable id; annual payroll source identity cannot be reconciled.'
+                    });
+                    continue;
+                }
+                var sourceKey = governmentSalarySourcePrefix + assignment.id;
                 var character = _CharacterQueries.getCharacterAtYear(assignment.characterId, year);
-                if (!character || character.isDeleted === true || character.isDeceased === true) {
+                if (!character || character.isDeleted === true || character.exists === false) {
+                    continue;
+                }
+                if (character.isDeceased === true) {
+                    // Year-level records cannot establish a partial-year salary
+                    // entitlement. Preserve a same-year death credit; reverse
+                    // only when the character was already dead before this year.
+                    if (typeof character.deathYear !== 'number' ||
+                        character.deathYear >= year) {
+                        protectedSourceKeys[sourceKey] = true;
+                    }
                     continue;
                 }
 
@@ -1195,6 +1217,7 @@
                     assignment.characterId, year
                 );
                 if (!household) {
+                    protectedSourceKeys[sourceKey] = true;
                     results.errors.push({
                         assignmentId: assignment.id,
                         characterId: assignment.characterId,
@@ -1209,17 +1232,35 @@
                         department.id, assignment.positionId, assignment, year
                     );
                 } catch (salaryError) {
-                    salary = null;
-                }
-                if (typeof salary !== 'number' || !isFinite(salary) || salary <= 0) {
-                    if (salary === null || salary === 0) continue;
+                    protectedSourceKeys[sourceKey] = true;
                     results.errors.push({
                         assignmentId: assignment.id,
                         characterId: assignment.characterId,
-                        reason: 'Government salary could not be calculated.'
+                        reason: salaryError && salaryError.message
+                            ? salaryError.message : 'Government salary calculation threw.'
                     });
                     continue;
                 }
+                if (salary === null) {
+                    protectedSourceKeys[sourceKey] = true;
+                    results.errors.push({
+                        assignmentId: assignment.id,
+                        characterId: assignment.characterId,
+                        reason: 'Government salary calculation returned no result.'
+                    });
+                    continue;
+                }
+                if (typeof salary !== 'number' || !isFinite(salary) || salary < 0) {
+                    protectedSourceKeys[sourceKey] = true;
+                    results.errors.push({
+                        assignmentId: assignment.id,
+                        characterId: assignment.characterId,
+                        reason: 'Government salary calculation returned an invalid amount.'
+                    });
+                    continue;
+                }
+                if (salary === 0) continue;
+                activeSourceKeys[sourceKey] = true;
 
                 var detail = {
                     assignmentId: assignment.id,
@@ -1246,7 +1287,7 @@
                             roleId,
                             salary,
                             year,
-                            { sourceKey: 'annual-government-salary:' + year + ':' + assignment.id }
+                            { sourceKey: sourceKey }
                         )
                         : window.HouseholdEconomy.receiveSalary(
                             household.id, assignment.characterId, roleId, salary, year
@@ -1265,6 +1306,121 @@
 
                 results.paid++;
                 results.totalSalaryPaid += salary;
+            }
+        }
+
+        // Reverse source-keyed credits for assignments that are no longer
+        // eligible in this selected year. Never guess at a moved recipient:
+        // HouseholdEconomy refuses a source already recorded in another
+        // household, and that failure remains visible below.
+        if (!dryRun && window.HouseholdEconomy &&
+            typeof window.HouseholdEconomy.reconcileAnnualSalary === 'function') {
+            var householdState = window.HouseholdState;
+            if (!householdState || !householdState._internal ||
+                typeof householdState._internal.getAllHouseholdRecords !== 'function' ||
+                typeof householdState._internal.getHouseholdRecord !== 'function') {
+                results.errors.push({
+                    reason: 'Household history is unavailable; stale Government salary outcomes could not be reconciled.'
+                });
+            } else {
+                var salaryHouseholds;
+                try {
+                    salaryHouseholds = householdState._internal.getAllHouseholdRecords({ includeDeprecated: true });
+                } catch (householdReadError) {
+                    salaryHouseholds = null;
+                }
+                if (!Array.isArray(salaryHouseholds)) {
+                    results.errors.push({
+                        reason: 'Household enumeration failed; stale Government salary outcomes could not be reconciled.'
+                    });
+                } else {
+                    var staleSources = Object.create(null);
+                    for (var sh = 0; sh < salaryHouseholds.length; sh++) {
+                        var salaryHousehold = salaryHouseholds[sh];
+                        if (!salaryHousehold || typeof salaryHousehold.id !== 'string') continue;
+                        var salaryRecord;
+                        try {
+                            salaryRecord = householdState._internal.getHouseholdRecord(salaryHousehold.id);
+                        } catch (recordReadError) {
+                            results.errors.push({
+                                householdId: salaryHousehold.id,
+                                reason: recordReadError && recordReadError.message
+                                    ? recordReadError.message : 'Household salary history could not be read.'
+                            });
+                            continue;
+                        }
+                        var salaryEconomy = salaryRecord && salaryRecord.economy;
+                        if (!salaryEconomy) continue;
+
+                        var sourceCollections = [
+                            Array.isArray(salaryEconomy.salaryIncomeHistory)
+                                ? salaryEconomy.salaryIncomeHistory : [],
+                            Array.isArray(salaryEconomy.wealthLedger)
+                                ? salaryEconomy.wealthLedger : []
+                        ];
+                        for (var sc = 0; sc < sourceCollections.length; sc++) {
+                            for (var sr = 0; sr < sourceCollections[sc].length; sr++) {
+                                var sourceEntry = sourceCollections[sc][sr];
+                                if (!sourceEntry || typeof sourceEntry.sourceKey !== 'string' ||
+                                    sourceEntry.sourceKey.indexOf(governmentSalarySourcePrefix) !== 0) continue;
+                                var source = staleSources[sourceEntry.sourceKey];
+                                if (!source) {
+                                    source = staleSources[sourceEntry.sourceKey] = {
+                                        householdIds: Object.create(null),
+                                        characterIds: Object.create(null),
+                                        roleIds: Object.create(null)
+                                    };
+                                }
+                                source.householdIds[salaryHousehold.id] = true;
+                                if (typeof sourceEntry.characterId === 'string' && sourceEntry.characterId) {
+                                    source.characterIds[sourceEntry.characterId] = true;
+                                }
+                                source.roleIds[sourceEntry.roleId || ''] = true;
+                            }
+                        }
+                    }
+
+                    Object.keys(staleSources).forEach(function(staleSourceKey) {
+                        if (activeSourceKeys[staleSourceKey] || protectedSourceKeys[staleSourceKey]) return;
+                        var staleSource = staleSources[staleSourceKey];
+                        var householdIds = Object.keys(staleSource.householdIds);
+                        var characterIds = Object.keys(staleSource.characterIds);
+                        var roleIds = Object.keys(staleSource.roleIds);
+                        if (householdIds.length !== 1 || characterIds.length !== 1 || roleIds.length !== 1) {
+                            results.errors.push({
+                                sourceKey: staleSourceKey,
+                                reason: 'Stale Government salary source is ambiguous across households or recipient metadata; no automatic reversal was attempted.'
+                            });
+                            return;
+                        }
+                        var reversal;
+                        try {
+                            reversal = window.HouseholdEconomy.reconcileAnnualSalary(
+                                householdIds[0],
+                                characterIds[0],
+                                roleIds[0] || null,
+                                0,
+                                year,
+                                { sourceKey: staleSourceKey }
+                            );
+                        } catch (reversalError) {
+                            reversal = {
+                                success: false,
+                                reason: reversalError && reversalError.message
+                                    ? reversalError.message : 'Stale Government salary reversal threw.'
+                            };
+                        }
+                        if (!reversal || reversal.success !== true) {
+                            results.errors.push({
+                                sourceKey: staleSourceKey,
+                                reason: reversal && reversal.reason
+                                    ? reversal.reason : 'Stale Government salary reversal failed.'
+                            });
+                            return;
+                        }
+                        results.staleReversed++;
+                    });
+                }
             }
         }
 
