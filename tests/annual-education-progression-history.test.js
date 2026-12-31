@@ -53,3 +53,13 @@ test('annual Education rejects non-current years before hydration or financial m
 test('failed withdrawn-student tuition reversal makes annual Education unsuccessful', () => {
     assert.match(source, /e\.scope === 'withdrawal' \|\| e\.scope === 'tuition_reversal'/);
 });
+
+
+test('standalone institution annual processing retries archived withdrawn-student tuition reversals', () => {
+    const start = source.indexOf('function processAnnualInstitution(');
+    const end = source.indexOf('Backwards-compatible alias', start);
+    const institution = source.slice(start, end);
+    assert.match(institution, /archivedWithdrawalsForInstitution/);
+    assert.match(institution, /scope: 'tuition_reversal'/);
+    assert.match(institution, /e\.scope === 'tuition_reversal' \|\| e\.scope === 'persist'/);
+});
