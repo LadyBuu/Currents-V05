@@ -885,3 +885,43 @@ test('annual salary does not reverse prior outcomes when character enumeration i
     assert.match(result.errors[0].error, /Character enumeration is unavailable/);
     assert.deepEqual(reversals, []);
 });
+
+
+test('annual salary stale cleanup preserves salary when death occurred in the selected year', () => {
+    const harness = loadProcessor();
+    const reversals = [];
+    harness.context.getCharacters = () => [{
+        id: 'worker-a', name: 'Worker', birthYear: 1400, isDeleted: false
+    }];
+    harness.context.CharacterQueries = {
+        getCharacterAtYear: () => ({
+            id: 'worker-a', isDeceased: true, deathYear: 1431
+        })
+    };
+    harness.context.HouseholdQueries = {
+        getCharacterHouseholdAtYear: () => ({ id: 'household-a', name: 'House A' })
+    };
+    harness.context.CharacterCommands = {
+        getProfessions: () => [],
+        getProfessionAtYear: () => null
+    };
+    harness.context.HouseholdState = {
+        getAllHouseholds: () => [{ id: 'household-a' }],
+        _internal: {
+            getHouseholdRecord: () => ({
+                economy: {
+                    salaryIncomeHistory: [{
+                        year: 1431, characterId: 'worker-a', roleId: null,
+                        amount: 75, sourceKey: 'annual-character-salary:1431:worker-a'
+                    }]
+                }
+            })
+        }
+    };
+    harness.context.HouseholdEconomy = {
+        reconcileAnnualSalary: (...args) => { reversals.push(args); return { success: true }; }
+    };
+    const result = harness.context._processCharacterSalaries(1431, {});
+    assert.equal(result.reversed, 0);
+    assert.deepEqual(reversals, []);
+});
