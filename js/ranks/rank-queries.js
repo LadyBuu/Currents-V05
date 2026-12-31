@@ -444,6 +444,55 @@
      * Reads the active pointer directly; falls back to scanning the
      * assignments array if the pointer is absent.
      */
+    /**
+     * Returns rank assignments that can be resolved as effective in a selected
+     * historical year. A dated deprecation is inclusive: the assignment remains
+     * effective through deprecatedYear and is absent after that year.
+     *
+     * Legacy deprecated assignments without deprecatedYear are not guessed to
+     * have ended in a particular year. They are omitted unless the caller
+     * explicitly asks to include uncertain legacy records.
+     */
+    function getRankAssignmentsForCharacterAtYear(characterId, year, includeUnknownDeprecated) {
+        if (!_hasId(characterId) || typeof year !== 'number' ||
+            !Number.isFinite(year) || Math.floor(year) !== year || year < 1) return [];
+        var character = _readCharacter(characterId);
+        if (!character) return [];
+        var source = Array.isArray(character.rankAssignments)
+            ? character.rankAssignments : [];
+        var out = [];
+
+        for (var i = 0; i < source.length; i++) {
+            var assignment = source[i];
+            if (!assignment) continue;
+            if (typeof assignment.assignedYear === 'number' &&
+                assignment.assignedYear > year) continue;
+
+            if (typeof assignment.deprecatedYear === 'number' &&
+                year > assignment.deprecatedYear) continue;
+
+            if (assignment.isDeprecated === true &&
+                typeof assignment.deprecatedYear !== 'number' &&
+                includeUnknownDeprecated !== true) continue;
+
+            var projected = Object.assign({}, assignment, {
+                snapshotYear: year,
+                historicalStatusUnknown: assignment.isDeprecated === true &&
+                    typeof assignment.deprecatedYear !== 'number'
+            });
+            if (typeof assignment.deprecatedYear === 'number' &&
+                year <= assignment.deprecatedYear) {
+                projected.isDeprecated = false;
+            }
+            out.push(projected);
+        }
+
+        out.sort(function (a, b) {
+            return (a.order || 0) - (b.order || 0);
+        });
+        return out;
+    }
+
     function getActiveRankAssignment(characterId) {
         var character = _readCharacter(characterId);
         if (!character) return null;
@@ -972,6 +1021,7 @@
         getRankHolderCount: getRankHolderCount,
         getRankHolderStats: getRankHolderStats,
         getRankAssignmentsForCharacter: getRankAssignmentsForCharacter,
+        getRankAssignmentsForCharacterAtYear: getRankAssignmentsForCharacterAtYear,
         getActiveRankAssignment: getActiveRankAssignment,
 
         // Spouse inheritance
