@@ -12,7 +12,7 @@ test('last household death resolves historical membership and closure wealth wit
   const start = source.indexOf('function handleCharacterDeath');
   const end = source.indexOf('function removeCharacterReferences', start);
   const handler = source.slice(start, end);
-  assert.ok(handler.includes('if (idx === -1) return;'), 'death processing must not depend on headship');
+  assert.ok(handler.includes('if (!historicalMembers && idx === -1) return;'), 'historical members must still be processed when no longer on the current roster');
   assert.ok(handler.includes('livingCount === 0'));
   assert.ok(handler.includes('getHouseholdMembersAtYear'));
   assert.ok(handler.includes('getHouseholdWealthAtYear'));
@@ -20,6 +20,10 @@ test('last household death resolves historical membership and closure wealth wit
   assert.ok(handler.includes('wealthKnown: wealthKnown'));
   assert.ok(handler.includes('currentWealthPreserved: preserveCurrentWealth'));
   assert.ok(handler.includes('createdTerminalSnapshot && preserveCurrentWealth !== true'));
+  assert.ok(handler.includes('hasLaterHeadHistory'));
+  assert.ok(handler.includes('headChangeAlreadyRecorded'));
+  assert.ok(handler.includes('a.endYear <= y'));
+  assert.ok(handler.includes('a.startYear > y'));
   assert.ok(handler.indexOf('terminalWealthSnapshot') < handler.indexOf('household.wealth = 0'));
   assert.ok(handler.includes("reason: 'Last household member died'"));
 });
