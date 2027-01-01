@@ -80,7 +80,7 @@ test('annual processing does not start when the durable lock cannot be saved', (
 test('annual household processing receives the explicitly selected year', () => {
     const harness = loadProcessor();
     const calls = [];
-    harness.context.HouseholdState = {
+    harness.context.HouseholdQueries = {
         getAllHouseholds: () => [
             { id: 'household-a', name: 'A' },
             { id: 'household-b', name: 'B' }
