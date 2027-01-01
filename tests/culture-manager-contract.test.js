@@ -107,3 +107,42 @@ test('Culture Manager import rehydrates shared domains before Culture and report
     assert.ok(helper.indexOf("['Location', window.LocationBootstrap]") <
         helper.indexOf("['Culture', window.CultureBootstrap]"));
 });
+
+
+test('Culture deletion reports Location blockers before unassigning Characters', () => {
+    const modals = read('js/culture/modals-culture.js');
+    const start = modals.indexOf('function confirmDeleteCulture');
+    const end = modals.indexOf('function openCultureDetailsModal', start);
+    const deletion = modals.slice(start, end);
+
+    assert.match(deletion, /LocationQueries/);
+    assert.match(deletion, /getAllPlaces\(\)/);
+    assert.match(deletion, /blockingPlaces/);
+    assert.match(deletion, /Location Manager/);
+    assert.match(deletion, /No character assignments will be changed/);
+
+    const blockerCheck = deletion.indexOf('if (current.blockingPlaces.length)');
+    const unassign = deletion.indexOf('characterCommands.updateCharacter');
+    assert.ok(blockerCheck !== -1 && unassign !== -1 && blockerCheck < unassign,
+        'Location references must block deletion before Character records are changed');
+
+    assert.match(deletion, /Rollback also failed for character\(s\)/);
+    assert.match(deletion, /updateCharacter\(id, \{ cultureId: cultureId \}\)/);
+});
+
+test('Culture Details associations use domain commands and persist successful changes', () => {
+    const bootstrap = read('js/culture/culture-manager-bootstrap.js');
+    const start = bootstrap.indexOf('function _changeLink');
+    const end = bootstrap.indexOf('// 9. CRUD DELEGATION', start);
+    const changeLink = bootstrap.slice(start, end);
+
+    assert.match(changeLink, /action \+ \(kind === 'location' \? 'Location' : 'Religion'\)/);
+    assert.match(changeLink, /action === 'add' \? 'ToCulture' : 'FromCulture'/);
+    assert.match(changeLink, /commands\[name\]\(cultureId, targetId\)/);
+    const commands = read('js/culture/culture-commands.js');
+    for (const name of ['addLocationToCulture', 'removeLocationFromCulture',
+        'addReligionToCulture', 'removeReligionFromCulture']) {
+        assert.match(commands, new RegExp(name + ':'));
+    }
+    assert.match(changeLink, /commands\.persist\(\)/);
+});
