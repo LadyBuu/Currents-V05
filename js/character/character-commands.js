@@ -4331,6 +4331,7 @@
             isDeprecated: input.isDeprecated === true,
             assignedYear: _isMissing(input.assignedYear) ? null : input.assignedYear,
             deprecatedYear: _isMissing(input.deprecatedYear) ? null : input.deprecatedYear,
+            deprecatedReason: typeof input.deprecatedReason === 'string' ? input.deprecatedReason : null,
             notes: typeof input.notes === 'string' ? input.notes : '',
             inheritedFrom: _hasId(input.inheritedFrom) ? input.inheritedFrom : null
         };
@@ -4703,12 +4704,42 @@
             return _fail('Rank assignment cannot be deprecated before its assignedYear.');
         }
         if (current.isDeprecated === true) {
-            return _ok({ unchanged: true, deprecatedYear: current.deprecatedYear || null });
+            var priorDeprecatedYear = Number(current.deprecatedYear);
+            var isDeathCorrection = options.reason === 'death' &&
+                current.deprecatedReason === 'death' &&
+                Number.isInteger(priorDeprecatedYear) &&
+                effectiveYear < priorDeprecatedYear;
+            if (!isDeathCorrection) {
+                return _ok({
+                    unchanged: true,
+                    deprecatedYear: current.deprecatedYear !== null ? current.deprecatedYear : null
+                });
+            }
+
+            // Only a deprecation explicitly created by the death cascade may
+            // be backdated. A manual/legacy deprecation is not evidence that
+            // this death ended the assignment.
+            current.deprecatedYear = effectiveYear;
+            existing[idx] = current;
+            var correctionWrite = _writeRankAssignments(
+                characterId,
+                existing,
+                character.activeRankId || null
+            );
+            if (!correctionWrite.success) return correctionWrite;
+            return _ok({
+                unchanged: false,
+                corrected: true,
+                deprecatedYear: effectiveYear,
+                activeRankId: correctionWrite.activeRankId,
+                activeRankNumber: correctionWrite.activeRankNumber
+            });
         }
 
         current.isDeprecated = true;
         current.isActive = false;
         current.deprecatedYear = effectiveYear;
+        current.deprecatedReason = typeof options.reason === 'string' ? options.reason : null;
         existing[idx] = current;
 
         var preferredActive = character.activeRankId === rankId
