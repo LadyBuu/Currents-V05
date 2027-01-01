@@ -897,7 +897,7 @@
 
         var currentYear = _getCurrentYear();
         var foundedYear = opts.foundedYear !== undefined ? Number(opts.foundedYear) : currentYear;
-        if (!Number.isInteger(foundedYear) || foundedYear < 1) return _fail('foundedYear must be a positive integer');
+        if (!_isValidWorldYear(foundedYear)) return _fail('foundedYear must be a valid world year');
         var initialReputation = opts.reputation !== undefined
             ? Number(opts.reputation) : Number(typeDef.baseReputation);
         var initialTuitionPerYear = (opts.tuitionPerYear !== undefined)
@@ -1504,8 +1504,8 @@
 
         var departureYear = endYear === undefined || endYear === null
             ? _getCurrentYear() : Number(endYear);
-        if (!Number.isInteger(departureYear) || departureYear < 1) {
-            return _fail('Teacher departure year must be a positive integer.');
+        if (!_isValidWorldYear(departureYear)) {
+            return _fail('Teacher departure year must be a valid world year.');
         }
 
         var inst = _state()._getInstitutionCanonical(institutionId);
