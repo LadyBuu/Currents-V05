@@ -1016,12 +1016,81 @@
             : null;
     }
 
+    function _mortalityLifeEventSignature(character) {
+        var events = Array.isArray(character && character.lifeEvents) ? character.lifeEvents : [];
+        var relevant = [];
+        for (var i = 0; i < events.length; i++) {
+            var event = events[i];
+            if (!event || (event.type !== 'death' && event.type !== 'resurrection')) continue;
+            relevant.push([event.type, event.year === undefined ? null : event.year]);
+        }
+        return JSON.stringify(relevant);
+    }
+
+    function _snapshotMortalitySubjects() {
+        if (typeof CS.getLivingCharacters !== 'function'
+            || typeof CS.getLiveCharacterForMutation !== 'function') {
+            return { success: false, reason: 'CharacterState cannot provide a stable mortality cohort.' };
+        }
+        var projections = CS.getLivingCharacters();
+        var subjects = [];
+        for (var i = 0; i < projections.length; i++) {
+            var projection = projections[i];
+            if (!projection || !_hasId(projection.id)) {
+                return { success: false, reason: 'A living character has no stable id.' };
+            }
+            var live = CS.getLiveCharacterForMutation(projection.id);
+            if (!live || live.isDeleted === true || live.isDeceased === true) {
+                return { success: false, reason: 'A living character could not be snapshotted: ' + projection.id };
+            }
+            subjects.push({
+                characterId: projection.id,
+                birthYear: live.birthYear === undefined ? null : live.birthYear,
+                gender: live.gender === undefined ? null : live.gender,
+                lifeEventSignature: _mortalityLifeEventSignature(live)
+            });
+        }
+        return { success: true, subjects: subjects };
+    }
+
+    function _validateMortalitySubject(operation, subject) {
+        if (operation.deaths.some(function(item) {
+            return item && item.characterId === subject.characterId;
+        })) {
+            return { success: true, skip: true };
+        }
+        var live = CS.getLiveCharacterForMutation(subject.characterId);
+        if (!live || live.isDeleted === true) {
+            return {
+                success: false,
+                reason: 'Mortality subject is missing or deleted: ' + subject.characterId
+            };
+        }
+        if (live.isDeceased === true) {
+            return {
+                success: false,
+                reason: 'Mortality subject died outside this operation: ' + subject.characterId
+            };
+        }
+        var birthYear = live.birthYear === undefined ? null : live.birthYear;
+        var gender = live.gender === undefined ? null : live.gender;
+        if (birthYear !== subject.birthYear || gender !== subject.gender
+            || _mortalityLifeEventSignature(live) !== subject.lifeEventSignature) {
+            return {
+                success: false,
+                reason: 'Mortality inputs or life-state history changed during the operation for ' + subject.characterId
+            };
+        }
+        return { success: true, character: live, skip: false };
+    }
+
     function _mortalityOperationSignature(startYear, yearsAdvanced, seed, maxDeaths) {
         return JSON.stringify({
             startYear: startYear,
             yearsAdvanced: yearsAdvanced,
             seed: seed,
-            maxDeaths: maxDeaths === Infinity ? null : maxDeaths
+            maxDeaths: maxDeaths === Infinity ? null : maxDeaths,
+            policyVersion: 'currents-mortality-policy-v1'
         });
     }
 
@@ -1107,6 +1176,7 @@
             skipped: operation.skipped.slice(),
             cascadeFailures: operation.cascadeFailures.slice(),
             pendingCascadeCharacterIds: operation.pendingCascadeCharacterIds.slice(),
+            subjectCount: operation.subjects.length,
             settlementsSkipped: true
         };
     }
@@ -1490,6 +1560,7 @@
                 || !Array.isArray(operation.cascadeFailures)
                 || !Array.isArray(operation.pendingCascadeCharacterIds)
                 || !Array.isArray(operation.completedCascadeCharacterIds)
+                || !Array.isArray(operation.subjects)
                 || (operation.status !== 'running' && operation.status !== 'partial'
                     && operation.status !== 'completed')
                 || !_isValidYear(operation.completedThroughYear))) {
@@ -1510,6 +1581,14 @@
                 return _mortalityOperationResult(operation, true);
             }
             if (!operation) {
+                var subjectSnapshot = _snapshotMortalitySubjects();
+                if (!subjectSnapshot.success) {
+                    return {
+                        success: false,
+                        code: 'MORTALITY_SUBJECT_SNAPSHOT_FAILED',
+                        reason: subjectSnapshot.reason
+                    };
+                }
                 operation = {
                     id: operationId,
                     signature: signature,
@@ -1517,6 +1596,8 @@
                     yearsAdvanced: yearsAdvanced,
                     seed: deterministicSeed,
                     maxDeaths: maxDeaths === Infinity ? null : maxDeaths,
+                    policyVersion: 'currents-mortality-policy-v1',
+                    subjects: subjectSnapshot.subjects,
                     status: 'running',
                     completedThroughYear: startYear,
                     deaths: [],
@@ -1567,14 +1648,38 @@
         for (var year = firstYear; year <= lastYear; year++) {
             if (!_isValidYear(year)) break;
             finalYear = year;
-            var living = CS.getLivingCharacters();
+            var living = operation ? operation.subjects : CS.getLivingCharacters();
             for (var i = 0; i < living.length; i++) {
                 var priorDeathCount = operation ? operation.deaths.length : localDeaths.length;
                 if (priorDeathCount >= maxDeaths) break;
 
                 var projection = living[i];
-                var live = CS.getLiveCharacterForMutation(projection.id);
-                if (!live || live.isDeceased === true) continue;
+                var live;
+                if (operation) {
+                    var subjectCheck = _validateMortalitySubject(operation, projection);
+                    if (!subjectCheck.success) {
+                        var changedSubject = {
+                            characterId: projection.characterId,
+                            name: '',
+                            year: year,
+                            reason: subjectCheck.reason
+                        };
+                        operation.skipped.push(changedSubject);
+                        operation.status = 'partial';
+                        operation.updatedAt = new Date().toISOString();
+                        await _persistMortalityOperation();
+                        var changedResult = _mortalityOperationResult(operation, false);
+                        changedResult.success = false;
+                        changedResult.code = 'MORTALITY_SUBJECT_CHANGED';
+                        changedResult.reason = subjectCheck.reason;
+                        return changedResult;
+                    }
+                    if (subjectCheck.skip) continue;
+                    live = subjectCheck.character;
+                } else {
+                    live = CS.getLiveCharacterForMutation(projection.id);
+                    if (!live || live.isDeceased === true) continue;
+                }
 
                 var evaluationOptions = Object.assign({}, options);
                 if (deterministicSeed !== null) {
@@ -1641,6 +1746,24 @@
             }
 
             if (operation) {
+                for (var subjectIndex = 0; subjectIndex < operation.subjects.length; subjectIndex++) {
+                    var finalSubjectCheck = _validateMortalitySubject(operation, operation.subjects[subjectIndex]);
+                    if (!finalSubjectCheck.success) {
+                        operation.skipped.push({
+                            characterId: operation.subjects[subjectIndex].characterId,
+                            year: year,
+                            reason: finalSubjectCheck.reason
+                        });
+                        operation.status = 'partial';
+                        operation.updatedAt = new Date().toISOString();
+                        await _persistMortalityOperation();
+                        var changedAtClose = _mortalityOperationResult(operation, false);
+                        changedAtClose.success = false;
+                        changedAtClose.code = 'MORTALITY_SUBJECT_CHANGED';
+                        changedAtClose.reason = finalSubjectCheck.reason;
+                        return changedAtClose;
+                    }
+                }
                 operation.completedThroughYear = year;
                 operation.status = 'running';
                 operation.updatedAt = new Date().toISOString();
