@@ -145,7 +145,7 @@ test('source-keyed Education death correction backdates only the matching life e
     };
     vm.runInNewContext(
         extractFunction(source, 'backdateDeathEventsForCharacter') +
-        '\\nthis.run = backdateDeathEventsForCharacter;',
+        '\nthis.run = backdateDeathEventsForCharacter;',
         context
     );
 
@@ -187,7 +187,7 @@ test('source-keyed Education death correction rejects legacy unkeyed effects rat
     };
     vm.runInNewContext(
         extractFunction(source, 'backdateDeathEventsForCharacter') +
-        '\\nthis.run = backdateDeathEventsForCharacter;',
+        '\nthis.run = backdateDeathEventsForCharacter;',
         context
     );
 
