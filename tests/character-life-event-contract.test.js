@@ -16,11 +16,11 @@ function loadFactory() {
         CHARACTER_TRAIT_VALUES: [],
         isValidYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999
     };
-    const context = { window, module: { exports: {} }, Date, Set, Object, console };
+    const context = { window, module: { exports: {} }, Date, Set, console };
     vm.runInNewContext(source('js/character/character-factory.js'), context, {
         filename: 'js/character/character-factory.js'
     });
-    return context.module.exports;
+    return { factory: context.module.exports, context };
 }
 
 function loadValidation() {
@@ -32,13 +32,9 @@ function loadValidation() {
 }
 
 test('new deceased characters receive a dated death fact during factory construction', () => {
-    const factory = loadFactory();
-    const built = factory.buildCharacter({
-        name: 'Ada',
-        birthYear: 1880,
-        isDeceased: true,
-        deathYear: 1920
-    }, { currentYear: 1927 });
+    const loaded = loadFactory();
+    const input = vm.runInContext("({ name: 'Ada', birthYear: 1880, isDeceased: true, deathYear: 1920 })", loaded.context);
+    const built = loaded.factory.buildCharacter(input, { currentYear: 1927 });
 
     assert.equal(built.success, true, built.reason);
     assert.deepEqual(
@@ -48,28 +44,22 @@ test('new deceased characters receive a dated death fact during factory construc
 });
 
 test('factory preserves supplied dated life history and rejects events before birth', () => {
-    const factory = loadFactory();
-    const lifeEvents = [
-        { type: 'death', year: 1900, deathCause: 'natural' },
-        { type: 'resurrection', year: 1905 },
-        { type: 'custom_character_fact', year: 1910, detail: 'preserved' }
-    ];
-    const built = factory.buildCharacter({
-        name: 'Ada',
-        birthYear: 1880,
-        lifeEvents
-    }, { currentYear: 1927 });
+    const loaded = loadFactory();
+    const input = vm.runInContext("({ name: 'Ada', birthYear: 1880, lifeEvents: [" +
+        "{ type: 'death', year: 1900, deathCause: 'natural' }," +
+        "{ type: 'resurrection', year: 1905 }," +
+        "{ type: 'custom_character_fact', year: 1910, detail: 'preserved' }" +
+        "] })", loaded.context);
+    const lifeEvents = input.lifeEvents;
+    const built = loaded.factory.buildCharacter(input, { currentYear: 1927 });
 
     assert.equal(built.success, true, built.reason);
-    assert.deepEqual(Array.from(built.data.lifeEvents), lifeEvents);
+    assert.deepEqual(JSON.parse(JSON.stringify(built.data.lifeEvents)), JSON.parse(JSON.stringify(lifeEvents)));
     assert.notStrictEqual(built.data.lifeEvents, lifeEvents);
     assert.notStrictEqual(built.data.lifeEvents[0], lifeEvents[0]);
 
-    const invalid = factory.buildCharacter({
-        name: 'Ada',
-        birthYear: 1880,
-        lifeEvents: [{ type: 'death', year: 1879 }]
-    }, { currentYear: 1927 });
+    const invalidInput = vm.runInContext("({ name: 'Ada', birthYear: 1880, lifeEvents: [{ type: 'death', year: 1879 }] })", loaded.context);
+    const invalid = loaded.factory.buildCharacter(invalidInput, { currentYear: 1927 });
     assert.equal(invalid.success, false);
     assert.match(invalid.reason, /cannot be before birthYear/);
 });
