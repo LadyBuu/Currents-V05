@@ -450,8 +450,8 @@ test('source-keyed rank death correction only backdates the matching life-event 
     };
     vm.runInNewContext(
         extractFunction(source, '_normaliseRankAssignment') +
-        '\\n' + extractFunction(source, 'deprecateRankAssignment') +
-        '\\nthis.run = deprecateRankAssignment;',
+        '\n' + extractFunction(source, 'deprecateRankAssignment') +
+        '\nthis.run = deprecateRankAssignment;',
         context
     );
 
