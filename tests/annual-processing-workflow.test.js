@@ -1168,3 +1168,51 @@ test('annual tuition dry-run separates refund previews from completed refunds', 
     assert.equal(result.refundPreviewAmount, 125);
     assert.equal(result.details[0].paymentStatus, 'refund-preview');
 });
+
+test('full annual pipeline passes preflight and completes every configured stage', () => {
+    const harness = loadProcessor();
+    const calls = [];
+    const mark = name => { calls.push(name); };
+    harness.context.getCharacters = () => [];
+    harness.context.CharacterQueries = {
+        getAllCharactersAtYear: () => { mark('life-state'); return []; },
+        getCharacterAtYear: () => null
+    };
+    harness.context.HouseholdQueries = { getCharacterHouseholdAtYear: () => null };
+    harness.context.CharacterCommands = {
+        getProfessions: () => [],
+        getProfessionAtYear: () => null,
+        calculateCharacterSalary: () => ({ success: true, salary: 0 })
+    };
+    harness.context.HouseholdState = {
+        getAllHouseholds: () => [],
+        _internal: { getHouseholdRecord: () => null }
+    };
+    harness.context.HouseholdEconomy = {
+        reconcileAnnualSalary: () => ({ success: true }),
+        getHouseholdWealthAtYear: () => ({ known: true, wealth: 0 }),
+        processAnnualEconomy: () => ({ success: true })
+    };
+    harness.context.EducationState = { getAllInstitutions: () => [] };
+    harness.context.EducationCommands = {
+        chargeAnnualTuition: () => ({ success: true }),
+        processAllSchoolFinances: () => { mark('education-finances'); return { success: true, publicFunding: [], privateProfits: [], errors: [], totalFunding: 0, totalProfit: 0 }; }
+    };
+    harness.context.EducationAnnual = {
+        processAnnualEducation: () => { mark('education'); return { success: true, processedStudentCount: 0, skillGains: [], withdrawals: [], readyForGraduation: [], errors: [] }; }
+    };
+    harness.context.ApprenticeshipCommands = { advanceApprenticeshipSkills: () => { mark('apprenticeships'); return { success: true, data: { advanced: [], failed: [] } }; } };
+    harness.context.GovernmentCommands = {
+        processGovernmentSalaries: () => { mark('government-payroll'); return { success: true, paid: 0, totalSalaryPaid: 0, details: [], errors: [] }; },
+        collectAllHouseholdTaxes: () => { mark('taxes'); return { success: true, totalHouseholds: 0, totalCollected: 0, errors: [] }; }
+    };
+    harness.context.IndustryProcessor = { processAllEnterprises: () => { mark('industry'); return { success: true, attempted: 0, processed: 0, skipped: 0, failed: 0, failures: [] }; } };
+    harness.context.ResidenceSystem = { processAnnualVacancy: () => { mark('residences'); return { success: true, total: 0, updated: 0, details: [], errors: [] }; } };
+    harness.context.SettlementAnnualProcessor = { processAllSettlementsAnnual: () => { mark('settlements'); return { success: true, processed: 0, skipped: 0, failed: 0, failures: [] }; } };
+
+    const result = harness.context.processFullAnnualUpdate(1440, { showToast: false });
+    assert.equal(result.success, true);
+    assert.equal(result.persistence.saved, true);
+    assert.equal(harness.data.annualProcessingRuns[0].status, 'complete');
+    assert.deepEqual(calls, ['life-state', 'education', 'apprenticeships', 'education-finances', 'government-payroll', 'taxes', 'industry', 'residences', 'settlements']);
+});
