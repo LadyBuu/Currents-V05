@@ -468,3 +468,103 @@ test('household inheritance correction refuses intervening headship facts withou
     assert.equal(result.code, 'INHERITANCE_CORRECTION_CONFLICT');
     assert.equal(JSON.stringify(household), before);
 });
+
+
+test('household inheritance rolls back membership and source history when persistence fails', () => {
+    const assignmentSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-assignment.js'),
+        'utf8'
+    );
+    const household = { id: 'household-a', name: 'House A', status: 'vacant', members: [] };
+    const calls = [];
+    const clone = value => JSON.parse(JSON.stringify(value));
+    const context = {
+        window: {
+            getCurrentYear: () => 1920,
+            HouseholdState: {
+                _internal: {
+                    transactionSnapshotHousehold: () => ({ record: clone(household) }),
+                    transactionRestoreHousehold: snapshot => {
+                        Object.keys(household).forEach(key => delete household[key]);
+                        Object.assign(household, clone(snapshot.record));
+                        calls.push('restoreHousehold');
+                        return true;
+                    }
+                }
+            },
+            CharacterState: {
+                _transactionSnapshotCharacter: () => ({ characterId: 'heir' }),
+                _transactionRestoreCharacter: () => { calls.push('restoreCharacter'); return true; },
+                _transactionFlushChanges: () => ({ success: true }),
+                _transactionDiscardChanges: () => { calls.push('discardCharacterChanges'); return { success: true }; }
+            },
+            CrossDomainTransaction: {
+                execute: options => {
+                    const participant = options.participants[0];
+                    const prepared = participant.prepare(options.context);
+                    const snapshot = participant.snapshot(options.context);
+                    const applied = participant.apply(options.context);
+                    if (!prepared.success || !applied.success) {
+                        participant.rollback(snapshot, options.context);
+                        return { success: false, code: 'APPLY_FAILED', rolledBack: true };
+                    }
+                    const persisted = options.persist(options.context);
+                    if (!persisted.success) {
+                        participant.rollback(snapshot, options.context);
+                        return { success: false, code: 'PERSIST_FAILED', reason: 'simulated save failure', rolledBack: true };
+                    }
+                    participant.afterCommit(options.context);
+                    return { success: true };
+                }
+            }
+        },
+        _queries: {
+            getHousehold: () => household,
+            getCharacterHousehold: () => null,
+            getHouseholdMembers: () => household.members
+        },
+        _getCharacterById: id => ({ id, name: 'Heir' }),
+        _resolveYear: year => Number.isInteger(year) ? year : null,
+        _fail: (code, reason, data) => ({ success: false, code, reason, data }),
+        _ok: data => ({ success: true, data }),
+        _commands: {
+            addMember: (id, characterId, type, options) => {
+                household.members.push({
+                    characterId, isHead: true, joinedYear: options.year,
+                    sourceEventId: options.sourceEventId
+                });
+                calls.push('addMember');
+                return { success: true };
+            },
+            setHead: () => ({ success: true }),
+            setStatus: (id, status) => { household.status = status; return { success: true }; },
+            recordInheritance: (id, record) => {
+                if (!Array.isArray(household.inheritanceHistory)) household.inheritanceHistory = [];
+                household.inheritanceHistory.push(clone(record));
+                calls.push('recordInheritance');
+                return { success: true };
+            },
+            persist: () => { calls.push('persist'); return { success: false, reason: 'simulated save failure' }; },
+            _transactionFlushSideEffects: () => ({ success: true }),
+            _transactionDiscardSideEffects: () => { calls.push('discardHouseholdEffects'); return { success: true }; }
+        }
+    };
+    vm.runInNewContext(
+        extractFunction(assignmentSource, 'transferHouseholdToHeir') +
+        '\nthis.transfer = transferHouseholdToHeir;',
+        context
+    );
+    const result = context.transfer('household-a', 'heir', {
+        year: 1920, deceasedId: 'deceased', sourceEventId: 'death:deceased:life-1'
+    });
+    assert.equal(result.success, false);
+    assert.equal(result.code, 'PERSIST_FAILED');
+    assert.equal(result.data.rolledBack, true);
+    assert.deepEqual(household.members, []);
+    assert.equal(household.inheritanceHistory, undefined);
+    assert.equal(household.status, 'vacant');
+    assert.ok(calls.includes('restoreHousehold'));
+    assert.ok(calls.includes('restoreCharacter'));
+    assert.ok(calls.includes('discardHouseholdEffects'));
+    assert.ok(calls.includes('discardCharacterChanges'));
+});
