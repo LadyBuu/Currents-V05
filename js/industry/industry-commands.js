@@ -2709,8 +2709,13 @@
 
         if (action !== 'close') {
             target = _hasId(targetId) ? window.getCharacterById(targetId) : null;
-            if (!target || target.isDeceased === true) {
-                return _fail('A living successor must be selected.');
+            var targetAtYear = target;
+            if (_hasId(targetId) && window.CharacterQueries
+                && typeof window.CharacterQueries.getCharacterAtYear === 'function') {
+                targetAtYear = window.CharacterQueries.getCharacterAtYear(targetId, year);
+            }
+            if (!targetAtYear || targetAtYear.isDeceased === true) {
+                return _fail('A successor alive in the effective succession year must be selected.');
             }
         }
         if (action === 'sell') {
