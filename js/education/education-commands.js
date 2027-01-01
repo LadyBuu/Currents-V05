@@ -2840,6 +2840,11 @@
                 : deathYear < 1)) {
             return _fail('A valid death year is required.');
         }
+        if (sourceEventId !== undefined && sourceEventId !== null &&
+            (typeof sourceEventId !== 'string' || !sourceEventId.trim())) {
+            return _fail('A non-empty death sourceEventId is required when supplied.');
+        }
+        sourceEventId = sourceEventId || null;
 
         function startedByDeathYear(record, field) {
             if (!record) return false;
