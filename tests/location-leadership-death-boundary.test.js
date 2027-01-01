@@ -214,3 +214,20 @@ test('new location death endings retain their source event identity', () => {
     assert.equal(place.leaderAssignments[0].endSourceEventId, 'death:c1:life-1');
     assert.equal(place.leaderAssignments[0].endYear, 1920);
 });
+
+
+test('legacy location death retries cannot backdate a leader term ended by a keyed death', () => {
+    const place = {
+        id: 'town', leaderId: null,
+        leaderAssignments: [
+            { id: 'keyed', characterId: 'c1', isActive: false, startYear: 1900, endYear: 1930, endReason: 'death', endSourceEventId: 'death:c1:life-1' },
+            { id: 'legacy', characterId: 'c1', isActive: false, startYear: 1900, endYear: 1930, endReason: 'death' }
+        ]
+    };
+    const harness = loadDeathHandler([place]);
+    const result = harness.handle('c1', 1920, null);
+    assert.equal(result.success, true);
+    assert.equal(place.leaderAssignments[0].endYear, 1930);
+    assert.equal(place.leaderAssignments[1].endYear, 1920);
+    assert.equal(harness.commits, 1);
+});
