@@ -53,6 +53,7 @@ test('education death cleanup leaves post-resurrection appointments untouched', 
             masterData: { data: { educationalInstitutions: institutions } }
         },
         _getCurrentYear: () => 1930,
+        _history: () => ({ backdateDeathEventsForCharacter: () => ({ success: true, corrected: [] }) }),
         endHeadmasterTerm: (id, year) => {
             calls.push(['headmaster', id, year]);
             return { success: true };
@@ -138,6 +139,7 @@ test('education death cleanup accepts BCE world years', () => {
             masterData: { data: { educationalInstitutions: institutions } }
         },
         _getCurrentYear: () => 1930,
+        _history: () => ({ backdateDeathEventsForCharacter: () => ({ success: true, corrected: [] }) }),
         endHeadmasterTerm: (id, year) => {
             calls.push(['headmaster', id, year]);
             return { success: true };
