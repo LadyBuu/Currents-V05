@@ -339,7 +339,7 @@ test('mortality preview requires an explicit year and reports a capped preview',
 });
 
 
-test('mortality simulation no longer runs settlement finance unless explicitly requested', () => {
+test('mortality never processes settlement finance and rejects the legacy opt-in', () => {
     const source = fs.readFileSync(
         path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
         'utf8'
@@ -356,7 +356,10 @@ test('mortality simulation no longer runs settlement finance unless explicitly r
         }
     };
     vm.runInNewContext(
-        extractFunction(source, 'advanceMortality') + '\nthis.advanceMortality = advanceMortality;',
+        extractFunction(source, '_mortalityOperationSignature') +
+        '\n' + extractFunction(source, '_mortalityOperationIdFor') +
+        '\n' + extractFunction(source, 'advanceMortality') +
+        '\nthis.advanceMortality = advanceMortality;',
         context
     );
 
@@ -365,21 +368,13 @@ test('mortality simulation no longer runs settlement finance unless explicitly r
     assert.equal(mortalityOnly.settlementsSkipped, true);
     assert.equal(settlementRuns, 0);
 
-    const combined = context.advanceMortality(2, {
+    const legacyCombined = context.advanceMortality(2, {
         startYear: 1900,
         processSettlements: true
     });
-    assert.equal(combined.success, true);
-    assert.equal(combined.settlementsSkipped, false);
-    assert.equal(settlementRuns, 2);
-
-    const explicitSkip = context.advanceMortality(1, {
-        startYear: 1900,
-        processSettlements: true,
-        skipSettlements: true
-    });
-    assert.equal(explicitSkip.settlementsSkipped, true);
-    assert.equal(settlementRuns, 2);
+    assert.equal(legacyCombined.success, false);
+    assert.equal(legacyCombined.code, 'MORTALITY_SETTLEMENT_OWNERSHIP');
+    assert.equal(settlementRuns, 0);
 });
 
 
