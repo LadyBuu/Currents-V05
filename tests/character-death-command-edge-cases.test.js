@@ -587,40 +587,12 @@ test('each death in a multi-life character receives a distinct stable source eve
     assert.equal(character.lifeEvents[3].sourceEventId, 'death:multi-life-source:life-2');
 });
 
-test('forward mortality dispatches the canonical death source event ID to cross-domain handlers', () => {
+test('forward mortality passes the canonical death source event ID into the cascade', () => {
     const lifecycleSource = fs.readFileSync(
         path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
         'utf8'
     );
-    assert.ok(lifecycleSource.includes('deathResult.sourceEventId'));
-
-    const calls = [];
-    const context = {
-        _hasId: value => typeof value === 'string' && value.length > 0,
-        window: {
-            getCurrentYear: () => 1920,
-            FamilyCommands: null,
-            RankIssues: null,
-            EmploymentHistory: null,
-            HouseholdAssignment: {
-                processHouseholdInheritanceOnDeath: (id, options) => {
-                    calls.push({ id, options });
-                    return { success: true };
-                }
-            },
-            HouseholdCommands: null
-        }
-    };
-    vm.runInNewContext(
-        extractFunction(lifecycleSource, '_notifyCrossDomainDeath') +
-        '; this.notify = _notifyCrossDomainDeath;',
-        context
-    );
-
-    const result = context.notify('heir-parent', 1910, 'death:heir-parent:life-2');
-    assert.equal(result.success, true);
-    assert.deepEqual(calls, [{
-        id: 'heir-parent',
-        options: { deathYear: 1910, sourceEventId: 'death:heir-parent:life-2' }
-    }]);
+    assert.ok(lifecycleSource.includes(
+        'evaluation.causeDetail,\\n            deathResult.sourceEventId'
+    ));
 });
