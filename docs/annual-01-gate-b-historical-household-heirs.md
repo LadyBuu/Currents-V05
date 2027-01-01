@@ -36,6 +36,8 @@ When the selected external heir already belongs to a different household, the ap
 
 The household inheritance dispatcher invokes this enterprise-only transaction for an external heir who already has a household. It does not create dual membership or evict the heir. A missing Industry command, inconsistent reverse index, intervening ownership event, apply failure or persistence failure is reported as an inheritance failure rather than treated as a completed estate settlement. Residence occupancy remains unchanged pending a separate estate/residence decision.
 
+The enterprise ownership event also retains the selected `heirId`. If the household death handler has since changed the deceased's headship, a corrected death retry can rediscover the original source household through the enterprise's source-keyed ownership history and reuse the original heir. It does not select a replacement heir based on the later household roster.
+
 When no eligible heir exists, the inheritance handler leaves household status and residence occupancy unchanged. The ordinary household death handler still processes the dated death consequences; it does not invent an estate or occupancy policy.
 
 ## Verification
