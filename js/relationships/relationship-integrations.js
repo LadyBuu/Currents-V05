@@ -376,7 +376,9 @@
             (typeof sourceEventId !== 'string' || !sourceEventId.trim())) {
             return { success: false, code: 'INVALID_SOURCE_EVENT_ID', message: 'A non-empty death sourceEventId is required.' };
         }
-        if (sourceEventId !== undefined && sourceEventId !== null && metadata.endSourceEventId !== sourceEventId) {
+        if (sourceEventId !== undefined && sourceEventId !== null
+            ? metadata.endSourceEventId !== sourceEventId
+            : metadata.endSourceEventId !== undefined && metadata.endSourceEventId !== null) {
             return { success: false, code: 'EDGE_NOT_DEATH_ENDED', message: 'Relationship was not ended by this death event.' };
         }
         if (metadata.endReason !== 'death_of_participant' && metadata.endReason !== 'death_of_partner') {
