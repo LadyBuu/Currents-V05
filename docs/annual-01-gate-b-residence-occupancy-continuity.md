@@ -24,7 +24,7 @@ These APIs update the dated `residenceOccupancies` ledger used by historical occ
 
 ## Deliberate non-automation
 
-No death cascade calls these APIs automatically. The household estate policy must explicitly choose whether occupancy is retained, ended, or transferred. This prevents a character death from evicting other household members and prevents a historical correction from overwriting a later residence assignment.
+No death cascade calls these APIs automatically. The continuity policy is to retain the existing household occupancy as an estate-held occupancy until an explicit, source-keyed end or reassignment is recorded. Death alone never evicts other members or vacates the estate. This prevents a historical correction from overwriting a later residence assignment.
 
 ## Verification
 
