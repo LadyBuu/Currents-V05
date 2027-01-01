@@ -649,46 +649,36 @@
 
         var institution = _getEducationState().getInstitution(institutionId);
         if (!institution) return null;
-        var record = null;
-        var students = Array.isArray(institution.students) ? institution.students : [];
+        var records = [];
+        var withdrawals = Array.isArray(institution.withdrawals) ? institution.withdrawals : [];
         var graduates = Array.isArray(institution.graduates) ? institution.graduates : [];
-        for (var i = 0; i < students.length; i++) {
-            if (students[i] && students[i].studentId === studentId) {
-                record = students[i];
-                break;
-            }
-        }
-        if (!record) {
-            for (var g = 0; g < graduates.length; g++) {
-                if (graduates[g] && graduates[g].studentId === studentId) {
-                    record = graduates[g];
-                    break;
-                }
-            }
-        }
-        if (!record) {
-            var withdrawals = Array.isArray(institution.withdrawals) ? institution.withdrawals : [];
-            for (var w = withdrawals.length - 1; w >= 0; w--) {
-                if (withdrawals[w] && withdrawals[w].studentId === studentId) {
-                    record = withdrawals[w];
-                    break;
-                }
-            }
-        }
-        if (!record || !Array.isArray(record.progressionHistory)) return null;
+        var students = Array.isArray(institution.students) ? institution.students : [];
+        withdrawals.forEach(function (item) {
+            if (item && item.studentId === studentId) records.push(item);
+        });
+        graduates.forEach(function (item) {
+            if (item && item.studentId === studentId) records.push(item);
+        });
+        students.forEach(function (item) {
+            if (item && item.studentId === studentId) records.push(item);
+        });
 
         var selected = null;
         var selectedYear = -Infinity;
-        for (var p = 0; p < record.progressionHistory.length; p++) {
-            var entry = record.progressionHistory[p];
-            var entryYear = entry && Number(entry.year);
-            if (!entry || entry.status !== 'completed' ||
-                entry.year === undefined || entry.year === null ||
-                !Number.isInteger(entryYear) || entryYear < -10000 ||
-                entryYear > 9999 || entryYear > year) continue;
-            if (entryYear >= selectedYear) {
-                selected = entry;
-                selectedYear = entryYear;
+        for (var r = 0; r < records.length; r++) {
+            var history = Array.isArray(records[r].progressionHistory)
+                ? records[r].progressionHistory : [];
+            for (var p = 0; p < history.length; p++) {
+                var entry = history[p];
+                var entryYear = entry && Number(entry.year);
+                if (!entry || entry.status !== 'completed' ||
+                    entry.year === undefined || entry.year === null ||
+                    !Number.isInteger(entryYear) || entryYear < -10000 ||
+                    entryYear > 9999 || entryYear > year) continue;
+                if (entryYear >= selectedYear) {
+                    selected = entry;
+                    selectedYear = entryYear;
+                }
             }
         }
         if (!selected) return null;
