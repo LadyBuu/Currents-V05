@@ -10,6 +10,20 @@
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
 
+## Full regression-suite audit reconciliation — 2027-01-01
+
+This entry records the current automated-suite baseline and the open-PR dependency state. A red pull-request workflow is not automatically a main-branch regression: several recent branches were tested against different base revisions.
+
+- **Workflow contract:** `npm test` runs the Node suite (`tests/*.test.js`); `npm run test:browser` runs the serial Playwright/Chromium suite (`tests/browser/*.test.js`). CI has separate Node and browser jobs. A PR is not fully verified until both jobs pass on its current head SHA.
+- **Verified integrated candidate (PR #282 head, including PR #281's Annual Processing/storage fixes):** Node **818/818 passed**; Chromium **90 passed, 0 failed, 1 skipped**. The skipped browser case remains the known Story Organiser export/import deferral under INTEROP-01. Workflow run [#53124421382](https://github.com/LadyBuu/Currents-V05/actions/runs/53124421382) passed both jobs.
+- **PR #281 — Annual Processing boot and corrupt-storage test:** workflow run [#53121746514](https://github.com/LadyBuu/Currents-V05/actions/runs/53121746514) passed Node **806/806** and Chromium **90 passed, 0 failed, 1 skipped**. The fixes are validated on that branch but are not yet in `main`; dependent PRs based directly on `main` can therefore still report the two known browser failures.
+- **PR #284 — Events Hub adoption:** Node **809/809 passed**. Its Chromium run had **88 passed, 2 failed, 1 skipped**. Both failures are the known Annual Processing preflight assertion and Government corrupt-storage expectation addressed by PR #281; the adoption tests themselves passed. Re-run after the PR #281 dependency is integrated. Do not mark PR #284 fully verified from the Node result alone.
+- **PR #283 — Religion Manager browser workflow:** the recorded Chromium run is for an earlier head and reports **88 passed, 3 failed, 1 skipped**. The Religion failure was an overlay click targeting a portion of the overlay covered by the sidebar; the test was revised to click the exposed right-hand region. The later head SHA has no recorded workflow run yet. Current status is **verification pending**, not green. Trigger a fresh full workflow on the latest head.
+- **PR #282 — Mortality durable forward operations:** both CI jobs passed on the latest recorded head. This validates the forward-operation and recovery tests on that branch; it does not close the separate historical cross-domain correction/reversal work described under ANNUAL-01.
+- **Scope protection:** no Settlements production changes are authorized by this audit while the parallel Settlements workstream is active. Settlement tests remain in the full suite and are audited for regressions, but changes to Settlement implementation or policy must stay with its owner unless separately reassigned.
+- **Next verification gate:** after #281 is merged, rebase/retarget dependent PRs to `main`, then require fresh full Node and Chromium runs for #282, #283 and #284. Do not infer success from a prior head SHA, a Node-only green check, or a passing branch with a different base.
+- **Coverage follow-up:** retain the single explicitly skipped Story Organiser export/import browser case under INTEROP-01; it is not a pass and should not be silently removed or counted as covered. Continue expanding browser tests around real reload/persistence, modal validation, keyboard dismissal, mobile overflow, malformed legacy data, and failure/rollback paths. Keep tests isolated and avoid asserting implementation details where a user-visible contract can be tested instead.
+
 ## Latest implementation reconciliation — 2026-12-31
 
 - **PR #258 — Matchmaker:** Surprise Me matches involving anyone under 20 now require both participants to have the same known location. The rule is enforced in both the Romance tab generator and shared query path; adult matching priority is unchanged.
