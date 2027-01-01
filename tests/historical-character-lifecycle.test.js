@@ -678,6 +678,13 @@ test('persisted mortality resumes a death whose cascade was interrupted after it
         yearsAdvanced: 1,
         seed: 'currents-mortality-v1',
         maxDeaths: null,
+        policyVersion: 'currents-mortality-policy-v1',
+        subjects: [{
+            characterId: 'already-died',
+            birthYear: 1850,
+            gender: null,
+            lifeEventSignature: '[]'
+        }],
         status: 'running',
         completedThroughYear: 1900,
         deaths: [],
