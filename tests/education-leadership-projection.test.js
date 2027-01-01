@@ -1,0 +1,132 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+function extractFunction(source, name) {
+    const start = source.indexOf('    function ' + name + '(');
+    assert.notEqual(start, -1, 'function ' + name + ' exists');
+    const brace = source.indexOf('{', start);
+    let depth = 0;
+    let quote = null;
+    let escaped = false;
+    for (let i = brace; i < source.length; i++) {
+        const ch = source[i];
+        if (quote) {
+            if (escaped) escaped = false;
+            else if (ch === '\\\\') escaped = true;
+            else if (ch === quote) quote = null;
+            continue;
+        }
+        if (ch === "'" || ch === '"' || ch === '`') { quote = ch; continue; }
+        if (ch === '{') depth++;
+        if (ch === '}' && --depth === 0) return source.slice(start, i + 1);
+    }
+    throw new Error('Unclosed function: ' + name);
+}
+
+function loadLeadershipQuery(institution) {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'education', 'education-queries.js'),
+        'utf8'
+    );
+    const context = {
+        window: {
+            isValidYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999,
+            HISTORY_EVENT_TYPES: {
+                TEACHER_HIRED: 'teacher_hired',
+                TEACHER_DEPARTED: 'teacher_departed',
+                HEADMASTER_APPOINTED: 'headmaster_appointed',
+                HEADMASTER_ENDED: 'headmaster_ended'
+            }
+        },
+        _getEducationState: () => ({ getInstitution: id => id === institution.id ? institution : null }),
+        _freeze: value => value,
+        _getCurrentYear: () => 1930,
+        Number,
+        Array,
+        Object,
+        Math
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'getInstitutionLeadershipAtYear') +
+        '\\nthis.query = getInstitutionLeadershipAtYear;',
+        context
+    );
+    return context.query;
+}
+
+test('institution leadership projection resolves headmaster and teachers at selected years', () => {
+    const institution = {
+        id: 'school',
+        history: [
+            { type: 'headmaster_appointed', year: 1900, entityId: 'head-old', entityName: 'Old Head', metadata: { title: 'Rector' }, timestamp: 1 },
+            { type: 'teacher_hired', year: 1902, entityId: 'teacher-old', entityName: 'Old Teacher', metadata: { subjectId: 'history', subjectName: 'History', skill: 4 }, timestamp: 2 },
+            { type: 'headmaster_ended', year: 1920, entityId: 'head-old', reason: 'Died', timestamp: 3 },
+            { type: 'teacher_departed', year: 1920, entityId: 'teacher-old', reason: 'Died', timestamp: 4 },
+            { type: 'headmaster_appointed', year: 1925, entityId: 'head-new', entityName: 'New Head', metadata: { title: 'Principal' }, timestamp: 5 },
+            { type: 'teacher_hired', year: 1926, entityId: 'teacher-new', entityName: 'New Teacher', metadata: { subjectId: 'math', subjectName: 'Mathematics', skill: 5 }, timestamp: 6 }
+        ]
+    };
+    const query = loadLeadershipQuery(institution);
+
+    const beforeDeath = query('school', 1910);
+    assert.equal(beforeDeath.headmasterKnown, true);
+    assert.equal(beforeDeath.headmaster.characterId, 'head-old');
+    assert.equal(beforeDeath.headmaster.title, 'Rector');
+    assert.equal(beforeDeath.teachersKnown, true);
+    assert.equal(beforeDeath.teachers.length, 1);
+    assert.equal(beforeDeath.teachers[0].teacherId, 'teacher-old');
+
+    const afterDeath = query('school', 1922);
+    assert.equal(afterDeath.headmasterKnown, true);
+    assert.equal(afterDeath.headmaster, null);
+    assert.equal(afterDeath.teachersKnown, true);
+    assert.equal(afterDeath.teachers.length, 0);
+
+    const afterResurrectionAppointments = query('school', 1930);
+    assert.equal(afterResurrectionAppointments.headmaster.characterId, 'head-new');
+    assert.equal(afterResurrectionAppointments.teachers.length, 1);
+    assert.equal(afterResurrectionAppointments.teachers[0].teacherId, 'teacher-new');
+});
+
+test('institution leadership projection fails closed before known history begins', () => {
+    const institution = {
+        id: 'school',
+        history: [
+            { type: 'headmaster_appointed', year: 1900, entityId: 'head-old', entityName: 'Old Head', metadata: { title: 'Rector' }, timestamp: 1 },
+            { type: 'teacher_hired', year: 1902, entityId: 'teacher-old', entityName: 'Old Teacher', metadata: { subjectId: 'history' }, timestamp: 2 }
+        ]
+    };
+    const query = loadLeadershipQuery(institution);
+
+    const result = query('school', 1800);
+
+    assert.equal(result.headmasterKnown, false);
+    assert.equal(result.headmaster, null);
+    assert.equal(result.teachersKnown, false);
+    assert.equal(result.teachers.length, 0);
+});
+
+test('current-year leadership fallback requires dated legacy starts', () => {
+    const institution = {
+        id: 'school',
+        headmaster: { characterId: 'current-head', name: 'Current Head', startYear: 1920 },
+        teachers: [
+            { teacherId: 'current-teacher', teacherName: 'Current Teacher', subjectId: 'math', hiredYear: 1925 }
+        ],
+        history: []
+    };
+    const query = loadLeadershipQuery(institution);
+
+    const result = query('school', 1930);
+
+    assert.equal(result.headmasterKnown, true);
+    assert.equal(result.headmaster.characterId, 'current-head');
+    assert.equal(result.teachersKnown, true);
+    assert.equal(result.teachers.length, 1);
+    assert.equal(result.teachers[0].teacherId, 'current-teacher');
+});
