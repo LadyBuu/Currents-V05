@@ -448,3 +448,34 @@ test('service creation and wage adjustment preserve effective-year wage history'
     assert.match(servants, /Promotion cannot take effect before service starts/);
     assert.match(servants, /entry\.year < promotionYear/);
 });
+
+
+test('historical net worth refuses to reuse current personal cash, bank balances or debt', () => {
+    const wealth = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'economy', 'wealth-system.js'),
+        'utf8'
+    );
+    const personalProjection = wealth.slice(
+        wealth.indexOf("if (historical && seenChars.length) {"),
+        wealth.indexOf("var owners = Object.create(null);")
+    );
+    assert.match(personalProjection, /Member cash, bank balances and personal debt have no dated balance history/);
+    assert.match(personalProjection, /memberCash = historical && seenChars.length \? null/);
+    assert.match(personalProjection, /memberBankBalances = historical && seenChars.length \? null/);
+    assert.match(personalProjection, /memberDebt = historical && seenChars.length \? null/);
+    assert.match(wealth, /result\.netWorth = historical && !result\.historicalComplete\s*\? null/);
+    assert.match(wealth, /function _bankTotal\(cid, cur\)/);
+    assert.doesNotMatch(personalProjection, /_bankTotal\(cid, cur\)/);
+});
+
+test('historical household wealth remains incomplete when a member has no dated personal balances', () => {
+    const wealth = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'economy', 'wealth-system.js'),
+        'utf8'
+    );
+    assert.match(wealth, /result\.unknownSources\.push\('Member cash, bank balances and personal debt have no dated balance history'\)/);
+    assert.match(wealth, /result\.historicalComplete = result\.unknownSources\.length === 0/);
+    assert.match(wealth, /result\.memberCash = historical && seenChars\.length \? null/);
+    assert.match(wealth, /result\.memberBankBalances = historical && seenChars\.length \? null/);
+    assert.match(wealth, /result\.memberDebt = historical && seenChars\.length \? null/);
+});
