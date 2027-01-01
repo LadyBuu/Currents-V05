@@ -16,7 +16,7 @@ function loadFactory() {
         CHARACTER_TRAIT_VALUES: [],
         isValidYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999
     };
-    const context = { window, module: { exports: {} }, Date, Set, console };
+    const context = { window, module: { exports: {} }, Date, Set, Object, console };
     vm.runInNewContext(source('js/character/character-factory.js'), context, {
         filename: 'js/character/character-factory.js'
     });
