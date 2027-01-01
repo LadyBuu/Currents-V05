@@ -112,8 +112,9 @@ test('BCE death safely skips representable CE employment intervals', () => {
 
     assert.equal(result.success, true);
     assert.equal(result.calendarLimited, true);
-    assert.deepEqual(result.ended, []);
-    assert.deepEqual(result.skipped, ['future-ce-job']);
-    assert.deepEqual(result.errors, []);
+    assert.equal(result.ended.length, 0);
+    assert.equal(result.skipped.length, 1);
+    assert.equal(result.skipped[0], 'future-ce-job');
+    assert.equal(result.errors.length, 0);
     assert.equal(harness.calls.length, 0);
 });
