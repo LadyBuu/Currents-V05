@@ -833,13 +833,13 @@ test('death-resurrection-second-death lifecycle dispatches source-keyed househol
 
     vm.runInNewContext(
         extractFunction(assignmentSource, 'processHouseholdInheritanceOnDeath') +
-        '\\n' + extractFunction(lifecycleSource, '_notifyCrossDomainDeath') +
-        '\\n' + extractFunction(lifecycleSource, '_dispatchDeathEffects') +
-        '\\n' + extractFunction(lifecycleSource, 'killCharacter') +
-        '\\n' + extractFunction(commandsSource, 'restoreLiving') +
-        '\\nthis.processInheritance = processHouseholdInheritanceOnDeath;' +
-        '\\nthis.kill = killCharacter;' +
-        '\\nthis.restore = restoreLiving;',
+        '\n' + extractFunction(lifecycleSource, '_notifyCrossDomainDeath') +
+        '\n' + extractFunction(lifecycleSource, '_dispatchDeathEffects') +
+        '\n' + extractFunction(lifecycleSource, 'killCharacter') +
+        '\n' + extractFunction(commandsSource, 'restoreLiving') +
+        '\nthis.processInheritance = processHouseholdInheritanceOnDeath;' +
+        '\nthis.kill = killCharacter;' +
+        '\nthis.restore = restoreLiving;',
         context
     );
     context.window.HouseholdAssignment = {
