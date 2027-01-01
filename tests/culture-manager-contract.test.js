@@ -136,9 +136,13 @@ test('Culture Details associations use domain commands and persist successful ch
     const end = bootstrap.indexOf('// 9. CRUD DELEGATION', start);
     const changeLink = bootstrap.slice(start, end);
 
-    assert.match(changeLink, /addLocationToCulture/);
-    assert.match(changeLink, /removeLocationFromCulture/);
-    assert.match(changeLink, /addReligionToCulture/);
-    assert.match(changeLink, /removeReligionFromCulture/);
+    assert.match(changeLink, /action \+ \(kind === 'location' \? 'Location' : 'Religion'\)/);
+    assert.match(changeLink, /action === 'add' \? 'ToCulture' : 'FromCulture'/);
+    assert.match(changeLink, /commands\[name\]\(cultureId, targetId\)/);
+    const commands = read('js/culture/culture-commands.js');
+    for (const name of ['addLocationToCulture', 'removeLocationFromCulture',
+        'addReligionToCulture', 'removeReligionFromCulture']) {
+        assert.match(commands, new RegExp(name + ':'));
+    }
     assert.match(changeLink, /commands\.persist\(\)/);
 });
