@@ -71,7 +71,7 @@ test('storage initialization is idempotent after the first successful load', () 
 });
 
 
-test('schema v4 imports migrate through v8 without losing existing records', () => {
+test('schema v4 imports migrate through v9 without losing existing records', () => {
     const harness = createHarness();
     const original = {
         characters: [{ id: 'character-1' }],
@@ -143,7 +143,7 @@ test('schema v4 migration does not overwrite existing household assets', () => {
     assert.equal(saved.data.householdAssets[0].currency, 'G');
 });
 
-test('schema v6 currency and mortality journal migration preserves amounts and records legacy codes', () => {
+test('schema v6 currency and mortality journal and life event migration preserves amounts and records legacy codes', () => {
     const harness = createHarness();
     const result = harness.window.importMasterDataText(JSON.stringify({
         schemaVersion: 6,
@@ -187,7 +187,7 @@ test('unsupported schema versions remain rejected rather than relabelled', () =>
 
     assert.equal(result.ok, false);
     assert.equal(result.error, 'version');
-    assert.match(result.message, /no migration path from schema version 2 to 8/);
+    assert.match(result.message, /no migration path from schema version 2 to 9/);
     assert.equal(harness.localStorage.getItem('stillwaters_master'), null);
 });
 
@@ -247,7 +247,7 @@ test('import and storage round-trip preserve dated character death and resurrect
 });
 
 
-test('schema v7 migration adds a durable mortality journal and preserves existing operation records', () => {
+test('schema v7 migration adds a durable mortality journal and life event array and preserves existing operation records', () => {
     const harness = createHarness();
     const operations = [{
         id: 'mortality-existing',
@@ -269,7 +269,7 @@ test('schema v7 migration adds a durable mortality journal and preserves existin
     assert.deepEqual(saved.data.mortalityOperations, operations);
 });
 
-test('schema v7 migration creates an empty mortality journal when absent', () => {
+test('schema v7 migration creates an empty mortality journal and life event array when absent', () => {
     const harness = createHarness();
     const result = harness.window.importMasterDataText(JSON.stringify({
         schemaVersion: 7,
