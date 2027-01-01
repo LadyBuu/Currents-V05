@@ -34,7 +34,8 @@ function loadValidation() {
 test('new deceased characters receive a dated death fact during factory construction', () => {
     const loaded = loadFactory();
     const input = vm.runInContext("({ name: 'Ada', birthYear: 1880, isDeceased: true, deathYear: 1920 })", loaded.context);
-    const built = loaded.factory.buildCharacter(input, { currentYear: 1927 });
+    const options = vm.runInContext("({ currentYear: 1927 })", loaded.context);
+    const built = loaded.factory.buildCharacter(input, options);
 
     assert.equal(built.success, true, built.reason);
     assert.deepEqual(
@@ -59,7 +60,8 @@ test('factory preserves supplied dated life history and rejects events before bi
     assert.notStrictEqual(built.data.lifeEvents[0], lifeEvents[0]);
 
     const invalidInput = vm.runInContext("({ name: 'Ada', birthYear: 1880, lifeEvents: [{ type: 'death', year: 1879 }] })", loaded.context);
-    const invalid = loaded.factory.buildCharacter(invalidInput, { currentYear: 1927 });
+    const invalidOptions = vm.runInContext("({ currentYear: 1927 })", loaded.context);
+    const invalid = loaded.factory.buildCharacter(invalidInput, invalidOptions);
     assert.equal(invalid.success, false);
     assert.match(invalid.reason, /cannot be before birthYear/);
 });
