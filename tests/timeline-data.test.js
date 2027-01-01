@@ -11,8 +11,9 @@ const TimelineData = require('../js/timeline/timeline-data.js');
 const sandbox = { window: {}, console, Date };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'core', 'time.js'), 'utf8'), sandbox);
 const lifeState = sandbox.window.getCharacterLifeStateAtYear;
+const isValidYear = sandbox.window.isValidYear;
 
-const make = data => TimelineData.create(data, { lifeState });
+const make = data => TimelineData.create(data, { lifeState, isValidYear });
 
 function world() {
     return {
@@ -76,6 +77,38 @@ test('a snapshot shows only what was true that year', () => {
     const later = t.snapshot('a', 35);
     assert.deepEqual(later.partners, []);
     assert.equal(later.skills[0].level, 60);
+});
+
+test('world-year bounds reject out-of-range event and snapshot dates', () => {
+    const t = make({ currentYear: 40, characters: [
+        { id: 'a', name: 'Ada', birthYear: -10001 },
+        { id: 'b', name: 'Bo', birthYear: 10000 }
+    ], disasters: [
+        { id: 'too-early', year: -10001, disasterType: 'Storm' },
+        { id: 'too-late', year: 10000, disasterType: 'Flood' },
+        { id: 'year-zero', year: 0, disasterType: 'Eclipse' }
+    ] });
+    assert.deepEqual(t.events().map(e => e.year), [0]);
+    assert.equal(t.snapshot('a', -10001), null);
+    assert.equal(t.snapshot('b', 10000), null);
+    assert.equal(t.snapshot('a', 0).person.status, 'not_born');
+});
+
+test('undated current religion, culture and household headship are not backfilled', () => {
+    const t = make({ currentYear: 40,
+        religions: [{ id: 'faith', name: 'Current Faith' }],
+        cultures: [{ id: 'culture', name: 'Current Culture' }],
+        households: [{ id: 'home', name: 'Current Home', members: [{ characterId: 'a', isHead: true }] }],
+        characters: [{ id: 'a', name: 'Ada', birthYear: 1, religionId: 'faith', cultureId: 'culture' }]
+    });
+    const past = t.snapshot('a', 20);
+    assert.equal(past.religion, null);
+    assert.equal(past.culture, null);
+    assert.equal(past.household, null);
+    const now = t.snapshot('a', 40);
+    assert.equal(now.religion, 'Current Faith');
+    assert.equal(now.culture, 'Current Culture');
+    assert.equal(now.household.head, true);
 });
 
 test('someone not yet born has nothing to report', () => {
