@@ -1768,7 +1768,8 @@
         if (idx === -1) return _fail('Student not enrolled');
         if (inst.students[idx].graduated) return _fail('Student already graduated');
 
-        var year = graduationYear !== undefined ? graduationYear : _getCurrentYear();
+        var year = graduationYear !== undefined && graduationYear !== null
+            ? graduationYear : _getCurrentYear();
         if (!_isValidWorldYear(year)) {
             return _fail('Graduation year must be a valid world year.');
         }
@@ -2695,7 +2696,8 @@
         if (!curriculumItem || !curriculumItem.id || !curriculumItem.type) {
             return _fail('curriculumItem with id and type is required');
         }
-        var effectiveYear = options.year !== undefined ? options.year : _getCurrentYear();
+        var effectiveYear = options.year !== undefined && options.year !== null
+            ? options.year : _getCurrentYear();
         if (!_isValidWorldYear(effectiveYear)) {
             return _fail('A valid year is required to record learning progression.');
         }
