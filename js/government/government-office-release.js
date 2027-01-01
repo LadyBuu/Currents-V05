@@ -24,7 +24,10 @@
 
     function handleCharacterDeath(characterId, year) {
         var deathYear = Number(year);
-        if (!Number.isInteger(deathYear) || deathYear < 1) {
+        if (!Number.isInteger(deathYear) ||
+            (typeof window.isValidYear === 'function'
+                ? window.isValidYear(deathYear) !== true
+                : deathYear < 1)) {
             return { success: false, reason: 'A valid death year is required.' };
         }
         var changed = 0;
