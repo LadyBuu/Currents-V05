@@ -382,17 +382,18 @@
             }
             var data = worldData();
             var previousYear = data.currentYear;
+            var persisted = false;
             try {
                 // time.js owns validation; storage.js owns durable persistence.
                 // There is no separate setCurrentYear API in the page's boot graph.
                 data.currentYear = year;
                 if (typeof window.saveMasterData !== 'function' || window.saveMasterData() !== true) {
-                    data.currentYear = previousYear;
                     throw new Error('The year could not be saved. Your previous year was restored.');
                 }
+                persisted = true;
                 load();
             } catch (error) {
-                if (data.currentYear !== previousYear && typeof window.saveMasterData !== 'function') data.currentYear = previousYear;
+                if (!persisted) data.currentYear = previousYear;
                 window.alert(error.message || 'Could not change the year.');
             }
         }
