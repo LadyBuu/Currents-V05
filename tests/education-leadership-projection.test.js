@@ -130,7 +130,12 @@ test('current-year leadership fallback requires dated legacy starts', () => {
         teachers: [
             { teacherId: 'current-teacher', teacherName: 'Current Teacher', subjectId: 'math', hiredYear: 1925 }
         ],
-        history: []
+        history: [
+            { type: 'headmaster_appointed', year: 1900, entityId: 'former-head', entityName: 'Former Head', metadata: { title: 'Rector' }, timestamp: 1 },
+            { type: 'headmaster_ended', year: 1920, entityId: 'former-head', reason: 'Died', timestamp: 2 },
+            { type: 'teacher_hired', year: 1900, entityId: 'former-teacher', entityName: 'Former Teacher', metadata: { subjectId: 'history' }, timestamp: 3 },
+            { type: 'teacher_departed', year: 1920, entityId: 'former-teacher', reason: 'Died', timestamp: 4 }
+        ]
     };
     const query = loadLeadershipQuery(institution);
 
