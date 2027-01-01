@@ -2562,31 +2562,7 @@
 
         var target = null;
         var household = null;
-        if (action !== 'close') {
-            target = _hasId(targetId) ? window.getCharacterById(targetId) : null;
-            if (!target || target.isDeceased === true) {
-                return _fail('A living successor must be selected.');
-            }
-        }
         var householdInternal = null;
-        if (action === 'sell') {
-            if (year !== currentYear) {
-                return _fail('Historical sale proceeds cannot be posted safely; reverse or reconcile the financial outcome first.');
-            }
-            household = _hasId(householdId) && typeof window.getHouseholdById === 'function'
-                ? window.getHouseholdById(householdId) : null;
-            if (!household || !window.HouseholdCommands
-                || typeof window.HouseholdCommands.updateHousehold !== 'function') {
-                return _fail('The deceased owner household is required for sale proceeds.');
-            }
-            householdInternal = window.HouseholdState && window.HouseholdState._internal;
-            if (!householdInternal ||
-                typeof householdInternal.transactionSnapshotHousehold !== 'function' ||
-                typeof householdInternal.transactionRestoreHousehold !== 'function' ||
-                typeof window.HouseholdCommands.commitTransactionUpdate !== 'function') {
-                return _fail('Household snapshot, restore, and post-commit notification support is required for sale proceeds.');
-            }
-        }
 
         if (typeof IS._transactionSnapshotEnterprise !== 'function' ||
             typeof IS._transactionRestoreEnterprise !== 'function' ||
@@ -2729,6 +2705,31 @@
                 corrected: true,
                 notificationErrors: correctionTransaction.notificationErrors || []
             });
+        }
+
+        if (action !== 'close') {
+            target = _hasId(targetId) ? window.getCharacterById(targetId) : null;
+            if (!target || target.isDeceased === true) {
+                return _fail('A living successor must be selected.');
+            }
+        }
+        if (action === 'sell') {
+            if (year !== currentYear) {
+                return _fail('Historical sale proceeds cannot be posted safely; reverse or reconcile the financial outcome first.');
+            }
+            household = _hasId(householdId) && typeof window.getHouseholdById === 'function'
+                ? window.getHouseholdById(householdId) : null;
+            if (!household || !window.HouseholdCommands
+                || typeof window.HouseholdCommands.updateHousehold !== 'function') {
+                return _fail('The deceased owner household is required for sale proceeds.');
+            }
+            householdInternal = window.HouseholdState && window.HouseholdState._internal;
+            if (!householdInternal ||
+                typeof householdInternal.transactionSnapshotHousehold !== 'function' ||
+                typeof householdInternal.transactionRestoreHousehold !== 'function' ||
+                typeof window.HouseholdCommands.commitTransactionUpdate !== 'function') {
+                return _fail('Household snapshot, restore, and post-commit notification support is required for sale proceeds.');
+            }
         }
 
         if (owned.length === 0) {
