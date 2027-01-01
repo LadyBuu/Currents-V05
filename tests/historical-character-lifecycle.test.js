@@ -753,7 +753,9 @@ test('persisted mortality resumes a death whose cascade was interrupted after it
             '_mortalityOperationSignature', '_mortalityOperationIdFor',
             '_mortalityOperationCollection', '_persistMortalityOperation',
             '_mortalityOperationCharacters', '_mortalityOperationDeathEvents',
-            '_hasIdInList', '_removeIdFromList', '_mortalityOperationResult',
+            '_mortalityLifeEventSignature', '_snapshotMortalitySubjects',
+            '_validateMortalitySubject', '_hasIdInList', '_removeIdFromList',
+            '_mortalityOperationResult',
             '_recoverMortalityOperationCascades', '_createSeededMortalityRandom',
             'advanceMortality'
         ].map(name => extractFunction(source, name)).join('\n') +
