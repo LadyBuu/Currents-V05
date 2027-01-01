@@ -793,3 +793,44 @@ test('mortality operation recovery can retry a dated death after a later resurre
     assert.equal(character.isDeceased, false);
     unregister();
 });
+
+
+test('persisted forward mortality rejects custom callbacks that cannot be replayed after reload', async () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    const window = {
+        masterData: { data: { mortalityOperations: [] } },
+        getCurrentYear: () => 1900
+    };
+    const context = {
+        window,
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        _isValidYear: value => Number.isInteger(value) && value > 0,
+        _mortalityOperationSignature: (start, count, seed, max) => JSON.stringify([start, count, seed, max]),
+        _mortalityOperationIdFor: signature => 'mortality-' + signature.length,
+        CS: { getLivingCharacters: () => [] },
+        console
+    };
+    vm.runInNewContext(
+        extractFunction(source, '_mortalityOperationSignature') +
+        '\n' + extractFunction(source, '_mortalityOperationIdFor') +
+        '\n' + extractFunction(source, 'advanceMortality') +
+        '\nthis.advanceMortality = advanceMortality;',
+        context
+    );
+
+    for (const options of [
+        { random: () => 0.1 },
+        { getMortalityRate: () => 1 },
+        { chooseDeathCause: () => ({ deathCause: 'natural' }) }
+    ]) {
+        const result = await context.advanceMortality(1, Object.assign({
+            startYear: 1900
+        }, options));
+        assert.equal(result.success, false);
+        assert.equal(result.code, 'NON_REPLAYABLE_MORTALITY_CALLBACK');
+    }
+    assert.deepEqual(Array.from(window.masterData.data.mortalityOperations), []);
+});
