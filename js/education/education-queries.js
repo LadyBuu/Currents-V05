@@ -814,7 +814,10 @@
      * current roster membership is never used to invent an earlier status.
      */
     function getStudentInstitutionsAtYear(studentId, year) {
-        if (!studentId || !Number.isInteger(year) || year < 1) return [];
+        var validYear = typeof window.isValidYear === 'function'
+            ? window.isValidYear(year) === true
+            : Number.isInteger(year) && year >= -10000 && year <= 9999;
+        if (!studentId || !validYear) return [];
         var character = _getCharacterById(studentId);
         if (!character || !character.education || typeof character.education !== 'object') return [];
         var out = [];
@@ -840,7 +843,10 @@
                 statusYear = Number(latest.year);
             } else {
                 var enrolledYear = Number(record.enrolledYear);
-                if (!Number.isInteger(enrolledYear) || enrolledYear < 1 || enrolledYear > year) return;
+                var validEnrollmentYear = typeof window.isValidYear === 'function'
+                    ? window.isValidYear(enrolledYear) === true
+                    : Number.isInteger(enrolledYear) && enrolledYear >= -10000 && enrolledYear <= 9999;
+                if (!validEnrollmentYear || enrolledYear > year) return;
                 status = 'enrolled';
                 statusYear = enrolledYear;
                 var withdrawnYear = Number(record.withdrawnYear);
