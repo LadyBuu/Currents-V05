@@ -29,9 +29,19 @@ function loadIndustryCommands(options = {}) {
         saveMasterData: () => { saveCalls++; return true; },
         getCurrentYear: () => 42,
         getCharacterById: id => {
-            if (id === 'heir') return { id: 'heir', isDeceased: false };
+            if (id === 'heir') return { id: 'heir', isDeceased: options.heirDeceased === true };
             if (id === 'deceased-leader') return { id: 'deceased-leader', name: 'Former', surname: 'Leader', isDeceased: true };
             return null;
+        },
+        CharacterQueries: {
+            getCharacterAtYear(id, year) {
+                if (id !== 'heir') return null;
+                return {
+                    id: 'heir',
+                    isDeceased: Number.isInteger(options.heirDeathYear)
+                        ? year >= options.heirDeathYear : false
+                };
+            }
         },
         getPlaceById: () => null,
         getHouseholdById: id => household && household.id === id ? household : null,
@@ -67,6 +77,9 @@ function loadIndustryCommands(options = {}) {
             return clone(records.filter(record =>
                 record.ownerId === ownerId && record.ownerType === ownerType
             ));
+        },
+        getAllEnterprises() {
+            return clone(records);
         },
         getEnterprise(id) {
             const record = records.find(item => item.id === id);
@@ -285,5 +298,140 @@ test('failed sale proceeds restore the complete Household snapshot and publish n
     assert.equal(harness.records[0].ownerId, 'deceased');
     assert.deepEqual(harness.enterpriseNotifications, []);
     assert.deepEqual(harness.householdNotifications, []);
+    assert.equal(harness.saveCalls, 0);
+});
+
+
+test('owner succession checks heir life state in the effective year, not today', () => {
+    const harness = loadIndustryCommands({
+        enterprises: [enterprise('enterprise-historical-heir')],
+        heirDeceased: true,
+        heirDeathYear: 1920
+    });
+    const result = harness.commands.resolveOwnerDeath(
+        'deceased', 'inherit', 'heir', null,
+        { year: 1910, sourceEventId: 'death:deceased:life-1' }
+    );
+
+    assert.equal(result.success, true);
+    assert.equal(harness.records[0].ownerId, 'heir');
+});
+
+test('owner succession records the effective death year and source event provenance', () => {
+    const harness = loadIndustryCommands({
+        enterprises: [enterprise('enterprise-dated')]
+    });
+    const result = harness.commands.resolveOwnerDeath(
+        'deceased', 'inherit', 'heir', null,
+        { year: 1910, sourceEventId: 'death:deceased:life-1' }
+    );
+
+    assert.equal(result.success, true);
+    assert.equal(result.year, 1910);
+    assert.equal(result.sourceEventId, 'death:deceased:life-1');
+    const event = harness.records[0].history.find(item =>
+        item && item.sourceEventId === 'death:deceased:life-1'
+    );
+    assert.ok(event);
+    assert.equal(event.type, 'owner_changed');
+    assert.equal(event.year, 1910);
+    assert.equal(event.previousOwnerId, 'deceased');
+    assert.equal(event.newOwnerId, 'heir');
+    assert.equal(event.action, 'inherit');
+    assert.equal(event.source, 'character_death');
+});
+
+test('owner succession retries are idempotent and do not persist a duplicate transfer', () => {
+    const harness = loadIndustryCommands({
+        enterprises: [enterprise('enterprise-idempotent')]
+    });
+    const options = { year: 1910, sourceEventId: 'death:deceased:life-1' };
+    const first = harness.commands.resolveOwnerDeath('deceased', 'inherit', 'heir', null, options);
+    const savesAfterFirst = harness.saveCalls;
+    const second = harness.commands.resolveOwnerDeath('deceased', 'inherit', 'heir', null, options);
+
+    assert.equal(first.success, true);
+    assert.equal(second.success, true);
+    assert.equal(second.alreadyApplied, true);
+    assert.equal(harness.saveCalls, savesAfterFirst);
+    assert.equal(harness.records[0].history.filter(item =>
+        item && item.sourceEventId === options.sourceEventId
+    ).length, 1);
+});
+
+test('owner succession retry remains idempotent after the successor later dies', () => {
+    const settings = { enterprises: [enterprise('enterprise-heir-later-dies')] };
+    const harness = loadIndustryCommands(settings);
+    const options = { year: 1910, sourceEventId: 'death:deceased:life-1' };
+    const first = harness.commands.resolveOwnerDeath('deceased', 'inherit', 'heir', null, options);
+    settings.heirDeceased = true;
+    const retry = harness.commands.resolveOwnerDeath('deceased', 'inherit', 'heir', null, options);
+
+    assert.equal(first.success, true);
+    assert.equal(retry.success, true);
+    assert.equal(retry.alreadyApplied, true);
+    assert.equal(harness.saveCalls, 1);
+});
+
+test('owner succession can correct its effective year without changing the successor', () => {
+    const harness = loadIndustryCommands({
+        enterprises: [enterprise('enterprise-corrected')]
+    });
+    const sourceEventId = 'death:deceased:life-1';
+    const first = harness.commands.resolveOwnerDeath(
+        'deceased', 'inherit', 'heir', null,
+        { year: 1910, sourceEventId }
+    );
+    const corrected = harness.commands.resolveOwnerDeath(
+        'deceased', 'inherit', 'heir', null,
+        { year: 1908, sourceEventId }
+    );
+
+    assert.equal(first.success, true);
+    assert.equal(corrected.success, true);
+    assert.equal(corrected.corrected, true);
+    assert.equal(harness.records[0].ownerId, 'heir');
+    const events = harness.records[0].history.filter(item =>
+        item && item.sourceEventId === sourceEventId
+    );
+    assert.equal(events.length, 1);
+    assert.equal(events[0].year, 1908);
+});
+
+test('owner succession refuses to backdate across a later ownership event', () => {
+    const record = enterprise('enterprise-later-owner-event');
+    record.history.push({
+        type: 'owner_changed',
+        year: 1915,
+        previousOwnerType: 'character',
+        previousOwnerId: 'other-owner',
+        newOwnerType: 'character',
+        newOwnerId: 'deceased'
+    });
+    const harness = loadIndustryCommands({ enterprises: [record] });
+    const result = harness.commands.resolveOwnerDeath(
+        'deceased', 'inherit', 'heir', null,
+        { year: 1910, sourceEventId: 'death:deceased:life-1' }
+    );
+
+    assert.equal(result.success, false);
+    assert.match(result.reason, /same-year or later enterprise ownership event/i);
+    assert.equal(harness.records[0].ownerId, 'deceased');
+    assert.equal(harness.saveCalls, 0);
+});
+
+test('historical owner succession refuses to post current-state sale proceeds', () => {
+    const harness = loadIndustryCommands({
+        enterprises: [enterprise('enterprise-historical-sale')],
+        household: { id: 'household-a', wealth: 100 }
+    });
+    const result = harness.commands.resolveOwnerDeath(
+        'deceased', 'sell', 'heir', 'household-a',
+        { year: 1910, sourceEventId: 'death:deceased:life-1' }
+    );
+
+    assert.equal(result.success, false);
+    assert.match(result.reason, /historical sale proceeds cannot be posted safely/i);
+    assert.equal(harness.records[0].ownerId, 'deceased');
     assert.equal(harness.saveCalls, 0);
 });
