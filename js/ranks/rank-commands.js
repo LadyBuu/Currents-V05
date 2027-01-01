@@ -883,6 +883,7 @@
         var isDeathCorrection = options.reason === 'death' &&
             assignment && assignment.isDeprecated === true &&
             assignment.deprecatedReason === 'death' &&
+            assignment.deprecatedYear !== null && assignment.deprecatedYear !== undefined &&
             Number.isInteger(priorDeprecatedYear) &&
             effectiveYear < priorDeprecatedYear;
 
@@ -1238,6 +1239,7 @@
             var priorDeprecatedYear = Number(a.deprecatedYear);
             var isDeathCorrection = a.isDeprecated === true &&
                 a.deprecatedReason === 'death' &&
+                a.deprecatedYear !== null && a.deprecatedYear !== undefined &&
                 Number.isInteger(priorDeprecatedYear) &&
                 priorDeprecatedYear > deathYear;
             if (a.isDeprecated === true && !isDeathCorrection) continue;
