@@ -1981,9 +1981,20 @@
             return { success: false, code: 'INVALID_CHARACTER_ID', reason: 'characterId is required.' };
         }
         var requestedDeathYear;
+        var requestedSourceEventId = null;
         if (deathYearOrOptions && typeof deathYearOrOptions === 'object') {
             requestedDeathYear = deathYearOrOptions.deathYear;
             operationId = deathYearOrOptions.operationId;
+            if (deathYearOrOptions.sourceEventId !== undefined
+                && deathYearOrOptions.sourceEventId !== null
+                && !_hasId(deathYearOrOptions.sourceEventId)) {
+                return {
+                    success: false,
+                    code: 'INVALID_DEATH_SOURCE_EVENT_ID',
+                    reason: 'sourceEventId must be a non-empty string when supplied.'
+                };
+            }
+            requestedSourceEventId = deathYearOrOptions.sourceEventId || null;
         } else {
             requestedDeathYear = deathYearOrOptions;
         }
@@ -1999,18 +2010,24 @@
 
         var deathYear = requestedDeathYear;
         var historicalOperationRetry = typeof operationId === 'string' && operationId.length > 0;
-        if (historicalOperationRetry) {
+        var historicalSourceRetry = _hasId(requestedSourceEventId);
+        if (historicalOperationRetry || historicalSourceRetry) {
             var events = Array.isArray(character.lifeEvents) ? character.lifeEvents : [];
             var matchingEvent = events.find(function(event) {
-                return event && event.type === 'death'
-                    && event.mortalityOperationId === operationId
-                    && (deathYear === undefined || event.year === deathYear);
+                if (!event || event.type !== 'death') return false;
+                if (historicalOperationRetry && event.mortalityOperationId !== operationId) return false;
+                if (historicalSourceRetry && event.sourceEventId !== requestedSourceEventId) return false;
+                return deathYear === undefined || event.year === deathYear;
             });
             if (!matchingEvent) {
                 return {
                     success: false,
-                    code: 'DEATH_OPERATION_EVENT_NOT_FOUND',
-                    reason: 'No dated death fact matches this mortality operation.'
+                    code: historicalOperationRetry
+                        ? 'DEATH_OPERATION_EVENT_NOT_FOUND'
+                        : 'DEATH_SOURCE_EVENT_NOT_FOUND',
+                    reason: historicalOperationRetry
+                        ? 'No dated death fact matches this mortality operation.'
+                        : 'No dated death fact matches this source event ID.'
                 };
             }
             deathYear = matchingEvent.year;
@@ -2031,9 +2048,11 @@
             for (var deathIndex = character.lifeEvents.length - 1; deathIndex >= 0; deathIndex--) {
                 var candidateDeathEvent = character.lifeEvents[deathIndex];
                 if (candidateDeathEvent && candidateDeathEvent.type === 'death'
-                    && (operationId
-                        ? candidateDeathEvent.mortalityOperationId === operationId
-                        : candidateDeathEvent.year === deathYear)) {
+                    && (historicalSourceRetry
+                        ? candidateDeathEvent.sourceEventId === requestedSourceEventId
+                        : (historicalOperationRetry
+                            ? candidateDeathEvent.mortalityOperationId === operationId
+                            : candidateDeathEvent.year === deathYear))) {
                     deathSourceEvent = candidateDeathEvent;
                     break;
                 }
@@ -2061,6 +2080,7 @@
             characterId: characterId,
             deathYear: deathYear,
             operationId: historicalOperationRetry ? operationId : null,
+            sourceEventId: deathSourceEventId,
             failures: failures,
             namedOutcomes: named.outcomes || [],
             registeredOutcomes: registered
