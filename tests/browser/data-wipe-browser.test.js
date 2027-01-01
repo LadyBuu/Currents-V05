@@ -629,15 +629,27 @@ test('Government Manager stops visibly when persisted world data cannot be loade
     try {
         await page.goto(url + 'fixture.html');
         await page.evaluate(() => localStorage.setItem('stillwaters_master', '{ definitely not valid json'));
-        await page.goto(url + 'GovernmentManager.html', { waitUntil: 'load' });
-        await page.waitForFunction(() =>
-            document.getElementById('panelContent') &&
-            document.getElementById('panelContent').textContent.trim().length > 0
+
+        // world-boot now rejects corrupt persisted data before any deferred
+        // domain or manager script can execute. The patched page.goto helper
+        // deliberately surfaces that boot failure as a rejected navigation.
+        await assert.rejects(
+            page.goto(url + 'GovernmentManager.html', { waitUntil: 'load' }),
+            /World boot failed:/
         );
-        const message = await page.locator('#panelContent').innerText();
-        assert.match(message, /could not load your world/i);
+
+        const alert = page.locator('[role="alert"]');
+        await alert.waitFor();
+        const message = await alert.innerText();
+        assert.match(message, /saved world could not be opened/i);
+        assert.match(message, /Storage initialization failed/i);
         assert.equal(await page.locator('#governmentTabStrip [data-tab]').count(), 0,
             'the manager must not continue into an apparently usable but unhydrated state');
+        assert.equal(
+            await page.evaluate(() => localStorage.getItem('stillwaters_master_backup')),
+            '{ definitely not valid json',
+            'failed boot must leave the migrated backup payload untouched'
+        );
     } finally {
         await page.close();
         await browser.close();
