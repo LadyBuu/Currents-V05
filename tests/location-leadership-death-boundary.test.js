@@ -73,6 +73,7 @@ test('corrected earlier death backdates only death-ended leader terms and preser
         leaderAssignments: [
             { id: 'death-ended', characterId: 'c1', isActive: false, startYear: 1900, endYear: 1930, endReason: 'death' },
             { id: 'user-ended', characterId: 'c1', isActive: false, startYear: 1900, endYear: 1930, endReason: 'resigned' },
+            { id: 'unknown-start', characterId: 'c1', isActive: false, endYear: 1930, endReason: 'death' },
             { id: 'post-resurrection', characterId: 'c1', isActive: true, startYear: 1925, endYear: null }
         ]
     };
@@ -84,8 +85,9 @@ test('corrected earlier death backdates only death-ended leader terms and preser
     assert.equal(place.leaderAssignments[0].endYear, 1920);
     assert.equal(place.leaderAssignments[0].endReason, 'death');
     assert.equal(place.leaderAssignments[1].endYear, 1930);
-    assert.equal(place.leaderAssignments[2].endYear, null);
-    assert.equal(place.leaderAssignments[2].isActive, true);
+    assert.equal(place.leaderAssignments[2].endYear, 1930);
+    assert.equal(place.leaderAssignments[3].endYear, null);
+    assert.equal(place.leaderAssignments[3].isActive, true);
     assert.equal(place.leaderId, 'c1');
     assert.equal(harness.commits, 1);
     assert.equal(harness.dirtyMarks, 1);
