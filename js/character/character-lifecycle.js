@@ -579,7 +579,7 @@
     //   module header for the rationale (no load-time dependency from
     //   character-lifecycle to location-commands).
 
-    function _notifyCrossDomainDeath(characterId, year) {
+    function _notifyCrossDomainDeath(characterId, year, sourceEventId) {
         var outcomes = [];
         if (!_hasId(characterId)) {
             return { success: false, failures: [{ handler: 'validation', reason: 'Invalid character id.' }] };
@@ -590,7 +590,9 @@
             ['family', window.FamilyCommands, 'handleCharacterDeath', [characterId, year]],
             ['ranks', window.RankIssues, 'handleCharacterDeath', [characterId, { deathYear: year }]],
             ['employment', window.EmploymentHistory, 'handleCharacterDeath', [characterId, { deathYear: year }]],
-            ['households', window.HouseholdCommands, 'handleCharacterDeath', [characterId, year]]
+            ['householdInheritance', window.HouseholdAssignment, 'processHouseholdInheritanceOnDeath',
+                [characterId, { deathYear: year, sourceEventId: sourceEventId }]],
+            ['households', window.HouseholdCommands, 'handleCharacterDeath', [characterId, year, sourceEventId]]
         ];
         for (var i = 0; i < dispatches.length; i++) {
             var item = dispatches[i];
@@ -633,7 +635,7 @@
      * The death itself must already have been written via markDeceased
      * before this is called.
      */
-    function _dispatchDeathEffects(character, year, cause, causeDetail) {
+    function _dispatchDeathEffects(character, year, cause, causeDetail, sourceEventId) {
         if (!character) return;
         if (typeof year !== 'number' || !isFinite(year)) {
             year = window.getCurrentYear();
@@ -651,7 +653,7 @@
             name + ' died of ' + causeStr + detailStr + ' in ' + year,
             [character]);
 
-        var named = _notifyCrossDomainDeath(character.id, year);
+        var named = _notifyCrossDomainDeath(character.id, year, sourceEventId);
         var registered = _invokeDeathHandlers(character.id, year);
         var failures = (named.failures || []).slice();
         for (var i = 0; i < registered.length; i++) {
@@ -1901,7 +1903,8 @@
             character,
             year,
             deathData.deathCause,
-            deathData.deathCauseDetail
+            deathData.deathCauseDetail,
+            result.sourceEventId
         );
         if (!cascadeResult || cascadeResult.success !== true) {
             return {
@@ -2022,7 +2025,24 @@
             return { success: false, code: 'INVALID_DEATH_YEAR', reason: 'Death event has no valid deathYear.' };
         }
 
-        var named = _notifyCrossDomainDeath(characterId, deathYear);
+        var deathSourceEvent = null;
+        if (Array.isArray(character.lifeEvents)) {
+            for (var deathIndex = character.lifeEvents.length - 1; deathIndex >= 0; deathIndex--) {
+                var candidateDeathEvent = character.lifeEvents[deathIndex];
+                if (candidateDeathEvent && candidateDeathEvent.type === 'death'
+                    && (operationId
+                        ? candidateDeathEvent.mortalityOperationId === operationId
+                        : candidateDeathEvent.year === deathYear)) {
+                    deathSourceEvent = candidateDeathEvent;
+                    break;
+                }
+            }
+        }
+        var deathSourceEventId = deathSourceEvent && deathSourceEvent.sourceEventId
+            ? deathSourceEvent.sourceEventId
+            : 'death:' + characterId + ':legacy-' +
+                (deathSourceEvent ? character.lifeEvents.indexOf(deathSourceEvent) : deathYear);
+        var named = _notifyCrossDomainDeath(characterId, deathYear, deathSourceEventId);
         var registered = _invokeDeathHandlers(characterId, deathYear);
         var failures = (named.failures || []).slice();
         for (var i = 0; i < registered.length; i++) {
