@@ -799,17 +799,6 @@
             migrated = true;
         }
 
-        // v7 -> v8 adds the mortality operation journal without changing
-        // existing character death/resurrection facts.
-        if (version === 7 && window.STORAGE_SCHEMA_VERSION >= 8) {
-            if (!Object.prototype.hasOwnProperty.call(envelope.data, 'mortalityOperations')) {
-                envelope.data.mortalityOperations = [];
-            }
-            envelope.schemaVersion = 8;
-            version = 8;
-            migrated = true;
-        }
-
         if (version !== window.STORAGE_SCHEMA_VERSION) {
             throw new Error(
                 'storage.js: no migration path from schema version ' + originalVersion +
