@@ -461,14 +461,6 @@
             });
             return;
         }
-        if (!Array.isArray(households)) {
-            results.errors.push({
-                system: 'character_salary',
-                error: 'Household enumeration failed during stale salary reconciliation.'
-            });
-            return;
-        }
-
         var prefix = 'annual-character-salary:' + year + ':';
         var candidates = Object.create(null);
         for (var hi = 0; hi < households.length; hi++) {
