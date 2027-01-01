@@ -1200,14 +1200,6 @@
     //
     //   See PER-CHARACTER DEATH FAILURES in the module header.
     //
-    // SETTLEMENT ANNUAL PROCESSING:
-    //   Once per year, after the character mortality pass, the settlement
-    //   domain's annual processor runs with the same year. See
-    //   SETTLEMENT ANNUAL PROCESSING in the module header.
-    //
-    //   Settlement failures are collected into result.settlementFailures
-    //   and logged, but do not abort the character loop.
-
     /**
      * Previews mortality over an explicit future year range without writing
      * character state or dispatching death consequences. Use advanceMortality
