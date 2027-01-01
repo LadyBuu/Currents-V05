@@ -237,7 +237,9 @@ test('external heir already in another household is refused before either househ
         context
     );
 
-    const result = context.transfer('deceased-household', 'external-heir', { year: 1920 });
+    const result = context.transfer('deceased-household', 'external-heir', {
+        year: 1920, deceasedId: 'deceased', sourceEventId: 'death:deceased:life-1'
+    });
 
     assert.equal(result.success, false);
     assert.equal(result.code, 'EXTERNAL_HEIR_HOUSEHOLD_DECISION_REQUIRED');
