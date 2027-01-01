@@ -398,7 +398,7 @@
             ? options.deathYear
             : _getCurrentYear();
 
-        if (typeof window.isValidYear !== 'function' || window.isValidYear(deathYear) !== true) {
+        if (!_isValidWorldYear(deathYear)) {
             return _fail('INVALID_DEATH_YEAR', 'A valid world deathYear is required.');
         }
 
