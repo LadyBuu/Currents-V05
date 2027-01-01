@@ -568,3 +568,71 @@ test('household inheritance rolls back membership and source history when persis
     assert.ok(calls.includes('discardHouseholdEffects'));
     assert.ok(calls.includes('discardCharacterChanges'));
 });
+
+
+test('retrying an earlier death after a later household succession preserves the original heir', () => {
+    const assignmentSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-assignment.js'),
+        'utf8'
+    );
+    const household = {
+        id: 'household-a',
+        inheritanceHistory: [
+            { sourceEventId: 'death:first:life-1', deceasedId: 'first', heirId: 'second', year: 1910 },
+            { sourceEventId: 'death:second:life-1', deceasedId: 'second', heirId: 'third', year: 1920 }
+        ]
+    };
+    const transferCalls = [];
+    const candidatesByDeathAndYear = {
+        first: {
+            1909: [{ id: 'second' }, { id: 'third' }],
+            1910: [{ id: 'second' }, { id: 'third' }]
+        },
+        second: {
+            1920: [{ id: 'third' }]
+        }
+    };
+    const context = {
+        window: { getCurrentYear: () => 1920 },
+        _getCharacterById: id => ({ id, name: id }),
+        _resolveYear: year => Number.isInteger(year) ? year : null,
+        _queries: {
+            getHouseholdsHeadedBy: () => [household],
+            getHouseholdHeirs: (householdId, deceasedId, options) =>
+                candidatesByDeathAndYear[deceasedId][options.referenceYear] || [],
+            getCharacterHousehold: () => null
+        },
+        _commands: {
+            transferHouseholdToHeir: (householdId, heirId, options) => {
+                transferCalls.push({ householdId, heirId, options });
+                return { success: true, corrected: true };
+            }
+        },
+        _ok: data => ({ success: true, data }),
+        _fail: (code, reason, data) => ({ success: false, code, reason, data })
+    };
+    vm.runInNewContext(
+        extractFunction(assignmentSource, 'processHouseholdInheritanceOnDeath') +
+        '\\nthis.process = processHouseholdInheritanceOnDeath;',
+        context
+    );
+
+    const firstDeath = context.process('first', {
+        deathYear: 1910, sourceEventId: 'death:first:life-1'
+    });
+    const secondDeath = context.process('second', {
+        deathYear: 1920, sourceEventId: 'death:second:life-1'
+    });
+    const correctedFirstDeath = context.process('first', {
+        deathYear: 1909, sourceEventId: 'death:first:life-1'
+    });
+
+    assert.equal(firstDeath.success, true);
+    assert.equal(secondDeath.success, true);
+    assert.equal(correctedFirstDeath.success, true);
+    assert.deepEqual(transferCalls.map(call => [call.heirId, call.options.sourceEventId, call.options.year]), [
+        ['second', 'death:first:life-1', 1910],
+        ['third', 'death:second:life-1', 1920],
+        ['second', 'death:first:life-1', 1909]
+    ]);
+});
