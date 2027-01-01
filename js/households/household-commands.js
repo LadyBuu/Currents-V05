@@ -3984,7 +3984,6 @@
         assignments.forEach(function (a) {
             if (!a || a.characterId !== characterId) return;
             var hasKnownStartYear = a.startYear !== undefined && a.startYear !== null;
-            var assignmentStartYear;
             if (hasKnownStartYear) {
                 var assignmentStartYear = Number(a.startYear);
                 if (!Number.isInteger(assignmentStartYear) || assignmentStartYear > y) return;
