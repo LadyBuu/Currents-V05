@@ -588,7 +588,7 @@
 
         var dispatches = [
             ['family', window.FamilyCommands, 'handleCharacterDeath', [characterId, year]],
-            ['ranks', window.RankIssues, 'handleCharacterDeath', [characterId, { deathYear: year }]],
+            ['ranks', window.RankIssues, 'handleCharacterDeath', [characterId, { deathYear: year, sourceEventId: sourceEventId }]],
             ['employment', window.EmploymentHistory, 'handleCharacterDeath', [characterId, { deathYear: year, sourceEventId: sourceEventId }]],
             ['householdInheritance', window.HouseholdAssignment, 'processHouseholdInheritanceOnDeath',
                 [characterId, { deathYear: year, sourceEventId: sourceEventId }]],
