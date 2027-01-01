@@ -2954,10 +2954,11 @@
                 if (matching.length !== 1 || candidate.ownerType !== C.OWNER_TYPE.HOUSEHOLD ||
                     candidate.ownerId !== targetHouseholdId || matching[0].newOwnerId !== targetHouseholdId)
                     return _fail('Household enterprise succession source conflicts with current ownership.');
+                var successionBoundary = Math.min(matching[0].year, year);
                 if (candidate.history.some(function (entry) {
                     return entry && entry.type === 'owner_changed' && entry !== matching[0] &&
-                        typeof entry.year === 'number' && entry.year >= year;
-                })) return _fail('A later ownership event prevents safe household enterprise date correction.');
+                        typeof entry.year === 'number' && entry.year >= successionBoundary;
+                })) return _fail('An intervening or later ownership event prevents safe household enterprise date correction.');
                 priorTransfers.push({ enterprise: candidate, event: matching[0] });
             }
         }
