@@ -228,3 +228,28 @@ test('source-keyed death identity is forwarded to friendship, rivalry and profes
         ['guild', 'c1', 'guild', 1920, 'death:c1:life-1']
     ]);
 });
+
+
+test('relationship commands persist death source identity without discarding existing metadata', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '../js/relationships/relationship-commands.js'),
+        'utf8'
+    );
+    assert.match(source, /Object\.assign\(\{\}, current\.metadata \|\| \{\}\)/);
+    assert.match(source, /endMetadata\.endSourceEventId = sourceEventId/);
+    assert.match(source, /widowMetadata\.endSourceEventId = sourceEventId/);
+    assert.match(source, /function end\(id, endYear, reason, sourceEventId\)/);
+    assert.match(source, /function setWidowed\(id, endYear, sourceEventId\)/);
+});
+
+test('relationship death correction rejects a malformed source identity before writes', () => {
+    const harness = loadIntegrations({
+        romance: [{ relationshipId: 'active', startYear: 1910, record: { id: 'active', type: 'committed' } }]
+    });
+    const result = harness.integrations.handleCharacterDeath('c1', {
+        deathYear: 1920, sourceEventId: '   '
+    });
+    assert.equal(result.success, false);
+    assert.equal(result.code, 'INVALID_SOURCE_EVENT_ID');
+    assert.equal(harness.calls.length, 0);
+});
