@@ -1191,7 +1191,7 @@ test('full annual pipeline passes preflight and completes every configured stage
     harness.context.HouseholdEconomy = {
         reconcileAnnualSalary: () => ({ success: true }),
         getHouseholdWealthAtYear: () => ({ known: true, wealth: 0 }),
-        processAnnualEconomy: () => ({ success: true })
+        processAnnualEconomy: () => { mark('household-economy'); return { success: true }; }
     };
     harness.context.EducationState = { getAllInstitutions: () => [] };
     harness.context.EducationCommands = {
