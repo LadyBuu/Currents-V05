@@ -905,7 +905,29 @@
         if (!_hasId(id)) return null;
         var CQ = window.CharacterQueries;
         if (CQ && typeof CQ.getCharacterSummary === 'function') {
-            try { var summary = CQ.getCharacterSummary(id); if (summary) return summary; } catch (e) {}
+            try {
+                var summary = CQ.getCharacterSummary(id);
+                if (summary && (summary.fullName || summary.name || summary.surname)) return summary;
+            } catch (e) {}
+        }
+        // Some older character projections are available through getCharacter
+        // even when a summary lookup cannot hydrate a name. Resolve by stable
+        // id rather than displaying the record's internal id as a person's name.
+        if (CQ && typeof CQ.getCharacterById === 'function') {
+            try {
+                var full = CQ.getCharacterById(id);
+                if (full && (full.fullName || full.name || full.surname)) return full;
+            } catch (e) {}
+        }
+        if (CQ && typeof CQ.getAllCharacters === 'function') {
+            try {
+                var all = CQ.getAllCharacters();
+                if (Array.isArray(all)) {
+                    for (var i = 0; i < all.length; i++) {
+                        if (all[i] && all[i].id === id) return all[i];
+                    }
+                }
+            } catch (e) {}
         }
         var CS = window.CharacterState;
         if (CS && typeof CS.getCharacter === 'function') {
