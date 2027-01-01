@@ -803,3 +803,60 @@ test('corrected external-heir death retry finds the original household through e
         }
     }]);
 });
+
+
+test('legacy external enterprise succession without stored heir identity fails closed on retry', () => {
+    const assignmentSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-assignment.js'),
+        'utf8'
+    );
+    let transferCalls = 0;
+    const context = {
+        window: {
+            getCurrentYear: () => 1925,
+            HouseholdState: { _internal: { getAllHouseholdRecords: () => [{ id: 'source' }] } },
+            IndustryQueries: {
+                getAllEnterprises: () => [{
+                    id: 'mill',
+                    history: [{
+                        type: 'owner_changed',
+                        source: 'household_death',
+                        sourceEventId: 'death:deceased:life-1',
+                        previousOwnerId: 'source',
+                        newOwnerId: 'heir-household',
+                        year: 1920
+                    }]
+                }]
+            },
+            IndustryCommands: {
+                transferHouseholdEnterprisesToHeir: () => {
+                    transferCalls++;
+                    return { success: true };
+                }
+            }
+        },
+        _getCharacterById: id => ({ id, name: id }),
+        _resolveYear: year => Number.isInteger(year) ? year : null,
+        _queries: {
+            getHouseholdsHeadedBy: () => [],
+            getHouseholdHeirs: () => [{ id: 'different-heir' }],
+            getCharacterHousehold: () => ({ id: 'heir-household' })
+        },
+        _ok: data => ({ success: true, data }),
+        _fail: (code, reason, data) => ({ success: false, code, reason, data })
+    };
+    vm.runInNewContext(
+        extractFunction(assignmentSource, 'processHouseholdInheritanceOnDeath') +
+        '\nthis.process = processHouseholdInheritanceOnDeath;',
+        context
+    );
+
+    const result = context.process('deceased', {
+        deathYear: 1922,
+        sourceEventId: 'death:deceased:life-1'
+    });
+
+    assert.equal(result.success, false);
+    assert.equal(result.data.failures[0].code, 'INHERITANCE_HEIR_NOT_ELIGIBLE');
+    assert.equal(transferCalls, 0);
+});
