@@ -2554,6 +2554,10 @@
 
         var effectiveYear = options.effectiveYear !== undefined
             ? options.effectiveYear : _professionCurrentYear();
+        if (options.sourceEventId !== undefined && options.sourceEventId !== null &&
+            (typeof options.sourceEventId !== 'string' || !options.sourceEventId.trim())) {
+            return _fail('A non-empty sourceEventId is required when supplied.');
+        }
         if (!_isValidYearOrMissing(effectiveYear) || _isMissing(effectiveYear)) {
             return _fail('A valid effectiveYear is required to end a profession.');
         }
@@ -4346,6 +4350,7 @@
             assignedYear: _isMissing(input.assignedYear) ? null : input.assignedYear,
             deprecatedYear: _isMissing(input.deprecatedYear) ? null : input.deprecatedYear,
             deprecatedReason: typeof input.deprecatedReason === 'string' ? input.deprecatedReason : null,
+            deprecatedSourceEventId: typeof input.deprecatedSourceEventId === 'string' ? input.deprecatedSourceEventId : null,
             notes: typeof input.notes === 'string' ? input.notes : '',
             inheritedFrom: _hasId(input.inheritedFrom) ? input.inheritedFrom : null
         };
@@ -4723,7 +4728,9 @@
                 current.deprecatedReason === 'death' &&
                 current.deprecatedYear !== null && current.deprecatedYear !== undefined &&
                 Number.isInteger(priorDeprecatedYear) &&
-                effectiveYear < priorDeprecatedYear;
+                effectiveYear < priorDeprecatedYear &&
+                (options.sourceEventId == null ||
+                    current.deprecatedSourceEventId === options.sourceEventId);
             if (!isDeathCorrection) {
                 return _ok({
                     unchanged: true,
@@ -4735,6 +4742,7 @@
             // be backdated. A manual/legacy deprecation is not evidence that
             // this death ended the assignment.
             current.deprecatedYear = effectiveYear;
+            if (options.sourceEventId != null) current.deprecatedSourceEventId = options.sourceEventId;
             existing[idx] = current;
             var correctionWrite = _writeRankAssignments(
                 characterId,
@@ -4755,6 +4763,7 @@
         current.isActive = false;
         current.deprecatedYear = effectiveYear;
         current.deprecatedReason = typeof options.reason === 'string' ? options.reason : null;
+        current.deprecatedSourceEventId = options.sourceEventId == null ? null : options.sourceEventId;
         existing[idx] = current;
 
         var preferredActive = character.activeRankId === rankId
