@@ -109,7 +109,9 @@
             verifyList('Historical character projection', 'characters', window.CharacterQueries, 'getAllCharactersAtYear', [year, { includeDeceased: true }]);
         }
         if (options.processSalaries !== false) {
-            if (typeof window.getCharacters !== 'function' && !(data && Array.isArray(data.characters))) blockers.push('Character enumeration is unavailable.');
+            if (typeof window.getCharacters === 'function') {
+                verifyList('Character enumeration', 'liveCharacters', window, 'getCharacters');
+            } else if (!(data && Array.isArray(data.characters))) blockers.push('Character enumeration is unavailable.');
             need('Historical character lookup', window.CharacterQueries, 'getCharacterAtYear');
             need('Historical household lookup', window.HouseholdQueries, 'getCharacterHouseholdAtYear');
             need('Historical profession lookup', window.CharacterCommands, 'getProfessions');
