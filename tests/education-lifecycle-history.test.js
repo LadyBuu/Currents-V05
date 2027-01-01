@@ -349,7 +349,11 @@ test('historical tuition policy resolver selects the last complete policy at or 
     const commandSource = fs.readFileSync(path.join(root, 'js/education/education-commands.js'), 'utf8');
     const resolverSource = extractFunction(commandSource, '_getTuitionPolicyAtYear')
         .replace('function _getTuitionPolicyAtYear', 'function');
-    const resolver = vm.runInNewContext('(' + resolverSource + ')');
+    const resolver = vm.runInNewContext('(' + resolverSource + ')', {
+        _isValidWorldYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999,
+        Number,
+        Array
+    });
     const institution = {
         tuitionPolicyHistory: [
             { year: 1400, ownershipType: 'private', waiveTuition: false, customTuition: null, type: 'town_school', reputation: 50, tuitionPerYear: 10 },
@@ -390,7 +394,11 @@ test('tuition policy writes replace duplicate entries for the same effective yea
     const commandSource = fs.readFileSync(path.join(root, 'js/education/education-commands.js'), 'utf8');
     const writerSource = extractFunction(commandSource, '_recordTuitionPolicyHistory')
         .replace('function _recordTuitionPolicyHistory', 'function');
-    const writer = vm.runInNewContext('(' + writerSource + ')');
+    const writer = vm.runInNewContext('(' + writerSource + ')', {
+        _isValidWorldYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999,
+        Number,
+        Array
+    });
     const institution = {
         ownershipType: 'private',
         waiveTuition: false,
