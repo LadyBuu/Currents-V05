@@ -114,6 +114,7 @@ test('annual workflow is explicit, reports its scope and exposes the report acce
     assert.match(dashboard, /href="AnnualProcessing\.html"/);
     assert.match(page, /Run annual processing/);
     assert.match(page, /window\.confirm\(confirmText\)/);
+    assert.match(page, /rawYear===''\?NaN:Number\(rawYear\)/);
     assert.match(page, /button\.disabled=true/);
     assert.match(page, /aria-live="polite"/);
     assert.match(page, /getAnnualProcessingPreflight\(year,annualOptions\)/);
