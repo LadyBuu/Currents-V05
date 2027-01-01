@@ -1,6 +1,6 @@
 # Maintenance Backlog
 
-**Last reconciled:** 2027-01-01 (PRs #281–#288, #290–#301 and #303; Timeline integrity, death/resurrection continuity, institutional leadership and historical tuition eligibility recorded)  
+**Last reconciled:** 2027-01-01 (Gate A PR #309; Gate B PRs #310–#314; current heir-lookup follow-up #315; current execution plan appended below)  
 **Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
@@ -53,7 +53,6 @@ Historical institutional leadership now has explicit-year read models in Educati
 Both PR heads passed their Node and Chromium suites. The existing browser skip remains the deferred Story Organiser export/import case under INTEROP-01.
 
 ## ANNUAL-01 Gate D update — 2027-01-01
-
 - **PR #303 — selected-year tuition eligibility:** merged. Annual tuition now uses the institution policy snapshot for the selected year. The legacy `student.tuitionWaived` field is an enrollment-time snapshot of institutional policy, not a permanent personal waiver; it no longer keeps a student tuition-free after a public school becomes private. The regression test covers public/free enrolment followed by a private/paid policy year. Any future per-student waiver feature must have its own dated history rather than reusing that legacy snapshot.
 
 PR #303 passed **868/868 Node tests** and **92/92 Chromium tests**, with the one existing Story Organiser skip. The integrated post-#303 main run [#53150383816](https://github.com/LadyBuu/Currents-V05/actions/runs/53150383816) also passed **868/868 Node tests** and **92/92 Chromium tests**, with zero failures and the same one known skip.
@@ -483,3 +482,55 @@ This is the active backlog only. Completed work is removed from active sections;
 - **Dated Household department and position definitions (implemented, CI verification pending):** New department and position definitions record effective-year creation and snapshot history for edits and removals/deletions. Historical query projections replay only dated events, exclude definitions with unknown legacy creation dates, and preserve deleted positions and assignment history. The Departments tab now consumes the dated projections instead of current definitions.
 - **Historical household residence association (implemented, CI verification pending):** Household Overview resolves residence/unit association from year-aware unit occupancy records, not the mutable household residence pointer. Legacy occupied units without a trustworthy assigned year are left unknown instead of being assigned the current year during migration.
 - **Household Holdings boundary audit (implemented):** Audited the non-overview Holdings consumer. Holdings is intentionally a live management surface: it reads current enterprise ownership, school ownership, residence ownership/rent and WealthSystem asset/net-worth data, none of which has a complete cross-domain effective-year projection. It now labels those figures as current ownership/live values and explicitly states that the tab is not a historical snapshot. Household Economy continues to suppress unresolved historical enterprise valuation/profit and consolidated asset totals; dated residence occupancy is used by Overview. Single-position lookup now also hides deleted position tombstones, matching the current-list query. Added regression coverage for both boundaries. **Remaining outside this closure:** canonical effective-year ownership and valuation histories for schools, non-residence assets and enterprise equity/profit are not present consistently across their owning domains, so historical values remain unavailable rather than being inferred from mutable current records.
+
+## ANNUAL-01 current execution plan — 2027-01-01
+
+This is the active plan as of the current `main` review. It supersedes earlier forward-looking Gate B notes where the two differ. Do not mark a gate complete merely because one implementation slice or its Node tests pass.
+
+### Current position
+
+- **Gate A — Character fact history: COMPLETE.** PR #309 is merged. Dated life events, multiple death/resurrection cycles, legacy compatibility, import validation and schema-v9 preservation are in place.
+- **Gate B — Death/resurrection continuity: IN PROGRESS.** PRs #310, #311, #313 and #314 are merged. Household death dispatch, character-owned enterprise succession history, explicit residence occupancy continuity APIs, and selected-year household heir projections are present.
+- **Gate B current open item:** PR #315 is open. It restores the no-reference-year compatibility path in `getHouseholdHeirs`; without it, external children/siblings can be hidden from ordinary current-year lookups. Do not treat #315 as merged or verified until its current head has both Node and Chromium CI green.
+- **Gate B remaining implementation:** source-keyed household membership/headship inheritance and safe transfer of household-owned enterprises to an external heir's household. The current-year transaction must define what happens when the heir already belongs to another household; preserve both households' history; transfer only assets whose legal owner is the household; and update enterprise owner history in the same recoverable operation. Historical mutations must fail closed until the full transaction can be corrected/reversed by death source event.
+- **Residence policy remains intentionally explicit:** death of a household member does not automatically end household occupancy. No automatic vacancy, eviction or estate transfer is to be inferred. Residence occupancy end/reopen APIs exist, but an estate/ownership decision must be explicit and source-keyed before death dispatch uses them.
+
+### Gate B completion criteria
+
+1. Merge #315 only after the current PR head passes the full Node and Chromium suites.
+2. Inspect `HouseholdAssignment.processHouseholdInheritanceOnDeath` and its callers, plus household membership/headship event writers, enterprise ownership events, and the household/residence transaction utilities.
+3. Implement an explicit, source-keyed inheritance decision/transaction for an external heir. It must record the death event ID and effective year; be idempotent on retry; update the original source event when the death year is corrected; and fail closed on conflicting later membership, headship, enterprise-owner or household events.
+4. Handle an heir's existing household explicitly. Do not silently merge households, evict residents, overwrite the heir's existing membership, or transfer unrelated household assets. If no safe policy can be inferred from existing commands, expose a deliberate decision boundary and leave the cascade blocked rather than inventing policy.
+5. Keep household membership, headship, and household-owned enterprise transfers atomic or use compensating rollback with surfaced partial-failure details. Verify persistence failure and retry after partial failure.
+6. Test current-year death, historical death rejection, corrected death year, retry, heir death/resurrection, later voluntary household move, later headship change, later enterprise ownership change, same-household heir, external-household heir, heir with no household, and multiple eligible heirs.
+7. Re-run the real multi-life lifecycle regression (death → resurrection → second death) with the household inheritance transaction enabled. Confirm the second death gets a distinct source identity and cannot reuse the first death's transfer.
+8. Update the Gate B audit documents and this backlog with exact merged PRs and final Node/Chromium counts. Only then mark Gate B complete.
+
+### After Gate B: Gate C and Gate D closure
+
+- **Gate C — Historical read models:** close remaining consumer gaps, not by exposing mutable current data as history. Priorities are personal cash/bank/debt, school and enterprise ownership/equity, complete household asset/liability consolidation, Government department metadata/succession, institutional office assignments beyond existing leadership projections, and family-derived status/timeline consumers. Where reliable source history does not exist, return unknown/unavailable.
+- **Gate D — Education outcomes:** continue with dated attendance history and selected-year queries; source-keyed multi-award correction/reversal; reversible apprenticeship advancement/completion; and corrected-year learning replacement that preserves later achievements. Audit institution staffing and any remaining education salary/eligibility consumers. Do not mutate historical learning until skill/qualification deltas can be attributed to stable source/year keys and safely replaced.
+- Preserve the existing one known Chromium skip for the Story Organiser export/import deferral under INTEROP-01; do not remove or count it as coverage.
+
+### Gate E — Financial reconciliation
+
+After the historical education and ownership contracts are clear, implement source-keyed annual financial outcomes and correction/reversal across household salaries, Government payroll, tuition, school funding/profit, enterprise wages/remittances, taxes, recurring transfers and Settlement expenses. Each result needs a stable source key, effective year, idempotent retry, exact reversal/replacement semantics, and partial-failure recovery. Keep unresolved policy decisions in ECON-FLOW-01, ROLE-EMP-01 and EMP-AGG-01; do not silently invent Treasury funding, resident-tax or employment semantics.
+
+### Gates F and G — Coordinator migration and legacy retirement
+
+- Register only proven repeatable stages with `YearReconciliation` after explicit-year inputs, stable source identity, persistence ownership, retry, correction/reversal and failure reporting are tested.
+- Migrate callers and selected-year context before retiring legacy annual orchestration. Keep the legacy lock until no old stage can duplicate or corrupt irreversible outcomes.
+- Finish with end-to-end correction sequences, including 1919 → 1921 → 1919 → 1921, death → resurrection → second death, changed salary/tuition/tax/transfer inputs, moved households, and partial failure/retry.
+
+### Work rules and scope boundaries
+
+- Preserve later facts when correcting earlier years; never delete future events to make a past snapshot look right.
+- Never convert unknown dates or missing history into guessed dates, zero balances, current ownership, or current household membership.
+- Keep death consequences attributable to a stable life-event source ID. Resurrection is not a death consequence and must not replay death handlers.
+- Do not automatically vacate residences or transfer household-owned property without an explicit estate/inheritance policy.
+- Keep the full Node and Chromium suites as the merge gate for production changes. Record the tested head SHA and exact result counts.
+- Settlements and Religion are no longer treated as untouchable parallel-owner areas; changes are permitted under the current project ownership, but preserve their existing policy boundaries and regression coverage. Avoid unrelated rewrites.
+
+### Immediate next action
+
+Resolve PR #315, then complete the source-keyed external-heir household inheritance transaction and its correction/retry tests. This is the remaining Gate B blocker; do not jump to Gate C/D implementation while the death cascade still cannot safely reconcile household inheritance.
