@@ -1593,7 +1593,6 @@
                     results.educationFinances.totalFunding + ' education funding, ' +
                     results.educationFinances.totalProfit + ' education profit, ' +
                     results.government.salariesPaid + ' government salaries paid (' + results.government.totalSalaryPaid + ' gold), ' +
-                    results.government.taxesCollected + ' households taxed (' + results.government.totalTaxCollected + ' gold), ' +
                     results.households.processed + ' households processed';
 
                 _logEvent('annual', 'processing_complete', summaryMsg, []);
