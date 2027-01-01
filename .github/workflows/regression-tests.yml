@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, fix/annual-01-modal-boot-and-corrupt-storage-test]
 
 jobs:
   node-tests:
