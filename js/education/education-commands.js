@@ -1903,6 +1903,7 @@
             studentName: record.studentName,
             enrollmentYear: record.enrollmentYear,
             graduationYear: year,
+            graduated: true,
             grantedRole: roleToGrant,
             degreeId: degree ? degree.id : null,
             degreeName: degree ? degree.name : null,
@@ -3150,15 +3151,24 @@
                         ? updatedGraduates
                         : (studentRosterKey === 'withdrawals'
                             ? updatedWithdrawals : updatedStudents);
-                    var studentIndex = -1;
-                    for (var i = 0; i < updatedRoster.length; i++) {
-                        if (updatedRoster[i] && updatedRoster[i].studentId === studentId) {
-                            studentIndex = i;
-                            break;
-                        }
-                    }
+                    var studentIndex = updatedRoster.indexOf(student);
                     if (studentIndex < 0) {
-                        return { success: false, reason: 'Student roster changed before tuition reversal.' };
+                        var matchingStudentIndexes = [];
+                        for (var i = 0; i < updatedRoster.length; i++) {
+                            if (updatedRoster[i] && updatedRoster[i].studentId === studentId) {
+                                matchingStudentIndexes.push(i);
+                            }
+                        }
+                        if (matchingStudentIndexes.length === 1) {
+                            studentIndex = matchingStudentIndexes[0];
+                        } else {
+                            return {
+                                success: false,
+                                reason: matchingStudentIndexes.length > 1
+                                    ? 'Multiple student episodes exist; refusing to reverse tuition against an ambiguous roster record.'
+                                    : 'Student roster changed before tuition reversal.'
+                            };
+                        }
                     }
                     updatedRoster[studentIndex] = updatedStudent;
                     var updated = ES._updateInstitution(institutionId, {
@@ -3241,6 +3251,31 @@
                 }
             }
             if (!student) return _fail('The requested withdrawal episode could not be found.');
+        } else if (options.graduationYear !== undefined && options.graduationYear !== null) {
+            var selectedGraduationYear = Number(options.graduationYear);
+            if (!_isValidWorldYear(selectedGraduationYear)) {
+                return _fail('A valid graduation year is required to select the archived graduate record.');
+            }
+            studentRosterKey = 'graduates';
+            roster = Array.isArray(inst.graduates) ? inst.graduates.slice() : [];
+            var graduateMatches = [];
+            for (var gi = 0; gi < roster.length; gi++) {
+                if (roster[gi] && roster[gi].studentId === studentId &&
+                    roster[gi].graduationYear !== undefined &&
+                    roster[gi].graduationYear !== null &&
+                    roster[gi].graduationYear !== '' &&
+                    Number(roster[gi].graduationYear) === selectedGraduationYear) {
+                    graduateMatches.push(gi);
+                }
+            }
+            if (graduateMatches.length > 1) {
+                return _fail('Multiple graduate records match this student and graduation year; reconcile the records before retrying.');
+            }
+            if (graduateMatches.length === 0) {
+                return _fail('The requested graduate record could not be found.');
+            }
+            index = graduateMatches[0];
+            student = roster[index];
         } else {
             // Active/re-enrolled students own their current-year outcome. The
             // annual withdrawal-retry path passes an episode ID explicitly so
@@ -3303,7 +3338,7 @@
             return { success: true, skipped: true, reason: 'Enrolment year tuition is charged at enrolment' };
         }
 
-        if (student.graduated === true) {
+        if (student.graduated === true || studentRosterKey === 'graduates') {
             var rawGraduationYear = student.graduationYear;
             var graduationYear = Number(rawGraduationYear);
             if (rawGraduationYear === undefined || rawGraduationYear === null || rawGraduationYear === '' ||
