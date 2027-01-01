@@ -211,5 +211,5 @@ test('residence public API exposes the resurrection occupancy command', () => {
         path.join(__dirname, '..', 'js', 'households', 'residence-system.js'),
         'utf8'
     );
-    assert.match(source, /reopenOccupancyAfterResurrection:\\s*reopenOccupancyAfterResurrection/);
+    assert.match(source, /reopenOccupancyAfterResurrection:\s*reopenOccupancyAfterResurrection/);
 });
