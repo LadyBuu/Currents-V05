@@ -922,7 +922,7 @@
     // evaluation already decided the character dies; the only failure
     // modes are the ones markDeceased itself refuses.
 
-    function _die(character, year, evaluation, operationId, operation) {
+    async function _die(character, year, evaluation, operationId, operation) {
         var deathData = {
             deathYear: year,
             deathCause: evaluation.cause,
@@ -963,7 +963,7 @@
                 operation.deaths.push(summary);
             }
             operation.updatedAt = new Date().toISOString();
-            if (!_persistMortalityOperation()) {
+            if (!await _persistMortalityOperation()) {
                 return {
                     ok: true,
                     cascadeFailure: {
@@ -999,7 +999,7 @@
                 operation.pendingCascadeCharacterIds, character.id
             );
             operation.updatedAt = new Date().toISOString();
-            if (!_persistMortalityOperation()) {
+            if (!await _persistMortalityOperation()) {
                 return {
                     ok: true,
                     cascadeFailure: {
@@ -1046,10 +1046,19 @@
         return 'mortality-' + (hash >>> 0).toString(16);
     }
 
-    function _persistMortalityOperation() {
+    async function _persistMortalityOperation() {
         if (typeof window.markDataDirty === 'function') window.markDataDirty();
         if (typeof window.saveMasterData !== 'function') return false;
-        return window.saveMasterData() === true;
+        if (window.saveMasterData() !== true) return false;
+        // WorldStore.setItem queues an IndexedDB transaction. saveMasterData()
+        // only confirms that the write was issued; flush() confirms that the
+        // transaction has committed before this mortality checkpoint proceeds.
+        if (window.WorldStore && typeof window.WorldStore.active === 'function'
+            && window.WorldStore.active() === true) {
+            if (typeof window.WorldStore.flush !== 'function') return false;
+            return await window.WorldStore.flush() === true;
+        }
+        return true;
     }
 
     function _mortalityOperationCharacters() {
@@ -1114,7 +1123,7 @@
         };
     }
 
-    function _recoverMortalityOperationCascades(operation) {
+    async function _recoverMortalityOperationCascades(operation) {
         var events = _mortalityOperationDeathEvents(operation.id);
         var eventCharacterIds = events.map(function(item) { return item.characterId; });
         for (var pendingIndex = 0; pendingIndex < operation.pendingCascadeCharacterIds.length; pendingIndex++) {
@@ -1136,7 +1145,7 @@
             if (!_hasIdInList(operation.pendingCascadeCharacterIds, event.characterId)) {
                 operation.pendingCascadeCharacterIds.push(event.characterId);
             }
-            if (!_persistMortalityOperation()) {
+            if (!await _persistMortalityOperation()) {
                 return {
                     success: false,
                     reason: 'Could not persist the pending death-cascade recovery marker.'
@@ -1153,7 +1162,7 @@
                     code: retry && retry.code ? retry.code : 'DEATH_CASCADE_PARTIAL_FAILURE',
                     reason: retry && retry.reason ? retry.reason : 'Death consequence recovery failed.'
                 });
-                _persistMortalityOperation();
+                await _persistMortalityOperation();
                 return { success: false, reason: 'A previously recorded death still has incomplete consequences.' };
             }
             operation.completedCascadeCharacterIds.push(event.characterId);
@@ -1161,7 +1170,7 @@
                 operation.pendingCascadeCharacterIds, event.characterId
             );
             operation.updatedAt = new Date().toISOString();
-            if (!_persistMortalityOperation()) {
+            if (!await _persistMortalityOperation()) {
                 return {
                     success: false,
                     reason: 'Death consequences were retried, but their completion marker could not be persisted.'
@@ -1423,7 +1432,7 @@
      *   settlementsSkipped: true
      * }}
      */
-    function advanceMortality(yearsAdvanced, options) {
+    async function advanceMortality(yearsAdvanced, options) {
         if (typeof yearsAdvanced !== 'number' || !Number.isFinite(yearsAdvanced)
             || !Number.isInteger(yearsAdvanced) || yearsAdvanced < 0) {
             return { success: false, reason: 'yearsAdvanced must be a non-negative integer.' };
@@ -1543,7 +1552,7 @@
                 operation.cascadeFailures = [];
                 operation.updatedAt = new Date().toISOString();
             }
-            if (!_persistMortalityOperation()) {
+            if (!await _persistMortalityOperation()) {
                 operation.status = 'partial';
                 return {
                     success: false,
@@ -1553,11 +1562,11 @@
                 };
             }
 
-            var recovered = _recoverMortalityOperationCascades(operation);
+            var recovered = await _recoverMortalityOperationCascades(operation);
             if (!recovered.success) {
                 operation.status = 'partial';
                 operation.updatedAt = new Date().toISOString();
-                _persistMortalityOperation();
+                await _persistMortalityOperation();
                 var recoveryResult = _mortalityOperationResult(operation, false);
                 recoveryResult.success = false;
                 recoveryResult.code = 'MORTALITY_RECOVERY_REQUIRED';
@@ -1594,7 +1603,7 @@
                 var evaluation = _evaluateCharacterForYear(live, year, evaluationOptions);
                 if (!evaluation.died) continue;
 
-                var dieResult = _die(live, year, evaluation, operationId, operation);
+                var dieResult = await _die(live, year, evaluation, operationId, operation);
                 if (!dieResult.ok) {
                     var skippedEntry = {
                         characterId: live.id, name: live.name, year: year,
@@ -1604,7 +1613,7 @@
                         operation.skipped.push(skippedEntry);
                         operation.status = 'partial';
                         operation.updatedAt = new Date().toISOString();
-                        _persistMortalityOperation();
+                        await _persistMortalityOperation();
                         var failedWrite = _mortalityOperationResult(operation, false);
                         failedWrite.success = false;
                         failedWrite.code = 'MORTALITY_DEATH_WRITE_FAILED';
@@ -1653,7 +1662,7 @@
                 operation.completedThroughYear = year;
                 operation.status = 'running';
                 operation.updatedAt = new Date().toISOString();
-                if (!_persistMortalityOperation()) {
+                if (!await _persistMortalityOperation()) {
                     operation.completedThroughYear = year - 1;
                     operation.status = 'partial';
                     var failedSave = _mortalityOperationResult(operation, false);
@@ -1668,7 +1677,7 @@
         if (operation) {
             operation.status = 'completed';
             operation.updatedAt = new Date().toISOString();
-            if (!_persistMortalityOperation()) {
+            if (!await _persistMortalityOperation()) {
                 operation.status = 'partial';
                 var completionSave = _mortalityOperationResult(operation, false);
                 completionSave.success = false;
