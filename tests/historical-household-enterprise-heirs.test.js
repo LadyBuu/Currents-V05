@@ -62,6 +62,7 @@ function fixture(config) {
         getEnterprisesByOwner: id => Object.values(enterprises)
             .filter(e => e.ownerType === 'household' && e.ownerId === id)
             .map(e => ({ id: e.id })),
+        getAllEnterprises: () => Object.values(enterprises),
         getEnterprise: id => enterprises[id],
         _transactionSnapshotEnterprise: id => ({ enterpriseId: id, record: clone(enterprises[id]) }),
         _transactionRestoreEnterprise: snapshot => {
@@ -181,4 +182,39 @@ test('enterprise succession rolls back source index when target index rejects a 
     assert.equal(JSON.stringify(f.households), beforeHouseholds);
     assert.equal(JSON.stringify(f.enterprises), beforeEnterprises);
     assert.equal(f.saves, 0);
+});
+
+
+test('corrected death year updates transferred household enterprise history without changing ownership', () => {
+    const f = fixture();
+    const options = { year: 1920, sourceEventId: 'death:person:life-1' };
+    assert.equal(f.transfer('source', 'target', options).success, true);
+
+    const corrected = f.transfer('source', 'target', {
+        year: 1918, sourceEventId: 'death:person:life-1'
+    });
+    assert.equal(corrected.success, true);
+    assert.equal(corrected.corrected, true);
+    for (const id of ['mill', 'farm']) {
+        assert.equal(f.enterprises[id].ownerId, 'target');
+        assert.equal(f.enterprises[id].history.length, 1);
+        assert.equal(f.enterprises[id].history[0].year, 1918);
+    }
+    assert.equal(f.saves, 2);
+});
+
+test('corrected household enterprise succession refuses to overwrite a later owner event', () => {
+    const f = fixture();
+    const options = { year: 1920, sourceEventId: 'death:person:life-1' };
+    assert.equal(f.transfer('source', 'target', options).success, true);
+    f.enterprises.mill.history.push({
+        type: 'owner_changed', year: 1922, newOwnerId: 'later-owner'
+    });
+    const before = JSON.stringify(f.enterprises);
+    const result = f.transfer('source', 'target', {
+        year: 1918, sourceEventId: 'death:person:life-1'
+    });
+    assert.equal(result.success, false);
+    assert.equal(JSON.stringify(f.enterprises), before);
+    assert.equal(f.saves, 1);
 });
