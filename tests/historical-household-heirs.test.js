@@ -245,3 +245,117 @@ test('external heir already in another household is refused before either househ
     assert.equal(result.data.noMutation, true);
     assert.deepEqual(calls, []);
 });
+
+
+test('household inheritance is source-keyed, retry-safe and corrects only its original event', () => {
+    const assignmentSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-assignment.js'),
+        'utf8'
+    );
+    const household = { id: 'household-a', name: 'House A', status: 'vacant', members: [], inheritanceHistory: [] };
+    const memberIds = [];
+    const calls = [];
+    const context = {
+        window: {
+            getCurrentYear: () => 1920,
+            HouseholdState: {
+                _internal: {
+                    transactionSnapshotHousehold: () => ({ record: JSON.parse(JSON.stringify(household)) }),
+                    transactionRestoreHousehold: snapshot => {
+                        Object.keys(household).forEach(key => delete household[key]);
+                        Object.assign(household, JSON.parse(JSON.stringify(snapshot.record)));
+                        return true;
+                    }
+                }
+            },
+            CharacterState: {
+                _transactionSnapshotCharacter: id => ({ characterId: id }),
+                _transactionRestoreCharacter: () => true,
+                _transactionFlushChanges: () => ({ success: true }),
+                _transactionDiscardChanges: () => ({ success: true })
+            },
+            CrossDomainTransaction: {
+                execute: options => {
+                    const participant = options.participants[0];
+                    const prepared = participant.prepare(options.context);
+                    if (!prepared || prepared.success === false) return { success: false, code: 'PREPARE_FAILED', reason: prepared.reason };
+                    const snapshot = participant.snapshot(options.context);
+                    const applied = participant.apply(options.context);
+                    if (!applied || applied.success === false) {
+                        participant.rollback(snapshot, options.context);
+                        return { success: false, code: 'APPLY_FAILED', reason: applied && applied.reason };
+                    }
+                    const persisted = options.persist(options.context);
+                    if (!persisted || persisted.success !== true) {
+                        participant.rollback(snapshot, options.context);
+                        return { success: false, code: 'PERSIST_FAILED', reason: 'save failed', rolledBack: true };
+                    }
+                    participant.afterCommit(options.context);
+                    return { success: true, notificationErrors: [] };
+                }
+            }
+        },
+        _queries: {
+            getHousehold: () => household,
+            getCharacterHousehold: () => null,
+            getHouseholdMembers: () => memberIds.map(characterId => ({ characterId }))
+        },
+        _getCharacterById: id => ({ id, name: 'Heir' }),
+        _resolveYear: year => Number.isInteger(year) ? year : null,
+        _fail: (code, reason, data) => ({ success: false, code, reason, data }),
+        _ok: data => ({ success: true, data }),
+        _commands: {
+            addMember: (householdId, characterId, type, options) => {
+                calls.push(['addMember', options.sourceEventId, options.year]);
+                memberIds.push(characterId);
+                household.members.push({ characterId, isHead: true, joinedYear: options.year, sourceEventId: options.sourceEventId });
+                return { success: true };
+            },
+            setHead: () => ({ success: true }),
+            setStatus: (id, status) => { household.status = status; return { success: true }; },
+            recordInheritance: (id, record) => {
+                calls.push(['recordInheritance', record.sourceEventId, record.year]);
+                const existing = household.inheritanceHistory.find(item => item.sourceEventId === record.sourceEventId);
+                if (existing) {
+                    existing.year = record.year;
+                    return { success: true, corrected: true };
+                }
+                household.inheritanceHistory.push({ ...record });
+                return { success: true, recorded: true };
+            },
+            persist: () => { calls.push(['persist']); return { success: true }; },
+            _transactionFlushSideEffects: () => ({ success: true }),
+            _transactionDiscardSideEffects: () => ({ success: true })
+        }
+    };
+    vm.runInNewContext(
+        extractFunction(assignmentSource, 'transferHouseholdToHeir') +
+        '\nthis.transfer = transferHouseholdToHeir;',
+        context
+    );
+
+    const first = context.transfer('household-a', 'heir', {
+        year: 1920, deceasedId: 'deceased', sourceEventId: 'death:deceased:life-1'
+    });
+    assert.equal(first.success, true);
+    assert.equal(household.inheritanceHistory.length, 1);
+    assert.equal(household.inheritanceHistory[0].year, 1920);
+    assert.deepEqual(calls.map(call => call[0]), ['addMember', 'recordInheritance', 'persist']);
+
+    const retry = context.transfer('household-a', 'heir', {
+        year: 1920, deceasedId: 'deceased', sourceEventId: 'death:deceased:life-1'
+    });
+    assert.equal(retry.success, true);
+    assert.equal(retry.data.alreadyApplied, true);
+    assert.equal(calls.filter(call => call[0] === 'persist').length, 1);
+
+    const corrected = context.transfer('household-a', 'heir', {
+        year: 1918, deceasedId: 'deceased', sourceEventId: 'death:deceased:life-1'
+    });
+    assert.equal(corrected.success, true);
+    assert.equal(corrected.data.corrected, true);
+    assert.equal(household.inheritanceHistory[0].year, 1918);
+    assert.equal(household.members[0].joinedYear, 1918);
+    assert.equal(calls.filter(call => call[0] === 'addMember').length, 1);
+    assert.equal(calls.filter(call => call[0] === 'persist').length, 2);
+});
