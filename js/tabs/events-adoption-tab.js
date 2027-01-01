@@ -595,7 +595,14 @@
         var characters = _livingCharacters();
         if (!Array.isArray(characters)) return '<div class="events-adoption-new">Character picker unavailable.</div>';
         var withParents = _creationSelection.includeParented === true;
-        var minChildAge = _creationSelection.childAgeMin === '' ? null : Number(_creationSelection.childAgeMin);\n        var maxChildAge = _creationSelection.childAgeMax === '' ? null : Number(_creationSelection.childAgeMax);\n        var eligible = characters.filter(function(c){\n            if (!withParents && _parentsFor(c)) return false;\n            if (minChildAge !== null && (!Number.isFinite(minChildAge) || typeof c.age !== 'number' || c.age < minChildAge)) return false;\n            if (maxChildAge !== null && (!Number.isFinite(maxChildAge) || typeof c.age !== 'number' || c.age > maxChildAge)) return false;\n            return true;\n        });
+        var minChildAge = _creationSelection.childAgeMin === '' ? null : Number(_creationSelection.childAgeMin);
+        var maxChildAge = _creationSelection.childAgeMax === '' ? null : Number(_creationSelection.childAgeMax);
+        var eligible = characters.filter(function(c){
+            if (!withParents && _parentsFor(c)) return false;
+            if (minChildAge !== null && (!Number.isFinite(minChildAge) || typeof c.age !== 'number' || c.age < minChildAge)) return false;
+            if (maxChildAge !== null && (!Number.isFinite(maxChildAge) || typeof c.age !== 'number' || c.age > maxChildAge)) return false;
+            return true;
+        });
         eligible.sort(function(a,b) {
             var aa = typeof a.age === 'number' ? a.age : -1;
             var ba = typeof b.age === 'number' ? b.age : -1;
@@ -623,7 +630,11 @@
         singles.sort(function(a,b){return (Number(b.age)||-1)-(Number(a.age)||-1);});
         var html = '<section class="events-adoption-new"><div class="events-adoption-new__header">'+_icon('ADOPTION_LEGAL')+'<span>New placement</span></div>'+_renderMatchBar(characters)+'<div class="events-adoption-columns">';
         html += '<div class="events-adoption-column events-adoption-column--orphans"><h4>1 · Child ('+eligible.length+')</h4>'+_searchBox('childSearch','Find the child by name');
-        html += '<label class="events-adoption-show-singles"><input type="checkbox" class="ev-adoption-input" data-input="include-parented"'+(withParents?' checked':'')+'> Include people who already have parents</label>';\n        html += '<div class="events-adoption-age-filters" aria-label="Filter children by age">';\n        html += '<label>Minimum age <input type="number" class="ev-adoption-input" data-input="child-age-min" min="0" max="150" step="1" inputmode="numeric" value="'+_esc(_creationSelection.childAgeMin)+'"></label>';\n        html += '<label>Maximum age <input type="number" class="ev-adoption-input" data-input="child-age-max" min="0" max="150" step="1" inputmode="numeric" value="'+_esc(_creationSelection.childAgeMax)+'"></label>';\n        html += '</div>';
+        html += '<label class="events-adoption-show-singles"><input type="checkbox" class="ev-adoption-input" data-input="include-parented"'+(withParents?' checked':'')+'> Include people who already have parents</label>';
+        html += '<div class="events-adoption-age-filters" aria-label="Filter children by age">';
+        html += '<label>Minimum age <input type="number" class="ev-adoption-input" data-input="child-age-min" min="0" max="150" step="1" inputmode="numeric" value="'+_esc(_creationSelection.childAgeMin)+'"></label>';
+        html += '<label>Maximum age <input type="number" class="ev-adoption-input" data-input="child-age-max" min="0" max="150" step="1" inputmode="numeric" value="'+_esc(_creationSelection.childAgeMax)+'"></label>';
+        html += '</div>';
         html += '<div class="events-adoption-scroll">';
         html += eligible.map(function(person) {
             var FQ = window.FamilyQueries;
@@ -884,7 +895,17 @@
                     return;
                 }
 
-                if (input.type === 'number' && (key === 'child-age-min' || key === 'child-age-max')) {\n                    input.addEventListener('change', function() {\n                        var value = String(input.value || '').trim();\n                        if (key === 'child-age-min') _creationSelection.childAgeMin = value;\n                        else _creationSelection.childAgeMax = value;\n                        _refresh();\n                    });\n                    return;\n                }\n\n                if (input.tagName === 'SELECT') {
+                if (input.type === 'number' && (key === 'child-age-min' || key === 'child-age-max')) {
+                    input.addEventListener('change', function() {
+                        var value = String(input.value || '').trim();
+                        if (key === 'child-age-min') _creationSelection.childAgeMin = value;
+                        else _creationSelection.childAgeMax = value;
+                        _refresh();
+                    });
+                    return;
+                }
+
+                if (input.tagName === 'SELECT') {
                     input.addEventListener('change', function() {
                         if (key === 'couple-children') {
                             _creationSelection.childrenFilter = input.value || 'all';
