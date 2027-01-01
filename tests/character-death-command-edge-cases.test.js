@@ -463,3 +463,16 @@ test('non-date death record edits do not replay the death cascade', () => {
     assert.equal(calls, 0);
     assert.equal(result.cascadeReconciliation, null);
 });
+
+test('markDeceased records the mortality operation id on the dated death fact', () => {
+    const character = { id: 'journalled-death', birthYear: 1880, isDeceased: false, lifeEvents: [] };
+    const { markDeceased } = loadMarkDeceased(character);
+    const result = markDeceased('journalled-death', {
+        deathYear: 1920,
+        deathCause: 'natural',
+        mortalityOperationId: 'mortality-run-42'
+    });
+
+    assert.equal(result.success, true);
+    assert.equal(character.lifeEvents[0].mortalityOperationId, 'mortality-run-42');
+});
