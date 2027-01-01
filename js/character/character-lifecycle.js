@@ -1463,11 +1463,13 @@
         var deterministicSeed = typeof options.random === 'function' ? null
             : (options.seed !== undefined && options.seed !== null
                 ? options.seed : 'currents-mortality-v1');
-        if (persistent && deterministicSeed === null) {
+        if (persistent && (deterministicSeed === null
+            || typeof options.getMortalityRate === 'function'
+            || typeof options.chooseDeathCause === 'function')) {
             return {
                 success: false,
-                code: 'NON_REPLAYABLE_MORTALITY_RANDOM',
-                reason: 'Forward mortality with persisted recovery requires a seed, not a custom random function.'
+                code: 'NON_REPLAYABLE_MORTALITY_CALLBACK',
+                reason: 'Persisted forward mortality requires replayable built-in policy and a seed; custom random, rate, or cause callbacks cannot be resumed after reload.'
             };
         }
 
