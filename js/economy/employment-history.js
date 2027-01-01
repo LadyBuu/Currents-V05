@@ -35,11 +35,12 @@
         return c && typeof c.updateEmploymentRecord === 'function'
             ? c.updateEmploymentRecord(characterId, employmentId, updates) : fail('COMMANDS_UNAVAILABLE', 'CharacterCommands employment APIs are unavailable.');
     }
-    function end(characterId, employmentId, endDate, notes) {
+    function end(characterId, employmentId, endDate, notes, sourceEventId) {
         var c = commands();
         return c && typeof c.endEmploymentRecord === 'function'
-            ? c.endEmploymentRecord(characterId, employmentId, endDate, notes) : fail('COMMANDS_UNAVAILABLE', 'CharacterCommands employment APIs are unavailable.');
+            ? c.endEmploymentRecord(characterId, employmentId, endDate, notes, sourceEventId) : fail('COMMANDS_UNAVAILABLE', 'CharacterCommands employment APIs are unavailable.');
     }
+
     function remove(characterId, employmentId) {
         var c = commands();
         return c && typeof c.removeEmploymentRecord === 'function'
@@ -58,6 +59,10 @@
             return fail('MISSING_ID', 'characterId is required.');
         }
         var deathYear = options.deathYear;
+        var sourceEventId = options.sourceEventId == null ? null : options.sourceEventId;
+        if (sourceEventId !== null && (typeof sourceEventId !== 'string' || !sourceEventId.trim())) {
+            return fail('INVALID_SOURCE_EVENT_ID', 'A non-empty sourceEventId is required when supplied.');
+        }
         if (!Number.isInteger(deathYear)) {
             return fail('INVALID_YEAR', 'A valid deathYear is required.');
         }
@@ -128,17 +133,24 @@
                     continue;
                 }
 
-                // A later end date is not automatically a death consequence:
-                // it may be a voluntary resignation or dismissal. Backdate
-                // only the exact dated reason written by this death handler.
-                var deathReason = typeof record.notes === 'string'
-                    ? /^Employment ended due to death in (-?\d+)$/.exec(record.notes)
-                    : null;
-                var reasonYear = deathReason ? Number(deathReason[1]) : NaN;
-                if (!deathReason || !Number.isInteger(reasonYear) ||
-                    isoYearEnd(reasonYear) !== record.endDate) {
-                    skipped.push(record.id);
-                    continue;
+                // New death effects are matched by stable source event identity.
+                // Legacy records retain the old reason/year compatibility check,
+                // but a source-keyed retry never guesses from notes.
+                if (sourceEventId !== null) {
+                    if (record.endReasonSourceEventId !== sourceEventId) {
+                        skipped.push(record.id);
+                        continue;
+                    }
+                } else {
+                    var deathReason = typeof record.notes === 'string'
+                        ? /^Employment ended due to death in (-?\d+)$/.exec(record.notes)
+                        : null;
+                    var reasonYear = deathReason ? Number(deathReason[1]) : NaN;
+                    if (!deathReason || !Number.isInteger(reasonYear) ||
+                        isoYearEnd(reasonYear) !== record.endDate) {
+                        skipped.push(record.id);
+                        continue;
+                    }
                 }
             }
 
@@ -146,7 +158,8 @@
                 characterId,
                 record.id,
                 deathDate,
-                'Employment ended due to death in ' + deathYear
+                'Employment ended due to death in ' + deathYear,
+                sourceEventId
             );
             if (result && result.success === true) {
                 ended.push(record.id);

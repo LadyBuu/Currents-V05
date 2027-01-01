@@ -38,8 +38,8 @@ function loadDeathHandler(records, failIds) {
         validDate: value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value),
         isoYearEnd: year => String(year).padStart(4, '0') + '-12-31',
         getHistory: () => records.map(record => Object.assign({}, record)),
-        end: (characterId, employmentId, endDate, notes) => {
-            calls.push({ characterId, employmentId, endDate, notes });
+        end: (characterId, employmentId, endDate, notes, sourceEventId) => {
+            calls.push({ characterId, employmentId, endDate, notes, sourceEventId });
             return failIds && failIds.includes(employmentId)
                 ? { success: false, reason: 'Injected employment write failure.' }
                 : { success: true };
@@ -101,7 +101,7 @@ test('character death dispatch includes dated employment consequences', () => {
         path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
         'utf8'
     );
-    assert.match(lifecycle, /\['employment', window\.EmploymentHistory, 'handleCharacterDeath', \[characterId, \{ deathYear: year \}\]\]/);
+    assert.match(lifecycle, /\['employment', window\.EmploymentHistory, 'handleCharacterDeath', \[characterId, \{ deathYear: year, sourceEventId: sourceEventId \}\]\]/);
 });
 
 
@@ -146,5 +146,32 @@ test('death correction does not backdate an employment record whose death reason
     assert.equal(result.success, true);
     assert.equal(result.ended.length, 0);
     assert.deepEqual(Array.from(result.skipped), ['conflicting-reason']);
+    assert.equal(harness.calls.length, 0);
+});
+
+
+test('source-keyed death retry backdates only the employment ending created by that death event', () => {
+    const harness = loadDeathHandler([
+        { id: 'matching', startDate: '1910-01-01', endDate: '1930-12-31', endReasonSourceEventId: 'death:c1:life-1' },
+        { id: 'other-life', startDate: '1910-01-01', endDate: '1930-12-31', endReasonSourceEventId: 'death:c1:life-2' },
+        { id: 'legacy-note', startDate: '1910-01-01', endDate: '1930-12-31', notes: 'Employment ended due to death in 1930' }
+    ]);
+    const result = harness.handle('c1', { deathYear: 1920, sourceEventId: 'death:c1:life-1' });
+
+    assert.equal(result.success, true);
+    assert.deepEqual(Array.from(result.ended), ['matching']);
+    assert.deepEqual(Array.from(result.skipped).sort(), ['legacy-note', 'other-life']);
+    assert.equal(harness.calls.length, 1);
+    assert.equal(harness.calls[0].sourceEventId, 'death:c1:life-1');
+    assert.equal(harness.calls[0].endDate, '1920-12-31');
+});
+
+test('source-keyed employment death handler rejects malformed source identities without writes', () => {
+    const harness = loadDeathHandler([
+        { id: 'active', startDate: '1910-01-01', endDate: null }
+    ]);
+    const result = harness.handle('c1', { deathYear: 1920, sourceEventId: '   ' });
+    assert.equal(result.success, false);
+    assert.equal(result.code, 'INVALID_SOURCE_EVENT_ID');
     assert.equal(harness.calls.length, 0);
 });
