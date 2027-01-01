@@ -563,3 +563,190 @@ test('same-year death and resurrection ordering follows life-event array order',
     assert.equal(deathThenResurrection.isDeceased, true);
     assert.equal(resurrectionThenDeath.isDeceased, true);
 });
+
+
+test('persisted mortality operations are idempotent and reject parameter reuse', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    let evaluations = 0;
+    let saves = 0;
+    const window = {
+        masterData: { data: { mortalityOperations: [] } },
+        getCurrentYear: () => 1900,
+        markDataDirty() {},
+        saveMasterData() { saves++; return true; }
+    };
+    const context = {
+        window,
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        _isValidYear: value => Number.isInteger(value) && value >= 1,
+        _createSeededMortalityRandom: () => () => 0.99,
+        _evaluateCharacterForYear: () => { evaluations++; return { died: false }; },
+        _mortalityOperationCollection: () => window.masterData.data.mortalityOperations,
+        _mortalityOperationSignature: (start, count, seed, max) => JSON.stringify({
+            startYear: start, yearsAdvanced: count, seed, maxDeaths: max === Infinity ? null : max
+        }),
+        _mortalityOperationIdFor: signature => 'mortality-' + signature.length,
+        _persistMortalityOperation: () => { saves++; return true; },
+        _mortalityOperationCharacters: () => [],
+        _mortalityOperationDeathEvents: () => [],
+        _hasIdInList: (list, id) => Array.isArray(list) && list.includes(id),
+        _removeIdFromList: (list, id) => list.filter(item => item !== id),
+        _mortalityOperationResult: operation => ({
+            success: operation.status === 'completed',
+            operationId: operation.id,
+            status: operation.status,
+            replayed: true,
+            deathCount: operation.deaths.length
+        }),
+        _recoverMortalityOperationCascades: () => ({ success: true }),
+        CS: { getLivingCharacters: () => [], getLiveCharacterForMutation: () => null },
+        console,
+        Date,
+        Math
+    };
+    vm.runInNewContext(
+        [
+            '_mortalityOperationSignature', '_mortalityOperationIdFor',
+            '_mortalityOperationCollection', '_persistMortalityOperation',
+            '_mortalityOperationCharacters', '_mortalityOperationDeathEvents',
+            '_hasIdInList', '_removeIdFromList', '_mortalityOperationResult',
+            '_recoverMortalityOperationCascades', '_createSeededMortalityRandom',
+            'advanceMortality'
+        ].map(name => extractFunction(source, name)).join('\n') +
+        '\nthis.advanceMortality = advanceMortality;',
+        context
+    );
+
+    const first = context.advanceMortality(1, { startYear: 1900, operationId: 'batch-1' });
+    assert.equal(first.success, true);
+    assert.equal(first.status, 'completed');
+    assert.equal(first.operationId, 'batch-1');
+    assert.ok(saves >= 2);
+
+    const replay = context.advanceMortality(1, { startYear: 1900, operationId: 'batch-1' });
+    assert.equal(replay.success, true);
+    assert.equal(replay.replayed, true);
+    assert.equal(evaluations, 0);
+
+    const conflict = context.advanceMortality(2, { startYear: 1900, operationId: 'batch-1' });
+    assert.equal(conflict.success, false);
+    assert.equal(conflict.code, 'MORTALITY_OPERATION_ID_CONFLICT');
+    assert.equal(evaluations, 0);
+});
+
+test('persisted mortality resumes a death whose cascade was interrupted after its dated death fact was saved', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    const character = {
+        id: 'already-died',
+        name: 'Already Died',
+        birthYear: 1850,
+        isDeceased: true,
+        deathYear: 1901,
+        lifeEvents: [{
+            type: 'death',
+            year: 1901,
+            deathCause: 'natural',
+            mortalityOperationId: 'batch-recovery'
+        }]
+    };
+    const signature = JSON.stringify({
+        startYear: 1900, yearsAdvanced: 1, seed: 'currents-mortality-v1', maxDeaths: null
+    });
+    const operation = {
+        id: 'batch-recovery',
+        signature,
+        startYear: 1900,
+        yearsAdvanced: 1,
+        seed: 'currents-mortality-v1',
+        maxDeaths: null,
+        status: 'running',
+        completedThroughYear: 1900,
+        deaths: [],
+        skipped: [],
+        cascadeFailures: [],
+        pendingCascadeCharacterIds: ['already-died'],
+        completedCascadeCharacterIds: [],
+        createdAt: '2027-01-01T00:00:00.000Z',
+        updatedAt: '2027-01-01T00:00:00.000Z'
+    };
+    let cascadeRetries = 0;
+    let saves = 0;
+    const window = {
+        masterData: { data: { mortalityOperations: [operation] } },
+        getCurrentYear: () => 1900,
+        markDataDirty() {},
+        saveMasterData() { saves++; return true; }
+    };
+    const context = {
+        window,
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        _isValidYear: value => Number.isInteger(value) && value >= 1,
+        _createSeededMortalityRandom: () => () => 0.99,
+        _evaluateCharacterForYear: () => { throw new Error('Already completed death year must not be re-evaluated.'); },
+        _mortalityOperationCollection: () => window.masterData.data.mortalityOperations,
+        _mortalityOperationSignature: (start, count, seed, max) => JSON.stringify({
+            startYear: start, yearsAdvanced: count, seed, maxDeaths: max === Infinity ? null : max
+        }),
+        _mortalityOperationIdFor: signature => 'mortality-' + signature.length,
+        _persistMortalityOperation: () => { saves++; return true; },
+        _mortalityOperationCharacters: () => [character],
+        _mortalityOperationDeathEvents: operationId => {
+            if (operationId !== 'batch-recovery') return [];
+            return [{
+                characterId: character.id, name: character.name, surname: '',
+                deathYear: 1901, deathCause: 'natural', deathCauseDetail: '', ageAtDeath: 51
+            }];
+        },
+        _hasIdInList: (list, id) => Array.isArray(list) && list.includes(id),
+        _removeIdFromList: (list, id) => list.filter(item => item !== id),
+        _mortalityOperationResult: operation => ({
+            success: operation.status === 'completed',
+            operationId: operation.id,
+            status: operation.status,
+            deathCount: operation.deaths.length,
+            pendingCascadeCharacterIds: operation.pendingCascadeCharacterIds.slice()
+        }),
+        _recoverMortalityOperationCascades: null,
+        retryDeathCascade: id => {
+            assert.equal(id, 'already-died');
+            cascadeRetries++;
+            return { success: true };
+        },
+        CS: {
+            getAllCharacters: () => [character],
+            getLivingCharacters: () => [],
+            getLiveCharacterForMutation: () => character
+        },
+        console,
+        Date,
+        Math
+    };
+    vm.runInNewContext(
+        [
+            '_mortalityOperationSignature', '_mortalityOperationIdFor',
+            '_mortalityOperationCollection', '_persistMortalityOperation',
+            '_mortalityOperationCharacters', '_mortalityOperationDeathEvents',
+            '_hasIdInList', '_removeIdFromList', '_mortalityOperationResult',
+            '_recoverMortalityOperationCascades', '_createSeededMortalityRandom',
+            'advanceMortality'
+        ].map(name => extractFunction(source, name)).join('\n') +
+        '\nthis.advanceMortality = advanceMortality;',
+        context
+    );
+
+    const result = context.advanceMortality(1, { startYear: 1900, operationId: 'batch-recovery' });
+    assert.equal(result.success, true);
+    assert.equal(result.status, 'completed');
+    assert.equal(cascadeRetries, 1);
+    assert.equal(result.deathCount, 1);
+    assert.deepEqual(Array.from(operation.pendingCascadeCharacterIds), []);
+    assert.deepEqual(Array.from(operation.completedCascadeCharacterIds), ['already-died']);
+});
