@@ -4729,8 +4729,9 @@
                 current.deprecatedYear !== null && current.deprecatedYear !== undefined &&
                 Number.isInteger(priorDeprecatedYear) &&
                 effectiveYear < priorDeprecatedYear &&
-                (options.sourceEventId == null ||
-                    current.deprecatedSourceEventId === options.sourceEventId);
+                (options.sourceEventId == null
+                    ? current.deprecatedSourceEventId == null
+                    : current.deprecatedSourceEventId === options.sourceEventId);
             if (!isDeathCorrection) {
                 return _ok({
                     unchanged: true,
