@@ -83,9 +83,9 @@ test('graduation archives the dated progression ledger instead of discarding it'
     assert.match(graduateRecord, /progressionHistory:\s*Array\.isArray\(record\.progressionHistory\)/);
     assert.match(graduateRecord, /completedDisciplineIds:\s*Array\.isArray\(record\.completedDisciplineIds\)/);
     assert.match(graduateRecord, /lastAnnualProcessedYear:/);
-    assert.match(graduateRecord, /tuitionPayments:\\s*Array\\.isArray\\(record\\.tuitionPayments\\)/);
+    assert.match(graduateRecord, /tuitionPayments:\s*Array\.isArray\(record\.tuitionPayments\)/);
     assert.match(graduateRecord, /tuitionPaid:/);
-    assert.match(graduateRecord, /tuitionWaived: record\\.tuitionWaived === true/);
+    assert.match(graduateRecord, /tuitionWaived: record\.tuitionWaived === true/);
     assert.match(graduateRecord, /skillGains:[\s\S]*?Object\.assign\(\{\}, gain\)/);
     assert.match(graduateRecord, /qualificationAwardsEarned:[\s\S]*?Object\.assign\(\{\}, award\)/);
 });
