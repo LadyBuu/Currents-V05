@@ -298,6 +298,32 @@
         for (var historyIndex = 0; historyIndex < history.length; historyIndex++) {
             var processedRecord = history[historyIndex];
             if (!processedRecord || processedRecord.year !== year) continue;
+
+            // An unchanged retry is safe only while its recorded starting
+            // balances still agree with the dated ledger. Earlier source-key
+            // corrections can change those balances after this year was run.
+            // We cannot safely rebuild annualHistory/current balances here,
+            // so reject the retry rather than report a successful no-op.
+            var datedHistory = window.SettlementFinancialHistory;
+            if (datedHistory && typeof datedHistory.getAtYear === 'function') {
+                var priorSnapshot = datedHistory.getAtYear(settlement, year - 1);
+                if (priorSnapshot && priorSnapshot.known === true) {
+                    var recordedDebtBefore = _isFiniteNumber(processedRecord.debtBefore)
+                        ? processedRecord.debtBefore : null;
+                    var recordedWealthBefore = _isFiniteNumber(processedRecord.wealthBefore)
+                        ? processedRecord.wealthBefore : null;
+                    if (recordedDebtBefore === null || recordedWealthBefore === null
+                        || priorSnapshot.debt !== recordedDebtBefore
+                        || priorSnapshot.wealth !== recordedWealthBefore) {
+                        throw new Error(
+                            'processSettlementAnnual: year ' + year +
+                            ' was already processed, but an earlier financial event ' +
+                            'changed its starting balances. Historical annual settlement ' +
+                            'reconciliation is required before this year can be retried.'
+                        );
+                    }
+                }
+            }
             return {
                 success: true,
                 locationId: locationId,
