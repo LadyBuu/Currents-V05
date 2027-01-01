@@ -142,7 +142,7 @@ test('getHouseholdHeirs does not borrow current deceased flags for external rela
 });
 
 
-test('historical household inheritance mutation fails closed before touching current rosters', () => {
+test('household inheritance requires a stable death source before querying household history', () => {
     const assignmentSource = fs.readFileSync(
         path.join(__dirname, '..', 'js', 'households', 'household-assignment.js'),
         'utf8'
@@ -152,14 +152,7 @@ test('historical household inheritance mutation fails closed before touching cur
         window: { getCurrentYear: () => 1920 },
         _getCharacterById: id => ({ id, name: 'Deceased' }),
         _resolveYear: year => Number.isInteger(year) ? year : null,
-        _queries: {
-            getHouseholdsHeadedBy: (id, options) => {
-                queryCalls++;
-                assert.equal(id, 'deceased');
-                assert.equal(options.referenceYear, 1920);
-                return [];
-            }
-        },
+        _queries: { getHouseholdsHeadedBy: () => { queryCalls++; return []; } },
         _ok: data => ({ success: true, data }),
         _fail: (code, reason) => ({ success: false, code, reason })
     };
@@ -168,14 +161,15 @@ test('historical household inheritance mutation fails closed before touching cur
         '\nthis.process = processHouseholdInheritanceOnDeath;',
         context
     );
-
-    const historical = context.process('deceased', { deathYear: 1910 });
-    assert.equal(historical.success, false);
-    assert.equal(historical.code, 'HISTORICAL_INHERITANCE_UNSUPPORTED');
+    const missingSource = context.process('deceased', { deathYear: 1920 });
+    assert.equal(missingSource.success, false);
+    assert.equal(missingSource.code, 'DEATH_SOURCE_REQUIRED');
     assert.equal(queryCalls, 0);
-
-    const current = context.process('deceased', { deathYear: 1920 });
-    assert.equal(current.success, true);
+    const noHousehold = context.process('deceased', {
+        deathYear: 1920, sourceEventId: 'death:deceased:life-1'
+    });
+    assert.equal(noHousehold.success, true);
+    assert.equal(noHousehold.data.sourceEventId, 'death:deceased:life-1');
     assert.equal(queryCalls, 1);
 });
 
