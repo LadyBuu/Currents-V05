@@ -76,8 +76,8 @@ test('relationship death cleanup accepts BCE world years and backdates death-end
     const result = integrations.handleCharacterDeath('character-bce', { deathYear: -50 });
 
     assert.equal(result.success, true);
-    assert.equal(result.summary.deathYear, -50);
-    assert.equal(result.summary.romance.widowed[0], 'romance-bce');
+    assert.equal(result.deathYear, -50);
+    assert.equal(result.romance.widowed[0], 'romance-bce');
     assert.equal(updates.length, 1);
     assert.equal(updates[0].patch.endYear, -50);
 });
@@ -91,7 +91,7 @@ test('relationship death cleanup accepts year zero as a valid world year', () =>
     const result = integrations.handleCharacterDeath('character-zero', { deathYear: 0 });
 
     assert.equal(result.success, true);
-    assert.equal(result.summary.deathYear, 0);
+    assert.equal(result.deathYear, 0);
 });
 
 test('relationship death cleanup rejects years outside the canonical world-year range', () => {
