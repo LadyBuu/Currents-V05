@@ -62,7 +62,7 @@ test('settlement replay recalculates capped repayments and later interest after 
         type: 'debt_repayment', requestedAmount: 120
     });
     history.record(settlement, 1923, -10, 10, {
-    assert.match(annual, /interestRate: interestRate/);
+        type: 'debt_interest', interestRate: 0.1
     });
 
     const snapshot = history.getAtYear(settlement, 1923);
