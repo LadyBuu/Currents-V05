@@ -52,7 +52,7 @@ Both PR heads passed their Node and Chromium suites. The existing browser skip r
 
 - **PR #303 — selected-year tuition eligibility:** merged. Annual tuition now uses the institution policy snapshot for the selected year. The legacy `student.tuitionWaived` field is an enrollment-time snapshot of institutional policy, not a permanent personal waiver; it no longer keeps a student tuition-free after a public school becomes private. The regression test covers public/free enrolment followed by a private/paid policy year. Any future per-student waiver feature must have its own dated history rather than reusing that legacy snapshot.
 
-PR #303 passed **868/868 Node tests** and **92/92 Chromium tests**, with the one existing Story Organiser skip. The integrated `main` run for the post-#303 head also passed Node **868/868**; its Chromium job is tracked in the workflow run below.
+PR #303 passed **868/868 Node tests** and **92/92 Chromium tests**, with the one existing Story Organiser skip. The integrated post-#303 main run [#53150383816](https://github.com/LadyBuu/Currents-V05/actions/runs/53150383816) also passed **868/868 Node tests** and **92/92 Chromium tests**, with zero failures and the same one known skip.
 
 ## Latest implementation reconciliation — 2026-12-31
 
