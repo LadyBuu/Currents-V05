@@ -32,9 +32,9 @@
 <main class="annual-wrap">
   <section class="annual-panel">
     <h2>Process the selected world year</h2>
-    <p class="annual-muted">This is an explicit, world-wide operation. It processes the selected year across character life-state reporting, salaries, tuition, education progression and finance, apprenticeships, government payroll and household tax, household economy, industry, settlement finance, and residence vacancies. The character stage reports who is alive or deceased in that year; it does not roll new mortality or change the selected year.</p>
+    <p class="annual-muted">This is an explicit, world-wide operation for the selected year. It processes character life-state reporting, character salaries, tuition, education progression and finance, apprenticeships, government payroll, household economy, industry, and settlement finance. The character stage reports who is alive or deceased in that year; it does not roll new mortality or change the selected year. Resident tax collection and residence-vacancy processing are excluded because those annual operations are not implemented yet.</p>
     <div class="annual-controls">
-      <label for="annualYear">Processing year <input id="annualYear" type="number" min="1" step="1"></label>
+      <label for="annualYear">Processing year <input id="annualYear" type="number" min="-10000" max="9999" step="1"></label>
       <button id="annualRun" class="annual-run" type="button">Run annual processing</button>
     </div>
     <p class="annual-muted">The preview below describes the stages that will run. It does not execute a dry run: several legacy stages mutate data even when their dry-run option is set. Each year can be attempted only once. If a run partially fails, review the report and restore a backup before attempting any manual recovery.</p>
@@ -45,9 +45,10 @@
       <li>Character life-state snapshot (no new mortality roll)</li><li>Character salary payments</li>
       <li>Private-school tuition</li><li>Education learning and graduation readiness</li>
       <li>Apprenticeship progression</li><li>Education funding and private-school profit</li>
-      <li>Government salaries</li><li>Household tax collection</li>
-      <li>Household annual economy</li><li>Industry annual economy</li><li>Settlement annual finance</li><li>Residence vacancy processing</li>
+      <li>Government salaries</li><li>Household annual economy</li>
+      <li>Industry annual economy</li><li>Settlement annual finance</li>
     </ul>
+    <p class="annual-muted">Not included yet: resident tax collection and residence-vacancy updates. Currents has no supported annual operation for either, so this page will not pretend that zero taxes or zero vacancies means the work was completed.</p>
   </section>
   <section id="annualReport" class="annual-panel" aria-live="polite" hidden>
     <h2 id="annualReportTitle">Annual processing report</h2>
@@ -288,17 +289,17 @@ function boot(){
  button.addEventListener('click',function(){
   if(button.disabled)return;
   var year=Number(yearInput.value);
-  if(!Number.isInteger(year)||year<1||(typeof window.isValidYear==='function'&&!window.isValidYear(year))){
+  if(!Number.isInteger(year)||typeof window.isValidYear!=='function'||!window.isValidYear(year)){
    window.alert('Enter a valid world year.');yearInput.focus();return;
   }
-  var confirmText='Run the full annual processing pipeline for year '+year+'?\n\nThis changes the world and may make payments, collect taxes, age characters and trigger mortality. A year can only be attempted once. Export a backup first.';
+  var annualOptions={showToast:false,collectTaxes:false,processResidences:false};\n  var readiness=window.getAnnualProcessingPreflight(year,annualOptions);\n  if(!readiness||readiness.ready!==true){\n   renderReport({success:false,year:year,reason:'Annual processing is not ready. No changes were made.',errors:(readiness&&readiness.blockers||['The annual preflight check is unavailable.']).map(function(message){return {system:'preflight',error:message};})});\n   return;\n  }\n  var confirmText='Run the supported annual processing stages for year '+year+'?\\n\\nThis can make salary and tuition payments, progress education and apprenticeships, process school finances, government payroll, household economies, industry, and settlement finances. It does not roll mortality or change the world year. Resident tax collection and residence vacancies are not included. A year can only be attempted once. Export a backup first.';
   if(!window.confirm(confirmText))return;
   button.disabled=true;button.textContent='Processing…';
   report.hidden=false;report.dataset.state='running';reportTitle.textContent='Processing year '+year;
   reportBody.textContent='The annual pipeline is running. Please keep this page open.';
   window.setTimeout(function(){
    var result;
-   try{result=window.processFullAnnualUpdate(year,{showToast:false});}
+   try{result=window.processFullAnnualUpdate(year,annualOptions);}
    catch(error){result={success:false,year:year,reason:error&&error.message?error.message:String(error),errors:[]};}
    renderReport(result);
    button.textContent='Annual processing attempted';
