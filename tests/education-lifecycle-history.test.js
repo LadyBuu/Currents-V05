@@ -564,3 +564,23 @@ test('withdrawal and tuition-policy histories cannot be overwritten through gene
     assert.match(updateInstitution, /'withdrawals'/);
     assert.match(updateInstitution, /'tuitionPolicyHistory'/);
 });
+
+
+test('Education lifecycle modals accept BCE and year-zero calendar dates but keep degree years ordinal', () => {
+    const source = fs.readFileSync(
+        path.join(root, 'js/education/modals-education.js'), 'utf8'
+    );
+    assert.match(source, /function _isValidWorldYear\(year\)/);
+    assert.match(source, /_isValidWorldYear\(enrollYear\)/);
+    assert.match(source, /_isValidWorldYear\(startYear\)/);
+    assert.match(source, /_isValidWorldYear\(gradYear\)/);
+    assert.match(source, /_isValidWorldYear\(withdrawalYear\)/);
+    assert.match(source, /_isValidWorldYear\(enrolledYear\)/);
+    assert.match(source, /_isValidWorldYear\(graduationYear\)/);
+    assert.match(source, /id="enrollYear"[\s\S]*?min="-10000"/);
+    assert.match(source, /id="headmasterStartYear"[\s\S]*?min="-10000"/);
+    assert.match(source, /id="graduateYear"[\s\S]*?min="-10000"/);
+    assert.match(source, /id="educationWithdrawalYear"[\s\S]*?min="-10000"/);
+    assert.match(source, /id="enrollDegreeYear"[\s\S]*?min="1"/);
+    assert.match(source, /id="editStudentDegreeYear" min="1"/);
+});
