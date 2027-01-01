@@ -718,7 +718,7 @@
                             enterprise.history.some(function (entry) {
                                 return entry && entry.sourceEventId === options.sourceEventId &&
                                     entry.source === 'household_death' &&
-                                    entry.previousOwnerId === record.id && entry.heirId;
+                                    entry.previousOwnerId === record.id;
                             });
                     });
                 if (!alreadyIncluded && (sourceRecorded || enterpriseSourceRecorded)) households.push(record);
@@ -745,11 +745,11 @@
                         ? enterpriseRecord.history.find(function (entry) {
                             return entry && entry.sourceEventId === options.sourceEventId &&
                                 entry.source === 'household_death' &&
-                                entry.previousOwnerId === h.id && entry.heirId;
+                                entry.previousOwnerId === h.id;
                         }) : null;
                     if (sourceEvent) existingInheritance = {
                         sourceEventId: options.sourceEventId, deceasedId: characterId,
-                        heirId: sourceEvent.heirId, year: sourceEvent.year
+                        heirId: sourceEvent.heirId || null, year: sourceEvent.year
                     };
                 }
             }
