@@ -844,7 +844,14 @@ test('persisted mortality refuses to mutate characters when the IndexedDB journa
         'utf8'
     );
     let evaluations = 0;
-    let writes = 0;
+    let deathWrites = 0;
+    const character = {
+        id: 'should-not-be-evaluated',
+        birthYear: 1880,
+        gender: 'female',
+        isDeceased: false,
+        lifeEvents: []
+    };
     const window = {
         masterData: { data: { mortalityOperations: [] } },
         getCurrentYear: () => 1900,
@@ -862,14 +869,16 @@ test('persisted mortality refuses to mutate characters when the IndexedDB journa
         _mortalityOperationSignature: (start, count, seed, max) => JSON.stringify([start, count, seed, max]),
         _mortalityOperationIdFor: signature => 'mortality-' + signature.length,
         CS: {
-            getLivingCharacters: () => {
-                evaluations++;
-                return [{ id: 'should-not-be-evaluated' }];
-            },
-            getLiveCharacterForMutation: () => {
-                writes++;
-                return null;
-            }
+            getLivingCharacters: () => [character],
+            getLiveCharacterForMutation: id => id === character.id ? character : null
+        },
+        _evaluateCharacterForYear: () => {
+            evaluations++;
+            return { died: false };
+        },
+        _markDeceasedWithReferenceYear: () => {
+            deathWrites++;
+            return { success: true };
         },
         console,
         Date,
@@ -895,7 +904,7 @@ test('persisted mortality refuses to mutate characters when the IndexedDB journa
     assert.equal(result.success, false);
     assert.equal(result.code, 'MORTALITY_JOURNAL_SAVE_FAILED');
     assert.equal(evaluations, 0);
-    assert.equal(writes, 0);
+    assert.equal(deathWrites, 0);
 });
 
 
