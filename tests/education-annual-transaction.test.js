@@ -725,3 +725,42 @@ test('annual tuition reverses a prior payment when the student died in a BCE yea
     assert.equal(harness.institution.students[0].tuitionPayments[0].amount, 0);
     assert.equal(harness.institution.students[0].tuitionPaid, 0);
 });
+
+
+test('annual tuition recognises year-zero withdrawal, graduation and death boundaries', () => {
+    const withdrawn = loadTuitionHarness({
+        enrollmentYear: -1,
+        withdrawn: true,
+        withdrawalYear: 0
+    });
+    const withdrawalResult = withdrawn.commands.chargeAnnualTuition('school-a', 'student-a', 1);
+    assert.equal(withdrawalResult.success, true);
+    assert.equal(withdrawalResult.skipped, true);
+    assert.equal(withdrawalResult.reason, 'Student withdrew before the selected year');
+
+    const graduated = loadTuitionHarness({
+        enrollmentYear: -1,
+        graduated: true,
+        graduateRoster: true,
+        graduationYear: -1
+    });
+    const graduationResult = graduated.commands.chargeAnnualTuition('school-a', 'student-a', 1);
+    assert.equal(graduationResult.success, true);
+    assert.equal(graduationResult.skipped, true);
+    assert.equal(graduationResult.reason, 'Student graduated before the selected year');
+
+    const deceased = loadTuitionHarness({
+        enrollmentYear: -1,
+        characterProjection: {
+            id: 'student-a',
+            name: 'Student A',
+            isDeceased: true,
+            isDeleted: false,
+            deathYear: -2
+        }
+    });
+    const deathResult = deceased.commands.chargeAnnualTuition('school-a', 'student-a', 1);
+    assert.equal(deathResult.success, true);
+    assert.equal(deathResult.skipped, true);
+    assert.equal(deathResult.reason, 'Student died before the selected year');
+});
