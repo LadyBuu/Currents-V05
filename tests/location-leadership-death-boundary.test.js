@@ -150,3 +150,67 @@ test('current-year location death may close an undated active leader term', () =
     assert.equal(place.leaderId, null);
     assert.equal(harness.commits, 1);
 });
+
+
+test('source-keyed location death correction only backdates the matching leader-term death effect', () => {
+    const place = {
+        id: 'town',
+        leaderId: null,
+        leaderAssignments: [
+            { id: 'matching-life', characterId: 'c1', isActive: false, startYear: 1900, endYear: 1930, endReason: 'death', endSourceEventId: 'death:c1:life-1' },
+            { id: 'other-life', characterId: 'c1', isActive: false, startYear: 1900, endYear: 1930, endReason: 'death', endSourceEventId: 'death:c1:life-2' },
+            { id: 'legacy', characterId: 'c1', isActive: false, startYear: 1900, endYear: 1930, endReason: 'death' }
+        ]
+    };
+    const harness = loadDeathHandler([place]);
+    const result = harness.handle('c1', 1920, 'death:c1:life-1');
+
+    assert.equal(result.success, true);
+    assert.equal(place.leaderAssignments[0].endYear, 1920);
+    assert.equal(place.leaderAssignments[1].endYear, 1930);
+    assert.equal(place.leaderAssignments[2].endYear, 1930);
+    assert.equal(harness.commits, 1);
+});
+
+test('new location death endings retain their source event identity', () => {
+    const place = {
+        id: 'town',
+        leaderId: 'c1',
+        leaderAssignments: [
+            { id: 'active', characterId: 'c1', isActive: true, startYear: 1900, endYear: null }
+        ]
+    };
+    const harness = loadDeathHandler([place]);
+    const result = harness.handle('c1', 1920, 'death:c1:life-1');
+
+    assert.equal(result.success, true);
+    assert.equal(place.leaderAssignments[0].endSourceEventId, 'death:c1:life-1');
+    assert.equal(place.leaderAssignments[0].endYear, 1920);
+});
+
+
+test('source-keyed location death correction only backdates the matching leader-term death effect', () => {
+    const place = { id: 'town', leaderId: null, leaderAssignments: [
+        { id: 'matching-life', characterId: 'c1', isActive: false, startYear: 1900, endYear: 1930, endReason: 'death', endSourceEventId: 'death:c1:life-1' },
+        { id: 'other-life', characterId: 'c1', isActive: false, startYear: 1900, endYear: 1930, endReason: 'death', endSourceEventId: 'death:c1:life-2' },
+        { id: 'legacy', characterId: 'c1', isActive: false, startYear: 1900, endYear: 1930, endReason: 'death' }
+    ]};
+    const harness = loadDeathHandler([place]);
+    const result = harness.handle('c1', 1920, 'death:c1:life-1');
+    assert.equal(result.success, true);
+    assert.equal(place.leaderAssignments[0].endYear, 1920);
+    assert.equal(place.leaderAssignments[1].endYear, 1930);
+    assert.equal(place.leaderAssignments[2].endYear, 1930);
+    assert.equal(harness.commits, 1);
+});
+
+test('new location death endings retain their source event identity', () => {
+    const place = { id: 'town', leaderId: 'c1', leaderAssignments: [
+        { id: 'active', characterId: 'c1', isActive: true, startYear: 1900, endYear: null }
+    ]};
+    const harness = loadDeathHandler([place]);
+    const result = harness.handle('c1', 1920, 'death:c1:life-1');
+    assert.equal(result.success, true);
+    assert.equal(place.leaderAssignments[0].endSourceEventId, 'death:c1:life-1');
+    assert.equal(place.leaderAssignments[0].endYear, 1920);
+});

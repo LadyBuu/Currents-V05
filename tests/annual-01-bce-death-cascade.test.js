@@ -106,3 +106,4 @@ test('relationship death cleanup rejects years outside the canonical world-year 
     assert.equal(result.code, 'INVALID_DEATH_YEAR');
     assert.equal(updates.length, 0);
 });
+
