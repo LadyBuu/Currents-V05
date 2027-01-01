@@ -38,7 +38,7 @@ test('Household Overview resolves its displayed household name from the selected
 
 test('household head changes are written as effective-year history events', () => {
     assert.match(commands, /function _recordHouseholdHeadChange/);
-    assert.match(commands, /_recordHouseholdHeadChange\(household, characterId, year, reason, previousHead\)/);
+    assert.match(commands, /_recordHouseholdHeadChange\\(household, characterId, year, reason, previousHead(?:, options.sourceEventId)?\\)/);
     assert.match(commands, /_recordHouseholdHeadChange\(household, null, year, reason, previousHead\)/);
     assert.match(commands, /'Succession after removal'/);
     assert.match(commands, /'Succession after transfer'/);
