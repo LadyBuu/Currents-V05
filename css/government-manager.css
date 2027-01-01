@@ -231,69 +231,162 @@
 
 .gov-inline-81 { font-size:0.6rem; color:var(--accent); }
 
-.gov-inline-82 { text-align:center; padding:40px; color:var(--dim); font-size:0.65rem; }
+.gov-inline-82 { text-align:center; padding:40px; color:var(--dim);
+    font-size: .78rem;
+    line-height: 1.45; }
 
-.gov-inline-83 { font-size:0.5rem; color:var(--dim); margin-top:4px; display:flex; gap:12px; flex-wrap:wrap; }
+.gov-inline-83 { margin-top:4px; display:flex; gap:12px; flex-wrap:wrap;
+    line-height: 1.45;
+    font-size: .72rem;
+    color: var(--dim); }
 
-.gov-inline-84 { display:flex; gap:4px; flex-shrink:0; }
+.gov-inline-84 { display:flex; gap:4px; flex-shrink:0;
+    font-size: .78rem;
+    line-height: 1.45; }
 
-.gov-inline-85 { background:none; border:none; cursor:pointer; color:var(--accent); padding:2px 4px; font-size:0.6rem; }
+.gov-inline-85 { background:none; border:none; cursor:pointer; color:var(--accent);
+    line-height: 1.45;
+    min-height: 2rem;
+    padding: .35rem .65rem;
+    border-radius: var(--radius);
+    font-size: .74rem; }
 
-.gov-inline-86 { background:none; border:none; cursor:pointer; color:var(--dim); padding:2px 4px; font-size:0.6rem; }
+.gov-inline-86 { background:none; border:none; cursor:pointer; color:var(--dim);
+    line-height: 1.45;
+    min-height: 2rem;
+    padding: .35rem .65rem;
+    border-radius: var(--radius);
+    font-size: .74rem; }
 
-.gov-inline-87 { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:6px; }
+.gov-inline-87 { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:6px;
+    font-size: .78rem;
+    line-height: 1.45; }
 
-.gov-inline-88 { flex:1; min-width:0; }
+.gov-inline-88 { flex:1; min-width:0;
+    font-size: .78rem;
+    line-height: 1.45; }
 
-.gov-inline-89 { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.gov-inline-89 { display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    font-size: .78rem;
+    line-height: 1.45; }
 
-.gov-inline-90 { font-size:0.85rem; }
+.gov-inline-90 {
+    font-size: .78rem;
+    line-height: 1.45; }
 
-.gov-inline-91 { font-size:0.55rem; background:var(--accent); padding:2px 8px; border-radius:12px; color:white; }
+.gov-inline-91 { background:var(--accent); padding:2px 8px; border-radius:12px; color:white;
+    font-size: .78rem;
+    line-height: 1.45; }
 
-.gov-inline-92 { font-size:0.6rem; color:var(--dim); margin-top:4px; }
+.gov-inline-92 { margin-top:4px;
+    line-height: 1.45;
+    font-size: .72rem;
+    color: var(--dim); }
 
-.gov-inline-93 { font-size:0.55rem; color:var(--dim); margin-top:4px; display:flex; gap:12px; flex-wrap:wrap; }
+.gov-inline-93 { margin-top:4px; display:flex; gap:12px; flex-wrap:wrap;
+    line-height: 1.45;
+    font-size: .72rem;
+    color: var(--dim); }
 
-.gov-inline-94 { text-align:right; flex-shrink:0; display:flex; align-items:center; gap:8px; }
+.gov-inline-94 { text-align:right; flex-shrink:0; display:flex; align-items:center; gap:8px;
+    font-size: .78rem;
+    line-height: 1.45; }
 
-.gov-inline-95 { font-size:0.55rem; color:var(--accent); }
+.gov-inline-95 {
+    line-height: 1.45;
+    font-size: .72rem;
+    color: var(--dim); }
 
-.gov-inline-96 { text-align:center; padding:20px; color:var(--dim); font-size:0.6rem; }
+.gov-inline-96 { text-align:center; padding:20px; color:var(--dim);
+    font-size: .78rem;
+    line-height: 1.45; }
 
-.gov-inline-97 { font-size:0.5rem; color:var(--accent); margin-left:6px; }
+.gov-inline-97 { margin-left:6px;
+    line-height: 1.45;
+    font-size: .72rem;
+    color: var(--dim); }
 
-.gov-inline-98 { display:flex; gap:4px; }
+.gov-inline-98 { display:flex; gap:4px;
+    font-size: .78rem;
+    line-height: 1.45; }
 
-.gov-inline-99 { background:none; border:none; cursor:pointer; color:var(--accent); padding:2px 4px; font-size:0.5rem; }
+.gov-inline-99 { background:none; border:none; cursor:pointer; color:var(--accent);
+    line-height: 1.45;
+    min-height: 2rem;
+    padding: .35rem .65rem;
+    border-radius: var(--radius);
+    font-size: .74rem; }
 
-.gov-inline-100 { background:none; border:none; cursor:pointer; color:var(--dim); padding:2px 4px; font-size:0.5rem; }
+.gov-inline-100 { background:none; border:none; cursor:pointer; color:var(--dim);
+    line-height: 1.45;
+    min-height: 2rem;
+    padding: .35rem .65rem;
+    border-radius: var(--radius);
+    font-size: .74rem; }
 
-.gov-inline-101 { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; }
+.gov-inline-101 { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;
+    font-size: .78rem;
+    line-height: 1.45; }
 
-.gov-inline-102 { font-size:0.55rem; color:var(--dim); display:flex; gap:8px; align-items:center; }
+.gov-inline-102 { display:flex; gap:8px; align-items:center;
+    line-height: 1.45;
+    font-size: .72rem;
+    color: var(--dim); }
 
-.gov-inline-103 { font-size:0.45rem; color:var(--accent); margin-left:6px; }
+.gov-inline-103 { margin-left:6px;
+    line-height: 1.45;
+    font-size: .72rem;
+    color: var(--dim); }
 
-.gov-inline-104 { background:none; border:none; cursor:pointer; color:var(--warn); padding:2px 4px; font-size:0.45rem; }
+.gov-inline-104 { background:none; border:none; cursor:pointer; color:var(--warn);
+    line-height: 1.45;
+    min-height: 2rem;
+    padding: .35rem .65rem;
+    border-radius: var(--radius);
+    font-size: .74rem; }
 
-.gov-inline-105 { font-size:0.65rem; }
+.gov-inline-105 {
+    font-size: .78rem;
+    line-height: 1.45; }
 
-.gov-inline-106 { font-size:0.5rem; color:var(--dim); display:flex; gap:8px; align-items:center; }
+.gov-inline-106 { display:flex; gap:8px; align-items:center;
+    line-height: 1.45;
+    font-size: .72rem;
+    color: var(--dim); }
 
-.gov-inline-107 { color:var(--dim); text-align:center; padding:20px; font-size:0.6rem; }
+.gov-inline-107 { color:var(--dim); text-align:center; padding:20px;
+    font-size: .78rem;
+    line-height: 1.45; }
 
-.gov-inline-108 { text-align:right; font-size:0.55rem; color:var(--accent); }
+.gov-inline-108 { text-align:right;
+    line-height: 1.45;
+    font-size: .72rem;
+    color: var(--dim); }
 
-.gov-inline-109 { background:var(--bg2); border-radius:8px; padding:12px; border-left:3px solid var(--accent); }
+.gov-inline-109 { padding:12px; border-left:3px solid var(--accent);
+    font-size: .78rem;
+    line-height: 1.45;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg2); }
 
-.gov-inline-110 { font-size:0.5rem; }
+.gov-inline-110 {
+    line-height: 1.45;
+    font-size: .72rem;
+    color: var(--dim); }
 
-.gov-inline-111 { text-align:center; padding:20px; color:var(--dim); }
+.gov-inline-111 { text-align:center; padding:20px; color:var(--dim);
+    font-size: .78rem;
+    line-height: 1.45; }
 
-.gov-inline-112 { cursor:pointer; }
+.gov-inline-112 { cursor:pointer;
+    font-size: .78rem;
+    line-height: 1.45; }
 
-.gov-inline-113 { font-size:0.55rem; color:var(--dim); display:flex; gap:8px; }
+.gov-inline-113 { display:flex; gap:8px;
+    line-height: 1.45;
+    font-size: .72rem;
+    color: var(--dim); }
 
 /* Semantic classes for the final Government Manager inline-style migration. */
 .gov-history-date { font-size:0.55rem; }
@@ -354,7 +447,6 @@
   outline-offset: 2px;
 }
 
-
 /* Government Manager component styling. The old inline-style migration left
    many utility classes with sub-0.6rem text and almost no component structure. */
 #panelContent {
@@ -394,64 +486,18 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
-#panelContent :where(.gov-inline-1, .gov-inline-2, .gov-inline-3, .gov-inline-4,
-.gov-inline-5, .gov-inline-6, .gov-inline-7, .gov-inline-8, .gov-inline-9,
-.gov-inline-10, .gov-inline-11, .gov-inline-12, .gov-inline-13, .gov-inline-14,
-.gov-inline-15, .gov-inline-16, .gov-inline-17, .gov-inline-18, .gov-inline-19,
-.gov-inline-20, .gov-inline-21, .gov-inline-22, .gov-inline-23, .gov-inline-24,
-.gov-inline-25, .gov-inline-26, .gov-inline-27, .gov-inline-28, .gov-inline-29,
-.gov-inline-30, .gov-inline-31, .gov-inline-32, .gov-inline-33, .gov-inline-34,
-.gov-inline-35, .gov-inline-36, .gov-inline-37, .gov-inline-38, .gov-inline-39,
-.gov-inline-40, .gov-inline-41, .gov-inline-42, .gov-inline-43, .gov-inline-44,
-.gov-inline-45, .gov-inline-46, .gov-inline-47, .gov-inline-48, .gov-inline-49,
-.gov-inline-50, .gov-inline-51, .gov-inline-52, .gov-inline-53, .gov-inline-54,
-.gov-inline-55, .gov-inline-56, .gov-inline-57, .gov-inline-58, .gov-inline-59,
-.gov-inline-60, .gov-inline-61, .gov-inline-62, .gov-inline-63, .gov-inline-64,
-.gov-inline-65, .gov-inline-66, .gov-inline-67, .gov-inline-68, .gov-inline-69,
-.gov-inline-70, .gov-inline-71, .gov-inline-72, .gov-inline-73, .gov-inline-74,
-.gov-inline-75, .gov-inline-76, .gov-inline-77, .gov-inline-78, .gov-inline-79,
-.gov-inline-80, .gov-inline-81, .gov-inline-82, .gov-inline-83, .gov-inline-84,
-.gov-inline-85, .gov-inline-86, .gov-inline-87, .gov-inline-88, .gov-inline-89,
-.gov-inline-90, .gov-inline-91, .gov-inline-92, .gov-inline-93, .gov-inline-94,
-.gov-inline-95, .gov-inline-96, .gov-inline-97, .gov-inline-98, .gov-inline-99,
-.gov-inline-100, .gov-inline-101, .gov-inline-102, .gov-inline-103, .gov-inline-104,
-.gov-inline-105, .gov-inline-106, .gov-inline-107, .gov-inline-108, .gov-inline-109,
-.gov-inline-110, .gov-inline-111, .gov-inline-112, .gov-inline-113) {
+#panelContent :where(.gov-inline-1, .gov-inline-6, .gov-inline-19, .gov-inline-20, .gov-inline-27, .gov-inline-28, .gov-inline-42, .gov-inline-45, .gov-inline-46, .gov-inline-49, .gov-inline-72) {
     font-size: .78rem;
     line-height: 1.45;
 }
-#panelContent :where(.gov-inline-4, .gov-inline-6, .gov-inline-10, .gov-inline-16,
-.gov-inline-20, .gov-inline-21, .gov-inline-23, .gov-inline-27, .gov-inline-31,
-.gov-inline-39, .gov-inline-43, .gov-inline-47, .gov-inline-48, .gov-inline-49,
-.gov-inline-64, .gov-inline-69, .gov-inline-72, .gov-inline-79, .gov-inline-80,
-.gov-inline-81, .gov-inline-83, .gov-inline-92, .gov-inline-93, .gov-inline-95,
-.gov-inline-97, .gov-inline-102, .gov-inline-103, .gov-inline-106, .gov-inline-108,
-.gov-inline-110, .gov-inline-113) {
+#panelContent :where(.gov-inline-6, .gov-inline-20, .gov-inline-27, .gov-inline-49, .gov-inline-72) {
     font-size: .72rem;
     color: var(--dim);
 }
-#panelContent :where(.gov-inline-33, .gov-inline-37, .gov-inline-68) {
-    gap: .75rem;
-    align-items: stretch;
-}
-#panelContent :where(.gov-inline-34, .gov-inline-38, .gov-inline-44, .gov-inline-56,
-.gov-inline-74, .gov-inline-109, .gov-position-summary, .gov-list-summary) {
+#panelContent :where(.gov-position-summary, .gov-list-summary) {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--bg2);
-}
-#panelContent :where(.gov-inline-35, .gov-inline-36, .gov-inline-58, .gov-inline-75, .gov-inline-76) {
-    font-size: 1.15rem;
-    font-weight: 700;
-    line-height: 1.2;
-}
-#panelContent :where(.gov-inline-15, .gov-inline-52, .gov-inline-53, .gov-inline-54,
-.gov-inline-63, .gov-inline-85, .gov-inline-86, .gov-inline-99, .gov-inline-100,
-.gov-inline-104) {
-    min-height: 2rem;
-    padding: .35rem .65rem;
-    border-radius: var(--radius);
-    font-size: .74rem;
 }
 #panelContent :where(.gov-details-container, .gh-tab-container, .law-tab-container) {
     display: flex;
@@ -494,8 +540,7 @@
     font-size: .9rem;
     font-weight: 650;
 }
-#panelContent :where(.gov-leader-item, .gh-leader-card, .gh-official-card, .law-item,
-.department-item, .position-item, .assignment-item, .candidate-item) {
+#panelContent :where(.gov-leader-item, .gh-leader-card, .gh-official-card, .law-item, .department-item, .position-item, .assignment-item, .candidate-item) {
     min-width: 0;
     padding: .75rem .85rem;
     border: 1px solid var(--border);
@@ -503,24 +548,19 @@
     background: var(--bg3);
     color: var(--text);
 }
-#panelContent :where(.gov-leader-item, .gh-leader-card, .gh-official-card, .law-item,
-.department-item, .position-item, .assignment-item) + :where(.gov-leader-item, .gh-leader-card, .gh-official-card, .law-item,
-.department-item, .position-item, .assignment-item) { margin-top: .55rem; }
+#panelContent :where(.gov-leader-item, .gh-leader-card, .gh-official-card, .law-item, .department-item, .position-item, .assignment-item) + :where(.gov-leader-item, .gh-leader-card, .gh-official-card, .law-item, .department-item, .position-item, .assignment-item) { margin-top: .55rem; }
 #panelContent :where(.gov-leader-info, .gh-leader-info, .gh-official-info) {
     display: flex;
     flex-direction: column;
     gap: .2rem;
     min-width: 0;
 }
-#panelContent :where(.gov-leader-title, .gov-leader-period, .gov-leader-since,
-.gh-leader-period, .gh-leader-start, .gh-leader-end, .gh-official-position,
-.gh-official-departments, .law-meta, .law-description, .law-punishment-desc) {
+#panelContent :where(.gov-leader-title, .gov-leader-period, .gov-leader-since, .gh-leader-period, .gh-leader-start, .gh-leader-end, .gh-official-position, .gh-official-departments, .law-meta, .law-description, .law-punishment-desc) {
     color: var(--dim);
     font-size: .76rem;
     line-height: 1.5;
 }
-#panelContent :where(.gov-leader-actions, .gh-leader-actions, .gh-tab-actions,
-.law-tab-actions, .gov-details-actions, .law-actions) {
+#panelContent :where(.gov-leader-actions, .gh-leader-actions, .gh-tab-actions, .law-tab-actions, .gov-details-actions, .law-actions) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -690,5 +730,25 @@
     font-size: .75rem;
 }
 
-
 .sidebar-overlay { --sidebar-overlay-background: rgba(0,0,0,0.8); }
+
+/* Departments and Economy */
+.dept-tab-header, .eco-details-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.dept-tab-actions, .eco-details-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.dept-btn, .eco-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg2); color: var(--text); font: 500 .74rem var(--f-body); cursor: pointer; }
+.dept-btn:hover, .eco-btn:hover { border-color: var(--accent); }
+.dept-btn-add { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.dept-budget-summary, .eco-stats-grid, .eco-settlement-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 8px; margin-bottom: 12px; }
+.dept-budget-item, .eco-stat-card, .eco-prosperity, .eco-crime, .eco-justice, .eco-watch, .eco-salary-budget, .eco-religion { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg2); }
+.dept-budget-item, .eco-stat-card { display: flex; flex-direction: column; gap: 2px; }
+.eco-stat-card { flex-direction: row; align-items: center; gap: 10px; }
+.eco-stat-icon { flex: none; color: var(--accent); }
+.dept-budget-label, .eco-stat-label, .eco-prosperity-label, .eco-crime-label, .eco-justice-label, .eco-watch-label, .eco-salary-label, .eco-religion-label { color: var(--dim); font: .62rem var(--f-display); text-transform: uppercase; letter-spacing: .06em; }
+.dept-budget-value, .eco-stat-value, .eco-prosperity-value, .eco-crime-value, .eco-justice-value, .eco-watch-value, .eco-salary-value, .eco-religion-value { font-weight: 600; font-size: .95rem; }
+.eco-stat-sub, .eco-watch-size, .eco-form-hint { color: var(--dim); font-size: .68rem; font-weight: 400; }
+.eco-integration-banner, .eco-edit-warning { margin-bottom: 12px; padding: 8px 12px; border-left: 3px solid var(--accent); border-radius: var(--radius); background: var(--bg3); color: var(--dim); font-size: .74rem; }
+.eco-prosperity-bar { height: 6px; margin: 6px 0; border-radius: 3px; background: var(--bg3); overflow: hidden; }
+.eco-prosperity-fill { height: 100%; background: var(--accent); }
+.dept-empty, .dept-details-empty, .eco-details-empty { padding: 20px; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--dim); text-align: center; font-size: .8rem; }
+.eco-watch-toggle { display: flex; align-items: center; gap: 8px; }
+.eco-settlement-details > :is(h3, h4, h5) { grid-column: 1 / -1; margin: 0; }
