@@ -622,7 +622,9 @@ test('persisted mortality operations are idempotent and reject parameter reuse',
             '_mortalityOperationSignature', '_mortalityOperationIdFor',
             '_mortalityOperationCollection', '_persistMortalityOperation',
             '_mortalityOperationCharacters', '_mortalityOperationDeathEvents',
-            '_hasIdInList', '_removeIdFromList', '_mortalityOperationResult',
+            '_mortalityLifeEventSignature', '_snapshotMortalitySubjects',
+            '_validateMortalitySubject', '_hasIdInList', '_removeIdFromList',
+            '_mortalityOperationResult',
             '_recoverMortalityOperationCascades', '_createSeededMortalityRandom',
             'advanceMortality'
         ].map(name => extractFunction(source, name)).join('\n') +
@@ -877,6 +879,9 @@ test('persisted mortality refuses to mutate characters when the IndexedDB journa
         extractFunction(source, '_mortalityOperationSignature') +
         '\n' + extractFunction(source, '_mortalityOperationIdFor') +
         '\n' + extractFunction(source, '_mortalityOperationCollection') +
+        '\n' + extractFunction(source, '_mortalityLifeEventSignature') +
+        '\n' + extractFunction(source, '_snapshotMortalitySubjects') +
+        '\n' + extractFunction(source, '_validateMortalitySubject') +
         '\n' + extractFunction(source, '_persistMortalityOperation') +
         '\n' + extractFunction(source, 'advanceMortality') +
         '\nthis.advanceMortality = advanceMortality;',
@@ -967,7 +972,8 @@ test('forward mortality commits one death through the durable journal before com
             '_mortalityOperationCharacters', '_mortalityOperationDeathEvents',
             '_hasIdInList', '_removeIdFromList', '_mortalityOperationResult',
             '_recoverMortalityOperationCascades', '_createSeededMortalityRandom',
-            '_die', 'advanceMortality'
+            '_mortalityLifeEventSignature', '_snapshotMortalitySubjects',
+            '_validateMortalitySubject', '_die', 'advanceMortality'
         ].map(name => extractFunction(source, name)).join('\n') +
         '\nthis.advanceMortality = advanceMortality;',
         context
