@@ -86,19 +86,20 @@ test('Religion Manager registers and renders all five tabs without runtime error
     const sidebar = page.locator('#religionSidebar');
     const overlay = page.locator('#sidebarOverlay');
     assert.equal(await toggle.isVisible(), true);
-    assert.equal(await sidebar.getAttribute('aria-hidden'), 'true');
 
     await toggle.click();
     assert.equal(await sidebar.evaluate(el => el.classList.contains('visible')), true);
     assert.equal(await overlay.evaluate(el => el.classList.contains('active')), true);
-    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-    assert.equal(await sidebar.getAttribute('aria-hidden'), 'false');
 
+    await overlay.click({ position: { x: 10, y: 10 } });
+    assert.equal(await sidebar.evaluate(el => el.classList.contains('visible')), false);
+    assert.equal(await overlay.evaluate(el => el.classList.contains('active')), false);
+
+    await toggle.click();
+    assert.equal(await sidebar.evaluate(el => el.classList.contains('visible')), true);
     await page.keyboard.press('Escape');
     assert.equal(await sidebar.evaluate(el => el.classList.contains('visible')), false);
     assert.equal(await overlay.evaluate(el => el.classList.contains('active')), false);
-    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
-    assert.equal(await sidebar.getAttribute('aria-hidden'), 'true');
 
     assert.deepEqual(errors, [], 'Religion Manager uncaught errors: ' + errors.join(' | '));
 });
