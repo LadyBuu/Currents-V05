@@ -20,4 +20,4 @@ All maintained documentation lives under [`docs/`](docs/README.md):
 - Browser regression suite: `npm run test:browser` (Playwright Chromium)
 - Script load order contract: [docs/reference/load-order.txt](docs/reference/load-order.txt)
 
-The `no touch/` folder holds quarantined legacy files kept for reference only. They are not part of the running application and must not be imported.
+The `docs/archive/quarantine/no-touch/` directory holds quarantined legacy files kept for reference only. They are not part of the running application and must not be imported.
