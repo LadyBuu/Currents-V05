@@ -146,3 +146,31 @@ test('Government death correction leaves death-ended appointments with unknown s
     assert.equal(departments[0].assignments[0].endYear, 1930);
     assert.equal(harness.getRehydrations(), 0);
 });
+
+
+test('Government historical death leaves an undated active appointment untouched', () => {
+    const departments = [{
+        id: 'dept-undated',
+        assignments: [{ characterId: 'c1', endYear: null }]
+    }];
+    const harness = loadOfficeRelease(departments);
+    const result = harness.api.handleCharacterDeath('c1', 1920);
+
+    assert.equal(result.success, true);
+    assert.equal(result.ended, 0);
+    assert.equal(departments[0].assignments[0].endYear, null);
+    assert.equal(harness.getRehydrations(), 0);
+});
+
+test('Government current-year death may close an undated active appointment', () => {
+    const departments = [{
+        id: 'dept-current',
+        assignments: [{ characterId: 'c1', endYear: null }]
+    }];
+    const harness = loadOfficeRelease(departments);
+    const result = harness.api.handleCharacterDeath('c1', 1440);
+
+    assert.equal(result.success, true);
+    assert.equal(result.ended, 1);
+    assert.equal(departments[0].assignments[0].endYear, 1440);
+});
