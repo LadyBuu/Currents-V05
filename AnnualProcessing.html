@@ -37,7 +37,7 @@
       <label for="annualYear">Processing year <input id="annualYear" type="number" min="-10000" max="9999" step="1"></label>
       <button id="annualRun" class="annual-run" type="button">Run annual processing</button>
     </div>
-    <p class="annual-muted">The preview below describes the stages that will run. It does not execute a dry run: several legacy stages mutate data even when their dry-run option is set. Each year can be attempted only once. If a run partially fails, review the report and restore a backup before attempting any manual recovery.</p>
+    <p class="annual-muted">The list below describes the stages that will run. This page does not execute a dry run because some legacy stages do not guarantee read-only behaviour. Education progression currently supports only the current world year. Each year can be attempted only once. If a run partially fails, review the report and restore a backup before attempting any manual recovery.</p>
   </section>
   <section class="annual-panel">
     <h2>Included stages</h2>
