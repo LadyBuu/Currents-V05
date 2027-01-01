@@ -449,6 +449,25 @@ test('annual workflow blocks missing required stages before writing the one-run 
     assert.equal(harness.getSaves(), 0, 'a blocked preflight must not consume the year');
 });
 
+test('annual preflight accepts the public EducationCommands finance API', () => {
+    const harness = loadProcessor();
+    const options = Object.assign({}, disabledStages, { processEducationFinances: true });
+    harness.context.EducationCommands = { processAllSchoolFinances: () => ({ success: true }) };
+    const result = harness.context.getAnnualProcessingPreflight(1440, options);
+    assert.equal(result.ready, true);
+    assert.deepEqual(Array.from(result.blockers), []);
+});
+
+test('annual preflight blocks historical education progression before locking', () => {
+    const harness = loadProcessor();
+    const options = Object.assign({}, disabledStages, { processEducation: true });
+    harness.context.EducationAnnual = { processAnnualEducation: () => ({ success: true }) };
+    const result = harness.context.processFullAnnualUpdate(1439, options);
+    assert.equal(result.success, false);
+    assert.ok(result.preflight.blockers.some(message => /only supports the current world year/.test(message)));
+    assert.equal(harness.data.annualProcessingRuns, undefined);
+    assert.equal(harness.getSaves(), 0);
+});
 test('annual preflight is read-only and respects disabled stages', () => {
     const harness = loadProcessor();
     const result = harness.context.getAnnualProcessingPreflight(1440, disabledStages);
