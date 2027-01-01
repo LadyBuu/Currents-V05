@@ -31,7 +31,7 @@
 
     function isYear(value) {
         if (typeof value !== 'number' || !isFinite(value) || Math.floor(value) !== value) return false;
-        if (typeof root.isValidYear === 'function') return root.isValidYear(value);
+        if (typeof yearValidator === 'function') return yearValidator(value);
         return value >= -10000 && value <= 9999;
     }
     function list(value) { return Array.isArray(value) ? value : []; }
@@ -56,6 +56,7 @@
         data = data || {};
         options = options || {};
         var lifeState = options.lifeState || root.getCharacterLifeStateAtYear;
+        var yearValidator = options.isValidYear || root.isValidYear;
 
         function index(records) {
             var map = new Map();
