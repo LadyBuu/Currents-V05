@@ -25,7 +25,7 @@ function loadFactory() {
 
 function loadValidation() {
     const window = {};
-    const context = { window, module: { exports: {} }, Date, Set, console };
+    const context = { window, module: { exports: {} }, Date, Set, Object, console };
     vm.runInNewContext(source('js/core/time.js'), context, { filename: 'js/core/time.js' });
     vm.runInNewContext(source('js/core/validation.js'), context, { filename: 'js/core/validation.js' });
     return window;
