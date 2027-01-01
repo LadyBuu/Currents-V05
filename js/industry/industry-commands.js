@@ -2962,6 +2962,13 @@
             }
         }
         if (priorTransfers.length) {
+            if (priorTransfers.every(function (item) { return item.event.year === year; })) {
+                return _ok({
+                    enterpriseIds: priorTransfers.map(function (item) { return item.enterprise.id; }),
+                    sourceHouseholdId: sourceHouseholdId, targetHouseholdId: targetHouseholdId,
+                    sourceEventId: sourceEventId, year: year, alreadyApplied: true
+                });
+            }
             if (owned.length) return _fail('Household enterprise succession is partially applied; refusing an unsafe correction.');
             var correctionPlans = priorTransfers.map(function (item) {
                 var history = item.enterprise.history.slice();
