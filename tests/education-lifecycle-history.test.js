@@ -487,7 +487,7 @@ test('historical tuition policy resolver selects the last complete policy at or 
     assert.equal(resolver(institution, 1407).ownershipType, 'public');
     assert.equal(resolver(institution, 1410).waiveTuition, true);
     assert.equal(resolver(institution, 1399).year, 0);
-    institution.tuitionPolicyHistory[2].waiveTuition = 'yes';
+    institution.tuitionPolicyHistory[4].waiveTuition = 'yes';
     assert.equal(resolver(institution, 1410), null, 'malformed policy must fail closed');
 });
 
