@@ -7,7 +7,8 @@ const vm = require('node:vm');
 const path = require('node:path');
 
 function extractFunction(source, name) {
-    const start = source.indexOf('    function ' + name + '(');
+    let start = source.indexOf('    async function ' + name + '(');
+    if (start === -1) start = source.indexOf('    function ' + name + '(');
     assert.notEqual(start, -1, 'function ' + name + ' exists');
     const brace = source.indexOf('{', start);
     let depth = 0;
