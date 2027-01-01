@@ -587,25 +587,40 @@ test('each death in a multi-life character receives a distinct stable source eve
     assert.equal(character.lifeEvents[3].sourceEventId, 'death:multi-life-source:life-2');
 });
 
-test('annual mortality _die dispatches the canonical source ID returned by markDeceased', async () => {
+test('annual mortality carries its death source ID through the real lifecycle dispatch to household inheritance', async () => {
     const lifecycleSource = fs.readFileSync(
         path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
         'utf8'
     );
-    const calls = [];
+    const householdCalls = [];
     const context = {
         MR: { DEATH_CAUSE: { MURDER: 'murder', EXECUTION: 'execution' } },
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _logEvent: () => {},
         _markDeceasedWithReferenceYear: (id, data, year) => ({
             success: true,
             sourceEventId: 'death:' + id + ':life-4'
         }),
-        _dispatchDeathEffects: (...args) => {
-            calls.push(args);
-            return { success: true };
+        _invokeDeathHandlers: () => [],
+        window: {
+            getCurrentYear: () => 1940,
+            FamilyCommands: null,
+            RankIssues: null,
+            EmploymentHistory: null,
+            HouseholdAssignment: {
+                processHouseholdInheritanceOnDeath: (id, options) => {
+                    householdCalls.push({ id, options });
+                    return { success: true };
+                }
+            },
+            HouseholdCommands: null
         }
     };
     vm.runInNewContext(
-        extractFunction(lifecycleSource, '_die') + '; this.die = _die;',
+        extractFunction(lifecycleSource, '_notifyCrossDomainDeath') + ';' +
+        extractFunction(lifecycleSource, '_dispatchDeathEffects') + ';' +
+        extractFunction(lifecycleSource, '_die') +
+        '; this.die = _die;',
         context
     );
     const character = { id: 'mortality-source-subject', name: 'Subject' };
@@ -616,10 +631,14 @@ test('annual mortality _die dispatches the canonical source ID returned by markD
     }, 'mortality-operation-4', null);
 
     assert.equal(result.ok, true);
-    assert.equal(calls.length, 1);
-    assert.equal(calls[0][0], character);
-    assert.equal(calls[0][1], 1940);
-    assert.equal(calls[0][4], 'death:mortality-source-subject:life-4');
+    assert.equal(result.cascade.success, true);
+    assert.deepEqual(householdCalls, [{
+        id: 'mortality-source-subject',
+        options: {
+            deathYear: 1940,
+            sourceEventId: 'death:mortality-source-subject:life-4'
+        }
+    }]);
 });
 
 test('retryDeathCascade targets an earlier manual death by sourceEventId after later life events', () => {
