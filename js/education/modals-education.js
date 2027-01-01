@@ -716,7 +716,7 @@
             '<label class="modal-field-label">Max Students</label>' +
             '<input type="number" id="editInstMaxStudents" value="' +
             s.maxStudents +
-            '" min="-10000" max="5000" class="modal-field">' +
+            '" min="1" max="5000" class="modal-field">' +
             '</div>' +
 
             '<section class="education-edit-section">' +
@@ -1457,7 +1457,7 @@
                         ' (' + degree.durationYears + ' years)</option>';
                 }).join('') + '</select>' +
                 '<label class="modal-field-label" style="margin-top:8px;">Starting degree year</label>' +
-                '<input type="number" id="enrollDegreeYear" class="modal-field" min="-10000" max="20" value="1">' +
+                '<input type="number" id="enrollDegreeYear" class="modal-field" min="1" max="20" value="1">' +
                 '</div>';
         }
 
@@ -2259,7 +2259,7 @@
             return '<option value="' + _escapeHtml(degree.id) + '"' + (record.degreeId === degree.id ? ' selected' : '') + '>' + _escapeHtml(degree.name) + ' · ' + _escapeHtml(degree.qualificationTitle || '') + '</option>';
         }).join('');
         var degreeYearField = '<div class="form-group modal-mb-12"><label class="modal-field-label">Degree programme</label><select id="editStudentDegreeId" class="modal-field">' + degreeOptions + '</select>' +
-            '<label class="modal-field-label" style="margin-top:8px;">Current / final degree year</label><input type="number" id="editStudentDegreeYear" min="-10000" max="20" value="' + (record.degreeYear || 1) + '" class="modal-field">' +
+            '<label class="modal-field-label" style="margin-top:8px;">Current / final degree year</label><input type="number" id="editStudentDegreeYear" min="1" max="20" value="' + (record.degreeYear || 1) + '" class="modal-field">' +
             '<small class="text-muted">For alumni, this records the final year reached. Choose no degree to clear the programme.</small></div>';
 
         var graduationField = isGraduate
