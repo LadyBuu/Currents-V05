@@ -2403,7 +2403,7 @@
 
         var writeResult = _writeCharacterMembership(
             characterId, targetHouseholdId, target.name, year,
-            carriedRole, carriedIsHead
+            carriedRole, carriedIsHead, options.sourceEventId
         );
         if (!writeResult.success) {
             restoreHouseholds();
@@ -3806,7 +3806,7 @@
 
     // A dead character keeps their membership as history, but cannot stay
     // head of a household or hold an open staff position.
-    function handleCharacterDeath(characterId, year) {
+    function handleCharacterDeath(characterId, year, sourceEventId) {
         if (!_hasId(characterId)) {
             return _fail('INVALID_INPUT', 'characterId is required');
         }
@@ -3890,9 +3890,10 @@
                     ? 'Succession after death' : 'Head died without successor';
                 var headChangeAlreadyRecorded = Array.isArray(household.headHistory) &&
                     household.headHistory.some(function (entry) {
-                        return entry && entry.year === y &&
-                            (entry.characterId || null) === (successorId || null) &&
-                            entry.reason === headChangeReason;
+                        return entry && ((sourceEventId && entry.sourceEventId === sourceEventId)
+                            || (entry.year === y &&
+                                (entry.characterId || null) === (successorId || null) &&
+                                entry.reason === headChangeReason));
                     });
                 var currentHead = household.members.filter(function (member) {
                     return member && member.isHead === true;
@@ -3920,12 +3921,14 @@
                                 headSequence = Math.max(headSequence, entry.sequence + 1);
                             }
                         });
-                        household.headHistory.push({
+                        var deathHeadEvent = {
                             characterId: successorId || null,
                             year: y,
                             reason: headChangeReason,
                             sequence: headSequence
-                        });
+                        };
+                        if (sourceEventId) deathHeadEvent.sourceEventId = sourceEventId;
+                        household.headHistory.push(deathHeadEvent);
                         household.headHistory.sort(function (a, b) {
                             return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
                         });
@@ -3934,7 +3937,8 @@
                     _recordHouseholdHeadChange(
                         household, successorId || null, y,
                         headChangeReason,
-                        deceasedHead
+                        deceasedHead,
+                        sourceEventId
                     );
                 }
                 changed = true;
