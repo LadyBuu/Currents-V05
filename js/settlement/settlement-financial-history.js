@@ -168,7 +168,11 @@
                 return;
             }
             if (event.type === 'debt_interest' && finite(event.interestRate)) {
-                var interest = Math.max(0, debt) * Math.max(0, event.interestRate);
+                // Match SettlementFinanceDefinitions.calculateAnnualInterest:
+                // annual interest is floored to whole currency units.
+                var interest = Math.floor(
+                    Math.max(0, debt) * Math.max(0, event.interestRate)
+                );
                 debt += interest;
                 wealth -= interest;
                 return;
