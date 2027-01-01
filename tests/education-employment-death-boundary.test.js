@@ -108,6 +108,7 @@ test('teacher departure records the supplied historical death year', () => {
             }
         }),
         _getCurrentYear: () => 1930,
+        _isValidWorldYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999,
         _fail: reason => ({ success: false, reason }),
         _ok: data => Object.assign({ success: true }, data),
         Object,
