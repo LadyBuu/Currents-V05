@@ -17,7 +17,7 @@ function extractFunction(source, name) {
         const ch = source[i];
         if (quote) {
             if (escaped) escaped = false;
-            else if (ch === '\\\\') escaped = true;
+            else if (ch === '\\') escaped = true;
             else if (ch === quote) quote = null;
             continue;
         }
@@ -584,4 +584,21 @@ test('each death in a multi-life character receives a distinct stable source eve
     assert.equal(second.sourceEventId, 'death:multi-life-source:life-2');
     assert.equal(character.lifeEvents[1].sourceEventId, 'death:multi-life-source:life-1');
     assert.equal(character.lifeEvents[3].sourceEventId, 'death:multi-life-source:life-2');
+});
+
+test('forward mortality passes the canonical death source event ID into the cascade', () => {
+    const lifecycleSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    const dieStart = lifecycleSource.indexOf('async function _die');
+    const dispatchStart = lifecycleSource.indexOf(
+        'var cascadeResult = _dispatchDeathEffects(',
+        dieStart
+    );
+    const dispatchEnd = lifecycleSource.indexOf(');', dispatchStart);
+    assert.ok(dieStart >= 0);
+    assert.ok(dispatchStart > dieStart);
+    assert.ok(dispatchEnd > dispatchStart);
+    assert.ok(lifecycleSource.slice(dispatchStart, dispatchEnd).includes('deathResult.sourceEventId'));
 });
