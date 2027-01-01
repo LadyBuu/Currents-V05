@@ -1903,6 +1903,7 @@
             studentName: record.studentName,
             enrollmentYear: record.enrollmentYear,
             graduationYear: year,
+            graduated: true,
             grantedRole: roleToGrant,
             degreeId: degree ? degree.id : null,
             degreeName: degree ? degree.name : null,
