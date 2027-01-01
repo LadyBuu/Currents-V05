@@ -187,7 +187,7 @@
     function yearControls(snap) {
         var bar = el('div', { 'class': 'tl-yearbar' });
         add(bar, el('button', { type: 'button', 'class': 'tl-btn', 'data-step': '-1', 'aria-label': 'Previous year' }, '‹'),
-            add(el('label', {}, 'Year '), el('input', { type: 'number', id: 'lifeYear', step: '1', value: String(state.year) })),
+            add(el('label', {}, 'Year '), el('input', { type: 'number', id: 'lifeYear', min: '-10000', max: '9999', step: '1', value: String(state.year) })),
             el('button', { type: 'button', 'class': 'tl-btn', 'data-step': '1', 'aria-label': 'Next year' }, '›'),
             el('button', { type: 'button', 'class': 'tl-btn', 'data-goto': String(currentYear()) }, 'Now'));
         if (!snap.years.length) return bar;
