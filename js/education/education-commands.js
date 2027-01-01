@@ -3326,7 +3326,7 @@
             return { success: true, skipped: true, reason: 'Enrolment year tuition is charged at enrolment' };
         }
 
-        if (student.graduated === true) {
+        if (student.graduated === true || studentRosterKey === 'graduates') {
             var rawGraduationYear = student.graduationYear;
             var graduationYear = Number(rawGraduationYear);
             if (rawGraduationYear === undefined || rawGraduationYear === null || rawGraduationYear === '' ||
