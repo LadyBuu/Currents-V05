@@ -54,8 +54,8 @@ test('education death cleanup leaves post-resurrection appointments untouched', 
         },
         _getCurrentYear: () => 1930,
         _history: () => ({ backdateDeathEventsForCharacter: () => ({ success: true, corrected: [] }) }),
-        endHeadmasterTerm: (id, year) => {
-            calls.push(['headmaster', id, year, 'Died']);
+        endHeadmasterTerm: (id, year, reason) => {
+            calls.push(['headmaster', id, year, reason]);
             return { success: true };
         },
         fireTeacher: (id, characterId, reason, year) => {
