@@ -634,3 +634,101 @@ test('retrying an earlier death after a later household succession preserves the
         ['second', 'death:first:life-1', 1909]
     ]);
 });
+
+
+test('external household heir receives household enterprises without a household merge', () => {
+    const assignmentSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-assignment.js'),
+        'utf8'
+    );
+    const sourceHousehold = { id: 'source', name: 'Source household' };
+    const heirHousehold = { id: 'heir-household', name: 'Heir household' };
+    const enterpriseCalls = [];
+    const context = {
+        window: {
+            getCurrentYear: () => 1920,
+            IndustryCommands: {
+                transferHouseholdEnterprisesToHeir: (sourceId, targetId, options) => {
+                    enterpriseCalls.push({ sourceId, targetId, options });
+                    return { success: true, enterpriseIds: ['mill', 'farm'] };
+                }
+            }
+        },
+        _getCharacterById: id => ({ id, name: id }),
+        _resolveYear: year => Number.isInteger(year) ? year : null,
+        _queries: {
+            getHouseholdsHeadedBy: () => [sourceHousehold],
+            getHouseholdHeirs: () => [{ id: 'heir', displayName: 'Heir' }],
+            getCharacterHousehold: id => id === 'heir' ? heirHousehold : null
+        },
+        transferHouseholdToHeir: () => {
+            throw new Error('external heir household must not be merged or moved');
+        },
+        _ok: data => ({ success: true, data }),
+        _fail: (code, reason, data) => ({ success: false, code, reason, data })
+    };
+    vm.runInNewContext(
+        extractFunction(assignmentSource, 'processHouseholdInheritanceOnDeath') +
+        '\\nthis.process = processHouseholdInheritanceOnDeath;',
+        context
+    );
+
+    const result = context.process('deceased', {
+        deathYear: 1920,
+        sourceEventId: 'death:deceased:life-1'
+    });
+
+    assert.equal(result.success, true);
+    assert.deepEqual(enterpriseCalls, [{
+        sourceId: 'source',
+        targetId: 'heir-household',
+        options: { year: 1920, sourceEventId: 'death:deceased:life-1' }
+    }]);
+    assert.deepEqual(Array.from(result.data.processed[0].enterpriseIds), ['mill', 'farm']);
+});
+
+test('external household enterprise inheritance failure is reported by the death cascade', () => {
+    const assignmentSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-assignment.js'),
+        'utf8'
+    );
+    const context = {
+        window: {
+            getCurrentYear: () => 1920,
+            IndustryCommands: {
+                transferHouseholdEnterprisesToHeir: () => ({
+                    success: false,
+                    code: 'ENTERPRISE_INDEX_CONFLICT',
+                    reason: 'Household enterprise index is inconsistent.'
+                })
+            }
+        },
+        _getCharacterById: id => ({ id, name: id }),
+        _resolveYear: year => Number.isInteger(year) ? year : null,
+        _queries: {
+            getHouseholdsHeadedBy: () => [{ id: 'source', name: 'Source household' }],
+            getHouseholdHeirs: () => [{ id: 'heir', displayName: 'Heir' }],
+            getCharacterHousehold: () => ({ id: 'heir-household', name: 'Heir household' })
+        },
+        transferHouseholdToHeir: () => {
+            throw new Error('failed enterprise inheritance must not mutate household membership');
+        },
+        _ok: data => ({ success: true, data }),
+        _fail: (code, reason, data) => ({ success: false, code, reason, data })
+    };
+    vm.runInNewContext(
+        extractFunction(assignmentSource, 'processHouseholdInheritanceOnDeath') +
+        '\\nthis.process = processHouseholdInheritanceOnDeath;',
+        context
+    );
+
+    const result = context.process('deceased', {
+        deathYear: 1920,
+        sourceEventId: 'death:deceased:life-1'
+    });
+
+    assert.equal(result.success, false);
+    assert.equal(result.code, 'PARTIAL_INHERITANCE');
+    assert.equal(result.data.failures[0].code, 'ENTERPRISE_INDEX_CONFLICT');
+    assert.equal(result.data.processed[0].success, false);
+});
