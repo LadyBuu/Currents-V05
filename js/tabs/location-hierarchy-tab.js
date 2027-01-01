@@ -189,33 +189,26 @@
         return html;
     }
 
-    function _renderDescendants(descendants, Q) {
-        var html = '<div class="loc-hier-section">';
-        html += '<div class="loc-tab-section-title">' +
-                    _icon('PEOPLE') + ' Descendants (' + descendants.length + ')' +
-                '</div>';
-        if (descendants.length === 0) {
-            html += '<div class="loc-tab-empty">This location has no sub-locations.</div>';
-        } else {
-            html += '<div class="loc-hier-desc-grid">';
-            for (var k = 0; k < descendants.length; k++) {
-                var desc = descendants[k];
-                var descType = Q.getLocationTypeName(desc.typeId) || 'Unknown';
-                var descParent = Q.getPlace(desc.parentId);
-                var descParentName = descParent ? descParent.displayName : 'Unknown';
-                html += '<div class="loc-hier-desc-card">';
-                html +=   '<div class="loc-hier-desc-name">' + _esc(desc.displayName) + '</div>';
-                html +=   '<div class="loc-hier-desc-meta">' +
-                            _esc(descType) + ' · Parent: ' + _esc(descParentName) +
-                          '</div>';
-                html +=   '<button type="button" class="loc-hier-nav-btn" ' +
-                            'data-action="navigate" data-id="' + _esc(desc.id) + '">View Details</button>';
-                html += '</div>';
-            }
-            html += '</div>';
-        }
-        html += '</div>';
-        return html;
+    function _renderBranch(parentId, Q) {
+        var children = (Q.getPlaceChildren(parentId) || []).slice().sort(function (a, b) {
+            return String(a.displayName).localeCompare(String(b.displayName));
+        });
+        if (!children.length) return '';
+        return '<ul class="loc-hier-tree">' + children.map(function (child) {
+            return '<li><button type="button" data-action="navigate" data-id="' + _esc(child.id) + '">' +
+                _esc(child.displayName) + ' <small>' +
+                _esc(Q.getLocationTypeName(child.typeId) || 'Unknown') + '</small></button>' +
+                _renderBranch(child.id, Q) + '</li>';
+        }).join('') + '</ul>';
+    }
+
+    function _renderDescendants(descendants, rootId, Q) {
+        return '<div class="loc-hier-section">' +
+            '<div class="loc-tab-section-title">' + _icon('LOCATION') + ' Everything inside (' + descendants.length + ')</div>' +
+            (descendants.length
+                ? _renderBranch(rootId, Q)
+                : '<div class="loc-tab-empty">This location has no sub-locations.</div>') +
+            '</div>';
     }
 
     // =========================================================================
@@ -253,7 +246,7 @@
 
         var html = '<div class="loc-tab">';
         html += _renderAncestry(chain, context.locationId, Q);
-        html += _renderDescendants(descendants, Q);
+        html += _renderDescendants(descendants, context.locationId, Q);
         html += '</div>';
         container.innerHTML = html;
 

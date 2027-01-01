@@ -137,7 +137,7 @@
         return html;
     }
 
-    function _renderResidentList(residents) {
+    function _renderResidentList(residents, place, Q) {
         var html = '<div class="loc-tab-section">';
         html += '<div class="loc-tab-section-title">Resident List (' + residents.length + ')</div>';
         if (residents.length === 0) {
@@ -146,13 +146,19 @@
             var sorted = residents.slice().sort(function (a, b) {
                 return _displayName(a).localeCompare(_displayName(b));
             });
+            if (sorted.length > 8) {
+                html += '<input type="search" class="loc-resident-search" placeholder="Find a resident…" aria-label="Find a resident">';
+            }
             html += '<div class="loc-resident-list">';
             for (var k = 0; k < sorted.length; k++) {
                 var res = sorted[k];
                 var age = _ageOf(res);
                 var isDead = res.isDeceased === true;
                 var genderSym = _genderIcon(res.gender);
-                html += '<div class="loc-resident-row">';
+                var home = Q.getCurrentLocation(res.id);
+                var homeName = home && home.id !== place.id ? (home.displayName || home.name) : '';
+                html += '<a class="loc-resident-row" href="CharacterManager.html?characterId=' +
+                    encodeURIComponent(res.id) + '" title="Open in Character Manager">';
                 html +=   '<div class="loc-resident-row-name">';
                 if (genderSym) {
                     html += '<span class="loc-resident-row-gender">' + genderSym + '</span>';
@@ -161,11 +167,12 @@
                 if (isDead) {
                     html += '<span class="loc-resident-row-deceased">(Deceased)</span>';
                 }
+                if (homeName) html += '<span class="loc-resident-row-home">in ' + _esc(homeName) + '</span>';
                 html +=   '</div>';
                 html +=   '<div class="loc-resident-row-age">' +
                             (age !== null ? _esc(String(age)) + ' years' : 'Age unknown') +
                           '</div>';
-                html += '</div>';
+                html += '</a>';
             }
             html += '</div>';
         }
@@ -229,9 +236,17 @@
                 '</div>';
         html += _renderStats(stats, living, deceased);
         html += _renderAgeBreakdown(children, adults, elderly);
-        html += _renderResidentList(residents);
+        html += _renderResidentList(residents, place, Q);
         html += '</div>';
         container.innerHTML = html;
+
+        var search = container.querySelector('.loc-resident-search');
+        if (search) search.addEventListener('input', function () {
+            var q = search.value.trim().toLowerCase();
+            Array.prototype.forEach.call(container.querySelectorAll('.loc-resident-row'), function (row) {
+                row.hidden = row.textContent.toLowerCase().indexOf(q) === -1;
+            });
+        });
 
         // Bulk move takes the living characters who are exactly here.
         var move = container.querySelector('[data-action="move-residents"]');

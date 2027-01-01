@@ -123,15 +123,20 @@
         var c = window.CultureQueries.getCulture(cultureId);
         return c && c.name ? c.name : 'None';
     }
-    function _parentName(place, Q) {
-        if (!place || !place.parentId) return 'None';
-        var parent = Q.getPlace(place.parentId);
-        return parent && parent.displayName ? parent.displayName : 'None';
-    }
-
     // =========================================================================
     // 4. RENDER
     // =========================================================================
+
+    function _renderTrail(place, Q) {
+        var chain = Q.getPlaceHierarchy(place.id) || [];
+        if (chain.length < 2) return '';
+        return '<nav class="loc-trail" aria-label="Where this place is">' + chain.map(function (node) {
+            return node.id === place.id
+                ? '<span aria-current="page">' + _esc(node.displayName) + '</span>'
+                : '<button type="button" data-action="navigate" data-id="' + _esc(node.id) + '">' +
+                    _esc(node.displayName) + '</button>';
+        }).join('<span aria-hidden="true">›</span>') + '</nav>';
+    }
 
     function _renderDetailHeader(place, typeName) {
         var statusLine = [typeName];
@@ -149,6 +154,9 @@
                     '</div>';
         html +=   '</div>';
         html +=   '<div class="loc-tab-header-actions">';
+        html +=     '<button type="button" class="loc-tab-btn loc-tab-btn--primary" data-action="add-inside">' +
+                        _icon('PLUS') + ' Add inside' +
+                    '</button>';
         html +=     '<button type="button" class="loc-tab-btn" data-action="edit">' +
                         _icon('EDIT') + ' Edit' +
                     '</button>';
@@ -161,49 +169,37 @@
     }
 
     function _renderStats(stats) {
-        var html = '<div class="loc-tab-stats-grid">';
-        html += '<div class="loc-tab-stat">' +
-                    '<div class="loc-tab-stat-label">' + _icon('HOME') + ' Type</div>' +
-                    '<div class="loc-tab-stat-value">' + _esc(stats.typeName || 'Unknown') + '</div>' +
-                '</div>';
-        html += '<div class="loc-tab-stat">' +
-                    '<div class="loc-tab-stat-label">' + _icon('PERSON') + ' Population</div>' +
-                    '<div class="loc-tab-stat-value">' + (stats.totalPopulation || 0).toLocaleString() + '</div>' +
-                '</div>';
-        html += '<div class="loc-tab-stat">' +
-                    '<div class="loc-tab-stat-label">Children</div>' +
-                    '<div class="loc-tab-stat-value">' + (stats.childCount || 0) + '</div>' +
-                '</div>';
-        html += '<div class="loc-tab-stat">' +
-                    '<div class="loc-tab-stat-label">Depth</div>' +
-                    '<div class="loc-tab-stat-value">' + (stats.depth || 0) + '</div>' +
-                '</div>';
-        html += '</div>';
-        return html;
+        var cells = [
+            ['People', stats.totalPopulation],
+            ['Living right here', stats.ownPopulation],
+            ['Places inside', stats.childCount]
+        ];
+        return '<div class="loc-tab-stats-grid">' + cells.map(function (cell) {
+            return '<div class="loc-tab-stat">' +
+                '<div class="loc-tab-stat-label">' + cell[0] + '</div>' +
+                '<div class="loc-tab-stat-value">' + (cell[1] || 0).toLocaleString() + '</div></div>';
+        }).join('') + '</div>';
     }
 
-    function _renderDetailsSection(place, parentName) {
-        var html = '<div class="loc-tab-section">';
-        html +=   '<div class="loc-tab-section-title">' + _icon('LOCATION') + ' Location Details</div>';
-        html +=   '<div class="loc-tab-grid-2">';
-        html +=     '<div><span class="loc-tab-label">ID:</span> ' +
-                        '<span class="loc-tab-mono">' + _esc(place.id) + '</span></div>';
-        html +=     '<div><span class="loc-tab-label">Parent:</span> ' +
-                        '<span class="loc-tab-value">' + _esc(parentName) + '</span></div>';
-        html +=     '<div><span class="loc-tab-label">Status:</span> ' +
-                        '<span class="loc-tab-value">' + _esc(place.status || 'active') + '</span></div>';
-        html +=     '<div><span class="loc-tab-label">Capital:</span> ' +
-                        '<span class="loc-tab-value">' + (place.isCapital ? 'Yes' : 'No') + '</span></div>';
-        if (place.variableKey) {
-            html += '<div><span class="loc-tab-label">Key:</span> ' +
-                        '<span class="loc-tab-mono">' + _esc(place.variableKey) + '</span></div>';
-        }
-        html +=   '</div>';
-        if (place.notes) {
-            html += '<div class="loc-tab-notes">' + _esc(place.notes) + '</div>';
-        }
-        html += '</div>';
-        return html;
+    function _renderInside(place, Q) {
+        var children = (Q.getPlaceChildren(place.id) || []).slice().sort(function (a, b) {
+            return String(a.displayName).localeCompare(String(b.displayName));
+        });
+        if (!children.length) return '';
+        return '<div class="loc-tab-section"><div class="loc-tab-section-title">Inside ' +
+            _esc(place.displayName) + '</div><div class="loc-inside">' + children.map(function (child) {
+                var count = (Q.getLocationStatistics(child.id) || {}).totalPopulation || 0;
+                return '<button type="button" data-action="navigate" data-id="' + _esc(child.id) + '">' +
+                    '<strong>' + _esc(child.displayName) + '</strong><small>' +
+                    _esc(Q.getLocationTypeName(child.typeId) || 'Unknown') + ' · ' + count +
+                    (count === 1 ? ' person' : ' people') + '</small></button>';
+            }).join('') + '</div></div>';
+    }
+
+    function _renderNotes(place) {
+        if (!place.notes) return '';
+        return '<div class="loc-tab-section"><div class="loc-tab-section-title">Notes</div>' +
+            '<div class="loc-tab-notes">' + _esc(place.notes) + '</div></div>';
     }
 
     function _renderAssignmentsSection(place) {
@@ -252,13 +248,14 @@
         try { stats = Q.getLocationStatistics(context.locationId) || {}; }
         catch (e) { /* stats is best-effort */ }
         var typeName = Q.getLocationTypeName(place.typeId) || 'Unknown';
-        var parentName = _parentName(place, Q);
         stats.typeName = typeName;
 
         var html = '<div class="loc-tab">';
+        html += _renderTrail(place, Q);
         html += _renderDetailHeader(place, typeName);
         html += _renderStats(stats);
-        html += _renderDetailsSection(place, parentName);
+        html += _renderInside(place, Q);
+        html += _renderNotes(place);
         html += _renderAssignmentsSection(place);
         html += '</div>';
         container.innerHTML = html;
@@ -270,7 +267,17 @@
                 var btn = e.target.closest('[data-action]');
                 if (!btn || !container.contains(btn)) return;
                 var action = btn.dataset.action;
-                if (action === 'edit') {
+                var here = container.__locationDetailContext.locationId;
+                if (action === 'navigate') {
+                    document.dispatchEvent(new CustomEvent('locationSelected', { detail: { id: btn.dataset.id } }));
+                } else if (action === 'add-inside') {
+                    var add = _resolveModal('openAddPlaceModal');
+                    if (!add) return;
+                    add(here, function (newId) {
+                        if (window.LocationManagerBootstrap) window.LocationManagerBootstrap.refresh();
+                        if (newId) document.dispatchEvent(new CustomEvent('locationSelected', { detail: { id: newId } }));
+                    });
+                } else if (action === 'edit') {
                     var fn = _resolveModal('openEditPlaceModal');
                     if (!fn) return;
                     fn(container.__locationDetailContext.locationId, function () { _refresh(); });
