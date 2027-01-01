@@ -207,3 +207,31 @@ test('editing the current death record also corrects its dated life event', () =
     assert.match(implementation, /update\.lifeEvents = lifeEvents/);
     assert.match(implementation, /lifeEvents\.push\(correctedDeathEvent\)/);
 });
+
+
+test('partial legacy lifeEvents retain the missing top-level death interval without mutation', () => {
+    const character = {
+        birthYear: 1880,
+        isDeceased: false,
+        deathYear: 1920,
+        lifeEvents: [{ type: 'resurrection', year: 1925 }]
+    };
+    const before = JSON.stringify(character);
+    assert.equal(resolve(character, 1919).status, 'alive');
+    assert.equal(resolve(character, 1920).status, 'deceased');
+    assert.equal(resolve(character, 1924).status, 'deceased');
+    assert.equal(resolve(character, 1925).status, 'alive');
+    assert.equal(JSON.stringify(character), before);
+});
+
+test('legacy death summary uses snapshot state to order an otherwise missing same-year death', () => {
+    const living = {
+        birthYear: 1880,
+        isDeceased: false,
+        deathYear: 1920,
+        lifeEvents: [{ type: 'resurrection', year: 1920 }]
+    };
+    const deceased = Object.assign({}, living, { isDeceased: true });
+    assert.equal(resolve(living, 1920).status, 'alive');
+    assert.equal(resolve(deceased, 1920).status, 'deceased');
+});
