@@ -1044,9 +1044,8 @@
         var result = [];
         for (var i = 0; i < history.length; i++) {
             var entry = history[i];
-            if (!entry || typeof entry.year !== 'number' || !isFinite(entry.year) ||
-                Math.floor(entry.year) !== entry.year || entry.year < 1 ||
-                !Array.isArray(entry.traits)) continue;
+            if (!entry || typeof entry.year !== 'number' ||
+                !_isValidYearOrMissing(entry.year) || !Array.isArray(entry.traits)) continue;
             var normalised = _normaliseTraits(entry.traits);
             if (!normalised.ok) continue;
             result.push({
@@ -1062,7 +1061,7 @@
 
     function getTraitsAtYear(characterId, year) {
         if (!_hasId(characterId) || typeof year !== 'number' ||
-            !isFinite(year) || Math.floor(year) !== year || year < 1) return null;
+            !_isValidYearOrMissing(year)) return null;
         var character = CS.getLiveCharacterForMutation(characterId);
         if (!character || character.isDeleted === true) return null;
         var history = _normaliseTraitHistory(character.traitHistory);
@@ -4186,7 +4185,7 @@
 
     function getLiteracyAtYear(characterId, year) {
         if (!_hasId(characterId) || typeof year !== 'number' ||
-            !isFinite(year) || Math.floor(year) !== year || year < 1) return null;
+            !_isValidYearOrMissing(year)) return null;
         var character = CS.getLiveCharacterForMutation(characterId);
         if (!character || character.isDeleted === true) return null;
         var history = _normaliseLiteracyHistory(character.literacyHistory);
