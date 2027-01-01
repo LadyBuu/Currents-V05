@@ -1077,7 +1077,7 @@
 
         // Current-state fallback is allowed only for the current year and
         // only when the legacy record has a reliable start year.
-        if (!headmasterKnown && year === _getCurrentYear() && inst.headmaster &&
+        if (year === _getCurrentYear() && inst.headmaster &&
             inst.headmaster.characterId && inst.headmaster.startYear !== undefined &&
             inst.headmaster.startYear !== null &&
             Number.isInteger(Number(inst.headmaster.startYear)) &&
@@ -1091,7 +1091,7 @@
             };
         }
 
-        if (!teachersKnown && year === _getCurrentYear() &&
+        if (year === _getCurrentYear() &&
             Array.isArray(inst.teachers) && inst.teachers.length > 0) {
             var currentTeachers = [];
             var currentTeachersKnown = true;
