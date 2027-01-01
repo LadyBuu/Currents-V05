@@ -117,6 +117,14 @@ test('Religion Manager renders every tab, creates a religion and persists it', a
         description: 'A temporary browser regression fixture.'
     }, 'created religion should survive a real page reload');
 
+    const persistedCount = await page.evaluate(() =>
+        window.ReligionQueries.getAllReligions({ includeDeprecated: true })
+            .filter(religion => religion.name === 'Browser Test Faith').length
+    );
+    assert.equal(persistedCount, 1, 'reload must hydrate one canonical record, not duplicate it');
+    assert.match(await page.locator('#religionListContainer').innerText(), /Browser Test Faith/,
+        'the persisted religion should remain visible in the manager after reload');
+
     const toggle = page.locator('#menuToggle');
     const sidebar = page.locator('#religionSidebar');
     const overlay = page.locator('#sidebarOverlay');
