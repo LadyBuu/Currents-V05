@@ -37,27 +37,34 @@ test('annual graduate tuition reconciliation reverses only paid years after grad
             tuitionPayments: [
                 { year: 9, status: 'paid', amount: 80 },
                 { year: 11, status: 'paid', amount: 100 },
-                { year: 12, status: 'reversed', amount: 0 }
+                { year: 10, status: 'reversed', amount: 0, reversalReason: 'Student graduated before the selected tuition year' },
+                { year: 12, status: 'reversed', amount: 0, reversalReason: 'Student died before the selected tuition year' }
             ]
         }]
     };
     const calls = [];
     const run = loadGraduateTuitionReconciler(institution, function (institutionId, studentId, year, options) {
         calls.push({ institutionId, studentId, year, options });
-        return { success: true, reversed: true, refundedAmount: 100, householdId: 'house-a' };
+        return year === 11
+            ? { success: true, reversed: true, refundedAmount: 100, householdId: 'house-a' }
+            : { success: true, amount: 80, householdId: 'house-a' };
     });
     const results = { errors: [], tuitionPayments: [], persistenceBlocked: false };
 
     run([institution], results, true);
 
-    assert.equal(calls.length, 1);
+    assert.equal(calls.length, 2);
     assert.equal(calls[0].institutionId, 'school-a');
     assert.equal(calls[0].studentId, 'student-a');
     assert.equal(calls[0].year, 11);
     assert.equal(calls[0].options.graduationYear, 10);
     assert.equal(calls[0].options.persist, true);
+    assert.equal(calls[1].year, 10);
     assert.equal(results.tuitionReversals.length, 1);
     assert.equal(results.tuitionReversals[0].amount, 100);
+    assert.equal(results.tuitionPayments.length, 1);
+    assert.equal(results.tuitionPayments[0].reactivated, true);
+    assert.equal(results.tuitionPayments[0].amount, 80);
     assert.equal(results.errors.length, 0);
 });
 
