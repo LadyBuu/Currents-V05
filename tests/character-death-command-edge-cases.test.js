@@ -585,3 +585,15 @@ test('each death in a multi-life character receives a distinct stable source eve
     assert.equal(character.lifeEvents[1].sourceEventId, 'death:multi-life-source:life-1');
     assert.equal(character.lifeEvents[3].sourceEventId, 'death:multi-life-source:life-2');
 });
+
+
+test('forward mortality dispatches the canonical death source event ID to cross-domain handlers', () => {
+    const lifecycleSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    assert.match(
+        lifecycleSource,
+        /_dispatchDeathEffects\(\s*character, year, evaluation\.cause, evaluation\.causeDetail,\s*deathResult\.sourceEventId\s*\)/
+    );
+});
