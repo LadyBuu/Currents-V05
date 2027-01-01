@@ -3738,7 +3738,9 @@
         });
         if (!rec) return _fail('NOT_FOUND', 'Occupancy record not found');
         var y = _resolveYear(endYear);
-        if (y === null || !Number.isInteger(y) || y < rec.startYear) {
+        if (y === null || !Number.isInteger(y)
+            || (typeof window.isValidYear === 'function' && !window.isValidYear(y))
+            || y < rec.startYear) {
             return _fail('INVALID_YEAR_RANGE', 'End year must be an integer on or after occupancy start year');
         }
         var sourceEventId = typeof options.sourceEventId === 'string'
@@ -3805,6 +3807,7 @@
         }
         var y = _resolveYear(startYear);
         if (y === null || !Number.isInteger(y)
+            || (typeof window.isValidYear === 'function' && !window.isValidYear(y))
             || y <= original.endYear) {
             return _fail('INVALID_YEAR_RANGE',
                 'Resurrection occupancy must begin after the death-ended occupancy interval.');
@@ -3825,7 +3828,8 @@
         var overlapping = d.residenceOccupancies.some(function (entry) {
             if (!entry || entry.id === original.id
                 || entry.residenceId !== original.residenceId
-                || (original.unitId && entry.unitId !== original.unitId)) return false;
+                || (original.unitId && entry.unitId
+                    && entry.unitId !== original.unitId)) return false;
             var endsAfterStart = entry.endYear === null || entry.endYear === undefined
                 || entry.endYear >= y;
             return typeof entry.startYear === 'number'
