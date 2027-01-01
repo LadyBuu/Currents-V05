@@ -345,7 +345,7 @@ test('annual settlement retry fails closed when an earlier debt correction chang
         () => annual.processSettlementAnnual('town-a', { year: 1921 }),
         /earlier financial event changed its starting balances/
     );
-    assert.deepEqual(settlement.annualHistory, beforeHistory);
+    assert.equal(JSON.stringify(settlement.annualHistory), JSON.stringify(beforeHistory));
     assert.equal(settlement.totalDebt, 124);
     assert.equal(settlement.wealth, 995);
 });
