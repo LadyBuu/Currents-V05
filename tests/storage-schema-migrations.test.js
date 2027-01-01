@@ -55,6 +55,22 @@ function readStoredEnvelope(localStorage) {
     return JSON.parse(value);
 }
 
+
+test('storage initialization is idempotent after the first successful load', () => {
+    const harness = createHarness();
+    const first = harness.window.initializeStorage();
+    assert.equal(first.ok, true);
+    harness.window.masterData.data.characters.push({ id: 'after-initialization' });
+
+    const second = harness.window.initializeStorage();
+    assert.strictEqual(second, first);
+    assert.deepEqual(
+        Array.from(harness.window.masterData.data.characters, character => character.id),
+        ['after-initialization']
+    );
+});
+
+
 test('schema v4 imports migrate through v7 without losing existing records', () => {
     const harness = createHarness();
     const original = {

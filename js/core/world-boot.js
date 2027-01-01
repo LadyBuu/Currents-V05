@@ -94,5 +94,19 @@
 
     var scripts = Array.prototype.slice.call(document.querySelectorAll('script[type="text/world"]'));
     window.WorldStore.onError(banner);
-    window.WorldStore.prepare().then(function () { return run(scripts); }).catch(fail);
+    window.WorldStore.prepare().then(function () {
+        if (typeof window.initializeStorage !== 'function') {
+            throw new Error('Storage initialization is unavailable.');
+        }
+        var storageResult = window.initializeStorage();
+        if (!storageResult || storageResult.ok !== true) {
+            throw new Error(
+                'Storage initialization failed: ' +
+                (storageResult && (storageResult.message || storageResult.error)
+                    ? (storageResult.message || storageResult.error)
+                    : 'unknown error')
+            );
+        }
+        return run(scripts);
+    }).catch(fail);
 })();
