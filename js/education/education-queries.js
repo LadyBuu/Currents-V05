@@ -1181,6 +1181,30 @@
                 }
             }
 
+            if (Array.isArray(inst.headmasterHistory)) {
+                for (var legacyIndex = 0; legacyIndex < inst.headmasterHistory.length; legacyIndex++) {
+                    var legacyTerm = inst.headmasterHistory[legacyIndex];
+                    if (!legacyTerm || !legacyTerm.characterId ||
+                        legacyTerm.startYear === undefined || legacyTerm.startYear === null ||
+                        !Number.isInteger(Number(legacyTerm.startYear))) continue;
+                    var represented = terms.some(function (term) {
+                        return term.characterId === legacyTerm.characterId &&
+                            term.startYear === Number(legacyTerm.startYear);
+                    });
+                    if (represented) continue;
+                    terms.push({
+                        characterId: legacyTerm.characterId,
+                        name: legacyTerm.name || null,
+                        title: legacyTerm.title || 'Headmaster',
+                        startYear: Number(legacyTerm.startYear),
+                        endYear: legacyTerm.endYear !== undefined && legacyTerm.endYear !== null &&
+                            Number.isInteger(Number(legacyTerm.endYear))
+                            ? Number(legacyTerm.endYear) : null,
+                        reason: legacyTerm.reason || ''
+                    });
+                }
+            }
+
             terms.sort(function (a, b) {
                 return b.startYear - a.startYear;
             });
