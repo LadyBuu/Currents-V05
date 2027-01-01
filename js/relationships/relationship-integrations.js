@@ -368,7 +368,7 @@
             ? null : Number(record.startYear);
         var endYear = record.endYear === undefined || record.endYear === null
             ? null : Number(record.endYear);
-        if (!Number.isInteger(deathYear) || deathYear < 1 ||
+        if (typeof window.isValidYear !== 'function' || window.isValidYear(deathYear) !== true ||
             startYear === null || !Number.isInteger(startYear) || startYear > deathYear ||
             endYear === null || !Number.isInteger(endYear) || endYear <= deathYear) {
             return { success: false, code: 'EDGE_NOT_BACKDATEABLE', message: 'Relationship chronology does not prove that it was active in the corrected death year.' };
@@ -387,8 +387,8 @@
             ? options.deathYear
             : _getCurrentYear();
 
-        if (!Number.isInteger(deathYear) || deathYear < 1) {
-            return _fail('INVALID_DEATH_YEAR', 'A positive integer deathYear is required.');
+        if (typeof window.isValidYear !== 'function' || window.isValidYear(deathYear) !== true) {
+            return _fail('INVALID_DEATH_YEAR', 'A valid world deathYear is required.');
         }
 
         var summary = {
