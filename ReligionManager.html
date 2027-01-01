@@ -559,8 +559,9 @@
             Render.renderReligionList(religionContainer, rows, {
                 emptyMessage: religionSearchTerm ? 'No religions match your search.' : 'No religions found',
                 selectedId: selectedReligionId,
-                showStats: true,
-                showActions: true
+                showStats: false,
+                showActions: false,
+                namesOnly: true
             });
         } catch (e) {
             console.error('[religion-manager] renderReligionList failed:', e);

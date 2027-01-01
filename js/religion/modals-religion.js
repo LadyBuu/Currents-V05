@@ -292,7 +292,7 @@
         var queries = window.LocationQueries;
         if (!queries || typeof queries.getAllPlaces !== 'function') return '<option value="">Location data unavailable</option>';
         var places = queries.getAllPlaces() || [];
-        var options = '<option value="">Select a location...</option>';
+        var options = '<option value="">Choose a location\u2026</option>';
         var rows = [];
         for (var i = 0; i < places.length; i++) {
             var place = places[i];
@@ -315,6 +315,8 @@
         }
         return options;
     }
+
+    window.getReligionLocationOptions = _getReligionLocationOptions;
 
     // =========================================================================
     // 2. VOCABULARY RESOLUTION
@@ -2152,7 +2154,7 @@
             }
         }
 
-        var locationOptions = _getLocationOptions(null);
+        var locationOptions = _getReligionLocationOptions(null);
 
         var content =
             '<div class="religion-inline-1">' +
@@ -2282,7 +2284,7 @@
                 _escapeHtml(String(place.type)) + ' (legacy)</option>' + typeOptions;
         }
 
-        var locationOptions = _getLocationOptions(place.locationId || null);
+        var locationOptions = _getReligionLocationOptions(place.locationId || null);
 
         var content =
             '<div class="religion-inline-1">' +

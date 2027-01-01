@@ -1127,3 +1127,8 @@ display:block
     flex-wrap: wrap;
   }
 }
+
+/* Bulk assign: one compact row per character. */
+.rt-bulk-list .rt-bulk-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; flex-shrink: 0; align-items: center; text-align: left; margin: 0; text-transform: none; letter-spacing: normal; }
+.rt-bulk-list .rt-bulk-item input { width: auto; min-height: 0; margin: 0; }
+.rt-bulk-list .rt-bulk-item__meta { text-align: right; }
