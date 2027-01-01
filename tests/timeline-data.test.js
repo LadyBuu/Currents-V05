@@ -146,6 +146,18 @@ test('undated current relationships, residences, professions, ranks and legal li
     assert.deepEqual(now.ranks, ['Current Rank']);
 });
 
+test('current location is not copied into undated historical years', () => {
+    const t = make({
+        currentYear: 40,
+        places: [{ id: 'birth', name: 'Birthplace' }, { id: 'now', name: 'Current Place' }],
+        characters: [{ id: 'a', name: 'Ada', birthYear: 1,
+            birthplaceId: 'birth', currentLocationId: 'now' }]
+    });
+    assert.deepEqual(t.snapshot('a', 1).location, ['Birthplace']);
+    assert.deepEqual(t.snapshot('a', 20).location, []);
+    assert.deepEqual(t.snapshot('a', 40).location, ['Current Place']);
+});
+
 test('someone not yet born has nothing to report', () => {
     const t = make(world());
     const snap = t.snapshot('c', 5);
