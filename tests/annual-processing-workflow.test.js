@@ -120,6 +120,7 @@ test('annual workflow is explicit, reports its scope and exposes the report acce
     assert.match(page, /processFullAnnualUpdate\(year,annualOptions\)/);
     assert.match(page, /Reported errors/);
     assert.match(page, /does not execute a dry run/);
+    assert.match(page, /Education progression currently supports only the current world year/);
     assert.match(page, /Character life-state snapshot \(no new mortality roll\)/);
     assert.match(page, /does not roll new mortality/);
     assert.match(page, /Resident tax collection and residence-vacancy processing are excluded/);
