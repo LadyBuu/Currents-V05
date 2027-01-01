@@ -127,6 +127,19 @@
                     skipped.push(record.id);
                     continue;
                 }
+
+                // A later end date is not automatically a death consequence:
+                // it may be a voluntary resignation or dismissal. Backdate
+                // only the exact dated reason written by this death handler.
+                var deathReason = typeof record.notes === 'string'
+                    ? /^Employment ended due to death in (-?\d+)$/.exec(record.notes)
+                    : null;
+                var reasonYear = deathReason ? Number(deathReason[1]) : NaN;
+                if (!deathReason || !Number.isInteger(reasonYear) ||
+                    isoYearEnd(reasonYear) !== record.endDate) {
+                    skipped.push(record.id);
+                    continue;
+                }
             }
 
             var result = end(
