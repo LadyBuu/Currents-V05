@@ -296,3 +296,76 @@ test('settlement annual interest replay applies the canonical whole-unit roundin
     assert.equal(history.getAtYear(settlement, 1921).debt, 126);
     assert.equal(history.getAtYear(settlement, 1921).wealth, 994);
 });
+
+
+function loadAnnualProcessor(settlement) {
+    const context = {
+        window: {
+            isValidYear: year => Number.isInteger(year),
+            getCurrentYear: () => 1921,
+            SettlementQueries: {
+                getSettlementData: id => id === 'town-a' ? settlement : null,
+                getAllSettlements: () => [{ locationId: 'town-a' }]
+            },
+            SettlementFinanceDefinitions: {
+                DEBT_INTEREST_RATE: { annualFraction: 0.05 },
+                calculateAnnualInterest: debt => Math.floor(Math.max(0, debt) * 0.05)
+            },
+            SettlementCommandCommit: {
+                commit(id, candidate, event) {
+                    Object.keys(settlement).forEach(key => delete settlement[key]);
+                    Object.assign(settlement, candidate);
+                    return event;
+                }
+            }
+        }
+    };
+    vm.runInNewContext(source, context);
+    vm.runInNewContext(read('js/settlement/settlement-annual-processor.js'), context);
+    return context.window.SettlementAnnualProcessor;
+}
+
+test('annual settlement retry fails closed when an earlier debt correction changes its starting balance', () => {
+    const history = loadHistory();
+    const settlement = { id: 'town-a', wealth: 1000, totalDebt: 119 };
+    history.establishBaseline(settlement, 1920, { wealth: 1000, debt: 119 });
+    const annual = loadAnnualProcessor(settlement);
+    const first = annual.processSettlementAnnual('town-a', { year: 1921 });
+    assert.equal(first.success, true);
+    assert.equal(settlement.totalDebt, 124);
+    assert.equal(settlement.wealth, 995);
+
+    history.record(settlement, 1920, 0, 1, {
+        type: 'debt_adjustment',
+        sourceKey: 'debt-correction:town-a:1920',
+        requestedDelta: 1
+    });
+    const beforeHistory = JSON.parse(JSON.stringify(settlement.annualHistory));
+    assert.throws(
+        () => annual.processSettlementAnnual('town-a', { year: 1921 }),
+        /earlier financial event changed its starting balances/
+    );
+    assert.equal(JSON.stringify(settlement.annualHistory), JSON.stringify(beforeHistory));
+    assert.equal(settlement.totalDebt, 124);
+    assert.equal(settlement.wealth, 995);
+});
+
+test('annual settlement retry detects corrections incorporated into the opening balance', () => {
+    const history = loadHistory();
+    const settlement = { id: 'town-a', wealth: 1000, totalDebt: 119 };
+    history.establishBaseline(settlement, 1920, { wealth: 1000, debt: 119 });
+    const annual = loadAnnualProcessor(settlement);
+    annual.processSettlementAnnual('town-a', { year: 1921 });
+
+    history.record(settlement, 1919, -2, 2, {
+        type: 'debt_adjustment',
+        sourceKey: 'backdated-debt-correction:town-a:1919',
+        requestedDelta: 2
+    });
+    assert.throws(
+        () => annual.processSettlementAnnual('town-a', { year: 1921 }),
+        /earlier financial event changed its starting balances/
+    );
+    assert.equal(settlement.totalDebt, 124);
+    assert.equal(settlement.wealth, 995);
+});
