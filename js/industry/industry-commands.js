@@ -3059,7 +3059,7 @@
                 year: year, type: 'owner_changed',
                 previousOwnerType: C.OWNER_TYPE.HOUSEHOLD, previousOwnerId: sourceHouseholdId,
                 newOwnerType: C.OWNER_TYPE.HOUSEHOLD, newOwnerId: targetHouseholdId,
-                newOwnerName: target.name || null, action: 'inherit',
+                newOwnerName: target.name || null, action: 'inherit', heirId: options.heirId || null,
                 reason: 'Household enterprise follows heir', source: 'household_death',
                 sourceEventId: sourceEventId, timestamp: Date.now()
             });
