@@ -1593,6 +1593,7 @@
         if (!record || typeof record !== 'object') return null;
         var rawYear = record.withdrawalYear !== undefined && record.withdrawalYear !== null
             ? record.withdrawalYear : record.withdrawnYear;
+        if (rawYear === undefined || rawYear === null || rawYear === '') return null;
         var year = Number(rawYear);
         return Number.isInteger(year) ? year : null;
     }
