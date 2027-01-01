@@ -3200,7 +3200,7 @@
         var inst = _state()._getInstitutionCanonical(institutionId);
         if (!inst) return _fail('Institution not found');
         var y = year === undefined ? _getCurrentYear() : Number(year);
-        if (!isFinite(y)) return _fail('Invalid academic year');
+        if (!_isValidWorldYear(y)) return _fail('Invalid academic year');
         var studentRosterKey = 'students';
         var roster = [];
         var index = -1;
@@ -3283,7 +3283,7 @@
 
         if (student.graduated === true) {
             var graduationYear = Number(student.graduationYear);
-            if (!Number.isInteger(graduationYear) || graduationYear < 1) {
+            if (!_isValidWorldYear(graduationYear)) {
                 if (prior) return _fail('Graduation year is unknown; refusing to reverse or retain a selected-year tuition payment by guess.');
                 return { success: true, skipped: true, reason: 'Graduation year is unknown.' };
             }
@@ -3303,7 +3303,7 @@
 
         if (student.withdrawn === true) {
             var withdrawalYear = Number(student.withdrawalYear);
-            if (!Number.isInteger(withdrawalYear) || withdrawalYear < 1) {
+            if (!_isValidWorldYear(withdrawalYear)) {
                 if (prior) return _fail('Withdrawal year is unknown; refusing to reverse a selected-year tuition payment by guess.');
                 return { success: true, skipped: true, reason: 'Withdrawal year is unknown.' };
             }
@@ -3349,10 +3349,7 @@
         }
         if (historicalCharacter.isDeceased === true) {
             var deathYear = Number(historicalCharacter.deathYear);
-            if (!Number.isInteger(deathYear) ||
-            (typeof window.isValidYear === 'function'
-                ? window.isValidYear(deathYear) !== true
-                : deathYear < 1)) {
+            if (!_isValidWorldYear(deathYear)) {
                 if (prior) return _fail('Death year is unknown; refusing an unsafe tuition reversal.');
                 return { success: true, skipped: true, reason: 'Death year is unknown' };
             }
