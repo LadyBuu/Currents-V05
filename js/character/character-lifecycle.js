@@ -1648,7 +1648,7 @@
                         operation.cascadeFailures.push(cascadeEntry);
                         operation.status = 'partial';
                         operation.updatedAt = new Date().toISOString();
-                        _persistMortalityOperation();
+                        await _persistMortalityOperation();
                         var failedCascade = _mortalityOperationResult(operation, false);
                         failedCascade.success = false;
                         failedCascade.code = 'MORTALITY_CASCADE_INCOMPLETE';
