@@ -1130,14 +1130,68 @@
 
     function getHeadmasterHistory(institutionId) {
         var inst = _getEducationState().getInstitution(institutionId);
-        if (!inst || !inst.headmasterHistory) return [];
+        if (!inst) return [];
 
-        var history = inst.headmasterHistory.slice();
-        history.sort(function(a, b) {
+        var types = window.HISTORY_EVENT_TYPES;
+        var events = Array.isArray(inst.history) ? inst.history.filter(function (event) {
+            return event && types &&
+                (event.type === types.HEADMASTER_APPOINTED ||
+                    event.type === types.HEADMASTER_ENDED) &&
+                event.year !== undefined && event.year !== null &&
+                Number.isInteger(Number(event.year));
+        }) : [];
+
+        if (events.some(function (event) {
+            return event.type === types.HEADMASTER_APPOINTED;
+        })) {
+            events.sort(function (a, b) {
+                var yearDiff = Number(a.year) - Number(b.year);
+                if (yearDiff !== 0) return yearDiff;
+                var timestampDiff = (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0);
+                return timestampDiff;
+            });
+
+            var terms = [];
+            for (var i = 0; i < events.length; i++) {
+                var event = events[i];
+                if (event.type === types.HEADMASTER_APPOINTED) {
+                    terms.push({
+                        characterId: event.entityId || null,
+                        name: event.entityName || null,
+                        title: event.metadata && event.metadata.title
+                            ? event.metadata.title : 'Headmaster',
+                        startYear: Number(event.year),
+                        endYear: null,
+                        reason: ''
+                    });
+                } else {
+                    for (var j = terms.length - 1; j >= 0; j--) {
+                        if (terms[j].characterId === event.entityId &&
+                            terms[j].endYear === null &&
+                            terms[j].startYear <= Number(event.year)) {
+                            terms[j].endYear = Number(event.year);
+                            terms[j].reason = event.reason || '';
+                            break;
+                        }
+                    }
+                }
+            }
+
+            terms.sort(function (a, b) {
+                return b.startYear - a.startYear;
+            });
+            return terms.map(function (term) { return _freeze(term); });
+        }
+
+        // Compatibility fallback for legacy records that predate the
+        // institution event ledger.
+        if (!Array.isArray(inst.headmasterHistory)) return [];
+        var legacyHistory = inst.headmasterHistory.slice();
+        legacyHistory.sort(function(a, b) {
             return (b.startYear || 0) - (a.startYear || 0);
         });
 
-        return history.map(function(h) {
+        return legacyHistory.map(function(h) {
             return _freeze({
                 characterId: h.characterId || null,
                 name: h.name || null,
