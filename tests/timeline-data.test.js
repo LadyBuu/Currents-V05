@@ -111,6 +111,41 @@ test('undated current religion, culture and household headship are not backfille
     assert.equal(now.household.head, true);
 });
 
+test('undated current relationships, residences, professions, ranks and legal links stay current-only', () => {
+    const t = make({
+        currentYear: 40,
+        households: [{ id: 'home', name: 'Current Home' }],
+        residences: [{ id: 'res', name: 'Current Residence', occupancies: [
+            { occupantType: 'person', occupantId: 'a' }
+        ] }],
+        ranks: [{ id: 'rank', name: 'Current Rank' }],
+        characters: [
+            { id: 'a', name: 'Ada', birthYear: 1,
+                householdHistory: [{ householdId: 'home' }],
+                professions: [{ id: 'p', name: 'Smith' }],
+                rankAssignments: [{ rankId: 'rank' }] },
+            { id: 'b', name: 'Bo', birthYear: 2 }
+        ],
+        relationships: [{ id: 'r', type: 'committed', status: 'active', participantA: 'a', participantB: 'b' }],
+        parentChildEdges: [{ parentId: 'a', childId: 'b', parentType: 'legal', status: 'ongoing' }]
+    });
+    const past = t.snapshot('a', 20);
+    assert.equal(past.household, null);
+    assert.deepEqual(past.homes, []);
+    assert.deepEqual(past.partners, []);
+    assert.deepEqual(past.children, []);
+    assert.deepEqual(past.skills, []);
+    assert.deepEqual(past.ranks, []);
+
+    const now = t.snapshot('a', 40);
+    assert.equal(now.household.name, 'Current Home');
+    assert.deepEqual(now.homes, ['Current Residence']);
+    assert.deepEqual(now.partners.map(p => p.id), ['b']);
+    assert.deepEqual(now.children.map(p => p.id), ['b']);
+    assert.deepEqual(now.skills.map(p => p.name), ['Smith']);
+    assert.deepEqual(now.ranks, ['Current Rank']);
+});
+
 test('someone not yet born has nothing to report', () => {
     const t = make(world());
     const snap = t.snapshot('c', 5);
