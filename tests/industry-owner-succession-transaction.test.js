@@ -33,6 +33,16 @@ function loadIndustryCommands(options = {}) {
             if (id === 'deceased-leader') return { id: 'deceased-leader', name: 'Former', surname: 'Leader', isDeceased: true };
             return null;
         },
+        CharacterQueries: {
+            getCharacterAtYear(id, year) {
+                if (id !== 'heir') return null;
+                return {
+                    id: 'heir',
+                    isDeceased: Number.isInteger(options.heirDeathYear)
+                        ? year >= options.heirDeathYear : false
+                };
+            }
+        },
         getPlaceById: () => null,
         getHouseholdById: id => household && household.id === id ? household : null,
         CustomEvent: function (type, init) {
@@ -291,6 +301,21 @@ test('failed sale proceeds restore the complete Household snapshot and publish n
     assert.equal(harness.saveCalls, 0);
 });
 
+
+test('owner succession checks heir life state in the effective year, not today', () => {
+    const harness = loadIndustryCommands({
+        enterprises: [enterprise('enterprise-historical-heir')],
+        heirDeceased: true,
+        heirDeathYear: 1920
+    });
+    const result = harness.commands.resolveOwnerDeath(
+        'deceased', 'inherit', 'heir', null,
+        { year: 1910, sourceEventId: 'death:deceased:life-1' }
+    );
+
+    assert.equal(result.success, true);
+    assert.equal(harness.records[0].ownerId, 'heir');
+});
 
 test('owner succession records the effective death year and source event provenance', () => {
     const harness = loadIndustryCommands({
