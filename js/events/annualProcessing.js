@@ -100,7 +100,6 @@
             need('Historical household lookup', window.HouseholdQueries, 'getCharacterHouseholdAtYear');
             need('Historical profession lookup', window.CharacterCommands, 'getProfessions');
             need('Historical profession projection', window.CharacterCommands, 'getProfessionAtYear');
-            if (!(typeof window.calculateCharacterSalary === 'function' || (window.CharacterCommands && typeof window.CharacterCommands.calculateCharacterSalary === 'function'))) blockers.push('Character salary calculation is unavailable.');
             if (!(window.HouseholdEconomy && (typeof window.HouseholdEconomy.reconcileAnnualSalary === 'function' || typeof window.HouseholdEconomy.receiveSalary === 'function') || typeof window.receiveSalary === 'function')) blockers.push('Household salary reconciliation is unavailable.');
             need('Household enumeration', window.HouseholdQueries, 'getAllHouseholds');
             if (!window.HouseholdState || !window.HouseholdState._internal || typeof window.HouseholdState._internal.getHouseholdRecord !== 'function') blockers.push('Household salary-history access is unavailable.');
@@ -561,10 +560,37 @@
         if (typeof window.calculateCharacterSalary === 'function') {
             return window.calculateCharacterSalary(characterId, roleId, options);
         }
-        if (typeof window.CharacterCommands !== 'undefined' && window.CharacterCommands.calculateCharacterSalary) {
+        if (typeof window.CharacterCommands !== 'undefined' &&
+            typeof window.CharacterCommands.calculateCharacterSalary === 'function') {
             return window.CharacterCommands.calculateCharacterSalary(characterId, roleId, options);
         }
-        return { success: false, reason: 'Salary calculation not available' };
+
+        // Profession compensation fields are annual G amounts. The selected-year
+        // projection has already resolved dated compensationHistory, so use its
+        // custom override when present and otherwise its base annual salary.
+        // Never substitute zero for malformed or unknown terms.
+        var profession = options && options.profession;
+        if (!profession || typeof profession !== 'object') {
+            return { success: false, reason: 'Selected-year profession compensation is unavailable.' };
+        }
+        if (profession.paysSalary === false) {
+            return { success: true, salary: 0, breakdown: { source: 'not-salary-eligible' } };
+        }
+        var useCustomSalary = profession.customSalary !== null &&
+            profession.customSalary !== undefined;
+        var salary = useCustomSalary ? profession.customSalary : profession.baseSalary;
+        if (typeof salary !== 'number' || !isFinite(salary) || salary < 0) {
+            return { success: false, reason: 'Selected-year profession has no valid annual salary amount.' };
+        }
+        return {
+            success: true,
+            salary: salary,
+            breakdown: {
+                source: useCustomSalary ? 'customSalary' : 'baseSalary',
+                currency: 'G',
+                period: 'annual'
+            }
+        };
     }
 
     function _receiveSalary(householdId, characterId, roleId, amount, year) {
