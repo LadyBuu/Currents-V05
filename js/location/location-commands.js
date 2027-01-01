@@ -2470,6 +2470,7 @@
             window.isValidYear(endYear) !== true) {
             return _fail('handleCharacterDeath: year must be a valid world year.');
         }
+
         if (sourceEventId !== undefined && sourceEventId !== null &&
             (typeof sourceEventId !== 'string' || !sourceEventId.trim())) {
             return _fail('handleCharacterDeath: sourceEventId must be a non-empty string when supplied.');
