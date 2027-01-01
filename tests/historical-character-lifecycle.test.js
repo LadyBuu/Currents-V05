@@ -392,7 +392,7 @@ test('mortality preview and forward commitment share a stable default seed for t
         { id: 'alpha', name: 'Alpha', birthYear: 1890, isDeceased: false },
         { id: 'beta', name: 'Beta', birthYear: 1895, isDeceased: false }
     ];
-    const expectedSeed = 'currents-mortality-v1:1900';
+    const expectedSeed = 'currents-mortality-v1';
     const previewSeeds = [];
     const previewContext = {
         window: {
@@ -455,6 +455,49 @@ test('mortality preview and forward commitment share a stable default seed for t
     assert.equal(committedA.deathCount, 0);
     assert.equal(committedB.deathCount, 0);
     assert.ok(commitmentSeeds.every(item => item.seed === expectedSeed));
+});
+
+
+test('default mortality rolls are stable for overlapping and segmented year ranges', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    const records = [
+        { id: 'alpha', birthYear: 1880, isDeceased: false },
+        { id: 'beta', birthYear: 1890, isDeceased: false }
+    ];
+
+    function seedsFor(startYear, yearsAdvanced) {
+        const observed = [];
+        const context = {
+            _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+            _isValidYear: value => Number.isInteger(value) && value > 0,
+            _createSeededMortalityRandom: (seed, characterId, year) => {
+                observed.push({ id: characterId, year, seed });
+                return () => 0.5;
+            },
+            _evaluateCharacterForYear: () => ({ died: false }),
+            CS: {
+                getLivingCharacters: () => records,
+                getLiveCharacterForMutation: id => records.find(record => record.id === id) || null
+            },
+            window: { getCurrentYear: () => 1900 },
+            console
+        };
+        vm.runInNewContext(
+            extractFunction(source, 'advanceMortality') + String.fromCharCode(10) + 'this.advanceMortality = advanceMortality;',
+            context
+        );
+        const result = context.advanceMortality(yearsAdvanced, { startYear });
+        assert.equal(result.success, true);
+        return observed;
+    }
+
+    const longRun = seedsFor(1900, 2).filter(item => item.year === 1902);
+    const segmentedRun = seedsFor(1901, 1).filter(item => item.year === 1902);
+    assert.deepEqual(segmentedRun, longRun);
+    assert.ok(longRun.every(item => item.seed === 'currents-mortality-v1'));
 });
 
 
