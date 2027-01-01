@@ -253,3 +253,20 @@ test('relationship death correction rejects a malformed source identity before w
     assert.equal(result.code, 'INVALID_SOURCE_EVENT_ID');
     assert.equal(harness.calls.length, 0);
 });
+
+
+test('legacy relationship death retries never rewrite consequences owned by a keyed death event', () => {
+    const keyed = { id: 'keyed', type: 'friendship', status: 'ended', startYear: 1910, endYear: 1930, metadata: { endReason: 'death_of_participant', endSourceEventId: 'death:c1:life-1' } };
+    const legacy = { id: 'legacy', type: 'friendship', status: 'ended', startYear: 1910, endYear: 1930, metadata: { endReason: 'death_of_participant' } };
+    const harness = loadIntegrations({
+        friendships: [
+            { relationshipId: keyed.id, friendId: 'friend-1', status: 'ended', startYear: 1910, endYear: 1930, record: keyed },
+            { relationshipId: legacy.id, friendId: 'friend-2', status: 'ended', startYear: 1910, endYear: 1930, record: legacy }
+        ]
+    });
+    const result = harness.integrations.handleCharacterDeath('c1', { deathYear: 1920 });
+    assert.equal(result.success, true);
+    assert.deepEqual(harness.calls, [['update', legacy.id, 1920]]);
+    assert.equal(keyed.endYear, 1930);
+    assert.equal(legacy.endYear, 1920);
+});
