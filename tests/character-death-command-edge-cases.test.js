@@ -613,7 +613,7 @@ test('forward mortality dispatches the canonical death source event ID to cross-
     };
     vm.runInNewContext(
         extractFunction(lifecycleSource, '_notifyCrossDomainDeath') +
-        '\\nthis.notify = _notifyCrossDomainDeath;',
+        '; this.notify = _notifyCrossDomainDeath;',
         context
     );
 
