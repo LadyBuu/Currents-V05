@@ -51,6 +51,7 @@ function loadDeathHandler(household, historicalMembers, assignments) {
         window,
         _hasId: value => typeof value === 'string' && value.length > 0,
         _resolveYear: value => Number.isInteger(value) ? value : 1920,
+        _getCurrentYear: () => 1930,
         _findMember: (record, id) => record.members.findIndex(member => member.characterId === id),
         _internal: {
             getAllHouseholdRecords: () => [household],
@@ -159,7 +160,9 @@ test('corrected earlier death backdates only assignments ended by death', () => 
         { id: 'removed-by-user', characterId: 'deceased', startYear: 1900, endYear: 1920, endReason: 'Holder removed' },
         { id: 'legacy-ambiguous', characterId: 'deceased', startYear: 1900, endYear: 1920, endReason: 'Holder died or was removed' },
         { id: 'ended-before-death', characterId: 'deceased', startYear: 1900, endYear: 1910, endReason: 'Holder died' },
-        { id: 'future', characterId: 'deceased', startYear: 1925, endYear: null }
+        { id: 'future', characterId: 'deceased', startYear: 1925, endYear: null },
+        { id: 'unknown-start-death-ended', characterId: 'deceased', endYear: 1920, endReason: 'Holder died' },
+        { id: 'unknown-start-active', characterId: 'deceased', endYear: null }
     ];
     const harness = loadDeathHandler(household, historicalMembers, assignments);
 
@@ -172,4 +175,31 @@ test('corrected earlier death backdates only assignments ended by death', () => 
     assert.equal(assignments[2].endYear, 1920);
     assert.equal(assignments[3].endYear, 1910);
     assert.equal(assignments[4].endYear, null);
+    assert.equal(assignments[5].endYear, 1920);
+    assert.equal(assignments[6].endYear, null);
+});
+
+
+test('current-year death may close an undated legacy household duty', () => {
+    const household = {
+        id: 'h-current',
+        members: [{ characterId: 'deceased', joinedYear: 1900, isHead: false }],
+        wealth: 900,
+        economy: {}
+    };
+    const historicalMembers = [{
+        characterId: 'deceased',
+        isDeceased: true,
+        character: { id: 'deceased', isDeceased: true }
+    }];
+    const assignments = [
+        { id: 'undated-current-duty', characterId: 'deceased', endYear: null }
+    ];
+    const harness = loadDeathHandler(household, historicalMembers, assignments);
+
+    const result = harness.handle('deceased', 1930);
+
+    assert.equal(result.success, true);
+    assert.equal(assignments[0].endYear, 1930);
+    assert.equal(assignments[0].endReason, 'Holder died');
 });
