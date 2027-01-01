@@ -469,6 +469,7 @@ test('annual preflight accepts the public EducationCommands finance API', () => 
     const harness = loadProcessor();
     const options = Object.assign({}, disabledStages, { processEducationFinances: true });
     harness.context.EducationCommands = { processAllSchoolFinances: () => ({ success: true }) };
+    harness.context.EducationState = { getAllInstitutions: () => [] };
     const result = harness.context.getAnnualProcessingPreflight(1440, options);
     assert.equal(result.ready, true);
     assert.deepEqual(Array.from(result.blockers), []);
