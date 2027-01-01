@@ -2476,35 +2476,49 @@
 
         for (var i = 0; i < placeIds.length; i++) {
             var place = LS._getPlaceCanonical(placeIds[i]);
-            if (!place) continue;
-            if (!Array.isArray(place.leaderAssignments)) continue;
+            if (!place || !Array.isArray(place.leaderAssignments)) continue;
 
             var changed = false;
             for (var j = 0; j < place.leaderAssignments.length; j++) {
                 var a = place.leaderAssignments[j];
-                if (!a) continue;
-                if (a.characterId !== characterId) continue;
-                if (a.isActive !== true) continue;
-                if (a.endYear !== null && a.endYear !== undefined) continue;
-                // A later leader term may belong to a resurrected character.
-                // Never close it when replaying an earlier death.
+                if (!a || a.characterId !== characterId) continue;
+
+                // Never let an earlier death terminate a term acquired after
+                // resurrection, whether that later term is active or ended.
                 if (a.startYear !== null && a.startYear !== undefined) {
                     var assignmentStartYear = Number(a.startYear);
                     if (!Number.isInteger(assignmentStartYear) ||
                         assignmentStartYear > endYear) continue;
                 }
 
+                if (a.endYear !== null && a.endYear !== undefined) {
+                    var existingEndYear = Number(a.endYear);
+                    // Only a prior death-ended term can be corrected. A
+                    // resignation/removal remains a user-authored fact.
+                    if (!Number.isInteger(existingEndYear) ||
+                        existingEndYear <= endYear ||
+                        a.endReason !== 'death') continue;
+                    a.endYear = endYear;
+                    changed = true;
+                    continue;
+                }
+
+                if (a.isActive !== true) continue;
                 a.isActive = false;
                 a.endYear = endYear;
+                a.endReason = 'death';
                 changed = true;
             }
 
             if (changed) {
-                // If the place's leaderId pointer references this
-                // character, clear it so getCurrentLeader's fast-path
-                // (via place.leaderId, if any consumer reads it) does
-                // not return a stale pointer.
-                if (place.leaderId === characterId) {
+                // A resurrected character may hold a later active term.
+                // Keep the current pointer while any open term still exists.
+                var hasOpenTerm = place.leaderAssignments.some(function (assignment) {
+                    return assignment && assignment.characterId === characterId &&
+                        assignment.isActive === true &&
+                        (assignment.endYear === null || assignment.endYear === undefined);
+                });
+                if (place.leaderId === characterId && !hasOpenTerm) {
                     place.leaderId = null;
                 }
                 place.updatedAt = Date.now();
