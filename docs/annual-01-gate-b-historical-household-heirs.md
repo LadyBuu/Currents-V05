@@ -40,7 +40,7 @@ When no eligible heir exists, the inheritance handler leaves household status an
 
 ## Verification
 
-PR #315 restored the no-reference-year heir lookup compatibility path. PR #317 added the no-mutation refusal for an external heir who already belongs to another household. PR #319 added source-keyed lifecycle dispatch, the Household/Character transaction, idempotent retry, corrected-year updates and rollback coverage.
+PR #315 restored the no-reference-year heir lookup compatibility path. PR #317 added the no-mutation refusal for an external heir who already belongs to another household. PR #319 added source-keyed lifecycle dispatch, the Household/Character transaction, idempotent retry, corrected-year updates and rollback coverage. PR #328 adds external-household enterprise-dispatch success/failure tests and a multi-life lifecycle regression.
 
 The integrated PR #319 head `fd0196a89138ba01ca4523508c2bbde2f3439544` passed:
 - Node: **912/912 passed**.
