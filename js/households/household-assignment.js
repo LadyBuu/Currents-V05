@@ -809,6 +809,28 @@
         var year = _resolveYear(options.year);
         if (year === null) return _fail('INVALID_YEAR', 'Invalid transfer year');
 
+        // An external heir may already belong to another household. Moving
+        // that person into the deceased household would silently dissolve
+        // their existing membership and can orphan their household's own
+        // headship, assets and enterprise ownership. Until the inheritance
+        // transaction can reconcile both households by death source, refuse
+        // before changing either roster.
+        var existingHeirHousehold = _queries.getCharacterHousehold(heirId);
+        if (existingHeirHousehold && existingHeirHousehold.id !== householdId) {
+            return _fail(
+                'EXTERNAL_HEIR_HOUSEHOLD_DECISION_REQUIRED',
+                'The heir already belongs to another household. Resolve the existing household membership explicitly before transferring this inheritance.',
+                {
+                    householdId: householdId,
+                    heirId: heirId,
+                    existingHouseholdId: existingHeirHousehold.id,
+                    year: year,
+                    partial: false,
+                    noMutation: true
+                }
+            );
+        }
+
         // Determine if heir is already a member.
         var members = _queries.getHouseholdMembers(householdId);
         var isMember = false;
