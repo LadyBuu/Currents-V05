@@ -904,23 +904,11 @@
     // 8. DEATH TRANSITION (INTERNAL PRIMITIVE)
     // =========================================================================
     //
-    // _die returns a structured result:
-    //
-    //   { ok: true,  deathResult: <markDeceased result> }
-    //   { ok: false, reason: <string> }
-    //
-    // It does NOT throw. Per-character death failures are a data problem
-    // (invalid year, already-deceased race, invalid cause), not a
-    // load-order bug. The caller decides how to surface them:
-    //
-    //   - advanceMortality records failures in result.skipped and
-    //     continues (see PER-CHARACTER DEATH FAILURES in the header).
-    //   - killCharacter converts a non-ok result into a thrown Error,
-    //     preserving its explicit-command throw-through contract.
-    //
-    // _die assumes the death is being applied because mortality
-    // evaluation already decided the character dies; the only failure
-    // modes are the ones markDeceased itself refuses.
+    // _die returns a structured result and never throws for a refused
+    // character write. Persisted advanceMortality stops and journals any
+    // failure so the same operation can resume; non-persisted harnesses
+    // retain the legacy skipped-entry behaviour. The explicit killCharacter
+    // command has its own throw-through contract.
 
     async function _die(character, year, evaluation, operationId, operation) {
         var deathData = {
