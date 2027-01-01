@@ -56,7 +56,7 @@
  * EDITING MODEL
  * -------------
  * Each list is a card containing:
- *   - A textarea: one name per line. This is the bulk-edit surface.
+ *   - A textarea: one per line or comma-separated. This is the bulk-edit surface.
  *   - An Apply button: parses the textarea and reconciles the delta
  *     against the canonical list. Added names go through addNameToList;
  *     removed names go through removeNameFromList. A single persist
@@ -352,15 +352,15 @@
                   _escapeHtml(typeInfo.label) +
                   '<span class="ct-names__card-hint">' + _escapeHtml(typeInfo.hint) + '</span>' +
                 '</div>' +
-                '<span class="ct-names__card-count">' + items.length + ' names</span>' +
+                '<span class="ct-names__card-count">' + items.length + (items.length === 1 ? ' name' : ' names') + '</span>' +
               '</div>' +
-              '<div class="ct-names__field-label">Bulk edit \u2014 one name per line</div>' +
+              '<div class="ct-names__field-label">Bulk edit \u2014 one per line or comma-separated</div>' +
               '<textarea class="ct-names__textarea"' +
                 ' data-role="textarea"' +
                 ' data-type="' + _escapeHtml(typeKey) + '"' +
                 ' rows="6"' +
                 ' spellcheck="false"' +
-                ' placeholder="Type or paste names, one per line.">' +
+                ' placeholder="Type or paste names, one per line or comma-separated.">' +
                 _escapeHtml(textareaValue) +
               '</textarea>' +
               '<div class="ct-names__bulk-actions">' +
@@ -705,7 +705,7 @@
 
     function _parseLines(raw) {
         if (typeof raw !== 'string') return [];
-        var lines = raw.split(/\r?\n/);
+        var lines = raw.split(/[\r\n,;]+/);
         var out = [];
         var seen = new Set();
         for (var i = 0; i < lines.length; i++) {
@@ -724,18 +724,23 @@
             _showToast('Name commands are not available.', 'error');
             return;
         }
-        var name = (rawName || '').trim();
-        if (!name) {
+        // "Ari, Bea" is two names, not one long one.
+        var names = _parseLines(rawName || '');
+        if (names.length === 0) {
             _showToast('Enter a name first.', 'warning');
             return;
         }
-        var result = NC.addNameToList(culture.id, type, name);
-        if (!result || result.success !== true) {
-            _showToast(
-                'Add failed: ' + (result && result.reason ? result.reason : 'unknown'),
-                'error'
-            );
-            return;
+        var failures = [];
+        for (var i = 0; i < names.length; i++) {
+            var result = NC.addNameToList(culture.id, type, names[i]);
+            if (!result || result.success !== true) {
+                failures.push(names[i] + ': ' + (result && result.reason ? result.reason : 'unknown'));
+            }
+        }
+        if (failures.length) {
+            var more = failures.length > 3 ? ' (+' + (failures.length - 3) + ' more)' : '';
+            _showToast('Add failed: ' + failures.slice(0, 3).join('; ') + more, 'error');
+            if (failures.length === names.length) return;
         }
         var persistResult = NC.persist();
         if (persistResult && persistResult.success === false) {
