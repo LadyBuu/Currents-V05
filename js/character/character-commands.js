@@ -1044,9 +1044,8 @@
         var result = [];
         for (var i = 0; i < history.length; i++) {
             var entry = history[i];
-            if (!entry || typeof entry.year !== 'number' || !isFinite(entry.year) ||
-                Math.floor(entry.year) !== entry.year || entry.year < 1 ||
-                !Array.isArray(entry.traits)) continue;
+            if (!entry || typeof entry.year !== 'number' ||
+                !_isValidYearOrMissing(entry.year) || !Array.isArray(entry.traits)) continue;
             var normalised = _normaliseTraits(entry.traits);
             if (!normalised.ok) continue;
             result.push({
@@ -1062,7 +1061,7 @@
 
     function getTraitsAtYear(characterId, year) {
         if (!_hasId(characterId) || typeof year !== 'number' ||
-            !isFinite(year) || Math.floor(year) !== year || year < 1) return null;
+            !_isValidYearOrMissing(year)) return null;
         var character = CS.getLiveCharacterForMutation(characterId);
         if (!character || character.isDeleted === true) return null;
         var history = _normaliseTraitHistory(character.traitHistory);
@@ -3564,8 +3563,8 @@
 
         var enrollmentYear = _isMissing(data.enrolledYear)
             ? window.getCurrentYear() : Number(data.enrolledYear);
-        if (!Number.isInteger(enrollmentYear) || enrollmentYear < 1) {
-            return _fail('Enrollment year must be a positive integer.');
+        if (!_isValidYearOrMissing(enrollmentYear)) {
+            return _fail('Enrollment year must be a valid world year.');
         }
         var statusHistory = Array.isArray(current && current.statusHistory)
             ? current.statusHistory.map(function (event) { return Object.assign({}, event); }) : [];
@@ -3705,8 +3704,8 @@
 
         var graduationYear = _isMissing(data.graduationYear)
             ? window.getCurrentYear() : Number(data.graduationYear);
-        if (!Number.isInteger(graduationYear) || graduationYear < 1) {
-            return _fail('Graduation year must be a positive integer.');
+        if (!_isValidYearOrMissing(graduationYear)) {
+            return _fail('Graduation year must be a valid world year.');
         }
         var statusHistory = Array.isArray(current.statusHistory)
             ? current.statusHistory.map(function (event) { return Object.assign({}, event); }) : [];
@@ -3796,8 +3795,8 @@
         }
 
         var withdrawalYear = _isMissing(data.year) ? window.getCurrentYear() : Number(data.year);
-        if (!Number.isInteger(withdrawalYear) || withdrawalYear < 1) {
-            return _fail('Withdrawal year must be a positive integer.');
+        if (!_isValidYearOrMissing(withdrawalYear)) {
+            return _fail('Withdrawal year must be a valid world year.');
         }
         var statusHistory = Array.isArray(current.statusHistory)
             ? current.statusHistory.map(function (event) { return Object.assign({}, event); }) : [];
@@ -3860,8 +3859,8 @@
 
         var graduationYear = _isMissing(data.graduationYear)
             ? window.getCurrentYear() : Number(data.graduationYear);
-        if (!Number.isInteger(graduationYear) || graduationYear < 1) {
-            return _fail('Graduation year must be a positive integer.');
+        if (!_isValidYearOrMissing(graduationYear)) {
+            return _fail('Graduation year must be a valid world year.');
         }
         var statusHistory = Array.isArray(current.statusHistory)
             ? current.statusHistory.map(function (event) { return Object.assign({}, event); }) : [];
@@ -4186,7 +4185,7 @@
 
     function getLiteracyAtYear(characterId, year) {
         if (!_hasId(characterId) || typeof year !== 'number' ||
-            !isFinite(year) || Math.floor(year) !== year || year < 1) return null;
+            !_isValidYearOrMissing(year)) return null;
         var character = CS.getLiveCharacterForMutation(characterId);
         if (!character || character.isDeleted === true) return null;
         var history = _normaliseLiteracyHistory(character.literacyHistory);

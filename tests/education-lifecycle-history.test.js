@@ -36,12 +36,12 @@ test('education lifecycle commands preserve dated enrolment, withdrawal and grad
     const educationCommands = fs.readFileSync(
         path.join(root, 'js/education/education-commands.js'), 'utf8'
     );
-    assert.match(educationCommands, /var year = startYear !== undefined \? Number\(startYear\) : _getCurrentYear\(\)/);
-    assert.match(educationCommands, /Enrollment year must be a positive integer/);
+    assert.match(educationCommands, /var year = startYear !== undefined && startYear !== null/);
+    assert.match(educationCommands, /Enrollment year must be a valid world year/);
     assert.match(source, /status:\s*'withdrawn'/);
     assert.match(source, /status:\s*'graduated'/);
-    assert.match(source, /Withdrawal year must be a positive integer/i);
-    assert.match(source, /Graduation year must be a positive integer/i);
+    assert.match(source, /Withdrawal year must be a valid world year/i);
+    assert.match(source, /Graduation year must be a valid world year/i);
 });
 
 test('explicit-year student institution projection follows dated lifecycle events', () => {
@@ -68,6 +68,30 @@ test('explicit-year student institution projection follows dated lifecycle event
     assert.equal(queries.getStudentInstitutionsAtYear('student-1', 1408)[0].status, 'enrolled');
     assert.equal(queries.getStudentInstitutionsAtYear('student-1', 1410)[0].status, 'graduated');
     assert.equal(queries.getStudentInstitutionsAtYear('student-1', 1411)[0].graduationYear, 1410);
+});
+
+test('explicit-year student institution projection supports BCE and year zero', () => {
+    const character = {
+        id: 'student-bce',
+        education: {
+            ancient: {
+                institutionName: 'Ancient School',
+                enrolledYear: -10,
+                statusHistory: [
+                    { year: null, status: 'enrolled' },
+                    { year: -10001, status: 'enrolled' },
+                    { year: -10, status: 'enrolled' },
+                    { year: 0, status: 'withdrawn', reason: 'Moved' }
+                ]
+            }
+        }
+    };
+    const queries = loadQueries(character);
+
+    assert.equal(queries.getStudentInstitutionsAtYear('student-bce', -10000).length, 0);
+    assert.equal(queries.getStudentInstitutionsAtYear('student-bce', -11).length, 0);
+    assert.equal(queries.getStudentInstitutionsAtYear('student-bce', -5)[0].status, 'enrolled');
+    assert.equal(queries.getStudentInstitutionsAtYear('student-bce', 0)[0].status, 'withdrawn');
 });
 
 test('legacy education records are projected only from known lifecycle dates', () => {
@@ -99,7 +123,7 @@ test('legacy education records are projected only from known lifecycle dates', (
 
 test('invalid years and missing students return an empty historical education projection', () => {
     const queries = loadQueries({ id: 'student-3', education: {} });
-    assert.deepEqual(Array.from(queries.getStudentInstitutionsAtYear('student-3', 0)), []);
+    assert.deepEqual(Array.from(queries.getStudentInstitutionsAtYear('student-3', 10000)), []);
     assert.deepEqual(Array.from(queries.getStudentInstitutionsAtYear('missing', 1400)), []);
 });
 
@@ -124,6 +148,119 @@ function extractFunction(source, name) {
     }
     throw new Error('Unclosed function: ' + name);
 }
+
+test('EducationCommands accepts canonical BCE and year-zero calendar years', () => {
+    const source = fs.readFileSync(
+        path.join(root, 'js/education/education-commands.js'), 'utf8'
+    );
+    const helperSource = extractFunction(source, '_isValidWorldYear')
+        .replace('function _isValidWorldYear', 'function');
+    const validate = vm.runInNewContext('(' + helperSource + ')', {
+        window: {
+            isValidYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999
+        },
+        Number
+    });
+
+    assert.equal(validate(-10000), true);
+    assert.equal(validate(-1), true);
+    assert.equal(validate(0), true);
+    assert.equal(validate(9999), true);
+    assert.equal(validate(-10001), false);
+    assert.equal(validate(10000), false);
+    assert.match(source, /_isValidWorldYear\(year\)/);
+    assert.match(source, /_isValidWorldYear\(effectiveYear\)/);
+    assert.match(source, /_isValidWorldYear\(foundedYear\)/);
+    assert.match(source, /_isValidWorldYear\(departureYear\)/);
+});
+
+test('character education enrollment records accept year zero and BCE years', () => {
+    const source = fs.readFileSync(
+        path.join(root, 'js/character/character-commands.js'), 'utf8'
+    );
+    const character = { id: 'student-bce', isDeleted: false, education: {} };
+    const context = {
+        window: {
+            isValidYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999,
+            getCurrentYear: () => 0
+        },
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isPlainObject: value => !!value && typeof value === 'object' && !Array.isArray(value),
+        _isMissing: value => value === undefined || value === null,
+        _isValidYearOrMissing: value => value === undefined || value === null ||
+            (Number.isInteger(value) && value >= -10000 && value <= 9999),
+        _normaliseEducationEntry: (current, patch) => Object.assign({}, current || {}, patch),
+        _writeEducationEntry: (characterId, institutionId, entry) => {
+            character.education[institutionId] = entry;
+            return { success: true };
+        },
+        CS: { getLiveCharacterForMutation: id => id === character.id ? character : null },
+        _fail: reason => ({ success: false, reason }),
+        _ok: data => Object.assign({ success: true }, data),
+        Object,
+        Array,
+        Number
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'recordEducationEnrollment') +
+        '\nthis.enroll = recordEducationEnrollment;',
+        context
+    );
+
+    const result = context.enroll('student-bce', 'ancient-school', {
+        enrolledYear: -5,
+        institutionName: 'Ancient School'
+    });
+
+    assert.equal(result.success, true);
+    assert.equal(character.education['ancient-school'].enrolledYear, -5);
+    assert.equal(character.education['ancient-school'].statusHistory[0].year, -5);
+});
+
+test('character education, trait and literacy histories accept BCE world years', () => {
+    const source = fs.readFileSync(
+        path.join(root, 'js/character/character-commands.js'), 'utf8'
+    );
+    const context = {
+        window: {
+            isValidYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999
+        },
+        _isMissing: value => value === undefined || value === null,
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _professionCurrentYear: () => 0,
+        CS: {
+            getLiveCharacterForMutation: () => ({
+                id: 'bce-character',
+                isDeleted: false,
+                traits: ['current'],
+                traitHistory: [{ year: -10, traits: ['ancient-trait'], sequence: 1 }],
+                literacyHistory: [{ year: -10, value: true, sequence: 1 }]
+            })
+        },
+        _normaliseTraitHistory: history => history,
+        _normaliseLiteracyHistory: history => history,
+        Number,
+        Array,
+        Math,
+        isFinite
+    };
+    vm.runInNewContext(
+        extractFunction(source, '_isValidYearOrMissing') +
+        extractFunction(source, 'getTraitsAtYear') +
+        extractFunction(source, 'getLiteracyAtYear') +
+        '\nthis.validYear = _isValidYearOrMissing; this.traitsAtYear = getTraitsAtYear; this.literacyAtYear = getLiteracyAtYear;',
+        context
+    );
+
+    assert.equal(context.validYear(-10), true);
+    assert.equal(context.validYear(0), true);
+    assert.equal(context.validYear(10000), false);
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(context.traitsAtYear('bce-character', -5).traits)),
+        ['ancient-trait']
+    );
+    assert.equal(context.literacyAtYear('bce-character', -5).isLiterate, true);
+});
 
 test('annual student life-state resolution refuses historical/current conflicts', () => {
     const annualSource = fs.readFileSync(
@@ -328,19 +465,29 @@ test('historical tuition policy resolver selects the last complete policy at or 
     const commandSource = fs.readFileSync(path.join(root, 'js/education/education-commands.js'), 'utf8');
     const resolverSource = extractFunction(commandSource, '_getTuitionPolicyAtYear')
         .replace('function _getTuitionPolicyAtYear', 'function');
-    const resolver = vm.runInNewContext('(' + resolverSource + ')');
+    const resolver = vm.runInNewContext('(' + resolverSource + ')', {
+        _isValidWorldYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999,
+        Number,
+        Array
+    });
     const institution = {
         tuitionPolicyHistory: [
+            { year: -10, ownershipType: 'public', waiveTuition: true, customTuition: null, type: 'town_school', reputation: 50, tuitionPerYear: 0 },
+            { year: 0, ownershipType: 'private', waiveTuition: false, customTuition: null, type: 'town_school', reputation: 50, tuitionPerYear: 10 },
             { year: 1400, ownershipType: 'private', waiveTuition: false, customTuition: null, type: 'town_school', reputation: 50, tuitionPerYear: 10 },
             { year: 1405, ownershipType: 'public', waiveTuition: false, customTuition: null, type: 'town_school', reputation: 50, tuitionPerYear: 10 },
             { year: 1410, ownershipType: 'private', waiveTuition: true, customTuition: null, type: 'town_school', reputation: 50, tuitionPerYear: 10 }
         ]
     };
+    assert.equal(resolver(institution, -5).ownershipType, 'public');
+    assert.equal(resolver(institution, 0).ownershipType, 'private');
+    assert.equal(resolver(institution, -11), null);
+    assert.equal(resolver(institution, null), null);
     assert.equal(resolver(institution, 1404).ownershipType, 'private');
     assert.equal(resolver(institution, 1407).ownershipType, 'public');
     assert.equal(resolver(institution, 1410).waiveTuition, true);
-    assert.equal(resolver(institution, 1399), null);
-    institution.tuitionPolicyHistory[2].waiveTuition = 'yes';
+    assert.equal(resolver(institution, 1399).year, 0);
+    institution.tuitionPolicyHistory[4].waiveTuition = 'yes';
     assert.equal(resolver(institution, 1410), null, 'malformed policy must fail closed');
 });
 
@@ -369,7 +516,11 @@ test('tuition policy writes replace duplicate entries for the same effective yea
     const commandSource = fs.readFileSync(path.join(root, 'js/education/education-commands.js'), 'utf8');
     const writerSource = extractFunction(commandSource, '_recordTuitionPolicyHistory')
         .replace('function _recordTuitionPolicyHistory', 'function');
-    const writer = vm.runInNewContext('(' + writerSource + ')');
+    const writer = vm.runInNewContext('(' + writerSource + ')', {
+        _isValidWorldYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999,
+        Number,
+        Array
+    });
     const institution = {
         ownershipType: 'private',
         waiveTuition: false,
@@ -383,6 +534,8 @@ test('tuition policy writes replace duplicate entries for the same effective yea
             { year: 1405, ownershipType: 'private', waiveTuition: false }
         ]
     };
+    const bceHistory = writer(institution, { waiveTuition: true }, 0);
+    assert.equal(bceHistory.filter(entry => entry.year === 0).length, 1);
     const history = writer(institution, { waiveTuition: true }, 1405);
     assert.equal(history.filter(entry => entry.year === 1405).length, 1);
     assert.equal(history.find(entry => entry.year === 1405).waiveTuition, true);

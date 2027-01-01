@@ -814,7 +814,12 @@
      * current roster membership is never used to invent an earlier status.
      */
     function getStudentInstitutionsAtYear(studentId, year) {
-        if (!studentId || !Number.isInteger(year) || year < 1) return [];
+        function isValidWorldYear(value) {
+            return typeof window.isValidYear === 'function'
+                ? window.isValidYear(value) === true
+                : Number.isInteger(value) && value >= -10000 && value <= 9999;
+        }
+        if (!studentId || !isValidWorldYear(year)) return [];
         var character = _getCharacterById(studentId);
         if (!character || !character.education || typeof character.education !== 'object') return [];
         var out = [];
@@ -828,8 +833,9 @@
                 var eligible = events.map(function (event, index) {
                     return { event: event, index: index };
                 }).filter(function (item) {
-                    return item.event && Number.isInteger(Number(item.event.year)) &&
-                        Number(item.event.year) <= year &&
+                    var eventYear = item.event ? Number(item.event.year) : NaN;
+                    return item.event && item.event.year !== undefined && item.event.year !== null &&
+                        isValidWorldYear(eventYear) && eventYear <= year &&
                         ['enrolled', 'withdrawn', 'graduated'].indexOf(item.event.status) !== -1;
                 }).sort(function (a, b) {
                     return Number(a.event.year) - Number(b.event.year) || a.index - b.index;
@@ -839,18 +845,23 @@
                 status = latest.status;
                 statusYear = Number(latest.year);
             } else {
+                if (record.enrolledYear === undefined || record.enrolledYear === null) return;
                 var enrolledYear = Number(record.enrolledYear);
-                if (!Number.isInteger(enrolledYear) || enrolledYear < 1 || enrolledYear > year) return;
+                if (!isValidWorldYear(enrolledYear) || enrolledYear > year) return;
                 status = 'enrolled';
                 statusYear = enrolledYear;
                 var withdrawnYear = Number(record.withdrawnYear);
                 var graduationYear = Number(record.graduationYear);
-                if (record.withdrawn === true && Number.isInteger(withdrawnYear) &&
+                if (record.withdrawn === true &&
+                    record.withdrawnYear !== undefined && record.withdrawnYear !== null &&
+                    isValidWorldYear(withdrawnYear) &&
                     withdrawnYear >= enrolledYear && withdrawnYear <= year) {
                     status = 'withdrawn';
                     statusYear = withdrawnYear;
                 }
-                if (record.graduated === true && Number.isInteger(graduationYear) &&
+                if (record.graduated === true &&
+                    record.graduationYear !== undefined && record.graduationYear !== null &&
+                    isValidWorldYear(graduationYear) &&
                     graduationYear >= enrolledYear && graduationYear <= year &&
                     (status !== 'withdrawn' || graduationYear >= statusYear)) {
                     status = 'graduated';

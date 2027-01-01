@@ -9,7 +9,7 @@ const root = path.join(__dirname, '..');
 function loadTuitionHarness(options = {}) {
     const studentRecord = {
         studentId: 'student-a',
-        enrollmentYear: 40,
+        enrollmentYear: options.enrollmentYear === undefined ? 40 : options.enrollmentYear,
         graduated: options.graduated === true,
         graduationYear: options.graduationYear === undefined ? null : options.graduationYear,
         withdrawn: options.withdrawn === true,
@@ -259,6 +259,43 @@ test('annual tuition uses selected-year institution policy instead of stale enro
     assert.equal(harness.household.wealth, 400);
     assert.equal(harness.institution.students[0].tuitionPayments[0].year, 41);
     assert.equal(harness.institution.students[0].tuitionPaid, 100);
+});
+
+test('annual tuition policy history supports BCE and year-zero transitions', () => {
+    const harness = loadTuitionHarness({
+        enrollmentYear: -1,
+        tuitionWaived: true,
+        tuitionPolicyHistory: [
+            {
+                year: -1,
+                ownershipType: 'public',
+                waiveTuition: true,
+                type: 'town_school',
+                reputation: 0,
+                customTuition: 0,
+                tuitionPerYear: 0
+            },
+            {
+                year: 0,
+                ownershipType: 'private',
+                waiveTuition: false,
+                type: 'town_school',
+                reputation: 0,
+                customTuition: 100,
+                tuitionPerYear: 100
+            }
+        ]
+    });
+
+    const result = harness.commands.chargeAnnualTuition('school-a', 'student-a', 0, {
+        household: { id: 'house-a' },
+        availableWealth: 500
+    });
+
+    assert.equal(result.success, true, JSON.stringify(result));
+    assert.equal(result.amount, 100);
+    assert.equal(harness.household.wealth, 400);
+    assert.equal(harness.institution.students[0].tuitionPayments[0].year, 0);
 });
 
 test('annual tuition can stage in-memory changes without taking ownership of persistence', () => {

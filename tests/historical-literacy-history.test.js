@@ -34,6 +34,9 @@ function loadLiteracyCommands(character) {
         'utf8'
     );
     const context = {
+        window: { isValidYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999 },
+        _isValidYearOrMissing: value => value === undefined || value === null ||
+            (Number.isInteger(value) && value >= -10000 && value <= 9999),
         _hasId: value => typeof value === 'string' && value.length > 0,
         _professionCurrentYear: () => 1920,
         _fail: reason => ({ success: false, reason }),

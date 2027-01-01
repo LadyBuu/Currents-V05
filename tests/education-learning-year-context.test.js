@@ -39,6 +39,7 @@ function loadAdvanceLearning(options) {
         _fail: reason => ({ success: false, reason }),
         _ok: data => Object.assign({ success: true }, data || {}),
         _getCurrentYear: () => 1440,
+        _isValidWorldYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999,
         _getCharacterById: () => ({ id: 'student-a', isDeceased: false }),
         _rules: () => ({
             LITERACY_SUBJECT_ID: 'literacy',
@@ -66,7 +67,7 @@ function loadAdvanceLearning(options) {
             return () => ({ success: true });
         },
         _roleCommandsOrNull: () => options.roleCommands || null,
-        window: { isValidYear: year => Number.isInteger(year) && year > 0 }
+        window: { isValidYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999 }
     };
     vm.runInNewContext(
         extractFunction(source, 'advanceLearning') +

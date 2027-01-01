@@ -290,6 +290,13 @@
             function() { return window.getCurrentYear; })();
     }
 
+    function _isValidWorldYear(value) {
+        return Number.isInteger(value) &&
+            (typeof window.isValidYear === 'function'
+                ? window.isValidYear(value) === true
+                : value >= -10000 && value <= 9999);
+    }
+
     function _generateId(prefix) {
         return _requireFn('generateId',
             function() { return window.generateId; })(prefix);
@@ -767,8 +774,9 @@
     }
 
     function _recordTuitionPolicyHistory(institution, patch, year) {
+        if (year === undefined || year === null) return null;
         var effectiveYear = Number(year);
-        if (!Number.isInteger(effectiveYear) || effectiveYear < 1) return null;
+        if (!_isValidWorldYear(effectiveYear)) return null;
         patch = patch || {};
         var entry = {
             year: effectiveYear,
@@ -789,12 +797,14 @@
     }
 
     function _getTuitionPolicyAtYear(institution, year) {
+        if (year === undefined || year === null) return null;
         var effectiveYear = Number(year);
-        if (!Number.isInteger(effectiveYear) || effectiveYear < 1 ||
+        if (!_isValidWorldYear(effectiveYear) ||
             !Array.isArray(institution.tuitionPolicyHistory)) return null;
         var eligible = institution.tuitionPolicyHistory.filter(function (entry) {
-            return entry && Number.isInteger(Number(entry.year)) &&
-                Number(entry.year) >= 1 && Number(entry.year) <= effectiveYear;
+            return entry && entry.year !== undefined && entry.year !== null &&
+                _isValidWorldYear(Number(entry.year)) &&
+                Number(entry.year) <= effectiveYear;
         }).sort(function (a, b) { return Number(a.year) - Number(b.year); });
         if (!eligible.length) return null;
         var selected = eligible[eligible.length - 1];
@@ -889,8 +899,9 @@
         }
 
         var currentYear = _getCurrentYear();
-        var foundedYear = opts.foundedYear !== undefined ? Number(opts.foundedYear) : currentYear;
-        if (!Number.isInteger(foundedYear) || foundedYear < 1) return _fail('foundedYear must be a positive integer');
+        var foundedYear = opts.foundedYear !== undefined && opts.foundedYear !== null
+            ? Number(opts.foundedYear) : currentYear;
+        if (!_isValidWorldYear(foundedYear)) return _fail('foundedYear must be a valid world year');
         var initialReputation = opts.reputation !== undefined
             ? Number(opts.reputation) : Number(typeDef.baseReputation);
         var initialTuitionPerYear = (opts.tuitionPerYear !== undefined)
@@ -1497,8 +1508,8 @@
 
         var departureYear = endYear === undefined || endYear === null
             ? _getCurrentYear() : Number(endYear);
-        if (!Number.isInteger(departureYear) || departureYear < 1) {
-            return _fail('Teacher departure year must be a positive integer.');
+        if (!_isValidWorldYear(departureYear)) {
+            return _fail('Teacher departure year must be a valid world year.');
         }
 
         var inst = _state()._getInstitutionCanonical(institutionId);
@@ -1582,9 +1593,10 @@
             });
         }
 
-        var year = startYear !== undefined ? Number(startYear) : _getCurrentYear();
-        if (!Number.isInteger(year) || year < 1) {
-            return _fail('Enrollment year must be a positive integer.');
+        var year = startYear !== undefined && startYear !== null
+            ? Number(startYear) : _getCurrentYear();
+        if (!_isValidWorldYear(year)) {
+            return _fail('Enrollment year must be a valid world year.');
         }
         // Deceased characters may be enrolled for historical record-keeping,
         // but never for a year after their death.
@@ -1756,9 +1768,10 @@
         if (idx === -1) return _fail('Student not enrolled');
         if (inst.students[idx].graduated) return _fail('Student already graduated');
 
-        var year = graduationYear !== undefined ? graduationYear : _getCurrentYear();
-        if (typeof year !== 'number' || !isFinite(year) || !Number.isInteger(year) || year < 1) {
-            return _fail('Graduation year must be a positive number.');
+        var year = graduationYear !== undefined && graduationYear !== null
+            ? graduationYear : _getCurrentYear();
+        if (!_isValidWorldYear(year)) {
+            return _fail('Graduation year must be a valid world year.');
         }
 
         var studentRecord = inst.students[idx];
@@ -2683,10 +2696,9 @@
         if (!curriculumItem || !curriculumItem.id || !curriculumItem.type) {
             return _fail('curriculumItem with id and type is required');
         }
-        var effectiveYear = options.year !== undefined ? options.year : _getCurrentYear();
-        if (typeof effectiveYear !== 'number' || !Number.isFinite(effectiveYear) ||
-            Math.floor(effectiveYear) !== effectiveYear || effectiveYear < 1 ||
-            (typeof window.isValidYear === 'function' && window.isValidYear(effectiveYear) !== true)) {
+        var effectiveYear = options.year !== undefined && options.year !== null
+            ? options.year : _getCurrentYear();
+        if (!_isValidWorldYear(effectiveYear)) {
             return _fail('A valid year is required to record learning progression.');
         }
 
