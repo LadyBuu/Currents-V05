@@ -77,5 +77,8 @@ test('events can be filtered, and any person read in any year', async (t) => {
     await page.locator('#yearInput').fill('0');
     await page.locator('#setYearBtn').click();
     assert.equal(await page.locator('#yearInput').inputValue(), '0');
+    await page.reload();
+    await page.waitForSelector('#eventCount');
+    assert.equal(await page.locator('#yearInput').inputValue(), '0');
     assert.deepEqual(errors, []);
 });
