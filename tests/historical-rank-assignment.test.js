@@ -83,8 +83,10 @@ test('rank deprecation records its effective year and death cascades pass the de
     );
 
     assert.match(commands, /current\.deprecatedYear = effectiveYear/);
+    assert.match(commands, /deprecatedReason: typeof input\.deprecatedReason === 'string'/);
     assert.match(ranks, /deprecateRankAssignment\(characterId, a\.rankId, \{\s*effectiveYear: deathYear/);
     assert.match(state, /deprecatedYear: _isMissing\(a\.deprecatedYear\) \? null : a\.deprecatedYear/);
+    assert.match(state, /deprecatedReason: typeof a\.deprecatedReason === 'string'/);
 });
 
 
@@ -258,4 +260,47 @@ test('character rank commands persist death reason and allow only an earlier dea
     assert.equal(result.corrected, true);
     assert.equal(character.rankAssignments[0].deprecatedYear, 1920);
     assert.equal(character.rankAssignments[0].deprecatedReason, 'death');
+});
+
+
+test('manual or undated legacy rank deprecations are not backdated by a death', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    const character = {
+        id: 'c1',
+        activeRankId: null,
+        rankAssignments: [{
+            rankId: 'manual-rank',
+            assignedYear: 1900,
+            isActive: false,
+            isDeprecated: true,
+            deprecatedYear: 1930,
+            deprecatedReason: null
+        }]
+    };
+    const context = {
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isMissing: value => value === undefined || value === null,
+        _normaliseNumberInfo: value => value || null,
+        _isValidYearOrMissing: value => Number.isInteger(value) && value >= -10000 && value <= 9999,
+        CS: { getLiveCharacterForMutation: () => character },
+        _findRankAssignmentIndex: (items, rankId) => items.findIndex(item => item && item.rankId === rankId),
+        _writeRankAssignments: () => { throw new Error('manual deprecation must not be rewritten'); },
+        _ok: data => Object.assign({ success: true }, data || {}),
+        _fail: reason => ({ success: false, reason })
+    };
+    vm.runInNewContext(
+        extractFunction(source, '_normaliseRankAssignment') +
+        '\\n' + extractFunction(source, 'deprecateRankAssignment') +
+        '\\nthis.run = deprecateRankAssignment;',
+        context
+    );
+
+    const result = context.run('c1', 'manual-rank', { effectiveYear: 1920, reason: 'death' });
+
+    assert.equal(result.success, true);
+    assert.equal(result.unchanged, true);
+    assert.equal(character.rankAssignments[0].deprecatedYear, 1930);
 });
