@@ -243,7 +243,7 @@ test('source-keyed settlement financial corrections reconcile both wealth and de
     history.record(settlement, 1919, -100, 50, {
         type: 'debt_interest',
         sourceKey: 'annual-settlement-interest:town-a:1919',
-    assert.match(annual, /interestRate: interestRate/);
+        interestRate: 0.1,
         reconciledWealthDelta: -100,
         reconciledDebtDelta: 50
     });
@@ -253,7 +253,7 @@ test('source-keyed settlement financial corrections reconcile both wealth and de
     history.record(settlement, 1919, -60, 30, {
         type: 'debt_interest',
         sourceKey: 'annual-settlement-interest:town-a:1919',
-    assert.match(annual, /interestRate: interestRate/);
+        interestRate: 0.1,
         reconciledWealthDelta: -60,
         reconciledDebtDelta: 30
     });
