@@ -1862,6 +1862,7 @@
             hoursPerWeek: hours,
             status: endDate ? 'ended' : 'active',
             notes: String(input.notes || ''),
+            endReasonSourceEventId: typeof input.endReasonSourceEventId === 'string' && input.endReasonSourceEventId ? input.endReasonSourceEventId : null,
             createdAt: input.createdAt || Date.now(),
             updatedAt: Date.now()
         } };
@@ -1903,7 +1904,7 @@
         var history = Array.isArray(character.employmentHistory) ? character.employmentHistory.slice() : [];
         var index = history.findIndex(function(record) { return record && record.id === employmentId; });
         if (index === -1) return _fail('Employment record not found.');
-        var allowed = ['employerId', 'employerName', 'workLocationId', 'roleId', 'roleName', 'startDate', 'endDate', 'employmentType', 'salary', 'currency', 'paymentFrequency', 'hoursPerWeek', 'notes'];
+        var allowed = ['employerId', 'employerName', 'workLocationId', 'roleId', 'roleName', 'startDate', 'endDate', 'employmentType', 'salary', 'currency', 'paymentFrequency', 'hoursPerWeek', 'notes', 'endReasonSourceEventId'];
         var unsupported = Object.keys(updates).filter(function(key) { return allowed.indexOf(key) === -1; });
         if (unsupported.length) return _fail('Unsupported employment field(s): ' + unsupported.join(', '));
         var candidate = Object.assign({}, history[index], updates, { id: employmentId, characterId: characterId, createdAt: history[index].createdAt });
@@ -1915,10 +1916,15 @@
         return _ok({ employment: Object.assign({}, normalized.record) });
     }
 
-    function endEmploymentRecord(characterId, employmentId, endDate, notes) {
+    function endEmploymentRecord(characterId, employmentId, endDate, notes, sourceEventId) {
         if (!_isISOEmploymentDate(endDate)) return _fail('Employment end date must use YYYY-MM-DD.');
+        if (sourceEventId !== undefined && sourceEventId !== null &&
+            (typeof sourceEventId !== 'string' || !sourceEventId.trim())) {
+            return _fail('Employment end sourceEventId must be a non-empty string when supplied.');
+        }
         var updates = { endDate: endDate };
         if (notes !== undefined) updates.notes = String(notes);
+        if (sourceEventId !== undefined && sourceEventId !== null) updates.endReasonSourceEventId = sourceEventId;
         return updateEmploymentRecord(characterId, employmentId, updates);
     }
 
