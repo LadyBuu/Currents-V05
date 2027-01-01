@@ -693,99 +693,53 @@
      */
     function processHouseholdInheritanceOnDeath(characterId, options) {
         options = options || {};
-
         var character = _getCharacterById(characterId);
         if (!character) return _fail('CHARACTER_NOT_FOUND', 'Character not found');
-
         var year = _resolveYear(options.deathYear);
         if (year === null) return _fail('INVALID_YEAR', 'Invalid death year');
-        var currentYear = typeof window.getCurrentYear === 'function'
-            ? window.getCurrentYear() : null;
-        if (currentYear === null || year !== currentYear) {
-            return _fail('HISTORICAL_INHERITANCE_UNSUPPORTED',
-                'Household inheritance mutation is not yet source-keyed for historical correction; no current household roster was changed.');
+        if (typeof options.sourceEventId !== 'string' || !options.sourceEventId.trim()) {
+            return _fail('DEATH_SOURCE_REQUIRED', 'Household inheritance requires the stable source ID of the death life event.');
         }
-
-        var households = _queries.getHouseholdsHeadedBy(characterId, {
-            referenceYear: year
-        });
-        if (households.length === 0) {
-            return _ok({
-                processed: [],
-                deathYear: year,
-                reason: 'Character was not a head of any household'
-            });
+        var households = _queries.getHouseholdsHeadedBy(characterId, { referenceYear: year });
+        if (!Array.isArray(households) || households.length === 0) {
+            return _ok({ processed: [], deathYear: year, sourceEventId: options.sourceEventId,
+                reason: 'Character was not a household head at the death year' });
         }
-
         var processed = [];
-        var anyPartial = false;
-
+        var failures = [];
         for (var i = 0; i < households.length; i++) {
             var h = households[i];
-
             var heirs = _queries.getHouseholdHeirs(h.id, characterId, {
                 referenceYear: year,
                 includeExternal: options.includeExternal !== false,
                 minAge: options.minAge !== undefined ? options.minAge : 16,
                 maxAge: options.maxAge !== undefined ? options.maxAge : 60
             });
-
-            if (heirs.length > 0) {
-                var heirResult = transferHouseholdToHeir(h.id, heirs[0].id, {
-                    year: year,
-                    role: options.heirRole || 'Head',
-                    recordHistory: options.recordHistory !== false,
-                    transferEnterprises: options.transferEnterprises !== false
-                });
-
-                if (!heirResult.success) {
-                    anyPartial = true;
-                }
-
-                processed.push({
-                    householdId: h.id,
-                    householdName: h.name,
-                    action: 'transferred',
-                    heirId: heirs[0].id,
-                    heirName: heirs[0].displayName,
-                    success: heirResult.success === true,
-                    transferResult: heirResult
-                });
-            } else if (options.autoTransfer !== false) {
-                var vacateResult = _commands.setStatus(h.id, 'vacant', {
-                    year: year,
-                    reason: 'No eligible heirs after death of ' +
-                        (character.name || 'head'),
-                    recordEvent: true
-                });
-
-                var finish = O.finish('householdInheritanceVacated', {
-                    householdId: h.id,
-                    year: year,
-                    reason: 'No eligible heirs'
-                });
-
-                if (!finish.success) anyPartial = true;
-
-                processed.push({
-                    householdId: h.id,
-                    householdName: h.name,
-                    action: 'vacant',
-                    reason: 'No eligible heirs found',
-                    success: vacateResult.success === true && finish.success === true,
-                    vacateResult: vacateResult,
-                    persistResult: finish.success ? null : finish
-                });
+            if (!heirs.length) {
+                processed.push({ householdId: h.id, action: 'decision_required', success: true,
+                    reason: 'No eligible heir. Household status and residence occupancy were left unchanged.' });
+                continue;
             }
+            var result = transferHouseholdToHeir(h.id, heirs[0].id, {
+                year: year, sourceEventId: options.sourceEventId,
+                deceasedId: characterId, role: options.heirRole || 'Head',
+                recordHistory: options.recordHistory !== false
+            });
+            if (!result.success) failures.push({
+                householdId: h.id, code: result.code || 'INHERITANCE_FAILED',
+                reason: result.reason || 'Household inheritance failed.'
+            });
+            processed.push({
+                householdId: h.id, householdName: h.name, action: 'inheritance',
+                heirId: heirs[0].id, heirName: heirs[0].displayName,
+                success: result.success === true, transferResult: result
+            });
         }
-
-        if (anyPartial) {
-            return _fail('PARTIAL_INHERITANCE',
-                'One or more households failed to inherit',
-                { processed: processed, deathYear: year, partial: true });
-        }
-
-        return _ok({ processed: processed, deathYear: year });
+        if (failures.length) return _fail('PARTIAL_INHERITANCE',
+            'One or more household inheritance transactions failed.',
+            { processed: processed, failures: failures,
+                partial: processed.some(function (item) { return item.success; }) });
+        return _ok({ processed: processed, deathYear: year, sourceEventId: options.sourceEventId });
     }
 
     /**
@@ -799,144 +753,152 @@
      */
     function transferHouseholdToHeir(householdId, heirId, options) {
         options = options || {};
-
         var household = _queries.getHousehold(householdId);
         if (!household) return _fail('HOUSEHOLD_NOT_FOUND', 'Household not found');
-
         var heir = _getCharacterById(heirId);
         if (!heir) return _fail('HEIR_NOT_FOUND', 'Heir character not found');
-
         var year = _resolveYear(options.year);
         if (year === null) return _fail('INVALID_YEAR', 'Invalid transfer year');
-
-        // An external heir may already belong to another household. Moving
-        // that person into the deceased household would silently dissolve
-        // their existing membership and can orphan their household's own
-        // headship, assets and enterprise ownership. Until the inheritance
-        // transaction can reconcile both households by death source, refuse
-        // before changing either roster.
+        var sourceEventId = options.sourceEventId;
+        if (typeof sourceEventId !== 'string' || !sourceEventId.trim()) {
+            return _fail('DEATH_SOURCE_REQUIRED', 'A stable death source event ID is required.');
+        }
         var existingHeirHousehold = _queries.getCharacterHousehold(heirId);
         if (existingHeirHousehold && existingHeirHousehold.id !== householdId) {
-            return _fail(
-                'EXTERNAL_HEIR_HOUSEHOLD_DECISION_REQUIRED',
+            return _fail('EXTERNAL_HEIR_HOUSEHOLD_DECISION_REQUIRED',
                 'The heir already belongs to another household. Resolve the existing household membership explicitly before transferring this inheritance.',
-                {
-                    householdId: householdId,
-                    heirId: heirId,
-                    existingHouseholdId: existingHeirHousehold.id,
-                    year: year,
-                    partial: false,
-                    noMutation: true
-                }
-            );
+                { householdId: householdId, heirId: heirId,
+                    existingHouseholdId: existingHeirHousehold.id, year: year,
+                    partial: false, noMutation: true });
         }
-
-        // Determine if heir is already a member.
         var members = _queries.getHouseholdMembers(householdId);
-        var isMember = false;
-        for (var i = 0; i < members.length; i++) {
-            if (members[i].characterId === heirId) {
-                isMember = true;
-                break;
-            }
+        var isMember = members.some(function (member) { return member.characterId === heirId; });
+        var currentYear = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null;
+        var state = window.HouseholdState;
+        var internal = state && state._internal;
+        var characterState = window.CharacterState;
+        var transaction = window.CrossDomainTransaction;
+        if (!internal || typeof internal.transactionSnapshotHousehold !== 'function'
+            || typeof internal.transactionRestoreHousehold !== 'function'
+            || !characterState || typeof characterState._transactionSnapshotCharacter !== 'function'
+            || typeof characterState._transactionRestoreCharacter !== 'function'
+            || typeof characterState._transactionFlushChanges !== 'function'
+            || typeof characterState._transactionDiscardChanges !== 'function'
+            || !transaction || typeof transaction.execute !== 'function'
+            || typeof _commands._transactionFlushSideEffects !== 'function'
+            || typeof _commands._transactionDiscardSideEffects !== 'function'
+            || typeof _commands.recordInheritance !== 'function') {
+            return _fail('INHERITANCE_TRANSACTION_UNAVAILABLE',
+                'Household, Character and transaction rollback support is required.');
         }
-
-        var headResult;
-        if (!isMember) {
-            headResult = _commands.addMember(householdId, heirId, 'family', {
-                role: options.role || 'Head',
-                joinedYear: year,
-                isHead: true,
-                notes: options.notes || 'Inherited household as head',
-                recordHistory: options.recordHistory !== false
-            });
-        } else {
-            headResult = _commands.setHead(householdId, heirId, {
-                year: year,
-                reason: 'Inheritance'
-            });
+        var existing = Array.isArray(household.inheritanceHistory)
+            ? household.inheritanceHistory.find(function (entry) {
+                return entry && entry.sourceEventId === sourceEventId;
+            }) : null;
+        if (!existing && year !== currentYear) {
+            return _fail('HISTORICAL_INHERITANCE_UNSUPPORTED',
+                'A new household inheritance can only be applied in the current world year. Existing source-keyed inheritance can be corrected historically.');
         }
-
-        if (!headResult.success) {
-            return _fail(headResult.code || 'HEAD_ASSIGN_FAILED',
-                headResult.reason || 'Failed to assign head');
+        if (existing && (existing.deceasedId !== options.deceasedId || existing.heirId !== heirId)) {
+            return _fail('INHERITANCE_SOURCE_CONFLICT',
+                'This death source event is already assigned to a different household heir.');
         }
-
-        // Enterprise transfer.
-        var enterpriseTransfer = null;
-        if (options.transferEnterprises !== false) {
-            var heirHousehold = _queries.getCharacterHousehold(heirId);
-            if (heirHousehold && heirHousehold.id !== householdId) {
-                var transferResult = _transferEnterprises(
-                    householdId, heirHousehold.id, year
-                );
-
-                if (!transferResult.success) {
-                    // Hard failure: enterprises need to transfer but
-                    // IndustryCommands is missing, OR the household has
-                    // enterprises but the industry transfer subsystem
-                    // reports an unavailability.
-                    //
-                    // The head assignment above already succeeded (in
-                    // memory). Report partial:true and surface the
-                    // failure. Caller can retry the enterprise transfer
-                    // via IndustryCommands once it's loaded.
-                    return _fail(
-                        transferResult.code || 'ENTERPRISE_TRANSFER_FAILED',
-                        transferResult.reason || 'Enterprise transfer failed',
-                        {
-                            householdId: householdId,
-                            heirId: heirId,
-                            year: year,
-                            isNewMember: !isMember,
-                            enterpriseTransfer: null,
-                            industryAvailable: transferResult.industryAvailable === true,
-                            partial: true
-                        }
-                    );
+        var characterSnapshot = characterState._transactionSnapshotCharacter(heirId);
+        var householdSnapshot = internal.transactionSnapshotHousehold(householdId);
+        if (!characterSnapshot || !householdSnapshot) {
+            return _fail('INHERITANCE_SNAPSHOT_FAILED', 'Could not snapshot the household and heir before inheritance.');
+        }
+        var appliedResult = null;
+        var txResult = transaction.execute({
+            id: 'household-inheritance-' + sourceEventId + '-' + householdId,
+            context: { householdId: householdId, heirId: heirId,
+                deceasedId: options.deceasedId, year: year, sourceEventId: sourceEventId },
+            participants: [{
+                name: 'household-inheritance',
+                prepare: function () {
+                    var current = _queries.getHousehold(householdId);
+                    var currentHeirHousehold = _queries.getCharacterHousehold(heirId);
+                    if (!current) return _fail('HOUSEHOLD_NOT_FOUND', 'Household disappeared before inheritance.');
+                    if (currentHeirHousehold && currentHeirHousehold.id !== householdId) {
+                        return _fail('EXTERNAL_HEIR_HOUSEHOLD_DECISION_REQUIRED',
+                            'The heir acquired another household before inheritance could commit.');
+                    }
+                    return { success: true };
+                },
+                snapshot: function () { return { household: householdSnapshot, character: characterSnapshot }; },
+                apply: function () {
+                    if (existing) {
+                        var correction = _commands.recordInheritance(householdId, {
+                            deceasedId: options.deceasedId, heirId: heirId,
+                            year: year, sourceEventId: sourceEventId
+                        });
+                        if (!correction || correction.success !== true) return correction;
+                        appliedResult = correction;
+                        return { success: true };
+                    }
+                    var headResult;
+                    if (!isMember) {
+                        headResult = _commands.addMember(householdId, heirId, 'family', {
+                            role: options.role || 'Head', year: year, joinedYear: year,
+                            isHead: true, sourceEventId: sourceEventId, reason: 'Inheritance',
+                            notes: options.notes || 'Inherited household as head',
+                            recordHistory: options.recordHistory !== false
+                        });
+                    } else {
+                        headResult = _commands.setHead(householdId, heirId, {
+                            year: year, reason: 'Inheritance', sourceEventId: sourceEventId
+                        });
+                    }
+                    if (!headResult || headResult.success !== true) return headResult;
+                    if (household.status !== 'active') {
+                        var statusResult = _commands.setStatus(householdId, 'active', {
+                            year: year, reason: 'Inheritance', recordEvent: true,
+                            sourceEventId: sourceEventId
+                        });
+                        if (!statusResult || statusResult.success !== true) return statusResult;
+                    }
+                    var recordResult = _commands.recordInheritance(householdId, {
+                        deceasedId: options.deceasedId, heirId: heirId,
+                        year: year, sourceEventId: sourceEventId
+                    });
+                    if (!recordResult || recordResult.success !== true) return recordResult;
+                    appliedResult = recordResult;
+                    return { success: true };
+                },
+                rollback: function (saved) {
+                    var householdRestored = internal.transactionRestoreHousehold(saved.household);
+                    var characterRestored = characterState._transactionRestoreCharacter(saved.character);
+                    _commands._transactionDiscardSideEffects();
+                    characterState._transactionDiscardChanges();
+                    if (householdRestored !== true || characterRestored !== true) {
+                        throw new Error('Household inheritance rollback could not restore every participant.');
+                    }
+                    return { success: true };
+                },
+                afterCommit: function () {
+                    var householdFlush = _commands._transactionFlushSideEffects();
+                    var characterFlush = characterState._transactionFlushChanges();
+                    if (!householdFlush || householdFlush.success !== true
+                        || !characterFlush || characterFlush.success !== true) {
+                        throw new Error('Household inheritance notifications could not be published.');
+                    }
                 }
-
-                enterpriseTransfer = transferResult.data;
-            } else if (heirHousehold && heirHousehold.id === householdId) {
-                enterpriseTransfer = {
-                    transferred: 0,
-                    skipped: 0,
-                    failures: [],
-                    industryAvailable: true,
-                    reason: 'Heir is member of same household'
-                };
-            }
-        }
-
-        // Ensure household is active.
-        if (household.status !== 'active') {
-            _commands.setStatus(householdId, 'active', {
-                year: year,
-                reason: 'Inheritance'
-            });
-        }
-
-        var finish = O.finish('householdInherited', {
-            householdId: householdId,
-            heirId: heirId,
-            year: year,
-            enterpriseTransfer: enterpriseTransfer
+            }],
+            persist: function () { return _commands.persist(); }
         });
-
-        if (!finish.success) return finish;
-
-        if (typeof window.logEvent === 'function') {
-            window.logEvent('household', 'Household Inherited',
-                household.name + ' inherited by ' + (heir.name || 'heir'),
-                [heir]);
+        if (!txResult || txResult.success !== true) {
+            return _fail(txResult && txResult.code || 'INHERITANCE_TRANSACTION_FAILED',
+                txResult && txResult.reason || 'Household inheritance transaction failed.',
+                { transaction: txResult || null,
+                    rolledBack: txResult && txResult.rolledBack === true,
+                    rollbackErrors: txResult && txResult.rollbackErrors || [] });
         }
-
         return _ok({
-            householdId: householdId,
-            heirId: heirId,
-            year: year,
-            isNewMember: !isMember,
-            enterpriseTransfer: enterpriseTransfer
+            householdId: householdId, heirId: heirId, deceasedId: options.deceasedId,
+            year: year, sourceEventId: sourceEventId, isNewMember: !isMember,
+            alreadyApplied: !!(appliedResult && appliedResult.alreadyApplied),
+            corrected: !!(appliedResult && appliedResult.corrected),
+            notificationErrors: txResult.notificationErrors || []
         });
     }
 
