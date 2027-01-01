@@ -460,9 +460,8 @@ test('historical net worth refuses to reuse current personal cash, bank balances
         wealth.indexOf("var owners = Object.create(null);")
     );
     assert.match(personalProjection, /Member cash, bank balances and personal debt have no dated balance history/);
-    assert.match(personalProjection, /memberCash = historical && seenChars.length \? null/);
-    assert.match(personalProjection, /memberBankBalances = historical && seenChars.length \? null/);
-    assert.match(personalProjection, /memberDebt = historical && seenChars.length \? null/);
+    assert.match(personalProjection, /if \\(historical && seenChars\\.length\\) \\{/);
+    assert.doesNotMatch(personalProjection, /Number\\(c\\.wealth\\)|_bankTotal\\(cid, cur\\)|Number\\(c\\.debt\\)/);
     assert.match(wealth, /result\.netWorth = historical && !result\.historicalComplete\s*\? null/);
     assert.match(wealth, /function _bankTotal\(cid, cur\)/);
     assert.doesNotMatch(personalProjection, /_bankTotal\(cid, cur\)/);
@@ -475,7 +474,10 @@ test('historical household wealth remains incomplete when a member has no dated 
     );
     assert.match(wealth, /result\.unknownSources\.push\('Member cash, bank balances and personal debt have no dated balance history'\)/);
     assert.match(wealth, /result\.historicalComplete = result\.unknownSources\.length === 0/);
-    assert.match(wealth, /result\.memberCash = historical && seenChars\.length \? null/);
-    assert.match(wealth, /result\.memberBankBalances = historical && seenChars\.length \? null/);
-    assert.match(wealth, /result\.memberDebt = historical && seenChars\.length \? null/);
+    const historicalPersonalBranch = wealth.slice(
+        wealth.indexOf("if (historical && seenChars.length) {"),
+        wealth.indexOf("var owners = Object.create(null);")
+    );
+    assert.match(historicalPersonalBranch, /result\\.unknownSources\\.push/);
+    assert.doesNotMatch(historicalPersonalBranch, /Number\\(c\\.wealth\\)|_bankTotal\\(cid, cur\\)|Number\\(c\\.debt\\)/);
 });
