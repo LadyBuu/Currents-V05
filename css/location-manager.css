@@ -239,13 +239,14 @@ body {
 }
 
 .loc-tab-btn {
-  font-size: 0.6rem;
+  font-size: 0.7rem;
+  min-height: 30px;
   padding: 4px 12px;
   background: var(--bg3);
   border: 1px solid var(--border);
   border-radius: 4px;
   cursor: pointer;
-  color: var(--accent-light);
+  color: var(--accent);
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -254,6 +255,8 @@ body {
   line-height: 1.3;
   transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
+
+.loc-tab-btn[hidden] { display: none; }
 
 .loc-tab-btn svg {
   width: 0.9em;
@@ -545,6 +548,8 @@ body {
   padding: 6px 10px;
   border-radius: 4px;
   gap: 8px;
+  color: inherit;
+  text-decoration: none;
 }
 
 .loc-resident-row-name {
@@ -676,31 +681,6 @@ body {
   font-size: 0.55rem;
   color: var(--dim);
   font-weight: normal;
-}
-
-.loc-hier-desc-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 8px;
-}
-
-.loc-hier-desc-card {
-  background: var(--bg3);
-  padding: 8px 10px;
-  border-radius: 6px;
-  border-left: 2px solid var(--border);
-}
-
-.loc-hier-desc-name {
-  font-size: 0.7rem;
-  font-weight: 500;
-  color: var(--text);
-}
-
-.loc-hier-desc-meta {
-  font-size: 0.55rem;
-  color: var(--dim);
-  margin-top: 2px;
 }
 
 .loc-hier-nav-btn {
@@ -892,3 +872,22 @@ body {
 
 
 .sidebar-overlay { --sidebar-overlay-background: rgba(0,0,0,0.48); }
+
+/* Place search */
+.place-search { padding: 8px 8px 0; }
+.place-search input, .loc-resident-search { width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); font: .75rem var(--f-body); }
+.place-list.is-searching .location-tree-children { display: block; }
+.place-list [hidden], .loc-resident-row[hidden] { display: none; }
+.place-list.has-no-match::after { content: 'No places match.'; display: block; padding: 12px; color: var(--dim); font-size: .75rem; }
+.loc-resident-search { margin-bottom: 8px; }
+.loc-resident-row-home { color: var(--dim); font-size: .6rem; }
+
+/* Where a place is, and what is in it */
+.loc-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--dim); font-size: .72rem; }
+.loc-trail button { padding: 2px 4px; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
+.loc-inside { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 8px; }
+.loc-inside button { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg3); color: var(--text); font: .75rem var(--f-body); text-align: left; cursor: pointer; }
+.loc-inside small, .loc-hier-tree small { color: var(--dim); font-size: .62rem; }
+.loc-hier-tree { margin: 0; padding-left: 16px; border-left: 1px solid var(--border); list-style: none; }
+.loc-hier-tree button { min-height: 30px; padding: 4px 8px; border: 0; border-radius: var(--radius); background: none; color: var(--text); font: .78rem var(--f-body); cursor: pointer; }
+.loc-inside button:hover, .loc-hier-tree button:hover { background: var(--accent-dim); }
