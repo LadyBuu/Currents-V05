@@ -3983,21 +3983,27 @@
         var assignments = _internal.getAllAssignmentRecords();
         assignments.forEach(function (a) {
             if (!a || a.characterId !== characterId) return;
-            if (a.startYear !== undefined && a.startYear !== null) {
-                var assignmentStartYear = Number(a.startYear);
-                if (!Number.isInteger(assignmentStartYear) || assignmentStartYear > y) return;
+            var hasKnownStartYear = a.startYear !== undefined && a.startYear !== null;
+            var assignmentStart = null;
+            if (hasKnownStartYear) {
+                assignmentStart = Number(a.startYear);
+                if (!Number.isInteger(assignmentStart) || assignmentStart > y) return;
+            } else if (y !== _getCurrentYear()) {
+                // An undated legacy duty cannot safely be projected into an
+                // earlier death year. It may have been created after that
+                // death, including after a resurrection.
+                return;
             }
+
             if (a.endYear !== undefined && a.endYear !== null) {
                 var assignmentEndYear = Number(a.endYear);
                 if (!Number.isInteger(assignmentEndYear) || assignmentEndYear <= y) return;
                 // Only revise an existing interval when its reason identifies
-                // the death cascade. Older generic "died or was removed"
-                // reasons are ambiguous and are deliberately left alone.
-                if (a.endReason !== 'Holder died') return;
+                // the death cascade and its start year proves overlap. Older
+                // generic or undated records remain untouched.
+                if (a.endReason !== 'Holder died' || !hasKnownStartYear) return;
             }
-            var assignmentStart = a.startYear !== undefined && a.startYear !== null
-                ? Number(a.startYear) : y;
-            if (!Number.isInteger(assignmentStart) || assignmentStart > y) return;
+            if (assignmentStart === null) assignmentStart = y;
             a.endYear = Math.max(y, assignmentStart);
             a.endReason = 'Holder died';
             a.updatedAt = Date.now();
