@@ -62,6 +62,14 @@ function loadLeadershipQuery(institution) {
 test('institution leadership projection resolves headmaster and teachers at selected years', () => {
     const institution = {
         id: 'school',
+        headmasterHistory: [{
+            characterId: 'head-legacy',
+            name: 'Legacy Head',
+            title: 'Dean',
+            startYear: 1880,
+            endYear: 1890,
+            reason: 'Retired'
+        }],
         history: [
             { type: 'headmaster_appointed', year: 1900, entityId: 'head-old', entityName: 'Old Head', metadata: { title: 'Rector' }, timestamp: 1 },
             { type: 'teacher_hired', year: 1902, entityId: 'teacher-old', entityName: 'Old Teacher', metadata: { subjectId: 'history', subjectName: 'History', skill: 4 }, timestamp: 2 },
@@ -72,6 +80,10 @@ test('institution leadership projection resolves headmaster and teachers at sele
         ]
     };
     const query = loadLeadershipQuery(institution);
+
+    const legacyWindow = query('school', 1885);
+    assert.equal(legacyWindow.headmasterKnown, true);
+    assert.equal(legacyWindow.headmaster.characterId, 'head-legacy');
 
     const beforeDeath = query('school', 1910);
     assert.equal(beforeDeath.headmasterKnown, true);
@@ -139,7 +151,14 @@ test('headmaster history is derived from dated appointment and end events', () =
     );
     const institution = {
         id: 'school',
-        headmasterHistory: [],
+        headmasterHistory: [{
+            characterId: 'head-legacy',
+            name: 'Legacy Head',
+            title: 'Dean',
+            startYear: 1880,
+            endYear: 1890,
+            reason: 'Retired'
+        }],
         history: [
             { type: 'headmaster_appointed', year: 1900, entityId: 'head-old', entityName: 'Old Head', metadata: { title: 'Rector' }, timestamp: 1 },
             { type: 'headmaster_ended', year: 1920, entityId: 'head-old', reason: 'Died', timestamp: 2 },
@@ -167,7 +186,7 @@ test('headmaster history is derived from dated appointment and end events', () =
 
     const history = context.query('school');
 
-    assert.equal(history.length, 2);
+    assert.equal(history.length, 3);
     assert.equal(history[0].characterId, 'head-new');
     assert.equal(history[0].startYear, 1925);
     assert.equal(history[0].endYear, null);
@@ -175,6 +194,9 @@ test('headmaster history is derived from dated appointment and end events', () =
     assert.equal(history[1].startYear, 1900);
     assert.equal(history[1].endYear, 1920);
     assert.equal(history[1].reason, 'Died');
+    assert.equal(history[2].characterId, 'head-legacy');
+    assert.equal(history[2].startYear, 1880);
+    assert.equal(history[2].endYear, 1890);
 });
 
 test('headmaster history retains legacy projection when no appointment events exist', () => {
