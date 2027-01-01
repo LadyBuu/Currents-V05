@@ -141,8 +141,6 @@ body {
   fill: currentColor;
 }
 
-
-
 .st-tab {
   display: flex;
   flex-direction: column;
@@ -358,12 +356,12 @@ body {
 
 .st-btn--accent {
   border-color: var(--accent);
-  color: var(--accent-light);
-  background: var(--accent-dim);
+  color: var(--accent-fg);
+  background: var(--accent);
 }
 
 .st-btn--accent:hover {
-  background: var(--accent);
+  background: var(--accent-dark);
   color: var(--accent-fg);
 }
 
@@ -431,11 +429,6 @@ body {
   border-left-color: var(--text-dim);
 }
 
-.st-row__body {
-  flex: 1;
-  min-width: 0;
-}
-
 .st-row__title {
   color: var(--text);
   font-weight: bold;
@@ -446,12 +439,6 @@ body {
   color: var(--dim);
   font-size: 0.55rem;
   margin-top: 2px;
-}
-
-.st-row__actions {
-  display: flex;
-  gap: 4px;
-  flex-shrink: 0;
 }
 
 .st-empty, .st-error {
@@ -557,7 +544,6 @@ body {
   .world-app {
     flex-direction: column;
   }
-
 
   .tab-content-wrapper {
     padding: 16px;
@@ -719,38 +705,6 @@ body {
   background: var(--success);
 }
 
-.roles-view__bar, .education-view__bar {
-  display: inline-flex;
-  width: 6rem;
-  height: .45rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--bg3);
-  vertical-align: middle;
-}
-
-.roles-view__bar-fill, .education-view__bar-fill {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: var(--bg3);
-  accent-color: var(--accent);
-  appearance: none;
-}
-
-.roles-view__bar-fill::-webkit-progress-bar, .education-view__bar-fill::-webkit-progress-bar {
-  background: var(--bg3);
-}
-
-.roles-view__bar-fill::-webkit-progress-value, .education-view__bar-fill::-webkit-progress-value {
-  background: var(--accent);
-}
-
-.roles-view__bar-fill::-moz-progress-bar, .education-view__bar-fill::-moz-progress-bar {
-  background: var(--accent);
-}
-
 /* Settlement modal content ------------------------------------------------- */
 /* These views are rendered inside the shared modal shell, so their layout
    belongs to the Settlement stylesheet rather than the global modal chrome. */
@@ -896,6 +850,7 @@ body {
 
 .roles-view__bar,
 .education-view__bar {
+  vertical-align: middle;
   display: block;
   width: 100%;
   min-width: 0;
@@ -1031,10 +986,10 @@ body {
   }
 }
 
-
 /* Keep school institution controls inside their feature row. Institution names
    are user data and can be arbitrarily long, so the action area must wrap. */
 .st-row__actions {
+  flex-shrink: 0;
   display: flex;
   flex: 0 1 auto;
   flex-wrap: wrap;
@@ -1053,6 +1008,7 @@ body {
 }
 
 .st-row__body {
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -1462,5 +1418,20 @@ body {
   .modal-body .debt-view__actions > button { flex: 1 1 calc(50% - 8px); }
 }
 
-
 .sidebar-overlay { --sidebar-overlay-background: rgba(0,0,0,0.8); }
+
+/* ---- Read-only popups: budget, employment, spending, apprenticeships ---- */
+.field-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.35rem 0; border-bottom: 1px solid var(--border); font-size: 0.8rem; }
+.field-row:last-child { border-bottom: 0; }
+.field-row__label { color: var(--muted, var(--dim)); }
+.field-row__value { font-family: var(--f-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.field-row--emphasized { font-weight: 700; }
+.field-row--emphasized .field-row__label { color: var(--text); }
+.budget-view { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; align-items: start; }
+.budget-view__section { padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); }
+.budget-view__section h3 { margin: 0 0 0.25rem; font-size: 0.85rem; color: var(--accent); }
+.spending-view__note { margin-top: 0.75rem; }
+.apprenticeship-view__stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.5rem; }
+.apprenticeship-view__stat { padding: 0.6rem; border: 1px solid var(--border); border-radius: var(--radius); text-align: center; }
+.apprenticeship-view__label { color: var(--dim); font-size: 0.7rem; }
+.apprenticeship-view__value { font-size: 1.1rem; font-weight: 700; }

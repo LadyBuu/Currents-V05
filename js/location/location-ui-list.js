@@ -576,7 +576,42 @@
     // 7. EXPORTS
     // =========================================================================
 
+    // Open the branches above a place so the selected row can be seen.
+    function revealInTree(id) {
+        var UI = window.LocationUIState, Q = window.LocationQueries;
+        if (!id || !UI || !Q || !UI.isExpanded) return false;
+        var changed = false;
+        (Q.getPlaceHierarchy(id) || []).forEach(function (node) {
+            if (node.id !== id && !UI.isExpanded(node.id)) { UI.toggleExpanded(node.id); changed = true; }
+        });
+        return changed;
+    }
+
+    // Search shows matching places, what they sit in and what is in them.
+    function filterTree(list, query) {
+        if (!list) return;
+        var q = String(query || '').trim().toLowerCase();
+        list.classList.toggle('is-searching', !!q);
+        function walk(node, insideMatch) {
+            var name = node.querySelector(':scope > .location-tree-item > .location-tree-name');
+            var own = !q || !!(name && name.textContent.toLowerCase().indexOf(q) !== -1);
+            var below = false;
+            Array.prototype.forEach.call(node.querySelectorAll(':scope > .location-tree-children > .location-tree-node'), function (child) {
+                if (walk(child, insideMatch || (!!q && own))) below = true;
+            });
+            node.hidden = !(own || below || insideMatch);
+            return own || below;
+        }
+        var found = 0;
+        Array.prototype.forEach.call(list.querySelectorAll(':scope > .location-tree-node'), function (node) {
+            if (walk(node, false)) found++;
+        });
+        list.classList.toggle('has-no-match', !!q && !found);
+    }
+
     window.LocationUI = {
+        revealInTree: revealInTree,
+        filterTree: filterTree,
         renderLocationList: renderLocationList,
         renderHierarchyList: renderHierarchyList,
         renderMoveList: renderMoveList,
