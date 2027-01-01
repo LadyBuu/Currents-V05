@@ -114,7 +114,12 @@
             var c = people.get(characterId);
             if (!c) return null;
             var move = moveAt(c, year);
-            return move ? move.locationId || null : (c.birthplaceId || null);
+            if (move) return move.locationId || null;
+            if (year === c.birthYear) return c.birthplaceId || null;
+            // Current location is usable only for the current year. Without a
+            // dated move, birthplace is not proof of where someone later lived.
+            if (year === data.currentYear) return c.currentLocationId || null;
+            return null;
         }
 
         // ------------------------------------------------------------ events
