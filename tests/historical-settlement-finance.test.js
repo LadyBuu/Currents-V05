@@ -83,7 +83,7 @@ test('settlement wealth and debt commands write dated ledger events', () => {
     assert.match(debt, /'debt_adjustment'/);
     assert.match(debt, /'debt_interest'/);
     assert.match(annual, /financialHistory\.record\(/);
-    assert.match(annual, /annual_debt_interest/);
+    assert.match(annual, /type: 'debt_interest'/);
 });
 
 test('settlement query exposes explicit-year financial snapshots and script loads the ledger first', () => {
