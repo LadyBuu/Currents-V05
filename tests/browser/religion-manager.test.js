@@ -89,10 +89,10 @@ test('Religion Manager renders every tab, creates a religion and persists it', a
     await page.locator('#religionDisplayName').fill('The Browser Test Faith');
     await page.locator('#religionDescription').fill('A temporary browser regression fixture.');
     await page.locator('.modal-container .confirm-btn').click();
-    await page.waitForFunction(() => {
-        const modal = document.querySelector('.modal-container');
-        return !modal || !modal.classList.contains('active');
-    });
+    await page.waitForFunction(() => !document.querySelector('.modal'),
+        null,
+        { timeout: 5000 }
+    );
     await page.waitForFunction(() =>
         window.ReligionQueries.getAllReligions({ includeDeprecated: true })
             .some(religion => religion.name === 'Browser Test Faith')
