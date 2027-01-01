@@ -4,9 +4,8 @@
 // - Navigations are network-first with a cache fallback, so a deployment is
 //   picked up on the next visit and the shell still works offline.
 // - Same-origin scripts, styles and the manifest are network-first with a
-//   cache fallback and background refresh. This removes the failure mode
-//   where a missed CACHE_NAME bump left clients running stale JavaScript
-//   after a deployment.
+//   cache fallback. This prevents stale application code surviving a deploy
+//   merely because the cache version was not bumped.
 // - Icons and other static assets are cache-first; they change rarely and
 //   keep an explicit CACHE_NAME bump when they do.
 var CACHE_NAME = 'currents-v05-shell-v4';
@@ -43,9 +42,15 @@ function cacheable(response) {
     return response && response.ok;
 }
 
-function updateCache(request, response) {
-    if (!cacheable(response)) return;
-    caches.open(CACHE_NAME).then(function (cache) { cache.put(request, response.clone()); });
+// Keep the cache write inside the response promise. The service worker stays
+// alive until the write completes instead of starting an untracked promise.
+function cacheResponse(request, response) {
+    if (!cacheable(response)) return Promise.resolve(response);
+    return caches.open(CACHE_NAME)
+        .then(function (cache) {
+            return cache.put(request, response.clone());
+        })
+        .then(function () { return response; });
 }
 
 self.addEventListener('fetch', function (event) {
@@ -55,8 +60,7 @@ self.addEventListener('fetch', function (event) {
     if (request.mode === 'navigate') {
         event.respondWith(
             fetch(request).then(function (response) {
-                updateCache(request, response);
-                return response;
+                return cacheResponse(request, response);
             }).catch(function () {
                 return caches.match(request).then(function (cached) {
                     return cached || caches.match('./index.html');
@@ -73,8 +77,7 @@ self.addEventListener('fetch', function (event) {
         // Network-first: a deployment always wins over the cached copy.
         event.respondWith(
             fetch(request).then(function (response) {
-                updateCache(request, response);
-                return response;
+                return cacheResponse(request, response);
             }).catch(function () {
                 return caches.match(request);
             })
@@ -85,11 +88,10 @@ self.addEventListener('fetch', function (event) {
     // Cache-first for rarely changing assets (icons, images).
     event.respondWith(
         caches.match(request).then(function (cached) {
-            var network = fetch(request).then(function (response) {
-                updateCache(request, response);
-                return response;
+            if (cached) return cached;
+            return fetch(request).then(function (response) {
+                return cacheResponse(request, response);
             });
-            return cached || network;
         })
     );
 });
