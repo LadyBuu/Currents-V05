@@ -2830,7 +2830,12 @@
         }
 
         function startedByDeathYear(record, field) {
-            if (!record || record[field] === undefined || record[field] === null) return true;
+            if (!record) return false;
+            if (record[field] === undefined || record[field] === null) {
+                // Legacy undated appointments may be closed for a current-year
+                // death, but cannot safely be projected into an earlier death.
+                return deathYear === _getCurrentYear();
+            }
             var startYear = Number(record[field]);
             return Number.isInteger(startYear) && startYear <= deathYear;
         }
