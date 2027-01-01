@@ -1400,14 +1400,14 @@
      *                                               identity for a distinct run
      *   maxDeaths                               ->  number | undefined
      *
-     *   Persisted forward runs reject options.random because a function
-     *   cannot be replayed after reload. The same operationId and parameters
+     *   Persisted forward runs reject custom random/rate/cause callbacks
+     *   because functions cannot be replayed after reload. The same operationId and parameters
      *   resume an interrupted run; a completed run replays as a no-op.
      *   A different operationId is required for an intentional new run with
      *   otherwise identical parameters. Settlement finance is never run here.
      * }
      *
-     * @returns {{
+     * @returns {Promise<{
      *   success: boolean,
      *   reason?: string,
      *   startYear?: number,
@@ -1422,7 +1422,7 @@
      *   status?: 'running' | 'partial' | 'completed',
      *   pendingCascadeCharacterIds?: string[],
      *   settlementsSkipped: true
-     * }}
+     * }>}
      */
     async function advanceMortality(yearsAdvanced, options) {
         if (typeof yearsAdvanced !== 'number' || !Number.isFinite(yearsAdvanced)
