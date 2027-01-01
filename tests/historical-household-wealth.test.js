@@ -455,16 +455,13 @@ test('historical net worth refuses to reuse current personal cash, bank balances
         path.join(__dirname, '..', 'js', 'economy', 'wealth-system.js'),
         'utf8'
     );
-    const personalProjection = wealth.slice(
-        wealth.indexOf("if (historical && seenChars.length) {"),
-        wealth.indexOf("var owners = Object.create(null);")
-    );
-    assert.match(personalProjection, /Member cash, bank balances and personal debt have no dated balance history/);
-    assert.ok(personalProjection.includes('if (historical && seenChars.length) {'));
-    assert.equal(/Number\(c\.wealth\)|_bankTotal\(cid, cur\)|Number\(c\.debt\)/.test(personalProjection), false);
+    const branchStart = wealth.indexOf("if (historical && seenChars.length) {");
+    const fallbackStart = wealth.indexOf("} else {", branchStart);
+    const historicalPersonalBranch = wealth.slice(branchStart, fallbackStart);
+    assert.match(historicalPersonalBranch, /Member cash, bank balances and personal debt have no dated balance history/);
+    assert.equal(/Number\(c\.wealth\)|_bankTotal\(cid, cur\)|Number\(c\.debt\)/.test(historicalPersonalBranch), false);
     assert.match(wealth, /result\.netWorth = historical && !result\.historicalComplete\s*\? null/);
     assert.match(wealth, /function _bankTotal\(cid, cur\)/);
-    assert.equal(/Number\(c\.wealth\)|_bankTotal\(cid, cur\)|Number\(c\.debt\)/.test(personalProjection), false);
 });
 
 test('historical household wealth remains incomplete when a member has no dated personal balances', () => {
@@ -474,10 +471,9 @@ test('historical household wealth remains incomplete when a member has no dated 
     );
     assert.match(wealth, /result\.unknownSources\.push\('Member cash, bank balances and personal debt have no dated balance history'\)/);
     assert.match(wealth, /result\.historicalComplete = result\.unknownSources\.length === 0/);
-    const historicalPersonalBranch = wealth.slice(
-        wealth.indexOf("if (historical && seenChars.length) {"),
-        wealth.indexOf("var owners = Object.create(null);")
-    );
+    const branchStart = wealth.indexOf("if (historical && seenChars.length) {");
+    const fallbackStart = wealth.indexOf("} else {", branchStart);
+    const historicalPersonalBranch = wealth.slice(branchStart, fallbackStart);
     assert.ok(historicalPersonalBranch.includes('result.unknownSources.push'));
     assert.equal(/Number\(c\.wealth\)|_bankTotal\(cid, cur\)|Number\(c\.debt\)/.test(historicalPersonalBranch), false);
 });
