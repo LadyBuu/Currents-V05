@@ -1501,7 +1501,7 @@
         });
     }
 
-    function fireTeacher(institutionId, teacherId, reason, endYear) {
+    function fireTeacher(institutionId, teacherId, reason, endYear, sourceEventId) {
         if (!institutionId || !teacherId) {
             return _fail('institutionId and teacherId are required');
         }
@@ -1535,7 +1535,7 @@
         var historyEvent = null;
         try {
             historyEvent = _history().recordTeacherDeparted(
-                institutionId, teacherId, departureYear, reason || 'Dismissed', ''
+                institutionId, teacherId, departureYear, reason || 'Dismissed', '', sourceEventId
             );
         } catch (historyError) {
             return _fail('Teacher departure history failed: ' +
@@ -2830,7 +2830,7 @@
     // 9. HEADMASTER MANAGEMENT
     // =========================================================================
 
-    function handleCharacterDeath(characterId, year) {
+    function handleCharacterDeath(characterId, year, sourceEventId) {
         var failures = [];
         var deathYear = year === undefined || year === null
             ? _getCurrentYear() : Number(year);
@@ -2859,7 +2859,7 @@
             // year; a later term must survive an earlier death replay.
             if (inst.headmaster && inst.headmaster.characterId === characterId &&
                 startedByDeathYear(inst.headmaster, 'startYear')) {
-                var ended = endHeadmasterTerm(inst.id, deathYear, 'Died');
+                var ended = endHeadmasterTerm(inst.id, deathYear, 'Died', sourceEventId);
                 if (!ended.success) failures.push(ended.reason);
             }
             var activeTeacher = (inst.teachers || []).some(function (teacher) {
@@ -2867,7 +2867,7 @@
                     startedByDeathYear(teacher, 'hiredYear');
             });
             if (activeTeacher) {
-                var fired = fireTeacher(inst.id, characterId, 'Died', deathYear);
+                var fired = fireTeacher(inst.id, characterId, 'Died', deathYear, sourceEventId);
                 if (!fired.success) failures.push(fired.reason);
             }
         });
@@ -2878,7 +2878,7 @@
             if (!history || typeof history.backdateDeathEventsForCharacter !== 'function') {
                 failures.push('Education death-history correction is unavailable.');
             } else {
-                var historyResult = history.backdateDeathEventsForCharacter(characterId, deathYear);
+                var historyResult = history.backdateDeathEventsForCharacter(characterId, deathYear, sourceEventId);
                 if (!historyResult || historyResult.success !== true) {
                     failures.push(historyResult && historyResult.reason
                         ? historyResult.reason : 'Education death history could not be corrected.');
@@ -2935,7 +2935,7 @@
         return _ok({ institutionId: institutionId, characterId: characterId });
     }
 
-    function endHeadmasterTerm(institutionId, endYear, reason) {
+    function endHeadmasterTerm(institutionId, endYear, reason, sourceEventId) {
         if (!institutionId) return _fail('institutionId is required');
 
         var inst = _state()._getInstitutionCanonical(institutionId);
@@ -2957,7 +2957,7 @@
         var historyEvent = null;
         try {
             historyEvent = _history().recordHeadmasterEnded(
-                institutionId, former.characterId, year, reason || 'Term ended', ''
+                institutionId, former.characterId, year, reason || 'Term ended', '', sourceEventId
             );
         } catch (historyError) {
             return _fail('Headmaster history failed: ' +
@@ -4860,7 +4860,7 @@
 
     if (typeof window.registerDeathHandler === 'function') {
         window.registerDeathHandler(function (characterId, info) {
-            return handleCharacterDeath(characterId, info && info.deathYear);
+            return handleCharacterDeath(characterId, info && info.deathYear, info && info.sourceEventId);
         });
     }
 
