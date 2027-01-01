@@ -78,6 +78,7 @@ test('explicit-year student institution projection supports BCE and year zero', 
                 institutionName: 'Ancient School',
                 enrolledYear: -10,
                 statusHistory: [
+                    { year: null, status: 'enrolled' },
                     { year: -10, status: 'enrolled' },
                     { year: 0, status: 'withdrawn', reason: 'Moved' }
                 ]
@@ -434,6 +435,7 @@ test('historical tuition policy resolver selects the last complete policy at or 
     assert.equal(resolver(institution, -5).ownershipType, 'public');
     assert.equal(resolver(institution, 0).ownershipType, 'private');
     assert.equal(resolver(institution, -11), null);
+    assert.equal(resolver(institution, null), null);
     assert.equal(resolver(institution, 1404).ownershipType, 'private');
     assert.equal(resolver(institution, 1407).ownershipType, 'public');
     assert.equal(resolver(institution, 1410).waiveTuition, true);
