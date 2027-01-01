@@ -3151,15 +3151,24 @@
                         ? updatedGraduates
                         : (studentRosterKey === 'withdrawals'
                             ? updatedWithdrawals : updatedStudents);
-                    var studentIndex = -1;
-                    for (var i = 0; i < updatedRoster.length; i++) {
-                        if (updatedRoster[i] && updatedRoster[i].studentId === studentId) {
-                            studentIndex = i;
-                            break;
-                        }
-                    }
+                    var studentIndex = updatedRoster.indexOf(student);
                     if (studentIndex < 0) {
-                        return { success: false, reason: 'Student roster changed before tuition reversal.' };
+                        var matchingStudentIndexes = [];
+                        for (var i = 0; i < updatedRoster.length; i++) {
+                            if (updatedRoster[i] && updatedRoster[i].studentId === studentId) {
+                                matchingStudentIndexes.push(i);
+                            }
+                        }
+                        if (matchingStudentIndexes.length === 1) {
+                            studentIndex = matchingStudentIndexes[0];
+                        } else {
+                            return {
+                                success: false,
+                                reason: matchingStudentIndexes.length > 1
+                                    ? 'Multiple student episodes exist; refusing to reverse tuition against an ambiguous roster record.'
+                                    : 'Student roster changed before tuition reversal.'
+                            };
+                        }
                     }
                     updatedRoster[studentIndex] = updatedStudent;
                     var updated = ES._updateInstitution(institutionId, {
