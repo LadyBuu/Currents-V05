@@ -364,3 +364,107 @@ test('household inheritance is source-keyed, retry-safe and corrects only its or
     assert.equal(calls.filter(call => call[0] === 'addMember').length, 1);
     assert.equal(calls.filter(call => call[0] === 'persist').length, 2);
 });
+
+
+test('household inheritance history retries and corrects its source-keyed head and membership events', () => {
+    const commandsSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-commands.js'),
+        'utf8'
+    );
+    const sourceEventId = 'death:deceased:life-1';
+    const household = {
+        id: 'household-a',
+        headHistory: [{ characterId: 'heir', year: 1920, reason: 'Inheritance', sourceEventId }],
+        members: [{ characterId: 'heir', isHead: true, joinedYear: 1920, headSince: 1920, sourceEventId }],
+        eventLog: [{ type: 'status_changed', year: 1920, sourceEventId }]
+    };
+    const heir = {
+        id: 'heir',
+        householdHistory: [{
+            householdId: 'household-a', joinedYear: 1920, leftYear: null, sourceEventId
+        }]
+    };
+    const commits = [];
+    const context = {
+        _internal: { getHouseholdRecord: id => id === household.id ? household : null },
+        _resolveYear: year => Number.isInteger(year) ? year : null,
+        _fail: (code, reason) => ({ success: false, code, reason }),
+        _ok: data => ({ success: true, data }),
+        _commit: (event, payload) => commits.push({ event, payload }),
+        _cc: {
+            updateCharacterFields: (id, patch) => {
+                if (id !== heir.id) return { success: false, reason: 'not found' };
+                Object.assign(heir, patch);
+                return { success: true };
+            }
+        },
+        window: {
+            CharacterState: { _getLiveCharacterForMutation: id => id === heir.id ? heir : null }
+        }
+    };
+    vm.runInNewContext(
+        extractFunction(commandsSource, 'recordInheritance') +
+        '\nthis.record = recordInheritance;',
+        context
+    );
+
+    household.inheritanceHistory = [{
+        sourceEventId, deceasedId: 'deceased', heirId: 'heir', year: 1920
+    }];
+    const retry = context.record('household-a', {
+        sourceEventId, deceasedId: 'deceased', heirId: 'heir', year: 1920
+    });
+    assert.equal(retry.success, true);
+    assert.equal(retry.data.alreadyApplied, true);
+
+    const corrected = context.record('household-a', {
+        sourceEventId, deceasedId: 'deceased', heirId: 'heir', year: 1918
+    });
+    assert.equal(corrected.success, true);
+    assert.equal(corrected.data.corrected, true);
+    assert.equal(household.inheritanceHistory[0].year, 1918);
+    assert.equal(household.headHistory[0].year, 1918);
+    assert.equal(household.members[0].joinedYear, 1918);
+    assert.equal(household.members[0].headSince, 1918);
+    assert.equal(heir.householdHistory[0].joinedYear, 1918);
+    assert.equal(household.eventLog[0].year, 1918);
+    assert.equal(commits.length, 1);
+});
+
+test('household inheritance correction refuses intervening headship facts without mutation', () => {
+    const commandsSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-commands.js'),
+        'utf8'
+    );
+    const sourceEventId = 'death:deceased:life-1';
+    const household = {
+        id: 'household-a',
+        inheritanceHistory: [{ sourceEventId, deceasedId: 'deceased', heirId: 'heir', year: 1920 }],
+        headHistory: [
+            { characterId: 'heir', year: 1920, sourceEventId },
+            { characterId: 'other', year: 1922, sourceEventId: 'manual-head-change' }
+        ],
+        members: [{ characterId: 'heir', isHead: true, joinedYear: 1920, sourceEventId }]
+    };
+    const before = JSON.stringify(household);
+    const context = {
+        _internal: { getHouseholdRecord: () => household },
+        _resolveYear: year => Number.isInteger(year) ? year : null,
+        _fail: (code, reason) => ({ success: false, code, reason }),
+        _ok: data => ({ success: true, data }),
+        _commit: () => { throw new Error('conflicting correction must not commit'); },
+        _cc: { updateCharacterFields: () => ({ success: true }) },
+        window: { CharacterState: { _getLiveCharacterForMutation: () => ({ id: 'heir', householdHistory: [] }) } }
+    };
+    vm.runInNewContext(
+        extractFunction(commandsSource, 'recordInheritance') +
+        '\nthis.record = recordInheritance;',
+        context
+    );
+    const result = context.record('household-a', {
+        sourceEventId, deceasedId: 'deceased', heirId: 'heir', year: 1918
+    });
+    assert.equal(result.success, false);
+    assert.equal(result.code, 'INHERITANCE_CORRECTION_CONFLICT');
+    assert.equal(JSON.stringify(household), before);
+});
