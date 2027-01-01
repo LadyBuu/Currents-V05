@@ -44,6 +44,11 @@ test('education death cleanup leaves post-resurrection appointments untouched', 
             id: 'death-year-appointments',
             headmaster: { characterId: 'c1', startYear: 1910 },
             teachers: [{ teacherId: 'c1', hiredYear: 1912 }]
+        },
+        {
+            id: 'unknown-appointments',
+            headmaster: { characterId: 'c1' },
+            teachers: [{ teacherId: 'c1' }]
         }
     ];
     const calls = [];
@@ -53,12 +58,13 @@ test('education death cleanup leaves post-resurrection appointments untouched', 
             masterData: { data: { educationalInstitutions: institutions } }
         },
         _getCurrentYear: () => 1930,
-        endHeadmasterTerm: (id, year) => {
-            calls.push(['headmaster', id, year]);
+        _history: () => ({ backdateDeathEventsForCharacter: () => ({ success: true, corrected: [] }) }),
+        endHeadmasterTerm: (id, year, reason) => {
+            calls.push(['headmaster', id, year, reason]);
             return { success: true };
         },
         fireTeacher: (id, characterId, reason, year) => {
-            calls.push(['teacher', id, characterId, year]);
+            calls.push(['teacher', id, characterId, year, reason]);
             return { success: true };
         },
         _fail: reason => ({ success: false, reason }),
@@ -75,8 +81,8 @@ test('education death cleanup leaves post-resurrection appointments untouched', 
 
     assert.equal(result.success, true);
     assert.deepEqual(calls, [
-        ['headmaster', 'death-year-appointments', 1920],
-        ['teacher', 'death-year-appointments', 'c1', 1920]
+        ['headmaster', 'death-year-appointments', 1920, 'Died'],
+        ['teacher', 'death-year-appointments', 'c1', 1920, 'Died']
     ]);
 });
 
@@ -138,12 +144,13 @@ test('education death cleanup accepts BCE world years', () => {
             masterData: { data: { educationalInstitutions: institutions } }
         },
         _getCurrentYear: () => 1930,
-        endHeadmasterTerm: (id, year) => {
-            calls.push(['headmaster', id, year]);
+        _history: () => ({ backdateDeathEventsForCharacter: () => ({ success: true, corrected: [] }) }),
+        endHeadmasterTerm: (id, year, reason) => {
+            calls.push(['headmaster', id, year, reason]);
             return { success: true };
         },
         fireTeacher: (id, characterId, reason, year) => {
-            calls.push(['teacher', id, characterId, year]);
+            calls.push(['teacher', id, characterId, year, reason]);
             return { success: true };
         },
         _fail: reason => ({ success: false, reason }),
@@ -160,7 +167,7 @@ test('education death cleanup accepts BCE world years', () => {
 
     assert.equal(result.success, true);
     assert.deepEqual(calls, [
-        ['headmaster', 'bce-school', -100],
-        ['teacher', 'bce-school', 'c1', -100]
+        ['headmaster', 'bce-school', -100, 'Died'],
+        ['teacher', 'bce-school', 'c1', -100, 'Died']
     ]);
 });

@@ -792,6 +792,7 @@
 
     function handleCharacterDeath(characterId, year) {
         var failures = [];
+        var correctedHistory = [];
         var deathYear = year === undefined || year === null
             ? _getCurrentYear() : Number(year);
         if (!Number.isInteger(deathYear) ||
@@ -802,19 +803,72 @@
         }
 
         (window.masterData.data.religions || []).forEach(function (religion) {
-            if (!religion || !religion.leader || religion.leader.characterId !== characterId) return;
-            // Do not terminate a leadership term that began after this death.
-            // Such a term can only exist after a later resurrection/reappointment.
-            if (religion.leader.startYear !== undefined &&
-                religion.leader.startYear !== null) {
-                var startYear = Number(religion.leader.startYear);
-                if (!Number.isInteger(startYear) || startYear > deathYear) return;
+            if (!religion || !religion.id) return;
+            var canonical = _state()._getReligionCanonical(religion.id);
+            if (!canonical) return;
+
+            // Correct only a historical leader term that was explicitly
+            // ended because this character died. A voluntary removal or an
+            // older ambiguous legacy note is not enough evidence.
+            var history = Array.isArray(canonical.leaderHistory)
+                ? canonical.leaderHistory.map(function (entry) {
+                    return entry ? Object.assign({}, entry) : entry;
+                }) : [];
+            var historyChanged = false;
+            var religionCorrections = [];
+            for (var i = 0; i < history.length; i++) {
+                var ended = history[i];
+                if (!ended || ended.characterId !== characterId ||
+                    ended.notes !== 'Leader died' ||
+                    ended.startYear === undefined || ended.startYear === null ||
+                    ended.endYear === undefined || ended.endYear === null) continue;
+                var startYear = Number(ended.startYear);
+                var existingEndYear = Number(ended.endYear);
+                if (!Number.isInteger(startYear) || !Number.isInteger(existingEndYear) ||
+                    startYear > deathYear || existingEndYear <= deathYear) continue;
+
+                ended.endYear = deathYear;
+                historyChanged = true;
+                religionCorrections.push({
+                    religionId: canonical.id,
+                    previousEndYear: existingEndYear,
+                    endYear: deathYear
+                });
             }
-            var result = endReligionLeaderTerm(religion.id, characterId, deathYear,
-                'Leader died or was removed');
+
+            if (historyChanged) {
+                var candidate = _clone(canonical);
+                candidate.leaderHistory = history;
+                candidate.updatedAt = Date.now();
+                try {
+                    _state()._updateReligion(canonical.id, candidate);
+                    _commit('religionLeaderDeathBackdated', candidate);
+                    correctedHistory = correctedHistory.concat(religionCorrections);
+                } catch (historyError) {
+                    failures.push(historyError && historyError.message
+                        ? historyError.message : String(historyError));
+                }
+            }
+
+            if (!canonical.leader || canonical.leader.characterId !== characterId) return;
+            if (canonical.leader.startYear !== undefined &&
+                canonical.leader.startYear !== null) {
+                var activeStartYear = Number(canonical.leader.startYear);
+                if (!Number.isInteger(activeStartYear) || activeStartYear > deathYear) return;
+            } else if (deathYear !== _getCurrentYear()) {
+                // An undated legacy leader term cannot safely be assumed to
+                // have existed during an earlier historical death.
+                return;
+            }
+            var result = endReligionLeaderTerm(canonical.id, characterId, deathYear, 'Leader died');
             if (!result.success) failures.push(result.reason);
         });
-        return { success: failures.length === 0, reason: failures.join('; ') };
+
+        return {
+            success: failures.length === 0,
+            reason: failures.join('; '),
+            correctedHistory: correctedHistory
+        };
     }
 
     function endReligionLeaderTerm(religionId, characterId, endYear, reason) {

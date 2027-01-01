@@ -85,12 +85,24 @@ test('religion death cleanup preserves a leader term appointed after death', () 
         window: { masterData: { data: { religions } } },
         _getCurrentYear: () => 1930,
         _deny: reason => ({ success: false, reason }),
+        _state: () => ({
+            _getReligionCanonical: id => religions.find(religion => religion.id === id) || null,
+            _updateReligion: (id, candidate) => {
+                const religion = religions.find(item => item.id === id);
+                if (religion) Object.assign(religion, candidate);
+                return candidate;
+            }
+        }),
+        _clone: value => JSON.parse(JSON.stringify(value)),
+        _commit() {},
         endReligionLeaderTerm: (id, characterId, year) => {
             calls.push([id, characterId, year]);
             return { success: true };
         },
         Number,
-        Array
+        Array,
+        Object,
+        Date
     };
     vm.runInNewContext(
         extractFunction(source, 'handleCharacterDeath') + '\nthis.handle = handleCharacterDeath;',

@@ -5,9 +5,12 @@
  *
  * LOCATION: js/systems/education/education-history.js
  *
- * Append-only event ledger embedded on each institution (`institution.history`).
- * Structured events only. No persistence, no formatting, no character lookups
- * beyond snapshotting a name at event time.
+ * Dated event ledger embedded on each institution (`institution.history`).
+ * Structured events only. Death-cascade correction may backdate an explicitly
+ * death-ended appointment event when a matching appointment start proves the
+ * role overlapped the corrected death year. Other events are not rewritten.
+ * No persistence, no formatting, no character lookups beyond snapshotting a
+ * name at event time.
  *
  * CANONICAL VS CLONE
  *
@@ -493,6 +496,87 @@
         });
     }
 
+    /**
+     * Backdates only Education appointment-end events explicitly recorded as
+     * death consequences. A matching appointment start must prove the
+     * character held the role in the corrected death year.
+     */
+    function backdateDeathEventsForCharacter(characterId, deathYear) {
+        if (typeof characterId !== 'string' || characterId.length === 0) {
+            return { success: false, reason: 'characterId is required.', corrected: [], errors: [] };
+        }
+        var validYear = typeof window.isValidYear === 'function'
+            ? window.isValidYear(deathYear) === true
+            : Number.isInteger(deathYear) && deathYear >= -10000 && deathYear <= 9999;
+        if (!validYear) {
+            return { success: false, reason: 'A valid death year is required.', corrected: [], errors: [] };
+        }
+
+        var institutions = _getAllInstitutions();
+        if (!Array.isArray(institutions)) {
+            return { success: false, reason: 'Institution history is unavailable.', corrected: [], errors: [] };
+        }
+
+        var corrected = [];
+        var errors = [];
+        for (var i = 0; i < institutions.length; i++) {
+            var summary = institutions[i];
+            if (!summary || typeof summary.id !== 'string') continue;
+            var institution = _getInstitutionCanonical(summary.id);
+            if (!institution || !Array.isArray(institution.history)) continue;
+
+            var events = institution.history;
+            for (var j = 0; j < events.length; j++) {
+                var ended = events[j];
+                if (!ended || ended.entityId !== characterId ||
+                    (ended.reason !== 'Died' && ended.reason !== 'Died due to death') ||
+                    ended.year === undefined || ended.year === null ||
+                    !Number.isInteger(Number(ended.year)) || Number(ended.year) <= deathYear) {
+                    continue;
+                }
+
+                var startType = ended.type === HISTORY.TEACHER_DEPARTED
+                    ? HISTORY.TEACHER_HIRED
+                    : (ended.type === HISTORY.HEADMASTER_ENDED
+                        ? HISTORY.HEADMASTER_APPOINTED : null);
+                if (!startType) continue;
+
+                var matchingStart = null;
+                for (var k = 0; k < events.length; k++) {
+                    var started = events[k];
+                    if (!started || started.type !== startType ||
+                        started.entityId !== characterId ||
+                        started.year === undefined || started.year === null ||
+                        !Number.isInteger(Number(started.year)) ||
+                        Number(started.year) > Number(ended.year)) continue;
+                    if (started.timestamp !== undefined && ended.timestamp !== undefined &&
+                        started.timestamp > ended.timestamp) continue;
+                    if (!matchingStart || Number(started.year) > Number(matchingStart.year) ||
+                        (Number(started.year) === Number(matchingStart.year) &&
+                            Number(started.timestamp || 0) > Number(matchingStart.timestamp || 0))) {
+                        matchingStart = started;
+                    }
+                }
+
+                if (!matchingStart) continue;
+                if (Number(matchingStart.year) > deathYear) continue;
+
+                var previousYear = Number(ended.year);
+                ended.year = deathYear;
+                ended.timestamp = Date.now();
+                corrected.push({
+                    institutionId: institution.id,
+                    eventId: ended.id || null,
+                    type: ended.type,
+                    previousYear: previousYear,
+                    year: deathYear
+                });
+            }
+        }
+
+        return { success: true, corrected: corrected, errors: errors };
+    }
+
     function recordInstitutionRenamed(institutionId, oldName, newName, year, reason) {
         return addEvent(institutionId, {
             type: HISTORY.INSTITUTION_RENAMED,
@@ -551,6 +635,7 @@
         recordStudentWithdrew: recordStudentWithdrew,
         recordHeadmasterAppointed: recordHeadmasterAppointed,
         recordHeadmasterEnded: recordHeadmasterEnded,
+        backdateDeathEventsForCharacter: backdateDeathEventsForCharacter,
         recordInstitutionRenamed: recordInstitutionRenamed,
         recordInstitutionMoved: recordInstitutionMoved,
         recordReputationChanged: recordReputationChanged
