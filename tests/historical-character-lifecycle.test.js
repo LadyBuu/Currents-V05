@@ -486,7 +486,7 @@ test('default mortality rolls are stable for overlapping and segmented year rang
             console
         };
         vm.runInNewContext(
-            extractFunction(source, 'advanceMortality') + '\\nthis.advanceMortality = advanceMortality;',
+            extractFunction(source, 'advanceMortality') + String.fromCharCode(10) + 'this.advanceMortality = advanceMortality;',
             context
         );
         const result = context.advanceMortality(yearsAdvanced, { startYear });
