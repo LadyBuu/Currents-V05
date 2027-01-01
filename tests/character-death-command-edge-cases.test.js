@@ -538,7 +538,7 @@ test('death, resurrection and second death dispatch separate dated consequence y
     vm.runInNewContext(
         extractFunction(commandsSource, 'restoreLiving') +
         '\n' + extractFunction(lifecycleSource, 'killCharacter') +
-        '\\nthis.restore = restoreLiving; this.kill = killCharacter;',
+        '\nthis.restore = restoreLiving; this.kill = killCharacter;',
         context
     );
 
