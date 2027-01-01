@@ -164,6 +164,13 @@
         return window.getCurrentYear();
     }
 
+    function _isValidWorldYear(year) {
+        return Number.isInteger(year) &&
+            (typeof window.isValidYear === 'function'
+                ? window.isValidYear(year) === true
+                : year >= -10000 && year <= 9999);
+    }
+
     function _getPlaces() {
         if (typeof window.getPlaces !== 'function') {
             throw new Error('modals-education.js requires getPlaces (accessors.js)');
@@ -1496,7 +1503,7 @@
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Enrollment Year</label>' +
             '<input type="number" id="enrollYear" value="' + year +
-            '" min="1" max="' + (year + 5) + '" class="modal-field">' +
+            '" min="-10000" max="' + (year + 5) + '" class="modal-field">' +
             '</div>';
 
         var selectedStudentId = null;
@@ -1614,7 +1621,7 @@
                     _showToast('Select a student', 'error');
                     return false;
                 }
-                if (isNaN(enrollYear) || enrollYear < 1) {
+                if (!_isValidWorldYear(enrollYear)) {
                     _showToast('Invalid year', 'error');
                     return false;
                 }
@@ -1874,7 +1881,7 @@
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Start Year</label>' +
             '<input type="number" id="headmasterStartYear" value="' + year +
-            '" min="1" class="modal-field">' +
+            '" min="-10000" class="modal-field">' +
             '</div>' +
 
             (current
@@ -1940,7 +1947,7 @@
                     _showToast('Select a headmaster', 'error');
                     return false;
                 }
-                if (isNaN(startYear) || startYear < 1) {
+                if (!_isValidWorldYear(startYear)) {
                     _showToast('Invalid year', 'error');
                     return false;
                 }
@@ -2025,7 +2032,7 @@
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Graduation Year</label>' +
             '<input type="number" id="graduateYear" value="' + year +
-            '" min="1" class="modal-field">' +
+            '" min="-10000" class="modal-field">' +
             '</div>';
 
         _openModal({
@@ -2065,7 +2072,7 @@
                     _showToast('Select a student', 'error');
                     return false;
                 }
-                if (isNaN(gradYear) || gradYear < 1) {
+                if (!_isValidWorldYear(gradYear)) {
                     _showToast('Invalid year', 'error');
                     return false;
                 }
@@ -2195,7 +2202,7 @@
             'This records the year the student left the institution in their education history.</div>' +
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label" for="educationWithdrawalYear">Withdrawal year</label>' +
-            '<input id="educationWithdrawalYear" type="number" class="modal-field" min="1" step="1" value="' + _escapeHtml(currentYear) + '" required></div>' +
+            '<input id="educationWithdrawalYear" type="number" class="modal-field" min="-10000" step="1" value="' + _escapeHtml(currentYear) + '" required></div>' +
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label" for="educationWithdrawalReason">Reason</label>' +
             '<input id="educationWithdrawalReason" type="text" class="modal-field" value="Withdrew" maxlength="240"></div>';
@@ -2207,7 +2214,7 @@
             onConfirm: function(modalEl) {
                 var reason = modalEl.querySelector('#educationWithdrawalReason').value.trim() || 'Withdrew';
                 var withdrawalYear = Number(modalEl.querySelector('#educationWithdrawalYear').value);
-                if (!Number.isInteger(withdrawalYear) || withdrawalYear < 1) {
+                if (!_isValidWorldYear(withdrawalYear)) {
                     _showToast('Enter a valid withdrawal year', 'error');
                     return false;
                 }
@@ -2258,7 +2265,7 @@
         var graduationField = isGraduate
             ? '<div class="form-group modal-mb-12">' +
                 '<label class="modal-field-label" for="editStudentGraduationYear">Graduation Year</label>' +
-                '<input type="number" id="editStudentGraduationYear" min="1" value="' +
+                '<input type="number" id="editStudentGraduationYear" min="-10000" value="' +
                 (typeof record.graduationYear === 'number' ? record.graduationYear : _getCurrentYear()) +
                 '" class="modal-field"></div>'
             : '';
@@ -2269,7 +2276,7 @@
             '</strong>. This updates the student record, character profile and institution history together.</div>' +
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label" for="editStudentEnrollmentYear">Enrollment Year</label>' +
-            '<input type="number" id="editStudentEnrollmentYear" min="1" value="' +
+            '<input type="number" id="editStudentEnrollmentYear" min="-10000" value="' +
             enrollmentYear + '" class="modal-field"></div>' +
             graduationField + degreeYearField;
 
@@ -2288,12 +2295,12 @@
                         modalEl.querySelector('#editStudentGraduationYear').value, 10
                     );
                 }
-                if (!Number.isInteger(enrolledYear) || enrolledYear < 1) {
+                if (!_isValidWorldYear(enrolledYear)) {
                     _showToast('Enter a valid enrollment year.', 'error');
                     return false;
                 }
                 if (isGraduate &&
-                    (!Number.isInteger(graduationYear) || graduationYear < enrolledYear)) {
+                    (!_isValidWorldYear(graduationYear) || graduationYear < enrolledYear)) {
                     _showToast('Graduation year must be on or after enrollment year.', 'error');
                     return false;
                 }
