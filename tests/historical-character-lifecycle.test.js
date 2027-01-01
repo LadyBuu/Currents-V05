@@ -468,19 +468,16 @@ test('default mortality rolls are stable for overlapping and segmented year rang
         { id: 'beta', birthYear: 1890, isDeceased: false }
     ];
 
-    function rollsFor(startYear, yearsAdvanced) {
+    function seedsFor(startYear, yearsAdvanced) {
         const observed = [];
         const context = {
             _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
             _isValidYear: value => Number.isInteger(value) && value > 0,
-            _evaluateCharacterForYear: (character, year, options) => {
-                observed.push({
-                    id: character.id,
-                    year,
-                    roll: options.random()
-                });
-                return { died: false };
+            _createSeededMortalityRandom: (seed, characterId, year) => {
+                observed.push({ id: characterId, year, seed });
+                return () => 0.5;
             },
+            _evaluateCharacterForYear: () => ({ died: false }),
             CS: {
                 getLivingCharacters: () => records,
                 getLiveCharacterForMutation: id => records.find(record => record.id === id) || null
@@ -489,7 +486,6 @@ test('default mortality rolls are stable for overlapping and segmented year rang
             console
         };
         vm.runInNewContext(
-            extractFunction(source, '_createSeededMortalityRandom') + '\\n' +
             extractFunction(source, 'advanceMortality') + '\\nthis.advanceMortality = advanceMortality;',
             context
         );
@@ -498,9 +494,10 @@ test('default mortality rolls are stable for overlapping and segmented year rang
         return observed;
     }
 
-    const longRun = rollsFor(1900, 2).filter(item => item.year === 1902);
-    const segmentedRun = rollsFor(1901, 1).filter(item => item.year === 1902);
+    const longRun = seedsFor(1900, 2).filter(item => item.year === 1902);
+    const segmentedRun = seedsFor(1901, 1).filter(item => item.year === 1902);
     assert.deepEqual(segmentedRun, longRun);
+    assert.ok(longRun.every(item => item.seed === 'currents-mortality-v1'));
 });
 
 
