@@ -179,6 +179,30 @@ test('deceased workers are archived instead of being erased', () => {
 });
 
 
+test('deceased-worker sync preserves employment in years before the recorded death', () => {
+    const { commands, records, characters } = loadCommandHarness({
+        enterprise: { workerList: ['worker'], workerWages: { worker: 12 } }
+    });
+    characters.worker.isDeceased = true;
+    characters.worker.deathYear = 1920;
+    records[0].employmentHistory = [{
+        characterId: 'worker', characterName: 'Ada Smith',
+        startYear: 1910, endYear: null, status: 'active', wage: 12
+    }];
+
+    const beforeDeath = commands.syncDeceasedWorkers('enterprise-1', { year: 1919 });
+    assert.equal(beforeDeath.success, true);
+    assert.deepEqual(Array.from(records[0].workerList), ['worker']);
+    assert.equal(records[0].employmentHistory[0].status, 'active');
+    assert.equal(records[0].employmentHistory[0].endYear, null);
+
+    const atDeath = commands.syncDeceasedWorkers('enterprise-1', { year: 1920 });
+    assert.equal(atDeath.success, true);
+    assert.deepEqual(Array.from(records[0].workerList), []);
+    assert.equal(records[0].employmentHistory[0].status, 'deceased');
+    assert.equal(records[0].employmentHistory[0].endYear, 1920);
+});
+
 test('annual profit is paid to character and household shareholders and deducted from company wealth', () => {
     const enterprise = makeEnterprise({
         shareholders: [
