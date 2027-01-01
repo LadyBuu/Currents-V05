@@ -1161,7 +1161,7 @@
         var deterministicSeed = typeof options.random === 'function'
             ? null
             : (options.seed !== undefined && options.seed !== null
-                ? options.seed : 'currents-mortality-v1:' + options.startYear);
+                ? options.seed : 'currents-mortality-v1');
 
         var predictions = [];
         var skipped = [];
@@ -1357,13 +1357,15 @@
             startYear = window.getCurrentYear();
         }
 
-        // A stable interval seed makes an interrupted/repeated simulation
-        // reproducible. Supply options.seed to deliberately choose another
-        // mortality roll; options.random remains the explicit custom override.
+        // A stable namespace seed makes each character/year roll independent of
+        // the interval used to reach that year. Overlapping or segmented
+        // advances therefore reuse the same roll. Supply options.seed to
+        // deliberately choose another mortality roll; options.random remains
+        // the explicit custom override.
         var deterministicSeed = typeof options.random === 'function'
             ? null
             : (options.seed !== undefined && options.seed !== null
-                ? options.seed : 'currents-mortality-v1:' + startYear);
+                ? options.seed : 'currents-mortality-v1');
 
         var deaths = [];
         var skipped = [];
