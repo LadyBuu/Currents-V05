@@ -59,13 +59,14 @@ test('death cascade ends only employment active in the death year', () => {
         { id: 'active', startDate: '1910-01-01', endDate: null },
         { id: 'future', startDate: '1925-01-01', endDate: null },
         { id: 'already-ended', startDate: '1900-01-01', endDate: '1918-06-30' },
-        { id: 'future-end', startDate: '1910-01-01', endDate: '1930-12-31' }
+        { id: 'future-end', startDate: '1910-01-01', endDate: '1930-12-31', notes: 'Employment ended due to death in 1930' },
+        { id: 'voluntary-end', startDate: '1910-01-01', endDate: '1930-12-31', notes: 'Resigned voluntarily' }
     ]);
     const result = harness.handle('c1', { deathYear: 1920 });
 
     assert.equal(result.success, true);
     assert.equal(result.ended.length, 2);
-    assert.equal(result.skipped.length, 2);
+    assert.equal(result.skipped.length, 3);
     assert.equal(harness.calls.length, 2);
     assert.equal(harness.calls[0].employmentId, 'active');
     assert.equal(harness.calls[0].endDate, '1920-12-31');
@@ -116,5 +117,34 @@ test('BCE death safely skips representable CE employment intervals', () => {
     assert.equal(result.skipped.length, 1);
     assert.equal(result.skipped[0], 'future-ce-job');
     assert.equal(result.errors.length, 0);
+    assert.equal(harness.calls.length, 0);
+});
+
+
+test('earlier death correction does not rewrite a voluntary employment ending', () => {
+    const harness = loadDeathHandler([
+        { id: 'death-ended', startDate: '1910-01-01', endDate: '1930-12-31', notes: 'Employment ended due to death in 1930' },
+        { id: 'resigned', startDate: '1910-01-01', endDate: '1930-12-31', notes: 'Resigned voluntarily' },
+        { id: 'dismissed', startDate: '1910-01-01', endDate: '1930-12-31', notes: 'Dismissed by employer' }
+    ]);
+    const result = harness.handle('c1', { deathYear: 1920 });
+
+    assert.equal(result.success, true);
+    assert.deepEqual(Array.from(result.ended), ['death-ended']);
+    assert.deepEqual(Array.from(result.skipped).sort(), ['dismissed', 'resigned']);
+    assert.equal(harness.calls.length, 1);
+    assert.equal(harness.calls[0].employmentId, 'death-ended');
+    assert.equal(harness.calls[0].endDate, '1920-12-31');
+});
+
+test('death correction does not backdate an employment record whose death reason conflicts with its end date', () => {
+    const harness = loadDeathHandler([
+        { id: 'conflicting-reason', startDate: '1910-01-01', endDate: '1930-06-30', notes: 'Employment ended due to death in 1930' }
+    ]);
+    const result = harness.handle('c1', { deathYear: 1920 });
+
+    assert.equal(result.success, true);
+    assert.equal(result.ended.length, 0);
+    assert.deepEqual(Array.from(result.skipped), ['conflicting-reason']);
     assert.equal(harness.calls.length, 0);
 });
