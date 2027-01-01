@@ -2322,7 +2322,7 @@
             requestedWithdrawalYear === null || requestedWithdrawalYear === ''
             ? _getCurrentYear()
             : Number(requestedWithdrawalYear);
-        if (!Number.isInteger(withdrawalYear) || withdrawalYear < 1) {
+        if (!_isValidWorldYear(withdrawalYear)) {
             return _fail('A valid withdrawal year is required');
         }
         var enrolledYear = Number(previousEducation.enrolledYear);
@@ -2579,11 +2579,11 @@
         if (!institutionId || !studentId) {
             return _fail('institutionId and studentId are required');
         }
-        if (!Number.isInteger(enrollmentYear) || enrollmentYear < 1) {
-            return _fail('Enrollment year must be a positive whole number.');
+        if (!_isValidWorldYear(enrollmentYear)) {
+            return _fail('Enrollment year must be a valid world year.');
         }
         if (graduationYear !== null && graduationYear !== undefined &&
-            (!Number.isInteger(graduationYear) || graduationYear < enrollmentYear)) {
+            (!_isValidWorldYear(graduationYear) || graduationYear < enrollmentYear)) {
             return _fail('Graduation year must be a whole number on or after the enrollment year.');
         }
 
@@ -2834,10 +2834,7 @@
         var failures = [];
         var deathYear = year === undefined || year === null
             ? _getCurrentYear() : Number(year);
-        if (!Number.isInteger(deathYear) ||
-            (typeof window.isValidYear === 'function'
-                ? window.isValidYear(deathYear) !== true
-                : deathYear < 1)) {
+        if (!_isValidWorldYear(deathYear)) {
             return _fail('A valid death year is required.');
         }
         if (sourceEventId !== undefined && sourceEventId !== null &&
