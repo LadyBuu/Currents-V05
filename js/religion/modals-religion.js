@@ -1219,7 +1219,6 @@
                     selectBtn.addEventListener('click', function() {
                         _openCharacterSelector({
                             title: 'Select Religious Leader',
-                            preset: 'elder',
                             filters: {
                                 showDeceased: false
                             },
