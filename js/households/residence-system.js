@@ -3729,17 +3729,142 @@
         _commit('residenceOccupancyAdded', {occupancyId:rec.id,residenceId:r.id,occupantId:rec.occupantId});
         return _ok(JSON.parse(JSON.stringify(rec)));
     }
-    function endOccupancy(occupancyId, endYear, reason) {
-        var d=_occupancyStore(); _migrateLegacyOccupancy();
-        var rec=d.residenceOccupancies.find(function(o){return o && o.id===occupancyId;});
-        if(!rec) return _fail('NOT_FOUND','Occupancy record not found');
-        if(rec.endYear !== null && rec.endYear !== undefined) return _fail('ALREADY_ENDED','Occupancy has already ended');
-        var y=_resolveYear(endYear);
-        if(y===null || y<rec.startYear) return _fail('INVALID_YEAR','End year must be on or after start year');
-        rec.endYear=y; rec.endReason=reason||'Occupancy ended';
-        _commit('residenceOccupancyEnded',{occupancyId:occupancyId,endYear:y});
+    function endOccupancy(occupancyId, endYear, reason, options) {
+        options = options || {};
+        var d = _occupancyStore();
+        _migrateLegacyOccupancy();
+        var rec = d.residenceOccupancies.find(function (o) {
+            return o && o.id === occupancyId;
+        });
+        if (!rec) return _fail('NOT_FOUND', 'Occupancy record not found');
+        var y = _resolveYear(endYear);
+        if (y === null || !Number.isInteger(y)
+            || (typeof window.isValidYear === 'function' && !window.isValidYear(y))
+            || y < rec.startYear) {
+            return _fail('INVALID_YEAR_RANGE', 'End year must be an integer on or after occupancy start year');
+        }
+        var sourceEventId = typeof options.sourceEventId === 'string'
+            && options.sourceEventId.length > 0 ? options.sourceEventId : null;
+        var isAlreadyEnded = rec.endYear !== null && rec.endYear !== undefined;
+        if (isAlreadyEnded) {
+            if (!sourceEventId || rec.endSource !== 'character_death'
+                || rec.endSourceEventId !== sourceEventId) {
+                return _fail('ALREADY_ENDED', 'Occupancy has already ended for a different or manual reason');
+            }
+            if (rec.endYear === y) {
+                return _ok(Object.assign({}, JSON.parse(JSON.stringify(rec)), {
+                    alreadyEnded: true
+                }));
+            }
+            var conflictingReopen = d.residenceOccupancies.some(function (entry) {
+                return entry && entry.reopensOccupancyId === rec.id
+                    && typeof entry.startYear === 'number' && entry.startYear <= y;
+            });
+            if (conflictingReopen) {
+                return _fail('OCCUPANCY_CORRECTION_CONFLICT',
+                    'The corrected death year would overlap a later resurrection occupancy episode.');
+            }
+            rec.endYear = y;
+            rec.endReason = reason || 'Occupancy ended';
+            rec.correctedAt = Date.now();
+            _commit('residenceOccupancyDeathEndCorrected', {
+                occupancyId: occupancyId,
+                endYear: y,
+                sourceEventId: sourceEventId
+            });
+            return _ok(Object.assign({}, JSON.parse(JSON.stringify(rec)), {
+                corrected: true
+            }));
+        }
+        rec.endYear = y;
+        rec.endReason = reason || 'Occupancy ended';
+        if (sourceEventId) {
+            rec.endSource = 'character_death';
+            rec.endSourceEventId = sourceEventId;
+        }
+        _commit('residenceOccupancyEnded', {
+            occupancyId: occupancyId,
+            endYear: y,
+            sourceEventId: sourceEventId
+        });
         return _ok(JSON.parse(JSON.stringify(rec)));
     }
+
+    function reopenOccupancyAfterResurrection(occupancyId, startYear,
+                                               deathSourceEventId,
+                                               resurrectionSourceEventId) {
+        var d = _occupancyStore();
+        _migrateLegacyOccupancy();
+        var original = d.residenceOccupancies.find(function (entry) {
+            return entry && entry.id === occupancyId;
+        });
+        if (!original) return _fail('NOT_FOUND', 'Original occupancy record not found');
+        if (original.endSource !== 'character_death'
+            || !deathSourceEventId
+            || original.endSourceEventId !== deathSourceEventId) {
+            return _fail('DEATH_SOURCE_MISMATCH',
+                'Only an occupancy ended by the matching death event can be reopened after resurrection.');
+        }
+        var y = _resolveYear(startYear);
+        if (y === null || !Number.isInteger(y)
+            || (typeof window.isValidYear === 'function' && !window.isValidYear(y))
+            || y <= original.endYear) {
+            return _fail('INVALID_YEAR_RANGE',
+                'Resurrection occupancy must begin after the death-ended occupancy interval.');
+        }
+        var resurrectionSource = typeof resurrectionSourceEventId === 'string'
+            && resurrectionSourceEventId.length > 0
+            ? resurrectionSourceEventId
+            : 'resurrection:' + original.occupantId + ':' + y;
+        var existingEpisode = d.residenceOccupancies.find(function (entry) {
+            return entry && entry.reopensOccupancyId === original.id
+                && entry.sourceEventId === resurrectionSource;
+        });
+        if (existingEpisode) {
+            return _ok(Object.assign({}, JSON.parse(JSON.stringify(existingEpisode)), {
+                alreadyApplied: true
+            }));
+        }
+        var overlapping = d.residenceOccupancies.some(function (entry) {
+            if (!entry || entry.id === original.id
+                || entry.residenceId !== original.residenceId
+                || (original.unitId && entry.unitId
+                    && entry.unitId !== original.unitId)) return false;
+            var endsAfterStart = entry.endYear === null || entry.endYear === undefined
+                || entry.endYear >= y;
+            return typeof entry.startYear === 'number'
+                && entry.startYear <= y && endsAfterStart;
+        });
+        if (overlapping) {
+            return _fail('OCCUPANCY_EPISODE_CONFLICT',
+                'Another occupancy episode already covers the resurrection year.');
+        }
+        var reopened = {
+            id: _generateId('occupancy'),
+            residenceId: original.residenceId,
+            unitId: original.unitId || null,
+            spaceId: original.spaceId || null,
+            occupantType: original.occupantType,
+            occupantId: original.occupantId,
+            startYear: y,
+            endYear: null,
+            rentalAgreementId: original.rentalAgreementId || null,
+            notes: original.notes || '',
+            source: 'character_resurrection',
+            sourceEventId: resurrectionSource,
+            reopensOccupancyId: original.id,
+            createdAt: Date.now()
+        };
+        d.residenceOccupancies.push(reopened);
+        _commit('residenceOccupancyReopenedAfterResurrection', {
+            occupancyId: reopened.id,
+            originalOccupancyId: original.id,
+            startYear: y,
+            sourceEventId: resurrectionSource
+        });
+        return _ok(JSON.parse(JSON.stringify(reopened)));
+    }
+
     function createRentalAgreement(input) {
         input=input||{};
         var r=_getResidenceRecord(input.residenceId);
@@ -3889,6 +4014,7 @@
         setResidenceRenter: setResidenceRenter,
         addOccupancy: addOccupancy,
         endOccupancy: endOccupancy,
+        reopenOccupancyAfterResurrection: reopenOccupancyAfterResurrection,
         getOccupantsAtResidence: getOccupantsAtResidence,
         getOccupancyHistory: getOccupancyHistory,
         getRentalAgreements: getRentalAgreements,
