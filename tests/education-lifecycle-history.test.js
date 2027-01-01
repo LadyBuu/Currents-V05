@@ -146,6 +146,29 @@ function extractFunction(source, name) {
     throw new Error('Unclosed function: ' + name);
 }
 
+test('EducationCommands accepts canonical BCE and year-zero calendar years', () => {
+    const source = fs.readFileSync(
+        path.join(root, 'js/education/education-commands.js'), 'utf8'
+    );
+    const helperSource = extractFunction(source, '_isValidWorldYear')
+        .replace('function _isValidWorldYear', 'function');
+    const validate = vm.runInNewContext('(' + helperSource + ')', {
+        window: {
+            isValidYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999
+        },
+        Number
+    });
+
+    assert.equal(validate(-10000), true);
+    assert.equal(validate(-1), true);
+    assert.equal(validate(0), true);
+    assert.equal(validate(9999), true);
+    assert.equal(validate(-10001), false);
+    assert.equal(validate(10000), false);
+    assert.match(source, /_isValidWorldYear\(year\)/);
+    assert.match(source, /_isValidWorldYear\(effectiveYear\)/);
+});
+
 test('annual student life-state resolution refuses historical/current conflicts', () => {
     const annualSource = fs.readFileSync(
         path.join(root, 'js/education/education-annual.js'), 'utf8'
