@@ -774,6 +774,7 @@
     }
 
     function _recordTuitionPolicyHistory(institution, patch, year) {
+        if (year === undefined || year === null) return null;
         var effectiveYear = Number(year);
         if (!_isValidWorldYear(effectiveYear)) return null;
         patch = patch || {};
@@ -796,6 +797,7 @@
     }
 
     function _getTuitionPolicyAtYear(institution, year) {
+        if (year === undefined || year === null) return null;
         var effectiveYear = Number(year);
         if (!_isValidWorldYear(effectiveYear) ||
             !Array.isArray(institution.tuitionPolicyHistory)) return null;
@@ -897,7 +899,8 @@
         }
 
         var currentYear = _getCurrentYear();
-        var foundedYear = opts.foundedYear !== undefined ? Number(opts.foundedYear) : currentYear;
+        var foundedYear = opts.foundedYear !== undefined && opts.foundedYear !== null
+            ? Number(opts.foundedYear) : currentYear;
         if (!_isValidWorldYear(foundedYear)) return _fail('foundedYear must be a valid world year');
         var initialReputation = opts.reputation !== undefined
             ? Number(opts.reputation) : Number(typeDef.baseReputation);
@@ -1590,7 +1593,8 @@
             });
         }
 
-        var year = startYear !== undefined ? Number(startYear) : _getCurrentYear();
+        var year = startYear !== undefined && startYear !== null
+            ? Number(startYear) : _getCurrentYear();
         if (!_isValidWorldYear(year)) {
             return _fail('Enrollment year must be a valid world year.');
         }
