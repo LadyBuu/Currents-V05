@@ -76,7 +76,7 @@ This is the active backlog only. Completed work is removed from active sections;
 ### ANNUAL-01 — Historical snapshots and repeatable year processing
 
 - **Status:** In progress. The historical read-model foundations and several domain slices are implemented, but the complete annual workflow is not safe for arbitrary historical replay. The legacy annual run lock remains mandatory until every participating stage can replace or reverse only its own year-specific outcomes.
-- **Last reconciled:** 2026-12-31.
+- **Last reconciled:** 2027-01-01 (PR #288 BCE death-cascade validation and PR #282 mortality verification).
 - **Core product contract:** The selected world year is an editable historical snapshot, not a one-way clock. Moving backwards changes the resolved view, not the underlying later facts. A character can be alive in 1919, die in 1920, resurrect in 1925 and die again in 1930. Selecting 1919 must not erase the later events. Payments and derived outcomes must belong to their effective year and be correctable without duplicating or deleting unrelated years.
 - **Architecture contract:** Keep dated source facts, historical read projections and year-keyed derived outcomes separate. Historical reads must be explicit-year, defensive and non-mutating. Forward-only random event generation must remain separate from selecting or reconciling a historical snapshot. A stage may register with `YearReconciliation` only after it has explicit-year inputs, stable operation identity, safe retry/partial-failure handling and correction/reversal semantics.
 
