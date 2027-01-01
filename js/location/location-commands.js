@@ -2458,7 +2458,7 @@
      *                       Missing/invalid uses getCurrentYear().
      * @returns { success, affectedPlaceIds, unchanged? }
      */
-    function handleCharacterDeath(characterId, year) {
+    function handleCharacterDeath(characterId, year, sourceEventId) {
         if (!_validId(characterId)) {
             return _fail('handleCharacterDeath: characterId is required.');
         }
@@ -2470,6 +2470,11 @@
             window.isValidYear(endYear) !== true) {
             return _fail('handleCharacterDeath: year must be a valid world year.');
         }
+        if (sourceEventId !== undefined && sourceEventId !== null &&
+            (typeof sourceEventId !== 'string' || !sourceEventId.trim())) {
+            return _fail('handleCharacterDeath: sourceEventId must be a non-empty string when supplied.');
+        }
+        sourceEventId = sourceEventId || null;
 
         var placeIds = LS.getAllPlaceIds();
         var affectedPlaceIds = [];
@@ -2504,7 +2509,8 @@
                     if (!Number.isInteger(existingEndYear) ||
                         existingEndYear <= endYear ||
                         a.endReason !== 'death' ||
-                        !hasKnownStartYear) continue;
+                        !hasKnownStartYear ||
+                        (sourceEventId !== null && a.endSourceEventId !== sourceEventId)) continue;
                     a.endYear = endYear;
                     changed = true;
                     continue;
@@ -2514,6 +2520,7 @@
                 a.isActive = false;
                 a.endYear = endYear;
                 a.endReason = 'death';
+                a.endSourceEventId = sourceEventId;
                 changed = true;
             }
 
@@ -2643,7 +2650,7 @@
                 var year = info && typeof info.deathYear === 'number'
                     ? info.deathYear
                     : null;
-                return handleCharacterDeath(characterId, year);
+                return handleCharacterDeath(characterId, year, info && info.sourceEventId);
             });
         } catch (e) {
             if (typeof console !== 'undefined' && console.warn) {
