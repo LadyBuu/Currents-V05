@@ -204,3 +204,12 @@ test('death-year correction cannot move an occupancy end past its resurrection e
     assert.equal(result.code, 'OCCUPANCY_CORRECTION_CONFLICT');
     assert.equal(harness.records[0].endYear, 1910);
 });
+
+
+test('residence public API exposes the resurrection occupancy command', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'residence-system.js'),
+        'utf8'
+    );
+    assert.match(source, /reopenOccupancyAfterResurrection:\\s*reopenOccupancyAfterResurrection/);
+});
