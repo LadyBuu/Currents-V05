@@ -391,7 +391,7 @@
     // "unavailable" hint and the Create button is disabled. That is
     // a legitimate reduced-harness state, not an error.
 
-    var _creationSelection = { childId: '', adopterIds: [], childrenFilter: 'all', parentTypeFilter: 'all' };
+    var _creationSelection = { childId: '', adopterIds: [], childrenFilter: 'all', parentTypeFilter: 'all', childAgeMin: '', childAgeMax: '' };
     var _pendingWorkspaceScroll = null;
     var _pendingWorkspaceFocus = null;
 
@@ -595,7 +595,14 @@
         var characters = _livingCharacters();
         if (!Array.isArray(characters)) return '<div class="events-adoption-new">Character picker unavailable.</div>';
         var withParents = _creationSelection.includeParented === true;
-        var eligible = characters.filter(function(c){return withParents || !_parentsFor(c);});
+        var minChildAge = _creationSelection.childAgeMin === '' ? null : Number(_creationSelection.childAgeMin);
+        var maxChildAge = _creationSelection.childAgeMax === '' ? null : Number(_creationSelection.childAgeMax);
+        var eligible = characters.filter(function(c){
+            if (!withParents && _parentsFor(c)) return false;
+            if (minChildAge !== null && (!Number.isFinite(minChildAge) || typeof c.age !== 'number' || c.age < minChildAge)) return false;
+            if (maxChildAge !== null && (!Number.isFinite(maxChildAge) || typeof c.age !== 'number' || c.age > maxChildAge)) return false;
+            return true;
+        });
         eligible.sort(function(a,b) {
             var aa = typeof a.age === 'number' ? a.age : -1;
             var ba = typeof b.age === 'number' ? b.age : -1;
@@ -624,6 +631,10 @@
         var html = '<section class="events-adoption-new"><div class="events-adoption-new__header">'+_icon('ADOPTION_LEGAL')+'<span>New placement</span></div>'+_renderMatchBar(characters)+'<div class="events-adoption-columns">';
         html += '<div class="events-adoption-column events-adoption-column--orphans"><h4>1 · Child ('+eligible.length+')</h4>'+_searchBox('childSearch','Find the child by name');
         html += '<label class="events-adoption-show-singles"><input type="checkbox" class="ev-adoption-input" data-input="include-parented"'+(withParents?' checked':'')+'> Include people who already have parents</label>';
+        html += '<div class="events-adoption-age-filters" aria-label="Filter children by age">';
+        html += '<label>Minimum age <input type="number" class="ev-adoption-input" data-input="child-age-min" min="0" max="150" step="1" inputmode="numeric" value="'+_esc(_creationSelection.childAgeMin)+'"></label>';
+        html += '<label>Maximum age <input type="number" class="ev-adoption-input" data-input="child-age-max" min="0" max="150" step="1" inputmode="numeric" value="'+_esc(_creationSelection.childAgeMax)+'"></label>';
+        html += '</div>';
         html += '<div class="events-adoption-scroll">';
         html += eligible.map(function(person) {
             var FQ = window.FamilyQueries;
@@ -884,6 +895,16 @@
                     return;
                 }
 
+                if (input.type === 'number' && (key === 'child-age-min' || key === 'child-age-max')) {
+                    input.addEventListener('change', function() {
+                        var value = String(input.value || '').trim();
+                        if (key === 'child-age-min') _creationSelection.childAgeMin = value;
+                        else _creationSelection.childAgeMax = value;
+                        _refresh();
+                    });
+                    return;
+                }
+
                 if (input.tagName === 'SELECT') {
                     input.addEventListener('change', function() {
                         if (key === 'couple-children') {
@@ -1034,7 +1055,7 @@
             '<div class="events-adoption-confirm__intro"><span class="events-adoption-confirm__eyebrow">Review placement</span><p>Confirm the child and parent(s), then choose how the relationship should be recorded.</p></div>' +
             '<div class="events-adoption-confirm__parties"><div class="events-adoption-confirm__party"><span>Child</span><strong>' + _esc(_personName(selectedChild)) + '</strong></div>' +
             '<div class="events-adoption-confirm__party"><span>Parent' + (selectedParents.length === 1 ? '' : 's') + '</span><strong>' + _esc(parentNames) + '</strong></div></div>' +
-            '<label class="character-modal__form-field events-adoption-confirm__field"><span class="events-adoption-confirm__label">Placement type</span><select id="events-match-type" class="character-modal__form-input events-adoption-confirm__select"><option value="legal">Legal adoption</option><option value="bio">Biological parent match (back-register)</option><option value="foster">Foster care</option><option value="guardianship">Guardianship</option></select><small>This determines how parentage and the child’s family record are updated.</small></label></div>';
+            '<label class="character-modal__form-field events-adoption-confirm__field"><span class="events-adoption-confirm__label">Placement type</span><select id="events-match-type" class="character-modal__form-input events-adoption-confirm__select"><option value="legal">Legal adoption</option><option value="foster">Foster care</option><option value="guardianship">Guardianship</option></select><small>This determines how parentage and the child’s family record are updated.</small></label></div>';
         _captureWorkspaceScroll(container);
         window.openModal({
             title: 'Match child and parent(s)',
@@ -1054,34 +1075,6 @@
                     _creationSelection.adopterIds = [];
                     _refresh();
                 };
-                if (type === 'bio') {
-                    var fatherId = null, motherId = null;
-                    // The side not being picked keeps whoever is already recorded.
-                    var recorded = (window.FamilyQueries && window.FamilyQueries.getParentsByRole(childId)) || {};
-                    if (adopterIds.length === 2) {
-                        adopterIds.forEach(function(id) {
-                            var person = _characterQueries().getCharacterSummary(id);
-                            var gender = String(person && person.gender || '').toLowerCase();
-                            if (gender === 'male') fatherId = id;
-                            if (gender === 'female') motherId = id;
-                        });
-                        if (!fatherId || !motherId) {
-                            _toast('A biological parent pair needs one recorded father and one recorded mother. Same-sex or unknown-gender pairs need to be assigned through the full Birth Parents editor.','error');
-                            return false;
-                        }
-                    } else {
-                        var single = _characterQueries().getCharacterSummary(adopterIds[0]);
-                        var gender = String(single && single.gender || '').toLowerCase();
-                        if (gender === 'male') fatherId = adopterIds[0];
-                        else if (gender === 'female') motherId = adopterIds[0];
-                    }
-                    if (!fatherId && recorded.fathers && recorded.fathers.length) fatherId = recorded.fathers[0].parentId;
-                    if (!motherId && recorded.mothers && recorded.mothers.length) motherId = recorded.mothers[0].parentId;
-                    if (typeof window.openSetBirthParentsModal !== 'function') { _toast('Birth Parents editor is unavailable.','error'); return false; }
-                    var result = window.openSetBirthParentsModal(childId, fatherId, motherId, done);
-                    if (!result || result.success !== true) { _toast('Could not open Birth Parents editor: '+(result && result.reason ? result.reason : 'unknown'),'error'); return false; }
-                    return;
-                }
                 if (typeof window.openCreateAdoptionModal !== 'function') { _toast('Adoption placement editor is unavailable.','error'); return false; }
                 var result = window.openCreateAdoptionModal(childId, adopterIds, done, type);
                 if (!result || result.success !== true) { _toast('Could not open placement editor: '+(result && result.reason ? result.reason : 'unknown'),'error'); return false; }
