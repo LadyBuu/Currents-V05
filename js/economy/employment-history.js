@@ -132,7 +132,7 @@
                 // it may be a voluntary resignation or dismissal. Backdate
                 // only the exact dated reason written by this death handler.
                 var deathReason = typeof record.notes === 'string'
-                    ? /^Employment ended due to death in (-?\\d+)$/.exec(record.notes)
+                    ? /^Employment ended due to death in (-?\d+)$/.exec(record.notes)
                     : null;
                 var reasonYear = deathReason ? Number(deathReason[1]) : NaN;
                 if (!deathReason || !Number.isInteger(reasonYear) ||
