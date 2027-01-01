@@ -66,6 +66,13 @@
 
     function isDead(c) { return c.isDeceased === true || typeof c.deathYear === 'number'; }
 
+    function fullName(c) { return [c.name, c.surname].filter(Boolean).join(' ') || 'Unnamed'; }
+
+    function cultureName(id) {
+        var found = (data().cultures || []).filter(function (x) { return x && x.id === id; })[0];
+        return (found && found.name) || '';
+    }
+
     function ageOf(c) {
         var end = typeof c.deathYear === 'number' ? c.deathYear : data().currentYear;
         return typeof c.birthYear === 'number' && typeof end === 'number' && end >= c.birthYear
@@ -112,7 +119,6 @@
         var partner = select('Relationship status', [['', 'Committed or single'], ['committed', 'Committed'], ['single', 'Single']]);
         var deadLabel = make('label');
         var dead = make('input', { type: 'checkbox' });
-        dead.checked = !!options.includeDeceased;
         deadLabel.appendChild(dead);
         deadLabel.appendChild(document.createTextNode(' Include deceased'));
         area.concat([gender, role, life, partner, deadLabel]).forEach(function (n) { filters.appendChild(n); });
@@ -143,7 +149,7 @@
             var parent = null;
             area.forEach(function (node, i) {
                 var choices = i === 0 || parent ? places(parent) : [];
-                fill(node, [['', i ? 'All sub-locations' : 'All locations']].concat(choices));
+                fill(node, [['', ['All locations', 'All sub-locations', 'All further sub-locations'][i]]].concat(choices));
                 node.hidden = i > 0 && !choices.length;
                 parent = node.value || null;
             });
@@ -178,20 +184,33 @@
                 box.open = true;
                 box.appendChild(make('summary', {}, label + ' (' + people.length + ')'));
                 var rows = make('div', { 'class': 'character-list' });
-                people.sort(function (a, b) { return (a.name || '').localeCompare(b.name || ''); }).forEach(function (c) {
+                people.sort(function (a, b) {
+                    var x = ageOf(a), y = ageOf(b);
+                    if (x !== y) return (y === null ? -1 : y) - (x === null ? -1 : x);
+                    return fullName(a).localeCompare(fullName(b));
+                }).forEach(function (c) {
                     var row = make('button', { type: 'button', 'data-character-id': c.id,
                         'class': 'character-row' + (isDead(c) ? ' character-row--deceased' : '')
                             + (c.id === selectedId ? ' selected' : ''),
                         'aria-pressed': String(c.id === selectedId) });
-                    row.appendChild(make('span', { 'class': 'character-row__name' },
-                        ([c.name, c.surname].filter(Boolean).join(' ') || 'Unnamed') + (isDead(c) ? ' †' : '')));
+                    var icons = window.Icons || {};
+                    var name = make('span', { 'class': 'character-row__name' }, fullName(c));
+                    if (isDead(c)) {
+                        var mark = make('span', { 'class': 'character-row__death-marker', role: 'img',
+                            'aria-label': 'Deceased', title: 'Deceased' });
+                        mark.innerHTML = icons.CROSS || '+';
+                        name.appendChild(mark);
+                    }
+                    var culture = cultureName(c.cultureId);
+                    if (culture) name.appendChild(make('span', { 'class': 'character-row__culture-badge' }, culture));
+                    row.appendChild(name);
                     var age = ageOf(c);
                     var place = placeById[locationOf(c)];
                     var details = make('span', { 'class': 'character-row__details' },
-                        [age === null ? 'Age unknown' : age + 'y', place && placeName(place)].filter(Boolean).join(' · ') + ' · ');
+                        [age === null ? 'Unknown age' : age === 0 ? '<1y' : age + 'y', place ? placeName(place) : 'No location']
+                            .join(' · ') + ' · ');
                     var icon = make('span', { 'class': 'character-row__gender-icon', role: 'img',
                         'aria-label': 'Gender: ' + (c.gender || 'unknown') });
-                    var icons = window.Icons || {};
                     icon.innerHTML = c.gender === 'male' ? icons.MALE || '♂'
                         : c.gender === 'female' ? icons.FEMALE || '♀' : icons.GENDER_NEUTRAL || '⚲';
                     details.appendChild(icon);
