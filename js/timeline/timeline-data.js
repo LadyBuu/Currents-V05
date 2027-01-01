@@ -29,7 +29,11 @@
         ['crime', 'Crime']
     ];
 
-    function isYear(value) { return typeof value === 'number' && isFinite(value) && Math.floor(value) === value; }
+    function isYear(value) {
+        if (typeof value !== 'number' || !isFinite(value) || Math.floor(value) !== value) return false;
+        if (typeof root.isValidYear === 'function') return root.isValidYear(value);
+        return value >= -10000 && value <= 9999;
+    }
     function list(value) { return Array.isArray(value) ? value : []; }
     function title(text) {
         return String(text || '').replace(/[_-]+/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); });
@@ -339,7 +343,7 @@
                 parents: [], partners: [], children: [], siblings: [],
                 friends: [], rivals: [], ties: [],
                 skills: [], jobs: [], offices: [], ranks: [], schools: [],
-                religion: null, culture: (cultures.get(c.cultureId) || {}).name || null,
+                religion: null, culture: year === data.currentYear ? ((cultures.get(c.cultureId) || {}).name || null) : null,
                 literate: null, traits: null,
                 happened: filter({ characterId: id, from: year, to: year }),
                 years: []
@@ -365,7 +369,9 @@
             if (!householdId && !list(c.householdHistory).length) {
                 households.forEach(function (h) {
                     list(h.members).forEach(function (m) {
-                        if (m && m.characterId === id && !(isYear(m.joinedYear) && m.joinedYear > year)) householdId = h.id;
+                        if (!m || m.characterId !== id) return;
+                        // A current member with no join date cannot be projected into the past.
+                        if (isYear(m.joinedYear) ? m.joinedYear <= year : year === data.currentYear) householdId = h.id;
                     });
                 });
             }
@@ -373,9 +379,9 @@
             if (household) {
                 out.household = {
                     id: household.id, name: household.name || 'Unnamed household',
-                    head: !!(membership && membership.isHead) || list(household.members).some(function (m) {
+                    head: !!(membership && membership.isHead) || (year === data.currentYear && list(household.members).some(function (m) {
                         return m && m.characterId === id && m.isHead === true;
-                    })
+                    }))
                 };
             }
             list(data.residences).forEach(function (residence) {
@@ -509,7 +515,8 @@
             // Beliefs and character.
             var faith = latest(c.religionHistory, year);
             var religionId = faith ? faith.toReligionId
-                : list(c.religionHistory).length ? list(c.religionHistory)[0].fromReligionId : c.religionId;
+                : list(c.religionHistory).length ? list(c.religionHistory)[0].fromReligionId
+                    : year === data.currentYear ? c.religionId : null;
             out.religion = (religions.get(religionId) || {}).name || (faith && faith.toReligionName) || null;
             var literacy = latest(c.literacyHistory, year);
             if (literacy) out.literate = literacy.value === true;
