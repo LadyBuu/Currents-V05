@@ -878,4 +878,6 @@ test('death-resurrection-second-death lifecycle dispatches source-keyed househol
     assert.deepEqual(Array.from(character.lifeEvents, event => [event.type, event.year]), [
         ['death', 1910], ['resurrection', 1920], ['death', 1930]
     ]);
+    assert.equal(enterpriseCalls[0].sourceEventId, character.lifeEvents[0].sourceEventId);
+    assert.equal(enterpriseCalls[1].sourceEventId, character.lifeEvents[2].sourceEventId);
 });
