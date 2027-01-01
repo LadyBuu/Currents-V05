@@ -93,6 +93,12 @@ test('world import validation accepts resurrected history and historical selecte
     });
     assert.equal(livingResult.isValid, true, livingResult.errors.join('; '));
 
+    const envelopeLessResult = validation.validateImportData({
+        characters: [livingAfterResurrection],
+        places: []
+    });
+    assert.equal(envelopeLessResult.isValid, true, envelopeLessResult.errors.join('; '));
+
     const historicalResult = validation.validateImportData({
         schemaVersion: 9,
         data: {
