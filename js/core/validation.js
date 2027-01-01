@@ -1217,7 +1217,7 @@ var ENTITY_SCHEMAS = {
     character: {
         required: ['id', 'name'],
         optional: [
-            'surname', 'gender', 'attraction', 'birthYear', 'isDeceased', 'deathYear',
+            'surname', 'gender', 'attraction', 'birthYear', 'isDeceased', 'deathYear', 'lifeEvents',
             'deathCause', 'birthplaceId', 'household', 'notes',
             'rankAssignments', 'relationships', 'friends', 'moves',
             'professions', 'apprentices', 'isMaster', 'masterId', 'masterProfessionId',
