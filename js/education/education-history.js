@@ -5,9 +5,12 @@
  *
  * LOCATION: js/systems/education/education-history.js
  *
- * Append-only event ledger embedded on each institution (`institution.history`).
- * Structured events only. No persistence, no formatting, no character lookups
- * beyond snapshotting a name at event time.
+ * Dated event ledger embedded on each institution (`institution.history`).
+ * Structured events only. Death-cascade correction may backdate an explicitly
+ * death-ended appointment event when a matching appointment start proves the
+ * role overlapped the corrected death year. Other events are not rewritten.
+ * No persistence, no formatting, no character lookups beyond snapshotting a
+ * name at event time.
  *
  * CANONICAL VS CLONE
  *
