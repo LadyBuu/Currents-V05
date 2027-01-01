@@ -3984,9 +3984,9 @@
         assignments.forEach(function (a) {
             if (!a || a.characterId !== characterId) return;
             var hasKnownStartYear = a.startYear !== undefined && a.startYear !== null;
-            var assignmentStartYear = null;
+            var assignmentStartYear;
             if (hasKnownStartYear) {
-                assignmentStartYear = Number(a.startYear);
+                var assignmentStartYear = Number(a.startYear);
                 if (!Number.isInteger(assignmentStartYear) || assignmentStartYear > y) return;
             } else if (y !== _getCurrentYear()) {
                 // An undated legacy duty cannot safely be projected into an
@@ -4003,7 +4003,7 @@
                 // generic or undated records remain untouched.
                 if (a.endReason !== 'Holder died' || !hasKnownStartYear) return;
             }
-            if (assignmentStartYear === null) assignmentStartYear = y;
+            if (!hasKnownStartYear) assignmentStartYear = y;
             a.endYear = Math.max(y, assignmentStartYear);
             a.endReason = 'Holder died';
             a.updatedAt = Date.now();
