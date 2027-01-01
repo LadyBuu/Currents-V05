@@ -292,7 +292,11 @@ function boot(){
   if(!Number.isInteger(year)||typeof window.isValidYear!=='function'||!window.isValidYear(year)){
    window.alert('Enter a valid world year.');yearInput.focus();return;
   }
-  var annualOptions={showToast:false,collectTaxes:false,processResidences:false};\n  var readiness=window.getAnnualProcessingPreflight(year,annualOptions);\n  if(!readiness||readiness.ready!==true){\n   renderReport({success:false,year:year,reason:'Annual processing is not ready. No changes were made.',errors:(readiness&&readiness.blockers||['The annual preflight check is unavailable.']).map(function(message){return {system:'preflight',error:message};})});\n   return;\n  }\n  var confirmText='Run the supported annual processing stages for year '+year+'?\\n\\nThis can make salary and tuition payments, progress education and apprenticeships, process school finances, government payroll, household economies, industry, and settlement finances. It does not roll mortality or change the world year. Resident tax collection and residence vacancies are not included. A year can only be attempted once. Export a backup first.';
+  var annualOptions={showToast:false,collectTaxes:false,processResidences:false};
+  var readiness=window.getAnnualProcessingPreflight(year,annualOptions);\n  if(!readiness||readiness.ready!==true){
+   renderReport({success:false,year:year,reason:'Annual processing is not ready. No changes were made.',errors:(readiness&&readiness.blockers||['The annual preflight check is unavailable.']).map(function(message){return {system:'preflight',error:message};})});
+   return;\n  }
+  var confirmText='Run the supported annual processing stages for year '+year+'?\\n\\nThis can make salary and tuition payments, progress education and apprenticeships, process school finances, government payroll, household economies, industry, and settlement finances. It does not roll mortality or change the world year. Resident tax collection and residence vacancies are not included. A year can only be attempted once. Export a backup first.';
   if(!window.confirm(confirmText))return;
   button.disabled=true;button.textContent='Processing…';
   report.hidden=false;report.dataset.state='running';reportTitle.textContent='Processing year '+year;
