@@ -525,6 +525,7 @@
 
     var _isLoading = false;
     var _isSaving = false;
+    var _initializationResult = null;
     var _saveTimeout = null;
     var _forceReloading = false;
 
@@ -1508,9 +1509,19 @@
     // =========================================================================
 
     function initialize() {
+        // world-boot initializes storage before loading deferred domain
+        // scripts. Page-level boot handlers may call this again for
+        // compatibility; never reload the world after domain state has
+        // hydrated from the first successful initialization.
+        if (_initializationResult && _initializationResult.ok === true) {
+            return _initializationResult;
+        }
         _requireAll();
         var result = loadMasterData();
-        initCrossTabSync();
+        if (result && result.ok === true) {
+            initCrossTabSync();
+            _initializationResult = result;
+        }
         return result;
     }
 
