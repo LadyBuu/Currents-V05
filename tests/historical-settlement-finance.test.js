@@ -272,3 +272,27 @@ test('annual settlement interest is recorded with stable source identity and rep
     assert.match(annual, /interestRate: interestRate/);
     assert.match(annual, /reconciledDebtDelta: interest/);
 });
+
+
+test('settlement annual interest replay applies the canonical whole-unit rounding after debt corrections', () => {
+    const history = loadHistory();
+    const settlement = {};
+    history.establishBaseline(settlement, 1920, { wealth: 1000, debt: 119 });
+    history.record(settlement, 1921, -5, 5, {
+        type: 'debt_interest',
+        sourceKey: 'annual-settlement-interest:town-a:1921',
+        interestRate: 0.05,
+        reconciledWealthDelta: -5,
+        reconciledDebtDelta: 5
+    });
+    assert.equal(history.getAtYear(settlement, 1921).debt, 124);
+    assert.equal(history.getAtYear(settlement, 1921).wealth, 995);
+
+    history.record(settlement, 1920, 0, 1, {
+        type: 'debt_adjustment',
+        sourceKey: 'debt-correction:town-a:1920',
+        requestedDelta: 1
+    });
+    assert.equal(history.getAtYear(settlement, 1921).debt, 126);
+    assert.equal(history.getAtYear(settlement, 1921).wealth, 994);
+});
