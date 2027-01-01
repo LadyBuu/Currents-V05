@@ -768,7 +768,7 @@
                 }
                 processed.push({ householdId: h.id, action: 'enterprise_inheritance',
                     heirId: heirId, heirHouseholdId: heirHousehold.id,
-                    enterpriseIds: enterpriseResult && enterpriseResult.enterpriseIds || [],
+                    enterpriseIds: enterpriseResult && (enterpriseResult.enterpriseIds || enterpriseResult.movedIds) || [],
                     success: !!(enterpriseResult && enterpriseResult.success === true),
                     transferResult: enterpriseResult });
                 continue;
