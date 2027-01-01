@@ -231,6 +231,17 @@
     // 1. DEPENDENCY WRAPPERS
     // =========================================================================
 
+    function _isValidWorldYear(year) {
+        if (typeof window !== 'undefined' && typeof window.isValidYear === 'function') {
+            return window.isValidYear(year) === true;
+        }
+        // Isolated Node harnesses may not load time.js. Keep their fallback
+        // aligned with TIME_CONSTANTS.MIN_YEAR/MAX_YEAR; browser execution
+        // always delegates to the canonical validator above.
+        return typeof year === 'number' && Number.isInteger(year)
+            && year >= -10000 && year <= 9999;
+    }
+
     function _getCurrentYear() {
         if (typeof window.getCurrentYear !== 'function') {
             throw new Error('relationship-integrations.js: getCurrentYear required');
@@ -368,7 +379,12 @@
             ? null : Number(record.startYear);
         var endYear = record.endYear === undefined || record.endYear === null
             ? null : Number(record.endYear);
-        if (!Number.isInteger(deathYear) || deathYear < 1 ||
+        var validDeathYear = Number.isInteger(deathYear)
+            && deathYear >= -10000 && deathYear <= 9999;
+        if (typeof window !== 'undefined' && typeof window.isValidYear === 'function') {
+            validDeathYear = window.isValidYear(deathYear) === true;
+        }
+        if (!validDeathYear ||
             startYear === null || !Number.isInteger(startYear) || startYear > deathYear ||
             endYear === null || !Number.isInteger(endYear) || endYear <= deathYear) {
             return { success: false, code: 'EDGE_NOT_BACKDATEABLE', message: 'Relationship chronology does not prove that it was active in the corrected death year.' };
@@ -387,8 +403,8 @@
             ? options.deathYear
             : _getCurrentYear();
 
-        if (!Number.isInteger(deathYear) || deathYear < 1) {
-            return _fail('INVALID_DEATH_YEAR', 'A positive integer deathYear is required.');
+        if (!_isValidWorldYear(deathYear)) {
+            return _fail('INVALID_DEATH_YEAR', 'A valid world deathYear is required.');
         }
 
         var summary = {
