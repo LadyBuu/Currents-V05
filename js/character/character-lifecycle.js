@@ -1143,10 +1143,7 @@
                 };
             }
 
-            var retry = retryDeathCascade(event.characterId, {
-                deathYear: event.deathYear,
-                operationId: operation.id
-            });
+            var retry = retryDeathCascade(event.characterId, event.deathYear, operation.id);
             if (!retry || retry.success !== true) {
                 operation.status = 'partial';
                 operation.updatedAt = new Date().toISOString();
@@ -1822,21 +1819,28 @@
      * Cleanup handlers are required to be idempotent. This method does
      * not rewrite the death record or emit a second death log entry.
      */
-    function retryDeathCascade(characterId, options) {
+    function retryDeathCascade(characterId, deathYearOrOptions, operationId) {
         if (!_hasId(characterId)) {
             return { success: false, code: 'INVALID_CHARACTER_ID', reason: 'characterId is required.' };
         }
-        if (options === undefined || options === null) options = {};
-        if (!_isPlainObject(options)) {
-            return { success: false, code: 'INVALID_OPTIONS', reason: 'options must be a plain object.' };
+        var requestedDeathYear;
+        if (deathYearOrOptions && typeof deathYearOrOptions === 'object') {
+            requestedDeathYear = deathYearOrOptions.deathYear;
+            operationId = deathYearOrOptions.operationId;
+        } else {
+            requestedDeathYear = deathYearOrOptions;
+        }
+        if (requestedDeathYear !== undefined && requestedDeathYear !== null
+            && (typeof requestedDeathYear !== 'number' || !Number.isFinite(requestedDeathYear)
+                || !_isValidYear(requestedDeathYear))) {
+            return { success: false, code: 'INVALID_DEATH_YEAR', reason: 'Requested deathYear must be a valid world year.' };
         }
         var character = CS.getLiveCharacterForMutation(characterId);
         if (!character) {
             return { success: false, code: 'CHARACTER_NOT_FOUND', reason: 'Character not found.' };
         }
 
-        var operationId = options.operationId;
-        var deathYear = options.deathYear;
+        var deathYear = requestedDeathYear;
         var historicalOperationRetry = typeof operationId === 'string' && operationId.length > 0;
         if (historicalOperationRetry) {
             var events = Array.isArray(character.lifeEvents) ? character.lifeEvents : [];
