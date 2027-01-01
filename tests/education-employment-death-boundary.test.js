@@ -44,6 +44,11 @@ test('education death cleanup leaves post-resurrection appointments untouched', 
             id: 'death-year-appointments',
             headmaster: { characterId: 'c1', startYear: 1910 },
             teachers: [{ teacherId: 'c1', hiredYear: 1912 }]
+        },
+        {
+            id: 'unknown-appointments',
+            headmaster: { characterId: 'c1' },
+            teachers: [{ teacherId: 'c1' }]
         }
     ];
     const calls = [];
