@@ -3370,7 +3370,13 @@
             }
             tuitionInstitution = Object.assign({}, inst, historicalPolicy);
         }
-        var tuitionWaivedInSelectedYear = student.tuitionWaived === true ||
+        // student.tuitionWaived is a legacy enrollment-time snapshot
+        // of the institution's policy, not a permanent personal waiver.
+        // Annual eligibility must follow the dated institution policy
+        // resolved above; otherwise a student enrolled while the school
+        // was public would remain incorrectly tuition-free after it
+        // becomes private.
+        var tuitionWaivedInSelectedYear =
             tuitionInstitution.waiveTuition === true ||
             tuitionInstitution.ownershipType === 'public';
         if (tuitionWaivedInSelectedYear) {
