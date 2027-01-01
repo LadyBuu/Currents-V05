@@ -42,7 +42,7 @@
         }
     }
 
-    var SCHEMA_VERSION = 8;
+    var SCHEMA_VERSION = 9;
 
     function _isMissing(v) {
         return v === undefined || v === null;
@@ -276,6 +276,7 @@
             var char = out.characters[c];
             if (!char || typeof char !== 'object') continue;
 
+            _ensureArrayField(char, 'lifeEvents');
             _ensureArrayField(char, 'traits');
             _ensureArrayField(char, 'relationships');
             _ensureArrayField(char, 'friends');
