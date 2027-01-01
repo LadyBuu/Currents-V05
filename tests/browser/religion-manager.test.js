@@ -48,7 +48,7 @@ test.after(async () => {
 test('Religion Manager registers and renders all five tabs without runtime errors', async (t) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     t.after(() => context.close());
-    await context.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort());
+    await context.route(/fonts\\.(googleapis|gstatic)\\.com/, route => route.abort());
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -91,7 +91,9 @@ test('Religion Manager registers and renders all five tabs without runtime error
     assert.equal(await sidebar.evaluate(el => el.classList.contains('visible')), true);
     assert.equal(await overlay.evaluate(el => el.classList.contains('active')), true);
 
-    await overlay.click({ position: { x: 10, y: 10 } });
+    // The sidebar covers the left side of the overlay. Click the exposed
+    // right-hand area, as a real user tapping outside the drawer would.
+    await overlay.click({ position: { x: 380, y: 400 } });
     assert.equal(await sidebar.evaluate(el => el.classList.contains('visible')), false);
     assert.equal(await overlay.evaluate(el => el.classList.contains('active')), false);
 
