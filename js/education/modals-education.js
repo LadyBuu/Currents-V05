@@ -164,6 +164,13 @@
         return window.getCurrentYear();
     }
 
+    function _isValidWorldYear(year) {
+        return Number.isInteger(year) &&
+            (typeof window.isValidYear === 'function'
+                ? window.isValidYear(year) === true
+                : year >= -10000 && year <= 9999);
+    }
+
     function _getPlaces() {
         if (typeof window.getPlaces !== 'function') {
             throw new Error('modals-education.js requires getPlaces (accessors.js)');
@@ -1614,7 +1621,7 @@
                     _showToast('Select a student', 'error');
                     return false;
                 }
-                if (isNaN(enrollYear) || enrollYear < 1) {
+                if (!_isValidWorldYear(enrollYear)) {
                     _showToast('Invalid year', 'error');
                     return false;
                 }
@@ -1940,7 +1947,7 @@
                     _showToast('Select a headmaster', 'error');
                     return false;
                 }
-                if (isNaN(startYear) || startYear < 1) {
+                if (!_isValidWorldYear(startYear)) {
                     _showToast('Invalid year', 'error');
                     return false;
                 }
@@ -2065,7 +2072,7 @@
                     _showToast('Select a student', 'error');
                     return false;
                 }
-                if (isNaN(gradYear) || gradYear < 1) {
+                if (!_isValidWorldYear(gradYear)) {
                     _showToast('Invalid year', 'error');
                     return false;
                 }
@@ -2207,7 +2214,7 @@
             onConfirm: function(modalEl) {
                 var reason = modalEl.querySelector('#educationWithdrawalReason').value.trim() || 'Withdrew';
                 var withdrawalYear = Number(modalEl.querySelector('#educationWithdrawalYear').value);
-                if (!Number.isInteger(withdrawalYear) || withdrawalYear < 1) {
+                if (!_isValidWorldYear(withdrawalYear)) {
                     _showToast('Enter a valid withdrawal year', 'error');
                     return false;
                 }
@@ -2288,12 +2295,12 @@
                         modalEl.querySelector('#editStudentGraduationYear').value, 10
                     );
                 }
-                if (!Number.isInteger(enrolledYear) || enrolledYear < 1) {
+                if (!_isValidWorldYear(enrolledYear)) {
                     _showToast('Enter a valid enrollment year.', 'error');
                     return false;
                 }
                 if (isGraduate &&
-                    (!Number.isInteger(graduationYear) || graduationYear < enrolledYear)) {
+                    (!_isValidWorldYear(graduationYear) || graduationYear < enrolledYear)) {
                     _showToast('Graduation year must be on or after enrollment year.', 'error');
                     return false;
                 }
