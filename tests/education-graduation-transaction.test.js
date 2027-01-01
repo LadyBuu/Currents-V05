@@ -72,3 +72,17 @@ test('graduation modal does not perform a second save after the command commits'
     assert.match(modal, /graduateStudent\(/);
     assert.doesNotMatch(modal, /_persistAndWarn\(/);
 });
+
+
+test('graduation archives the dated progression ledger instead of discarding it', () => {
+    const source = fs.readFileSync(commandsPath, 'utf8');
+    const start = source.indexOf('graduates.push({');
+    const end = source.indexOf('var institutionUpdate', start);
+    assert.ok(start !== -1 && end > start, 'graduate archive record is present');
+    const graduateRecord = source.slice(start, end);
+    assert.match(graduateRecord, /progressionHistory:\s*Array\.isArray\(record\.progressionHistory\)/);
+    assert.match(graduateRecord, /completedDisciplineIds:\s*Array\.isArray\(record\.completedDisciplineIds\)/);
+    assert.match(graduateRecord, /lastAnnualProcessedYear:/);
+    assert.match(graduateRecord, /skillGains:[\s\S]*?Object\.assign\(\{\}, gain\)/);
+    assert.match(graduateRecord, /qualificationAwardsEarned:[\s\S]*?Object\.assign\(\{\}, award\)/);
+});

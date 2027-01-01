@@ -1913,7 +1913,25 @@
             requiredCredits: degree ? requiredCredits : null,
             degreeYear: degree ? record.degreeYear : null,
             degreeEntryYear: degree ? record.degreeEntryYear : null,
-            earnedCredits: degree ? (record.earnedCredits || 0) : null
+            earnedCredits: degree ? (record.earnedCredits || 0) : null,
+            // Keep the dated academic ledger when the active student record
+            // moves into the graduate archive. Historical progression must
+            // remain queryable after graduation.
+            progressionHistory: Array.isArray(record.progressionHistory)
+                ? record.progressionHistory.map(function (entry) {
+                    return Object.assign({}, entry, {
+                        skillGains: Array.isArray(entry && entry.skillGains)
+                            ? entry.skillGains.map(function (gain) { return Object.assign({}, gain); }) : [],
+                        completedDisciplineIds: Array.isArray(entry && entry.completedDisciplineIds)
+                            ? entry.completedDisciplineIds.slice() : [],
+                        qualificationAwardsEarned: Array.isArray(entry && entry.qualificationAwardsEarned)
+                            ? entry.qualificationAwardsEarned.map(function (award) { return Object.assign({}, award); }) : []
+                    });
+                }) : [],
+            completedDisciplineIds: Array.isArray(record.completedDisciplineIds)
+                ? record.completedDisciplineIds.slice() : [],
+            lastAnnualProcessedYear: record.lastAnnualProcessedYear !== undefined
+                ? record.lastAnnualProcessedYear : null
         });
 
         var institutionUpdate = null;

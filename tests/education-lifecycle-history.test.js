@@ -560,3 +560,85 @@ test('withdrawal and tuition-policy histories cannot be overwritten through gene
     assert.match(updateInstitution, /'withdrawals'/);
     assert.match(updateInstitution, /'tuitionPolicyHistory'/);
 });
+
+
+test('historical student progression remains queryable after graduation without current-state fallback', () => {
+    const institution = {
+        id: 'school-progression',
+        graduates: [{
+            studentId: 'student-progression',
+            graduationYear: 1410,
+            progressionHistory: [
+                {
+                    year: 1405,
+                    status: 'completed',
+                    skillGains: [{ subjectId: 'reading', gain: 4, newLevel: 24 }],
+                    degreeId: 'degree-1',
+                    degreeYear: 1,
+                    creditsEarned: 20,
+                    completedDisciplineIds: ['1:reading'],
+                    qualificationAwardsEarned: [],
+                    readyForGraduation: false
+                },
+                {
+                    year: 1408,
+                    status: 'completed',
+                    skillGains: [{ subjectId: 'reading', gain: 5, newLevel: 29 }],
+                    degreeId: 'degree-1',
+                    degreeYear: 2,
+                    creditsEarned: 30,
+                    completedDisciplineIds: ['2:reading'],
+                    qualificationAwardsEarned: [{ qualificationTitle: 'Certificate' }],
+                    readyForGraduation: true
+                }
+            ]
+        }],
+        students: [{
+            studentId: 'student-progression',
+            progressionHistory: [{
+                year: 1412,
+                status: 'completed',
+                skillGains: [{ subjectId: 'reading', gain: 3, newLevel: 32 }],
+                completedDisciplineIds: [],
+                qualificationAwardsEarned: [],
+                readyForGraduation: false
+            }]
+        }],
+        withdrawals: [{
+            studentId: 'student-withdrawn',
+            withdrawalYear: 1407,
+            progressionHistory: [{
+                year: 1406,
+                status: 'completed',
+                skillGains: [{ subjectId: 'writing', gain: 2, newLevel: 12 }],
+                completedDisciplineIds: [],
+                qualificationAwardsEarned: [],
+                readyForGraduation: false
+            }]
+        }]
+    };
+    const queries = loadQueries({ id: 'student-progression', subjectProgress: {
+        reading: { level: 99 }
+    } }, institution);
+
+    assert.equal(queries.getStudentProgressionAtYear('school-progression', 'student-progression', 1404), null);
+    const at1406 = queries.getStudentProgressionAtYear('school-progression', 'student-progression', 1406);
+    assert.equal(at1406.year, 1405);
+    assert.equal(at1406.skillGains[0].newLevel, 24);
+    assert.equal(at1406.readyForGraduation, false);
+
+    const at1410 = queries.getStudentProgressionAtYear('school-progression', 'student-progression', 1410);
+    assert.equal(at1410.year, 1408);
+    assert.equal(at1410.creditsEarned, 30);
+    assert.equal(at1410.readyForGraduation, true);
+    assert.equal(at1410.qualificationAwardsEarned[0].qualificationTitle, 'Certificate');
+    assert.equal(Object.isFrozen(at1410), true);
+    assert.equal(Object.isFrozen(at1410.skillGains), true);
+    assert.equal(queries.getStudentProgressionAtYear('school-progression', 'student-progression', 10000), null);
+    const withdrawn = queries.getStudentProgressionAtYear('school-progression', 'student-withdrawn', 1407);
+    assert.equal(withdrawn.year, 1406);
+    assert.equal(withdrawn.skillGains[0].subjectId, 'writing');
+    const reenrolled = queries.getStudentProgressionAtYear('school-progression', 'student-progression', 1413);
+    assert.equal(reenrolled.year, 1412);
+    assert.equal(reenrolled.skillGains[0].newLevel, 32);
+});
