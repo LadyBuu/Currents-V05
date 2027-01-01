@@ -33,11 +33,9 @@ Residence occupancy is recorded against a **household**, not an individual house
 
 This implementation deliberately does not vacate units or end household occupancy automatically. Residence occupancy end/correction and resurrection-episode APIs remain explicit operations, not automatic death handlers. A later policy decision must choose whether an estate retains occupancy, ends it, or transfers it. That decision must be source-keyed and must not erase a later occupancy episode.
 
-## Enterprise policy boundary
+## Enterprise policy
 
-Household-owned enterprises remain owned by the household when its head dies. If an external heir with no other household joins the deceased household, the household remains the legal owner and no enterprise ownership event is required.
-
-Transfer of household-owned enterprises to an external heir's **existing** household remains blocked with the same explicit decision boundary as the household membership move. The code does not infer a household merge, transfer business ownership, or move unrelated assets. Character-owned enterprise succession remains a separate explicit decision handled by the source-keyed Industry transaction described in the [enterprise owner succession audit](annual-01-gate-b-enterprise-owner-succession.md).
+Household-owned enterprises remain owned by the household when its head dies and the heir joins that household. When the heir already belongs to another household, the approved rule is **enterprises follow heirs**: only the deceased household's enterprises transfer to the heir's existing household. No household merge, dual membership, eviction, unrelated member transfer or unrelated asset transfer occurs. The transfer is source-keyed and transactional across Enterprise ownership and both household reverse indexes; failures roll back and are surfaced by the death cascade. Character-owned enterprise succession remains a separate explicit decision handled by the source-keyed Industry transaction described in the [enterprise owner succession audit](annual-01-gate-b-enterprise-owner-succession.md).
 
 ## Verification
 
