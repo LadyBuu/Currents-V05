@@ -1186,6 +1186,8 @@ test('annual tuition dry-run separates refund previews from completed refunds', 
 test('full annual pipeline passes preflight and completes every configured stage', () => {
     const harness = loadProcessor();
     const calls = [];
+    const loggedEvents = [];
+    harness.context.logEvent = (...args) => { loggedEvents.push(args); };
     const mark = name => { calls.push(name); };
     harness.context.getCharacters = () => [];
     harness.context.CharacterQueries = {
@@ -1232,4 +1234,6 @@ test('full annual pipeline passes preflight and completes every configured stage
     assert.equal(result.persistence.saved, true);
     assert.equal(harness.data.annualProcessingRuns[0].status, 'complete');
     assert.deepEqual(calls, ['life-state', 'education', 'apprenticeships', 'education-finances', 'government-payroll', 'industry', 'household-economy', 'settlements']);
+    assert.equal(loggedEvents.length, 1);
+    assert.doesNotMatch(loggedEvents[0][2], /households taxed/);
 });
