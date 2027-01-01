@@ -31,7 +31,7 @@ function loadTuitionHarness(options = {}) {
         tuitionPolicyHistory: options.tuitionPolicyHistory || [],
         students: options.activeStudentRecord ? [Object.assign({}, options.activeStudentRecord)] :
             (options.graduateRoster ? [] : [studentRecord]),
-        graduates: options.graduateRoster ? [studentRecord] : []
+        graduates: options.graduateRecords || (options.graduateRoster ? [studentRecord] : [])
     };
     const priorPayment = options.priorPayment || null;
     const priorSourceKey = priorPayment
@@ -795,4 +795,53 @@ test('annual tuition can target an archived graduate when the student has re-enr
     assert.equal(harness.institution.graduates[0].tuitionPayments[0].status, 'reversed');
     assert.equal(harness.institution.students[0].tuitionPayments.length, 0);
     assert.equal(harness.household.wealth, 500);
+});
+
+
+test('annual tuition reversal updates the selected graduate episode, not an earlier episode', () => {
+    const earlierPayment = {
+        year: 40, amount: 80, householdId: 'house-a', status: 'paid',
+        sourceKey: 'annual-tuition:school-a:student-a:40'
+    };
+    const selectedPayment = {
+        year: 42, amount: 100, householdId: 'house-a', status: 'paid',
+        sourceKey: 'annual-tuition:school-a:student-a:42'
+    };
+    const harness = loadTuitionHarness({
+        graduateRoster: true,
+        activeStudentRecord: {
+            studentId: 'student-a',
+            enrollmentYear: 50,
+            graduated: false,
+            tuitionPayments: []
+        },
+        graduateRecords: [
+            {
+                studentId: 'student-a',
+                graduated: true,
+                graduationYear: 39,
+                enrollmentYear: 35,
+                tuitionPayments: [earlierPayment],
+                tuitionPaid: 80
+            },
+            {
+                studentId: 'student-a',
+                graduated: true,
+                graduationYear: 41,
+                enrollmentYear: 40,
+                tuitionPayments: [selectedPayment],
+                tuitionPaid: 100
+            }
+        ],
+        priorPayment: selectedPayment
+    });
+
+    const result = harness.commands.chargeAnnualTuition(
+        'school-a', 'student-a', 42, { graduationYear: 41 }
+    );
+    assert.equal(result.success, true, JSON.stringify(result));
+    assert.equal(result.reversed, true);
+    assert.equal(harness.institution.graduates[0].tuitionPayments[0].status, 'paid');
+    assert.equal(harness.institution.graduates[1].tuitionPayments[0].status, 'reversed');
+    assert.equal(harness.institution.students[0].tuitionPayments.length, 0);
 });
