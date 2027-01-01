@@ -966,18 +966,22 @@
             });
         }
 
-        // Older records may have headmasterHistory but no event-ledger
-        // appointment events. Use that legacy history only when the newer
-        // source has no headmaster appointment facts.
-        var hasHeadmasterEvents = events.some(function (item) {
-            return item.type === types.HEADMASTER_APPOINTED;
-        });
-        if (!hasHeadmasterEvents && Array.isArray(inst.headmasterHistory)) {
+        // Merge legacy headmasterHistory terms that are not already
+        // represented by appointment events. This preserves pre-ledger
+        // records without duplicating terms migrated into the event ledger.
+        if (Array.isArray(inst.headmasterHistory)) {
             for (var h = 0; h < inst.headmasterHistory.length; h++) {
                 var legacy = inst.headmasterHistory[h];
                 if (!legacy || !legacy.characterId ||
                     legacy.startYear === undefined || legacy.startYear === null ||
                     !Number.isInteger(Number(legacy.startYear))) continue;
+                var duplicateLegacyTerm = events.some(function (item) {
+                    return item.type === types.HEADMASTER_APPOINTED &&
+                        item.entityId === legacy.characterId &&
+                        item.year === Number(legacy.startYear);
+                });
+                if (duplicateLegacyTerm) continue;
+
                 var syntheticOrder = events.length + h;
                 events.push({
                     type: types.HEADMASTER_APPOINTED,
