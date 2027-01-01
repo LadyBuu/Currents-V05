@@ -948,7 +948,8 @@
         var rawHistory = Array.isArray(inst.history) ? inst.history : [];
         for (var i = 0; i < rawHistory.length; i++) {
             var event = rawHistory[i];
-            if (!event || !Number.isInteger(Number(event.year))) continue;
+            if (!event || event.year === undefined || event.year === null ||
+                !Number.isInteger(Number(event.year))) continue;
             if (event.type !== types.HEADMASTER_APPOINTED &&
                 event.type !== types.HEADMASTER_ENDED &&
                 event.type !== types.TEACHER_HIRED &&
@@ -989,7 +990,8 @@
                     order: syntheticOrder
                 });
                 if (legacy.endYear !== undefined && legacy.endYear !== null &&
-                    Number.isInteger(Number(legacy.endYear))) {
+                    Number.isInteger(Number(legacy.endYear)) &&
+                    Number(legacy.endYear) >= Number(legacy.startYear)) {
                     events.push({
                         type: types.HEADMASTER_ENDED,
                         year: Number(legacy.endYear),
