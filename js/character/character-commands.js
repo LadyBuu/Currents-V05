@@ -4707,6 +4707,7 @@
             var priorDeprecatedYear = Number(current.deprecatedYear);
             var isDeathCorrection = options.reason === 'death' &&
                 current.deprecatedReason === 'death' &&
+                current.deprecatedYear !== null && current.deprecatedYear !== undefined &&
                 Number.isInteger(priorDeprecatedYear) &&
                 effectiveYear < priorDeprecatedYear;
             if (!isDeathCorrection) {
