@@ -1254,6 +1254,12 @@
                     continue;
                 }
                 if (assignedYear > deathYear) continue;
+            } else if (deathYear !== window.getCurrentYear()) {
+                errors.push({
+                    rankId: a.rankId,
+                    reason: 'Assigned year is unknown; historical death overlap cannot be determined.'
+                });
+                continue;
             }
 
             var rank = isDeathCorrection ? null : RS.getRank(a.rankId);
