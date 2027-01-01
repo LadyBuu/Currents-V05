@@ -232,6 +232,8 @@ test('annual tuition uses selected-year institution policy instead of stale enro
                 year: 40,
                 ownershipType: 'public',
                 waiveTuition: true,
+                type: 'town_school',
+                reputation: 0,
                 customTuition: 0,
                 tuitionPerYear: 0
             },
@@ -239,6 +241,8 @@ test('annual tuition uses selected-year institution policy instead of stale enro
                 year: 41,
                 ownershipType: 'private',
                 waiveTuition: false,
+                type: 'town_school',
+                reputation: 0,
                 customTuition: 100,
                 tuitionPerYear: 100
             }
