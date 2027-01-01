@@ -1184,7 +1184,10 @@
                 };
             }
 
-            var retry = retryDeathCascade(event.characterId);
+            var retry = retryDeathCascade(event.characterId, {
+                deathYear: event.deathYear,
+                operationId: operation.id
+            });
             if (!retry || retry.success !== true) {
                 operation.status = 'partial';
                 operation.updatedAt = new Date().toISOString();
@@ -1858,23 +1861,51 @@
      * Cleanup handlers are required to be idempotent. This method does
      * not rewrite the death record or emit a second death log entry.
      */
-    function retryDeathCascade(characterId) {
+    function retryDeathCascade(characterId, options) {
         if (!_hasId(characterId)) {
             return { success: false, code: 'INVALID_CHARACTER_ID', reason: 'characterId is required.' };
+        }
+        if (options === undefined || options === null) options = {};
+        if (!_isPlainObject(options)) {
+            return { success: false, code: 'INVALID_OPTIONS', reason: 'options must be a plain object.' };
         }
         var character = CS.getLiveCharacterForMutation(characterId);
         if (!character) {
             return { success: false, code: 'CHARACTER_NOT_FOUND', reason: 'Character not found.' };
         }
-        if (character.isDeceased !== true) {
-            return { success: false, code: 'CHARACTER_NOT_DECEASED', reason: 'Character must already be deceased.' };
-        }
-        if (typeof character.deathYear !== 'number' || !isFinite(character.deathYear)) {
-            return { success: false, code: 'INVALID_DEATH_YEAR', reason: 'Deceased character has no valid deathYear.' };
+
+        var operationId = options.operationId;
+        var deathYear = options.deathYear;
+        var historicalOperationRetry = typeof operationId === 'string' && operationId.length > 0;
+        if (historicalOperationRetry) {
+            var events = Array.isArray(character.lifeEvents) ? character.lifeEvents : [];
+            var matchingEvent = events.find(function(event) {
+                return event && event.type === 'death'
+                    && event.mortalityOperationId === operationId
+                    && (deathYear === undefined || event.year === deathYear);
+            });
+            if (!matchingEvent) {
+                return {
+                    success: false,
+                    code: 'DEATH_OPERATION_EVENT_NOT_FOUND',
+                    reason: 'No dated death fact matches this mortality operation.'
+                };
+            }
+            deathYear = matchingEvent.year;
+        } else {
+            if (character.isDeceased !== true) {
+                return { success: false, code: 'CHARACTER_NOT_DECEASED', reason: 'Character must already be deceased.' };
+            }
+            deathYear = character.deathYear;
         }
 
-        var named = _notifyCrossDomainDeath(characterId, character.deathYear);
-        var registered = _invokeDeathHandlers(characterId, character.deathYear);
+        if (typeof deathYear !== 'number' || !Number.isFinite(deathYear)
+            || !_isValidYear(deathYear)) {
+            return { success: false, code: 'INVALID_DEATH_YEAR', reason: 'Death event has no valid deathYear.' };
+        }
+
+        var named = _notifyCrossDomainDeath(characterId, deathYear);
+        var registered = _invokeDeathHandlers(characterId, deathYear);
         var failures = (named.failures || []).slice();
         for (var i = 0; i < registered.length; i++) {
             if (registered[i].success !== true) {
@@ -1889,7 +1920,8 @@
             success: failures.length === 0,
             code: failures.length ? 'DEATH_CASCADE_PARTIAL_FAILURE' : 'DEATH_CASCADE_REPAIRED',
             characterId: characterId,
-            deathYear: character.deathYear,
+            deathYear: deathYear,
+            operationId: historicalOperationRetry ? operationId : null,
             failures: failures,
             namedOutcomes: named.outcomes || [],
             registeredOutcomes: registered
