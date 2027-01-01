@@ -3241,6 +3241,28 @@
                 }
             }
             if (!student) return _fail('The requested withdrawal episode could not be found.');
+        } else if (options.graduationYear !== undefined && options.graduationYear !== null) {
+            var selectedGraduationYear = Number(options.graduationYear);
+            if (!_isValidWorldYear(selectedGraduationYear)) {
+                return _fail('A valid graduation year is required to select the archived graduate record.');
+            }
+            studentRosterKey = 'graduates';
+            roster = Array.isArray(inst.graduates) ? inst.graduates.slice() : [];
+            var graduateMatches = [];
+            for (var gi = 0; gi < roster.length; gi++) {
+                if (roster[gi] && roster[gi].studentId === studentId &&
+                    Number(roster[gi].graduationYear) === selectedGraduationYear) {
+                    graduateMatches.push(gi);
+                }
+            }
+            if (graduateMatches.length > 1) {
+                return _fail('Multiple graduate records match this student and graduation year; reconcile the records before retrying.');
+            }
+            if (graduateMatches.length === 0) {
+                return _fail('The requested graduate record could not be found.');
+            }
+            index = graduateMatches[0];
+            student = roster[index];
         } else {
             // Active/re-enrolled students own their current-year outcome. The
             // annual withdrawal-retry path passes an episode ID explicitly so
