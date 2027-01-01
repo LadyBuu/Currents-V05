@@ -575,11 +575,16 @@ test('persisted mortality operations are idempotent and reject parameter reuse',
     );
     let evaluations = 0;
     let saves = 0;
+    let flushes = 0;
     const window = {
         masterData: { data: { mortalityOperations: [] } },
         getCurrentYear: () => 1900,
         markDataDirty() {},
-        saveMasterData() { saves++; return true; }
+        saveMasterData() { saves++; return true; },
+        WorldStore: {
+            active: () => true,
+            async flush() { flushes++; await Promise.resolve(); return true; }
+        }
     };
     const context = {
         window,
@@ -629,6 +634,7 @@ test('persisted mortality operations are idempotent and reject parameter reuse',
     assert.equal(first.status, 'completed');
     assert.equal(first.operationId, 'batch-1');
     assert.ok(saves >= 2);
+    assert.ok(flushes >= 2, 'every journal checkpoint must await the durable IndexedDB flush');
 
     const replay = await context.advanceMortality(1, { startYear: 1900, operationId: 'batch-1' });
     assert.equal(replay.success, true);
