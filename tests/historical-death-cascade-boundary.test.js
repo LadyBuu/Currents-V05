@@ -18,29 +18,29 @@ function loadIntegrations(fixtures) {
     );
     const window = {
         RelationshipCommands: {
-            setWidowed(id, year) { calls.push(['widowed', id, year]); return { success: true }; },
-            end(id, year, reason) { calls.push(['end', id, year, reason]); return { success: true }; },
+            setWidowed(id, year, sourceEventId) { calls.push(sourceEventId ? ['widowed', id, year, sourceEventId] : ['widowed', id, year]); return { success: true }; },
+            end(id, year, reason, sourceEventId) { calls.push(sourceEventId ? ['end', id, year, reason, sourceEventId] : ['end', id, year, reason]); return { success: true }; },
             update(id, patch) { calls.push(['update', id, patch.endYear]); const record = records.get(id); if (record) Object.assign(record, patch); return { success: true }; },
             remove() { return { success: true }; }
         },
         RomanceCommands: { endAllRomanticForCharacter() { throw new Error('Batch romance cleanup must not be used.'); } },
         RomanceQueries: { getActiveRomanticRelationships: () => fixtures.romance || [], getRomanticRelationships: () => fixtures.romance || [] },
         FriendshipCommands: {
-            removeFriendship(a, b, options) { calls.push(['friendship', a, b, options.endYear]); return { success: true }; }
+            removeFriendship(a, b, options) { calls.push(options.sourceEventId ? ['friendship', a, b, options.endYear, options.sourceEventId] : ['friendship', a, b, options.endYear]); return { success: true }; }
         },
         FriendshipQueries: { getFriendshipsForCharacter: () => fixtures.friendships || [] },
         RivalryCommands: {
-            endRivalry(a, b, options) { calls.push(['rivalry', a, b, options.endYear]); return { success: true }; },
-            endEnmity(a, b, options) { calls.push(['enmity', a, b, options.endYear]); return { success: true }; }
+            endRivalry(a, b, options) { calls.push(options.sourceEventId ? ['rivalry', a, b, options.endYear, options.sourceEventId] : ['rivalry', a, b, options.endYear]); return { success: true }; },
+            endEnmity(a, b, options) { calls.push(options.sourceEventId ? ['enmity', a, b, options.endYear, options.sourceEventId] : ['enmity', a, b, options.endYear]); return { success: true }; }
         },
         RivalryQueries: {
             getRivalries: () => fixtures.rivalries || [],
             getEnmities: () => fixtures.enmities || []
         },
         ProfessionalCommands: {
-            endEmployment(a, b, options) { calls.push(['employment', a, b, options.endYear]); return { success: true }; },
-            endMastership(a, b, options) { calls.push(['mastership', a, b, options.endYear]); return { success: true }; },
-            removeGuildMembership(a, b, options) { calls.push(['guild', a, b, options.endYear]); return { success: true }; }
+            endEmployment(a, b, options) { calls.push(options.sourceEventId ? ['employment', a, b, options.endYear, options.sourceEventId] : ['employment', a, b, options.endYear]); return { success: true }; },
+            endMastership(a, b, options) { calls.push(options.sourceEventId ? ['mastership', a, b, options.endYear, options.sourceEventId] : ['mastership', a, b, options.endYear]); return { success: true }; },
+            removeGuildMembership(a, b, options) { calls.push(options.sourceEventId ? ['guild', a, b, options.endYear, options.sourceEventId] : ['guild', a, b, options.endYear]); return { success: true }; }
         },
         ProfessionalQueries: { getProfessionalRelationships: () => fixtures.professional || [] },
         AffairQueries: {},
@@ -156,4 +156,43 @@ test('corrected earlier death backdates only relationships previously ended by t
     ]);
     assert.equal(breakup.endYear, 1930);
     assert.equal(breakup.metadata.endReason, 'breakup');
+});
+
+
+test('source-keyed relationship death correction only backdates the matching life-event consequence', () => {
+    const makeRecord = (id, type, endReason, endSourceEventId) => ({
+        id, type, status: type === 'committed' ? 'widowed' : 'ended',
+        startYear: 1910, endYear: 1930,
+        metadata: Object.assign({ endReason }, endSourceEventId ? { endSourceEventId } : {})
+    });
+    const matching = makeRecord('matching', 'friendship', 'death_of_participant', 'death:c1:life-1');
+    const otherLife = makeRecord('other-life', 'friendship', 'death_of_participant', 'death:c1:life-2');
+    const legacy = makeRecord('legacy', 'friendship', 'death_of_participant', null);
+    const harness = loadIntegrations({
+        friendships: [
+            { relationshipId: matching.id, friendId: 'friend-1', status: 'ended', startYear: 1910, endYear: 1930, record: matching },
+            { relationshipId: otherLife.id, friendId: 'friend-2', status: 'ended', startYear: 1910, endYear: 1930, record: otherLife },
+            { relationshipId: legacy.id, friendId: 'friend-3', status: 'ended', startYear: 1910, endYear: 1930, record: legacy }
+        ]
+    });
+    const result = harness.integrations.handleCharacterDeath('c1', {
+        deathYear: 1920, sourceEventId: 'death:c1:life-1'
+    });
+    assert.equal(result.success, true);
+    assert.deepEqual(harness.calls, [['update', matching.id, 1920]]);
+    assert.equal(matching.endYear, 1920);
+    assert.equal(otherLife.endYear, 1930);
+    assert.equal(legacy.endYear, 1930);
+});
+
+test('new relationship death endings receive and persist their source identity', () => {
+    const active = { id: 'romance-active', type: 'committed', status: 'ongoing', startYear: 1910, metadata: { institution: 'marriage' } };
+    const harness = loadIntegrations({
+        romance: [{ relationshipId: active.id, type: 'committed', status: 'ongoing', startYear: 1910, record: active }]
+    });
+    const result = harness.integrations.handleCharacterDeath('c1', {
+        deathYear: 1920, sourceEventId: 'death:c1:life-1'
+    });
+    assert.equal(result.success, true);
+    assert.deepEqual(harness.calls, [['widowed', active.id, 1920, 'death:c1:life-1']]);
 });
