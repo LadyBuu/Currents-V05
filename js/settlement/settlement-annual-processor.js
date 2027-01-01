@@ -357,7 +357,14 @@
         }
         var ledgerResult = financialHistory.record(
             candidate, year, wealthAfter - wealthBefore, debtAfter - debtBefore,
-            { type: 'annual_debt_interest', interest: interest },
+            {
+                type: 'debt_interest',
+                interest: interest,
+                interestRate: 0.05,
+                sourceKey: 'annual-settlement-interest:' + locationId + ':' + year,
+                reconciledWealthDelta: -interest,
+                reconciledDebtDelta: interest
+            },
             { wealth: wealthBefore, debt: debtBefore }
         );
         if (!ledgerResult || ledgerResult.success !== true) {
