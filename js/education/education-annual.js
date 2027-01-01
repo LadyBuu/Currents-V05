@@ -1614,9 +1614,10 @@
 
     /**
      * Graduation can be corrected after tuition was already paid. Reconcile
-     * only recorded paid years that now fall after the graduate's effective
-     * graduation year. This uses the original source-keyed payment, so it
-     * refunds the stale outcome rather than inventing new historical charges.
+     * only recorded payment years affected by the effective graduation year:
+     * refund paid outcomes after graduation and restore outcomes previously
+     * reversed solely because graduation was earlier. No new historical years
+     * are invented.
      */
     function _reconcileArchivedGraduateTuition(institutionRefs, results, shouldPersist) {
         if (!Array.isArray(results.tuitionReversals)) results.tuitionReversals = [];
