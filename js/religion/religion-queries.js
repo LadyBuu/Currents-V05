@@ -461,6 +461,103 @@
         return _getState().getByTrait(trait);
     }
 
+    /**
+     * Resolves the religious leader effective in an explicit world year.
+     * Returns known:false when no dated term proves coverage of that year;
+     * current leadership is never borrowed into an unsupported past.
+     */
+    function getReligionLeaderAtYear(religionId, year) {
+        var validYear = typeof window.isValidYear === 'function'
+            ? window.isValidYear(year) === true
+            : Number.isInteger(year) && year >= -10000 && year <= 9999;
+        if (!validYear) {
+            return {
+                religionId: religionId || null,
+                year: year,
+                known: false,
+                leader: null,
+                reason: 'A valid world year is required.'
+            };
+        }
+
+        var religion = getReligion(religionId);
+        if (!religion) return null;
+
+        var terms = [];
+        var earliestStartYear = null;
+        var history = Array.isArray(religion.leaderHistory)
+            ? religion.leaderHistory : [];
+        for (var i = 0; i < history.length; i++) {
+            var historical = history[i];
+            if (!historical || !historical.characterId ||
+                historical.startYear === undefined || historical.startYear === null) continue;
+            var historicalStart = Number(historical.startYear);
+            var historicalEnd = historical.endYear === undefined || historical.endYear === null
+                ? null : Number(historical.endYear);
+            if (!Number.isInteger(historicalStart) ||
+                (historicalEnd !== null &&
+                    (!Number.isInteger(historicalEnd) || historicalEnd < historicalStart))) continue;
+            if (earliestStartYear === null || historicalStart < earliestStartYear) {
+                earliestStartYear = historicalStart;
+            }
+            if (historicalEnd === null || historicalEnd > year) {
+                if (historical.isActive === false && historicalEnd === null) continue;
+                if (historicalStart <= year) {
+                    terms.push({
+                        characterId: historical.characterId,
+                        characterName: historical.characterName || null,
+                        title: historical.title || 'Religious Leader',
+                        startYear: historicalStart,
+                        endYear: historicalEnd,
+                        isCurrent: false,
+                        notes: historical.notes || ''
+                    });
+                }
+            }
+        }
+
+        var current = religion.leader;
+        if (current && current.characterId &&
+            current.startYear !== undefined && current.startYear !== null) {
+            var currentStart = Number(current.startYear);
+            var currentEnd = current.endYear === undefined || current.endYear === null
+                ? null : Number(current.endYear);
+            if (Number.isInteger(currentStart) &&
+                (currentEnd === null ||
+                    (Number.isInteger(currentEnd) && currentEnd >= currentStart))) {
+                if (earliestStartYear === null || currentStart < earliestStartYear) {
+                    earliestStartYear = currentStart;
+                }
+                if (currentStart <= year &&
+                    (currentEnd === null || currentEnd > year) &&
+                    current.isActive !== false) {
+                    terms.push({
+                        characterId: current.characterId,
+                        characterName: current.characterName || null,
+                        title: current.title || 'Religious Leader',
+                        startYear: currentStart,
+                        endYear: currentEnd,
+                        isCurrent: true,
+                        notes: current.notes || ''
+                    });
+                }
+            }
+        }
+
+        var known = earliestStartYear !== null && year >= earliestStartYear;
+        terms.sort(function (a, b) {
+            return b.startYear - a.startYear;
+        });
+
+        return {
+            religionId: religionId,
+            year: year,
+            known: known,
+            leader: known && terms.length > 0 ? _clone(terms[0]) : null,
+            reason: null
+        };
+    }
+
     function getReligionByLeader(characterId) {
         if (!characterId) return null;
         return _getState().getByLeader(characterId);
@@ -1196,6 +1293,7 @@
         getReligionsInLocationSubtree: getReligionsInLocationSubtree,
         getReligionsByTrait: getReligionsByTrait,
         getReligionByLeader: getReligionByLeader,
+        getReligionLeaderAtYear: getReligionLeaderAtYear,
 
         // Gods
         getGod: getGod,
