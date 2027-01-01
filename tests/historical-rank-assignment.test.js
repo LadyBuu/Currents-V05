@@ -470,3 +470,17 @@ test('source-keyed rank death correction only backdates the matching life-event 
     assert.equal(character.rankAssignments[0].deprecatedYear, 1920);
     assert.equal(character.rankAssignments[0].deprecatedSourceEventId, 'death:c1:life-2');
 });
+
+
+test('rank death source identity is carried through lifecycle dispatch and canonical persistence', () => {
+    const commands = fs.readFileSync(path.join(__dirname, '..', 'js', 'character', 'character-commands.js'), 'utf8');
+    const state = fs.readFileSync(path.join(__dirname, '..', 'js', 'character', 'character-state.js'), 'utf8');
+    const ranks = fs.readFileSync(path.join(__dirname, '..', 'js', 'ranks', 'rank-commands.js'), 'utf8');
+    const issues = fs.readFileSync(path.join(__dirname, '..', 'js', 'ranks', 'rank-issues.js'), 'utf8');
+    const lifecycle = fs.readFileSync(path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'), 'utf8');
+    assert.match(commands, /deprecatedSourceEventId: typeof input\.deprecatedSourceEventId === 'string'/);
+    assert.match(state, /deprecatedSourceEventId: typeof a\.deprecatedSourceEventId === 'string'/);
+    assert.match(ranks, /a\.deprecatedSourceEventId === sourceEventId/);
+    assert.match(issues, /sourceEventId: options\.sourceEventId == null \? null : options\.sourceEventId/);
+    assert.match(lifecycle, /\['ranks',[\s\S]*?sourceEventId: sourceEventId/);
+});
