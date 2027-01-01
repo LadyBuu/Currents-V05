@@ -936,14 +936,25 @@
         return null;
     }
 
+    function _hasAdoptionName(person) {
+        if (!person || typeof person !== 'object') return false;
+        return !!String(person.fullName || person.displayName || person.name ||
+            person.firstName || person.givenName || person.surname || person.lastName || '').trim();
+    }
+
     function toAdoptionRow(record) {
         if (!record || !_hasId(record.id)) return null;
 
         var child = record.child || null;
         var adopter = record.adopter || null;
-        // Resolve missing hydrated summaries from canonical character state.
-        if (!child && record.childId) child = _resolveAdoptionCharacter(record.childId);
-        if (!adopter && record.adopterId) adopter = _resolveAdoptionCharacter(record.adopterId);
+        // A present-but-thin summary is just as unusable as a missing one.
+        // Rehydrate both parties from canonical character queries by stable id.
+        if (!_hasAdoptionName(child) && record.childId) {
+            child = _resolveAdoptionCharacter(record.childId) || child;
+        }
+        if (!_hasAdoptionName(adopter) && record.adopterId) {
+            adopter = _resolveAdoptionCharacter(record.adopterId) || adopter;
+        }
         var currentYear = typeof window.getCurrentYear === 'function' ? window.getCurrentYear() : null;
         if (child && typeof child.age !== 'number' && typeof child.birthYear === 'number' && typeof currentYear === 'number') {
             child = Object.assign({}, child, { age: currentYear - child.birthYear });
