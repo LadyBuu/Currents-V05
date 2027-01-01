@@ -734,7 +734,7 @@
             return _fail('INVALID_REMOVE', check.errors.join('; '));
         }
 
-        var result = RC.end(rel.relationshipId, endYear, reason);
+        var result = RC.end(rel.relationshipId, endYear, reason, options.sourceEventId);
         if (!result.success) return result;
 
         _logEvent('friendship', 'Friendship Ended',
