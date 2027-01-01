@@ -39,4 +39,4 @@ Focused regression coverage is added in:
 - `tests/historical-character-state.test.js`
 - `tests/storage-schema-migrations.test.js`
 
-The change is not considered complete until both the Node and Chromium CI suites pass on the final PR head.
+Merged in PR #309. Final PR-head verification passed: Node **883 passed, 0 failed**; Chromium **92 passed, 0 failed, 1 skipped**.
