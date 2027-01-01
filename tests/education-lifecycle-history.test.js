@@ -170,6 +170,49 @@ test('EducationCommands accepts canonical BCE and year-zero calendar years', () 
     assert.match(source, /_isValidWorldYear\(effectiveYear\)/);
 });
 
+test('character education enrollment records accept year zero and BCE years', () => {
+    const source = fs.readFileSync(
+        path.join(root, 'js/character/character-commands.js'), 'utf8'
+    );
+    const character = { id: 'student-bce', isDeleted: false, education: {} };
+    const context = {
+        window: {
+            isValidYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999,
+            getCurrentYear: () => 0
+        },
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isPlainObject: value => !!value && typeof value === 'object' && !Array.isArray(value),
+        _isMissing: value => value === undefined || value === null,
+        _isValidYearOrMissing: value => value === undefined || value === null ||
+            (Number.isInteger(value) && value >= -10000 && value <= 9999),
+        _normaliseEducationEntry: (current, patch) => Object.assign({}, current || {}, patch),
+        _writeEducationEntry: (characterId, institutionId, entry) => {
+            character.education[institutionId] = entry;
+            return { success: true };
+        },
+        CS: { getLiveCharacterForMutation: id => id === character.id ? character : null },
+        _fail: reason => ({ success: false, reason }),
+        _ok: data => Object.assign({ success: true }, data),
+        Object,
+        Array,
+        Number
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'recordEducationEnrollment') +
+        '\nthis.enroll = recordEducationEnrollment;',
+        context
+    );
+
+    const result = context.enroll('student-bce', 'ancient-school', {
+        enrolledYear: -5,
+        institutionName: 'Ancient School'
+    });
+
+    assert.equal(result.success, true);
+    assert.equal(character.education['ancient-school'].enrolledYear, -5);
+    assert.equal(character.education['ancient-school'].statusHistory[0].year, -5);
+});
+
 test('character education, trait and literacy histories accept BCE world years', () => {
     const source = fs.readFileSync(
         path.join(root, 'js/character/character-commands.js'), 'utf8'
