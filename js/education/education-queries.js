@@ -666,6 +666,15 @@
                 }
             }
         }
+        if (!record) {
+            var withdrawals = Array.isArray(institution.withdrawals) ? institution.withdrawals : [];
+            for (var w = withdrawals.length - 1; w >= 0; w--) {
+                if (withdrawals[w] && withdrawals[w].studentId === studentId) {
+                    record = withdrawals[w];
+                    break;
+                }
+            }
+        }
         if (!record || !Array.isArray(record.progressionHistory)) return null;
 
         var selected = null;
