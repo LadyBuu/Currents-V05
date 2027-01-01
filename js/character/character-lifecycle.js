@@ -1969,8 +1969,9 @@
      * Retries domain cleanup for a recorded death whose first cascade
      * returned partial failure. The legacy one-argument form targets the
      * character's current death. The operation-aware form accepts a dated
-     * death year and operationId, so a failed historical cascade can still
-     * be repaired after the character has subsequently resurrected.
+     * death year and operationId; the source-aware form accepts a stable
+     * sourceEventId for manual deaths. Either can repair an earlier cascade
+     * after the character has subsequently resurrected.
      *
      * Cleanup handlers are required to be idempotent. This method does
      * not rewrite the death fact or emit a second death log entry.
@@ -1984,6 +1985,15 @@
         if (deathYearOrOptions && typeof deathYearOrOptions === 'object') {
             requestedDeathYear = deathYearOrOptions.deathYear;
             operationId = deathYearOrOptions.operationId;
+            if (deathYearOrOptions.sourceEventId !== undefined
+                && deathYearOrOptions.sourceEventId !== null
+                && !_hasId(deathYearOrOptions.sourceEventId)) {
+                return {
+                    success: false,
+                    code: 'INVALID_DEATH_SOURCE_EVENT_ID',
+                    reason: 'sourceEventId must be a non-empty string when supplied.'
+                };
+            }
             requestedSourceEventId = deathYearOrOptions.sourceEventId || null;
         } else {
             requestedDeathYear = deathYearOrOptions;
