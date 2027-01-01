@@ -218,3 +218,21 @@ test('corrected household enterprise succession refuses to overwrite a later own
     assert.equal(JSON.stringify(f.enterprises), before);
     assert.equal(f.saves, 1);
 });
+
+
+test('household enterprise succession correction refuses to move past an intervening owner event', () => {
+    const f = fixture();
+    assert.equal(f.transfer('source', 'target', {
+        year: 1920, sourceEventId: 'death:person:life-1'
+    }).success, true);
+    f.enterprises.mill.history.push({
+        type: 'owner_changed', year: 1921, newOwnerId: 'later-owner'
+    });
+    const before = JSON.stringify(f.enterprises);
+    const result = f.transfer('source', 'target', {
+        year: 1922, sourceEventId: 'death:person:life-1'
+    });
+    assert.equal(result.success, false);
+    assert.equal(JSON.stringify(f.enterprises), before);
+    assert.equal(f.saves, 1);
+});
