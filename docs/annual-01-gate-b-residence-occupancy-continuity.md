@@ -20,6 +20,8 @@ It does not extend or erase the original interval. Repeated resurrection request
 
 A death-year correction is rejected if it would extend the original occupancy interval into an already-recorded resurrection episode.
 
+These APIs update the dated `residenceOccupancies` ledger used by historical occupancy projections. They do not by themselves mutate legacy `unit.householdId` or the Household reverse index. A current-state vacancy or reassignment must still use the existing ResidenceSystem unit commands as a separately coordinated operation; the ledger write is not a substitute for that canonical mutation.
+
 ## Deliberate non-automation
 
 No death cascade calls these APIs automatically. The household estate policy must explicitly choose whether occupancy is retained, ended, or transferred. This prevents a character death from evicting other household members and prevents a historical correction from overwriting a later residence assignment.
