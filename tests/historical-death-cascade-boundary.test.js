@@ -196,3 +196,35 @@ test('new relationship death endings receive and persist their source identity',
     assert.equal(result.success, true);
     assert.deepEqual(harness.calls, [['widowed', active.id, 1920, 'death:c1:life-1']]);
 });
+
+
+test('source-keyed death identity is forwarded to friendship, rivalry and professional endings', () => {
+    const friendship = { id: 'friendship-active', type: 'friendship', status: 'ongoing', startYear: 1910 };
+    const rivalry = { id: 'rivalry-active', type: 'rivalry', status: 'ongoing', startYear: 1910 };
+    const enmity = { id: 'enmity-active', type: 'enmity', status: 'ongoing', startYear: 1910 };
+    const employment = { id: 'employment-active', type: 'employment', status: 'ongoing', startYear: 1910 };
+    const mastership = { id: 'mastership-active', type: 'mastership', status: 'ongoing', startYear: 1910 };
+    const guild = { id: 'guild-active', type: 'guild_membership', status: 'ongoing', startYear: 1910 };
+    const harness = loadIntegrations({
+        friendships: [{ relationshipId: friendship.id, friendId: 'friend', status: 'ongoing', startYear: 1910, record: friendship }],
+        rivalries: [{ relationshipId: rivalry.id, otherId: 'rival', status: 'ongoing', startYear: 1910, record: rivalry }],
+        enmities: [{ relationshipId: enmity.id, otherId: 'enemy', status: 'ongoing', startYear: 1910, record: enmity }],
+        professional: [
+            { relationshipId: employment.id, participantA: 'c1', participantB: 'employer', otherId: 'employer', type: 'employment', status: 'ongoing', startYear: 1910, record: employment },
+            { relationshipId: mastership.id, participantA: 'c1', participantB: 'master', otherId: 'master', type: 'mastership', status: 'ongoing', startYear: 1910, record: mastership },
+            { relationshipId: guild.id, participantA: 'c1', participantB: 'guild', otherId: 'guild', type: 'guild_membership', status: 'ongoing', startYear: 1910, record: guild }
+        ]
+    });
+    const result = harness.integrations.handleCharacterDeath('c1', {
+        deathYear: 1920, sourceEventId: 'death:c1:life-1'
+    });
+    assert.equal(result.success, true);
+    assert.deepEqual(harness.calls, [
+        ['friendship', 'c1', 'friend', 1920, 'death:c1:life-1'],
+        ['rivalry', 'c1', 'rival', 1920, 'death:c1:life-1'],
+        ['enmity', 'c1', 'enemy', 1920, 'death:c1:life-1'],
+        ['employment', 'c1', 'employer', 1920, 'death:c1:life-1'],
+        ['mastership', 'c1', 'master', 1920, 'death:c1:life-1'],
+        ['guild', 'c1', 'guild', 1920, 'death:c1:life-1']
+    ]);
+});
