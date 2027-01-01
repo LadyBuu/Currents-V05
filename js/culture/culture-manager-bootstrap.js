@@ -435,42 +435,104 @@
         container.innerHTML = '<div class="ct-empty">' + _escapeHtml(message) + '</div>';
     }
 
+    function _placeLabel(place) {
+        var parts = [];
+        var seen = {};
+        while (place && !seen[place.id]) {
+            seen[place.id] = true;
+            parts.push(place.name || place.id);
+            place = place.parentId ? window.LocationQueries.getPlace(place.parentId) : null;
+        }
+        return parts.join(' \u2039 ');
+    }
+
+    // One "places" / "religions" block: removable chips plus an add menu.
+    function _linkSection(kind, title, linkedIds, all, labelOf, emptyText) {
+        var byId = {};
+        all.forEach(function (item) { byId[item.id] = item; });
+
+        var chips = linkedIds.map(function (id) {
+            var label = byId[id] ? labelOf(byId[id]) : id;
+            return '<li class="ct-chip"><span>' + _escapeHtml(label) + '</span>' +
+                '<button type="button" class="ct-chip__remove" data-remove="' + kind + '" data-id="' + _escapeHtml(id) + '"' +
+                ' aria-label="Remove ' + _escapeHtml(label) + '">&times;</button></li>';
+        }).join('');
+
+        var options = all
+            .filter(function (item) { return linkedIds.indexOf(item.id) === -1; })
+            .map(function (item) { return { id: item.id, label: labelOf(item) }; })
+            .sort(function (x, y) { return x.label.localeCompare(y.label); })
+            .map(function (o) { return '<option value="' + _escapeHtml(o.id) + '">' + _escapeHtml(o.label) + '</option>'; })
+            .join('');
+
+        return '<section class="ct-card">' +
+            '<div class="ct-card__header"><h3 class="ct-card__title">' + title + '</h3></div>' +
+            (chips ? '<ul class="ct-chips">' + chips + '</ul>' : '<p class="ct-empty-line">' + emptyText + '</p>') +
+            (options
+                ? '<select class="ct-link-add" data-add="' + kind + '" aria-label="Add to ' + title.toLowerCase() + '">' +
+                  '<option value="">Add\u2026</option>' + options + '</select>'
+                : '') +
+        '</section>';
+    }
+
     function _renderDetailsPane(container, culture) {
-        var desc = culture.description
-            ? '<div class="ct-hint">' + _escapeHtml(culture.description) + '</div>'
-            : '';
-        var notes = culture.notes
-            ? '<div class="ct-hint">' + _escapeHtml(culture.notes) + '</div>'
-            : '';
+        var places = window.LocationQueries ? window.LocationQueries.getAllPlaces() : [];
+        var religions = window.ReligionQueries ? window.ReligionQueries.getAllReligions() : [];
+        var characters = _getQueries().getCharactersForCulture(culture.id).length;
 
         container.innerHTML =
-            '<div class="ct-card">' +
-              '<div class="ct-card__header">' +
-                '<div class="ct-card__title">' +
-                  _escapeHtml(culture.displayName || culture.name || culture.id) +
+            '<div class="ct-details">' +
+              '<section class="ct-card">' +
+                '<div class="ct-card__header">' +
+                  '<h2 class="ct-card__title">' + _escapeHtml(culture.displayName || culture.name || culture.id) + '</h2>' +
+                  '<span class="ct-card__count">' + characters + (characters === 1 ? ' character' : ' characters') + '</span>' +
                 '</div>' +
-              '</div>' +
-              desc +
-              notes +
-              '<div class="ct-names__bulk-actions">' +
-                '<button type="button" class="rt-btn rt-btn--primary" id="ct_details_edit">Edit Details</button>' +
-                '<button type="button" class="rt-btn" id="ct_details_editor">Open Full Editor</button>' +
-              '</div>' +
+                (culture.description ? '<div class="ct-hint">' + _escapeHtml(culture.description) + '</div>' : '<p class="ct-empty-line">No description yet.</p>') +
+                (culture.notes ? '<p class="ct-notes">' + _escapeHtml(culture.notes) + '</p>' : '') +
+                '<div class="ct-details__actions">' +
+                  '<button type="button" class="rt-btn rt-btn--primary" id="ct_details_edit">Edit details</button>' +
+                  '<button type="button" class="rt-btn" id="ct_details_editor">Open full editor</button>' +
+                  '<button type="button" class="rt-btn rt-btn--danger ct-details__delete" id="ct_details_delete">Delete culture</button>' +
+                '</div>' +
+              '</section>' +
+              _linkSection('location', 'Places', culture.locations || [], places, _placeLabel, 'Not linked to any place yet.') +
+              _linkSection('religion', 'Religions', culture.religions || [], religions,
+                  function (r) { return r.name || r.id; }, 'No religions linked yet.') +
             '</div>';
 
-        var editBtn = container.querySelector('#ct_details_edit');
-        if (editBtn) {
-            editBtn.addEventListener('click', function () {
-                _openEditCulture(culture.id);
-            });
-        }
+        container.querySelector('#ct_details_edit').addEventListener('click', function () {
+            _openEditCulture(culture.id);
+        });
+        container.querySelector('#ct_details_editor').addEventListener('click', function () {
+            _openEditor('appearance');
+        });
+        container.querySelector('#ct_details_delete').addEventListener('click', function () {
+            _openDeleteCulture(culture.id);
+        });
 
-        var editorBtn = container.querySelector('#ct_details_editor');
-        if (editorBtn) {
-            editorBtn.addEventListener('click', function () {
-                _openEditor('appearance');
+        Array.prototype.forEach.call(container.querySelectorAll('[data-add]'), function (select) {
+            select.addEventListener('change', function () {
+                if (select.value) _changeLink(culture.id, 'add', select.getAttribute('data-add'), select.value);
             });
+        });
+        Array.prototype.forEach.call(container.querySelectorAll('[data-remove]'), function (button) {
+            button.addEventListener('click', function () {
+                _changeLink(culture.id, 'remove', button.getAttribute('data-remove'), button.getAttribute('data-id'));
+            });
+        });
+    }
+
+    function _changeLink(cultureId, action, kind, targetId) {
+        var commands = _getCommands();
+        var name = action + (kind === 'location' ? 'Location' : 'Religion') +
+            (action === 'add' ? 'ToCulture' : 'FromCulture');
+        var result = commands[name](cultureId, targetId);
+        if (result && result.success) result = commands.persist();
+        if (!result || !result.success) {
+            _showToast((result && result.reason) || 'Could not update the culture', 'error');
         }
+        _renderCultureList();
+        _renderActiveTab();
     }
 
     // =========================================================================

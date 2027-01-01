@@ -504,40 +504,37 @@
         var label = VM.labelFor(culture) || culture.name || culture.id;
         var message = 'Delete culture "' + label + '"? This cannot be undone.';
 
-        // Cross-domain note: deleting a culture does not cascade into
-        // characters (character.cultureId) or places (place.cultureId).
-        // See CROSS-DOMAIN CASCADE in culture-commands.js.
-        var hasCascadeWarning = false;
-        try {
-            var characters = CQ.getAllCultures
-                ? null   // CQ does not expose characters, only cultures
-                : null;
-            // Deliberately not probing character data here. The delete
-            // warning is a static note; cascading is a follow-up.
-            hasCascadeWarning = true;
-        } catch (e) {
-            hasCascadeWarning = false;
-        }
-
-        var contentHtml =
-            '<div class="ct-delete-confirm">' +
-              '<p>' + _esc(message) + '</p>' +
-              (hasCascadeWarning
-                ? '<p class="ct-delete-confirm__note">' +
-                    'Characters and locations that reference this culture ' +
-                    'are not modified by this command. They will retain ' +
-                    'their cultureId pointing at a missing record.' +
-                  '</p>'
-                : '') +
-            '</div>';
+        // deleteCulture refuses while anything still points at the culture,
+        // so say what will happen before the click, not after it.
+        var members = window.CharacterQueries.getAllCharacters()
+            .filter(function (c) { return c && c.cultureId === cultureId; });
+        var note = members.length
+            ? '<p class="ct-delete-confirm__note">' + members.length +
+              (members.length === 1 ? ' character is' : ' characters are') +
+              ' in this culture and will be left without one. Their appearance stays as it is.</p>'
+            : '';
 
         window.openModal({
             titleHtml: 'Delete Culture',
-            contentHtml: contentHtml,
+            contentHtml: '<div class="ct-delete-confirm"><p>' + _esc(message) + '</p>' + note + '</div>',
             confirmText: 'Delete',
             cancelText: 'Cancel',
             onConfirm: function () {
-                var result = CC.deleteCulture(cultureId);
+                var unassigned = [];
+                for (var i = 0; i < members.length; i++) {
+                    var change = window.CharacterCommands.updateCharacter(members[i].id, { cultureId: null });
+                    if (!change || change.success !== true) break;
+                    unassigned.push(members[i].id);
+                }
+                var result = unassigned.length === members.length
+                    ? CC.deleteCulture(cultureId)
+                    : { success: false, reason: 'Could not unassign its characters.' };
+                if (!result || result.success !== true) {
+                    // Put people back where they were if the delete did not happen.
+                    unassigned.forEach(function (id) {
+                        window.CharacterCommands.updateCharacter(id, { cultureId: cultureId });
+                    });
+                }
                 return _handleCommandResult(
                     result,
                     'Culture deleted: ' + label,
