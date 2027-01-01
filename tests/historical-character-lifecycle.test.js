@@ -669,7 +669,11 @@ test('persisted mortality resumes a death whose cascade was interrupted after it
         }]
     };
     const signature = JSON.stringify({
-        startYear: 1900, yearsAdvanced: 1, seed: 'currents-mortality-v1', maxDeaths: null
+        startYear: 1900,
+        yearsAdvanced: 1,
+        seed: 'currents-mortality-v1',
+        maxDeaths: null,
+        policyVersion: 'currents-mortality-policy-v1'
     });
     const operation = {
         id: 'batch-recovery',
@@ -1041,7 +1045,13 @@ test('resumed mortality uses its original cohort and ignores characters added af
         isDeceased: false,
         lifeEvents: []
     };
-    const signature = JSON.stringify([1900, 1, 'currents-mortality-v1', null]);
+    const signature = JSON.stringify({
+        startYear: 1900,
+        yearsAdvanced: 1,
+        seed: 'currents-mortality-v1',
+        maxDeaths: null,
+        policyVersion: 'currents-mortality-policy-v1'
+    });
     const operation = {
         id: 'cohort-run',
         signature,
@@ -1133,7 +1143,13 @@ test('resumed mortality refuses to continue when a snapshotted subject changed a
     };
     const operation = {
         id: 'changed-run',
-        signature: JSON.stringify([1900, 1, 'currents-mortality-v1', null]),
+        signature: JSON.stringify({
+            startYear: 1900,
+            yearsAdvanced: 1,
+            seed: 'currents-mortality-v1',
+            maxDeaths: null,
+            policyVersion: 'currents-mortality-policy-v1'
+        }),
         policyVersion: 'currents-mortality-policy-v1',
         startYear: 1900,
         yearsAdvanced: 1,
