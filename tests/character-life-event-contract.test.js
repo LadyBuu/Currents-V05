@@ -52,7 +52,8 @@ test('factory preserves supplied dated life history and rejects events before bi
         "{ type: 'custom_character_fact', year: 1910, detail: 'preserved' }" +
         "] })", loaded.context);
     const lifeEvents = input.lifeEvents;
-    const built = loaded.factory.buildCharacter(input, { currentYear: 1927 });
+    const options = vm.runInContext("({ currentYear: 1927 })", loaded.context);
+    const built = loaded.factory.buildCharacter(input, options);
 
     assert.equal(built.success, true, built.reason);
     assert.deepEqual(JSON.parse(JSON.stringify(built.data.lifeEvents)), JSON.parse(JSON.stringify(lifeEvents)));
