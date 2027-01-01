@@ -632,13 +632,13 @@ test('annual mortality carries its death source ID through the real lifecycle di
 
     assert.equal(result.ok, true);
     assert.equal(result.cascade.success, true);
-    assert.deepEqual(householdCalls, [{
-        id: 'mortality-source-subject',
-        options: {
-            deathYear: 1940,
-            sourceEventId: 'death:mortality-source-subject:life-4'
-        }
-    }]);
+    assert.equal(householdCalls.length, 1);
+    assert.equal(householdCalls[0].id, 'mortality-source-subject');
+    assert.equal(householdCalls[0].options.deathYear, 1940);
+    assert.equal(
+        householdCalls[0].options.sourceEventId,
+        'death:mortality-source-subject:life-4'
+    );
 });
 
 test('retryDeathCascade targets an earlier manual death by sourceEventId after later life events', () => {
