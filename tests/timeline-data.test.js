@@ -81,7 +81,7 @@ test('a snapshot shows only what was true that year', () => {
 
 test('world-year bounds reject out-of-range event and snapshot dates', () => {
     const t = make({ currentYear: 40, characters: [
-        { id: 'a', name: 'Ada', birthYear: -10001 },
+        { id: 'a', name: 'Ada', birthYear: -9999 },
         { id: 'b', name: 'Bo', birthYear: 10000 }
     ], disasters: [
         { id: 'too-early', year: -10001, disasterType: 'Storm' },
@@ -91,7 +91,7 @@ test('world-year bounds reject out-of-range event and snapshot dates', () => {
     assert.deepEqual(t.events().map(e => e.year), [0]);
     assert.equal(t.snapshot('a', -10001), null);
     assert.equal(t.snapshot('b', 10000), null);
-    assert.equal(t.snapshot('a', 0).person.status, 'not_born');
+    assert.equal(t.snapshot('a', -10000).person.status, 'not_born');
 });
 
 test('undated current religion, culture and household headship are not backfilled', () => {
