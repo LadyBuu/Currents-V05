@@ -1656,14 +1656,18 @@
                 for (var pi = 0; pi < payments.length; pi++) {
                     var payment = payments[pi];
                     var paymentYear = Number(payment && payment.year);
-                    if (!payment || payment.status !== 'paid' ||
-                        !_isValidAnnualWorldYear(paymentYear) ||
-                        paymentYear <= graduationYear || attemptedYears[paymentYear]) continue;
+                    var shouldReverse = payment && payment.status === 'paid' &&
+                        paymentYear > graduationYear;
+                    var shouldReactivate = payment && payment.status === 'reversed' &&
+                        payment.reversalReason === 'Student graduated before the selected tuition year' &&
+                        paymentYear <= graduationYear;
+                    if ((!shouldReverse && !shouldReactivate) ||
+                        !_isValidAnnualWorldYear(paymentYear) || attemptedYears[paymentYear]) continue;
                     attemptedYears[paymentYear] = true;
 
-                    var reversal = null;
+                    var correction = null;
                     try {
-                        reversal = _commands().chargeAnnualTuition(
+                        correction = _commands().chargeAnnualTuition(
                             institution.id,
                             graduate.studentId,
                             paymentYear,
@@ -1672,35 +1676,49 @@
                                 graduationYear: graduationYear
                             }
                         );
-                    } catch (reversalError) {
-                        reversal = {
+                    } catch (correctionError) {
+                        correction = {
                             success: false,
-                            reason: reversalError && reversalError.message || 'Graduate tuition reversal threw.'
+                            reason: correctionError && correctionError.message || 'Graduate tuition correction threw.'
                         };
                     }
 
-                    if (reversal && reversal.success === true && reversal.reversed === true) {
+                    if (shouldReverse && correction && correction.success === true &&
+                        correction.reversed === true) {
                         results.tuitionReversals.push({
                             institutionId: institution.id,
                             studentId: graduate.studentId,
                             graduationYear: graduationYear,
                             year: paymentYear,
-                            amount: reversal.refundedAmount || 0,
-                            householdId: reversal.householdId || null
+                            amount: correction.refundedAmount || 0,
+                            householdId: correction.householdId || null
                         });
-                    } else if (!reversal || reversal.success !== true) {
+                    } else if (shouldReactivate && correction && correction.success === true &&
+                        correction.amount > 0) {
+                        results.tuitionPayments.push({
+                            institutionId: institution.id,
+                            studentId: graduate.studentId,
+                            graduationYear: graduationYear,
+                            year: paymentYear,
+                            amount: correction.amount,
+                            householdId: correction.householdId || null,
+                            reactivated: true
+                        });
+                    } else if (!correction || correction.success !== true ||
+                        (shouldReactivate && correction.unpaid === true)) {
                         results.errors.push({
-                            scope: 'graduate_tuition_reversal',
+                            scope: shouldReactivate ? 'graduate_tuition_reactivation' : 'graduate_tuition_reversal',
                             institutionId: institution.id,
                             studentId: graduate.studentId,
                             year: paymentYear,
-                            error: reversal && reversal.reason || 'Graduate tuition reversal failed.',
-                            rolledBack: reversal && reversal.rolledBack === true,
-                            rollbackErrors: reversal && reversal.rollbackErrors || [],
-                            partial: reversal && reversal.partial === true
+                            error: correction && correction.reason ||
+                                (shouldReactivate ? 'Graduate tuition reactivation failed.' : 'Graduate tuition reversal failed.'),
+                            rolledBack: correction && correction.rolledBack === true,
+                            rollbackErrors: correction && correction.rollbackErrors || [],
+                            partial: correction && correction.partial === true
                         });
-                        if (reversal && (reversal.partial === true ||
-                            (reversal.rollbackErrors && reversal.rollbackErrors.length))) {
+                        if (correction && (correction.partial === true ||
+                            (correction.rollbackErrors && correction.rollbackErrors.length))) {
                             results.persistenceBlocked = true;
                         }
                     }
