@@ -801,6 +801,51 @@ test('annual tuition processing reports unavailable institution enumeration', ()
 });
 
 
+test('annual salary processing uses dated base and custom profession compensation without a missing external calculator', () => {
+    const harness = loadProcessor();
+    const payments = [];
+    const workers = [
+        { id: 'worker-base', name: 'Base Salary', birthYear: 1400, isDeleted: false },
+        { id: 'worker-custom', name: 'Custom Salary', birthYear: 1400, isDeleted: false }
+    ];
+    harness.context.getCharacters = () => workers;
+    harness.context.CharacterQueries = {
+        getCharacterAtYear: id => ({ id, isDeceased: false })
+    };
+    harness.context.HouseholdQueries = {
+        getCharacterHouseholdAtYear: () => ({ id: 'household-a', name: 'House A' }),
+        getAllHouseholds: () => [{ id: 'household-a', name: 'House A' }]
+    };
+    harness.context.CharacterCommands = {
+        getProfessions: characterId => [{
+            id: characterId + '-profession',
+            paysSalary: true
+        }],
+        getProfessionAtYear: (characterId, professionId) => ({
+            profession: characterId === 'worker-custom'
+                ? { id: professionId, paysSalary: true, baseSalary: 1500, customSalary: 900 }
+                : { id: professionId, paysSalary: true, baseSalary: 1200, customSalary: null }
+        })
+    };
+    harness.context.HouseholdState = {
+        _internal: {
+            getHouseholdRecord: () => ({ economy: { salaryIncomeHistory: [] } })
+        }
+    };
+    harness.context.HouseholdEconomy = {
+        reconcileAnnualSalary: (...args) => {
+            payments.push(args);
+            return { success: true };
+        }
+    };
+
+    const result = harness.context._processCharacterSalaries(1440, { showToast: false });
+    assert.equal(result.errors.length, 0);
+    assert.equal(result.paid, 2);
+    assert.equal(result.totalAmount, 2100);
+    assert.deepEqual(payments.map(args => args[3]), [1200, 900]);
+});
+
 test('annual salary eligibility requests professions from the selected year', () => {
     const source = read('js/events/annualProcessing.js');
     assert.match(source, /getProfessions\(char\.id, year\)/);
@@ -1200,7 +1245,6 @@ test('full annual pipeline passes preflight and completes every configured stage
     harness.context.CharacterCommands = {
         getProfessions: () => [],
         getProfessionAtYear: () => null,
-        calculateCharacterSalary: () => ({ success: true, salary: 0 })
     };
     harness.context.HouseholdQueries = {
         getCharacterHouseholdAtYear: () => null,
