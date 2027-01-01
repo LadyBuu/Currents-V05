@@ -127,5 +127,6 @@ test('archived Education withdrawal years preserve year zero and prefer explicit
     assert.equal(getYear({ withdrawalYear: -12 }), -12);
     assert.equal(getYear({ withdrawalYear: null, withdrawnYear: 7 }), 7);
     assert.equal(getYear({}), null);
+    assert.equal(getYear({ withdrawalYear: null, withdrawnYear: null }), null);
     assert.equal(getYear(null), null);
 });
