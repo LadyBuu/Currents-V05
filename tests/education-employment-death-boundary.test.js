@@ -48,9 +48,11 @@ test('education death cleanup leaves post-resurrection appointments untouched', 
     ];
     const calls = [];
     const context = {
-        window: { masterData: { data: { educationalInstitutions: institutions } } },
+        window: {
+            isValidYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999,
+            masterData: { data: { educationalInstitutions: institutions } }
+        },
         _getCurrentYear: () => 1930,
-        window: { isValidYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999 },
         endHeadmasterTerm: (id, year) => {
             calls.push(['headmaster', id, year]);
             return { success: true };
@@ -150,7 +152,7 @@ test('education death cleanup accepts BCE world years', () => {
         Number
     };
     vm.runInNewContext(
-        extractFunction(source, 'handleCharacterDeath') + '\\nthis.handle = handleCharacterDeath;',
+        extractFunction(source, 'handleCharacterDeath') + '\nthis.handle = handleCharacterDeath;',
         context
     );
 
