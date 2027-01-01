@@ -249,7 +249,10 @@ test('annual tuition uses selected-year institution policy instead of stale enro
         ]
     });
 
-    const result = harness.commands.chargeAnnualTuition('school-a', 'student-a', 41);
+    const result = harness.commands.chargeAnnualTuition('school-a', 'student-a', 41, {
+        household: { id: 'house-a' },
+        availableWealth: 500
+    });
 
     assert.equal(result.success, true, JSON.stringify(result));
     assert.equal(result.amount, 100);
