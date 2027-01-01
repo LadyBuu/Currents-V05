@@ -708,7 +708,7 @@
      * Writes the character reverse index for a member addition.
      */
     function _writeCharacterMembership(characterId, householdId, householdName,
-                                        year, role, isHead) {
+                                        year, role, isHead, sourceEventId) {
         var history = _getCharacterHistory(characterId);
         history.push({
             householdId: householdId,
@@ -718,6 +718,7 @@
             leftReason: null,
             role: role,
             isHead: isHead,
+            sourceEventId: typeof sourceEventId === 'string' ? sourceEventId : null,
             timestamp: Date.now()
         });
 
@@ -779,7 +780,7 @@
     // mutable current member flags. The first recorded transition seeds the
     // previous head from the pre-change member snapshot so older years remain
     // resolvable after the first succession event.
-    function _recordHouseholdHeadChange(household, newHeadId, year, reason, previousHead) {
+    function _recordHouseholdHeadChange(household, newHeadId, year, reason, previousHead, sourceEventId) {
         if (!household || typeof year !== 'number' || !isFinite(year)
             || Math.floor(year) !== year) return;
         if (!Array.isArray(household.headHistory)) household.headHistory = [];
@@ -794,29 +795,37 @@
                 sequence: 0
             });
         }
-        var sequence = 0;
-        household.headHistory.forEach(function (entry) {
-            if (entry && entry.year === year && typeof entry.sequence === 'number') {
-                sequence = Math.max(sequence, entry.sequence + 1);
-            }
-        });
         var normalizedReason = reason || 'Headship changed';
-        var existingHeadEvent = household.headHistory.some(function (entry) {
-            return entry && entry.year === year &&
-                (entry.characterId || null) === (newHeadId || null) &&
-                entry.reason === normalizedReason;
-        });
-        if (!existingHeadEvent) {
-            household.headHistory.push({
-                characterId: newHeadId || null,
-                year: year,
-                reason: normalizedReason,
-                sequence: sequence
+        var sourceHeadEvent = typeof sourceEventId === 'string' && sourceEventId
+            ? household.headHistory.find(function (entry) { return entry && entry.sourceEventId === sourceEventId; }) : null;
+        if (sourceHeadEvent) {
+            if ((sourceHeadEvent.characterId || null) !== (newHeadId || null)) return;
+            sourceHeadEvent.year = year;
+            sourceHeadEvent.reason = normalizedReason;
+        } else {
+            var sequence = 0;
+            household.headHistory.forEach(function (entry) {
+                if (entry && entry.year === year && typeof entry.sequence === 'number') {
+                    sequence = Math.max(sequence, entry.sequence + 1);
+                }
             });
-            household.headHistory.sort(function (a, b) {
-                return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
+            var existingHeadEvent = household.headHistory.some(function (entry) {
+                return entry && entry.year === year &&
+                    (entry.characterId || null) === (newHeadId || null) &&
+                    entry.reason === normalizedReason;
             });
+            if (!existingHeadEvent) {
+                var newHeadEvent = {
+                    characterId: newHeadId || null, year: year,
+                    reason: normalizedReason, sequence: sequence
+                };
+                if (typeof sourceEventId === 'string' && sourceEventId) newHeadEvent.sourceEventId = sourceEventId;
+                household.headHistory.push(newHeadEvent);
+            }
         }
+        household.headHistory.sort(function (a, b) {
+            return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
+        });
 
         // Headship changes also alter the household role. Preserve those
         // role changes in the character reverse index instead of leaving
@@ -1674,6 +1683,7 @@
                 from: oldStatus,
                 to: status,
                 reason: options.reason || null,
+                sourceEventId: typeof options.sourceEventId === 'string' ? options.sourceEventId : null,
                 timestamp: Date.now()
             });
         }
@@ -1690,6 +1700,107 @@
             status: status,
             previousStatus: oldStatus
         });
+    }
+
+    function recordInheritance(householdId, record) {
+        var household = _internal.getHouseholdRecord(householdId);
+        if (!household) return _fail('NOT_FOUND', 'Household not found');
+        if (!record || typeof record !== 'object'
+            || typeof record.sourceEventId !== 'string' || !record.sourceEventId.trim()
+            || typeof record.deceasedId !== 'string' || !record.deceasedId
+            || typeof record.heirId !== 'string' || !record.heirId
+            || _resolveYear(record.year) !== record.year) {
+            return _fail('INVALID_INHERITANCE_RECORD',
+                'Inheritance requires deceasedId, heirId, a valid year and sourceEventId.');
+        }
+        if (!Array.isArray(household.inheritanceHistory)) household.inheritanceHistory = [];
+        var existing = household.inheritanceHistory.find(function (entry) {
+            return entry && entry.sourceEventId === record.sourceEventId;
+        });
+        if (existing) {
+            if (existing.deceasedId !== record.deceasedId || existing.heirId !== record.heirId) {
+                return _fail('INHERITANCE_SOURCE_CONFLICT',
+                    'The death source event is already associated with a different inheritance.');
+            }
+            if (existing.year === record.year) return _ok({ alreadyApplied: true, sourceEventId: record.sourceEventId });
+            var lower = Math.min(existing.year, record.year);
+            var upper = Math.max(existing.year, record.year);
+            var headHistory = Array.isArray(household.headHistory) ? household.headHistory : [];
+            if (headHistory.some(function (entry) {
+                return entry && entry.sourceEventId !== record.sourceEventId
+                    && typeof entry.year === 'number' && entry.year >= lower && entry.year <= upper;
+            })) return _fail('INHERITANCE_CORRECTION_CONFLICT',
+                'A separate headship event falls between the original and corrected death years.');
+            var headEvent = headHistory.find(function (entry) {
+                return entry && entry.sourceEventId === record.sourceEventId;
+            });
+            if (!headEvent) return _fail('INHERITANCE_HEAD_HISTORY_MISSING',
+                'The source-keyed inheritance has no matching headship event to correct.');
+            if (headEvent.characterId !== record.heirId) {
+                return _fail('INHERITANCE_HEAD_HISTORY_CONFLICT',
+                    'The source-keyed headship event no longer names the recorded heir.');
+            }
+            var heir = window.CharacterState && window.CharacterState._getLiveCharacterForMutation
+                ? window.CharacterState._getLiveCharacterForMutation(record.heirId) : null;
+            var characterHistory = heir && Array.isArray(heir.householdHistory)
+                ? heir.householdHistory.map(function (entry) { return Object.assign({}, entry); }) : [];
+            var membershipEvent = characterHistory.find(function (entry) {
+                return entry && entry.sourceEventId === record.sourceEventId;
+            });
+            if (membershipEvent) {
+                var membershipConflict = characterHistory.some(function (entry) {
+                    return entry && entry.sourceEventId !== record.sourceEventId
+                        && entry.householdId === householdId
+                        && ((typeof entry.joinedYear === 'number' && entry.joinedYear >= lower && entry.joinedYear <= upper)
+                            || (typeof entry.leftYear === 'number' && entry.leftYear >= lower && entry.leftYear <= upper));
+                });
+                if (membershipConflict || (typeof membershipEvent.leftYear === 'number' && membershipEvent.leftYear <= upper)) {
+                    return _fail('INHERITANCE_MEMBERSHIP_CORRECTION_CONFLICT',
+                        'The heir has a later or conflicting household membership event.');
+                }
+                membershipEvent.joinedYear = record.year;
+            }
+            existing.year = record.year;
+            existing.correctedAt = Date.now();
+            headEvent.year = record.year;
+            (Array.isArray(household.eventLog) ? household.eventLog : []).forEach(function (entry) {
+                if (entry && entry.sourceEventId === record.sourceEventId) {
+                    entry.year = record.year;
+                    entry.correctedAt = Date.now();
+                }
+            });
+            (household.members || []).forEach(function (member) {
+                if (member && member.sourceEventId === record.sourceEventId) {
+                    member.joinedYear = record.year;
+                    if (member.isHead) member.headSince = record.year;
+                }
+            });
+            if (membershipEvent) {
+                var update = _cc.updateCharacterFields(record.heirId, { householdHistory: characterHistory });
+                if (!update || update.success !== true) return _fail(
+                    update && update.code || 'CHARACTER_UPDATE_FAILED',
+                    update && update.reason || 'Could not correct the heir membership history.');
+            }
+            headHistory.sort(function (a, b) {
+                return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
+            });
+            household.updatedAt = Date.now();
+            _commit('householdInheritanceCorrected', {
+                householdId: householdId, sourceEventId: record.sourceEventId,
+                deceasedId: record.deceasedId, heirId: record.heirId, year: record.year
+            });
+            return _ok({ corrected: true, sourceEventId: record.sourceEventId });
+        }
+        household.inheritanceHistory.push({
+            sourceEventId: record.sourceEventId, deceasedId: record.deceasedId,
+            heirId: record.heirId, year: record.year, timestamp: Date.now()
+        });
+        household.updatedAt = Date.now();
+        _commit('householdInheritanceRecorded', {
+            householdId: householdId, sourceEventId: record.sourceEventId,
+            deceasedId: record.deceasedId, heirId: record.heirId, year: record.year
+        });
+        return _ok({ recorded: true, sourceEventId: record.sourceEventId });
     }
 
     function recordEvent(householdId, event) {
@@ -1858,7 +1969,8 @@
                 household.name,
                 year,
                 role,
-                isHead
+                isHead,
+                options.sourceEventId
             );
             if (!indexResult.success) {
                 // Roll back the household-side mutation.
@@ -2285,7 +2397,8 @@
             isHead: carriedIsHead,
             joinedYear: year,
             headSince: carriedIsHead ? year : null,
-            notes: options.notes || 'Transferred'
+            notes: options.notes || 'Transferred',
+            sourceEventId: typeof options.sourceEventId === 'string' ? options.sourceEventId : null
         });
         target.updatedAt = Date.now();
 
@@ -2301,7 +2414,7 @@
 
         var writeResult = _writeCharacterMembership(
             characterId, targetHouseholdId, target.name, year,
-            carriedRole, carriedIsHead
+            carriedRole, carriedIsHead, options.sourceEventId
         );
         if (!writeResult.success) {
             restoreHouseholds();
@@ -2321,7 +2434,7 @@
         if (carriedIsHead) {
             _recordHouseholdHeadChange(
                 target, characterId, year, reason || 'Head transferred into household',
-                targetPreviousHead
+                targetPreviousHead, options.sourceEventId
             );
         }
 
@@ -2439,7 +2552,7 @@
                 'Head change could not be applied to the household record');
         }
 
-        _recordHouseholdHeadChange(household, characterId, year, reason, previousHead);
+        _recordHouseholdHeadChange(household, characterId, year, reason, previousHead, options.sourceEventId);
         household.updatedAt = Date.now();
 
         _commit('householdHeadSet', {
@@ -3704,7 +3817,7 @@
 
     // A dead character keeps their membership as history, but cannot stay
     // head of a household or hold an open staff position.
-    function handleCharacterDeath(characterId, year) {
+    function handleCharacterDeath(characterId, year, sourceEventId) {
         if (!_hasId(characterId)) {
             return _fail('INVALID_INPUT', 'characterId is required');
         }
@@ -3788,9 +3901,10 @@
                     ? 'Succession after death' : 'Head died without successor';
                 var headChangeAlreadyRecorded = Array.isArray(household.headHistory) &&
                     household.headHistory.some(function (entry) {
-                        return entry && entry.year === y &&
-                            (entry.characterId || null) === (successorId || null) &&
-                            entry.reason === headChangeReason;
+                        return entry && ((sourceEventId && entry.sourceEventId === sourceEventId)
+                            || (entry.year === y &&
+                                (entry.characterId || null) === (successorId || null) &&
+                                entry.reason === headChangeReason));
                     });
                 var currentHead = household.members.filter(function (member) {
                     return member && member.isHead === true;
@@ -3818,12 +3932,14 @@
                                 headSequence = Math.max(headSequence, entry.sequence + 1);
                             }
                         });
-                        household.headHistory.push({
+                        var deathHeadEvent = {
                             characterId: successorId || null,
                             year: y,
                             reason: headChangeReason,
                             sequence: headSequence
-                        });
+                        };
+                        if (sourceEventId) deathHeadEvent.sourceEventId = sourceEventId;
+                        household.headHistory.push(deathHeadEvent);
                         household.headHistory.sort(function (a, b) {
                             return a.year - b.year || (a.sequence || 0) - (b.sequence || 0);
                         });
@@ -3832,7 +3948,8 @@
                     _recordHouseholdHeadChange(
                         household, successorId || null, y,
                         headChangeReason,
-                        deceasedHead
+                        deceasedHead,
+                        sourceEventId
                     );
                 }
                 changed = true;
@@ -4326,6 +4443,7 @@
         updateHouseholdNameSilent: updateHouseholdNameSilent,
         setStatus: setStatus,
         recordEvent: recordEvent,
+        recordInheritance: recordInheritance,
 
         // Members
         addMember: addMember,

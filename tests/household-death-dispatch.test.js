@@ -100,3 +100,29 @@ test('household death dispatch remains optional when household modules are not l
     assert.equal(result.success, true);
     assert.deepEqual(Array.from(result.outcomes), []);
 });
+
+
+test('source-keyed household inheritance runs before household death cleanup', () => {
+    const calls = [];
+    const window = {
+        HouseholdAssignment: {
+            processHouseholdInheritanceOnDeath: (id, options) => {
+                calls.push(['inheritance', id, options.deathYear, options.sourceEventId]);
+                return { success: true };
+            }
+        },
+        HouseholdCommands: {
+            handleCharacterDeath: (id, year, sourceEventId) => {
+                calls.push(['household', id, year, sourceEventId]);
+                return { success: true };
+            }
+        }
+    };
+    const dispatch = loadDispatcher(window);
+    const result = dispatch('character-a', 1912, 'death:character-a:life-2');
+    assert.equal(result.success, true);
+    assert.deepEqual(calls, [
+        ['inheritance', 'character-a', 1912, 'death:character-a:life-2'],
+        ['household', 'character-a', 1912, 'death:character-a:life-2']
+    ]);
+});
