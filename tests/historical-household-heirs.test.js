@@ -238,7 +238,7 @@ test('external heir already in another household is refused before either househ
     };
     vm.runInNewContext(
         extractFunction(assignmentSource, 'transferHouseholdToHeir') +
-        '\\nthis.transfer = transferHouseholdToHeir;',
+        '\nthis.transfer = transferHouseholdToHeir;',
         context
     );
 
