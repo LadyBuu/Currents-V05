@@ -45,6 +45,8 @@ test('adoption child list supports minimum and maximum age filters', () => {
   const source = read('js/tabs/events-adoption-tab.js');
   assert.match(source, /data-input="child-age-min"/);
   assert.match(source, /data-input="child-age-max"/);
+  assert.match(source, /data-input="child-age-min" min="0" max="150" step="1"/);
+  assert.match(source, /data-input="child-age-max" min="0" max="150" step="1"/);
   assert.match(source, /c\.age < minChildAge/);
   assert.match(source, /c\.age > maxChildAge/);
   assert.match(source, /key === 'child-age-min' \|\| key === 'child-age-max'/);
