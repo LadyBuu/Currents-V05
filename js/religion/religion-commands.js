@@ -811,8 +811,11 @@
             // ended because this character died. A voluntary removal or an
             // older ambiguous legacy note is not enough evidence.
             var history = Array.isArray(canonical.leaderHistory)
-                ? canonical.leaderHistory.slice() : [];
+                ? canonical.leaderHistory.map(function (entry) {
+                    return entry ? Object.assign({}, entry) : entry;
+                }) : [];
             var historyChanged = false;
+            var religionCorrections = [];
             for (var i = 0; i < history.length; i++) {
                 var ended = history[i];
                 if (!ended || ended.characterId !== characterId ||
@@ -826,7 +829,7 @@
 
                 ended.endYear = deathYear;
                 historyChanged = true;
-                correctedHistory.push({
+                religionCorrections.push({
                     religionId: canonical.id,
                     previousEndYear: existingEndYear,
                     endYear: deathYear
@@ -840,6 +843,7 @@
                 try {
                     _state()._updateReligion(canonical.id, candidate);
                     _commit('religionLeaderDeathBackdated', candidate);
+                    correctedHistory = correctedHistory.concat(religionCorrections);
                 } catch (historyError) {
                     failures.push(historyError && historyError.message
                         ? historyError.message : String(historyError));
