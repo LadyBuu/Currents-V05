@@ -462,6 +462,13 @@ test('source-keyed rank death correction only backdates the matching life-event 
     assert.equal(otherLife.unchanged, true);
     assert.equal(character.rankAssignments[0].deprecatedYear, 1930);
 
+    const legacyRetry = context.run('c1', 'rank-a', {
+        effectiveYear: 1920, reason: 'death'
+    });
+    assert.equal(legacyRetry.success, true);
+    assert.equal(legacyRetry.unchanged, true);
+    assert.equal(character.rankAssignments[0].deprecatedYear, 1930);
+
     const matchingLife = context.run('c1', 'rank-a', {
         effectiveYear: 1920, reason: 'death', sourceEventId: 'death:c1:life-2'
     });
