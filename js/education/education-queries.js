@@ -831,7 +831,8 @@
                 var eligible = events.map(function (event, index) {
                     return { event: event, index: index };
                 }).filter(function (item) {
-                    return item.event && Number.isInteger(Number(item.event.year)) &&
+                    return item.event && item.event.year !== undefined && item.event.year !== null &&
+                        Number.isInteger(Number(item.event.year)) &&
                         Number(item.event.year) <= year &&
                         ['enrolled', 'withdrawn', 'graduated'].indexOf(item.event.status) !== -1;
                 }).sort(function (a, b) {
@@ -842,6 +843,7 @@
                 status = latest.status;
                 statusYear = Number(latest.year);
             } else {
+                if (record.enrolledYear === undefined || record.enrolledYear === null) return;
                 var enrolledYear = Number(record.enrolledYear);
                 var validEnrollmentYear = typeof window.isValidYear === 'function'
                     ? window.isValidYear(enrolledYear) === true
@@ -851,12 +853,16 @@
                 statusYear = enrolledYear;
                 var withdrawnYear = Number(record.withdrawnYear);
                 var graduationYear = Number(record.graduationYear);
-                if (record.withdrawn === true && Number.isInteger(withdrawnYear) &&
+                if (record.withdrawn === true &&
+                    record.withdrawnYear !== undefined && record.withdrawnYear !== null &&
+                    Number.isInteger(withdrawnYear) &&
                     withdrawnYear >= enrolledYear && withdrawnYear <= year) {
                     status = 'withdrawn';
                     statusYear = withdrawnYear;
                 }
-                if (record.graduated === true && Number.isInteger(graduationYear) &&
+                if (record.graduated === true &&
+                    record.graduationYear !== undefined && record.graduationYear !== null &&
+                    Number.isInteger(graduationYear) &&
                     graduationYear >= enrolledYear && graduationYear <= year &&
                     (status !== 'withdrawn' || graduationYear >= statusYear)) {
                     status = 'graduated';
