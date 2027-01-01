@@ -794,7 +794,10 @@
         var failures = [];
         var deathYear = year === undefined || year === null
             ? _getCurrentYear() : Number(year);
-        if (!Number.isInteger(deathYear) || deathYear < 1) {
+        if (!Number.isInteger(deathYear) ||
+            (typeof window.isValidYear === 'function'
+                ? window.isValidYear(deathYear) !== true
+                : deathYear < 1)) {
             return _deny('A valid death year is required.');
         }
 
