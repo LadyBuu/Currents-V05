@@ -163,7 +163,7 @@ test('explicit-year lifecycle classifiers reject invalid historical years', () =
 });
 
 
-test('seeded mortality rolls are stable for each character and year regardless of iteration order', () => {
+test('seeded mortality rolls are stable for each character and year regardless of iteration order', async () => {
     const source = fs.readFileSync(
         path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
         'utf8'
@@ -172,7 +172,7 @@ test('seeded mortality rolls are stable for each character and year regardless o
         { id: 'alpha', birthYear: 1880, isDeceased: false },
         { id: 'beta', birthYear: 1890, isDeceased: false }
     ];
-    function run(order, year) {
+    async function run(order, year) {
         const observed = [];
         const context = {
             _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
@@ -202,7 +202,7 @@ test('seeded mortality rolls are stable for each character and year regardless o
             '\nthis.advanceMortality = advanceMortality;',
             context
         );
-        const result = context.advanceMortality(1, {
+        const result = await context.advanceMortality(1, {
             startYear: year,
             seed: 'annual-seed-01',
             skipSettlements: true
@@ -211,14 +211,14 @@ test('seeded mortality rolls are stable for each character and year regardless o
         return observed.sort((a, b) => a.id.localeCompare(b.id));
     }
 
-    const first = run(['alpha', 'beta'], 1910);
-    const replay = run(['beta', 'alpha'], 1910);
-    const nextYear = run(['alpha', 'beta'], 1911);
+    const first = await run(['alpha', 'beta'], 1910);
+    const replay = await run(['beta', 'alpha'], 1910);
+    const nextYear = await run(['alpha', 'beta'], 1911);
     assert.deepEqual(first, replay);
     assert.notDeepEqual(first, nextYear);
 });
 
-test('seeded mortality rejects invalid seed values before evaluating characters', () => {
+test('seeded mortality rejects invalid seed values before evaluating characters', async () => {
     const source = fs.readFileSync(
         path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
         'utf8'
@@ -235,7 +235,7 @@ test('seeded mortality rejects invalid seed values before evaluating characters'
         '\nthis.advanceMortality = advanceMortality;',
         context
     );
-    const result = context.advanceMortality(1, { startYear: 1900, seed: { bad: true } });
+    const result = await context.advanceMortality(1, { startYear: 1900, seed: { bad: true } });
     assert.equal(result.success, false);
     assert.match(result.reason, /seed must be a string or finite number/);
 });
@@ -341,7 +341,7 @@ test('mortality preview requires an explicit year and reports a capped preview',
 });
 
 
-test('mortality never processes settlement finance and rejects the legacy opt-in', () => {
+test('mortality never processes settlement finance and rejects the legacy opt-in', async () => {
     const source = fs.readFileSync(
         path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
         'utf8'
@@ -365,12 +365,12 @@ test('mortality never processes settlement finance and rejects the legacy opt-in
         context
     );
 
-    const mortalityOnly = context.advanceMortality(2, { startYear: 1900 });
+    const mortalityOnly = await context.advanceMortality(2, { startYear: 1900 });
     assert.equal(mortalityOnly.success, true);
     assert.equal(mortalityOnly.settlementsSkipped, true);
     assert.equal(settlementRuns, 0);
 
-    const legacyCombined = context.advanceMortality(2, {
+    const legacyCombined = await context.advanceMortality(2, {
         startYear: 1900,
         processSettlements: true
     });
@@ -380,7 +380,7 @@ test('mortality never processes settlement finance and rejects the legacy opt-in
 });
 
 
-test('mortality preview and forward commitment share a stable default seed for the same start year', () => {
+test('mortality preview and forward commitment share a stable default seed for the same start year', async () => {
     const source = fs.readFileSync(
         path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
         'utf8'
@@ -448,8 +448,8 @@ test('mortality preview and forward commitment share a stable default seed for t
         commitmentContext
     );
 
-    const committedA = commitmentContext.advanceMortality(2, { startYear: 1900 });
-    const committedB = commitmentContext.advanceMortality(2, { startYear: 1900 });
+    const committedA = await commitmentContext.advanceMortality(2, { startYear: 1900 });
+    const committedB = await commitmentContext.advanceMortality(2, { startYear: 1900 });
     assert.equal(committedA.seed, expectedSeed);
     assert.equal(committedA.deterministic, true);
     assert.equal(committedA.deathCount, 0);
@@ -458,7 +458,7 @@ test('mortality preview and forward commitment share a stable default seed for t
 });
 
 
-test('default mortality rolls are stable for overlapping and segmented year ranges', () => {
+test('default mortality rolls are stable for overlapping and segmented year ranges', async () => {
     const source = fs.readFileSync(
         path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
         'utf8'
@@ -468,7 +468,7 @@ test('default mortality rolls are stable for overlapping and segmented year rang
         { id: 'beta', birthYear: 1890, isDeceased: false }
     ];
 
-    function seedsFor(startYear, yearsAdvanced) {
+    async function seedsFor(startYear, yearsAdvanced) {
         const observed = [];
         const context = {
             _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
@@ -492,13 +492,13 @@ test('default mortality rolls are stable for overlapping and segmented year rang
             String.fromCharCode(10) + 'this.advanceMortality = advanceMortality;',
             context
         );
-        const result = context.advanceMortality(yearsAdvanced, { startYear });
+        const result = await context.advanceMortality(yearsAdvanced, { startYear });
         assert.equal(result.success, true);
         return observed;
     }
 
-    const longRun = seedsFor(1900, 2).filter(item => item.year === 1902);
-    const segmentedRun = seedsFor(1901, 1).filter(item => item.year === 1902);
+    const longRun = (await seedsFor(1900, 2)).filter(item => item.year === 1902);
+    const segmentedRun = (await seedsFor(1901, 1)).filter(item => item.year === 1902);
     assert.deepEqual(segmentedRun, longRun);
     assert.ok(longRun.every(item => item.seed === 'currents-mortality-v1'));
 });
@@ -568,7 +568,7 @@ test('same-year death and resurrection ordering follows life-event array order',
 });
 
 
-test('persisted mortality operations are idempotent and reject parameter reuse', () => {
+test('persisted mortality operations are idempotent and reject parameter reuse', async () => {
     const source = fs.readFileSync(
         path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
         'utf8'
@@ -624,24 +624,24 @@ test('persisted mortality operations are idempotent and reject parameter reuse',
         context
     );
 
-    const first = context.advanceMortality(1, { startYear: 1900, operationId: 'batch-1' });
+    const first = await context.advanceMortality(1, { startYear: 1900, operationId: 'batch-1' });
     assert.equal(first.success, true);
     assert.equal(first.status, 'completed');
     assert.equal(first.operationId, 'batch-1');
     assert.ok(saves >= 2);
 
-    const replay = context.advanceMortality(1, { startYear: 1900, operationId: 'batch-1' });
+    const replay = await context.advanceMortality(1, { startYear: 1900, operationId: 'batch-1' });
     assert.equal(replay.success, true);
     assert.equal(replay.replayed, true);
     assert.equal(evaluations, 0);
 
-    const conflict = context.advanceMortality(2, { startYear: 1900, operationId: 'batch-1' });
+    const conflict = await context.advanceMortality(2, { startYear: 1900, operationId: 'batch-1' });
     assert.equal(conflict.success, false);
     assert.equal(conflict.code, 'MORTALITY_OPERATION_ID_CONFLICT');
     assert.equal(evaluations, 0);
 });
 
-test('persisted mortality resumes a death whose cascade was interrupted after its dated death fact was saved', () => {
+test('persisted mortality resumes a death whose cascade was interrupted after its dated death fact was saved', async () => {
     const source = fs.readFileSync(
         path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
         'utf8'
@@ -745,7 +745,7 @@ test('persisted mortality resumes a death whose cascade was interrupted after it
         context
     );
 
-    const result = context.advanceMortality(1, { startYear: 1900, operationId: 'batch-recovery' });
+    const result = await context.advanceMortality(1, { startYear: 1900, operationId: 'batch-recovery' });
     assert.equal(result.success, true);
     assert.equal(result.status, 'completed');
     assert.equal(cascadeRetries, 1);
