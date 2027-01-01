@@ -379,7 +379,12 @@
             ? null : Number(record.startYear);
         var endYear = record.endYear === undefined || record.endYear === null
             ? null : Number(record.endYear);
-        if (!_isValidWorldYear(deathYear) ||
+        var validDeathYear = Number.isInteger(deathYear)
+            && deathYear >= -10000 && deathYear <= 9999;
+        if (typeof window !== 'undefined' && typeof window.isValidYear === 'function') {
+            validDeathYear = window.isValidYear(deathYear) === true;
+        }
+        if (!validDeathYear ||
             startYear === null || !Number.isInteger(startYear) || startYear > deathYear ||
             endYear === null || !Number.isInteger(endYear) || endYear <= deathYear) {
             return { success: false, code: 'EDGE_NOT_BACKDATEABLE', message: 'Relationship chronology does not prove that it was active in the corrected death year.' };
