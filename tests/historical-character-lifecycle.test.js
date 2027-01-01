@@ -877,6 +877,7 @@ test('persisted mortality refuses to mutate characters when the IndexedDB journa
     };
     const context = {
         window,
+        _hasId: value => typeof value === 'string' && value.length > 0,
         _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
         _isValidYear: value => Number.isInteger(value) && value > 0,
         _mortalityOperationSignature: (start, count, seed, max) => JSON.stringify([start, count, seed, max]),
