@@ -2490,6 +2490,10 @@
                     var assignmentStartYear = Number(a.startYear);
                     if (!Number.isInteger(assignmentStartYear) ||
                         assignmentStartYear > endYear) continue;
+                } else if (endYear !== window.getCurrentYear()) {
+                    // An undated legacy leader term cannot safely be
+                    // projected into an earlier historical death year.
+                    continue;
                 }
 
                 if (a.endYear !== null && a.endYear !== undefined) {
