@@ -168,7 +168,7 @@ test('death correction backdates only rank deprecations explicitly caused by dea
     };
     vm.runInNewContext(
         extractFunction(source, 'deprecateRanksOnDeath') +
-        '\\nthis.run = deprecateRanksOnDeath;',
+        '\nthis.run = deprecateRanksOnDeath;',
         context
     );
 
@@ -203,7 +203,7 @@ test('rank death cascade reports assignment and renumber failures instead of hid
     };
     vm.runInNewContext(
         extractFunction(source, 'deprecateRanksOnDeath') +
-        '\\nthis.run = deprecateRanksOnDeath;',
+        '\nthis.run = deprecateRanksOnDeath;',
         context
     );
 
@@ -249,8 +249,8 @@ test('character rank commands persist death reason and allow only an earlier dea
     };
     vm.runInNewContext(
         extractFunction(source, '_normaliseRankAssignment') +
-        '\\n' + extractFunction(source, 'deprecateRankAssignment') +
-        '\\nthis.run = deprecateRankAssignment;',
+        '\n' + extractFunction(source, 'deprecateRankAssignment') +
+        '\nthis.run = deprecateRankAssignment;',
         context
     );
 
@@ -293,8 +293,8 @@ test('manual or undated legacy rank deprecations are not backdated by a death', 
     };
     vm.runInNewContext(
         extractFunction(source, '_normaliseRankAssignment') +
-        '\\n' + extractFunction(source, 'deprecateRankAssignment') +
-        '\\nthis.run = deprecateRankAssignment;',
+        '\n' + extractFunction(source, 'deprecateRankAssignment') +
+        '\nthis.run = deprecateRankAssignment;',
         context
     );
 
