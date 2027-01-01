@@ -441,7 +441,10 @@ test('mortality preview and forward commitment share a stable default seed for t
         _die: () => ({ ok: true })
     };
     vm.runInNewContext(
-        extractFunction(source, 'advanceMortality') + '\nthis.advanceMortality = advanceMortality;',
+        extractFunction(source, '_mortalityOperationSignature') +
+        '\n' + extractFunction(source, '_mortalityOperationIdFor') +
+        '\n' + extractFunction(source, 'advanceMortality') +
+        '\nthis.advanceMortality = advanceMortality;',
         commitmentContext
     );
 
@@ -483,7 +486,10 @@ test('default mortality rolls are stable for overlapping and segmented year rang
             console
         };
         vm.runInNewContext(
-            extractFunction(source, 'advanceMortality') + String.fromCharCode(10) + 'this.advanceMortality = advanceMortality;',
+            extractFunction(source, '_mortalityOperationSignature') +
+            String.fromCharCode(10) + extractFunction(source, '_mortalityOperationIdFor') +
+            String.fromCharCode(10) + extractFunction(source, 'advanceMortality') +
+            String.fromCharCode(10) + 'this.advanceMortality = advanceMortality;',
             context
         );
         const result = context.advanceMortality(yearsAdvanced, { startYear });
