@@ -60,6 +60,21 @@
         return window.masterData?.data?.places || [];
     }
 
+    // HouseholdQueries owns the public household enumeration API. HouseholdState
+    // intentionally exposes canonical records only through its internal facade.
+    // Keep the state fallback for older integrations, but prefer the query layer.
+    function _getHouseholds() {
+        if (window.HouseholdQueries &&
+            typeof window.HouseholdQueries.getAllHouseholds === 'function') {
+            return window.HouseholdQueries.getAllHouseholds({ includeDeprecated: false });
+        }
+        if (window.HouseholdState &&
+            typeof window.HouseholdState.getAllHouseholds === 'function') {
+            return window.HouseholdState.getAllHouseholds({ includeDeprecated: false });
+        }
+        return null;
+    }
+
     function _saveMasterData() {
         if (typeof window.saveMasterData !== 'function') {
             return false;
@@ -87,7 +102,7 @@
             need('Historical profession projection', window.CharacterCommands, 'getProfessionAtYear');
             if (!(typeof window.calculateCharacterSalary === 'function' || (window.CharacterCommands && typeof window.CharacterCommands.calculateCharacterSalary === 'function'))) blockers.push('Character salary calculation is unavailable.');
             if (!(window.HouseholdEconomy && (typeof window.HouseholdEconomy.reconcileAnnualSalary === 'function' || typeof window.HouseholdEconomy.receiveSalary === 'function') || typeof window.receiveSalary === 'function')) blockers.push('Household salary reconciliation is unavailable.');
-            need('Household enumeration', window.HouseholdState, 'getAllHouseholds');
+            need('Household enumeration', window.HouseholdQueries, 'getAllHouseholds');
             if (!window.HouseholdState || !window.HouseholdState._internal || typeof window.HouseholdState._internal.getHouseholdRecord !== 'function') blockers.push('Household salary-history access is unavailable.');
         }
         if (options.processTuition !== false) {
@@ -106,7 +121,7 @@
         if (options.processGovernmentSalaries !== false) need('Government salary processing', window.GovernmentCommands, 'processGovernmentSalaries');
         if (options.collectTaxes !== false) need('Household tax collection', window.GovernmentCommands, 'collectAllHouseholdTaxes');
         if (options.processIndustry !== false) need('Industry annual processing', window.IndustryProcessor, 'processAllEnterprises');
-        if (options.processHouseholdEconomy !== false) { need('Household enumeration', window.HouseholdState, 'getAllHouseholds'); need('Household annual economy', window.HouseholdEconomy, 'processAnnualEconomy'); }
+        if (options.processHouseholdEconomy !== false) { need('Household enumeration', window.HouseholdQueries, 'getAllHouseholds'); need('Household annual economy', window.HouseholdEconomy, 'processAnnualEconomy'); }
         if (options.processResidences !== false) need('Annual residence vacancy processing', window.ResidenceSystem, 'processAnnualVacancy');
         if (options.processSettlements !== false) need('Settlement annual processing', window.SettlementAnnualProcessor, 'processAllSettlementsAnnual');
         return { success: blockers.length === 0, ready: blockers.length === 0, year: year, blockers: blockers };
@@ -436,16 +451,16 @@
     function _reverseStaleAnnualCharacterSalarySources(year, activeSources, preservedSources, results) {
         var state = window.HouseholdState;
         var economy = window.HouseholdEconomy;
-        if (!state || typeof state.getAllHouseholds !== 'function' ||
-            !state._internal || typeof state._internal.getHouseholdRecord !== 'function') {
+        var households = _getHouseholds();
+        if (!Array.isArray(households) ||
+            !state || !state._internal ||
+            typeof state._internal.getHouseholdRecord !== 'function') {
             results.errors.push({
                 system: 'character_salary',
-                error: 'Household enumeration is unavailable; stale annual salary reconciliation could not run.'
+                error: 'Household enumeration or canonical household records are unavailable; stale annual salary reconciliation could not run.'
             });
             return;
         }
-
-        var households = state.getAllHouseholds({ includeDeprecated: false });
         if (!Array.isArray(households)) {
             results.errors.push({
                 system: 'character_salary',
@@ -893,12 +908,8 @@
 
     function _processAllHouseholdEconomy(year, options) {
         options = options || {};
-        var households = [];
-        var householdStateAvailable = typeof window.HouseholdState !== 'undefined' &&
-            typeof window.HouseholdState.getAllHouseholds === 'function';
-        if (householdStateAvailable) {
-            households = window.HouseholdState.getAllHouseholds({ includeDeprecated: false });
-        }
+        var households = _getHouseholds();
+        var householdEnumerationAvailable = Array.isArray(households);
 
         var results = {
             total: Array.isArray(households) ? households.length : 0,
@@ -908,12 +919,10 @@
             errors: []
         };
 
-        if (!householdStateAvailable || !Array.isArray(households)) {
+        if (!householdEnumerationAvailable) {
             results.errors.push({
                 system: 'household_economy',
-                error: !householdStateAvailable
-                    ? 'HouseholdState.getAllHouseholds is not available; annual household coverage could not be enumerated.'
-                    : 'HouseholdState.getAllHouseholds did not return a valid household list.'
+                error: 'HouseholdQueries.getAllHouseholds did not return a valid household list; annual household coverage could not be enumerated.'
             });
             return results;
         }
