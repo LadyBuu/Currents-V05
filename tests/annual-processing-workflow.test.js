@@ -116,11 +116,15 @@ test('annual workflow is explicit, reports its scope and exposes the report acce
     assert.match(page, /window\.confirm\(confirmText\)/);
     assert.match(page, /button\.disabled=true/);
     assert.match(page, /aria-live="polite"/);
-    assert.match(page, /getAnnualProcessingPreflight\(year,annualOptions\)/);\n    assert.match(page, /processFullAnnualUpdate\(year,annualOptions\)/);
+    assert.match(page, /getAnnualProcessingPreflight\(year,annualOptions\)/);
+    assert.match(page, /processFullAnnualUpdate\(year,annualOptions\)/);
     assert.match(page, /Reported errors/);
     assert.match(page, /does not execute a dry run/);
     assert.match(page, /Character life-state snapshot \(no new mortality roll\)/);
-    assert.match(page, /does not roll new mortality/);\n    assert.match(page, /Resident tax collection and residence-vacancy processing are excluded/);\n    assert.doesNotMatch(page, /<li>Household tax collection<\\/li>/);\n    assert.doesNotMatch(page, /<li>Residence vacancy processing<\\/li>/);
+    assert.match(page, /does not roll new mortality/);
+    assert.match(page, /Resident tax collection and residence-vacancy processing are excluded/);
+    assert.doesNotMatch(page, /<li>Household tax collection<\\/li>/);
+    assert.doesNotMatch(page, /<li>Residence vacancy processing<\\/li>/);
     assert.doesNotMatch(page, /one-run lock/);
 });
 
