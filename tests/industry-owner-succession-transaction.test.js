@@ -415,7 +415,7 @@ test('owner succession refuses to backdate across a later ownership event', () =
     );
 
     assert.equal(result.success, false);
-    assert.match(result.reason, /later enterprise ownership event/i);
+    assert.match(result.reason, /same-year or later enterprise ownership event/i);
     assert.equal(harness.records[0].ownerId, 'deceased');
     assert.equal(harness.saveCalls, 0);
 });
