@@ -2612,11 +2612,11 @@
                 var laterOwnerEvent = priorHistory.some(function (entry) {
                     return entry && entry.type === 'owner_changed'
                         && entry.sourceEventId !== sourceEventId
-                        && typeof entry.year === 'number' && entry.year > sourceEntry.year;
+                        && typeof entry.year === 'number' && entry.year >= sourceEntry.year;
                 });
                 if (laterOwnerEvent) {
                     return _fail('OWNER_SUCCESSION_SUPERSEDED',
-                        'A later ownership event exists; the death event cannot be backdated safely.');
+                        'A same-year or later ownership event exists; the death event cannot be backdated safely.');
                 }
                 if (action === 'sell' && sourceEntry.year !== year) {
                     return _fail('HISTORICAL_SALE_CORRECTION_UNSUPPORTED',
@@ -2759,9 +2759,9 @@
             var history = Array.isArray(enterprise.history) ? enterprise.history.slice() : [];
             if (history.some(function (entry) {
                 return entry && entry.type === 'owner_changed'
-                    && typeof entry.year === 'number' && entry.year > year;
+                    && typeof entry.year === 'number' && entry.year >= year;
             })) {
-                return _fail('A later enterprise ownership event exists; succession cannot be safely backdated.');
+                return _fail('A same-year or later enterprise ownership event exists; succession cannot be safely backdated.');
             }
             if (action === 'takeover' && (!Array.isArray(enterprise.workerList)
                 || enterprise.workerList.indexOf(targetId) === -1)) {
