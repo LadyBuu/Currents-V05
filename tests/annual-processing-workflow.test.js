@@ -119,6 +119,8 @@ test('annual workflow is explicit, reports its scope and exposes the report acce
     assert.match(page, /processFullAnnualUpdate\(year,\{showToast:false\}\)/);
     assert.match(page, /Reported errors/);
     assert.match(page, /does not execute a dry run/);
+    assert.match(page, /Character life-state snapshot \(no new mortality roll\)/);
+    assert.match(page, /does not roll new mortality/);
     assert.doesNotMatch(page, /one-run lock/);
 });
 
