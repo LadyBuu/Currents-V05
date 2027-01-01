@@ -32,7 +32,7 @@
 <main class="annual-wrap">
   <section class="annual-panel">
     <h2>Advance the world by one annual cycle</h2>
-    <p class="annual-muted">This is an explicit, world-wide operation. It processes the selected year across character mortality, salaries, tuition, education progression and finance, apprenticeships, government payroll and household tax, household economy, and residence vacancies. It does not change the selected year itself.</p>
+    <p class="annual-muted">This is an explicit, world-wide operation. It processes the selected year across character life-state reporting, salaries, tuition, education progression and finance, apprenticeships, government payroll and household tax, household economy, industry, settlement finance, and residence vacancies. The character stage reports who is alive or deceased in that year; it does not roll new mortality or change the selected year.</p>
     <div class="annual-controls">
       <label for="annualYear">Processing year <input id="annualYear" type="number" min="1" step="1"></label>
       <button id="annualRun" class="annual-run" type="button">Run annual processing</button>
@@ -42,7 +42,7 @@
   <section class="annual-panel">
     <h2>Included stages</h2>
     <ul class="annual-list">
-      <li>Character aging and mortality</li><li>Character salary payments</li>
+      <li>Character life-state snapshot (no new mortality roll)</li><li>Character salary payments</li>
       <li>Private-school tuition</li><li>Education learning and graduation readiness</li>
       <li>Apprenticeship progression</li><li>Education funding and private-school profit</li>
       <li>Government salaries</li><li>Household tax collection</li>
@@ -263,7 +263,7 @@ function renderReport(result){
  if(!result){reportBody.textContent='The processor returned no result.';return;}
  if(result.reason)lines.push('<p>'+esc(result.reason)+'</p>');
  lines.push('<p><strong>Year:</strong> '+esc(result.year)+'</p>');
- if(result.characters)lines.push('<p><strong>Characters:</strong> '+esc(result.characters.aged)+' aged, '+esc(result.characters.died)+' deaths.</p>');
+ if(result.characters)lines.push('<p><strong>Character life-state:</strong> '+esc(result.characters.aged)+' alive in the selected year, '+esc(result.characters.died)+' already deceased in that year.</p>');
  if(result.salaries)lines.push('<p><strong>Character salaries:</strong> '+esc(result.salaries.paid)+' paid, '+esc(result.salaries.totalAmount)+' G.</p>');
  if(result.tuition)lines.push('<p><strong>Tuition:</strong> '+esc(result.tuition.processed)+' payments, '+esc(result.tuition.totalAmount)+' G.</p>');
  if(result.education)lines.push('<p><strong>Education:</strong> '+esc(result.education.processedStudents)+' students processed.</p>');
