@@ -11,8 +11,9 @@ const TimelineData = require('../js/timeline/timeline-data.js');
 const sandbox = { window: {}, console, Date };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'core', 'time.js'), 'utf8'), sandbox);
 const lifeState = sandbox.window.getCharacterLifeStateAtYear;
+const isValidYear = sandbox.window.isValidYear;
 
-const make = data => TimelineData.create(data, { lifeState });
+const make = data => TimelineData.create(data, { lifeState, isValidYear });
 
 function world() {
     return {
@@ -76,6 +77,85 @@ test('a snapshot shows only what was true that year', () => {
     const later = t.snapshot('a', 35);
     assert.deepEqual(later.partners, []);
     assert.equal(later.skills[0].level, 60);
+});
+
+test('world-year bounds reject out-of-range event and snapshot dates', () => {
+    const t = make({ currentYear: 40, characters: [
+        { id: 'a', name: 'Ada', birthYear: -9999 },
+        { id: 'b', name: 'Bo', birthYear: 10000 }
+    ], disasters: [
+        { id: 'too-early', year: -10001, disasterType: 'Storm' },
+        { id: 'too-late', year: 10000, disasterType: 'Flood' },
+        { id: 'year-zero', year: 0, disasterType: 'Eclipse' }
+    ] });
+    assert.deepEqual(t.events().map(e => e.year), [-9999, 0]);
+    assert.equal(t.snapshot('a', -10001), null);
+    assert.equal(t.snapshot('b', 10000), null);
+    assert.equal(t.snapshot('a', -10000).person.status, 'not_born');
+});
+
+test('undated current religion, culture and household headship are not backfilled', () => {
+    const t = make({ currentYear: 40,
+        religions: [{ id: 'faith', name: 'Current Faith' }],
+        cultures: [{ id: 'culture', name: 'Current Culture' }],
+        households: [{ id: 'home', name: 'Current Home', members: [{ characterId: 'a', isHead: true }] }],
+        characters: [{ id: 'a', name: 'Ada', birthYear: 1, religionId: 'faith', cultureId: 'culture' }]
+    });
+    const past = t.snapshot('a', 20);
+    assert.equal(past.religion, null);
+    assert.equal(past.culture, null);
+    assert.equal(past.household, null);
+    const now = t.snapshot('a', 40);
+    assert.equal(now.religion, 'Current Faith');
+    assert.equal(now.culture, 'Current Culture');
+    assert.equal(now.household.head, true);
+});
+
+test('undated current relationships, residences, professions, ranks and legal links stay current-only', () => {
+    const t = make({
+        currentYear: 40,
+        households: [{ id: 'home', name: 'Current Home' }],
+        residences: [{ id: 'res', name: 'Current Residence', occupancies: [
+            { occupantType: 'person', occupantId: 'a' }
+        ] }],
+        ranks: [{ id: 'rank', name: 'Current Rank' }],
+        characters: [
+            { id: 'a', name: 'Ada', birthYear: 1,
+                householdHistory: [{ householdId: 'home' }],
+                professions: [{ id: 'p', name: 'Smith' }],
+                rankAssignments: [{ rankId: 'rank' }] },
+            { id: 'b', name: 'Bo', birthYear: 2 }
+        ],
+        relationships: [{ id: 'r', type: 'committed', status: 'active', participantA: 'a', participantB: 'b' }],
+        parentChildEdges: [{ parentId: 'a', childId: 'b', parentType: 'legal', status: 'ongoing' }]
+    });
+    const past = t.snapshot('a', 20);
+    assert.equal(past.household, null);
+    assert.deepEqual(past.homes, []);
+    assert.deepEqual(past.partners, []);
+    assert.deepEqual(past.children, []);
+    assert.deepEqual(past.skills, []);
+    assert.deepEqual(past.ranks, []);
+
+    const now = t.snapshot('a', 40);
+    assert.equal(now.household.name, 'Current Home');
+    assert.deepEqual(now.homes, ['Current Residence']);
+    assert.deepEqual(now.partners.map(p => p.id), ['b']);
+    assert.deepEqual(now.children.map(p => p.id), ['b']);
+    assert.deepEqual(now.skills.map(p => p.name), ['Smith']);
+    assert.deepEqual(now.ranks, ['Current Rank']);
+});
+
+test('current location is not copied into undated historical years', () => {
+    const t = make({
+        currentYear: 40,
+        places: [{ id: 'birth', name: 'Birthplace' }, { id: 'now', name: 'Current Place' }],
+        characters: [{ id: 'a', name: 'Ada', birthYear: 1,
+            birthplaceId: 'birth', currentLocationId: 'now' }]
+    });
+    assert.deepEqual(t.snapshot('a', 1).location, ['Birthplace']);
+    assert.deepEqual(t.snapshot('a', 20).location, []);
+    assert.deepEqual(t.snapshot('a', 40).location, ['Current Place']);
 });
 
 test('someone not yet born has nothing to report', () => {

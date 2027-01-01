@@ -187,7 +187,7 @@
     function yearControls(snap) {
         var bar = el('div', { 'class': 'tl-yearbar' });
         add(bar, el('button', { type: 'button', 'class': 'tl-btn', 'data-step': '-1', 'aria-label': 'Previous year' }, '‹'),
-            add(el('label', {}, 'Year '), el('input', { type: 'number', id: 'lifeYear', step: '1', value: String(state.year) })),
+            add(el('label', {}, 'Year '), el('input', { type: 'number', id: 'lifeYear', min: '-10000', max: '9999', step: '1', value: String(state.year) })),
             el('button', { type: 'button', 'class': 'tl-btn', 'data-step': '1', 'aria-label': 'Next year' }, '›'),
             el('button', { type: 'button', 'class': 'tl-btn', 'data-goto': String(currentYear()) }, 'Now'));
         if (!snap.years.length) return bar;
@@ -288,7 +288,7 @@
     }
 
     function setLifeYear(year) {
-        if (!Number.isInteger(year)) return;
+        if (!Number.isInteger(year) || (typeof window.isValidYear === 'function' && !window.isValidYear(year))) return;
         state.year = year;
         renderLife();
     }
@@ -358,7 +358,10 @@
             if (jump) setLifeYear(Number(jump.getAttribute('data-goto')));
         });
         $('lifeView').addEventListener('change', function (event) {
-            if (event.target.id === 'lifeYear') setLifeYear(parseInt(event.target.value, 10));
+            if (event.target.id === 'lifeYear') {
+                var year = event.target.value === '' ? NaN : Number(event.target.value);
+                if (Number.isInteger(year)) setLifeYear(year);
+            }
         });
     }
 
@@ -372,12 +375,27 @@
         document.addEventListener('keydown', function (event) { if (event.key === 'Escape') closeSidebar(); });
 
         function applyYear() {
-            var year = parseInt($('yearInput').value, 10);
-            if (!Number.isFinite(year)) { window.alert('Enter a valid year.'); return; }
+            var rawYear = $('yearInput').value;
+            var year = rawYear === '' ? NaN : Number(rawYear);
+            if (!Number.isInteger(year) || (typeof window.isValidYear === 'function' && !window.isValidYear(year))) {
+                window.alert('Enter a valid world year (-10000 to 9999).'); return;
+            }
+            var data = worldData();
+            var previousYear = data.currentYear;
+            var persisted = false;
             try {
-                if (window.setCurrentYear(year) === false) throw new Error('The year could not be changed.');
+                // time.js owns validation; storage.js owns durable persistence.
+                // There is no separate setCurrentYear API in the page's boot graph.
+                data.currentYear = year;
+                if (typeof window.saveMasterData !== 'function' || window.saveMasterData() !== true) {
+                    throw new Error('The year could not be saved. Your previous year was restored.');
+                }
+                persisted = true;
                 load();
-            } catch (error) { window.alert(error.message || 'Could not change the year.'); }
+            } catch (error) {
+                if (!persisted) data.currentYear = previousYear;
+                window.alert(error.message || 'Could not change the year.');
+            }
         }
         $('setYearBtn').addEventListener('click', applyYear);
         $('yearInput').addEventListener('keydown', function (event) {

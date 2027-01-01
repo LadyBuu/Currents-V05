@@ -29,7 +29,11 @@
         ['crime', 'Crime']
     ];
 
-    function isYear(value) { return typeof value === 'number' && isFinite(value) && Math.floor(value) === value; }
+    function isYear(value) {
+        if (typeof value !== 'number' || !isFinite(value) || Math.floor(value) !== value) return false;
+        if (typeof yearValidator === 'function') return yearValidator(value);
+        return value >= -10000 && value <= 9999;
+    }
     function list(value) { return Array.isArray(value) ? value : []; }
     function title(text) {
         return String(text || '').replace(/[_-]+/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); });
@@ -52,6 +56,7 @@
         data = data || {};
         options = options || {};
         var lifeState = options.lifeState || root.getCharacterLifeStateAtYear;
+        var yearValidator = options.isValidYear || root.isValidYear;
 
         function index(records) {
             var map = new Map();
@@ -109,7 +114,12 @@
             var c = people.get(characterId);
             if (!c) return null;
             var move = moveAt(c, year);
-            return move ? move.locationId || null : (c.birthplaceId || null);
+            if (year === data.currentYear) return c.currentLocationId || (move && move.locationId) || null;
+            if (move) return move.locationId || null;
+            if (year === c.birthYear) return c.birthplaceId || null;
+            // Without a dated move, birthplace is not proof of where someone
+            // lived in an arbitrary later year.
+            return null;
         }
 
         // ------------------------------------------------------------ events
@@ -339,7 +349,7 @@
                 parents: [], partners: [], children: [], siblings: [],
                 friends: [], rivals: [], ties: [],
                 skills: [], jobs: [], offices: [], ranks: [], schools: [],
-                religion: null, culture: (cultures.get(c.cultureId) || {}).name || null,
+                religion: null, culture: year === data.currentYear ? ((cultures.get(c.cultureId) || {}).name || null) : null,
                 literate: null, traits: null,
                 happened: filter({ characterId: id, from: year, to: year }),
                 years: []
@@ -358,14 +368,17 @@
             // Household: dated membership first, then the current member list.
             var membership = null;
             list(c.householdHistory).forEach(function (h) {
-                if (!h || (isYear(h.joinedYear) && h.joinedYear > year) || (isYear(h.leftYear) && h.leftYear <= year)) return;
+                if (!h || (!isYear(h.joinedYear) && year !== data.currentYear) ||
+                    (isYear(h.joinedYear) && h.joinedYear > year) || (isYear(h.leftYear) && h.leftYear <= year)) return;
                 if (!membership || (h.joinedYear || 0) >= (membership.joinedYear || 0)) membership = h;
             });
             var householdId = membership && membership.householdId;
             if (!householdId && !list(c.householdHistory).length) {
                 households.forEach(function (h) {
                     list(h.members).forEach(function (m) {
-                        if (m && m.characterId === id && !(isYear(m.joinedYear) && m.joinedYear > year)) householdId = h.id;
+                        if (!m || m.characterId !== id) return;
+                        // A current member with no join date cannot be projected into the past.
+                        if (isYear(m.joinedYear) ? m.joinedYear <= year : year === data.currentYear) householdId = h.id;
                     });
                 });
             }
@@ -373,16 +386,17 @@
             if (household) {
                 out.household = {
                     id: household.id, name: household.name || 'Unnamed household',
-                    head: !!(membership && membership.isHead) || list(household.members).some(function (m) {
+                    head: !!(membership && membership.isHead) || (year === data.currentYear && list(household.members).some(function (m) {
                         return m && m.characterId === id && m.isHead === true;
-                    })
+                    }))
                 };
             }
             list(data.residences).forEach(function (residence) {
                 list(residence && residence.occupancies).forEach(function (o) {
                     var mine = o && (o.occupantType === 'household' ? o.occupantId === householdId : o.occupantId === id);
-                    // The last year is the year they moved out.
-                    if (!mine || (isYear(o.startYear) && o.startYear > year) || (isYear(o.endYear) && o.endYear <= year)) return;
+                    // An undated current occupancy is not evidence of an earlier home.
+                    if (!mine || (!isYear(o.startYear) && year !== data.currentYear) ||
+                        (isYear(o.startYear) && o.startYear > year) || (isYear(o.endYear) && o.endYear <= year)) return;
                     var name = residence.name || 'Unnamed residence';
                     if (out.homes.indexOf(name) === -1) out.homes.push(name);
                 });
@@ -395,6 +409,9 @@
             }
             function edgeApplies(e) {
                 if (!e || (isYear(e.startYear) && e.startYear > year)) return false;
+                // Biological parentage is anchored by the child's birth. Other
+                // undated current links cannot safely be projected backwards.
+                if (!isYear(e.startYear) && year !== data.currentYear && e.parentType !== 'biological') return false;
                 if (isYear(e.endYear)) return e.endYear >= year;
                 return !e.status || e.status === 'ongoing';
             }
@@ -423,6 +440,7 @@
             // Everyone else they were tied to.
             list(data.relationships).forEach(function (r) {
                 if (!r || r.status === 'declined' || r.status === 'proposed' || r.status === 'pending') return;
+                if (!isYear(r.startYear) && year !== data.currentYear) return;
                 var isA = r.participantA === id;
                 if (!isA && r.participantB !== id) return;
                 if (!covers(r, year)) return;
@@ -455,7 +473,7 @@
 
             // Work.
             list(c.professions).forEach(function (p) {
-                if (!p || !covers(p, year)) return;
+                if (!p || (!isYear(p.startYear) && year !== data.currentYear) || !covers(p, year)) return;
                 var level = latest(p.skillHistory, year);
                 var specs = latest(p.specHistory, year);
                 out.skills.push({
@@ -489,7 +507,8 @@
                 });
             });
             list(c.rankAssignments).forEach(function (a) {
-                if (!a || (isYear(a.assignedYear) && a.assignedYear > year)) return;
+                if (!a || (!isYear(a.assignedYear) && year !== data.currentYear) ||
+                    (isYear(a.assignedYear) && a.assignedYear > year)) return;
                 if (isYear(a.deprecatedYear) ? year > a.deprecatedYear : a.isDeprecated === true) return;
                 var rank = ranks.get(a.rankId);
                 out.ranks.push((rank && rank.name) || a.name || 'Rank');
@@ -509,7 +528,8 @@
             // Beliefs and character.
             var faith = latest(c.religionHistory, year);
             var religionId = faith ? faith.toReligionId
-                : list(c.religionHistory).length ? list(c.religionHistory)[0].fromReligionId : c.religionId;
+                : list(c.religionHistory).length ? list(c.religionHistory)[0].fromReligionId
+                    : year === data.currentYear ? c.religionId : null;
             out.religion = (religions.get(religionId) || {}).name || (faith && faith.toReligionName) || null;
             var literacy = latest(c.literacyHistory, year);
             if (literacy) out.literate = literacy.value === true;
