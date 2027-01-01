@@ -1637,12 +1637,14 @@
                 var rawGraduationYear = graduate.graduationYear;
                 var graduationYear = Number(rawGraduationYear);
                 var payments = Array.isArray(graduate.tuitionPayments) ? graduate.tuitionPayments.slice() : [];
-                var hasPaidPayment = payments.some(function (payment) {
-                    return payment && payment.status === 'paid';
+                var hasRelevantPayment = payments.some(function (payment) {
+                    return payment && (payment.status === 'paid' ||
+                        (payment.status === 'reversed' &&
+                         payment.reversalReason === 'Student graduated before the selected tuition year'));
                 });
                 if (rawGraduationYear === undefined || rawGraduationYear === null ||
                     rawGraduationYear === '' || !_isValidAnnualWorldYear(graduationYear)) {
-                    if (hasPaidPayment) {
+                    if (hasRelevantPayment) {
                         results.errors.push({
                             scope: 'graduate_tuition_reversal',
                             institutionId: institution.id,
