@@ -79,6 +79,7 @@ test('explicit-year student institution projection supports BCE and year zero', 
                 enrolledYear: -10,
                 statusHistory: [
                     { year: null, status: 'enrolled' },
+                    { year: -10001, status: 'enrolled' },
                     { year: -10, status: 'enrolled' },
                     { year: 0, status: 'withdrawn', reason: 'Moved' }
                 ]
@@ -87,6 +88,7 @@ test('explicit-year student institution projection supports BCE and year zero', 
     };
     const queries = loadQueries(character);
 
+    assert.equal(queries.getStudentInstitutionsAtYear('student-bce', -10000).length, 0);
     assert.equal(queries.getStudentInstitutionsAtYear('student-bce', -11).length, 0);
     assert.equal(queries.getStudentInstitutionsAtYear('student-bce', -5)[0].status, 'enrolled');
     assert.equal(queries.getStudentInstitutionsAtYear('student-bce', 0)[0].status, 'withdrawn');
