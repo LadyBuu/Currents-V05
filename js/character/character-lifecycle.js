@@ -2063,7 +2063,7 @@
             : 'death:' + characterId + ':legacy-' +
                 (deathSourceEvent ? character.lifeEvents.indexOf(deathSourceEvent) : deathYear);
         var named = _notifyCrossDomainDeath(characterId, deathYear, deathSourceEventId);
-        var registered = _invokeDeathHandlers(characterId, deathYear);
+        var registered = _invokeDeathHandlers(characterId, deathYear, deathSourceEventId);
         var failures = (named.failures || []).slice();
         for (var i = 0; i < registered.length; i++) {
             if (registered[i].success !== true) {
