@@ -37,11 +37,11 @@ test('education lifecycle commands preserve dated enrolment, withdrawal and grad
         path.join(root, 'js/education/education-commands.js'), 'utf8'
     );
     assert.match(educationCommands, /var year = startYear !== undefined \? Number\(startYear\) : _getCurrentYear\(\)/);
-    assert.match(educationCommands, /Enrollment year must be a positive integer/);
+    assert.match(educationCommands, /Enrollment year must be a valid world year/);
     assert.match(source, /status:\s*'withdrawn'/);
     assert.match(source, /status:\s*'graduated'/);
-    assert.match(source, /Withdrawal year must be a positive integer/i);
-    assert.match(source, /Graduation year must be a positive integer/i);
+    assert.match(source, /Withdrawal year must be a valid world year/i);
+    assert.match(source, /Graduation year must be a valid world year/i);
 });
 
 test('explicit-year student institution projection follows dated lifecycle events', () => {
@@ -68,6 +68,27 @@ test('explicit-year student institution projection follows dated lifecycle event
     assert.equal(queries.getStudentInstitutionsAtYear('student-1', 1408)[0].status, 'enrolled');
     assert.equal(queries.getStudentInstitutionsAtYear('student-1', 1410)[0].status, 'graduated');
     assert.equal(queries.getStudentInstitutionsAtYear('student-1', 1411)[0].graduationYear, 1410);
+});
+
+test('explicit-year student institution projection supports BCE and year zero', () => {
+    const character = {
+        id: 'student-bce',
+        education: {
+            ancient: {
+                institutionName: 'Ancient School',
+                enrolledYear: -10,
+                statusHistory: [
+                    { year: -10, status: 'enrolled' },
+                    { year: 0, status: 'withdrawn', reason: 'Moved' }
+                ]
+            }
+        }
+    };
+    const queries = loadQueries(character);
+
+    assert.equal(queries.getStudentInstitutionsAtYear('student-bce', -11).length, 0);
+    assert.equal(queries.getStudentInstitutionsAtYear('student-bce', -5)[0].status, 'enrolled');
+    assert.equal(queries.getStudentInstitutionsAtYear('student-bce', 0)[0].status, 'withdrawn');
 });
 
 test('legacy education records are projected only from known lifecycle dates', () => {
@@ -99,7 +120,7 @@ test('legacy education records are projected only from known lifecycle dates', (
 
 test('invalid years and missing students return an empty historical education projection', () => {
     const queries = loadQueries({ id: 'student-3', education: {} });
-    assert.deepEqual(Array.from(queries.getStudentInstitutionsAtYear('student-3', 0)), []);
+    assert.deepEqual(Array.from(queries.getStudentInstitutionsAtYear('student-3', 10000)), []);
     assert.deepEqual(Array.from(queries.getStudentInstitutionsAtYear('missing', 1400)), []);
 });
 
