@@ -163,7 +163,7 @@ test('enterprise succession rolls back every domain when persistence fails', () 
     const result = f.transfer('source', 'target', { year: 1920, sourceEventId: 'death:person:life-1' });
 
     assert.equal(result.success, false);
-    assert.equal(result.code, 'STORAGE_FAILED');
+    assert.equal(result.code, 'PERSIST_FAILED');
     assert.equal(result.rolledBack, true);
     assert.equal(JSON.stringify(f.households), beforeHouseholds);
     assert.equal(JSON.stringify(f.enterprises), beforeEnterprises);
