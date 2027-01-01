@@ -716,7 +716,7 @@
             '<label class="modal-field-label">Max Students</label>' +
             '<input type="number" id="editInstMaxStudents" value="' +
             s.maxStudents +
-            '" min="1" max="5000" class="modal-field">' +
+            '" min="-10000" max="5000" class="modal-field">' +
             '</div>' +
 
             '<section class="education-edit-section">' +
@@ -1457,7 +1457,7 @@
                         ' (' + degree.durationYears + ' years)</option>';
                 }).join('') + '</select>' +
                 '<label class="modal-field-label" style="margin-top:8px;">Starting degree year</label>' +
-                '<input type="number" id="enrollDegreeYear" class="modal-field" min="1" max="20" value="1">' +
+                '<input type="number" id="enrollDegreeYear" class="modal-field" min="-10000" max="20" value="1">' +
                 '</div>';
         }
 
@@ -1503,7 +1503,7 @@
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Enrollment Year</label>' +
             '<input type="number" id="enrollYear" value="' + year +
-            '" min="1" max="' + (year + 5) + '" class="modal-field">' +
+            '" min="-10000" max="' + (year + 5) + '" class="modal-field">' +
             '</div>';
 
         var selectedStudentId = null;
@@ -1881,7 +1881,7 @@
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Start Year</label>' +
             '<input type="number" id="headmasterStartYear" value="' + year +
-            '" min="1" class="modal-field">' +
+            '" min="-10000" class="modal-field">' +
             '</div>' +
 
             (current
@@ -2032,7 +2032,7 @@
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label">Graduation Year</label>' +
             '<input type="number" id="graduateYear" value="' + year +
-            '" min="1" class="modal-field">' +
+            '" min="-10000" class="modal-field">' +
             '</div>';
 
         _openModal({
@@ -2202,7 +2202,7 @@
             'This records the year the student left the institution in their education history.</div>' +
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label" for="educationWithdrawalYear">Withdrawal year</label>' +
-            '<input id="educationWithdrawalYear" type="number" class="modal-field" min="1" step="1" value="' + _escapeHtml(currentYear) + '" required></div>' +
+            '<input id="educationWithdrawalYear" type="number" class="modal-field" min="-10000" step="1" value="' + _escapeHtml(currentYear) + '" required></div>' +
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label" for="educationWithdrawalReason">Reason</label>' +
             '<input id="educationWithdrawalReason" type="text" class="modal-field" value="Withdrew" maxlength="240"></div>';
@@ -2259,13 +2259,13 @@
             return '<option value="' + _escapeHtml(degree.id) + '"' + (record.degreeId === degree.id ? ' selected' : '') + '>' + _escapeHtml(degree.name) + ' · ' + _escapeHtml(degree.qualificationTitle || '') + '</option>';
         }).join('');
         var degreeYearField = '<div class="form-group modal-mb-12"><label class="modal-field-label">Degree programme</label><select id="editStudentDegreeId" class="modal-field">' + degreeOptions + '</select>' +
-            '<label class="modal-field-label" style="margin-top:8px;">Current / final degree year</label><input type="number" id="editStudentDegreeYear" min="1" max="20" value="' + (record.degreeYear || 1) + '" class="modal-field">' +
+            '<label class="modal-field-label" style="margin-top:8px;">Current / final degree year</label><input type="number" id="editStudentDegreeYear" min="-10000" max="20" value="' + (record.degreeYear || 1) + '" class="modal-field">' +
             '<small class="text-muted">For alumni, this records the final year reached. Choose no degree to clear the programme.</small></div>';
 
         var graduationField = isGraduate
             ? '<div class="form-group modal-mb-12">' +
                 '<label class="modal-field-label" for="editStudentGraduationYear">Graduation Year</label>' +
-                '<input type="number" id="editStudentGraduationYear" min="1" value="' +
+                '<input type="number" id="editStudentGraduationYear" min="-10000" value="' +
                 (typeof record.graduationYear === 'number' ? record.graduationYear : _getCurrentYear()) +
                 '" class="modal-field"></div>'
             : '';
@@ -2276,7 +2276,7 @@
             '</strong>. This updates the student record, character profile and institution history together.</div>' +
             '<div class="form-group modal-mb-12">' +
             '<label class="modal-field-label" for="editStudentEnrollmentYear">Enrollment Year</label>' +
-            '<input type="number" id="editStudentEnrollmentYear" min="1" value="' +
+            '<input type="number" id="editStudentEnrollmentYear" min="-10000" value="' +
             enrollmentYear + '" class="modal-field"></div>' +
             graduationField + degreeYearField;
 
