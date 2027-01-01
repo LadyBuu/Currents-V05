@@ -23,8 +23,6 @@
  *       - location leader-term cleanup via LocationCommands.handleCharacterDeath
  *         (registered by location-commands.js via registerDeathHandler)
  *       - any other registered death handler (see DEATH HANDLER HOOK)
- *   - Orchestrate the settlement annual processing step (see
- *     SETTLEMENT ANNUAL PROCESSING below)
  *   - Life stage classification
  *   - Age group classification
  *   - Elderly check
@@ -72,53 +70,16 @@
  *   time progression is the caller's concern (a UI "Advance Time"
  *   button, a simulation driver, or a bootstrap).
  *
- * SETTLEMENT ANNUAL PROCESSING
- * ----------------------------
- *   advanceMortality ALSO advances the settlement domain's annual
- *   financial effects, once per simulated year. The step is:
- *
- *     window.SettlementAnnualProcessor.processAllSettlementsAnnual({
- *         year: year
- *     })
- *
- *   It runs INSIDE the existing per-year loop, after the character
- *   mortality pass for that year. The year passed to the settlement
- *   processor is the SAME year used for character mortality — the loop
- *   is the clock, and both subsystems see the same year.
- *
- *   Settlement failures do NOT abort the character-mortality loop.
- *   Each settlement is its own transaction (see
- *   settlement-annual-processor.js's PER-SETTLEMENT FAILURE ISOLATION).
- *   A failure on one settlement is collected into
- *   result.settlementFailures, logged with console.warn, and the loop
- *   proceeds to the next year and the next character.
- *
- *   The settlement step is OPTIONAL. When SettlementAnnualProcessor is
- *   not loaded, the step is silently skipped. This preserves the
- *   character domain's ability to run in a reduced harness where the
- *   settlement domain is absent. A missing settlement module is a
- *   legitimate configuration, not a load-order bug; the character
- *   domain does not own the settlement domain.
- *
- *   The step is AREA-GUARDED as well: if the processor exists but its
- *   internal query layer throws (e.g. masterData.data.settlementData
- *   was corrupted mid-run), the exception is caught, logged, and
- *   recorded as a single settlement failure covering all settlements —
- *   without aborting the character loop. A settlement-domain explosion
- *   is not a reason to stop killing characters.
- *
  * RANDOMNESS
  * ----------
  *   Every random draw routes through window.random from randomness.js.
  *   randomness.js is a HARD load-time dependency: character-lifecycle.js
  *   throws at load if window.random is not a function.
  *
- *   options.random is an OVERRIDE, not a substitute. Callers that need
- *   deterministic replay (tests, scripted runs) pass options.random to
- *   the specific call; the rest of the module continues to use
- *   window.random. The override exists so that a single call can be
- *   made deterministic without reseeding the global stream. It does
- *   NOT let the module load without randomness.js.
+ *   options.random is an override for previews and non-persisted test
+ *   harnesses. Persisted forward mortality requires a replayable seed;
+ *   custom random functions are rejected because their state cannot be
+ *   reconstructed after reload. The rest of the module uses window.random.
  *
  *   Math.random is never called directly.
  *
@@ -227,8 +188,6 @@
  *   - location/location-commands.js:   LocationCommands.handleCharacterDeath
  *                                      (registered via registerDeathHandler)
  *   - event-log.js:                    logEvent
- *   - settlement-annual-processor.js:  processAllSettlementsAnnual
- *                                      (see SETTLEMENT ANNUAL PROCESSING)
  *
  * FLAT-GLOBAL ALIASES:
  *   This module's public functions are exposed on the
@@ -1245,9 +1204,9 @@
 
     /**
      * Previews mortality over an explicit future year range without writing
-     * character state, dispatching death consequences, or processing
-     * settlement finances. This is safe for review and historical planning;
-     * callers must use an explicit death command to commit a prediction.
+     * character state or dispatching death consequences. Use advanceMortality
+     * for a persisted forward simulation, or an explicit death command for
+     * a manually authored death.
      *
      * options.startYear is required so a preview can never silently depend
      * on whichever year happens to be selected in the UI.
@@ -1437,17 +1396,17 @@
      *                    deterministic default random sequence.
      *   getMortalityRate(character, age, year)  ->  number | null
      *   chooseDeathCause(character, age, year)  ->  { deathCause, deathCauseDetail? }
-     *   random()                                ->  number in [0,1), overrides seed
      *   seed                                    ->  string | finite number; derives stable
      *                                               random rolls per character and year
+     *   operationId                             ->  string | undefined; explicit
+     *                                               identity for a distinct run
      *   maxDeaths                               ->  number | undefined
-     *   processSettlements: boolean | undefined
-     *                    When true, opt into the legacy combined settlement
-     *                    annual step. Default false: mortality and settlement
-     *                    finance are separate domain operations.
-     *   skipSettlements:    boolean | undefined
-     *                    Legacy explicit override that skips settlement work,
-     *                    even when processSettlements is true.
+     *
+     *   Persisted forward runs reject options.random because a function
+     *   cannot be replayed after reload. The same operationId and parameters
+     *   resume an interrupted run; a completed run replays as a no-op.
+     *   A different operationId is required for an intentional new run with
+     *   otherwise identical parameters. Settlement finance is never run here.
      * }
      *
      * @returns {{
@@ -1461,8 +1420,10 @@
      *   deaths?: Array,
      *   deathCount?: number,
      *   skipped?: Array<{ characterId, name, year, reason }>,
-     *   settlementFailures?: Array<{ locationId: string|null, code: string, message: string }>,
-     *   settlementsSkipped?: boolean
+     *   operationId?: string,
+     *   status?: 'running' | 'partial' | 'completed',
+     *   pendingCascadeCharacterIds?: string[],
+     *   settlementsSkipped: true
      * }}
      */
     function advanceMortality(yearsAdvanced, options) {
