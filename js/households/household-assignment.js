@@ -703,13 +703,25 @@
         var households = _queries.getHouseholdsHeadedBy(characterId, { referenceYear: year }) || [];
         var stateInternal = window.HouseholdState && window.HouseholdState._internal;
         if (stateInternal && typeof stateInternal.getAllHouseholdRecords === 'function') {
+            var industryQueries = window.IndustryQueries;
+            var allEnterprises = industryQueries && typeof industryQueries.getAllEnterprises === 'function'
+                ? industryQueries.getAllEnterprises() : [];
             stateInternal.getAllHouseholdRecords({ includeDeprecated: true }).forEach(function (record) {
                 var alreadyIncluded = households.some(function (item) { return item.id === record.id; });
                 var sourceRecorded = Array.isArray(record.inheritanceHistory)
                     && record.inheritanceHistory.some(function (entry) {
                         return entry && entry.sourceEventId === options.sourceEventId;
                     });
-                if (!alreadyIncluded && sourceRecorded) households.push(record);
+                var enterpriseSourceRecorded = Array.isArray(allEnterprises) &&
+                    allEnterprises.some(function (enterprise) {
+                        return enterprise && Array.isArray(enterprise.history) &&
+                            enterprise.history.some(function (entry) {
+                                return entry && entry.sourceEventId === options.sourceEventId &&
+                                    entry.source === 'household_death' &&
+                                    entry.previousOwnerId === record.id;
+                            });
+                    });
+                if (!alreadyIncluded && (sourceRecorded || enterpriseSourceRecorded)) households.push(record);
             });
         }
         if (!Array.isArray(households) || households.length === 0) {
@@ -724,6 +736,23 @@
                 ? h.inheritanceHistory.find(function (entry) {
                     return entry && entry.sourceEventId === options.sourceEventId;
                 }) : null;
+            if (!existingInheritance && window.IndustryQueries &&
+                typeof window.IndustryQueries.getAllEnterprises === 'function') {
+                var enterpriseRecords = window.IndustryQueries.getAllEnterprises() || [];
+                for (var enterpriseIndex = 0; enterpriseIndex < enterpriseRecords.length && !existingInheritance; enterpriseIndex++) {
+                    var enterpriseRecord = enterpriseRecords[enterpriseIndex];
+                    var sourceEvent = enterpriseRecord && Array.isArray(enterpriseRecord.history)
+                        ? enterpriseRecord.history.find(function (entry) {
+                            return entry && entry.sourceEventId === options.sourceEventId &&
+                                entry.source === 'household_death' &&
+                                entry.previousOwnerId === h.id;
+                        }) : null;
+                    if (sourceEvent) existingInheritance = {
+                        sourceEventId: options.sourceEventId, deceasedId: characterId,
+                        heirId: sourceEvent.heirId || null, year: sourceEvent.year
+                    };
+                }
+            }
             var heirs = _queries.getHouseholdHeirs(h.id, characterId, {
                 referenceYear: year,
                 includeExternal: options.includeExternal !== false,
@@ -759,7 +788,7 @@
                     continue;
                 }
                 var enterpriseResult = industry.transferHouseholdEnterprisesToHeir(h.id, heirHousehold.id, {
-                    year: year, sourceEventId: options.sourceEventId
+                    year: year, sourceEventId: options.sourceEventId, heirId: heirId
                 });
                 if (!enterpriseResult || enterpriseResult.success !== true) {
                     failures.push({ householdId: h.id,
@@ -768,7 +797,7 @@
                 }
                 processed.push({ householdId: h.id, action: 'enterprise_inheritance',
                     heirId: heirId, heirHouseholdId: heirHousehold.id,
-                    enterpriseIds: enterpriseResult && enterpriseResult.enterpriseIds || [],
+                    enterpriseIds: enterpriseResult && (enterpriseResult.enterpriseIds || enterpriseResult.movedIds) || [],
                     success: !!(enterpriseResult && enterpriseResult.success === true),
                     transferResult: enterpriseResult });
                 continue;

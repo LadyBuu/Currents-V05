@@ -750,3 +750,134 @@ test('retryDeathCascade rejects malformed sourceEventId selectors', () => {
     assert.equal(result.success, false);
     assert.equal(result.code, 'INVALID_DEATH_SOURCE_EVENT_ID');
 });
+
+
+test('death-resurrection-second-death lifecycle dispatches source-keyed household enterprise inheritance', () => {
+    const commandsSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    const lifecycleSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    const assignmentSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-assignment.js'),
+        'utf8'
+    );
+    const character = {
+        id: 'multi-life-household-head',
+        name: 'Household Head',
+        birthYear: 1880,
+        isDeceased: false,
+        lifeEvents: []
+    };
+    const sourceHousehold = { id: 'source', name: 'Source household' };
+    const heirHousehold = { id: 'heir-household', name: 'Heir household' };
+    let currentYear = 1910;
+    let deathCount = 0;
+    const enterpriseCalls = [];
+    const context = {
+        window: {
+            getCurrentYear: () => currentYear,
+            isValidYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999,
+            IndustryCommands: {
+                transferHouseholdEnterprisesToHeir: (sourceId, targetId, options) => {
+                    enterpriseCalls.push({
+                        sourceId, targetId, sourceEventId: options.sourceEventId, year: options.year
+                    });
+                    return { success: true, movedIds: enterpriseCalls.length === 1 ? ['mill'] : [] };
+                }
+            },
+            HouseholdAssignment: null
+        },
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isMissing: value => value === undefined || value === null,
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        _isValidYearOrMissing: value => value === undefined || value === null ||
+            (Number.isInteger(value) && value >= -10000 && value <= 9999),
+        _fail: reason => ({ success: false, reason }),
+        _ok: data => Object.assign({ success: true }, data || {}),
+        _getCharacterById: id => id === character.id ? character : id === 'heir' ? { id: 'heir' } : null,
+        _resolveYear: year => Number.isInteger(year) ? year : null,
+        _queries: {
+            getHouseholdsHeadedBy: () => [sourceHousehold],
+            getHouseholdHeirs: () => [{ id: 'heir', displayName: 'Heir' }],
+            getCharacterHousehold: id => id === 'heir' ? heirHousehold : null
+        },
+        CS: {
+            getLiveCharacterForMutation: id => id === character.id ? character : null,
+            updateCharacter: (id, patch) => {
+                if (id !== character.id) return { success: false, reason: 'Character not found.' };
+                Object.assign(character, patch);
+                return { success: true };
+            }
+        },
+        _markDeceasedWithReferenceYear: (id, deathData, year) => {
+            deathCount++;
+            const sourceEventId = 'death:' + id + ':life-' + deathCount;
+            character.isDeceased = true;
+            character.deathYear = year;
+            character.lifeEvents = (character.lifeEvents || []).concat([{
+                type: 'death', year, sourceEventId, deathCause: deathData.deathCause || 'natural'
+            }]);
+            return { success: true, sourceEventId };
+        },
+        _invokeDeathHandlers: () => [],
+        _logEvent: () => {},
+        Number,
+        Array,
+        Object,
+        Date
+    };
+
+    vm.runInNewContext(
+        extractFunction(assignmentSource, 'processHouseholdInheritanceOnDeath') +
+        '\n' + extractFunction(lifecycleSource, '_notifyCrossDomainDeath') +
+        '\n' + extractFunction(lifecycleSource, '_dispatchDeathEffects') +
+        '\n' + extractFunction(lifecycleSource, 'killCharacter') +
+        '\n' + extractFunction(commandsSource, 'restoreLiving') +
+        '\nthis.processInheritance = processHouseholdInheritanceOnDeath;' +
+        '\nthis.kill = killCharacter;' +
+        '\nthis.restore = restoreLiving;',
+        context
+    );
+    context.window.HouseholdAssignment = {
+        processHouseholdInheritanceOnDeath: context.processInheritance
+    };
+
+    const firstDeath = context.kill(character.id, { deathYear: 1910, deathCause: 'natural' });
+    assert.equal(firstDeath.success, true);
+    assert.equal(firstDeath.cascade.success, true);
+    assert.equal(character.lifeEvents[0].sourceEventId, 'death:multi-life-household-head:life-1');
+
+    currentYear = 1920;
+    const resurrection = context.restore(character.id);
+    assert.equal(resurrection.success, true);
+    assert.equal(character.isDeceased, false);
+    assert.equal(enterpriseCalls.length, 1);
+
+    const secondDeath = context.kill(character.id, { deathYear: 1930, deathCause: 'illness' });
+    assert.equal(secondDeath.success, true);
+    assert.equal(secondDeath.cascade.success, true);
+    assert.equal(character.lifeEvents[2].sourceEventId, 'death:multi-life-household-head:life-2');
+    assert.deepEqual(JSON.parse(JSON.stringify(enterpriseCalls)), [
+        {
+            sourceId: 'source',
+            targetId: 'heir-household',
+            sourceEventId: 'death:multi-life-household-head:life-1',
+            year: 1910
+        },
+        {
+            sourceId: 'source',
+            targetId: 'heir-household',
+            sourceEventId: 'death:multi-life-household-head:life-2',
+            year: 1930
+        }
+    ]);
+    assert.deepEqual(Array.from(character.lifeEvents, event => [event.type, event.year]), [
+        ['death', 1910], ['resurrection', 1920], ['death', 1930]
+    ]);
+    assert.equal(enterpriseCalls[0].sourceEventId, character.lifeEvents[0].sourceEventId);
+    assert.equal(enterpriseCalls[1].sourceEventId, character.lifeEvents[2].sourceEventId);
+});

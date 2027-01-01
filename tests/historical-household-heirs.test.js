@@ -634,3 +634,229 @@ test('retrying an earlier death after a later household succession preserves the
         ['second', 'death:first:life-1', 1909]
     ]);
 });
+
+
+test('external household heir receives household enterprises without a household merge', () => {
+    const assignmentSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-assignment.js'),
+        'utf8'
+    );
+    const sourceHousehold = { id: 'source', name: 'Source household' };
+    const heirHousehold = { id: 'heir-household', name: 'Heir household' };
+    const enterpriseCalls = [];
+    const context = {
+        window: {
+            getCurrentYear: () => 1920,
+            IndustryCommands: {
+                transferHouseholdEnterprisesToHeir: (sourceId, targetId, options) => {
+                    enterpriseCalls.push({ sourceId, targetId, options });
+                    return { success: true, movedIds: ['mill', 'farm'] };
+                }
+            }
+        },
+        _getCharacterById: id => ({ id, name: id }),
+        _resolveYear: year => Number.isInteger(year) ? year : null,
+        _queries: {
+            getHouseholdsHeadedBy: () => [sourceHousehold],
+            getHouseholdHeirs: () => [{ id: 'heir', displayName: 'Heir' }],
+            getCharacterHousehold: id => id === 'heir' ? heirHousehold : null
+        },
+        transferHouseholdToHeir: () => {
+            throw new Error('external heir household must not be merged or moved');
+        },
+        _ok: data => ({ success: true, data }),
+        _fail: (code, reason, data) => ({ success: false, code, reason, data })
+    };
+    vm.runInNewContext(
+        extractFunction(assignmentSource, 'processHouseholdInheritanceOnDeath') +
+        '\nthis.process = processHouseholdInheritanceOnDeath;',
+        context
+    );
+
+    const result = context.process('deceased', {
+        deathYear: 1920,
+        sourceEventId: 'death:deceased:life-1'
+    });
+
+    assert.equal(result.success, true);
+    assert.equal(JSON.stringify(enterpriseCalls), JSON.stringify([{
+        sourceId: 'source',
+        targetId: 'heir-household',
+        options: { year: 1920, sourceEventId: 'death:deceased:life-1', heirId: 'heir' }
+    }]));
+    assert.deepEqual(Array.from(result.data.processed[0].enterpriseIds), ['mill', 'farm']);
+});
+
+test('external household enterprise inheritance failure is reported by the death cascade', () => {
+    const assignmentSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-assignment.js'),
+        'utf8'
+    );
+    const context = {
+        window: {
+            getCurrentYear: () => 1920,
+            IndustryCommands: {
+                transferHouseholdEnterprisesToHeir: () => ({
+                    success: false,
+                    code: 'ENTERPRISE_INDEX_CONFLICT',
+                    reason: 'Household enterprise index is inconsistent.'
+                })
+            }
+        },
+        _getCharacterById: id => ({ id, name: id }),
+        _resolveYear: year => Number.isInteger(year) ? year : null,
+        _queries: {
+            getHouseholdsHeadedBy: () => [{ id: 'source', name: 'Source household' }],
+            getHouseholdHeirs: () => [{ id: 'heir', displayName: 'Heir' }],
+            getCharacterHousehold: () => ({ id: 'heir-household', name: 'Heir household' })
+        },
+        transferHouseholdToHeir: () => {
+            throw new Error('failed enterprise inheritance must not mutate household membership');
+        },
+        _ok: data => ({ success: true, data }),
+        _fail: (code, reason, data) => ({ success: false, code, reason, data })
+    };
+    vm.runInNewContext(
+        extractFunction(assignmentSource, 'processHouseholdInheritanceOnDeath') +
+        '\nthis.process = processHouseholdInheritanceOnDeath;',
+        context
+    );
+
+    const result = context.process('deceased', {
+        deathYear: 1920,
+        sourceEventId: 'death:deceased:life-1'
+    });
+
+    assert.equal(result.success, false);
+    assert.equal(result.code, 'PARTIAL_INHERITANCE');
+    assert.equal(result.data.failures[0].code, 'ENTERPRISE_INDEX_CONFLICT');
+    assert.equal(result.data.processed[0].success, false);
+});
+
+
+test('corrected external-heir death retry finds the original household through enterprise source history', () => {
+    const assignmentSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-assignment.js'),
+        'utf8'
+    );
+    const sourceHousehold = {
+        id: 'source',
+        inheritanceHistory: [],
+        headHistory: [{ characterId: 'replacement-head', year: 1920, sourceEventId: 'death:deceased:life-1' }]
+    };
+    const enterprise = {
+        id: 'mill',
+        ownerType: 'household',
+        ownerId: 'heir-household',
+        history: [{
+            type: 'owner_changed',
+            source: 'household_death',
+            sourceEventId: 'death:deceased:life-1',
+            previousOwnerId: 'source',
+            newOwnerId: 'heir-household',
+            heirId: 'original-heir',
+            year: 1920
+        }]
+    };
+    const transferCalls = [];
+    const context = {
+        window: {
+            getCurrentYear: () => 1925,
+            HouseholdState: { _internal: { getAllHouseholdRecords: () => [sourceHousehold] } },
+            IndustryQueries: { getAllEnterprises: () => [enterprise] },
+            IndustryCommands: {
+                transferHouseholdEnterprisesToHeir: (sourceId, targetId, options) => {
+                    transferCalls.push({ sourceId, targetId, options });
+                    return { success: true, enterpriseIds: ['mill'], corrected: true };
+                }
+            }
+        },
+        _getCharacterById: id => ({ id, name: id }),
+        _resolveYear: year => Number.isInteger(year) ? year : null,
+        _queries: {
+            getHouseholdsHeadedBy: () => [],
+            getHouseholdHeirs: () => [{ id: 'original-heir' }, { id: 'different-heir' }],
+            getCharacterHousehold: id => id === 'original-heir' ? { id: 'heir-household' } : null
+        },
+        _ok: data => ({ success: true, data }),
+        _fail: (code, reason, data) => ({ success: false, code, reason, data })
+    };
+    vm.runInNewContext(
+        extractFunction(assignmentSource, 'processHouseholdInheritanceOnDeath') +
+        '\nthis.process = processHouseholdInheritanceOnDeath;',
+        context
+    );
+
+    const result = context.process('deceased', {
+        deathYear: 1922,
+        sourceEventId: 'death:deceased:life-1'
+    });
+
+    assert.equal(result.success, true);
+    assert.deepEqual(JSON.parse(JSON.stringify(transferCalls)), [{
+        sourceId: 'source',
+        targetId: 'heir-household',
+        options: {
+            year: 1922,
+            sourceEventId: 'death:deceased:life-1',
+            heirId: 'original-heir'
+        }
+    }]);
+});
+
+
+test('legacy external enterprise succession without stored heir identity fails closed on retry', () => {
+    const assignmentSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-assignment.js'),
+        'utf8'
+    );
+    let transferCalls = 0;
+    const context = {
+        window: {
+            getCurrentYear: () => 1925,
+            HouseholdState: { _internal: { getAllHouseholdRecords: () => [{ id: 'source' }] } },
+            IndustryQueries: {
+                getAllEnterprises: () => [{
+                    id: 'mill',
+                    history: [{
+                        type: 'owner_changed',
+                        source: 'household_death',
+                        sourceEventId: 'death:deceased:life-1',
+                        previousOwnerId: 'source',
+                        newOwnerId: 'heir-household',
+                        year: 1920
+                    }]
+                }]
+            },
+            IndustryCommands: {
+                transferHouseholdEnterprisesToHeir: () => {
+                    transferCalls++;
+                    return { success: true };
+                }
+            }
+        },
+        _getCharacterById: id => ({ id, name: id }),
+        _resolveYear: year => Number.isInteger(year) ? year : null,
+        _queries: {
+            getHouseholdsHeadedBy: () => [],
+            getHouseholdHeirs: () => [{ id: 'different-heir' }],
+            getCharacterHousehold: () => ({ id: 'heir-household' })
+        },
+        _ok: data => ({ success: true, data }),
+        _fail: (code, reason, data) => ({ success: false, code, reason, data })
+    };
+    vm.runInNewContext(
+        extractFunction(assignmentSource, 'processHouseholdInheritanceOnDeath') +
+        '\nthis.process = processHouseholdInheritanceOnDeath;',
+        context
+    );
+
+    const result = context.process('deceased', {
+        deathYear: 1922,
+        sourceEventId: 'death:deceased:life-1'
+    });
+
+    assert.equal(result.success, false);
+    assert.equal(result.data.failures[0].code, 'INHERITANCE_HEIR_NOT_ELIGIBLE');
+    assert.equal(transferCalls, 0);
+});

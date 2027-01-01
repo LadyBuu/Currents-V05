@@ -28,17 +28,21 @@ The source ID is recorded in `household.inheritanceHistory`, `household.headHist
 
 A new inheritance is applied only for the current world year. An already-applied source event can be corrected historically. A failed correction leaves the existing later facts intact.
 
-## Deliberate external-household boundary
+## External-household heir and enterprise succession
 
-An external heir who has no existing household can be admitted to the deceased household as its head. The household remains the legal owner of its household-owned enterprises; the heir's succession to headship does not silently change enterprise ownership.
+An external heir who has no existing household can be admitted to the deceased household as its head. The household remains the legal owner of its household-owned enterprises because legal ownership has not changed.
 
-If the selected external heir already belongs to a different household, the inheritance transaction returns `EXTERNAL_HEIR_HOUSEHOLD_DECISION_REQUIRED` before changing either household. It does not create dual membership, evict the heir, merge households, transfer household-owned enterprises to the heir's household, or vacate a residence. The automatic death cascade reports this as a failure rather than pretending the estate was settled. That separate-household/enterprise-transfer policy remains an explicit decision boundary.
+When the selected external heir already belongs to a different household, the approved policy is **enterprises follow heirs**. The heir remains in their existing household; the deceased household is not merged, its other members are not moved, and unrelated assets are not transferred. `IndustryCommands.transferHouseholdEnterprisesToHeir` transfers only enterprises legally owned by the deceased household to the heir's existing household. Each ownership event is keyed to the death source and effective year, and the enterprise records and both household reverse indexes are committed together with rollback on failure. Repeated requests are idempotent and corrected death years update the matching succession event only when ownership chronology remains unambiguous.
+
+The household inheritance dispatcher invokes this enterprise-only transaction for an external heir who already has a household. It does not create dual membership or evict the heir. A missing Industry command, inconsistent reverse index, intervening ownership event, apply failure or persistence failure is reported as an inheritance failure rather than treated as a completed estate settlement. Residence occupancy remains estate-held after the death, including the last member's death, until an explicit source-keyed end or reassignment is recorded.
+
+The enterprise ownership event also retains the selected `heirId`. If the household death handler has since changed the deceased's headship, a corrected death retry can rediscover the original source household through the enterprise's source-keyed ownership history and reuse the original heir. It does not select a replacement heir based on the later household roster. Legacy enterprise events that predate the stored `heirId` are detected but fail closed on retry rather than guessing or substituting a new heir.
 
 When no eligible heir exists, the inheritance handler leaves household status and residence occupancy unchanged. The ordinary household death handler still processes the dated death consequences; it does not invent an estate or occupancy policy.
 
 ## Verification
 
-PR #315 restored the no-reference-year heir lookup compatibility path. PR #317 added the no-mutation refusal for an external heir who already belongs to another household. PR #319 added source-keyed lifecycle dispatch, the Household/Character transaction, idempotent retry, corrected-year updates and rollback coverage.
+PR #315 restored the no-reference-year heir lookup compatibility path. PR #317 added the no-mutation refusal for an external heir who already belongs to another household. PR #319 added source-keyed lifecycle dispatch, the Household/Character transaction, idempotent retry, corrected-year updates and rollback coverage. PR #328 adds external-household enterprise-dispatch success/failure tests and a multi-life lifecycle regression.
 
 The integrated PR #319 head `fd0196a89138ba01ca4523508c2bbde2f3439544` passed:
 - Node: **912/912 passed**.
