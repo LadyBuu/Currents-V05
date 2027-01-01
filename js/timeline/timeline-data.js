@@ -316,11 +316,16 @@
             if (!c) return { id: id, name: 'Someone unknown', status: 'unknown', age: null };
             var state = lifeState ? lifeState(c, year) : null;
             var status = state ? state.status : 'unknown';
-            var end = status === 'deceased' && isYear(state.deathYear) ? state.deathYear : year;
+            // The life-state rule only names the death year for dated life events.
+            var died = status === 'deceased' ? (isYear(state.deathYear) ? state.deathYear : c.deathYear) : null;
+            // Dead, but nobody wrote down when.
+            if (status === 'deceased_undated') status = 'deceased';
+            var end = isYear(died) ? died : year;
             return {
                 id: id, name: fullName(id), gender: c.gender || 'unknown', status: status,
-                age: isYear(c.birthYear) && status !== 'not_born' ? end - c.birthYear : null,
-                deathYear: status === 'deceased' ? state.deathYear : null
+                age: isYear(c.birthYear) && status !== 'not_born' && !(status === 'deceased' && !isYear(died))
+                    ? end - c.birthYear : null,
+                deathYear: isYear(died) ? died : null
             };
         }
 

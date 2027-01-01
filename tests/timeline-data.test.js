@@ -68,6 +68,8 @@ test('a snapshot shows only what was true that year', () => {
     assert.deepEqual(then.children.map(p => p.id), ['c']);
     assert.deepEqual(then.siblings.map(p => p.id), ['b']);
     assert.equal(then.parents[0].status, 'deceased');
+    // Mum only has the old-style death summary; the year must still come through.
+    assert.deepEqual([then.parents[0].deathYear, then.parents[0].age], [10, 30]);
     assert.equal(then.skills[0].level, 10);
     assert.deepEqual(then.ties.map(p => p.note), ['master since 15']);
 
