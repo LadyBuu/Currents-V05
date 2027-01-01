@@ -204,3 +204,49 @@ test('current heir lookup still uses current character records when no reference
     assert.equal(heirs.length, 1);
     assert.equal(heirs[0].id, 'child');
 });
+
+
+test('external heir already in another household is refused before either household changes', () => {
+    const assignmentSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-assignment.js'),
+        'utf8'
+    );
+    const calls = [];
+    const context = {
+        _queries: {
+            getHousehold: id => ({ id, name: 'Deceased Household', status: 'active' }),
+            getCharacterHousehold: id => ({ id: 'existing-household', name: 'Heir Household' }),
+            getHouseholdMembers: () => {
+                calls.push('members');
+                return [];
+            }
+        },
+        _getCharacterById: id => ({ id, name: 'External Heir' }),
+        _resolveYear: year => Number.isInteger(year) ? year : null,
+        _fail: (code, reason, data) => ({ success: false, code, reason, data }),
+        _ok: data => ({ success: true, data }),
+        _commands: {
+            addMember: () => { calls.push('addMember'); return { success: true }; },
+            setHead: () => { calls.push('setHead'); return { success: true }; },
+            setStatus: () => { calls.push('setStatus'); return { success: true }; }
+        },
+        _transferEnterprises: () => {
+            calls.push('transferEnterprises');
+            return { success: true, data: {} };
+        },
+        O: { finish: () => { calls.push('finish'); return { success: true }; } }
+    };
+    vm.runInNewContext(
+        extractFunction(assignmentSource, 'transferHouseholdToHeir') +
+        '\\nthis.transfer = transferHouseholdToHeir;',
+        context
+    );
+
+    const result = context.transfer('deceased-household', 'external-heir', { year: 1920 });
+
+    assert.equal(result.success, false);
+    assert.equal(result.code, 'EXTERNAL_HEIR_HOUSEHOLD_DECISION_REQUIRED');
+    assert.equal(result.data.existingHouseholdId, 'existing-household');
+    assert.equal(result.data.noMutation, true);
+    assert.deepEqual(calls, []);
+});
