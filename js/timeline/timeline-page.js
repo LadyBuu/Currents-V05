@@ -288,7 +288,7 @@
     }
 
     function setLifeYear(year) {
-        if (!Number.isInteger(year)) return;
+        if (!Number.isInteger(year) || (typeof window.isValidYear === 'function' && !window.isValidYear(year))) return;
         state.year = year;
         renderLife();
     }
@@ -358,7 +358,10 @@
             if (jump) setLifeYear(Number(jump.getAttribute('data-goto')));
         });
         $('lifeView').addEventListener('change', function (event) {
-            if (event.target.id === 'lifeYear') setLifeYear(parseInt(event.target.value, 10));
+            if (event.target.id === 'lifeYear') {
+                var year = event.target.value === '' ? NaN : Number(event.target.value);
+                if (Number.isInteger(year)) setLifeYear(year);
+            }
         });
     }
 
@@ -372,8 +375,11 @@
         document.addEventListener('keydown', function (event) { if (event.key === 'Escape') closeSidebar(); });
 
         function applyYear() {
-            var year = parseInt($('yearInput').value, 10);
-            if (!Number.isFinite(year)) { window.alert('Enter a valid year.'); return; }
+            var rawYear = $('yearInput').value;
+            var year = rawYear === '' ? NaN : Number(rawYear);
+            if (!Number.isInteger(year) || (typeof window.isValidYear === 'function' && !window.isValidYear(year))) {
+                window.alert('Enter a valid world year (-10000 to 9999).'); return;
+            }
             try {
                 if (window.setCurrentYear(year) === false) throw new Error('The year could not be changed.');
                 load();
