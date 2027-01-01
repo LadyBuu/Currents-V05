@@ -1059,64 +1059,6 @@
     }
 
     // =========================================================================
-    // 9. SETTLEMENT ANNUAL PROCESSING
-    // =========================================================================
-    //
-    // Runs the settlement domain's annual financial effects for a given
-    // year. Called once per simulated year by advanceMortality, after
-    // the character mortality pass for that year.
-    //
-    // The step is optional: when SettlementAnnualProcessor is absent,
-    // it is skipped. The character domain does not own the settlement
-    // domain; a missing settlement module is a legitimate configuration.
-    //
-    // The step is area-guarded: if the processor exists but throws, the
-    // exception is caught and recorded as a single settlement failure
-    // covering all settlements, without aborting the character loop.
-    // See SETTLEMENT ANNUAL PROCESSING in the module header.
-
-    function _processSettlementsForYear(year) {
-        if (typeof window.SettlementAnnualProcessor === 'undefined'
-            || window.SettlementAnnualProcessor === null) {
-            return null;
-        }
-
-        var processor = window.SettlementAnnualProcessor;
-        if (typeof processor.processAllSettlementsAnnual !== 'function') {
-            return null;
-        }
-
-        var settlementResult;
-        try {
-            settlementResult = processor.processAllSettlementsAnnual({
-                year: year
-            });
-        } catch (e) {
-            // The whole settlement step exploded. Record a single
-            // failure covering all settlements and let the character
-            // loop continue. A settlement-domain explosion is not a
-            // reason to stop killing characters.
-            var reason = (e && e.message) ? e.message : String(e);
-            if (typeof console !== 'undefined' && console.warn) {
-                console.warn(
-                    'character-lifecycle.js: settlement annual processing ' +
-                    'threw for year ' + year + ':', e
-                );
-            }
-            return {
-                year: year,
-                failures: [{
-                    locationId: null,
-                    code: 'SETTLEMENT_STEP_THREW',
-                    message: reason
-                }]
-            };
-        }
-
-        return settlementResult;
-    }
-
-    // =========================================================================
     // 10.1 DURABLE MORTALITY OPERATION JOURNAL
     // =========================================================================
 
@@ -1728,6 +1670,7 @@
                 operation.status = 'running';
                 operation.updatedAt = new Date().toISOString();
                 if (!_persistMortalityOperation()) {
+                    operation.completedThroughYear = year - 1;
                     operation.status = 'partial';
                     var failedSave = _mortalityOperationResult(operation, false);
                     failedSave.success = false;
