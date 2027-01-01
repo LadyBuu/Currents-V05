@@ -800,7 +800,8 @@
         if (!_isValidWorldYear(effectiveYear) ||
             !Array.isArray(institution.tuitionPolicyHistory)) return null;
         var eligible = institution.tuitionPolicyHistory.filter(function (entry) {
-            return entry && _isValidWorldYear(Number(entry.year)) &&
+            return entry && entry.year !== undefined && entry.year !== null &&
+                _isValidWorldYear(Number(entry.year)) &&
                 Number(entry.year) <= effectiveYear;
         }).sort(function (a, b) { return Number(a.year) - Number(b.year); });
         if (!eligible.length) return null;
