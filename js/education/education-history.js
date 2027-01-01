@@ -546,7 +546,9 @@
                     (ended.reason !== 'Died' && ended.reason !== 'Died due to death') ||
                     ended.year === undefined || ended.year === null ||
                     !Number.isInteger(Number(ended.year)) || Number(ended.year) <= deathYear ||
-                    (sourceEventId !== null && (!ended.metadata || ended.metadata.sourceEventId !== sourceEventId))) {
+                    (sourceEventId !== null
+                        ? (!ended.metadata || ended.metadata.sourceEventId !== sourceEventId)
+                        : !!(ended.metadata && ended.metadata.sourceEventId !== undefined && ended.metadata.sourceEventId !== null))) {
                     continue;
                 }
 
