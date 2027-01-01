@@ -140,12 +140,12 @@ test('education death cleanup accepts BCE world years', () => {
         },
         _getCurrentYear: () => 1930,
         _history: () => ({ backdateDeathEventsForCharacter: () => ({ success: true, corrected: [] }) }),
-        endHeadmasterTerm: (id, year) => {
-            calls.push(['headmaster', id, year]);
+        endHeadmasterTerm: (id, year, reason) => {
+            calls.push(['headmaster', id, year, reason]);
             return { success: true };
         },
         fireTeacher: (id, characterId, reason, year) => {
-            calls.push(['teacher', id, characterId, year]);
+            calls.push(['teacher', id, characterId, year, reason]);
             return { success: true };
         },
         _fail: reason => ({ success: false, reason }),
