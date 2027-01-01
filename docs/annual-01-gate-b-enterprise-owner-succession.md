@@ -17,7 +17,7 @@ The canonical owner and the dated event are committed inside the existing cross-
 
 - Repeating the same source event and decision is idempotent and does not persist another transfer.
 - The retry remains idempotent even if the successor has since died; successor eligibility is only checked when making a new decision.
-- Correcting the death year updates the original source-keyed ownership event without changing the successor, provided no later owner event supersedes it and the canonical owner is still the selected successor.
+- Correcting the death year updates the original source-keyed ownership event without changing the successor, provided no same-year or later owner event makes the ordering ambiguous and the canonical owner is still the selected successor.
 - If a later owner event exists, the correction fails closed rather than overwriting it.
 - Historical sale proceeds are rejected. Current-state enterprise profit and current household wealth cannot safely represent a historical sale or be posted into a past household balance without a separate source-keyed financial correction.
 
