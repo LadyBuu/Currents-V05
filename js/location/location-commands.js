@@ -2485,7 +2485,8 @@
 
                 // Never let an earlier death terminate a term acquired after
                 // resurrection, whether that later term is active or ended.
-                if (a.startYear !== null && a.startYear !== undefined) {
+                var hasKnownStartYear = a.startYear !== null && a.startYear !== undefined;
+                if (hasKnownStartYear) {
                     var assignmentStartYear = Number(a.startYear);
                     if (!Number.isInteger(assignmentStartYear) ||
                         assignmentStartYear > endYear) continue;
@@ -2493,11 +2494,13 @@
 
                 if (a.endYear !== null && a.endYear !== undefined) {
                     var existingEndYear = Number(a.endYear);
-                    // Only a prior death-ended term can be corrected. A
-                    // resignation/removal remains a user-authored fact.
+                    // Only a prior death-ended term with known chronology can
+                    // be corrected. Unknown starts and voluntary endings stay
+                    // untouched rather than being assigned an invented date.
                     if (!Number.isInteger(existingEndYear) ||
                         existingEndYear <= endYear ||
-                        a.endReason !== 'death') continue;
+                        a.endReason !== 'death' ||
+                        !hasKnownStartYear) continue;
                     a.endYear = endYear;
                     changed = true;
                     continue;
