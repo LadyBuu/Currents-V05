@@ -26,7 +26,8 @@ function extractFunction(source, name) {
     throw new Error('Unclosed function: ' + name);
 }
 
-function fixture() {
+function fixture(config) {
+    config = config || {};
     const households = {
         source: { id: 'source', name: 'Source', enterprises: ['mill', 'farm'] },
         target: { id: 'target', name: 'Heir household', enterprises: [] }
@@ -51,6 +52,7 @@ function fixture() {
             return { success: true };
         },
         addEnterpriseToHousehold: (id, enterpriseId) => {
+            if (config.failAdd === true) return { success: false, code: 'TARGET_INDEX_REJECTED', reason: 'Target index rejected transfer.' };
             households[id].enterprises.push(enterpriseId);
             return { success: true };
         },
@@ -111,7 +113,7 @@ function fixture() {
         _ok: data => Object.assign({ success: true }, data),
         _requireHouseholdCommands: () => commands,
         _commit: () => {},
-        persist: () => { saves++; return { success: true }; }
+        persist: () => { saves++; return config.persistResult || { success: true }; }
     };
     const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'industry', 'industry-commands.js'), 'utf8');
     vm.runInNewContext(extractFunction(source, 'transferHouseholdEnterprisesToHeir') +
@@ -150,5 +152,33 @@ test('enterprise succession refuses same-year or later ownership history without
     const result = f.transfer('source', 'target', { year: 1920, sourceEventId: 'death:person:life-1' });
     assert.equal(result.success, false);
     assert.equal(JSON.stringify({ households: f.households, enterprises: f.enterprises }), before);
+    assert.equal(f.saves, 0);
+});
+
+
+test('enterprise succession rolls back every domain when persistence fails', () => {
+    const f = fixture({ persistResult: { success: false, code: 'STORAGE_FAILED', reason: 'Storage unavailable.' } });
+    const beforeHouseholds = JSON.stringify(f.households);
+    const beforeEnterprises = JSON.stringify(f.enterprises);
+    const result = f.transfer('source', 'target', { year: 1920, sourceEventId: 'death:person:life-1' });
+
+    assert.equal(result.success, false);
+    assert.equal(result.code, 'STORAGE_FAILED');
+    assert.equal(result.rolledBack, true);
+    assert.equal(JSON.stringify(f.households), beforeHouseholds);
+    assert.equal(JSON.stringify(f.enterprises), beforeEnterprises);
+    assert.equal(f.saves, 1);
+});
+
+test('enterprise succession rolls back source index when target index rejects a transfer', () => {
+    const f = fixture({ failAdd: true });
+    const beforeHouseholds = JSON.stringify(f.households);
+    const beforeEnterprises = JSON.stringify(f.enterprises);
+    const result = f.transfer('source', 'target', { year: 1920, sourceEventId: 'death:person:life-1' });
+
+    assert.equal(result.success, false);
+    assert.equal(result.rolledBack, true);
+    assert.equal(JSON.stringify(f.households), beforeHouseholds);
+    assert.equal(JSON.stringify(f.enterprises), beforeEnterprises);
     assert.equal(f.saves, 0);
 });
