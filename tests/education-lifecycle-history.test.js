@@ -169,6 +169,51 @@ test('EducationCommands accepts canonical BCE and year-zero calendar years', () 
     assert.match(source, /_isValidWorldYear\(effectiveYear\)/);
 });
 
+test('character education, trait and literacy histories accept BCE world years', () => {
+    const source = fs.readFileSync(
+        path.join(root, 'js/character/character-commands.js'), 'utf8'
+    );
+    const context = {
+        window: {
+            isValidYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999
+        },
+        _isMissing: value => value === undefined || value === null,
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _professionCurrentYear: () => 0,
+        CS: {
+            getLiveCharacterForMutation: () => ({
+                id: 'bce-character',
+                isDeleted: false,
+                traits: ['current'],
+                traitHistory: [{ year: -10, traits: ['ancient-trait'], sequence: 1 }],
+                literacyHistory: [{ year: -10, value: true, sequence: 1 }]
+            })
+        },
+        _normaliseTraitHistory: history => history,
+        _normaliseLiteracyHistory: history => history,
+        Number,
+        Array,
+        Math,
+        isFinite
+    };
+    vm.runInNewContext(
+        extractFunction(source, '_isValidYearOrMissing') +
+        extractFunction(source, 'getTraitsAtYear') +
+        extractFunction(source, 'getLiteracyAtYear') +
+        '\nthis.validYear = _isValidYearOrMissing; this.traitsAtYear = getTraitsAtYear; this.literacyAtYear = getLiteracyAtYear;',
+        context
+    );
+
+    assert.equal(context.validYear(-10), true);
+    assert.equal(context.validYear(0), true);
+    assert.equal(context.validYear(10000), false);
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(context.traitsAtYear('bce-character', -5).traits)),
+        ['ancient-trait']
+    );
+    assert.equal(context.literacyAtYear('bce-character', -5).isLiterate, true);
+});
+
 test('annual student life-state resolution refuses historical/current conflicts', () => {
     const annualSource = fs.readFileSync(
         path.join(root, 'js/education/education-annual.js'), 'utf8'
