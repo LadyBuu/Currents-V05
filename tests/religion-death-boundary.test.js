@@ -46,7 +46,7 @@ function loadDeathHandler(religions) {
             _getReligionCanonical: id => religions.find(religion => religion.id === id) || null,
             _updateReligion: (id, candidate) => {
                 const index = religions.findIndex(religion => religion.id === id);
-                if (index >= 0) religions[index] = candidate;
+                if (index >= 0) Object.assign(religions[index], candidate);
                 return candidate;
             }
         }),
