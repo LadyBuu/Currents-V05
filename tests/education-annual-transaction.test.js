@@ -773,7 +773,7 @@ test('annual tuition can target an archived graduate when the student has re-enr
         sourceKey: 'annual-tuition:school-a:student-a:42'
     };
     const harness = loadTuitionHarness({
-        graduated: true,
+        graduated: false,
         graduationYear: 41,
         graduateRoster: true,
         priorPayment,
