@@ -874,11 +874,27 @@
         var character = _getCharacterProjection(characterId);
         if (!character) return _fail('Character not found.');
 
-        var policy = RR.canDeprecateRankAssignment(character, rankId);
+        var assignment = Array.isArray(character.rankAssignments)
+            ? character.rankAssignments.find(function (item) {
+                return item && item.rankId === rankId;
+            })
+            : null;
+        var priorDeprecatedYear = assignment ? Number(assignment.deprecatedYear) : NaN;
+        var isDeathCorrection = options.reason === 'death' &&
+            assignment && assignment.isDeprecated === true &&
+            assignment.deprecatedReason === 'death' &&
+            assignment.deprecatedYear !== null && assignment.deprecatedYear !== undefined &&
+            Number.isInteger(priorDeprecatedYear) &&
+            effectiveYear < priorDeprecatedYear;
+
+        var policy = isDeathCorrection
+            ? { valid: true }
+            : RR.canDeprecateRankAssignment(character, rankId);
         if (!policy.valid) return _fail(policy.reason);
 
         var writeResult = CC.deprecateRankAssignment(characterId, rankId, {
-            effectiveYear: effectiveYear
+            effectiveYear: effectiveYear,
+            reason: options.reason
         });
         if (!writeResult || writeResult.success !== true) {
             return _fail(writeResult && writeResult.reason
@@ -891,7 +907,9 @@
             rankId: rankId,
             activeRankId: writeResult.activeRankId,
             activeRankNumber: writeResult.activeRankNumber,
-            unchanged: writeResult.unchanged === true
+            unchanged: writeResult.unchanged === true,
+            corrected: writeResult.corrected === true,
+            deprecatedYear: writeResult.deprecatedYear
         });
     }
 
@@ -1208,35 +1226,57 @@
             : [];
 
         var deprecated = [];
+        var corrected = [];
         var errors = [];
 
         for (var i = 0; i < assignments.length; i++) {
             var a = assignments[i];
-            if (!a || a.isDeprecated === true) continue;
-            // A rank assigned after this recorded death belongs to a later
-            // life interval (for example after resurrection). Retrying an
-            // earlier death cascade must not deprecate that later assignment.
-            if (typeof a.assignedYear === 'number' && a.assignedYear > deathYear) continue;
+            if (!a) continue;
 
-            var rank = RS.getRank(a.rankId);
-            if (!rank) {
+            // A death correction may move an existing death-triggered
+            // deprecation earlier, but must never rewrite a manual/legacy
+            // deprecation or an assignment from a later life interval.
+            var priorDeprecatedYear = Number(a.deprecatedYear);
+            var isDeathCorrection = a.isDeprecated === true &&
+                a.deprecatedReason === 'death' &&
+                a.deprecatedYear !== null && a.deprecatedYear !== undefined &&
+                Number.isInteger(priorDeprecatedYear) &&
+                priorDeprecatedYear > deathYear;
+            if (a.isDeprecated === true && !isDeathCorrection) continue;
+
+            if (a.assignedYear !== undefined && a.assignedYear !== null) {
+                var assignedYear = Number(a.assignedYear);
+                if (!Number.isInteger(assignedYear)) {
+                    errors.push({
+                        rankId: a.rankId,
+                        reason: 'Assigned year is invalid; death-year overlap cannot be determined.'
+                    });
+                    continue;
+                }
+                if (assignedYear > deathYear) continue;
+            }
+
+            var rank = isDeathCorrection ? null : RS.getRank(a.rankId);
+            if (!isDeathCorrection && !rank) {
                 errors.push({ rankId: a.rankId, reason: 'rank not found' });
                 continue;
             }
-            if (rank.deprecateOnDeath !== true) continue;
+            if (!isDeathCorrection && rank.deprecateOnDeath !== true) continue;
 
             var result = deprecateRankAssignment(characterId, a.rankId, {
-                effectiveYear: deathYear
+                effectiveYear: deathYear,
+                reason: 'death'
             });
             if (result.success) {
-                deprecated.push(a.rankId);
+                if (result.corrected === true) corrected.push(a.rankId);
+                else if (result.unchanged !== true) deprecated.push(a.rankId);
             } else {
                 errors.push({ rankId: a.rankId, reason: result.reason });
             }
         }
 
-        // Ranks that were deprecated may need renumbering for their
-        // remaining holders. Attempt renumber for each affected rank.
+        // Only new deprecations can change the set of active numbered
+        // holders. A date correction leaves the rank inactive already.
         var renumbered = [];
         for (var j = 0; j < deprecated.length; j++) {
             var rankId = deprecated[j];
@@ -1245,16 +1285,27 @@
             var rn = renumberRankHolders(rankId);
             if (rn.success && rn.fixedCount > 0) {
                 renumbered.push({ rankId: rankId, fixedCount: rn.fixedCount });
+            } else if (!rn.success) {
+                errors.push({ rankId: rankId, reason: rn.reason || 'Rank holders could not be renumbered.' });
             }
         }
 
-        return _ok({
+        var summary = {
             characterId: characterId,
             deathYear: deathYear,
             deprecated: deprecated,
+            corrected: corrected,
             renumbered: renumbered,
             errors: errors
-        });
+        };
+        if (errors.length > 0) {
+            return Object.assign({
+                success: false,
+                code: 'RANK_DEATH_CASCADE_PARTIAL_FAILURE',
+                reason: 'One or more rank death consequences could not be reconciled.'
+            }, summary);
+        }
+        return _ok(summary);
     }
 
     // =========================================================================
