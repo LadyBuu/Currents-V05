@@ -1271,15 +1271,17 @@ test('full annual pipeline passes preflight and completes every configured stage
         processGovernmentSalaries: () => { mark('government-payroll'); return { success: true, paid: 0, totalSalaryPaid: 0, details: [], errors: [] }; },
         collectAllHouseholdTaxes: () => { mark('taxes'); return { success: true, totalHouseholds: 0, totalCollected: 0, errors: [] }; }
     };
+    harness.context.IndustryQueries = { getAllEnterprises: () => [] };
     harness.context.IndustryProcessor = { processAllEnterprises: () => { mark('industry'); return { success: true, attempted: 0, processed: 0, skipped: 0, failed: 0, failures: [] }; } };
     harness.context.ResidenceSystem = { processAnnualVacancy: () => { mark('residences'); return { success: true, total: 0, updated: 0, details: [], errors: [] }; } };
+    harness.context.SettlementQueries = { getAllSettlements: () => [] };
     harness.context.SettlementAnnualProcessor = { processAllSettlementsAnnual: () => { mark('settlements'); return { success: true, processed: 0, skipped: 0, failed: 0, failures: [] }; } };
 
     const result = harness.context.processFullAnnualUpdate(1440, { showToast: false, collectTaxes: false, processResidences: false });
     assert.equal(result.success, true);
     assert.equal(result.persistence.saved, true);
     assert.equal(harness.data.annualProcessingRuns[0].status, 'complete');
-    assert.deepEqual(calls, ['life-state', 'education', 'apprenticeships', 'education-finances', 'government-payroll', 'industry', 'household-economy', 'settlements']);
+    assert.deepEqual(calls, ['life-state', 'life-state', 'education', 'apprenticeships', 'education-finances', 'government-payroll', 'industry', 'household-economy', 'settlements']);
     assert.equal(loggedEvents.length, 1);
     assert.doesNotMatch(loggedEvents[0][2], /households taxed/);
 });
