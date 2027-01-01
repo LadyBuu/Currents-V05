@@ -363,7 +363,8 @@
             // Household: dated membership first, then the current member list.
             var membership = null;
             list(c.householdHistory).forEach(function (h) {
-                if (!h || (isYear(h.joinedYear) && h.joinedYear > year) || (isYear(h.leftYear) && h.leftYear <= year)) return;
+                if (!h || (!isYear(h.joinedYear) && year !== data.currentYear) ||
+                    (isYear(h.joinedYear) && h.joinedYear > year) || (isYear(h.leftYear) && h.leftYear <= year)) return;
                 if (!membership || (h.joinedYear || 0) >= (membership.joinedYear || 0)) membership = h;
             });
             var householdId = membership && membership.householdId;
@@ -388,8 +389,9 @@
             list(data.residences).forEach(function (residence) {
                 list(residence && residence.occupancies).forEach(function (o) {
                     var mine = o && (o.occupantType === 'household' ? o.occupantId === householdId : o.occupantId === id);
-                    // The last year is the year they moved out.
-                    if (!mine || (isYear(o.startYear) && o.startYear > year) || (isYear(o.endYear) && o.endYear <= year)) return;
+                    // An undated current occupancy is not evidence of an earlier home.
+                    if (!mine || (!isYear(o.startYear) && year !== data.currentYear) ||
+                        (isYear(o.startYear) && o.startYear > year) || (isYear(o.endYear) && o.endYear <= year)) return;
                     var name = residence.name || 'Unnamed residence';
                     if (out.homes.indexOf(name) === -1) out.homes.push(name);
                 });
@@ -402,6 +404,9 @@
             }
             function edgeApplies(e) {
                 if (!e || (isYear(e.startYear) && e.startYear > year)) return false;
+                // Biological parentage is anchored by the child's birth. Other
+                // undated current links cannot safely be projected backwards.
+                if (!isYear(e.startYear) && year !== data.currentYear && e.parentType !== 'biological') return false;
                 if (isYear(e.endYear)) return e.endYear >= year;
                 return !e.status || e.status === 'ongoing';
             }
@@ -430,6 +435,7 @@
             // Everyone else they were tied to.
             list(data.relationships).forEach(function (r) {
                 if (!r || r.status === 'declined' || r.status === 'proposed' || r.status === 'pending') return;
+                if (!isYear(r.startYear) && year !== data.currentYear) return;
                 var isA = r.participantA === id;
                 if (!isA && r.participantB !== id) return;
                 if (!covers(r, year)) return;
@@ -462,7 +468,7 @@
 
             // Work.
             list(c.professions).forEach(function (p) {
-                if (!p || !covers(p, year)) return;
+                if (!p || (!isYear(p.startYear) && year !== data.currentYear) || !covers(p, year)) return;
                 var level = latest(p.skillHistory, year);
                 var specs = latest(p.specHistory, year);
                 out.skills.push({
@@ -496,7 +502,8 @@
                 });
             });
             list(c.rankAssignments).forEach(function (a) {
-                if (!a || (isYear(a.assignedYear) && a.assignedYear > year)) return;
+                if (!a || (!isYear(a.assignedYear) && year !== data.currentYear) ||
+                    (isYear(a.assignedYear) && a.assignedYear > year)) return;
                 if (isYear(a.deprecatedYear) ? year > a.deprecatedYear : a.isDeprecated === true) return;
                 var rank = ranks.get(a.rankId);
                 out.ranks.push((rank && rank.name) || a.name || 'Rank');
