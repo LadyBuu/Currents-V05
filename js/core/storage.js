@@ -799,6 +799,16 @@
             migrated = true;
         }
 
+        // v8 -> v9: formalize lifeEvents as a character array. The normalizer
+        // adds an empty array to legacy records; top-level deathYear remains
+        // available as a read-only compatibility fact and is not guessed into
+        // a new event during migration.
+        if (version === 8 && window.STORAGE_SCHEMA_VERSION >= 9) {
+            envelope.schemaVersion = 9;
+            version = 9;
+            migrated = true;
+        }
+
         if (version !== window.STORAGE_SCHEMA_VERSION) {
             throw new Error(
                 'storage.js: no migration path from schema version ' + originalVersion +
