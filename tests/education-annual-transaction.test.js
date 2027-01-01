@@ -629,7 +629,7 @@ test('annual education forwards its persistence choice into per-student learning
 
 test('annual tuition reverses a prior payment when the student died in a BCE year', () => {
     const harness = loadTuitionHarness({
-        priorPayment: { year: 42, amount: 100, householdId: 'house-a', sourceKey: 'annual-tuition:school-a:student-a:42' },
+        priorPayment: { year: 42, amount: 100, status: 'paid', householdId: 'house-a', sourceKey: 'annual-tuition:school-a:student-a:42' },
         characterProjection: {
             id: 'student-a',
             name: 'Student A',
