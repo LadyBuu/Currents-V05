@@ -93,7 +93,21 @@
         else if (data.annualProcessingRuns !== undefined && !Array.isArray(data.annualProcessingRuns)) blockers.push('Annual-processing run ledger is malformed.');
         else if (Array.isArray(data.annualProcessingRuns) && data.annualProcessingRuns.some(function (run) { return run && Number(run.year) === Number(year); })) blockers.push('Annual processing for year ' + year + ' has already been attempted.');
         function need(label, owner, method) { if (!owner || typeof owner[method] !== 'function') blockers.push(label + ' is unavailable.'); }
-        if (options.processAging !== false) need('Historical character projection', window.CharacterQueries, 'getAllCharactersAtYear');
+        var checkedCollections = Object.create(null);
+        function verifyList(label, key, owner, method, args) {
+            if (checkedCollections[key] || !owner || typeof owner[method] !== 'function') return;
+            checkedCollections[key] = true;
+            try {
+                var value = owner[method].apply(owner, args || []);
+                if (!Array.isArray(value)) blockers.push(label + ' did not return a valid list.');
+            } catch (error) {
+                blockers.push(label + ' could not be read: ' + (error && error.message || error));
+            }
+        }
+        if (options.processAging !== false) {
+            need('Historical character projection', window.CharacterQueries, 'getAllCharactersAtYear');
+            verifyList('Historical character projection', 'characters', window.CharacterQueries, 'getAllCharactersAtYear', [year, { includeDeceased: true }]);
+        }
         if (options.processSalaries !== false) {
             if (typeof window.getCharacters !== 'function' && !(data && Array.isArray(data.characters))) blockers.push('Character enumeration is unavailable.');
             need('Historical character lookup', window.CharacterQueries, 'getCharacterAtYear');
@@ -102,27 +116,43 @@
             need('Historical profession projection', window.CharacterCommands, 'getProfessionAtYear');
             if (!(window.HouseholdEconomy && (typeof window.HouseholdEconomy.reconcileAnnualSalary === 'function' || typeof window.HouseholdEconomy.receiveSalary === 'function') || typeof window.receiveSalary === 'function')) blockers.push('Household salary reconciliation is unavailable.');
             need('Household enumeration', window.HouseholdQueries, 'getAllHouseholds');
+            verifyList('Household enumeration', 'households', window.HouseholdQueries, 'getAllHouseholds', [{ includeDeprecated: false }]);
             if (!window.HouseholdState || !window.HouseholdState._internal || typeof window.HouseholdState._internal.getHouseholdRecord !== 'function') blockers.push('Household salary-history access is unavailable.');
         }
         if (options.processTuition !== false) {
             need('Education institution enumeration', window.EducationState, 'getAllInstitutions');
+            verifyList('Education institution enumeration', 'institutions', window.EducationState, 'getAllInstitutions');
             need('Annual tuition command', window.EducationCommands, 'chargeAnnualTuition');
             need('Historical student lookup', window.CharacterQueries, 'getCharacterAtYear');
             need('Historical student household lookup', window.HouseholdQueries, 'getCharacterHouseholdAtYear');
             need('Historical household wealth lookup', window.HouseholdEconomy, 'getHouseholdWealthAtYear');
         }
         if (options.processEducation !== false) {
+            need('Education institution enumeration', window.EducationState, 'getAllInstitutions');
+            verifyList('Education institution enumeration', 'institutions', window.EducationState, 'getAllInstitutions');
             need('Annual education progression', window.EducationAnnual, 'processAnnualEducation');
             if (Number(year) !== Number(_getCurrentYear())) blockers.push('Annual education progression only supports the current world year.');
         }
         if (options.processApprenticeships !== false) need('Annual apprenticeship progression', window.ApprenticeshipCommands, 'advanceApprenticeshipSkills');
-        if (options.processEducationFinances !== false && !(window.EducationAnnual && typeof window.EducationAnnual._processSchoolFinances === 'function') && !(window.EducationCommands && typeof window.EducationCommands.processAllSchoolFinances === 'function')) blockers.push('Annual education finance processing is unavailable.');
+        if (options.processEducationFinances !== false) {
+            if (!(window.EducationAnnual && typeof window.EducationAnnual._processSchoolFinances === 'function') && !(window.EducationCommands && typeof window.EducationCommands.processAllSchoolFinances === 'function')) blockers.push('Annual education finance processing is unavailable.');
+            need('Education institution enumeration', window.EducationState, 'getAllInstitutions');
+            verifyList('Education institution enumeration', 'institutions', window.EducationState, 'getAllInstitutions');
+        }
         if (options.processGovernmentSalaries !== false) need('Government salary processing', window.GovernmentCommands, 'processGovernmentSalaries');
         if (options.collectTaxes !== false) need('Household tax collection', window.GovernmentCommands, 'collectAllHouseholdTaxes');
-        if (options.processIndustry !== false) need('Industry annual processing', window.IndustryProcessor, 'processAllEnterprises');
-        if (options.processHouseholdEconomy !== false) { need('Household enumeration', window.HouseholdQueries, 'getAllHouseholds'); need('Household annual economy', window.HouseholdEconomy, 'processAnnualEconomy'); }
+        if (options.processIndustry !== false) {
+            need('Industry annual processing', window.IndustryProcessor, 'processAllEnterprises');
+            need('Enterprise enumeration', window.IndustryQueries, 'getAllEnterprises');
+            verifyList('Enterprise enumeration', 'enterprises', window.IndustryQueries, 'getAllEnterprises');
+        }
+        if (options.processHouseholdEconomy !== false) { need('Household enumeration', window.HouseholdQueries, 'getAllHouseholds'); verifyList('Household enumeration', 'households', window.HouseholdQueries, 'getAllHouseholds', [{ includeDeprecated: false }]); need('Household annual economy', window.HouseholdEconomy, 'processAnnualEconomy'); }
         if (options.processResidences !== false) need('Annual residence vacancy processing', window.ResidenceSystem, 'processAnnualVacancy');
-        if (options.processSettlements !== false) need('Settlement annual processing', window.SettlementAnnualProcessor, 'processAllSettlementsAnnual');
+        if (options.processSettlements !== false) {
+            need('Settlement annual processing', window.SettlementAnnualProcessor, 'processAllSettlementsAnnual');
+            need('Settlement enumeration', window.SettlementQueries, 'getAllSettlements');
+            verifyList('Settlement enumeration', 'settlements', window.SettlementQueries, 'getAllSettlements');
+        }
         return { success: blockers.length === 0, ready: blockers.length === 0, year: year, blockers: blockers };
     }
     function _showToast(message, type) {
