@@ -2936,6 +2936,98 @@
             !window.CrossDomainTransaction || typeof window.CrossDomainTransaction.execute !== 'function')
             return _fail('Household enterprise succession transaction support is unavailable.');
         var owned = IS.getEnterprisesByOwner(sourceHouseholdId, C.OWNER_TYPE.HOUSEHOLD) || [];
+        // A corrected death year must revise the original ownership event even
+        // after the enterprise has already moved to the heir's household.
+        // Looking only at the source owner's current index would mistake that
+        // completed transfer for an empty estate and silently leave stale dates.
+        var allEnterprises = typeof IS.getAllEnterprises === 'function'
+            ? IS.getAllEnterprises() : owned.concat(
+                IS.getEnterprisesByOwner(targetHouseholdId, C.OWNER_TYPE.HOUSEHOLD) || []);
+        var priorTransfers = [];
+        for (var a = 0; a < allEnterprises.length; a++) {
+            var candidate = allEnterprises[a];
+            if (!candidate || !Array.isArray(candidate.history)) continue;
+            var matching = candidate.history.filter(function (entry) {
+                return entry && entry.type === 'owner_changed' && entry.sourceEventId === sourceEventId;
+            });
+            if (matching.length) {
+                if (matching.length !== 1 || candidate.ownerType !== C.OWNER_TYPE.HOUSEHOLD ||
+                    candidate.ownerId !== targetHouseholdId || matching[0].newOwnerId !== targetHouseholdId)
+                    return _fail('Household enterprise succession source conflicts with current ownership.');
+                if (candidate.history.some(function (entry) {
+                    return entry && entry.type === 'owner_changed' && entry !== matching[0] &&
+                        typeof entry.year === 'number' && entry.year >= year;
+                })) return _fail('A later ownership event prevents safe household enterprise date correction.');
+                priorTransfers.push({ enterprise: candidate, event: matching[0] });
+            }
+        }
+        if (priorTransfers.length) {
+            if (owned.length) return _fail('Household enterprise succession is partially applied; refusing an unsafe correction.');
+            var correctionPlans = priorTransfers.map(function (item) {
+                var history = item.enterprise.history.slice();
+                var index = history.indexOf(item.event);
+                var revised = Object.assign({}, item.event, { year: year });
+                history[index] = revised;
+                return { id: item.enterprise.id, history: history,
+                    snapshot: IS._transactionSnapshotEnterprise(item.enterprise.id) };
+            });
+            if (correctionPlans.some(function (plan) { return !plan.snapshot; }))
+                return _fail('Could not snapshot enterprise ownership history for correction.');
+            var correctionTx = window.CrossDomainTransaction.execute({
+                id: 'household-enterprise-inheritance-correction-' + sourceEventId,
+                context: { sourceEventId: sourceEventId, year: year },
+                participants: [{
+                    name: 'enterprise-ownership-history-correction',
+                    prepare: function () {
+                        for (var c = 0; c < correctionPlans.length; c++) {
+                            var current = IS.getEnterprise(correctionPlans[c].id);
+                            if (!current || current.ownerType !== C.OWNER_TYPE.HOUSEHOLD ||
+                                current.ownerId !== targetHouseholdId)
+                                return _fail('Enterprise ownership changed before succession correction.');
+                        }
+                        return { success: true };
+                    },
+                    snapshot: function () { return correctionPlans.map(function (plan) { return plan.snapshot; }); },
+                    apply: function () {
+                        for (var c = 0; c < correctionPlans.length; c++) {
+                            if (!IS._updateEnterprise(correctionPlans[c].id, {
+                                history: correctionPlans[c].history, updatedAt: Date.now()
+                            }, { silent: true })) return _fail('Could not correct enterprise succession history.');
+                        }
+                        return { success: true };
+                    },
+                    rollback: function (saved) {
+                        for (var c = saved.length - 1; c >= 0; c--)
+                            if (IS._transactionRestoreEnterprise(saved[c]) !== true)
+                                throw new Error('Could not restore enterprise succession history.');
+                        return { success: true };
+                    },
+                    afterCommit: function () {
+                        correctionPlans.forEach(function (plan) {
+                            if (IS._notifyTransactionEnterpriseUpdated(plan.id) !== true)
+                                throw new Error('Enterprise correction notification failed.');
+                        });
+                        _commit(C.EVENT.ENTERPRISE_UPDATED, {
+                            enterpriseIds: correctionPlans.map(function (plan) { return plan.id; }),
+                            action: 'household_owner_succession_corrected', sourceEventId: sourceEventId
+                        });
+                    }
+                }],
+                persist: function () { return persist(); }
+            });
+            if (!correctionTx || correctionTx.success !== true) return {
+                success: false, code: correctionTx && correctionTx.code || 'TRANSACTION_FAILED',
+                reason: correctionTx && correctionTx.reason || 'Household enterprise succession correction failed.',
+                rolledBack: correctionTx && correctionTx.rolledBack === true,
+                rollbackErrors: correctionTx && correctionTx.rollbackErrors || []
+            };
+            return _ok({
+                enterpriseIds: correctionPlans.map(function (plan) { return plan.id; }),
+                sourceHouseholdId: sourceHouseholdId, targetHouseholdId: targetHouseholdId,
+                sourceEventId: sourceEventId, year: year, corrected: true,
+                notificationErrors: correctionTx.notificationErrors || []
+            });
+        }
         var plans = [];
         for (var i = 0; i < owned.length; i++) {
             var enterprise = IS.getEnterprise(owned[i].id);
