@@ -2528,17 +2528,38 @@
 
     // Resolves a deceased character's privately owned enterprises.
     // The caller supplies the selected heir/buyer/employee and deceased household.
-    function resolveOwnerDeath(characterId, action, targetId, householdId) {
+    function resolveOwnerDeath(characterId, action, targetId, householdId, options) {
+        options = options || {};
         if (!_hasId(characterId)) return _fail('Deceased character id is required.');
         if (['inherit', 'sell', 'takeover', 'close'].indexOf(action) === -1) {
             return _fail('Unknown succession action.');
         }
+        var currentYear = window.getCurrentYear();
+        var year = options.year === undefined || options.year === null
+            ? currentYear : options.year;
+        if (!Number.isInteger(year) || (typeof window.isValidYear === 'function'
+            && !window.isValidYear(year))) {
+            return _fail('Owner succession requires a valid integer world year.');
+        }
+        var sourceEventId = _hasId(options.sourceEventId)
+            ? options.sourceEventId
+            : 'owner-death:' + characterId + ':' + year + ':' + action;
         if (!window.CrossDomainTransaction
             || typeof window.CrossDomainTransaction.execute !== 'function') {
             return _fail('CrossDomainTransaction is required for owner succession.');
         }
 
         var owned = IS.getEnterprisesByOwner(characterId, C.OWNER_TYPE.CHARACTER).slice();
+        var all = typeof IS.getAllEnterprises === 'function'
+            ? IS.getAllEnterprises() : owned;
+        var prior = all.filter(function (enterprise) {
+            return enterprise && Array.isArray(enterprise.history)
+                && enterprise.history.some(function (entry) {
+                    return entry && entry.type === 'owner_changed'
+                        && entry.sourceEventId === sourceEventId;
+                });
+        });
+
         var target = null;
         var household = null;
         if (action !== 'close') {
@@ -2549,6 +2570,9 @@
         }
         var householdInternal = null;
         if (action === 'sell') {
+            if (year !== currentYear) {
+                return _fail('Historical sale proceeds cannot be posted safely; reverse or reconcile the financial outcome first.');
+            }
             household = _hasId(householdId) && typeof window.getHouseholdById === 'function'
                 ? window.getHouseholdById(householdId) : null;
             if (!household || !window.HouseholdCommands
@@ -2571,6 +2595,152 @@
             return _fail('Industry transaction snapshot, restore, update, and notification support is unavailable.');
         }
 
+        var expectedOwnerType = action === 'close'
+            ? C.OWNER_TYPE.NONE : C.OWNER_TYPE.CHARACTER;
+        var expectedOwnerId = action === 'close' ? null : targetId;
+
+        // A source-keyed succession may be retried after a successful commit.
+        // It may also be backdated to a corrected death year, but only while
+        // no later owner event supersedes it and the canonical owner is still
+        // the successor selected by the original decision.
+        if (prior.length > 0) {
+            if (owned.length > 0) {
+                return _fail('OWNER_SUCCESSION_HISTORY_CONFLICT',
+                    'The source event is already recorded but the deceased still owns enterprises.');
+            }
+            var correctionSnapshots = [];
+            var correctionPlans = [];
+            for (var pi = 0; pi < prior.length; pi++) {
+                var priorEnterprise = prior[pi];
+                if (priorEnterprise.ownerType !== expectedOwnerType
+                    || priorEnterprise.ownerId !== expectedOwnerId) {
+                    return _fail('OWNER_SUCCESSION_SUPERSEDED',
+                        'An enterprise owner changed after this death succession; refusing to overwrite the later owner.');
+                }
+                var priorHistory = priorEnterprise.history.slice();
+                var sourceEntry = null;
+                for (var hi = 0; hi < priorHistory.length; hi++) {
+                    var historyEntry = priorHistory[hi];
+                    if (historyEntry && historyEntry.type === 'owner_changed'
+                        && historyEntry.sourceEventId === sourceEventId) {
+                        sourceEntry = historyEntry;
+                        break;
+                    }
+                }
+                if (!sourceEntry || sourceEntry.action !== action
+                    || sourceEntry.newOwnerType !== expectedOwnerType
+                    || sourceEntry.newOwnerId !== expectedOwnerId) {
+                    return _fail('OWNER_SUCCESSION_EVENT_CONFLICT',
+                        'The existing death-succession event does not match the requested decision.');
+                }
+                var laterOwnerEvent = priorHistory.some(function (entry) {
+                    return entry && entry.type === 'owner_changed'
+                        && entry.sourceEventId !== sourceEventId
+                        && typeof entry.year === 'number' && entry.year > sourceEntry.year;
+                });
+                if (laterOwnerEvent) {
+                    return _fail('OWNER_SUCCESSION_SUPERSEDED',
+                        'A later ownership event exists; the death event cannot be backdated safely.');
+                }
+                if (action === 'sell' && sourceEntry.year !== year) {
+                    return _fail('HISTORICAL_SALE_CORRECTION_UNSUPPORTED',
+                        'Sale proceeds require a separate source-keyed financial correction.');
+                }
+                if (sourceEntry.year !== year) {
+                    sourceEntry.year = year;
+                    sourceEntry.correctedAt = Date.now();
+                    var correctionSnapshot = IS._transactionSnapshotEnterprise(priorEnterprise.id);
+                    if (!correctionSnapshot) {
+                        return _fail('SNAPSHOT_FAILED',
+                            'Could not snapshot enterprise "' + priorEnterprise.id + '" for succession correction.');
+                    }
+                    correctionSnapshots.push(correctionSnapshot);
+                    correctionPlans.push({ id: priorEnterprise.id, history: priorHistory });
+                }
+            }
+            if (correctionPlans.length === 0) {
+                return _ok({
+                    enterpriseIds: prior.map(function (enterprise) { return enterprise.id; }),
+                    action: action,
+                    sourceEventId: sourceEventId,
+                    year: year,
+                    alreadyApplied: true
+                });
+            }
+            var correctionTransaction = window.CrossDomainTransaction.execute({
+                context: {
+                    characterId: characterId,
+                    action: action,
+                    sourceEventId: sourceEventId,
+                    correctedYear: year
+                },
+                participants: [{
+                    name: 'industry-owner-succession-history-correction',
+                    prepare: function () { return { success: true }; },
+                    snapshot: function () { return correctionSnapshots; },
+                    apply: function () {
+                        for (var cp = 0; cp < correctionPlans.length; cp++) {
+                            var updatedHistory = IS._updateEnterprise(
+                                correctionPlans[cp].id,
+                                { history: correctionPlans[cp].history, updatedAt: Date.now() },
+                                { silent: true }
+                            );
+                            if (!updatedHistory) {
+                                return { success: false,
+                                    reason: 'Could not correct succession history for "' +
+                                        correctionPlans[cp].id + '".' };
+                            }
+                        }
+                        return { success: true };
+                    },
+                    rollback: function (saved) {
+                        for (var cr = saved.length - 1; cr >= 0; cr--) {
+                            if (IS._transactionRestoreEnterprise(saved[cr]) !== true) {
+                                throw new Error('Could not restore enterprise succession history.');
+                            }
+                        }
+                        return { success: true };
+                    },
+                    afterCommit: function () {
+                        correctionPlans.forEach(function (plan) {
+                            if (IS._notifyTransactionEnterpriseUpdated(plan.id) !== true) {
+                                throw new Error('Could not publish corrected enterprise succession history.');
+                            }
+                        });
+                    }
+                }],
+                persist: function () { return persist(); }
+            });
+            if (!correctionTransaction || correctionTransaction.success !== true) {
+                return {
+                    success: false,
+                    code: correctionTransaction && correctionTransaction.code || 'TRANSACTION_FAILED',
+                    reason: correctionTransaction && correctionTransaction.reason
+                        || 'Enterprise succession history correction failed.',
+                    rolledBack: correctionTransaction && correctionTransaction.rolledBack === true,
+                    rollbackErrors: correctionTransaction && correctionTransaction.rollbackErrors || []
+                };
+            }
+            return _ok({
+                enterpriseIds: correctionPlans.map(function (plan) { return plan.id; }),
+                action: action,
+                sourceEventId: sourceEventId,
+                year: year,
+                corrected: true,
+                notificationErrors: correctionTransaction.notificationErrors || []
+            });
+        }
+
+        if (owned.length === 0) {
+            return _ok({
+                enterpriseIds: [],
+                action: action,
+                sourceEventId: sourceEventId,
+                year: year,
+                reason: 'No enterprises were owned by the deceased character.'
+            });
+        }
+
         var snapshots = [];
         var plans = [];
         var totalPayment = 0;
@@ -2579,6 +2749,13 @@
             if (!enterprise || enterprise.ownerType !== C.OWNER_TYPE.CHARACTER
                 || enterprise.ownerId !== characterId) {
                 return _fail('Enterprise ownership changed during succession. Please retry.');
+            }
+            var history = Array.isArray(enterprise.history) ? enterprise.history.slice() : [];
+            if (history.some(function (entry) {
+                return entry && entry.type === 'owner_changed'
+                    && typeof entry.year === 'number' && entry.year > year;
+            })) {
+                return _fail('A later enterprise ownership event exists; succession cannot be safely backdated.');
             }
             if (action === 'takeover' && (!Array.isArray(enterprise.workerList)
                 || enterprise.workerList.indexOf(targetId) === -1)) {
@@ -2593,12 +2770,29 @@
                 return _fail('Could not snapshot enterprise "' + enterprise.id + '" for owner succession.');
             }
             snapshots.push(enterpriseSnapshot);
+            var nextOwnerName = action === 'close' ? null
+                : ((target.name || '') + (target.surname ? ' ' + target.surname : '')).trim();
+            history.push({
+                year: year,
+                type: 'owner_changed',
+                previousOwnerType: enterprise.ownerType,
+                previousOwnerId: enterprise.ownerId,
+                newOwnerType: expectedOwnerType,
+                newOwnerId: expectedOwnerId,
+                newOwnerName: nextOwnerName,
+                action: action,
+                reason: 'Owner succession after death',
+                source: 'character_death',
+                sourceEventId: sourceEventId,
+                timestamp: Date.now()
+            });
             plans.push({
                 id: enterprise.id,
                 patch: action === 'close'
                     ? { ownerType: C.OWNER_TYPE.NONE, ownerId: null, status: C.STATUS.CLOSED,
-                        workerList: [], workerWages: {}, updatedAt: Date.now() }
-                    : { ownerType: C.OWNER_TYPE.CHARACTER, ownerId: targetId, updatedAt: Date.now() }
+                        workerList: [], workerWages: {}, history: history, updatedAt: Date.now() }
+                    : { ownerType: C.OWNER_TYPE.CHARACTER, ownerId: targetId,
+                        history: history, updatedAt: Date.now() }
             });
         }
 
@@ -2684,7 +2878,12 @@
         }
 
         var transaction = window.CrossDomainTransaction.execute({
-            context: { characterId: characterId, action: action },
+            context: {
+                characterId: characterId,
+                action: action,
+                sourceEventId: sourceEventId,
+                year: year
+            },
             participants: participants,
             persist: function () { return persist(); }
         });
@@ -2700,6 +2899,8 @@
         return _ok({
             enterpriseIds: plans.map(function (plan) { return plan.id; }),
             action: action,
+            sourceEventId: sourceEventId,
+            year: year,
             notificationErrors: transaction.notificationErrors || []
         });
     }
