@@ -124,13 +124,14 @@ function fixture(config) {
 
 test('external household heir receives every enterprise with source-keyed ownership history', () => {
     const f = fixture();
-    const result = f.transfer('source', 'target', { year: 1920, sourceEventId: 'death:person:life-1' });
+    const result = f.transfer('source', 'target', { year: 1920, sourceEventId: 'death:person:life-1', heirId: 'heir-character' });
     assert.equal(result.success, true);
     assert.deepEqual(Array.from(f.households.source.enterprises), []);
     assert.deepEqual(Array.from(f.households.target.enterprises).sort(), ['farm', 'mill']);
     for (const id of ['mill', 'farm']) {
         assert.equal(f.enterprises[id].ownerId, 'target');
         assert.equal(f.enterprises[id].history[0].sourceEventId, 'death:person:life-1');
+        assert.equal(f.enterprises[id].history[0].heirId, 'heir-character');
         assert.equal(f.enterprises[id].history[0].action, 'inherit');
     }
     assert.equal(f.saves, 1);
