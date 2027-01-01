@@ -626,11 +626,21 @@
         var excludeHouseholdIds = Array.isArray(options.excludeHouseholdIds)
             ? options.excludeHouseholdIds.filter(_hasId)
             : [];
+        // Optional hard allow-list used by settlement-scoped workflows.
+        // An explicitly empty list means no households are selectable.
+        var householdIds = Array.isArray(options.householdIds)
+            ? options.householdIds.filter(_hasId)
+            : null;
 
         // Snapshot the household list once. The selector is a point-in-time
         // picker; it does not re-read on every render.
         var households = _queries.getAllHouseholds({ includeDeprecated: true });
         if (!Array.isArray(households)) households = [];
+        if (householdIds !== null) {
+            households = households.filter(function(h) {
+                return h && householdIds.indexOf(h.id) !== -1;
+            });
+        }
 
         var currentHouseholdId = _getCurrentHouseholdId(characterId);
         var classificationCounts = _countByClassification(households);
