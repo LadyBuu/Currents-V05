@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-test('annual apprenticeship advancement rejects historical years before reading or mutating apprenticeships', () => {
+test('annual apprenticeship advancement projects historical apprenticeships and refuses to overwrite later skill facts', () => {
     const source = fs.readFileSync(
         path.join(__dirname, '..', 'js/apprenticeship/apprenticeship-commands.js'),
         'utf8'
@@ -15,12 +15,12 @@ test('annual apprenticeship advancement rejects historical years before reading 
     assert.notEqual(start, -1);
     const end = source.indexOf('// 17. CROSS-DOMAIN LISTENER', start);
     const annual = source.slice(start, end);
-    const guard = annual.indexOf('Number(year) !== Number(_getCurrentYear())');
-    const read = annual.indexOf('_queries().getActiveApprenticeships()');
-    assert.ok(guard >= 0);
-    assert.ok(read > guard, 'historical guard must run before reading active apprenticeships');
-    assert.match(annual, /HISTORICAL_PROGRESSION_NOT_SUPPORTED/);
-    assert.match(annual, /skill gains and completion outcomes support year-keyed replacement and reversal/);
+    assert.match(annual, /var historicalYear = Number\(year\) !== Number\(_getCurrentYear\(\)\)/);
+    assert.match(annual, /getAllApprenticeshipsAtYear\(Number\(year\), \{ status: STATUS\.ONGOING \}\)/);
+    assert.match(annual, /getProfessionAtYear\(/);
+    assert.match(annual, /HISTORICAL_SKILL_CONFLICT/);
+    assert.match(annual, /laterSkillEvent \|\| previousProfession\.skillLevel !== currentSkill/);
+    assert.match(annual, /A later skill event exists/);
 });
 
 

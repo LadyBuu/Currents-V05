@@ -1535,13 +1535,10 @@
 
     function advanceApprenticeshipSkills(year) {
         year = year != null ? year : _getCurrentYear();
-        if (Number(year) !== Number(_getCurrentYear())) {
-            return fail(
-                'HISTORICAL_PROGRESSION_NOT_SUPPORTED',
-                'Annual apprenticeship advancement is restricted to the live world year until skill gains and completion outcomes support year-keyed replacement and reversal.'
-            );
-        }
-        var active = _queries().getActiveApprenticeships();
+        var historicalYear = Number(year) !== Number(_getCurrentYear());
+        var active = historicalYear
+            ? _queries().getAllApprenticeshipsAtYear(Number(year), { status: STATUS.ONGOING })
+            : _queries().getActiveApprenticeships();
         if (!active.length) return ok({ year: year, advanced: [] });
 
         var advanced = [];
@@ -1578,6 +1575,21 @@
             if (alreadyAdvanced) continue;
 
             var masterSkill = _getSkill(projected.masterId, projected.roleId);
+            if (historicalYear) {
+                var masterProjection = _characterCommands().getProfessionAtYear(
+                    projected.masterId, projected.roleId, Number(year)
+                );
+                if (!masterProjection || masterProjection.historicalSkillUnknown === true ||
+                    typeof masterProjection.skillLevel !== 'number') {
+                    failed.push({
+                        apprenticeshipId: projected.id,
+                        code: 'HISTORICAL_MASTER_SKILL_UNKNOWN',
+                        reason: 'The master skill level is not known for the selected year.'
+                    });
+                    continue;
+                }
+                masterSkill = masterProjection.skillLevel;
+            }
             if (masterSkill === null) masterSkill = 0;
 
             var previousProfession = _getProfession(projected.apprenticeId, projected.roleId);
@@ -1614,6 +1626,30 @@
             }
 
             var currentSkill = previousProfession.skillLevel;
+            if (historicalYear) {
+                if (projected.historicalSkillUnknown === true ||
+                    typeof projected.skillLevel !== 'number') {
+                    failed.push({
+                        apprenticeshipId: projected.id,
+                        code: 'HISTORICAL_APPRENTICE_SKILL_UNKNOWN',
+                        reason: 'The apprentice skill level is not known for the selected year.'
+                    });
+                    continue;
+                }
+                currentSkill = projected.skillLevel;
+                var laterSkillEvent = skillHistory.some(function (entry) {
+                    return entry && Number(entry.year) > Number(year) &&
+                        entry.operationId !== operationId + ':rollback';
+                });
+                if (laterSkillEvent || previousProfession.skillLevel !== currentSkill) {
+                    failed.push({
+                        apprenticeshipId: projected.id,
+                        code: 'HISTORICAL_SKILL_CONFLICT',
+                        reason: 'A later skill event exists. Historical advancement is blocked rather than rewriting or overwriting subsequent skill facts.'
+                    });
+                    continue;
+                }
+            }
             var progress;
             var progressResult;
             if (recordedAnnualEvent) {
