@@ -53,7 +53,7 @@ function loadLeadershipQuery(institution) {
     };
     vm.runInNewContext(
         extractFunction(source, 'getInstitutionLeadershipAtYear') +
-        '\\nthis.query = getInstitutionLeadershipAtYear;',
+        '\nthis.query = getInstitutionLeadershipAtYear;',
         context
     );
     return context.query;
