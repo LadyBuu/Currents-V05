@@ -1224,3 +1224,36 @@ test('resumed mortality refuses to continue when a snapshotted subject changed a
     assert.equal(evaluations, 0);
     assert.equal(operation.completedThroughYear, 1900);
 });
+
+
+test('forward mortality cannot create a death in a year before the current world year', async () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    const window = {
+        masterData: { data: { mortalityOperations: [] } },
+        getCurrentYear: () => 1900
+    };
+    const context = {
+        window,
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        _isValidYear: value => Number.isInteger(value) && value > 0
+    };
+    vm.runInNewContext(
+        extractFunction(source, '_mortalityOperationSignature') +
+        '\n' + extractFunction(source, '_mortalityOperationIdFor') +
+        '\n' + extractFunction(source, '_mortalityOperationCollection') +
+        '\n' + extractFunction(source, 'advanceMortality') +
+        '\nthis.advanceMortality = advanceMortality;',
+        context
+    );
+
+    const result = await context.advanceMortality(1, {
+        startYear: 1899,
+        operationId: 'backdated-forward-run'
+    });
+    assert.equal(result.success, false);
+    assert.equal(result.code, 'MORTALITY_START_YEAR_IN_PAST');
+    assert.deepEqual(Array.from(window.masterData.data.mortalityOperations), []);
+});
