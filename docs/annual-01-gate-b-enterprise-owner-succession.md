@@ -23,7 +23,9 @@ The canonical owner and the dated event are committed inside the existing cross-
 
 ## Household-owned enterprise boundary
 
-An enterprise owned by a household remains owned by that household when its head dies. The death of a household member is not a change of legal owner. Transfer to an external heir's household remains a separate inheritance workflow and is not dispatched automatically. The existing `HouseholdAssignment.processHouseholdInheritanceOnDeath` path still needs selected-year household membership, safe external-heir transfer, effective-year owner events, and source-keyed retry/correction before it can be wired into lifecycle dispatch.
+An enterprise owned by a household remains owned by that household when its head dies. The death of a household member is not a change of legal owner. PR #319 now source-keys household membership/headship inheritance and admits an external heir with no existing household into the deceased household; in that case, the enterprise remains owned by the same household and no enterprise owner change is required.
+
+Transfer to an external heir's **existing** household remains deliberately blocked. The inheritance cascade refuses before changing either household because the project has no approved policy for merging/moving household membership or transferring household-owned enterprises while preserving the source household's other members and assets. Do not infer that transfer or treat the blocked cascade as a successful estate settlement.
 
 ## Verification
 
