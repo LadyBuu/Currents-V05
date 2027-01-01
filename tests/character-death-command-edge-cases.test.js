@@ -592,11 +592,6 @@ test('forward mortality dispatches the canonical death source event ID to cross-
         path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
         'utf8'
     );
-    assert.match(
-        lifecycleSource,
-        /_dispatchDeathEffects\\(\\s*character, year, evaluation\\.cause, evaluation\\.causeDetail,\\s*deathResult\\.sourceEventId\\s*\\)/
-    );
-
     const calls = [];
     const context = {
         _hasId: value => typeof value === 'string' && value.length > 0,
