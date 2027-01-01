@@ -262,7 +262,7 @@
             return _fail('INVALID_TRANSITION', check.errors.join('; '));
         }
 
-        var result = RC.end(rel.relationshipId, endYear, reason);
+        var result = RC.end(rel.relationshipId, endYear, reason, options.sourceEventId);
         if (!result.success) return result;
 
         _logEvent('rivalry', 'Rivalry Ended',
@@ -309,7 +309,7 @@
             return _fail('INVALID_TRANSITION', check.errors.join('; '));
         }
 
-        var result = RC.end(rel.relationshipId, endYear, reason);
+        var result = RC.end(rel.relationshipId, endYear, reason, options.sourceEventId);
         if (!result.success) return result;
 
         _logEvent('rivalry', 'Enmity Ended',
