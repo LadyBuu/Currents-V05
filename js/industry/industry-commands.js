@@ -2543,7 +2543,7 @@
         }
         var sourceEventId = _hasId(options.sourceEventId)
             ? options.sourceEventId
-            : 'owner-death:' + characterId + ':' + year + ':' + action;
+            : 'owner-death:' + characterId + ':' + year;
         if (!window.CrossDomainTransaction
             || typeof window.CrossDomainTransaction.execute !== 'function') {
             return _fail('CrossDomainTransaction is required for owner succession.');
