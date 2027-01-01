@@ -892,3 +892,107 @@ test('persisted mortality refuses to mutate characters when the IndexedDB journa
     assert.equal(evaluations, 0);
     assert.equal(writes, 0);
 });
+
+
+test('forward mortality commits one death through the durable journal before completing the operation', async () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    const character = {
+        id: 'mortality-victim',
+        name: 'Mortality Victim',
+        surname: 'Example',
+        birthYear: 1880,
+        isDeceased: false,
+        lifeEvents: []
+    };
+    let flushes = 0;
+    let cascadeRuns = 0;
+    let evaluations = 0;
+    const window = {
+        masterData: { data: { mortalityOperations: [] } },
+        getCurrentYear: () => 1900,
+        markDataDirty() {},
+        saveMasterData: () => true,
+        WorldStore: {
+            active: () => true,
+            async flush() { flushes++; return true; }
+        }
+    };
+    const context = {
+        window,
+        MR: { DEATH_CAUSE: { MURDER: 'murder', EXECUTION: 'execution' } },
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        _isValidYear: value => Number.isInteger(value) && value >= 1,
+        _createSeededMortalityRandom: () => () => 0.01,
+        _evaluateCharacterForYear: (record, year) => {
+            evaluations++;
+            return { died: true, cause: 'natural', causeDetail: 'Natural causes', ageAtDeath: year - record.birthYear };
+        },
+        _markDeceasedWithReferenceYear: (id, deathData, year) => {
+            assert.equal(id, character.id);
+            assert.equal(deathData.mortalityOperationId, 'full-run-1');
+            assert.equal(deathData.deathYear, year);
+            character.isDeceased = true;
+            character.deathYear = year;
+            character.lifeEvents.push({
+                type: 'death',
+                year,
+                deathCause: deathData.deathCause,
+                mortalityOperationId: deathData.mortalityOperationId
+            });
+            return { success: true };
+        },
+        _dispatchDeathEffects: (record, year) => {
+            cascadeRuns++;
+            assert.equal(record.id, character.id);
+            assert.equal(year, 1901);
+            return { success: true };
+        },
+        CS: {
+            getAllCharacters: () => [character],
+            getLivingCharacters: () => character.isDeceased ? [] : [character],
+            getLiveCharacterForMutation: id => id === character.id ? character : null
+        },
+        console,
+        Date,
+        Math
+    };
+    vm.runInNewContext(
+        [
+            '_mortalityOperationSignature', '_mortalityOperationIdFor',
+            '_mortalityOperationCollection', '_persistMortalityOperation',
+            '_mortalityOperationCharacters', '_mortalityOperationDeathEvents',
+            '_hasIdInList', '_removeIdFromList', '_mortalityOperationResult',
+            '_recoverMortalityOperationCascades', '_createSeededMortalityRandom',
+            '_die', 'advanceMortality'
+        ].map(name => extractFunction(source, name)).join('\n') +
+        '\nthis.advanceMortality = advanceMortality;',
+        context
+    );
+
+    const result = await context.advanceMortality(1, {
+        startYear: 1900,
+        operationId: 'full-run-1'
+    });
+    assert.equal(result.success, true);
+    assert.equal(result.deathCount, 1);
+    assert.equal(character.isDeceased, true);
+    assert.equal(character.lifeEvents[0].mortalityOperationId, 'full-run-1');
+    assert.equal(cascadeRuns, 1);
+    assert.ok(flushes >= 5, 'intent, death fact, cascade completion, year progress and final status are durably flushed');
+    const operation = window.masterData.data.mortalityOperations[0];
+    assert.equal(operation.status, 'completed');
+    assert.deepEqual(Array.from(operation.pendingCascadeCharacterIds), []);
+    assert.deepEqual(Array.from(operation.completedCascadeCharacterIds), [character.id]);
+
+    const replay = await context.advanceMortality(1, {
+        startYear: 1900,
+        operationId: 'full-run-1'
+    });
+    assert.equal(replay.replayed, true);
+    assert.equal(evaluations, 1);
+    assert.equal(cascadeRuns, 1);
+});
