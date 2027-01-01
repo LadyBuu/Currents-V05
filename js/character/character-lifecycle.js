@@ -78,8 +78,8 @@
  *
  *   options.random is an override for previews and non-persisted test
  *   harnesses. Persisted forward mortality requires a replayable seed;
- *   custom random functions are rejected because their state cannot be
- *   reconstructed after reload. The rest of the module uses window.random.
+ *   custom random, mortality-rate and cause callbacks are rejected because their
+ *   behaviour cannot be reconstructed after reload. The rest of the module uses window.random.
  *
  *   Math.random is never called directly.
  *
