@@ -65,7 +65,7 @@ test('storage initialization is idempotent after the first successful load', () 
     const second = harness.window.initializeStorage();
     assert.strictEqual(second, first);
     assert.deepEqual(
-        harness.window.masterData.data.characters.map(character => character.id),
+        Array.from(harness.window.masterData.data.characters, character => character.id),
         ['after-initialization']
     );
 });
