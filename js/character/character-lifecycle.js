@@ -1577,6 +1577,14 @@
                 };
             }
             operation = collection.find(function(item) { return item && item.id === operationId; }) || null;
+            if (!operation && _isValidYear(window.getCurrentYear())
+                && startYear < window.getCurrentYear()) {
+                return {
+                    success: false,
+                    code: 'MORTALITY_START_YEAR_IN_PAST',
+                    reason: 'Forward mortality cannot create a death in a year before the current world year. Use the historical correction workflow for backdated changes.'
+                };
+            }
             if (operation && (!Array.isArray(operation.deaths)
                 || !Array.isArray(operation.skipped)
                 || !Array.isArray(operation.cascadeFailures)
