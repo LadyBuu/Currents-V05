@@ -140,3 +140,15 @@ test('religious death correction does not rewrite legacy or unknown-start leader
     assert.equal(religion.leaderHistory[1].endYear, 1930);
     assert.equal(result.correctedHistory.length, 0);
 });
+
+
+test('historical religious death does not end an undated legacy leader term', () => {
+    const harness = loadDeathHandler([
+        { id: 'undated-faith', leader: { characterId: 'c1' } }
+    ]);
+
+    const result = harness.handle('c1', 1920);
+
+    assert.equal(result.success, true);
+    assert.equal(harness.calls.length, 0);
+});
