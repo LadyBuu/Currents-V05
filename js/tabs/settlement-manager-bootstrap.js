@@ -233,6 +233,15 @@
     // 6. SIDEBAR
     // =========================================================================
 
+    var _revealedId = null;
+
+    function _applySearch() {
+        var input = document.getElementById('settlementSearch');
+        if (input && window.LocationUI && window.LocationUI.filterTree) {
+            window.LocationUI.filterTree(document.getElementById('settlementList'), input.value);
+        }
+    }
+
     function _renderSidebar() {
         var list = document.getElementById('settlementList');
         if (!list) return;
@@ -242,6 +251,11 @@
             return;
         }
         var selectedId = _requireUIState().getSelectedLocationId();
+        // Once per selection, so a branch the user closes stays closed.
+        if (selectedId !== _revealedId && locationUI.revealInTree) {
+            locationUI.revealInTree(selectedId);
+            _revealedId = selectedId;
+        }
         try {
             if (!window.LocationViewModels || typeof window.LocationViewModels.buildLocationTree !== 'function') {
                 throw new Error('LocationViewModels.buildLocationTree is unavailable.');
@@ -277,6 +291,9 @@
                 _requireTabManager().renderActive(SCOPE);
             }
             });
+            var search = document.getElementById('settlementSearch');
+            if (search) search.oninput = _applySearch;
+            _applySearch();
             if (locationTree.length === 0) {
                 list.innerHTML = '<div class="st-empty">No locations are available. Add locations in Location Manager first.</div>';
             }

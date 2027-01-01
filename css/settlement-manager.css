@@ -358,12 +358,12 @@ body {
 
 .st-btn--accent {
   border-color: var(--accent);
-  color: var(--accent-light);
-  background: var(--accent-dim);
+  color: var(--accent-fg);
+  background: var(--accent);
 }
 
 .st-btn--accent:hover {
-  background: var(--accent);
+  background: var(--accent-dark);
   color: var(--accent-fg);
 }
 

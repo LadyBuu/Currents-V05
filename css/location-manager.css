@@ -876,9 +876,7 @@ body {
 /* Place search */
 .place-search { padding: 8px 8px 0; }
 .place-search input, .loc-resident-search { width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); font: .75rem var(--f-body); }
-.place-list.is-searching .location-tree-children { display: block; }
-.place-list [hidden], .loc-resident-row[hidden] { display: none; }
-.place-list.has-no-match::after { content: 'No places match.'; display: block; padding: 12px; color: var(--dim); font-size: .75rem; }
+.loc-resident-row[hidden] { display: none; }
 .loc-resident-search { margin-bottom: 8px; }
 .loc-resident-row-home { color: var(--dim); font-size: .6rem; }
 

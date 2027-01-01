@@ -923,3 +923,8 @@ html body .topbar--two-row .topbar-row--tools .topbar-tool-actions .tb-btn > svg
   html body .world-app > #locationsSidebar,
   html body .world-app > #characterSidebar { transition: none; }
 }
+
+/* Searching a location tree (Location and Settlement sidebars) */
+.place-list.is-searching .location-tree-children { display: block; }
+.place-list [hidden] { display: none; }
+.place-list.has-no-match::after { content: 'No places match.'; display: block; padding: 12px; color: var(--dim); font-size: .75rem; }
