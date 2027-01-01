@@ -62,7 +62,7 @@ test('settlement replay recalculates capped repayments and later interest after 
         type: 'debt_repayment', requestedAmount: 120
     });
     history.record(settlement, 1923, -10, 10, {
-        type: 'debt_interest', interestRate: 0.1
+    assert.match(annual, /interestRate: interestRate/);
     });
 
     const snapshot = history.getAtYear(settlement, 1923);
@@ -243,7 +243,7 @@ test('source-keyed settlement financial corrections reconcile both wealth and de
     history.record(settlement, 1919, -100, 50, {
         type: 'debt_interest',
         sourceKey: 'annual-settlement-interest:town-a:1919',
-        interestRate: 0.1,
+    assert.match(annual, /interestRate: interestRate/);
         reconciledWealthDelta: -100,
         reconciledDebtDelta: 50
     });
@@ -253,7 +253,7 @@ test('source-keyed settlement financial corrections reconcile both wealth and de
     history.record(settlement, 1919, -60, 30, {
         type: 'debt_interest',
         sourceKey: 'annual-settlement-interest:town-a:1919',
-        interestRate: 0.06,
+    assert.match(annual, /interestRate: interestRate/);
         reconciledWealthDelta: -60,
         reconciledDebtDelta: 30
     });
@@ -269,6 +269,6 @@ test('annual settlement interest is recorded with stable source identity and rep
     const annual = read('js/settlement/settlement-annual-processor.js');
     assert.match(annual, /annual-settlement-interest:' \+ locationId \+ ':' \+ year/);
     assert.match(annual, /type: 'debt_interest'/);
-    assert.match(annual, /interestRate: 0\.05/);
+    assert.match(annual, /interestRate: interestRate/);
     assert.match(annual, /reconciledDebtDelta: interest/);
 });
