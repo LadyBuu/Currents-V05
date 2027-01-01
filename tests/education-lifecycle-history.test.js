@@ -593,6 +593,17 @@ test('historical student progression remains queryable after graduation without 
                 }
             ]
         }],
+        students: [{
+            studentId: 'student-progression',
+            progressionHistory: [{
+                year: 1412,
+                status: 'completed',
+                skillGains: [{ subjectId: 'reading', gain: 3, newLevel: 32 }],
+                completedDisciplineIds: [],
+                qualificationAwardsEarned: [],
+                readyForGraduation: false
+            }]
+        }],
         withdrawals: [{
             studentId: 'student-withdrawn',
             withdrawalYear: 1407,
@@ -627,4 +638,7 @@ test('historical student progression remains queryable after graduation without 
     const withdrawn = queries.getStudentProgressionAtYear('school-progression', 'student-withdrawn', 1407);
     assert.equal(withdrawn.year, 1406);
     assert.equal(withdrawn.skillGains[0].subjectId, 'writing');
+    const reenrolled = queries.getStudentProgressionAtYear('school-progression', 'student-progression', 1413);
+    assert.equal(reenrolled.year, 1412);
+    assert.equal(reenrolled.skillGains[0].newLevel, 32);
 });
