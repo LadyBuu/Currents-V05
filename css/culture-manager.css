@@ -60,38 +60,6 @@
         /* ============================================================
            Shared — hint, empty, loading
            ============================================================ */
-        .ct-hint {
-            background: var(--bg2);
-            border-left: 3px solid var(--accent);
-            padding: 0.625rem 0.875rem;
-            margin-bottom: 1rem;
-            font-size: 0.7rem;
-            color: var(--dim);
-            line-height: 1.55;
-            border-radius: 0 var(--radius) var(--radius) 0;
-        }
-        .ct-hint--footer { margin-top: 1rem; margin-bottom: 0; }
-
-        .ct-empty,
-        .rt-empty {
-            padding: 1.5rem;
-            text-align: center;
-            color: var(--dim);
-            font-size: 0.8rem;
-        }
-        .ct-empty__sub,
-        .rt-empty__sub {
-            display: block;
-            margin-top: 0.375rem;
-            font-size: 0.7rem;
-            color: var(--dim);
-        }
-        .rt-unavailable {
-            padding: 1.5rem;
-            text-align: center;
-            color: var(--danger-lt);
-            font-size: 0.8rem;
-        }
         .loading {
             padding: 1.5rem;
             text-align: center;
@@ -116,44 +84,12 @@
             gap: 0.75rem;
             margin-bottom: 0.625rem;
         }
-        .ct-card__title {
-            font-family: var(--f-display);
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: var(--accent-light);
-            display: flex;
-            flex-direction: column;
-            gap: 0.125rem;
-        }
-        .ct-card__hint {
-            font-family: var(--f-body);
-            font-size: 0.6rem;
-            color: var(--dim);
-            font-weight: 400;
-        }
-        .ct-card__count {
-            font-size: 0.65rem;
-            color: var(--dim);
-            font-family: var(--f-mono);
-        }
         .ct-card__caret {
             color: var(--dim);
             font-size: 0.7rem;
         }
-
-        .ct-badge {
-            display: inline-flex;
-            align-items: center;
-            padding: 0.125rem 0.5rem;
-            border-radius: var(--radius);
-            font-size: 0.6rem;
-            font-family: var(--f-mono);
-            background: var(--accent-dim);
-            color: var(--accent-light);
-            white-space: nowrap;
-        }
-        .ct-badge--muted { background: var(--bg3); color: var(--dim); }
-        .ct-badge--accent { background: var(--accent); color: var(--accent-fg); }
+        .ct-badge.ct-badge--muted { background: var(--bg3); color: var(--dim); }
+        .ct-badge.ct-badge--accent { background: var(--accent); color: var(--accent-fg); }
 
         .ct-form__group { margin-bottom: 0.75rem; }
         .ct-form__label {
@@ -287,7 +223,6 @@
             border-color: var(--accent);
         }
         .ct-appearance-count {
-            font-size: 0.65rem;
             color: var(--dim);
             font-family: var(--f-mono);
         }
@@ -299,7 +234,6 @@
         }
         .ct-appearance-height-group { display: flex; flex-direction: column; gap: 0.25rem; }
         .ct-appearance-height-label {
-            font-size: 0.65rem;
             color: var(--dim);
             text-transform: uppercase;
             letter-spacing: 0.06em;
@@ -351,18 +285,6 @@
             border-radius: var(--radius);
             margin-bottom: 1rem;
         }
-        .ct-mythology__overview-label {
-            font-family: var(--f-display);
-            font-size: 0.65rem;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: var(--accent);
-            font-weight: 600;
-        }
-        .ct-mythology__overview-summary {
-            font-size: 0.72rem;
-            color: var(--dim);
-        }
         .ct-mythology__text-grid {
             display: grid;
             grid-template-columns: 1fr;
@@ -393,7 +315,6 @@
         }
         .ct-mythology-wordcount,
         .ct-mythology-count {
-            font-size: 0.6rem;
             color: var(--dim);
             font-family: var(--f-mono);
         }
@@ -410,7 +331,6 @@
         }
         .ct-mythology-empty {
             color: var(--dim);
-            font-size: 0.7rem;
             font-style: italic;
             align-self: center;
         }
@@ -418,11 +338,9 @@
             display: inline-flex;
             align-items: center;
             gap: 0.25rem;
-            padding: 0.1875rem 0.25rem 0.1875rem 0.625rem;
             background: var(--accent-dim);
             color: var(--accent-light);
             border-radius: var(--radius);
-            font-size: 0.7rem;
         }
         .ct-mythology-tag__label { padding: 0.0625rem 0; }
         .ct-mythology-tag__remove {
@@ -430,7 +348,6 @@
             border: none;
             color: inherit;
             padding: 0 0.375rem;
-            font-size: 0.65rem;
             cursor: pointer;
             opacity: 0.7;
         }
@@ -513,27 +430,7 @@
             flex-wrap: wrap;
             margin-bottom: 0.25rem;
         }
-        .ct-character-row__name {
-            font-size: 0.78rem;
-            font-weight: 600;
-            color: var(--text);
-        }
-        .ct-character-row__meta {
-            font-size: 0.65rem;
-            color: var(--dim);
-        }
-        .ct-character-row__sub {
-            display: flex;
-            gap: 0.75rem;
-            flex-wrap: wrap;
-            font-size: 0.65rem;
-            color: var(--dim);
-        }
-        .ct-character-row__appearance {
-            color: var(--accent-light);
-            font-family: var(--f-mono);
-        }
-        .ct-character-row__appearance--none { color: var(--dim); font-style: italic; }
+        .ct-character-row__appearance.ct-character-row__appearance--none { color: var(--dim); font-style: italic; }
         .ct-character-row__actions {
             display: flex;
             gap: 0.375rem;
@@ -573,38 +470,12 @@
             flex-direction: column;
             gap: 0.125rem;
         }
-        .ct-names__card-hint {
-            font-family: var(--f-body);
-            font-size: 0.6rem;
-            color: var(--dim);
-            font-weight: 400;
-        }
-        .ct-names__card-count {
-            font-size: 0.65rem;
-            color: var(--dim);
-            font-family: var(--f-mono);
-            white-space: nowrap;
-        }
         .ct-names__field-label {
-            font-size: 0.6rem;
             color: var(--dim);
             text-transform: uppercase;
             letter-spacing: 0.06em;
             margin: 0.5rem 0 0.25rem;
             font-family: var(--f-display);
-        }
-        .ct-names__textarea {
-            width: 100%;
-            padding: 0.5rem 0.625rem;
-            background: var(--bg);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            color: var(--text);
-            font-family: var(--f-mono);
-            font-size: 0.72rem;
-            line-height: 1.5;
-            resize: vertical;
-            box-sizing: border-box;
         }
         .ct-names__textarea:focus {
             outline: none;
@@ -631,11 +502,9 @@
             display: inline-flex;
             align-items: center;
             gap: 0.25rem;
-            padding: 0.1875rem 0.25rem 0.1875rem 0.625rem;
             background: var(--accent-dim);
             color: var(--accent-light);
             border-radius: var(--radius);
-            font-size: 0.7rem;
         }
         .ct-names__chip-label { padding: 0.0625rem 0; }
         .ct-names__chip-remove {
@@ -643,7 +512,6 @@
             border: none;
             color: inherit;
             padding: 0 0.375rem;
-            font-size: 0.7rem;
             cursor: pointer;
             opacity: 0.7;
         }
@@ -653,7 +521,6 @@
         }
         .ct-names__empty {
             color: var(--dim);
-            font-size: 0.7rem;
             font-style: italic;
             align-self: center;
         }
@@ -683,13 +550,6 @@
             align-items: center;
             margin-bottom: 0.5rem;
         }
-        .ct-names__form-label {
-            font-size: 0.65rem;
-            color: var(--dim);
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            font-family: var(--f-display);
-        }
         .ct-names__form-input,
         .ct-names__form-select {
             padding: 0.375rem 0.625rem;
@@ -707,15 +567,8 @@
             outline: none;
             border-color: var(--accent);
         }
-        .ct-names__form-hint {
-            font-size: 0.65rem;
-            color: var(--dim);
-            margin: 0.25rem 0 0.5rem;
-            line-height: 1.5;
-        }
         .ct-names__rules-section { margin: 0.75rem 0; }
         .ct-names__rules-section[hidden] { display: none; }
-
 
         .culture-list-header { display:flex; flex-direction:column; gap:.55rem; }
         .culture-list-search {
@@ -751,16 +604,25 @@
            ============================================================ */
 
         .ct-card__title {
+            font-family: var(--f-display);
+            font-weight: 600;
+            color: var(--accent-light);
+            display: flex;
+            flex-direction: column;
+            gap: 0.125rem;
             font-size: 0.9rem;
             line-height: 1.3;
         }
         .ct-card__hint {
+            font-family: var(--f-body);
+            color: var(--dim);
+            font-weight: 400;
             font-size: 0.65rem;
             line-height: 1.45;
             opacity: 0.9;
         }
         .ct-card__count {
-            font-size: 0.7rem;
+            font-family: var(--f-mono);
             padding: 0.125rem 0.375rem;
             background: var(--bg3);
             border-radius: var(--radius);
@@ -768,33 +630,53 @@
         }
 
         .ct-hint {
+            background: var(--bg2);
+            border-left: 3px solid var(--accent);
+            padding: 0.625rem 0.875rem;
+            margin-bottom: 1rem;
+            border-radius: 0 var(--radius) var(--radius) 0;
             font-size: 0.78rem;
             line-height: 1.6;
             color: var(--text);
         }
-        .ct-hint--footer {
+        .ct-hint--footer { margin-top: 1rem; margin-bottom: 0;
             font-size: 0.72rem;
             color: var(--dim);
         }
 
         .ct-empty,
         .rt-empty {
+            padding: 1.5rem;
+            text-align: center;
+            color: var(--dim);
             font-size: 0.85rem;
             line-height: 1.55;
         }
         .ct-empty__sub,
         .rt-empty__sub {
+            display: block;
+            margin-top: 0.375rem;
+            color: var(--dim);
             font-size: 0.75rem;
             line-height: 1.5;
             opacity: 0.85;
         }
         .rt-unavailable {
+            text-align: center;
+            color: var(--danger-lt);
             font-size: 0.85rem;
             line-height: 1.55;
             padding: 1.25rem;
         }
 
         .ct-badge {
+            display: inline-flex;
+            align-items: center;
+            border-radius: var(--radius);
+            font-family: var(--f-mono);
+            background: var(--accent-dim);
+            color: var(--accent-light);
+            white-space: nowrap;
             font-size: 0.65rem;
             font-weight: 500;
             line-height: 1.1;
@@ -823,18 +705,27 @@
         }
 
         .ct-character-row__name {
+            font-weight: 600;
+            color: var(--text);
             font-size: 0.85rem;
             line-height: 1.3;
         }
         .ct-character-row__meta {
+            color: var(--dim);
             font-size: 0.7rem;
             line-height: 1.35;
         }
         .ct-character-row__sub {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            color: var(--dim);
             font-size: 0.7rem;
             line-height: 1.4;
         }
         .ct-character-row__appearance {
+            color: var(--accent-light);
+            font-family: var(--f-mono);
             font-size: 0.68rem;
             line-height: 1.35;
         }
@@ -850,10 +741,16 @@
         }
 
         .ct-mythology__overview-label {
+            font-family: var(--f-display);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--accent);
+            font-weight: 600;
             font-size: 0.7rem;
             line-height: 1.2;
         }
         .ct-mythology__overview-summary {
+            color: var(--dim);
             font-size: 0.78rem;
             line-height: 1.45;
         }
@@ -865,24 +762,45 @@
             font-weight: 500;
         }
         .ct-names__card-hint {
+            font-family: var(--f-body);
+            color: var(--dim);
+            font-weight: 400;
             font-size: 0.65rem;
             line-height: 1.4;
         }
         .ct-names__card-count {
+            color: var(--dim);
+            font-family: var(--f-mono);
+            white-space: nowrap;
             font-size: 0.7rem;
             line-height: 1;
         }
         .ct-names__form-hint {
+            color: var(--dim);
+            margin: 0.25rem 0 0.5rem;
             font-size: 0.7rem;
             line-height: 1.5;
         }
 
         .ct-names__textarea {
+            width: 100%;
+            padding: 0.5rem 0.625rem;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text);
+            font-family: var(--f-mono);
+            resize: vertical;
+            box-sizing: border-box;
             font-size: 0.75rem;
             line-height: 1.55;
         }
 
         .ct-names__form-label {
+            color: var(--dim);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            font-family: var(--f-display);
             font-size: 0.68rem;
             line-height: 1.35;
         }
@@ -984,12 +902,6 @@
             line-height: 1.5;
         }
 
-        .ct-nav-btn {
-            font-size: 0.75rem;
-            line-height: 1.2;
-            padding: 0.5rem 0.75rem;
-        }
-
         /* ============================================================
            RESPONSIVE
            ============================================================ */
@@ -1019,10 +931,12 @@
 
 /* ---- Full editor modal ---- */
 .ct-tabbar { display: flex; gap: 0.25rem; overflow-x: auto; margin: 0.5rem 0 1rem; border-bottom: 1px solid var(--border); }
-.ct-nav-btn { display: inline-flex; flex-shrink: 0; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0.4rem 0.85rem; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-muted); cursor: pointer; font: inherit; font-size: 0.85rem; }
+.ct-nav-btn {
+            line-height: 1.2; display: inline-flex; flex-shrink: 0; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0.4rem 0.85rem; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-muted); cursor: pointer; font: inherit; font-size: 0.85rem; }
 .ct-nav-btn--active { border-bottom-color: var(--accent); color: var(--accent); font-weight: 600; }
 .ct-nav-icon { display: inline-flex; }
 .ct-nav-icon svg { width: 1rem; height: 1rem; }
 .ct-editor__footer { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0.75rem 0; border-top: 1px solid var(--border); }
 .ct-pane { display: none; }
 .ct-pane--active { display: block; }
+.ct-mythology-wordcount, .ct-mythology-count, .ct-names__card-count, .ct-appearance-count { white-space: nowrap; flex-shrink: 0; }
