@@ -1055,7 +1055,7 @@
             '<div class="events-adoption-confirm__intro"><span class="events-adoption-confirm__eyebrow">Review placement</span><p>Confirm the child and parent(s), then choose how the relationship should be recorded.</p></div>' +
             '<div class="events-adoption-confirm__parties"><div class="events-adoption-confirm__party"><span>Child</span><strong>' + _esc(_personName(selectedChild)) + '</strong></div>' +
             '<div class="events-adoption-confirm__party"><span>Parent' + (selectedParents.length === 1 ? '' : 's') + '</span><strong>' + _esc(parentNames) + '</strong></div></div>' +
-            '<label class="character-modal__form-field events-adoption-confirm__field"><span class="events-adoption-confirm__label">Placement type</span><select id="events-match-type" class="character-modal__form-input events-adoption-confirm__select"><option value="legal">Legal adoption</option><option value="foster">Foster care</option><option value="guardianship">Guardianship</option></select><small>This determines how parentage and the child’s family record are updated.</small></label></div>';
+            '<label class="character-modal__form-field events-adoption-confirm__field"><span class="events-adoption-confirm__label">Placement type</span><select id="events-match-type" class="character-modal__form-input events-adoption-confirm__select"><option value="legal">Legal adoption</option><option value="bio">Biological parent match (family record only)</option><option value="foster">Foster care</option><option value="guardianship">Guardianship</option></select><small>This determines how parentage and the child’s family record are updated.</small></label></div>';
         _captureWorkspaceScroll(container);
         window.openModal({
             title: 'Match child and parent(s)',
@@ -1075,6 +1075,52 @@
                     _creationSelection.adopterIds = [];
                     _refresh();
                 };
+                if (type === 'bio') {
+                    var fatherId = null, motherId = null;
+                    // Biological parent matching updates the family tree only.
+                    // It must never create an adoption metadata/placement record.
+                    var recorded = (window.FamilyQueries &&
+                        typeof window.FamilyQueries.getParentsByRole === 'function')
+                        ? (window.FamilyQueries.getParentsByRole(childId) || {}) : {};
+                    if (adopterIds.length === 2) {
+                        adopterIds.forEach(function(id) {
+                            var person = _characterQueries().getCharacterSummary(id);
+                            var gender = String(person && person.gender || '').toLowerCase();
+                            if (gender === 'male') fatherId = id;
+                            if (gender === 'female') motherId = id;
+                        });
+                        if (!fatherId || !motherId) {
+                            _toast('A two-parent biological match needs one recorded father and one recorded mother. Use the Birth Parents editor for other combinations.','error');
+                            return false;
+                        }
+                    } else {
+                        var single = _characterQueries().getCharacterSummary(adopterIds[0]);
+                        var gender = String(single && single.gender || '').toLowerCase();
+                        if (gender === 'male') fatherId = adopterIds[0];
+                        else if (gender === 'female') motherId = adopterIds[0];
+                        else {
+                            _toast('Select a parent with a recorded father or mother role, or use the Birth Parents editor.','error');
+                            return false;
+                        }
+                    }
+                    if (!fatherId && recorded.fathers && recorded.fathers.length) {
+                        fatherId = recorded.fathers[0].parentId;
+                    }
+                    if (!motherId && recorded.mothers && recorded.mothers.length) {
+                        motherId = recorded.mothers[0].parentId;
+                    }
+                    if (typeof window.openSetBirthParentsModal !== 'function') {
+                        _toast('Birth Parents editor is unavailable.','error');
+                        return false;
+                    }
+                    var bioResult = window.openSetBirthParentsModal(childId, fatherId, motherId, done);
+                    if (!bioResult || bioResult.success !== true) {
+                        _toast('Could not open Birth Parents editor: ' +
+                            (bioResult && bioResult.reason ? bioResult.reason : 'unknown'),'error');
+                        return false;
+                    }
+                    return;
+                }
                 if (typeof window.openCreateAdoptionModal !== 'function') { _toast('Adoption placement editor is unavailable.','error'); return false; }
                 var result = window.openCreateAdoptionModal(childId, adopterIds, done, type);
                 if (!result || result.success !== true) { _toast('Could not open placement editor: '+(result && result.reason ? result.reason : 'unknown'),'error'); return false; }

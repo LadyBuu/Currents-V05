@@ -52,11 +52,15 @@ test('adoption child list supports minimum and maximum age filters', () => {
   assert.match(source, /key === 'child-age-min' \|\| key === 'child-age-max'/);
 });
 
-test('Events Hub cannot create biological placement records', () => {
+test('Events Hub retains biological parent matching without creating placement records', () => {
   const tab = read('js/tabs/events-adoption-tab.js');
   const rules = read('js/character/children-rules.js');
   const state = read('js/character/children-state.js');
-  assert.doesNotMatch(tab, /value="bio"|type === 'bio'/);
+  assert.match(tab, /option value="bio">Biological parent match/);
+  assert.match(tab, /if \(type === 'bio'\)/);
+  assert.match(tab, /openSetBirthParentsModal\(childId, fatherId, motherId, done\)/);
+  assert.match(tab, /Biological parent matching updates the family tree only/);
+  assert.doesNotMatch(tab, /recordAdoptionMetadata\(childId,.*?type:\s*['"]bio['"]/s);
   assert.match(rules, /function isValidAdoptionType\(type\)[\s\S]*?ADOPTION_TYPE\.FOSTER;/);
   assert.match(state, /var _ADOPTION_TYPES = \['legal', 'guardianship', 'foster'\]/);
 });
