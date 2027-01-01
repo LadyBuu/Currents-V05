@@ -67,6 +67,47 @@
         return window.saveMasterData() === true;
     }
 
+    // Read-only readiness check. Run this before writing the permanent year lock.
+    function getAnnualProcessingPreflight(year, options) {
+        options = options || {};
+        var blockers = [];
+        var data = window.masterData && window.masterData.data;
+        if (typeof window.isValidYear !== 'function' || window.isValidYear(year) !== true) blockers.push('Invalid world year.');
+        if (options.dryRun === true) blockers.push('Annual dry-run is unavailable because not every stage is read-only.');
+        if (!data || typeof data !== 'object') blockers.push('World data is unavailable.');
+        else if (data.annualProcessingRuns !== undefined && !Array.isArray(data.annualProcessingRuns)) blockers.push('Annual-processing run ledger is malformed.');
+        else if (Array.isArray(data.annualProcessingRuns) && data.annualProcessingRuns.some(function (run) { return run && Number(run.year) === Number(year); })) blockers.push('Annual processing for year ' + year + ' has already been attempted.');
+        function need(label, owner, method) { if (!owner || typeof owner[method] !== 'function') blockers.push(label + ' is unavailable.'); }
+        if (options.processAging !== false) need('Historical character projection', window.CharacterQueries, 'getAllCharactersAtYear');
+        if (options.processSalaries !== false) {
+            if (typeof window.getCharacters !== 'function' && !(data && Array.isArray(data.characters))) blockers.push('Character enumeration is unavailable.');
+            need('Historical character lookup', window.CharacterQueries, 'getCharacterAtYear');
+            need('Historical household lookup', window.HouseholdQueries, 'getCharacterHouseholdAtYear');
+            need('Historical profession lookup', window.CharacterCommands, 'getProfessions');
+            need('Historical profession projection', window.CharacterCommands, 'getProfessionAtYear');
+            if (!(typeof window.calculateCharacterSalary === 'function' || (window.CharacterCommands && typeof window.CharacterCommands.calculateCharacterSalary === 'function'))) blockers.push('Character salary calculation is unavailable.');
+            if (!(window.HouseholdEconomy && (typeof window.HouseholdEconomy.reconcileAnnualSalary === 'function' || typeof window.HouseholdEconomy.receiveSalary === 'function') || typeof window.receiveSalary === 'function')) blockers.push('Household salary reconciliation is unavailable.');
+            need('Household enumeration', window.HouseholdState, 'getAllHouseholds');
+            if (!window.HouseholdState || !window.HouseholdState._internal || typeof window.HouseholdState._internal.getHouseholdRecord !== 'function') blockers.push('Household salary-history access is unavailable.');
+        }
+        if (options.processTuition !== false) {
+            need('Education institution enumeration', window.EducationState, 'getAllInstitutions');
+            need('Annual tuition command', window.EducationCommands, 'chargeAnnualTuition');
+            need('Historical student lookup', window.CharacterQueries, 'getCharacterAtYear');
+            need('Historical student household lookup', window.HouseholdQueries, 'getCharacterHouseholdAtYear');
+            need('Historical household wealth lookup', window.HouseholdEconomy, 'getHouseholdWealthAtYear');
+        }
+        if (options.processEducation !== false) need('Annual education progression', window.EducationAnnual, 'processAnnualEducation');
+        if (options.processApprenticeships !== false) need('Annual apprenticeship progression', window.ApprenticeshipCommands, 'advanceApprenticeshipSkills');
+        if (options.processEducationFinances !== false) need('Annual education finance processing', window.EducationAnnual, '_processSchoolFinances');
+        if (options.processGovernmentSalaries !== false) need('Government salary processing', window.GovernmentCommands, 'processGovernmentSalaries');
+        if (options.collectTaxes !== false) need('Household tax collection', window.GovernmentCommands, 'collectAllHouseholdTaxes');
+        if (options.processIndustry !== false) need('Industry annual processing', window.IndustryProcessor, 'processAllEnterprises');
+        if (options.processHouseholdEconomy !== false) { need('Household enumeration', window.HouseholdState, 'getAllHouseholds'); need('Household annual economy', window.HouseholdEconomy, 'processAnnualEconomy'); }
+        if (options.processResidences !== false) need('Annual residence vacancy processing', window.ResidenceSystem, 'processAnnualVacancy');
+        if (options.processSettlements !== false) need('Settlement annual processing', window.SettlementAnnualProcessor, 'processAllSettlementsAnnual');
+        return { success: blockers.length === 0, ready: blockers.length === 0, year: year, blockers: blockers };
+    }
     function _showToast(message, type) {
         if (typeof window._showToast === 'function') {
             window._showToast(message, type);
@@ -1027,52 +1068,25 @@
             var processYear = (year === undefined || year === null)
                 ? _getCurrentYear()
                 : year;
-            if (typeof window.isValidYear !== 'function' ||
-                window.isValidYear(processYear) !== true) {
-                return {
-                    success: false,
-                    reason: 'Annual processing requires a valid world year.'
-                };
-            }
-            // The legacy pipeline is not globally read-only: Industry,
-            // Settlement and household stages do not all honour dryRun.
-            // Reject it before creating a lock or invoking any domain stage.
-            if (options.dryRun === true) {
+            var preflight = getAnnualProcessingPreflight(processYear, options);
+            if (!preflight.success) {
                 return {
                     success: false,
                     year: processYear,
-                    reason: 'Annual dry-run is unavailable because not every processing stage guarantees read-only behaviour. No stages were run.'
+                    reason: preflight.blockers.join(' '),
+                    preflight: preflight,
+                    errors: preflight.blockers.map(function (message) { return { system: 'preflight', error: message }; })
                 };
             }
             var dryRun = false;
             var showToast = options.showToast !== false;
-            var worldData = window.masterData && window.masterData.data;
-            if (!dryRun) {
-                if (!worldData || typeof worldData !== 'object') {
-                    return { success: false, year: processYear, reason: 'World data is not available; annual processing was not started.' };
-                }
-                if (!Array.isArray(worldData.annualProcessingRuns)) worldData.annualProcessingRuns = [];
-                var priorRun = worldData.annualProcessingRuns.filter(function (run) {
-                    return run && Number(run.year) === Number(processYear);
-                })[0];
-                if (priorRun) {
-                    return {
-                        success: false,
-                        year: processYear,
-                        reason: 'Annual processing for year ' + processYear + ' has already been attempted (' + priorRun.status + '). It cannot be run again automatically because some stages may already have changed the world.',
-                        priorRun: priorRun
-                    };
-                }
-                var runRecord = {
-                    year: processYear,
-                    status: 'started',
-                    startedAt: new Date().toISOString()
-                };
-                worldData.annualProcessingRuns.push(runRecord);
-                if (!_saveMasterData()) {
-                    worldData.annualProcessingRuns.pop();
-                    return { success: false, year: processYear, reason: 'Could not save the annual-processing lock. No annual stages were run.' };
-                }
+            var worldData = window.masterData.data;
+            if (!Array.isArray(worldData.annualProcessingRuns)) worldData.annualProcessingRuns = [];
+            var runRecord = { year: processYear, status: 'started', startedAt: new Date().toISOString() };
+            worldData.annualProcessingRuns.push(runRecord);
+            if (!_saveMasterData()) {
+                worldData.annualProcessingRuns.pop();
+                return { success: false, year: processYear, reason: 'Could not save the annual-processing lock. No annual stages were run.' };
             }
 
             var results = {
@@ -1646,6 +1660,7 @@
     // 9. EXPORTS
     // =========================================================================
 
+    window.getAnnualProcessingPreflight = getAnnualProcessingPreflight;
     window.processFullAnnualUpdate = processFullAnnualUpdate;
     window._processCharacterAging = _processCharacterAging;
     window._processAllHouseholdEconomy = _processAllHouseholdEconomy;
@@ -1658,6 +1673,7 @@
 
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = {
+            getAnnualProcessingPreflight: getAnnualProcessingPreflight,
             processFullAnnualUpdate: processFullAnnualUpdate,
             _processCharacterAging: _processCharacterAging,
             _processAllHouseholdEconomy: _processAllHouseholdEconomy,
