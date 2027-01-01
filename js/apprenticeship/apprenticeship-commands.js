@@ -1309,7 +1309,7 @@
     // 14. TERMINATE / CANCEL
     // =========================================================================
 
-    function terminateApprenticeship(masterId, apprenticeId, roleId, reason, endYear) {
+    function terminateApprenticeship(masterId, apprenticeId, roleId, reason, endYear, sourceEventId) {
         if (!roleId) {
             return fail('MISSING_ROLE', 'roleId is required to identify the apprenticeship');
         }
@@ -1324,7 +1324,7 @@
             ? endYear
             : _getCurrentYear();
         var endResult = _professionalCommands().endEdge(
-            rel.id, terminationYear, reason || 'Terminated'
+            rel.id, terminationYear, reason || 'Terminated', sourceEventId
         );
         if (!endResult.success) {
             return fail(endResult.code || 'END_FAILED',
