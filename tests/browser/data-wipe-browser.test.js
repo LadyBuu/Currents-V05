@@ -646,9 +646,9 @@ test('Government Manager stops visibly when persisted world data cannot be loade
         assert.equal(await page.locator('#governmentTabStrip [data-tab]').count(), 0,
             'the manager must not continue into an apparently usable but unhydrated state');
         assert.equal(
-            await page.evaluate(() => localStorage.getItem('stillwaters_master')),
+            await page.evaluate(() => localStorage.getItem('stillwaters_master_backup')),
             '{ definitely not valid json',
-            'failed boot must not overwrite or silently repair the corrupt stored payload'
+            'failed boot must leave the migrated backup payload untouched'
         );
     } finally {
         await page.close();
