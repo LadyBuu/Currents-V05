@@ -687,14 +687,14 @@
             institutionId: institutionId,
             studentId: studentId,
             year: selectedYear,
-            skillGains: Object.freeze((selected.skillGains || []).map(function (gain) {
+            skillGains: Object.freeze((Array.isArray(selected.skillGains) ? selected.skillGains : []).map(function (gain) {
                 return _freeze(Object.assign({}, gain));
             })),
             degreeId: selected.degreeId || null,
             degreeYear: selected.degreeYear !== undefined ? selected.degreeYear : null,
             creditsEarned: Number(selected.creditsEarned || 0),
-            completedDisciplineIds: Object.freeze((selected.completedDisciplineIds || []).slice()),
-            qualificationAwardsEarned: Object.freeze((selected.qualificationAwardsEarned || []).map(function (award) {
+            completedDisciplineIds: Object.freeze((Array.isArray(selected.completedDisciplineIds) ? selected.completedDisciplineIds : []).slice()),
+            qualificationAwardsEarned: Object.freeze((Array.isArray(selected.qualificationAwardsEarned) ? selected.qualificationAwardsEarned : []).map(function (award) {
                 return _freeze(Object.assign({}, award));
             })),
             readyForGraduation: selected.readyForGraduation === true
