@@ -876,6 +876,7 @@ test('persisted mortality refuses to mutate characters when the IndexedDB journa
     vm.runInNewContext(
         extractFunction(source, '_mortalityOperationSignature') +
         '\n' + extractFunction(source, '_mortalityOperationIdFor') +
+        '\n' + extractFunction(source, '_mortalityOperationCollection') +
         '\n' + extractFunction(source, '_persistMortalityOperation') +
         '\n' + extractFunction(source, 'advanceMortality') +
         '\nthis.advanceMortality = advanceMortality;',
