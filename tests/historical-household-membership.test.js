@@ -330,3 +330,25 @@ test('unassigned household staff respects the selected historical year', () => {
     });
     assert.equal(afterAppointment.length, 0);
 });
+
+
+test('overlapping active membership stints use the most recently joined episode', () => {
+    const household = { id: 'h1', members: [
+        { characterId: 'returning', joinedYear: 1920, role: 'Current role', type: 'staff', departmentId: 'dept-new' }
+    ] };
+    const characters = [{
+        id: 'returning',
+        name: 'Returning',
+        birthYear: 1880,
+        householdHistory: [
+            { householdId: 'h1', joinedYear: 1900, leftYear: null, role: 'Old role', type: 'family', departmentId: 'dept-old' },
+            { householdId: 'h1', joinedYear: 1920, leftYear: null, role: 'Current role', type: 'staff', departmentId: 'dept-new' }
+        ]
+    }];
+    const queries = loadQueries(household, characters);
+    const projection = queries.getHouseholdMembersAtYear('h1', 1925)[0];
+    assert.equal(projection.role, 'Current role');
+    assert.equal(projection.type, 'staff');
+    assert.equal(projection.departmentId, 'dept-new');
+    assert.equal(projection.joinedYear, 1920);
+});

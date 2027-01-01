@@ -643,11 +643,15 @@
                 if (typeof member.joinedYear === 'number' && member.joinedYear > referenceYear) return;
                 if (history.some(function (entry) { return entry && entry.householdId === householdId; })) return;
             } else {
+                // Multiple active stints can exist in legacy or partially
+                // corrected histories. The most recently joined active stint
+                // is authoritative; choosing the oldest silently resurrects
+                // stale role/type/department details from an earlier episode.
                 matching.sort(function (a, b) {
                     return (typeof b.joinedYear === 'number' ? b.joinedYear : -Infinity)
                         - (typeof a.joinedYear === 'number' ? a.joinedYear : -Infinity);
                 });
-                var historical = matching[matching.length - 1];
+                var historical = matching[0];
                 member = Object.assign({}, member || {}, {
                     characterId: character.id,
                     type: _membershipValueAtYear(
