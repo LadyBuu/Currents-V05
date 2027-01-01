@@ -1198,7 +1198,8 @@
                         title: legacyTerm.title || 'Headmaster',
                         startYear: Number(legacyTerm.startYear),
                         endYear: legacyTerm.endYear !== undefined && legacyTerm.endYear !== null &&
-                            Number.isInteger(Number(legacyTerm.endYear))
+                            Number.isInteger(Number(legacyTerm.endYear)) &&
+                            Number(legacyTerm.endYear) >= Number(legacyTerm.startYear)
                             ? Number(legacyTerm.endYear) : null,
                         reason: legacyTerm.reason || ''
                     });
