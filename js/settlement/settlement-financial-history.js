@@ -48,17 +48,25 @@
                 }
                 var targetDelta = metadata && finite(metadata.reconciledWealthDelta)
                     ? metadata.reconciledWealthDelta : wealthDelta;
+                var targetDebtDelta = metadata && finite(metadata.reconciledDebtDelta)
+                    ? metadata.reconciledDebtDelta : debtDelta;
                 var previousDelta = finite(existing.reconciledWealthDelta)
                     ? existing.reconciledWealthDelta : existing.wealthDelta;
+                var previousDebtDelta = finite(existing.reconciledDebtDelta)
+                    ? existing.reconciledDebtDelta : existing.debtDelta;
                 var correction = targetDelta - previousDelta;
+                var debtCorrection = targetDebtDelta - previousDebtDelta;
                 if (existing.includedInOpeningBalance === true) {
                     settlement.financialLedgerOpeningWealth += correction;
+                    settlement.financialLedgerOpeningDebt += debtCorrection;
                 }
                 existing.wealthDelta = targetDelta;
                 existing.reconciledWealthDelta = targetDelta;
+                existing.debtDelta = targetDebtDelta;
+                existing.reconciledDebtDelta = targetDebtDelta;
                 if (metadata && typeof metadata === 'object') {
                     Object.keys(metadata).forEach(function (key) {
-                        if (key !== 'sourceKey' && key !== 'reconciledWealthDelta') {
+                        if (key !== 'sourceKey' && key !== 'reconciledWealthDelta' && key !== 'reconciledDebtDelta') {
                             existing[key] = metadata[key];
                         }
                     });
@@ -160,7 +168,11 @@
                 return;
             }
             if (event.type === 'debt_interest' && finite(event.interestRate)) {
-                var interest = Math.max(0, debt) * Math.max(0, event.interestRate);
+                // Match SettlementFinanceDefinitions.calculateAnnualInterest:
+                // annual interest is floored to whole currency units.
+                var interest = Math.floor(
+                    Math.max(0, debt) * Math.max(0, event.interestRate)
+                );
                 debt += interest;
                 wealth -= interest;
                 return;

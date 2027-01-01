@@ -83,7 +83,7 @@ test('settlement wealth and debt commands write dated ledger events', () => {
     assert.match(debt, /'debt_adjustment'/);
     assert.match(debt, /'debt_interest'/);
     assert.match(annual, /financialHistory\.record\(/);
-    assert.match(annual, /annual_debt_interest/);
+    assert.match(annual, /type: 'debt_interest'/);
 });
 
 test('settlement query exposes explicit-year financial snapshots and script loads the ledger first', () => {
@@ -232,4 +232,67 @@ test('every page loading settlement wealth commands also loads their financial h
         assert.ok(historyIndex >= 0 && historyIndex < wealthIndex,
             page + ' must load SettlementFinancialHistory before SettlementWealthCommands');
     });
+});
+
+
+test('source-keyed settlement financial corrections reconcile both wealth and debt', () => {
+    const history = loadHistory();
+    const settlement = {};
+    history.establishBaseline(settlement, 1920, { wealth: 1000, debt: 500 });
+
+    history.record(settlement, 1919, -100, 50, {
+        type: 'debt_interest',
+        sourceKey: 'annual-settlement-interest:town-a:1919',
+        interestRate: 0.1,
+        reconciledWealthDelta: -100,
+        reconciledDebtDelta: 50
+    });
+    assert.equal(settlement.financialLedgerOpeningWealth, 900);
+    assert.equal(settlement.financialLedgerOpeningDebt, 550);
+
+    history.record(settlement, 1919, -60, 30, {
+        type: 'debt_interest',
+        sourceKey: 'annual-settlement-interest:town-a:1919',
+        interestRate: 0.06,
+        reconciledWealthDelta: -60,
+        reconciledDebtDelta: 30
+    });
+
+    assert.equal(settlement.financialLedger.length, 1);
+    assert.equal(settlement.financialLedgerOpeningWealth, 940);
+    assert.equal(settlement.financialLedgerOpeningDebt, 530);
+    assert.equal(history.getAtYear(settlement, 1920).wealth, 940);
+    assert.equal(history.getAtYear(settlement, 1920).debt, 530);
+});
+
+test('annual settlement interest is recorded with stable source identity and replay inputs', () => {
+    const annual = read('js/settlement/settlement-annual-processor.js');
+    assert.match(annual, /annual-settlement-interest:' \+ locationId \+ ':' \+ year/);
+    assert.match(annual, /type: 'debt_interest'/);
+    assert.match(annual, /interestRate: interestRate/);
+    assert.match(annual, /reconciledDebtDelta: interest/);
+});
+
+
+test('settlement annual interest replay applies the canonical whole-unit rounding after debt corrections', () => {
+    const history = loadHistory();
+    const settlement = {};
+    history.establishBaseline(settlement, 1920, { wealth: 1000, debt: 119 });
+    history.record(settlement, 1921, -5, 5, {
+        type: 'debt_interest',
+        sourceKey: 'annual-settlement-interest:town-a:1921',
+        interestRate: 0.05,
+        reconciledWealthDelta: -5,
+        reconciledDebtDelta: 5
+    });
+    assert.equal(history.getAtYear(settlement, 1921).debt, 124);
+    assert.equal(history.getAtYear(settlement, 1921).wealth, 995);
+
+    history.record(settlement, 1920, 0, 1, {
+        type: 'debt_adjustment',
+        sourceKey: 'debt-correction:town-a:1920',
+        requestedDelta: 1
+    });
+    assert.equal(history.getAtYear(settlement, 1921).debt, 126);
+    assert.equal(history.getAtYear(settlement, 1921).wealth, 994);
 });
