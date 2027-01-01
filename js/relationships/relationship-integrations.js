@@ -541,7 +541,8 @@
             try {
                 rvResult = RvC.endRivalry(characterId, rv.otherId, {
                     endYear: deathYear,
-                    reason: 'death_of_participant'
+                    reason: 'death_of_participant',
+                sourceEventId: sourceEventId
                 });
             } catch (e) {
                 rvResult = { success: false, code: 'RIVALRY_COMMAND_THROWN', message: e && e.message ? e.message : String(e) };
@@ -574,7 +575,8 @@
             try {
                 enResult = RvC.endEnmity(characterId, en.otherId, {
                     endYear: deathYear,
-                    reason: 'death_of_participant'
+                    reason: 'death_of_participant',
+                sourceEventId: sourceEventId
                 });
             } catch (e) {
                 enResult = { success: false, code: 'ENMITY_COMMAND_THROWN', message: e && e.message ? e.message : String(e) };
@@ -669,7 +671,8 @@
                 try {
                     endResult = PrC.endMastership(p.participantA, p.participantB, {
                         endYear: deathYear,
-                        reason: 'death_of_participant'
+                        reason: 'death_of_participant',
+                    sourceEventId: sourceEventId
                     });
                 } catch (e) {
                     endResult = { success: false, code: 'MASTERSHIP_COMMAND_THROWN', message: e && e.message ? e.message : String(e) };
@@ -678,7 +681,8 @@
                 try {
                     endResult = PrC.endEmployment(p.participantA, p.participantB, {
                         endYear: deathYear,
-                        reason: 'death_of_participant'
+                        reason: 'death_of_participant',
+                    sourceEventId: sourceEventId
                     });
                 } catch (e) {
                     endResult = { success: false, code: 'EMPLOYMENT_COMMAND_THROWN', message: e && e.message ? e.message : String(e) };
@@ -687,7 +691,8 @@
                 try {
                     endResult = PrC.removeGuildMembership(p.participantA, p.participantB, {
                         endYear: deathYear,
-                        reason: 'death_of_participant'
+                        reason: 'death_of_participant',
+                    sourceEventId: sourceEventId
                     });
                 } catch (e) {
                     endResult = { success: false, code: 'GUILD_MEMBERSHIP_COMMAND_THROWN', message: e && e.message ? e.message : String(e) };
