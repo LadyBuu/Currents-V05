@@ -29,7 +29,7 @@ function loadIndustryCommands(options = {}) {
         saveMasterData: () => { saveCalls++; return true; },
         getCurrentYear: () => 42,
         getCharacterById: id => {
-            if (id === 'heir') return { id: 'heir', isDeceased: false };
+            if (id === 'heir') return { id: 'heir', isDeceased: options.heirDeceased === true };
             if (id === 'deceased-leader') return { id: 'deceased-leader', name: 'Former', surname: 'Leader', isDeceased: true };
             return null;
         },
@@ -332,6 +332,20 @@ test('owner succession retries are idempotent and do not persist a duplicate tra
     assert.equal(harness.records[0].history.filter(item =>
         item && item.sourceEventId === options.sourceEventId
     ).length, 1);
+});
+
+test('owner succession retry remains idempotent after the successor later dies', () => {
+    const settings = { enterprises: [enterprise('enterprise-heir-later-dies')] };
+    const harness = loadIndustryCommands(settings);
+    const options = { year: 1910, sourceEventId: 'death:deceased:life-1' };
+    const first = harness.commands.resolveOwnerDeath('deceased', 'inherit', 'heir', null, options);
+    settings.heirDeceased = true;
+    const retry = harness.commands.resolveOwnerDeath('deceased', 'inherit', 'heir', null, options);
+
+    assert.equal(first.success, true);
+    assert.equal(retry.success, true);
+    assert.equal(retry.alreadyApplied, true);
+    assert.equal(harness.saveCalls, 1);
 });
 
 test('owner succession can correct its effective year without changing the successor', () => {
