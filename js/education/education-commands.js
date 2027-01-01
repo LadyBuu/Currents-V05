@@ -1914,6 +1914,13 @@
             degreeYear: degree ? record.degreeYear : null,
             degreeEntryYear: degree ? record.degreeEntryYear : null,
             earnedCredits: degree ? (record.earnedCredits || 0) : null,
+            tuitionPayments: Array.isArray(record.tuitionPayments)
+                ? record.tuitionPayments.map(function (payment) {
+                    return Object.assign({}, payment);
+                }) : [],
+            tuitionPaid: typeof record.tuitionPaid === 'number' && isFinite(record.tuitionPaid)
+                ? record.tuitionPaid : 0,
+            tuitionWaived: record.tuitionWaived === true,
             // Keep the dated academic ledger when the active student record
             // moves into the graduate archive. Historical progression must
             // remain queryable after graduation.
