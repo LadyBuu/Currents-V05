@@ -520,6 +520,12 @@
             return { success: false, reason: 'A valid death year is required.', corrected: [], errors: [] };
         }
 
+        if (sourceEventId !== undefined && sourceEventId !== null &&
+            (typeof sourceEventId !== 'string' || sourceEventId.trim().length === 0)) {
+            return { success: false, reason: 'A valid source event id is required.', corrected: [], errors: [] };
+        }
+        sourceEventId = sourceEventId || null;
+
         var institutions = _getAllInstitutions();
         if (!Array.isArray(institutions)) {
             return { success: false, reason: 'Institution history is unavailable.', corrected: [], errors: [] };
