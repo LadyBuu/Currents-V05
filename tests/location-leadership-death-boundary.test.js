@@ -115,3 +115,38 @@ test('BCE death ends only leader terms that began by the death year', () => {
     assert.equal(place.leaderId, 'c1');
     assert.equal(harness.commits, 1);
 });
+
+
+test('historical location death leaves an undated active leader term untouched', () => {
+    const place = {
+        id: 'undated-place',
+        leaderId: 'c1',
+        leaderAssignments: [{ id: 'undated', characterId: 'c1', isActive: true, endYear: null }]
+    };
+    const harness = loadDeathHandler([place]);
+
+    const result = harness.handle('c1', 1920);
+
+    assert.equal(result.success, true);
+    assert.equal(place.leaderAssignments[0].isActive, true);
+    assert.equal(place.leaderAssignments[0].endYear, null);
+    assert.equal(place.leaderId, 'c1');
+    assert.equal(harness.commits, 0);
+});
+
+test('current-year location death may close an undated active leader term', () => {
+    const place = {
+        id: 'current-place',
+        leaderId: 'c1',
+        leaderAssignments: [{ id: 'undated', characterId: 'c1', isActive: true, endYear: null }]
+    };
+    const harness = loadDeathHandler([place]);
+
+    const result = harness.handle('c1', 1930);
+
+    assert.equal(result.success, true);
+    assert.equal(place.leaderAssignments[0].isActive, false);
+    assert.equal(place.leaderAssignments[0].endYear, 1930);
+    assert.equal(place.leaderId, null);
+    assert.equal(harness.commits, 1);
+});
