@@ -675,3 +675,23 @@ test('retryDeathCascade rejects an unknown sourceEventId without dispatching', (
     assert.equal(result.code, 'DEATH_SOURCE_EVENT_NOT_FOUND');
     assert.equal(dispatches, 0);
 });
+
+test('retryDeathCascade rejects malformed sourceEventId selectors', () => {
+    const lifecycleSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    const context = {
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isValidYear: year => Number.isInteger(year),
+        CS: { getLiveCharacterForMutation: () => ({ id: 'manual-multi-life', isDeceased: true, deathYear: 1930 }) }
+    };
+    vm.runInNewContext(
+        extractFunction(lifecycleSource, 'retryDeathCascade') +
+        '\\nthis.retry = retryDeathCascade;',
+        context
+    );
+    const result = context.retry('manual-multi-life', { sourceEventId: 42 });
+    assert.equal(result.success, false);
+    assert.equal(result.code, 'INVALID_DEATH_SOURCE_EVENT_ID');
+});
