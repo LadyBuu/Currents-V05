@@ -1020,3 +1020,100 @@ test('forward mortality commits one death through the durable journal before com
     assert.equal(evaluations, 1);
     assert.equal(cascadeRuns, 1);
 });
+
+
+test('resumed mortality uses its original cohort and ignores characters added after interruption', async () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    const original = {
+        id: 'original-subject',
+        birthYear: 1880,
+        gender: 'female',
+        isDeceased: false,
+        lifeEvents: []
+    };
+    const newcomer = {
+        id: 'new-subject',
+        birthYear: 1890,
+        gender: 'male',
+        isDeceased: false,
+        lifeEvents: []
+    };
+    const signature = JSON.stringify([1900, 1, 'currents-mortality-v1', null]);
+    const operation = {
+        id: 'cohort-run',
+        signature,
+        policyVersion: 'currents-mortality-policy-v1',
+        startYear: 1900,
+        yearsAdvanced: 1,
+        seed: 'currents-mortality-v1',
+        maxDeaths: null,
+        subjects: [{
+            characterId: original.id,
+            birthYear: 1880,
+            gender: 'female',
+            lifeEventSignature: '[]'
+        }],
+        status: 'partial',
+        completedThroughYear: 1900,
+        deaths: [],
+        skipped: [],
+        cascadeFailures: [],
+        pendingCascadeCharacterIds: [],
+        completedCascadeCharacterIds: [],
+        createdAt: '2027-01-01T00:00:00.000Z',
+        updatedAt: '2027-01-01T00:00:00.000Z'
+    };
+    const evaluated = [];
+    const window = {
+        masterData: { data: { mortalityOperations: [operation] } },
+        getCurrentYear: () => 1900,
+        markDataDirty() {},
+        saveMasterData: () => true
+    };
+    const characters = [original, newcomer];
+    const context = {
+        window,
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        _isValidYear: value => Number.isInteger(value) && value >= 1,
+        _mortalityOperationSignature: (start, count, seed, max) => JSON.stringify([start, count, seed, max === Infinity ? null : max]),
+        _mortalityOperationIdFor: signatureValue => 'mortality-' + signatureValue.length,
+        _createSeededMortalityRandom: () => () => 0.99,
+        _evaluateCharacterForYear: character => {
+            evaluated.push(character.id);
+            return { died: false };
+        },
+        CS: {
+            getAllCharacters: () => characters,
+            getLivingCharacters: () => characters,
+            getLiveCharacterForMutation: id => characters.find(character => character.id === id) || null
+        },
+        console,
+        Date,
+        Math
+    };
+    vm.runInNewContext(
+        [
+            '_mortalityOperationSignature', '_mortalityOperationIdFor',
+            '_mortalityOperationCollection', '_persistMortalityOperation',
+            '_mortalityOperationCharacters', '_mortalityOperationDeathEvents',
+            '_mortalityLifeEventSignature', '_snapshotMortalitySubjects',
+            '_validateMortalitySubject', '_hasIdInList', '_removeIdFromList',
+            '_mortalityOperationResult', '_recoverMortalityOperationCascades',
+            '_createSeededMortalityRandom', 'advanceMortality'
+        ].map(name => extractFunction(source, name)).join('\n') +
+        '\nthis.advanceMortality = advanceMortality;',
+        context
+    );
+
+    const result = await context.advanceMortality(1, {
+        startYear: 1900,
+        operationId: 'cohort-run'
+    });
+    assert.equal(result.success, true);
+    assert.deepEqual(evaluated, ['original-subject']);
+    assert.equal(result.subjectCount, 1);
+});
