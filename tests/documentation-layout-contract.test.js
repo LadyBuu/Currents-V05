@@ -8,6 +8,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const docsRoot = path.join(root, 'docs');
 const documentationExtensions = /\.(?:md|txt|rst|adoc)$/i;
+const allowedRootDocumentation = new Set(['README.md']);
 
 function walk(directory) {
     return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -17,16 +18,17 @@ function walk(directory) {
     });
 }
 
-test('all repository Markdown and text documentation is centralised under docs/', () => {
+test('repository Markdown and text documentation is centralised under docs/, except the root README', () => {
     assert.ok(fs.statSync(docsRoot).isDirectory(), 'docs/ must exist');
     const misplaced = walk(root)
         .filter((file) => documentationExtensions.test(file))
-        .filter((file) => !file.startsWith(docsRoot + path.sep));
+        .filter((file) => !file.startsWith(docsRoot + path.sep))
+        .filter((file) => !allowedRootDocumentation.has(path.relative(root, file).replace(/\\/g, '/')));
 
     assert.deepEqual(
         misplaced.map((file) => path.relative(root, file).replace(/\\/g, '/')),
         [],
-        'documentation files must live under docs/'
+        'documentation files must live under docs/; README.md is the sole root-level exception'
     );
 });
 
