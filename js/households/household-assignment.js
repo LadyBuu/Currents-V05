@@ -745,6 +745,34 @@
                     reason: 'No eligible heir. Household status and residence occupancy were left unchanged.' });
                 continue;
             }
+            // An heir may remain in their existing Household. In that case the
+            // estate transfers only its enterprises; it does not merge households
+            // or create dual Household membership.
+            var heirHousehold = _queries.getCharacterHousehold(heirId);
+            if (heirHousehold && heirHousehold.id !== h.id) {
+                var industry = window.IndustryCommands;
+                if (!industry || typeof industry.transferHouseholdEnterprisesToHeir !== 'function') {
+                    failures.push({ householdId: h.id, code: 'INDUSTRY_SUCCESSION_UNAVAILABLE',
+                        reason: 'Industry enterprise succession support is unavailable.' });
+                    processed.push({ householdId: h.id, action: 'enterprise_inheritance',
+                        heirId: heirId, success: false });
+                    continue;
+                }
+                var enterpriseResult = industry.transferHouseholdEnterprisesToHeir(h.id, heirHousehold.id, {
+                    year: year, sourceEventId: options.sourceEventId
+                });
+                if (!enterpriseResult || enterpriseResult.success !== true) {
+                    failures.push({ householdId: h.id,
+                        code: enterpriseResult && enterpriseResult.code || 'ENTERPRISE_INHERITANCE_FAILED',
+                        reason: enterpriseResult && enterpriseResult.reason || 'Enterprise inheritance failed.' });
+                }
+                processed.push({ householdId: h.id, action: 'enterprise_inheritance',
+                    heirId: heirId, heirHouseholdId: heirHousehold.id,
+                    enterpriseIds: enterpriseResult && enterpriseResult.enterpriseIds || [],
+                    success: !!(enterpriseResult && enterpriseResult.success === true),
+                    transferResult: enterpriseResult });
+                continue;
+            }
             var result = transferHouseholdToHeir(h.id, heirId, {
                 year: year, sourceEventId: options.sourceEventId,
                 deceasedId: characterId, role: options.heirRole || 'Head',
