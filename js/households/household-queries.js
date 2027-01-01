@@ -1579,7 +1579,8 @@
                 for (var c = 0; c < childIds.length; c++) {
                     var childId = childIds[c];
                     if (seen[childId]) continue;
-                    var child = _characterAtYear(childId, referenceYear);
+                    var child = typeof referenceYear === 'number'
+                        ? _characterAtYear(childId, referenceYear) : _lookupCharacter(childId);
                     if (!child || child.isDeceased === true) continue;
                     var childAge = _ageAt(child, referenceYear);
                     if (childAge === null) continue;
@@ -1607,7 +1608,8 @@
                     for (var si = 0; si < sibIds.length; si++) {
                         var siblingId = sibIds[si];
                         if (siblingId === deceasedId || seen[siblingId]) continue;
-                        var sibling = _characterAtYear(siblingId, referenceYear);
+                        var sibling = typeof referenceYear === 'number'
+                            ? _characterAtYear(siblingId, referenceYear) : _lookupCharacter(siblingId);
                         if (!sibling || sibling.isDeceased === true) continue;
                         var siblingAge = _ageAt(sibling, referenceYear);
                         if (siblingAge === null) continue;
