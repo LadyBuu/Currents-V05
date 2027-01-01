@@ -318,6 +318,9 @@ test('household inheritance is source-keyed, retry-safe and corrects only its or
                 const existing = household.inheritanceHistory.find(item => item.sourceEventId === record.sourceEventId);
                 if (existing) {
                     existing.year = record.year;
+                    household.members.forEach(member => {
+                        if (member.sourceEventId === record.sourceEventId) member.joinedYear = record.year;
+                    });
                     return { success: true, corrected: true };
                 }
                 household.inheritanceHistory.push({ ...record });
