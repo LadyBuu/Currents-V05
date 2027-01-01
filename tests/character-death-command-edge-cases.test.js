@@ -476,3 +476,88 @@ test('markDeceased records the mortality operation id on the dated death fact', 
     assert.equal(result.success, true);
     assert.equal(character.lifeEvents[0].mortalityOperationId, 'mortality-run-42');
 });
+
+
+test('death, resurrection and second death dispatch separate dated consequence years', () => {
+    const commandsSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    const lifecycleSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    const character = {
+        id: 'multi-life',
+        birthYear: 1880,
+        isDeceased: false,
+        lifeEvents: []
+    };
+    let currentYear = 1920;
+    const dispatchedYears = [];
+    const validYear = year => Number.isInteger(year) && year >= -10000 && year <= 9999;
+    const context = {
+        window: {
+            getCurrentYear: () => currentYear,
+            isValidYear: validYear
+        },
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isMissing: value => value === undefined || value === null,
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        _isValidYearOrMissing: value => value === undefined || value === null || validYear(value),
+        _fail: reason => ({ success: false, reason }),
+        CS: {
+            getLiveCharacterForMutation: id => id === character.id ? character : null,
+            updateCharacter: (id, patch) => {
+                if (id !== character.id) return { success: false, reason: 'Character not found.' };
+                Object.assign(character, patch);
+                return { success: true };
+            }
+        },
+        _markDeceasedWithReferenceYear: (id, deathData, year) => {
+            if (character.isDeceased) return { success: false, reason: 'Already deceased.' };
+            character.isDeceased = true;
+            character.deathYear = year;
+            character.deathCause = deathData.deathCause || 'natural';
+            character.lifeEvents = (character.lifeEvents || []).concat([{
+                type: 'death',
+                year: year,
+                deathCause: character.deathCause
+            }]);
+            return { success: true };
+        },
+        _dispatchDeathEffects: (subject, year) => {
+            dispatchedYears.push(year);
+            return { success: true, handlerResults: [] };
+        },
+        Number,
+        Array,
+        Object,
+        Date
+    };
+    vm.runInNewContext(
+        extractFunction(commandsSource, 'restoreLiving') +
+        '\n' + extractFunction(lifecycleSource, 'killCharacter') +
+        '\\nthis.restore = restoreLiving; this.kill = killCharacter;',
+        context
+    );
+
+    const firstDeath = context.kill('multi-life', { deathYear: 1910, deathCause: 'natural' });
+    assert.equal(firstDeath.success, true);
+    assert.deepEqual(Array.from(dispatchedYears), [1910]);
+
+    currentYear = 1920;
+    const resurrection = context.restore('multi-life');
+    assert.equal(resurrection.success, true);
+    assert.equal(character.isDeceased, false);
+    assert.deepEqual(Array.from(dispatchedYears), [1910]);
+
+    const secondDeath = context.kill('multi-life', { deathYear: 1930, deathCause: 'illness' });
+    assert.equal(secondDeath.success, true);
+    assert.equal(character.isDeceased, true);
+    assert.deepEqual(Array.from(dispatchedYears), [1910, 1930]);
+    assert.deepEqual(
+        Array.from(character.lifeEvents, event => [event.type, event.year]),
+        [['death', 1910], ['resurrection', 1920], ['death', 1930]]
+    );
+});
