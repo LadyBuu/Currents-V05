@@ -42,7 +42,7 @@
         }
     }
 
-    var SCHEMA_VERSION = 7;
+    var SCHEMA_VERSION = 8;
 
     function _isMissing(v) {
         return v === undefined || v === null;
@@ -126,6 +126,7 @@
             data: {
                 // ─── Top-level arrays ─────────────────────────────────────
                 characters: [],
+                mortalityOperations: [],
                 places: [],
                 ranks: [],
                 roles: [],
@@ -223,7 +224,7 @@
         var out = {};
 
         var arrayKeys = [
-            'characters', 'places', 'ranks', 'roles', 'locationTypes',
+            'characters', 'mortalityOperations', 'places', 'ranks', 'roles', 'locationTypes',
             'governmentTypes', 'governments', 'households',
             'householdPositions', 'householdAssignments',
             'religions', 'placesOfWorship',

@@ -23,8 +23,6 @@
  *       - location leader-term cleanup via LocationCommands.handleCharacterDeath
  *         (registered by location-commands.js via registerDeathHandler)
  *       - any other registered death handler (see DEATH HANDLER HOOK)
- *   - Orchestrate the settlement annual processing step (see
- *     SETTLEMENT ANNUAL PROCESSING below)
  *   - Life stage classification
  *   - Age group classification
  *   - Elderly check
@@ -54,7 +52,7 @@
  *   mortality against explicit years. Two functions take an explicit
  *   "now" year:
  *
- *     advanceMortality(yearsAdvanced, options)
+ *     advanceMortality(yearsAdvanced, options) -> Promise<result>
  *       options.startYear   required when deterministic simulation is
  *                           desired; defaults to getCurrentYear() for
  *                           convenience.
@@ -72,53 +70,16 @@
  *   time progression is the caller's concern (a UI "Advance Time"
  *   button, a simulation driver, or a bootstrap).
  *
- * SETTLEMENT ANNUAL PROCESSING
- * ----------------------------
- *   advanceMortality ALSO advances the settlement domain's annual
- *   financial effects, once per simulated year. The step is:
- *
- *     window.SettlementAnnualProcessor.processAllSettlementsAnnual({
- *         year: year
- *     })
- *
- *   It runs INSIDE the existing per-year loop, after the character
- *   mortality pass for that year. The year passed to the settlement
- *   processor is the SAME year used for character mortality — the loop
- *   is the clock, and both subsystems see the same year.
- *
- *   Settlement failures do NOT abort the character-mortality loop.
- *   Each settlement is its own transaction (see
- *   settlement-annual-processor.js's PER-SETTLEMENT FAILURE ISOLATION).
- *   A failure on one settlement is collected into
- *   result.settlementFailures, logged with console.warn, and the loop
- *   proceeds to the next year and the next character.
- *
- *   The settlement step is OPTIONAL. When SettlementAnnualProcessor is
- *   not loaded, the step is silently skipped. This preserves the
- *   character domain's ability to run in a reduced harness where the
- *   settlement domain is absent. A missing settlement module is a
- *   legitimate configuration, not a load-order bug; the character
- *   domain does not own the settlement domain.
- *
- *   The step is AREA-GUARDED as well: if the processor exists but its
- *   internal query layer throws (e.g. masterData.data.settlementData
- *   was corrupted mid-run), the exception is caught, logged, and
- *   recorded as a single settlement failure covering all settlements —
- *   without aborting the character loop. A settlement-domain explosion
- *   is not a reason to stop killing characters.
- *
  * RANDOMNESS
  * ----------
  *   Every random draw routes through window.random from randomness.js.
  *   randomness.js is a HARD load-time dependency: character-lifecycle.js
  *   throws at load if window.random is not a function.
  *
- *   options.random is an OVERRIDE, not a substitute. Callers that need
- *   deterministic replay (tests, scripted runs) pass options.random to
- *   the specific call; the rest of the module continues to use
- *   window.random. The override exists so that a single call can be
- *   made deterministic without reseeding the global stream. It does
- *   NOT let the module load without randomness.js.
+ *   options.random is an override for previews and non-persisted test
+ *   harnesses. Persisted forward mortality requires a replayable seed;
+ *   custom random, mortality-rate and cause callbacks are rejected because their
+ *   behaviour cannot be reconstructed after reload. The rest of the module uses window.random.
  *
  *   Math.random is never called directly.
  *
@@ -227,8 +188,6 @@
  *   - location/location-commands.js:   LocationCommands.handleCharacterDeath
  *                                      (registered via registerDeathHandler)
  *   - event-log.js:                    logEvent
- *   - settlement-annual-processor.js:  processAllSettlementsAnnual
- *                                      (see SETTLEMENT ANNUAL PROCESSING)
  *
  * FLAT-GLOBAL ALIASES:
  *   This module's public functions are exposed on the
@@ -945,25 +904,13 @@
     // 8. DEATH TRANSITION (INTERNAL PRIMITIVE)
     // =========================================================================
     //
-    // _die returns a structured result:
-    //
-    //   { ok: true,  deathResult: <markDeceased result> }
-    //   { ok: false, reason: <string> }
-    //
-    // It does NOT throw. Per-character death failures are a data problem
-    // (invalid year, already-deceased race, invalid cause), not a
-    // load-order bug. The caller decides how to surface them:
-    //
-    //   - advanceMortality records failures in result.skipped and
-    //     continues (see PER-CHARACTER DEATH FAILURES in the header).
-    //   - killCharacter converts a non-ok result into a thrown Error,
-    //     preserving its explicit-command throw-through contract.
-    //
-    // _die assumes the death is being applied because mortality
-    // evaluation already decided the character dies; the only failure
-    // modes are the ones markDeceased itself refuses.
+    // _die returns a structured result and never throws for a refused
+    // character write. Persisted advanceMortality stops and journals any
+    // failure so the same operation can resume; non-persisted harnesses
+    // retain the legacy skipped-entry behaviour. The explicit killCharacter
+    // command has its own throw-through contract.
 
-    function _die(character, year, evaluation) {
+    async function _die(character, year, evaluation, operationId, operation) {
         var deathData = {
             deathYear: year,
             deathCause: evaluation.cause,
@@ -976,28 +923,49 @@
             isExecution: evaluation.cause === MR.DEATH_CAUSE.EXECUTION,
             executionReason: null,
             executionMethod: null,
-            executionLocation: null
+            executionLocation: null,
+            mortalityOperationId: operationId
         };
 
-        var deathResult = _markDeceasedWithReferenceYear(
-            character.id,
-            deathData,
-            year
-        );
+        var deathResult = _markDeceasedWithReferenceYear(character.id, deathData, year);
         if (!deathResult || deathResult.success !== true) {
             return {
                 ok: false,
-                reason: (deathResult && deathResult.reason)
-                    ? deathResult.reason
-                    : 'markDeceased failed with no reason'
+                reason: deathResult && deathResult.reason
+                    ? deathResult.reason : 'markDeceased failed with no reason'
             };
         }
 
+        if (operation) {
+            operation.pendingCascadeCharacterIds.push(character.id);
+            var summary = {
+                characterId: character.id,
+                name: character.name || '',
+                surname: character.surname || '',
+                deathYear: year,
+                deathCause: evaluation.cause,
+                deathCauseDetail: evaluation.causeDetail,
+                ageAtDeath: evaluation.ageAtDeath
+            };
+            if (!operation.deaths.some(function(item) { return item.characterId === character.id; })) {
+                operation.deaths.push(summary);
+            }
+            operation.updatedAt = new Date().toISOString();
+            if (!await _persistMortalityOperation()) {
+                return {
+                    ok: true,
+                    cascadeFailure: {
+                        code: 'MORTALITY_JOURNAL_SAVE_FAILED',
+                        reason: 'Death was recorded in memory, but the operation journal could not be saved before consequences ran.',
+                        deathRecorded: true
+                    },
+                    deathResult: deathResult
+                };
+            }
+        }
+
         var cascadeResult = _dispatchDeathEffects(
-            character,
-            year,
-            evaluation.cause,
-            evaluation.causeDetail
+            character, year, evaluation.cause, evaluation.causeDetail
         );
         if (!cascadeResult || cascadeResult.success !== true) {
             return {
@@ -1013,65 +981,284 @@
             };
         }
 
+        if (operation) {
+            operation.completedCascadeCharacterIds.push(character.id);
+            operation.pendingCascadeCharacterIds = _removeIdFromList(
+                operation.pendingCascadeCharacterIds, character.id
+            );
+            operation.updatedAt = new Date().toISOString();
+            if (!await _persistMortalityOperation()) {
+                return {
+                    ok: true,
+                    cascadeFailure: {
+                        code: 'MORTALITY_JOURNAL_SAVE_FAILED',
+                        reason: 'Death consequences ran, but their completion marker could not be saved. Retry the same operationId.',
+                        deathRecorded: true,
+                        cascade: cascadeResult
+                    },
+                    deathResult: deathResult,
+                    cascade: cascadeResult
+                };
+            }
+        }
+
         return { ok: true, deathResult: deathResult, cascade: cascadeResult };
     }
 
     // =========================================================================
-    // 9. SETTLEMENT ANNUAL PROCESSING
+    // 10.1 DURABLE MORTALITY OPERATION JOURNAL
     // =========================================================================
-    //
-    // Runs the settlement domain's annual financial effects for a given
-    // year. Called once per simulated year by advanceMortality, after
-    // the character mortality pass for that year.
-    //
-    // The step is optional: when SettlementAnnualProcessor is absent,
-    // it is skipped. The character domain does not own the settlement
-    // domain; a missing settlement module is a legitimate configuration.
-    //
-    // The step is area-guarded: if the processor exists but throws, the
-    // exception is caught and recorded as a single settlement failure
-    // covering all settlements, without aborting the character loop.
-    // See SETTLEMENT ANNUAL PROCESSING in the module header.
 
-    function _processSettlementsForYear(year) {
-        if (typeof window.SettlementAnnualProcessor === 'undefined'
-            || window.SettlementAnnualProcessor === null) {
-            return null;
+    function _mortalityOperationCollection() {
+        var data = window.masterData && window.masterData.data;
+        return data && Array.isArray(data.mortalityOperations)
+            ? data.mortalityOperations
+            : null;
+    }
+
+    function _mortalityLifeEventSignature(character) {
+        var events = Array.isArray(character && character.lifeEvents) ? character.lifeEvents : [];
+        var relevant = [];
+        for (var i = 0; i < events.length; i++) {
+            var event = events[i];
+            if (!event || (event.type !== 'death' && event.type !== 'resurrection')) continue;
+            relevant.push([event.type, event.year === undefined ? null : event.year]);
         }
+        return JSON.stringify(relevant);
+    }
 
-        var processor = window.SettlementAnnualProcessor;
-        if (typeof processor.processAllSettlementsAnnual !== 'function') {
-            return null;
+    function _snapshotMortalitySubjects() {
+        if (typeof CS.getLivingCharacters !== 'function'
+            || typeof CS.getLiveCharacterForMutation !== 'function') {
+            return { success: false, reason: 'CharacterState cannot provide a stable mortality cohort.' };
         }
-
-        var settlementResult;
-        try {
-            settlementResult = processor.processAllSettlementsAnnual({
-                year: year
-            });
-        } catch (e) {
-            // The whole settlement step exploded. Record a single
-            // failure covering all settlements and let the character
-            // loop continue. A settlement-domain explosion is not a
-            // reason to stop killing characters.
-            var reason = (e && e.message) ? e.message : String(e);
-            if (typeof console !== 'undefined' && console.warn) {
-                console.warn(
-                    'character-lifecycle.js: settlement annual processing ' +
-                    'threw for year ' + year + ':', e
-                );
+        var projections = CS.getLivingCharacters();
+        if (!Array.isArray(projections)) {
+            return { success: false, reason: 'CharacterState returned an invalid living-character cohort.' };
+        }
+        var subjects = [];
+        for (var i = 0; i < projections.length; i++) {
+            var projection = projections[i];
+            if (!projection || !_hasId(projection.id)) {
+                return { success: false, reason: 'A living character has no stable id.' };
             }
+            var live = CS.getLiveCharacterForMutation(projection.id);
+            if (!live || live.isDeleted === true || live.isDeceased === true) {
+                return { success: false, reason: 'A living character could not be snapshotted: ' + projection.id };
+            }
+            subjects.push({
+                characterId: projection.id,
+                birthYear: live.birthYear === undefined ? null : live.birthYear,
+                gender: live.gender === undefined ? null : live.gender,
+                lifeEventSignature: _mortalityLifeEventSignature(live)
+            });
+        }
+        return { success: true, subjects: subjects };
+    }
+
+    function _validateMortalitySubject(operation, subject) {
+        if (operation.deaths.some(function(item) {
+            return item && item.characterId === subject.characterId;
+        })) {
+            return { success: true, skip: true };
+        }
+        var live = CS.getLiveCharacterForMutation(subject.characterId);
+        if (!live || live.isDeleted === true) {
             return {
-                year: year,
-                failures: [{
-                    locationId: null,
-                    code: 'SETTLEMENT_STEP_THREW',
-                    message: reason
-                }]
+                success: false,
+                reason: 'Mortality subject is missing or deleted: ' + subject.characterId
             };
         }
+        if (live.isDeceased === true) {
+            return {
+                success: false,
+                reason: 'Mortality subject died outside this operation: ' + subject.characterId
+            };
+        }
+        var birthYear = live.birthYear === undefined ? null : live.birthYear;
+        var gender = live.gender === undefined ? null : live.gender;
+        if (birthYear !== subject.birthYear || gender !== subject.gender
+            || _mortalityLifeEventSignature(live) !== subject.lifeEventSignature) {
+            return {
+                success: false,
+                reason: 'Mortality inputs or life-state history changed during the operation for ' + subject.characterId
+            };
+        }
+        return { success: true, character: live, skip: false };
+    }
 
-        return settlementResult;
+    function _mortalityOperationSignature(startYear, yearsAdvanced, seed, maxDeaths) {
+        return JSON.stringify({
+            startYear: startYear,
+            yearsAdvanced: yearsAdvanced,
+            seed: seed,
+            maxDeaths: maxDeaths === Infinity ? null : maxDeaths,
+            policyVersion: 'currents-mortality-policy-v1'
+        });
+    }
+
+    function _mortalityOperationIdFor(signature) {
+        var hash = 2166136261;
+        for (var i = 0; i < signature.length; i++) {
+            hash ^= signature.charCodeAt(i);
+            hash = Math.imul(hash, 16777619);
+        }
+        return 'mortality-' + (hash >>> 0).toString(16);
+    }
+
+    async function _persistMortalityOperation() {
+        if (typeof window.markDataDirty === 'function') window.markDataDirty();
+        if (typeof window.saveMasterData !== 'function') return false;
+        if (window.saveMasterData() !== true) return false;
+        // WorldStore.setItem queues an IndexedDB transaction. saveMasterData()
+        // only confirms that the write was issued; flush() confirms that the
+        // transaction has committed before this mortality checkpoint proceeds.
+        if (window.WorldStore && typeof window.WorldStore.active === 'function'
+            && window.WorldStore.active() === true) {
+            if (typeof window.WorldStore.flush !== 'function') return false;
+            return await window.WorldStore.flush() === true;
+        }
+        return true;
+    }
+
+    function _mortalityOperationCharacters() {
+        if (typeof CS.getAllCharacters === 'function') return CS.getAllCharacters();
+        return typeof CS.getLivingCharacters === 'function' ? CS.getLivingCharacters() : [];
+    }
+
+    function _mortalityOperationDeathEvents(operationId) {
+        var characters = _mortalityOperationCharacters();
+        var found = [];
+        for (var i = 0; i < characters.length; i++) {
+            var character = characters[i];
+            if (!character || !_hasId(character.id) || !Array.isArray(character.lifeEvents)) continue;
+            for (var j = 0; j < character.lifeEvents.length; j++) {
+                var event = character.lifeEvents[j];
+                if (event && event.type === 'death' && event.mortalityOperationId === operationId) {
+                    found.push({
+                        characterId: character.id,
+                        name: character.name || '',
+                        surname: character.surname || '',
+                        deathYear: event.year,
+                        deathCause: event.deathCause || character.deathCause || 'unknown',
+                        deathCauseDetail: event.deathCauseDetail || '',
+                        ageAtDeath: typeof character.birthYear === 'number'
+                            && typeof event.year === 'number'
+                            ? event.year - character.birthYear : null
+                    });
+                    break;
+                }
+            }
+        }
+        return found;
+    }
+
+    function _hasIdInList(list, id) {
+        return Array.isArray(list) && list.indexOf(id) !== -1;
+    }
+
+    function _removeIdFromList(list, id) {
+        if (!Array.isArray(list)) return [];
+        return list.filter(function(item) { return item !== id; });
+    }
+
+    function _mortalityOperationResult(operation, replayed) {
+        return {
+            success: operation.status === 'completed',
+            partial: operation.status !== 'completed',
+            operationId: operation.id,
+            status: operation.status,
+            replayed: replayed === true,
+            startYear: operation.startYear,
+            finalYear: operation.completedThroughYear,
+            yearsAdvanced: operation.yearsAdvanced,
+            seed: operation.seed,
+            deterministic: true,
+            deaths: operation.deaths.slice(),
+            deathCount: operation.deaths.length,
+            skipped: operation.skipped.slice(),
+            cascadeFailures: operation.cascadeFailures.slice(),
+            pendingCascadeCharacterIds: operation.pendingCascadeCharacterIds.slice(),
+            subjectCount: operation.subjects.length,
+            settlementsSkipped: true
+        };
+    }
+
+    async function _recoverMortalityOperationCascades(operation) {
+        var events = _mortalityOperationDeathEvents(operation.id);
+        var eventCharacterIds = events.map(function(item) { return item.characterId; });
+        for (var pendingIndex = 0; pendingIndex < operation.pendingCascadeCharacterIds.length; pendingIndex++) {
+            if (eventCharacterIds.indexOf(operation.pendingCascadeCharacterIds[pendingIndex]) === -1) {
+                return {
+                    success: false,
+                    reason: 'A pending mortality cascade has no matching dated death fact; refusing to guess or recreate it.'
+                };
+            }
+        }
+        for (var recordedIndex = 0; recordedIndex < operation.deaths.length; recordedIndex++) {
+            var recordedDeath = operation.deaths[recordedIndex];
+            var matchingEvent = events.find(function(item) {
+                return item.characterId === recordedDeath.characterId
+                    && item.deathYear === recordedDeath.deathYear;
+            });
+            if (!matchingEvent) {
+                return {
+                    success: false,
+                    reason: 'A recorded mortality death fact was changed or removed; historical correction must be handled separately.'
+                };
+            }
+        }
+        for (var i = 0; i < events.length; i++) {
+            var event = events[i];
+            var existing = operation.deaths.find(function(item) {
+                return item.characterId === event.characterId;
+            });
+            if (existing && existing.deathYear !== event.deathYear) {
+                return {
+                    success: false,
+                    reason: 'A mortality death year changed while its operation was incomplete; refusing to apply conflicting death history.'
+                };
+            }
+            if (!existing) operation.deaths.push(event);
+
+            if (_hasIdInList(operation.completedCascadeCharacterIds, event.characterId)) continue;
+            if (!_hasIdInList(operation.pendingCascadeCharacterIds, event.characterId)) {
+                operation.pendingCascadeCharacterIds.push(event.characterId);
+            }
+            if (!await _persistMortalityOperation()) {
+                return {
+                    success: false,
+                    reason: 'Could not persist the pending death-cascade recovery marker.'
+                };
+            }
+
+            var retry = retryDeathCascade(event.characterId, event.deathYear, operation.id);
+            if (!retry || retry.success !== true) {
+                operation.status = 'partial';
+                operation.updatedAt = new Date().toISOString();
+                operation.cascadeFailures.push({
+                    characterId: event.characterId,
+                    year: event.deathYear,
+                    code: retry && retry.code ? retry.code : 'DEATH_CASCADE_PARTIAL_FAILURE',
+                    reason: retry && retry.reason ? retry.reason : 'Death consequence recovery failed.'
+                });
+                await _persistMortalityOperation();
+                return { success: false, reason: 'A previously recorded death still has incomplete consequences.' };
+            }
+            operation.completedCascadeCharacterIds.push(event.characterId);
+            operation.pendingCascadeCharacterIds = _removeIdFromList(
+                operation.pendingCascadeCharacterIds, event.characterId
+            );
+            operation.updatedAt = new Date().toISOString();
+            if (!await _persistMortalityOperation()) {
+                return {
+                    success: false,
+                    reason: 'Death consequences were retried, but their completion marker could not be persisted.'
+                };
+            }
+        }
+        operation.cascadeFailures = [];
+        return { success: true };
     }
 
     // =========================================================================
@@ -1085,27 +1272,18 @@
     // The caller decides whether to advance the world clock. See the
     // CLOCK CONTRACT in the module header for the rationale.
     //
-    // PER-CHARACTER FAILURE ISOLATION:
-    //   A per-character death failure (markDeceased returns
-    //   { success: false }) is recorded in result.skipped and the loop
-    //   continues. The previous behaviour threw and aborted the entire
-    //   multi-year simulation on the first such failure.
+    // FAILURE AND RECOVERY:
+    //   Persisted runs stop at the first death-write or cascade failure.
+    //   The operation journal retains the exact year and pending consequence
+    //   so retrying the same operationId resumes without skipping later
+    //   characters or years. Non-persisted harnesses retain the legacy
+    //   per-character skip behaviour.
     //
-    //   See PER-CHARACTER DEATH FAILURES in the module header.
-    //
-    // SETTLEMENT ANNUAL PROCESSING:
-    //   Once per year, after the character mortality pass, the settlement
-    //   domain's annual processor runs with the same year. See
-    //   SETTLEMENT ANNUAL PROCESSING in the module header.
-    //
-    //   Settlement failures are collected into result.settlementFailures
-    //   and logged, but do not abort the character loop.
-
     /**
      * Previews mortality over an explicit future year range without writing
-     * character state, dispatching death consequences, or processing
-     * settlement finances. This is safe for review and historical planning;
-     * callers must use an explicit death command to commit a prediction.
+     * character state or dispatching death consequences. Use advanceMortality
+     * for a persisted forward simulation, or an explicit death command for
+     * a manually authored death.
      *
      * options.startYear is required so a preview can never silently depend
      * on whichever year happens to be selected in the UI.
@@ -1286,7 +1464,8 @@
     }
 
     /**
-     * Evaluates mortality for N years ahead of startYear.
+     * Evaluates mortality for N years ahead of startYear. This is async so
+     * IndexedDB-backed worlds can await each durable operation checkpoint.
      *
      * options:
      * {
@@ -1295,20 +1474,20 @@
      *                    deterministic default random sequence.
      *   getMortalityRate(character, age, year)  ->  number | null
      *   chooseDeathCause(character, age, year)  ->  { deathCause, deathCauseDetail? }
-     *   random()                                ->  number in [0,1), overrides seed
      *   seed                                    ->  string | finite number; derives stable
      *                                               random rolls per character and year
+     *   operationId                             ->  string | undefined; explicit
+     *                                               identity for a distinct run
      *   maxDeaths                               ->  number | undefined
-     *   processSettlements: boolean | undefined
-     *                    When true, opt into the legacy combined settlement
-     *                    annual step. Default false: mortality and settlement
-     *                    finance are separate domain operations.
-     *   skipSettlements:    boolean | undefined
-     *                    Legacy explicit override that skips settlement work,
-     *                    even when processSettlements is true.
+     *
+     *   Persisted forward runs reject custom random/rate/cause callbacks
+     *   because functions cannot be replayed after reload. The same operationId and parameters
+     *   resume an interrupted run; a completed run replays as a no-op.
+     *   A different operationId is required for an intentional new run with
+     *   otherwise identical parameters. Settlement finance is never run here.
      * }
      *
-     * @returns {{
+     * @returns {Promise<{
      *   success: boolean,
      *   reason?: string,
      *   startYear?: number,
@@ -1319,115 +1498,255 @@
      *   deaths?: Array,
      *   deathCount?: number,
      *   skipped?: Array<{ characterId, name, year, reason }>,
-     *   settlementFailures?: Array<{ locationId: string|null, code: string, message: string }>,
-     *   settlementsSkipped?: boolean
-     * }}
+     *   operationId?: string,
+     *   status?: 'running' | 'partial' | 'completed',
+     *   pendingCascadeCharacterIds?: string[],
+     *   settlementsSkipped: true
+     * }>}
      */
-    function advanceMortality(yearsAdvanced, options) {
-        if (typeof yearsAdvanced !== 'number'
-            || !isFinite(yearsAdvanced)
-            || !Number.isInteger(yearsAdvanced)
-            || yearsAdvanced < 0) {
-            return {
-                success: false,
-                reason: 'yearsAdvanced must be a non-negative integer.'
-            };
+    async function advanceMortality(yearsAdvanced, options) {
+        if (typeof yearsAdvanced !== 'number' || !Number.isFinite(yearsAdvanced)
+            || !Number.isInteger(yearsAdvanced) || yearsAdvanced < 0) {
+            return { success: false, reason: 'yearsAdvanced must be a non-negative integer.' };
         }
         if (options === undefined || options === null) options = {};
-        if (!_isPlainObject(options)) {
-            return { success: false, reason: 'options must be a plain object.' };
-        }
-        if (options.seed !== undefined && options.seed !== null &&
-            typeof options.seed !== 'string' &&
-            !(typeof options.seed === 'number' && Number.isFinite(options.seed))) {
+        if (!_isPlainObject(options)) return { success: false, reason: 'options must be a plain object.' };
+        if (options.seed !== undefined && options.seed !== null
+            && typeof options.seed !== 'string'
+            && !(typeof options.seed === 'number' && Number.isFinite(options.seed))) {
             return { success: false, reason: 'options.seed must be a string or finite number.' };
         }
-
-        // Resolve start year: explicit option first, else current year.
-        var startYear;
-        if (options.startYear !== undefined && options.startYear !== null) {
-            if (!_isValidYear(options.startYear)) {
-                return {
-                    success: false,
-                    reason: 'options.startYear must be a valid world year.'
-                };
-            }
-            startYear = options.startYear;
-        } else {
-            startYear = window.getCurrentYear();
+        if (options.processSettlements === true) {
+            return {
+                success: false,
+                code: 'MORTALITY_SETTLEMENT_OWNERSHIP',
+                reason: 'Mortality never processes settlement finances. Run the independent annual settlement stage.'
+            };
         }
 
-        // A stable namespace seed makes each character/year roll independent of
-        // the interval used to reach that year. Overlapping or segmented
-        // advances therefore reuse the same roll. Supply options.seed to
-        // deliberately choose another mortality roll; options.random remains
-        // the explicit custom override.
-        var deterministicSeed = typeof options.random === 'function'
-            ? null
-            : (options.seed !== undefined && options.seed !== null
-                ? options.seed : 'currents-mortality-v1');
+        var startYear = options.startYear === undefined || options.startYear === null
+            ? window.getCurrentYear() : options.startYear;
+        if (!_isValidYear(startYear)) {
+            return { success: false, reason: 'options.startYear must be a valid world year.' };
+        }
 
-        var deaths = [];
-        var skipped = [];
-        var cascadeFailures = [];
-        var settlementFailures = [];
-        // Settlement finance is owned by the annual coordinator. Keep the
-        // old combined behaviour only as an explicit compatibility opt-in.
-        var settlementsSkipped = options.skipSettlements === true ||
-            options.processSettlements !== true;
         var maxDeaths = Infinity;
         if (options.maxDeaths !== undefined && options.maxDeaths !== null) {
-            if (typeof options.maxDeaths !== 'number' ||
-                !Number.isFinite(options.maxDeaths) ||
-                !Number.isInteger(options.maxDeaths) ||
-                options.maxDeaths < 0) {
-                return {
-                    success: false,
-                    reason: 'options.maxDeaths must be a non-negative integer.'
-                };
+            if (typeof options.maxDeaths !== 'number' || !Number.isFinite(options.maxDeaths)
+                || !Number.isInteger(options.maxDeaths) || options.maxDeaths < 0) {
+                return { success: false, reason: 'options.maxDeaths must be a non-negative integer.' };
             }
             maxDeaths = options.maxDeaths;
         }
 
-        var finalYear = startYear;
+        var persistent = !!(window.masterData && window.masterData.data);
+        var deterministicSeed = typeof options.random === 'function' ? null
+            : (options.seed !== undefined && options.seed !== null
+                ? options.seed : 'currents-mortality-v1');
+        if (persistent && (deterministicSeed === null
+            || typeof options.getMortalityRate === 'function'
+            || typeof options.chooseDeathCause === 'function')) {
+            return {
+                success: false,
+                code: 'NON_REPLAYABLE_MORTALITY_CALLBACK',
+                reason: 'Persisted forward mortality requires replayable built-in policy and a seed; custom random, rate, or cause callbacks cannot be resumed after reload.'
+            };
+        }
 
-        for (var offset = 1; offset <= yearsAdvanced; offset++) {
-            var year = startYear + offset;
+        var signature = _mortalityOperationSignature(
+            startYear, yearsAdvanced, deterministicSeed, maxDeaths
+        );
+        var operationId = options.operationId;
+        if (operationId !== undefined && operationId !== null
+            && (typeof operationId !== 'string' || operationId.trim().length === 0
+                || operationId.length > 160)) {
+            return { success: false, reason: 'options.operationId must be a non-empty string of at most 160 characters.' };
+        }
+        if (typeof operationId !== 'string' || operationId.trim().length === 0) {
+            operationId = _mortalityOperationIdFor(signature);
+        }
+
+        var operation = null;
+        if (persistent) {
+            var collection = _mortalityOperationCollection();
+            if (!collection) {
+                return {
+                    success: false,
+                    code: 'MORTALITY_JOURNAL_UNAVAILABLE',
+                    reason: 'The saved world has no valid mortalityOperations collection. Refusing an unjournaled death run.'
+                };
+            }
+            operation = collection.find(function(item) { return item && item.id === operationId; }) || null;
+            if (!operation && _isValidYear(window.getCurrentYear())
+                && startYear < window.getCurrentYear()) {
+                return {
+                    success: false,
+                    code: 'MORTALITY_START_YEAR_IN_PAST',
+                    reason: 'Forward mortality cannot create a death in a year before the current world year. Use the historical correction workflow for backdated changes.'
+                };
+            }
+            if (operation && (!Array.isArray(operation.deaths)
+                || !Array.isArray(operation.skipped)
+                || !Array.isArray(operation.cascadeFailures)
+                || !Array.isArray(operation.pendingCascadeCharacterIds)
+                || !Array.isArray(operation.completedCascadeCharacterIds)
+                || !Array.isArray(operation.subjects)
+                || operation.policyVersion !== 'currents-mortality-policy-v1'
+                || operation.subjects.some(function(subject) {
+                    return !subject || !_hasId(subject.characterId)
+                        || typeof subject.lifeEventSignature !== 'string';
+                })
+                || (operation.status !== 'running' && operation.status !== 'partial'
+                    && operation.status !== 'completed')
+                || !_isValidYear(operation.completedThroughYear))) {
+                return {
+                    success: false,
+                    code: 'MORTALITY_JOURNAL_CORRUPT',
+                    reason: 'The existing mortality operation journal entry is malformed. Refusing to resume it.'
+                };
+            }
+            if (operation && operation.signature !== signature) {
+                return {
+                    success: false,
+                    code: 'MORTALITY_OPERATION_ID_CONFLICT',
+                    reason: 'This operationId is already associated with different mortality parameters.'
+                };
+            }
+            if (operation && operation.status === 'completed') {
+                return _mortalityOperationResult(operation, true);
+            }
+            if (!operation) {
+                var subjectSnapshot = _snapshotMortalitySubjects();
+                if (!subjectSnapshot.success) {
+                    return {
+                        success: false,
+                        code: 'MORTALITY_SUBJECT_SNAPSHOT_FAILED',
+                        reason: subjectSnapshot.reason
+                    };
+                }
+                operation = {
+                    id: operationId,
+                    signature: signature,
+                    startYear: startYear,
+                    yearsAdvanced: yearsAdvanced,
+                    seed: deterministicSeed,
+                    maxDeaths: maxDeaths === Infinity ? null : maxDeaths,
+                    policyVersion: 'currents-mortality-policy-v1',
+                    subjects: subjectSnapshot.subjects,
+                    status: 'running',
+                    completedThroughYear: startYear,
+                    deaths: [],
+                    skipped: [],
+                    cascadeFailures: [],
+                    pendingCascadeCharacterIds: [],
+                    completedCascadeCharacterIds: [],
+                    createdAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString()
+                };
+                collection.push(operation);
+            } else {
+                operation.status = 'running';
+                operation.skipped = [];
+                operation.cascadeFailures = [];
+                operation.updatedAt = new Date().toISOString();
+            }
+            if (!await _persistMortalityOperation()) {
+                operation.status = 'partial';
+                return {
+                    success: false,
+                    code: 'MORTALITY_JOURNAL_SAVE_FAILED',
+                    operationId: operationId,
+                    reason: 'Could not persist the mortality operation before making any death changes.'
+                };
+            }
+
+            var recovered = await _recoverMortalityOperationCascades(operation);
+            if (!recovered.success) {
+                operation.status = 'partial';
+                operation.updatedAt = new Date().toISOString();
+                await _persistMortalityOperation();
+                var recoveryResult = _mortalityOperationResult(operation, false);
+                recoveryResult.success = false;
+                recoveryResult.code = 'MORTALITY_RECOVERY_REQUIRED';
+                recoveryResult.reason = recovered.reason;
+                return recoveryResult;
+            }
+        }
+
+        var localDeaths = [];
+        var localSkipped = [];
+        var localCascadeFailures = [];
+        var finalYear = operation ? operation.completedThroughYear : startYear;
+        var firstYear = operation ? operation.completedThroughYear + 1 : startYear + 1;
+        var lastYear = startYear + yearsAdvanced;
+
+        for (var year = firstYear; year <= lastYear; year++) {
             if (!_isValidYear(year)) break;
-
             finalYear = year;
-
-            var living = CS.getLivingCharacters();
+            var living = operation ? operation.subjects : CS.getLivingCharacters();
             for (var i = 0; i < living.length; i++) {
-                if (deaths.length >= maxDeaths) break;
+                var priorDeathCount = operation ? operation.deaths.length : localDeaths.length;
+                if (priorDeathCount >= maxDeaths) break;
 
                 var projection = living[i];
-                var live = CS.getLiveCharacterForMutation(projection.id);
-                if (!live || live.isDeceased === true) continue;
+                var live;
+                if (operation) {
+                    var subjectCheck = _validateMortalitySubject(operation, projection);
+                    if (!subjectCheck.success) {
+                        var changedSubject = {
+                            characterId: projection.characterId,
+                            name: '',
+                            year: year,
+                            reason: subjectCheck.reason
+                        };
+                        operation.skipped.push(changedSubject);
+                        operation.status = 'partial';
+                        operation.updatedAt = new Date().toISOString();
+                        await _persistMortalityOperation();
+                        var changedResult = _mortalityOperationResult(operation, false);
+                        changedResult.success = false;
+                        changedResult.code = 'MORTALITY_SUBJECT_CHANGED';
+                        changedResult.reason = subjectCheck.reason;
+                        return changedResult;
+                    }
+                    if (subjectCheck.skip) continue;
+                    live = subjectCheck.character;
+                } else {
+                    live = CS.getLiveCharacterForMutation(projection.id);
+                    if (!live || live.isDeceased === true) continue;
+                }
 
-                var evaluationOptions = options;
+                var evaluationOptions = Object.assign({}, options);
                 if (deterministicSeed !== null) {
-                    evaluationOptions = Object.assign({}, options, {
-                        random: _createSeededMortalityRandom(deterministicSeed, live.id, year)
-                    });
+                    evaluationOptions.random = _createSeededMortalityRandom(
+                        deterministicSeed, live.id, year
+                    );
                 }
                 var evaluation = _evaluateCharacterForYear(live, year, evaluationOptions);
                 if (!evaluation.died) continue;
 
-                var dieResult = _die(live, year, evaluation);
+                var dieResult = await _die(live, year, evaluation, operationId, operation);
                 if (!dieResult.ok) {
-                    // Per-character failure: record and continue. See
-                    // PER-CHARACTER DEATH FAILURES in the module header.
-                    skipped.push({
-                        characterId: live.id,
-                        name: live.name,
-                        year: year,
+                    var skippedEntry = {
+                        characterId: live.id, name: live.name, year: year,
                         reason: dieResult.reason
-                    });
+                    };
+                    if (operation) {
+                        operation.skipped.push(skippedEntry);
+                        operation.status = 'partial';
+                        operation.updatedAt = new Date().toISOString();
+                        await _persistMortalityOperation();
+                        var failedWrite = _mortalityOperationResult(operation, false);
+                        failedWrite.success = false;
+                        failedWrite.code = 'MORTALITY_DEATH_WRITE_FAILED';
+                        failedWrite.reason = dieResult.reason;
+                        return failedWrite;
+                    }
+                    localSkipped.push(skippedEntry);
                     continue;
                 }
 
-                deaths.push({
+                var deathEntry = {
                     characterId: live.id,
                     name: live.name,
                     surname: live.surname || '',
@@ -1435,53 +1754,78 @@
                     deathCause: evaluation.cause,
                     deathCauseDetail: evaluation.causeDetail,
                     ageAtDeath: evaluation.ageAtDeath
-                });
+                };
+                if (!operation) localDeaths.push(deathEntry);
                 if (dieResult.cascadeFailure) {
-                    cascadeFailures.push({
+                    var cascadeEntry = {
                         characterId: live.id,
                         name: live.name,
                         year: year,
                         code: dieResult.cascadeFailure.code,
                         reason: dieResult.cascadeFailure.reason,
                         cascade: dieResult.cascadeFailure.cascade
-                    });
+                    };
+                    if (operation) {
+                        operation.cascadeFailures.push(cascadeEntry);
+                        operation.status = 'partial';
+                        operation.updatedAt = new Date().toISOString();
+                        await _persistMortalityOperation();
+                        var failedCascade = _mortalityOperationResult(operation, false);
+                        failedCascade.success = false;
+                        failedCascade.code = 'MORTALITY_CASCADE_INCOMPLETE';
+                        failedCascade.reason = dieResult.cascadeFailure.reason;
+                        return failedCascade;
+                    }
+                    localCascadeFailures.push(cascadeEntry);
                 }
             }
 
-            // Settlement annual step. Runs once per simulated year, after
-            // the character mortality pass for that year, using the same
-            // year. See SETTLEMENT ANNUAL PROCESSING in the module header.
-            //
-            // The step is optional (skipped when the processor is absent
-            // or options.skipSettlements is true) and area-guarded (a
-            // thrown exception becomes a single failure entry, not an
-            // aborted loop).
-            if (!settlementsSkipped) {
-                var settlementResult = _processSettlementsForYear(year);
-                if (settlementResult && Array.isArray(settlementResult.failures)
-                    && settlementResult.failures.length > 0) {
-                    for (var sf = 0; sf < settlementResult.failures.length; sf++) {
-                        var failure = settlementResult.failures[sf];
-                        settlementFailures.push({
-                            locationId: failure.locationId === undefined
-                                ? null
-                                : failure.locationId,
-                            code: failure.code || 'SETTLEMENT_PROCESS_FAILED',
-                            message: failure.message || 'unknown',
-                            year: year
+            if (operation) {
+                for (var subjectIndex = 0; subjectIndex < operation.subjects.length; subjectIndex++) {
+                    var finalSubjectCheck = _validateMortalitySubject(operation, operation.subjects[subjectIndex]);
+                    if (!finalSubjectCheck.success) {
+                        operation.skipped.push({
+                            characterId: operation.subjects[subjectIndex].characterId,
+                            year: year,
+                            reason: finalSubjectCheck.reason
                         });
-                        if (typeof console !== 'undefined' && console.warn) {
-                            console.warn(
-                                'character-lifecycle.js: settlement annual ' +
-                                'processing failed for ' +
-                                (failure.locationId || '(batch)') +
-                                ' in year ' + year + ': ' +
-                                (failure.message || 'unknown')
-                            );
-                        }
+                        operation.status = 'partial';
+                        operation.updatedAt = new Date().toISOString();
+                        await _persistMortalityOperation();
+                        var changedAtClose = _mortalityOperationResult(operation, false);
+                        changedAtClose.success = false;
+                        changedAtClose.code = 'MORTALITY_SUBJECT_CHANGED';
+                        changedAtClose.reason = finalSubjectCheck.reason;
+                        return changedAtClose;
                     }
                 }
+                operation.completedThroughYear = year;
+                operation.status = 'running';
+                operation.updatedAt = new Date().toISOString();
+                if (!await _persistMortalityOperation()) {
+                    operation.completedThroughYear = year - 1;
+                    operation.status = 'partial';
+                    var failedSave = _mortalityOperationResult(operation, false);
+                    failedSave.success = false;
+                    failedSave.code = 'MORTALITY_PROGRESS_SAVE_FAILED';
+                    failedSave.reason = 'Mortality changes were made, but year progress could not be persisted. Retry this same operationId.';
+                    return failedSave;
+                }
             }
+        }
+
+        if (operation) {
+            operation.status = 'completed';
+            operation.updatedAt = new Date().toISOString();
+            if (!await _persistMortalityOperation()) {
+                operation.status = 'partial';
+                var completionSave = _mortalityOperationResult(operation, false);
+                completionSave.success = false;
+                completionSave.code = 'MORTALITY_COMPLETION_SAVE_FAILED';
+                completionSave.reason = 'The mortality work completed, but its completion marker could not be saved. Retry this same operationId.';
+                return completionSave;
+            }
+            return _mortalityOperationResult(operation, false);
         }
 
         return {
@@ -1491,12 +1835,12 @@
             seed: deterministicSeed,
             deterministic: deterministicSeed !== null,
             yearsAdvanced: yearsAdvanced,
-            deaths: deaths,
-            deathCount: deaths.length,
-            skipped: skipped,
-            cascadeFailures: cascadeFailures,
-            settlementFailures: settlementFailures,
-            settlementsSkipped: settlementsSkipped
+            deaths: localDeaths,
+            deathCount: localDeaths.length,
+            skipped: localSkipped,
+            cascadeFailures: localCascadeFailures,
+            settlementFailures: [],
+            settlementsSkipped: true
         };
     }
 
@@ -1618,29 +1962,67 @@
     }
 
     /**
-     * Retries domain cleanup for a character whose death was already
-     * recorded but whose first cascade returned partial failure.
+     * Retries domain cleanup for a recorded death whose first cascade
+     * returned partial failure. The legacy one-argument form targets the
+     * character's current death. The operation-aware form accepts a dated
+     * death year and operationId, so a failed historical cascade can still
+     * be repaired after the character has subsequently resurrected.
      *
      * Cleanup handlers are required to be idempotent. This method does
-     * not rewrite the death record or emit a second death log entry.
+     * not rewrite the death fact or emit a second death log entry.
      */
-    function retryDeathCascade(characterId) {
+    function retryDeathCascade(characterId, deathYearOrOptions, operationId) {
         if (!_hasId(characterId)) {
             return { success: false, code: 'INVALID_CHARACTER_ID', reason: 'characterId is required.' };
+        }
+        var requestedDeathYear;
+        if (deathYearOrOptions && typeof deathYearOrOptions === 'object') {
+            requestedDeathYear = deathYearOrOptions.deathYear;
+            operationId = deathYearOrOptions.operationId;
+        } else {
+            requestedDeathYear = deathYearOrOptions;
+        }
+        if (requestedDeathYear !== undefined && requestedDeathYear !== null
+            && (typeof requestedDeathYear !== 'number' || !Number.isFinite(requestedDeathYear)
+                || !_isValidYear(requestedDeathYear))) {
+            return { success: false, code: 'INVALID_DEATH_YEAR', reason: 'Requested deathYear must be a valid world year.' };
         }
         var character = CS.getLiveCharacterForMutation(characterId);
         if (!character) {
             return { success: false, code: 'CHARACTER_NOT_FOUND', reason: 'Character not found.' };
         }
-        if (character.isDeceased !== true) {
-            return { success: false, code: 'CHARACTER_NOT_DECEASED', reason: 'Character must already be deceased.' };
-        }
-        if (typeof character.deathYear !== 'number' || !isFinite(character.deathYear)) {
-            return { success: false, code: 'INVALID_DEATH_YEAR', reason: 'Deceased character has no valid deathYear.' };
+
+        var deathYear = requestedDeathYear;
+        var historicalOperationRetry = typeof operationId === 'string' && operationId.length > 0;
+        if (historicalOperationRetry) {
+            var events = Array.isArray(character.lifeEvents) ? character.lifeEvents : [];
+            var matchingEvent = events.find(function(event) {
+                return event && event.type === 'death'
+                    && event.mortalityOperationId === operationId
+                    && (deathYear === undefined || event.year === deathYear);
+            });
+            if (!matchingEvent) {
+                return {
+                    success: false,
+                    code: 'DEATH_OPERATION_EVENT_NOT_FOUND',
+                    reason: 'No dated death fact matches this mortality operation.'
+                };
+            }
+            deathYear = matchingEvent.year;
+        } else {
+            if (character.isDeceased !== true) {
+                return { success: false, code: 'CHARACTER_NOT_DECEASED', reason: 'Character must already be deceased.' };
+            }
+            deathYear = character.deathYear;
         }
 
-        var named = _notifyCrossDomainDeath(characterId, character.deathYear);
-        var registered = _invokeDeathHandlers(characterId, character.deathYear);
+        if (typeof deathYear !== 'number' || !Number.isFinite(deathYear)
+            || !_isValidYear(deathYear)) {
+            return { success: false, code: 'INVALID_DEATH_YEAR', reason: 'Death event has no valid deathYear.' };
+        }
+
+        var named = _notifyCrossDomainDeath(characterId, deathYear);
+        var registered = _invokeDeathHandlers(characterId, deathYear);
         var failures = (named.failures || []).slice();
         for (var i = 0; i < registered.length; i++) {
             if (registered[i].success !== true) {
@@ -1655,7 +2037,8 @@
             success: failures.length === 0,
             code: failures.length ? 'DEATH_CASCADE_PARTIAL_FAILURE' : 'DEATH_CASCADE_REPAIRED',
             characterId: characterId,
-            deathYear: character.deathYear,
+            deathYear: deathYear,
+            operationId: historicalOperationRetry ? operationId : null,
             failures: failures,
             namedOutcomes: named.outcomes || [],
             registeredOutcomes: registered
