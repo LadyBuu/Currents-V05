@@ -270,7 +270,7 @@ function renderReport(result){
  if(result.education)lines.push('<p><strong>Education:</strong> '+esc(result.education.processedStudents)+' students processed.</p>');
  if(result.apprenticeships)lines.push('<p><strong>Apprenticeships:</strong> '+esc((result.apprenticeships.advanced||[]).length)+' advanced, '+esc((result.apprenticeships.failed||[]).length)+' failed.</p>');
  if(result.educationFinances)lines.push('<p><strong>Education finance:</strong> '+esc(result.educationFinances.totalFunding)+' G funding, '+esc(result.educationFinances.totalProfit)+' G profit.</p>');
- if(result.government)lines.push('<p><strong>Government:</strong> '+esc(result.government.salariesPaid)+' salaries, '+esc(result.government.taxesCollected)+' households taxed; '+esc(result.government.totalTaxCollected)+' G collected.</p>');
+ if(result.government)lines.push('<p><strong>Government payroll:</strong> '+esc(result.government.salariesPaid)+' salaries, '+esc(result.government.totalSalaryPaid)+' G paid.</p>');
  if(result.households)lines.push('<p><strong>Households:</strong> '+esc(result.households.processed)+' processed, '+esc(result.households.bankruptcies)+' bankruptcies.</p>');
  if(result.industry)lines.push('<p><strong>Industry:</strong> '+esc(result.industry.processed)+' enterprises processed, '+esc(result.industry.skipped)+' skipped, '+esc(result.industry.failed)+' failed.</p>');
  if(result.settlements)lines.push('<p><strong>Settlements:</strong> '+esc(result.settlements.processed)+' processed, '+esc(result.settlements.skipped)+' already processed, '+esc(result.settlements.failed)+' failed.</p>');
