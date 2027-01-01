@@ -380,10 +380,21 @@
             if (!Number.isInteger(year) || (typeof window.isValidYear === 'function' && !window.isValidYear(year))) {
                 window.alert('Enter a valid world year (-10000 to 9999).'); return;
             }
+            var data = worldData();
+            var previousYear = data.currentYear;
             try {
-                if (window.setCurrentYear(year) === false) throw new Error('The year could not be changed.');
+                // time.js owns validation; storage.js owns durable persistence.
+                // There is no separate setCurrentYear API in the page's boot graph.
+                data.currentYear = year;
+                if (typeof window.saveMasterData !== 'function' || window.saveMasterData() !== true) {
+                    data.currentYear = previousYear;
+                    throw new Error('The year could not be saved. Your previous year was restored.');
+                }
                 load();
-            } catch (error) { window.alert(error.message || 'Could not change the year.'); }
+            } catch (error) {
+                if (data.currentYear !== previousYear && typeof window.saveMasterData !== 'function') data.currentYear = previousYear;
+                window.alert(error.message || 'Could not change the year.');
+            }
         }
         $('setYearBtn').addEventListener('click', applyYear);
         $('yearInput').addEventListener('keydown', function (event) {
