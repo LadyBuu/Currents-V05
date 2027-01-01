@@ -669,7 +669,7 @@ test('external household heir receives household enterprises without a household
     };
     vm.runInNewContext(
         extractFunction(assignmentSource, 'processHouseholdInheritanceOnDeath') +
-        '\\nthis.process = processHouseholdInheritanceOnDeath;',
+        '\nthis.process = processHouseholdInheritanceOnDeath;',
         context
     );
 
@@ -718,7 +718,7 @@ test('external household enterprise inheritance failure is reported by the death
     };
     vm.runInNewContext(
         extractFunction(assignmentSource, 'processHouseholdInheritanceOnDeath') +
-        '\\nthis.process = processHouseholdInheritanceOnDeath;',
+        '\nthis.process = processHouseholdInheritanceOnDeath;',
         context
     );
 
