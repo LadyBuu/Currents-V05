@@ -2910,6 +2910,162 @@
             notificationErrors: transaction.notificationErrors || []
         });
     }
+    /**
+     * Atomically moves household-owned enterprises to an heir's household.
+     * Both Household reverse indexes and Enterprise owner history are updated
+     * under one source-keyed transaction.
+     */
+    function transferHouseholdEnterprisesToHeir(sourceHouseholdId, targetHouseholdId, options) {
+        options = options || {};
+        var year = options.year === undefined ? window.getCurrentYear() : options.year;
+        var sourceEventId = options.sourceEventId;
+        if (!_hasId(sourceHouseholdId) || !_hasId(targetHouseholdId) || sourceHouseholdId === targetHouseholdId)
+            return _fail('Distinct source and heir Household ids are required.');
+        if (!Number.isInteger(year)) return _fail('A valid succession year is required.');
+        if (!_hasId(sourceEventId)) return _fail('A stable death source event ID is required.');
+        var source = window.getHouseholdById(sourceHouseholdId);
+        var target = window.getHouseholdById(targetHouseholdId);
+        var commands = _requireHouseholdCommands();
+        var internal = window.HouseholdState && window.HouseholdState._internal;
+        if (!source || !target) return _fail('Source and heir Households must both exist.');
+        if (!internal || typeof internal.transactionSnapshotHousehold !== 'function' ||
+            typeof internal.transactionRestoreHousehold !== 'function' ||
+            typeof commands.removeEnterpriseFromHousehold !== 'function' ||
+            typeof commands.addEnterpriseToHousehold !== 'function' ||
+            typeof commands.commitTransactionEnterpriseOwnership !== 'function' ||
+            !window.CrossDomainTransaction || typeof window.CrossDomainTransaction.execute !== 'function')
+            return _fail('Household enterprise succession transaction support is unavailable.');
+        var owned = IS.getEnterprisesByOwner(sourceHouseholdId, C.OWNER_TYPE.HOUSEHOLD) || [];
+        var plans = [];
+        for (var i = 0; i < owned.length; i++) {
+            var enterprise = IS.getEnterprise(owned[i].id);
+            if (!enterprise || enterprise.ownerType !== C.OWNER_TYPE.HOUSEHOLD || enterprise.ownerId !== sourceHouseholdId)
+                return _fail('Enterprise ownership changed during household succession.');
+            var history = Array.isArray(enterprise.history) ? enterprise.history.slice() : [];
+            var prior = history.filter(function (entry) {
+                return entry && entry.type === 'owner_changed' && entry.sourceEventId === sourceEventId;
+            });
+            if (prior.length) {
+                if (enterprise.ownerId !== targetHouseholdId || prior.length !== 1 || prior[0].newOwnerId !== targetHouseholdId)
+                    return _fail('Household enterprise succession source conflicts with existing ownership history.');
+                continue;
+            }
+            if (history.some(function (entry) {
+                return entry && entry.type === 'owner_changed' && typeof entry.year === 'number' && entry.year >= year;
+            })) return _fail('A same-year or later ownership event prevents safe household enterprise succession.');
+            var snapshot = IS._transactionSnapshotEnterprise(enterprise.id);
+            if (!snapshot) return _fail('Could not snapshot enterprise "' + enterprise.id + '".');
+            history.push({
+                year: year, type: 'owner_changed',
+                previousOwnerType: C.OWNER_TYPE.HOUSEHOLD, previousOwnerId: sourceHouseholdId,
+                newOwnerType: C.OWNER_TYPE.HOUSEHOLD, newOwnerId: targetHouseholdId,
+                newOwnerName: target.name || null, action: 'inherit',
+                reason: 'Household enterprise follows heir', source: 'household_death',
+                sourceEventId: sourceEventId, timestamp: Date.now()
+            });
+            plans.push({ id: enterprise.id, history: history, snapshot: snapshot });
+        }
+        if (!plans.length) return _ok({
+            enterpriseIds: [], sourceHouseholdId: sourceHouseholdId, targetHouseholdId: targetHouseholdId,
+            sourceEventId: sourceEventId, year: year, alreadyApplied: true
+        });
+        var sourceSnapshot = internal.transactionSnapshotHousehold(sourceHouseholdId);
+        var targetSnapshot = internal.transactionSnapshotHousehold(targetHouseholdId);
+        if (!sourceSnapshot || !targetSnapshot) return _fail('Could not snapshot both Household indexes.');
+        var changes = plans.map(function (p) {
+            return { householdId: sourceHouseholdId, enterpriseId: p.id, action: 'removed', year: year };
+        }).concat(plans.map(function (p) {
+            return { householdId: targetHouseholdId, enterpriseId: p.id, action: 'added', year: year };
+        }));
+        var tx = window.CrossDomainTransaction.execute({
+            id: 'household-enterprise-inheritance-' + sourceEventId,
+            context: { sourceHouseholdId: sourceHouseholdId, targetHouseholdId: targetHouseholdId,
+                sourceEventId: sourceEventId, year: year },
+            participants: [{
+                name: 'household-enterprise-indexes',
+                prepare: function () {
+                    var a = internal.getHouseholdRecord(sourceHouseholdId);
+                    var b = internal.getHouseholdRecord(targetHouseholdId);
+                    if (!a || !b || !Array.isArray(a.enterprises) || !Array.isArray(b.enterprises))
+                        return _fail('Both Household enterprise indexes must exist.');
+                    for (var p = 0; p < plans.length; p++) {
+                        if (a.enterprises.filter(function (id) { return id === plans[p].id; }).length !== 1 ||
+                            b.enterprises.indexOf(plans[p].id) !== -1)
+                            return _fail('Household enterprise indexes are inconsistent for ' + plans[p].id + '.');
+                    }
+                    return { success: true };
+                },
+                snapshot: function () { return [sourceSnapshot, targetSnapshot]; },
+                apply: function () {
+                    for (var p = 0; p < plans.length; p++) {
+                        var removed = commands.removeEnterpriseFromHousehold(sourceHouseholdId, plans[p].id,
+                            { year: year, deferCommit: true });
+                        if (!removed || removed.success !== true) return removed || _fail('Source index removal failed.');
+                        var added = commands.addEnterpriseToHousehold(targetHouseholdId, plans[p].id,
+                            { year: year, deferCommit: true });
+                        if (!added || added.success !== true) return added || _fail('Heir index update failed.');
+                    }
+                    return { success: true };
+                },
+                rollback: function (saved) {
+                    if (internal.transactionRestoreHousehold(saved[1]) !== true ||
+                        internal.transactionRestoreHousehold(saved[0]) !== true)
+                        throw new Error('Could not restore Household enterprise indexes.');
+                    return { success: true };
+                },
+                afterCommit: function () {
+                    var result = commands.commitTransactionEnterpriseOwnership(changes);
+                    if (!result || result.success !== true) throw new Error('Household enterprise notifications failed.');
+                }
+            }, {
+                name: 'enterprise-ownership',
+                prepare: function () {
+                    for (var p = 0; p < plans.length; p++) {
+                        var current = IS.getEnterprise(plans[p].id);
+                        if (!current || current.ownerType !== C.OWNER_TYPE.HOUSEHOLD || current.ownerId !== sourceHouseholdId)
+                            return _fail('Enterprise owner changed before succession.');
+                    }
+                    return { success: true };
+                },
+                snapshot: function () { return plans.map(function (p) { return p.snapshot; }); },
+                apply: function () {
+                    for (var p = 0; p < plans.length; p++) {
+                        if (!IS._updateEnterprise(plans[p].id, {
+                            ownerType: C.OWNER_TYPE.HOUSEHOLD, ownerId: targetHouseholdId,
+                            history: plans[p].history, updatedAt: Date.now()
+                        }, { silent: true })) return _fail('Could not transfer enterprise "' + plans[p].id + '".');
+                    }
+                    return { success: true };
+                },
+                rollback: function (saved) {
+                    for (var p = saved.length - 1; p >= 0; p--)
+                        if (IS._transactionRestoreEnterprise(saved[p]) !== true)
+                            throw new Error('Could not restore enterprise ' + saved[p].enterpriseId + '.');
+                    return { success: true };
+                },
+                afterCommit: function () {
+                    plans.forEach(function (p) {
+                        if (IS._notifyTransactionEnterpriseUpdated(p.id) !== true)
+                            throw new Error('Enterprise succession notification failed for ' + p.id + '.');
+                    });
+                    _commit(C.EVENT.ENTERPRISE_UPDATED, {
+                        enterpriseIds: plans.map(function (p) { return p.id; }),
+                        action: 'household_owner_succession', sourceEventId: sourceEventId
+                    });
+                }
+            }],
+            persist: function () { return persist(); }
+        });
+        if (!tx || tx.success !== true) return {
+            success: false, code: tx && tx.code || 'TRANSACTION_FAILED',
+            reason: tx && tx.reason || 'Household enterprise succession failed.',
+            rolledBack: tx && tx.rolledBack === true, rollbackErrors: tx && tx.rollbackErrors || []
+        };
+        return _ok({ enterpriseIds: plans.map(function (p) { return p.id; }),
+            sourceHouseholdId: sourceHouseholdId, targetHouseholdId: targetHouseholdId,
+            sourceEventId: sourceEventId, year: year, notificationErrors: tx.notificationErrors || [] });
+    }
+
     // =========================================================================
     // ENTERPRISE VALUATION
     // =========================================================================
@@ -2980,6 +3136,7 @@
 
         // Enterprise lifecycle
         resolveOwnerDeath: resolveOwnerDeath,
+        transferHouseholdEnterprisesToHeir: transferHouseholdEnterprisesToHeir,
         createEnterprise: createEnterprise,
         updateEnterprise: updateEnterprise,
         deleteEnterprise: deleteEnterprise,
