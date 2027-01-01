@@ -195,7 +195,9 @@ test('seeded mortality rolls are stable for each character and year regardless o
             console
         };
         vm.runInNewContext(
-            extractFunction(source, '_createSeededMortalityRandom') +
+            extractFunction(source, '_mortalityOperationSignature') +
+            '\n' + extractFunction(source, '_mortalityOperationIdFor') +
+            '\n' + extractFunction(source, '_createSeededMortalityRandom') +
             '\n' + extractFunction(source, 'advanceMortality') +
             '\nthis.advanceMortality = advanceMortality;',
             context
