@@ -908,16 +908,320 @@
         });
     }
 
+    /**
+     * Projects institutional leadership from the dated event ledger.
+     * Headmaster and teacher coverage are reported separately because legacy
+     * institutions may have one reliable history but not the other.
+     */
+    function getInstitutionLeadershipAtYear(institutionId, year) {
+        var validYear = typeof window.isValidYear === 'function'
+            ? window.isValidYear(year) === true
+            : Number.isInteger(year) && year >= -10000 && year <= 9999;
+        if (!validYear) {
+            return _freeze({
+                institutionId: institutionId || null,
+                year: year,
+                headmasterKnown: false,
+                headmaster: null,
+                teachersKnown: false,
+                teachers: [],
+                reason: 'A valid world year is required.'
+            });
+        }
+
+        var inst = _getEducationState().getInstitution(institutionId);
+        if (!inst) return null;
+        var types = window.HISTORY_EVENT_TYPES;
+        if (!types) {
+            return _freeze({
+                institutionId: institutionId,
+                year: year,
+                headmasterKnown: false,
+                headmaster: null,
+                teachersKnown: false,
+                teachers: [],
+                reason: 'Education history event types are unavailable.'
+            });
+        }
+
+        var events = [];
+        var rawHistory = Array.isArray(inst.history) ? inst.history : [];
+        for (var i = 0; i < rawHistory.length; i++) {
+            var event = rawHistory[i];
+            if (!event || !event.entityId ||
+                event.year === undefined || event.year === null ||
+                !Number.isInteger(Number(event.year))) continue;
+            if (event.type !== types.HEADMASTER_APPOINTED &&
+                event.type !== types.HEADMASTER_ENDED &&
+                event.type !== types.TEACHER_HIRED &&
+                event.type !== types.TEACHER_DEPARTED) continue;
+            events.push({
+                type: event.type,
+                year: Number(event.year),
+                entityId: event.entityId || null,
+                entityName: event.entityName || null,
+                metadata: event.metadata || null,
+                reason: event.reason || '',
+                timestamp: Number(event.timestamp) || 0,
+                order: i
+            });
+        }
+
+        // Merge legacy headmasterHistory terms that are not already
+        // represented by appointment events. This preserves pre-ledger
+        // records without duplicating terms migrated into the event ledger.
+        if (Array.isArray(inst.headmasterHistory)) {
+            for (var h = 0; h < inst.headmasterHistory.length; h++) {
+                var legacy = inst.headmasterHistory[h];
+                if (!legacy || !legacy.characterId ||
+                    legacy.startYear === undefined || legacy.startYear === null ||
+                    !Number.isInteger(Number(legacy.startYear))) continue;
+                var duplicateLegacyTerm = events.some(function (item) {
+                    return item.type === types.HEADMASTER_APPOINTED &&
+                        item.entityId === legacy.characterId &&
+                        item.year === Number(legacy.startYear);
+                });
+                if (duplicateLegacyTerm) continue;
+
+                var syntheticOrder = events.length + h;
+                events.push({
+                    type: types.HEADMASTER_APPOINTED,
+                    year: Number(legacy.startYear),
+                    entityId: legacy.characterId,
+                    entityName: legacy.name || null,
+                    metadata: { title: legacy.title || 'Headmaster' },
+                    reason: '',
+                    timestamp: syntheticOrder,
+                    order: syntheticOrder
+                });
+                if (legacy.endYear !== undefined && legacy.endYear !== null &&
+                    Number.isInteger(Number(legacy.endYear)) &&
+                    Number(legacy.endYear) >= Number(legacy.startYear)) {
+                    events.push({
+                        type: types.HEADMASTER_ENDED,
+                        year: Number(legacy.endYear),
+                        entityId: legacy.characterId,
+                        entityName: legacy.name || null,
+                        metadata: null,
+                        reason: legacy.reason || '',
+                        timestamp: syntheticOrder + 0.5,
+                        order: syntheticOrder + 0.5
+                    });
+                }
+            }
+        }
+
+        var headmasterStarts = events.filter(function (item) {
+            return item.type === types.HEADMASTER_APPOINTED;
+        });
+        var teacherStarts = events.filter(function (item) {
+            return item.type === types.TEACHER_HIRED;
+        });
+        var earliestHeadmasterYear = headmasterStarts.length
+            ? Math.min.apply(null, headmasterStarts.map(function (item) { return item.year; }))
+            : null;
+        var earliestTeacherYear = teacherStarts.length
+            ? Math.min.apply(null, teacherStarts.map(function (item) { return item.year; }))
+            : null;
+
+        var headmasterKnown = earliestHeadmasterYear !== null && year >= earliestHeadmasterYear;
+        var teachersKnown = earliestTeacherYear !== null && year >= earliestTeacherYear;
+
+        if (events.length > 0) {
+            events.sort(function (a, b) {
+                if (a.year !== b.year) return a.year - b.year;
+                if (a.timestamp !== b.timestamp) return a.timestamp - b.timestamp;
+                return a.order - b.order;
+            });
+        }
+
+        var headmaster = null;
+        var teacherAssignments = [];
+        for (var j = 0; j < events.length; j++) {
+            var current = events[j];
+            if (current.year > year) continue;
+
+            if (current.type === types.HEADMASTER_APPOINTED) {
+                headmaster = {
+                    characterId: current.entityId,
+                    name: current.entityName,
+                    title: current.metadata && current.metadata.title
+                        ? current.metadata.title : 'Headmaster',
+                    startYear: current.year
+                };
+            } else if (current.type === types.HEADMASTER_ENDED) {
+                if (headmaster && headmaster.characterId === current.entityId) {
+                    headmaster = null;
+                }
+            } else if (current.type === types.TEACHER_HIRED) {
+                var subjectId = current.metadata && current.metadata.subjectId
+                    ? current.metadata.subjectId : null;
+                var existingTeacherIndex = teacherAssignments.findIndex(function (item) {
+                    return item.teacherId === current.entityId && item.subjectId === subjectId;
+                });
+                if (existingTeacherIndex !== -1) teacherAssignments.splice(existingTeacherIndex, 1);
+                teacherAssignments.push({
+                    teacherId: current.entityId,
+                    teacherName: current.entityName,
+                    subjectId: subjectId,
+                    subjectName: current.metadata && current.metadata.subjectName
+                        ? current.metadata.subjectName : null,
+                    skill: current.metadata ? current.metadata.skill : null,
+                    hiredYear: current.year
+                });
+            } else if (current.type === types.TEACHER_DEPARTED) {
+                teacherAssignments = teacherAssignments.filter(function (item) {
+                    return item.teacherId !== current.entityId;
+                });
+            }
+        }
+
+        // Current-state fallback is allowed only for the current year and
+        // only when the legacy record has a reliable start year.
+        if (year === _getCurrentYear() && inst.headmaster &&
+            inst.headmaster.characterId && inst.headmaster.startYear !== undefined &&
+            inst.headmaster.startYear !== null &&
+            Number.isInteger(Number(inst.headmaster.startYear)) &&
+            Number(inst.headmaster.startYear) <= year) {
+            headmasterKnown = true;
+            headmaster = {
+                characterId: inst.headmaster.characterId,
+                name: inst.headmaster.name || null,
+                title: inst.headmaster.title || 'Headmaster',
+                startYear: Number(inst.headmaster.startYear)
+            };
+        }
+
+        if (year === _getCurrentYear() &&
+            Array.isArray(inst.teachers) && inst.teachers.length > 0) {
+            var currentTeachers = [];
+            var currentTeachersKnown = true;
+            for (var t = 0; t < inst.teachers.length; t++) {
+                var teacher = inst.teachers[t];
+                if (!teacher || !teacher.teacherId ||
+                    teacher.hiredYear === undefined || teacher.hiredYear === null ||
+                    !Number.isInteger(Number(teacher.hiredYear)) ||
+                    Number(teacher.hiredYear) > year) {
+                    currentTeachersKnown = false;
+                    continue;
+                }
+                currentTeachers.push({
+                    teacherId: teacher.teacherId,
+                    teacherName: teacher.teacherName || null,
+                    subjectId: teacher.subjectId || null,
+                    subjectName: teacher.subjectName || null,
+                    skill: teacher.skill !== undefined ? teacher.skill : null,
+                    hiredYear: Number(teacher.hiredYear)
+                });
+            }
+            if (currentTeachersKnown) {
+                teachersKnown = true;
+                teacherAssignments = currentTeachers;
+            }
+        }
+
+        return _freeze({
+            institutionId: institutionId,
+            year: year,
+            headmasterKnown: headmasterKnown,
+            headmaster: headmasterKnown && headmaster ? _freeze(headmaster) : null,
+            teachersKnown: teachersKnown,
+            teachers: Object.freeze(teachersKnown
+                ? teacherAssignments.map(function (item) { return _freeze(item); })
+                : []),
+            reason: null
+        });
+    }
+
     function getHeadmasterHistory(institutionId) {
         var inst = _getEducationState().getInstitution(institutionId);
-        if (!inst || !inst.headmasterHistory) return [];
+        if (!inst) return [];
 
-        var history = inst.headmasterHistory.slice();
-        history.sort(function(a, b) {
+        var types = window.HISTORY_EVENT_TYPES;
+        var events = Array.isArray(inst.history) ? inst.history.filter(function (event) {
+            return event && event.entityId && types &&
+                (event.type === types.HEADMASTER_APPOINTED ||
+                    event.type === types.HEADMASTER_ENDED) &&
+                event.year !== undefined && event.year !== null &&
+                Number.isInteger(Number(event.year));
+        }) : [];
+
+        if (events.some(function (event) {
+            return event.type === types.HEADMASTER_APPOINTED;
+        })) {
+            events.sort(function (a, b) {
+                var yearDiff = Number(a.year) - Number(b.year);
+                if (yearDiff !== 0) return yearDiff;
+                var timestampDiff = (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0);
+                return timestampDiff;
+            });
+
+            var terms = [];
+            for (var i = 0; i < events.length; i++) {
+                var event = events[i];
+                if (event.type === types.HEADMASTER_APPOINTED) {
+                    terms.push({
+                        characterId: event.entityId || null,
+                        name: event.entityName || null,
+                        title: event.metadata && event.metadata.title
+                            ? event.metadata.title : 'Headmaster',
+                        startYear: Number(event.year),
+                        endYear: null,
+                        reason: ''
+                    });
+                } else {
+                    for (var j = terms.length - 1; j >= 0; j--) {
+                        if (terms[j].characterId === event.entityId &&
+                            terms[j].endYear === null &&
+                            terms[j].startYear <= Number(event.year)) {
+                            terms[j].endYear = Number(event.year);
+                            terms[j].reason = event.reason || '';
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (Array.isArray(inst.headmasterHistory)) {
+                for (var legacyIndex = 0; legacyIndex < inst.headmasterHistory.length; legacyIndex++) {
+                    var legacyTerm = inst.headmasterHistory[legacyIndex];
+                    if (!legacyTerm || !legacyTerm.characterId ||
+                        legacyTerm.startYear === undefined || legacyTerm.startYear === null ||
+                        !Number.isInteger(Number(legacyTerm.startYear))) continue;
+                    var represented = terms.some(function (term) {
+                        return term.characterId === legacyTerm.characterId &&
+                            term.startYear === Number(legacyTerm.startYear);
+                    });
+                    if (represented) continue;
+                    terms.push({
+                        characterId: legacyTerm.characterId,
+                        name: legacyTerm.name || null,
+                        title: legacyTerm.title || 'Headmaster',
+                        startYear: Number(legacyTerm.startYear),
+                        endYear: legacyTerm.endYear !== undefined && legacyTerm.endYear !== null &&
+                            Number.isInteger(Number(legacyTerm.endYear)) &&
+                            Number(legacyTerm.endYear) >= Number(legacyTerm.startYear)
+                            ? Number(legacyTerm.endYear) : null,
+                        reason: legacyTerm.reason || ''
+                    });
+                }
+            }
+
+            terms.sort(function (a, b) {
+                return b.startYear - a.startYear;
+            });
+            return terms.map(function (term) { return _freeze(term); });
+        }
+
+        // Compatibility fallback for legacy records that predate the
+        // institution event ledger.
+        if (!Array.isArray(inst.headmasterHistory)) return [];
+        var legacyHistory = inst.headmasterHistory.slice();
+        legacyHistory.sort(function(a, b) {
             return (b.startYear || 0) - (a.startYear || 0);
         });
 
-        return history.map(function(h) {
+        return legacyHistory.map(function(h) {
             return _freeze({
                 characterId: h.characterId || null,
                 name: h.name || null,
@@ -1844,6 +2148,7 @@
 
         getHeadmaster: getHeadmaster,
         getHeadmasterHistory: getHeadmasterHistory,
+        getInstitutionLeadershipAtYear: getInstitutionLeadershipAtYear,
 
         getInstitutionStatistics: getInstitutionStatistics,
         getLocationEducationSummary: getLocationEducationSummary,
