@@ -319,8 +319,14 @@
         }
 
         var interest;
+        var financeDefinitions = _getFinanceDefinitions();
+        var interestRate = financeDefinitions && financeDefinitions.DEBT_INTEREST_RATE
+            ? financeDefinitions.DEBT_INTEREST_RATE.annualFraction : null;
+        if (!_isFiniteNumber(interestRate) || interestRate < 0) {
+            throw new Error('processSettlementAnnual: annual debt interest rate is unavailable.');
+        }
         try {
-            interest = _getFinanceDefinitions().calculateAnnualInterest(debtBefore);
+            interest = financeDefinitions.calculateAnnualInterest(debtBefore);
         } catch (interestError) {
             throw new Error(
                 'processSettlementAnnual: could not calculate annual interest: ' +
@@ -360,7 +366,7 @@
             {
                 type: 'debt_interest',
                 interest: interest,
-                interestRate: 0.05,
+                interestRate: interestRate,
                 sourceKey: 'annual-settlement-interest:' + locationId + ':' + year,
                 reconciledWealthDelta: -interest,
                 reconciledDebtDelta: interest
