@@ -1319,8 +1319,15 @@
             return _fail(validation.errors.join('; '));
         }
 
+        var deathCount = (Array.isArray(character.lifeEvents) ? character.lifeEvents : [])
+            .filter(function (event) { return event && event.type === 'death'; }).length;
+        var sourceEventId = typeof deathData.sourceEventId === 'string'
+            && deathData.sourceEventId.trim()
+            ? deathData.sourceEventId
+            : 'death:' + characterId + ':life-' + (deathCount + 1);
         var deathEvent = {
             type: 'death',
+            sourceEventId: sourceEventId,
             year: deathData.deathYear,
             deathCause: deathData.deathCause,
             deathCauseDetail: _isMissing(deathData.deathCauseDetail) ? '' : String(deathData.deathCauseDetail),
@@ -1382,7 +1389,8 @@
         return _ok({
             characterId: characterId,
             deathYear: deathData.deathYear,
-            deathCause: deathData.deathCause
+            deathCause: deathData.deathCause,
+            sourceEventId: sourceEventId
         });
     }
 
