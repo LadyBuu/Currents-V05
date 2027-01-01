@@ -1,14 +1,24 @@
 # ANNUAL-01 Gate B — Household and Residence Death Continuity
 
-## Scope of this implementation slice
+## Household death dispatch and inheritance ordering
 
-This change closes a missing dispatch edge in the character death cascade: the existing household death command was implemented and historically aware, but was not invoked by `CharacterLifecycle`.
+The CharacterLifecycle named death cascade dispatches household inheritance before `HouseholdCommands.handleCharacterDeath`. This order allows a source-keyed inheritance transaction to write the selected-year headship and membership facts before the household death handler projects who was head and alive at the death year.
 
-The lifecycle now dispatches `HouseholdCommands.handleCharacterDeath(characterId, deathYear)` alongside family, rank and employment consequences. Its result is checked by the existing cascade contract, so household reconciliation failures are surfaced as partial death-cascade failures rather than silently ignored.
+Each new death life event has a stable `sourceEventId` and passes it through the cascade. Household inheritance is a synchronous Household/Character cross-domain transaction with canonical snapshots, one durable save, rollback on failure, and post-commit notification publication.
+
+Supported inheritance cases:
+- an eligible heir who is already a member of the deceased household can succeed to headship;
+- an eligible external heir with no existing household can join the deceased household as head;
+- a repeated source/year is idempotent;
+- a corrected death year updates the original source-keyed membership/headship/inheritance records when no intervening facts conflict;
+- a persistence failure restores both household and character state;
+- an external heir who already belongs to another household is refused before either household changes.
+
+No eligible heir does not automatically make a household vacant. A closed or otherwise inactive household is not reopened by inheritance.
 
 ## Household consequences now reached by the lifecycle
 
-The dispatched command already:
+The dispatched household handler:
 - resolves membership and life state at the effective death year;
 - records household head succession without overwriting later head history;
 - avoids using today's deceased flag to decide who was alive at the historical death year;
@@ -21,19 +31,20 @@ The dispatched command already:
 
 Residence occupancy is recorded against a **household**, not an individual household head. A member's death therefore does not, by itself, end the household's residence occupancy. If the last household member dies, the household estate may still own, occupy, lease, or be administered from that residence.
 
-This slice deliberately does not vacate units or end household occupancy automatically. That would silently choose an estate policy and could erase a later occupancy episode during a historical correction. Residence occupancy remains until an explicit residence/estate action ends it. The residence occupancy ledger already stores dated start/end intervals; a later slice must add source-keyed death/estate closure and resurrection/reopening semantics only after the estate policy is explicit.
+This implementation deliberately does not vacate units or end household occupancy automatically. Residence occupancy end/correction and resurrection-episode APIs remain explicit operations, not automatic death handlers. A later policy decision must choose whether an estate retains occupancy, ends it, or transfers it. That decision must be source-keyed and must not erase a later occupancy episode.
 
 ## Enterprise policy boundary
 
-Household-owned enterprises remain owned by the household when its head dies. The death of a household member does not change the enterprise's legal owner. Transfer to an external heir's household is an explicit inheritance decision, not an automatic side effect of death.
+Household-owned enterprises remain owned by the household when its head dies. If an external heir with no other household joins the deceased household, the household remains the legal owner and no enterprise ownership event is required.
 
-Character-owned enterprise succession is also an explicit decision (inherit, sell, takeover, or close). The existing `IndustryCommands.resolveOwnerDeath` transaction is atomic across enterprise records and sale proceeds, but it does not yet accept an effective death year or write a source-keyed owner-succession fact. That is still open in Gate B; do not infer a successor or backdate an unproven transfer.
+Transfer of household-owned enterprises to an external heir's **existing** household remains blocked with the same explicit decision boundary as the household membership move. The code does not infer a household merge, transfer business ownership, or move unrelated assets. Character-owned enterprise succession remains a separate explicit decision handled by the source-keyed Industry transaction described in the [enterprise owner succession audit](annual-01-gate-b-enterprise-owner-succession.md).
 
 ## Verification
 
-New regression coverage in `tests/household-death-dispatch.test.js` verifies:
-- the household handler receives the exact death year;
-- household handler failure is surfaced by the lifecycle dispatch;
-- optional load-order compatibility remains intact when household modules are absent.
+- PR #310 connects the household death handler to CharacterLifecycle and verifies exact-year propagation and failure reporting.
+- PR #313 adds source-keyed residence occupancy end/correction and separate resurrection occupancy episodes.
+- PR #315 restores current heir lookup compatibility.
+- PR #317 refuses unsafe external-heir household moves before mutation.
+- PR #319 adds source-keyed household inheritance dispatch and transaction.
 
-This implementation slice is not the completion of Gate B. Enterprise owner-succession chronology and source-keyed residence estate occupancy remain open.
+The integrated PR #319 head passed Node **912/912** and Chromium **92 passed, 0 failed, 1 skipped**. The one skip is the deferred Story Organiser export/import case under INTEROP-01.
