@@ -602,11 +602,9 @@ test('retrying an earlier death after a later household succession preserves the
                 candidatesByDeathAndYear[deceasedId][options.referenceYear] || [],
             getCharacterHousehold: () => null
         },
-        _commands: {
-            transferHouseholdToHeir: (householdId, heirId, options) => {
-                transferCalls.push({ householdId, heirId, options });
-                return { success: true, corrected: true };
-            }
+        transferHouseholdToHeir: (householdId, heirId, options) => {
+            transferCalls.push({ householdId, heirId, options });
+            return { success: true, corrected: true };
         },
         _ok: data => ({ success: true, data }),
         _fail: (code, reason, data) => ({ success: false, code, reason, data })
