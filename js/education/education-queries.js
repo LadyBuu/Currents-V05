@@ -908,6 +908,224 @@
         });
     }
 
+    /**
+     * Projects institutional leadership from the dated event ledger.
+     * Headmaster and teacher coverage are reported separately because legacy
+     * institutions may have one reliable history but not the other.
+     */
+    function getInstitutionLeadershipAtYear(institutionId, year) {
+        var validYear = typeof window.isValidYear === 'function'
+            ? window.isValidYear(year) === true
+            : Number.isInteger(year) && year >= -10000 && year <= 9999;
+        if (!validYear) {
+            return _freeze({
+                institutionId: institutionId || null,
+                year: year,
+                headmasterKnown: false,
+                headmaster: null,
+                teachersKnown: false,
+                teachers: [],
+                reason: 'A valid world year is required.'
+            });
+        }
+
+        var inst = _getEducationState().getInstitution(institutionId);
+        if (!inst) return null;
+        var types = window.HISTORY_EVENT_TYPES;
+        if (!types) {
+            return _freeze({
+                institutionId: institutionId,
+                year: year,
+                headmasterKnown: false,
+                headmaster: null,
+                teachersKnown: false,
+                teachers: [],
+                reason: 'Education history event types are unavailable.'
+            });
+        }
+
+        var events = [];
+        var rawHistory = Array.isArray(inst.history) ? inst.history : [];
+        for (var i = 0; i < rawHistory.length; i++) {
+            var event = rawHistory[i];
+            if (!event || !Number.isInteger(Number(event.year))) continue;
+            if (event.type !== types.HEADMASTER_APPOINTED &&
+                event.type !== types.HEADMASTER_ENDED &&
+                event.type !== types.TEACHER_HIRED &&
+                event.type !== types.TEACHER_DEPARTED) continue;
+            events.push({
+                type: event.type,
+                year: Number(event.year),
+                entityId: event.entityId || null,
+                entityName: event.entityName || null,
+                metadata: event.metadata || null,
+                reason: event.reason || '',
+                timestamp: Number(event.timestamp) || 0,
+                order: i
+            });
+        }
+
+        // Older records may have headmasterHistory but no event-ledger
+        // appointment events. Use that legacy history only when the newer
+        // source has no headmaster appointment facts.
+        var hasHeadmasterEvents = events.some(function (item) {
+            return item.type === types.HEADMASTER_APPOINTED;
+        });
+        if (!hasHeadmasterEvents && Array.isArray(inst.headmasterHistory)) {
+            for (var h = 0; h < inst.headmasterHistory.length; h++) {
+                var legacy = inst.headmasterHistory[h];
+                if (!legacy || !legacy.characterId ||
+                    legacy.startYear === undefined || legacy.startYear === null ||
+                    !Number.isInteger(Number(legacy.startYear))) continue;
+                var syntheticOrder = events.length + h;
+                events.push({
+                    type: types.HEADMASTER_APPOINTED,
+                    year: Number(legacy.startYear),
+                    entityId: legacy.characterId,
+                    entityName: legacy.name || null,
+                    metadata: { title: legacy.title || 'Headmaster' },
+                    reason: '',
+                    timestamp: syntheticOrder,
+                    order: syntheticOrder
+                });
+                if (legacy.endYear !== undefined && legacy.endYear !== null &&
+                    Number.isInteger(Number(legacy.endYear))) {
+                    events.push({
+                        type: types.HEADMASTER_ENDED,
+                        year: Number(legacy.endYear),
+                        entityId: legacy.characterId,
+                        entityName: legacy.name || null,
+                        metadata: null,
+                        reason: legacy.reason || '',
+                        timestamp: syntheticOrder + 0.5,
+                        order: syntheticOrder + 0.5
+                    });
+                }
+            }
+        }
+
+        var headmasterStarts = events.filter(function (item) {
+            return item.type === types.HEADMASTER_APPOINTED;
+        });
+        var teacherStarts = events.filter(function (item) {
+            return item.type === types.TEACHER_HIRED;
+        });
+        var earliestHeadmasterYear = headmasterStarts.length
+            ? Math.min.apply(null, headmasterStarts.map(function (item) { return item.year; }))
+            : null;
+        var earliestTeacherYear = teacherStarts.length
+            ? Math.min.apply(null, teacherStarts.map(function (item) { return item.year; }))
+            : null;
+
+        var headmasterKnown = earliestHeadmasterYear !== null && year >= earliestHeadmasterYear;
+        var teachersKnown = earliestTeacherYear !== null && year >= earliestTeacherYear;
+
+        if (events.length > 0) {
+            events.sort(function (a, b) {
+                if (a.year !== b.year) return a.year - b.year;
+                if (a.timestamp !== b.timestamp) return a.timestamp - b.timestamp;
+                return a.order - b.order;
+            });
+        }
+
+        var headmaster = null;
+        var teacherAssignments = [];
+        for (var j = 0; j < events.length; j++) {
+            var current = events[j];
+            if (current.year > year) continue;
+
+            if (current.type === types.HEADMASTER_APPOINTED) {
+                headmaster = {
+                    characterId: current.entityId,
+                    name: current.entityName,
+                    title: current.metadata && current.metadata.title
+                        ? current.metadata.title : 'Headmaster',
+                    startYear: current.year
+                };
+            } else if (current.type === types.HEADMASTER_ENDED) {
+                if (headmaster && headmaster.characterId === current.entityId) {
+                    headmaster = null;
+                }
+            } else if (current.type === types.TEACHER_HIRED) {
+                var subjectId = current.metadata && current.metadata.subjectId
+                    ? current.metadata.subjectId : null;
+                var existingTeacherIndex = teacherAssignments.findIndex(function (item) {
+                    return item.teacherId === current.entityId && item.subjectId === subjectId;
+                });
+                if (existingTeacherIndex !== -1) teacherAssignments.splice(existingTeacherIndex, 1);
+                teacherAssignments.push({
+                    teacherId: current.entityId,
+                    teacherName: current.entityName,
+                    subjectId: subjectId,
+                    subjectName: current.metadata && current.metadata.subjectName
+                        ? current.metadata.subjectName : null,
+                    skill: current.metadata ? current.metadata.skill : null,
+                    hiredYear: current.year
+                });
+            } else if (current.type === types.TEACHER_DEPARTED) {
+                teacherAssignments = teacherAssignments.filter(function (item) {
+                    return item.teacherId !== current.entityId;
+                });
+            }
+        }
+
+        // Current-state fallback is allowed only for the current year and
+        // only when the legacy record has a reliable start year.
+        if (!headmasterKnown && year === _getCurrentYear() && inst.headmaster &&
+            inst.headmaster.characterId && inst.headmaster.startYear !== undefined &&
+            inst.headmaster.startYear !== null &&
+            Number.isInteger(Number(inst.headmaster.startYear)) &&
+            Number(inst.headmaster.startYear) <= year) {
+            headmasterKnown = true;
+            headmaster = {
+                characterId: inst.headmaster.characterId,
+                name: inst.headmaster.name || null,
+                title: inst.headmaster.title || 'Headmaster',
+                startYear: Number(inst.headmaster.startYear)
+            };
+        }
+
+        if (!teachersKnown && year === _getCurrentYear() &&
+            Array.isArray(inst.teachers) && inst.teachers.length > 0) {
+            var currentTeachers = [];
+            var currentTeachersKnown = true;
+            for (var t = 0; t < inst.teachers.length; t++) {
+                var teacher = inst.teachers[t];
+                if (!teacher || !teacher.teacherId ||
+                    teacher.hiredYear === undefined || teacher.hiredYear === null ||
+                    !Number.isInteger(Number(teacher.hiredYear)) ||
+                    Number(teacher.hiredYear) > year) {
+                    currentTeachersKnown = false;
+                    continue;
+                }
+                currentTeachers.push({
+                    teacherId: teacher.teacherId,
+                    teacherName: teacher.teacherName || null,
+                    subjectId: teacher.subjectId || null,
+                    subjectName: teacher.subjectName || null,
+                    skill: teacher.skill !== undefined ? teacher.skill : null,
+                    hiredYear: Number(teacher.hiredYear)
+                });
+            }
+            if (currentTeachersKnown) {
+                teachersKnown = true;
+                teacherAssignments = currentTeachers;
+            }
+        }
+
+        return _freeze({
+            institutionId: institutionId,
+            year: year,
+            headmasterKnown: headmasterKnown,
+            headmaster: headmasterKnown && headmaster ? _freeze(headmaster) : null,
+            teachersKnown: teachersKnown,
+            teachers: Object.freeze(teachersKnown
+                ? teacherAssignments.map(function (item) { return _freeze(item); })
+                : []),
+            reason: null
+        });
+    }
+
     function getHeadmasterHistory(institutionId) {
         var inst = _getEducationState().getInstitution(institutionId);
         if (!inst || !inst.headmasterHistory) return [];
@@ -1844,6 +2062,7 @@
 
         getHeadmaster: getHeadmaster,
         getHeadmasterHistory: getHeadmasterHistory,
+        getInstitutionLeadershipAtYear: getInstitutionLeadershipAtYear,
 
         getInstitutionStatistics: getInstitutionStatistics,
         getLocationEducationSummary: getLocationEducationSummary,
