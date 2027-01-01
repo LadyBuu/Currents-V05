@@ -186,6 +186,7 @@
 <script src="js/government/government-economy.js" type="text/world"></script>
 <script src="js/government/settlement-law-formatters.js" type="text/world"></script>
 <script src="js/government/government-ui-state.js" type="text/world"></script>
+<script src="js/core/modals-core.js" type="text/world"></script>
 <script src="js/selectors/selector-base.js" type="text/world"></script>
 <script src="js/selectors/locationDropdown.js" type="text/world"></script>
 <script src="js/selectors/character-picker-kit.js" type="text/world"></script>
@@ -281,6 +282,22 @@ function renderReport(result){
 }
 function boot(){
  if(typeof window.initializeStorage==='function')window.initializeStorage();
+ // This page loads the annual domain services without the manager-page
+ // bootstrap modules, so hydrate their canonical state explicitly after the
+ // world has loaded. Hydration is a read, not an annual mutation.
+ var data=window.masterData&&window.masterData.data||{};
+ if(window.EducationState&&typeof window.EducationState.isHydrated==='function'&&!window.EducationState.isHydrated()){
+  window.EducationState.hydrateFromMasterData(
+   Array.isArray(data.educationalInstitutions)?data.educationalInstitutions:[],
+   {syncToMasterData:false}
+  );
+ }
+ if(window.IndustryState&&typeof window.IndustryState.isHydrated==='function'&&!window.IndustryState.isHydrated()){
+  window.IndustryState.hydrateFromMasterData(
+   Array.isArray(data.enterprises)?data.enterprises:[],
+   Array.isArray(data.enterpriseTypes)?data.enterpriseTypes:[]
+  );
+ }
  yearInput.value=currentYear();
  if(typeof window.processFullAnnualUpdate!=='function'||typeof window.getAnnualProcessingPreflight!=='function'){
   button.disabled=true;report.hidden=false;reportTitle.textContent='Annual processor unavailable';
