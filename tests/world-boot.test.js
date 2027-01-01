@@ -136,6 +136,7 @@ test('world boot fails visibly when a required deferred script cannot load', asy
     };
     const window = {
         addEventListener() {},
+        initializeStorage() { return { ok: true }; },
         WorldStore: {
             onError() {},
             prepare() { return Promise.resolve(); }
