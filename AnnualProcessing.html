@@ -282,9 +282,9 @@ function renderReport(result){
 function boot(){
  if(typeof window.initializeStorage==='function')window.initializeStorage();
  yearInput.value=currentYear();
- if(typeof window.processFullAnnualUpdate!=='function'){
+ if(typeof window.processFullAnnualUpdate!=='function'||typeof window.getAnnualProcessingPreflight!=='function'){
   button.disabled=true;report.hidden=false;reportTitle.textContent='Annual processor unavailable';
-  reportBody.textContent='The annual processing engine did not load. No changes were made.';return;
+  reportBody.textContent='The annual processing engine or its readiness check did not load. No changes were made.';return;
  }
  button.addEventListener('click',function(){
   if(button.disabled)return;
