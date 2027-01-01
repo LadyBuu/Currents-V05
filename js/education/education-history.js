@@ -306,12 +306,6 @@
     // --- Character-centric queries ---
 
     function _collectEventsForEntity(entityId, typeFilter) {
-        if (sourceEventId !== undefined && sourceEventId !== null &&
-            (typeof sourceEventId !== 'string' || sourceEventId.trim().length === 0)) {
-            return { success: false, reason: 'A valid source event id is required.', corrected: [], errors: [] };
-        }
-        sourceEventId = sourceEventId || null;
-
         var institutions = _getAllInstitutions();
         var collected = [];
 
