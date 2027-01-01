@@ -48,7 +48,10 @@ test('education death cleanup leaves post-resurrection appointments untouched', 
     ];
     const calls = [];
     const context = {
-        window: { masterData: { data: { educationalInstitutions: institutions } } },
+        window: {
+            isValidYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999,
+            masterData: { data: { educationalInstitutions: institutions } }
+        },
         _getCurrentYear: () => 1930,
         endHeadmasterTerm: (id, year) => {
             calls.push(['headmaster', id, year]);
@@ -119,4 +122,45 @@ test('teacher departure records the supplied historical death year', () => {
         reason: 'Died or was removed'
     }]);
     assert.deepEqual(institution.teachers, []);
+});
+
+
+test('education death cleanup accepts BCE world years', () => {
+    const institutions = [{
+        id: 'bce-school',
+        headmaster: { characterId: 'c1', startYear: -120 },
+        teachers: [{ teacherId: 'c1', hiredYear: -110 }]
+    }];
+    const calls = [];
+    const context = {
+        window: {
+            isValidYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999,
+            masterData: { data: { educationalInstitutions: institutions } }
+        },
+        _getCurrentYear: () => 1930,
+        endHeadmasterTerm: (id, year) => {
+            calls.push(['headmaster', id, year]);
+            return { success: true };
+        },
+        fireTeacher: (id, characterId, reason, year) => {
+            calls.push(['teacher', id, characterId, year]);
+            return { success: true };
+        },
+        _fail: reason => ({ success: false, reason }),
+        Object,
+        Array,
+        Number
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'handleCharacterDeath') + '\nthis.handle = handleCharacterDeath;',
+        context
+    );
+
+    const result = context.handle('c1', -100);
+
+    assert.equal(result.success, true);
+    assert.deepEqual(calls, [
+        ['headmaster', 'bce-school', -100],
+        ['teacher', 'bce-school', 'c1', -100]
+    ]);
 });

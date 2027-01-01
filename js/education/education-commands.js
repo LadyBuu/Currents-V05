@@ -2822,7 +2822,10 @@
         var failures = [];
         var deathYear = year === undefined || year === null
             ? _getCurrentYear() : Number(year);
-        if (!Number.isInteger(deathYear) || deathYear < 1) {
+        if (!Number.isInteger(deathYear) ||
+            (typeof window.isValidYear === 'function'
+                ? window.isValidYear(deathYear) !== true
+                : deathYear < 1)) {
             return _fail('A valid death year is required.');
         }
 
@@ -3299,7 +3302,10 @@
         }
         if (historicalCharacter.isDeceased === true) {
             var deathYear = Number(historicalCharacter.deathYear);
-            if (!Number.isInteger(deathYear) || deathYear < 1) {
+            if (!Number.isInteger(deathYear) ||
+            (typeof window.isValidYear === 'function'
+                ? window.isValidYear(deathYear) !== true
+                : deathYear < 1)) {
                 if (prior) return _fail('Death year is unknown; refusing an unsafe tuition reversal.');
                 return { success: true, skipped: true, reason: 'Death year is unknown' };
             }

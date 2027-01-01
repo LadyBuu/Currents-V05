@@ -102,3 +102,19 @@ test('character death dispatch includes dated employment consequences', () => {
     );
     assert.match(lifecycle, /\['employment', window\.EmploymentHistory, 'handleCharacterDeath', \[characterId, \{ deathYear: year \}\]\]/);
 });
+
+
+test('BCE death safely skips representable CE employment intervals', () => {
+    const harness = loadDeathHandler([
+        { id: 'future-ce-job', startDate: '0001-01-01', endDate: null }
+    ]);
+    const result = harness.handle('c1', { deathYear: -50 });
+
+    assert.equal(result.success, true);
+    assert.equal(result.calendarLimited, true);
+    assert.equal(result.ended.length, 0);
+    assert.equal(result.skipped.length, 1);
+    assert.equal(result.skipped[0], 'future-ce-job');
+    assert.equal(result.errors.length, 0);
+    assert.equal(harness.calls.length, 0);
+});

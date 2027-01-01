@@ -17,7 +17,8 @@ function loadOfficeRelease(departments) {
         masterData: { data: { governmentDepartments: departments } },
         GovernmentState: { hydrateFromMasterData: () => { rehydrations++; } },
         registerDeathHandler: handler => handlers.push(handler),
-        getCurrentYear: () => 1440
+        getCurrentYear: () => 1440,
+        isValidYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999
     };
     vm.runInNewContext(source, { window, console, Math, Date });
     return { api: window.GovernmentOfficeRelease, handlers, getRehydrations: () => rehydrations };
@@ -109,4 +110,39 @@ test('Government death correction does not rewrite a later non-death appointment
     assert.equal(departments[0].assignments[1].endYear, 1930);
     assert.equal(departments[0].assignments[2].endYear, 1930);
     assert.equal(departments[0].assignments[3].endYear, null);
+});
+
+
+test('Government death cleanup accepts BCE world years', () => {
+    const departments = [{
+        id: 'bce-department',
+        assignments: [
+            { characterId: 'c1', startYear: -150, endYear: null },
+            { characterId: 'c1', startYear: -50, endYear: null }
+        ]
+    }];
+    const harness = loadOfficeRelease(departments);
+    const result = harness.api.handleCharacterDeath('c1', -100);
+
+    assert.equal(result.success, true);
+    assert.equal(result.ended, 1);
+    assert.equal(departments[0].assignments[0].endYear, -100);
+    assert.equal(departments[0].assignments[1].endYear, null);
+});
+
+
+test('Government death correction leaves death-ended appointments with unknown starts untouched', () => {
+    const departments = [{
+        id: 'dept-unknown',
+        assignments: [
+            { characterId: 'c1', endYear: 1930, endReason: 'death' }
+        ]
+    }];
+    const harness = loadOfficeRelease(departments);
+    const result = harness.api.handleCharacterDeath('c1', 1920);
+
+    assert.equal(result.success, true);
+    assert.equal(result.ended, 0);
+    assert.equal(departments[0].assignments[0].endYear, 1930);
+    assert.equal(harness.getRehydrations(), 0);
 });

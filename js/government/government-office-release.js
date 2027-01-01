@@ -24,7 +24,10 @@
 
     function handleCharacterDeath(characterId, year) {
         var deathYear = Number(year);
-        if (!Number.isInteger(deathYear) || deathYear < 1) {
+        if (!Number.isInteger(deathYear) ||
+            (typeof window.isValidYear === 'function'
+                ? window.isValidYear(deathYear) !== true
+                : deathYear < 1)) {
             return { success: false, reason: 'A valid death year is required.' };
         }
         var changed = 0;
@@ -34,18 +37,19 @@
                 // A later appointment may belong to a post-resurrection life
                 // interval. An earlier death cascade must not terminate it.
                 var startYear = null;
-                if (a.startYear !== undefined && a.startYear !== null) {
+                var hasKnownStartYear = a.startYear !== undefined && a.startYear !== null;
+                if (hasKnownStartYear) {
                     startYear = Number(a.startYear);
                     if (!Number.isInteger(startYear) || startYear > deathYear) return;
                 }
                 // Preserve appointments already ended by this year, but
-                // backdate a scheduled/later end when death occurred first.
+                // backdate only a death-ended appointment with known start
+                // chronology. Unknown starts and voluntary endings are not
+                // silently assigned an earlier end date.
                 if (a.endYear !== undefined && a.endYear !== null) {
                     var existingEndYear = Number(a.endYear);
                     if (!Number.isInteger(existingEndYear) || existingEndYear <= deathYear) return;
-                    // A later resignation, dismissal or voluntary transfer is
-                    // independent of this death and must not be rewritten.
-                    if (a.endReason !== 'death') return;
+                    if (a.endReason !== 'death' || !hasKnownStartYear) return;
                 }
                 a.endYear = startYear === null ? deathYear : Math.max(deathYear, startYear);
                 a.endReason = 'death';

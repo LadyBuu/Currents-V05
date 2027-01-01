@@ -65,6 +65,7 @@ function loadTuitionHarness(options = {}) {
         TUITION_DEFAULTS: { defaultTuition: 10 },
         TUITION_TYPE_MULTIPLIERS: { town_school: 1 },
         getCurrentYear: () => 42,
+        isValidYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999,
         CharacterQueries: {
             getCharacterAtYear: id => options.characterProjection ||
                 (id === 'student-a'
@@ -623,4 +624,28 @@ test('annual education forwards its persistence choice into per-student learning
     const source = fs.readFileSync(path.join(root, 'js/education/education-annual.js'), 'utf8');
     assert.match(source, /function _stepLearningAndReadiness\(currentYear, results, shouldPersist\)/);
     assert.match(source, /_stepLearningAndReadiness\(currentYear, results, shouldPersist\);/);
+});
+
+
+test('annual tuition reverses a prior payment when the student died in a BCE year', () => {
+    const harness = loadTuitionHarness({
+        priorPayment: { year: 42, amount: 100, status: 'paid', householdId: 'house-a', sourceKey: 'annual-tuition:school-a:student-a:42' },
+        characterProjection: {
+            id: 'student-a',
+            name: 'Student A',
+            isDeceased: true,
+            isDeleted: false,
+            deathYear: -5
+        }
+    });
+
+    const result = harness.commands.chargeAnnualTuition('school-a', 'student-a', 42);
+
+    assert.equal(result.success, true, JSON.stringify(result));
+    assert.equal(result.reversed, true);
+    assert.equal(harness.household.wealth, 500);
+    assert.equal(harness.institution.students[0].tuitionPayments.length, 1);
+    assert.equal(harness.institution.students[0].tuitionPayments[0].status, 'reversed');
+    assert.equal(harness.institution.students[0].tuitionPayments[0].amount, 0);
+    assert.equal(harness.institution.students[0].tuitionPaid, 0);
 });

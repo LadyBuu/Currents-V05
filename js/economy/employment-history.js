@@ -58,13 +58,43 @@
             return fail('MISSING_ID', 'characterId is required.');
         }
         var deathYear = options.deathYear;
-        if (!Number.isInteger(deathYear) || deathYear < 1) {
+        if (!Number.isInteger(deathYear)) {
             return fail('INVALID_YEAR', 'A valid deathYear is required.');
         }
 
         var history = getHistory(characterId);
         if (!Array.isArray(history)) {
             return fail('EMPLOYMENT_HISTORY_UNAVAILABLE', 'Employment history could not be read.');
+        }
+        // Employment intervals are stored as four-digit CE date strings.
+        // Such a valid record cannot begin before a negative world year, so
+        // every representable interval is future to a BCE death. Do not try
+        // to manufacture a negative ISO date or fail the entire death cascade.
+        if (deathYear < 0) {
+            var bceSkipped = [];
+            var bceErrors = [];
+            for (var b = 0; b < history.length; b++) {
+                var bceRecord = history[b];
+                if (!bceRecord || typeof bceRecord.id !== 'string' || !bceRecord.id) continue;
+                if (!validDate(bceRecord.startDate)) {
+                    bceErrors.push({
+                        employmentId: bceRecord.id,
+                        reason: 'Employment start date is missing or invalid; BCE death-year overlap cannot be determined.'
+                    });
+                    continue;
+                }
+                bceSkipped.push(bceRecord.id);
+            }
+            return {
+                success: bceErrors.length === 0,
+                code: bceErrors.length ? 'EMPLOYMENT_DEATH_CASCADE_PARTIAL_FAILURE' : null,
+                characterId: characterId,
+                deathYear: deathYear,
+                ended: [],
+                skipped: bceSkipped,
+                errors: bceErrors,
+                calendarLimited: true
+            };
         }
         var deathDate = isoYearEnd(deathYear);
         var ended = [];
