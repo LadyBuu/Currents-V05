@@ -1085,8 +1085,7 @@
         var settlementHouseholdIds = Array.isArray(options.settlementHouseholdIds)
             ? options.settlementHouseholdIds.slice()
             : null;
-        var settlementScoped = settlementHouseholdIds !== null
-            && settlementHouseholdIds.length > 0;
+        var settlementScoped = settlementHouseholdIds !== null;
 
         var scopeBanner = '';
         if (settlementScoped) {
@@ -1156,13 +1155,12 @@
         function _pickHousehold(title, onSelected) {
             window.openHouseholdSelector({
                 title: title,
+                householdIds: settlementHouseholdIds,
                 onSelect: function(h) {
-                    // Reject out-of-scope picks when the modal is
-                    // settlement-scoped. The picker shows the full
-                    // household list (openHouseholdSelector has no
-                    // householdIds filter); the modal enforces the
-                    // scope here. See SETTLEMENT-SCOPED VENDETTA
-                    // CREATION in the header.
+                    // The selector's allow-list prevents out-of-scope
+                    // households from appearing at all. Keep this check
+                    // as a defensive boundary for alternate selector
+                    // implementations.
                     if (settlementHouseholdIds !== null
                         && settlementHouseholdIds.indexOf(h.id) === -1) {
                         window.showToast(
@@ -1233,8 +1231,7 @@
         // Settlement-scope re-check on submit. The picker already
         // rejected out-of-scope picks, but a caller can pass initial
         // ids through options; validate those too.
-        if (Array.isArray(options.settlementHouseholdIds)
-            && options.settlementHouseholdIds.length > 0) {
+        if (Array.isArray(options.settlementHouseholdIds)) {
             var scope = options.settlementHouseholdIds;
             if (scope.indexOf(householdAId) === -1) {
                 window.showToast(
