@@ -3279,8 +3279,10 @@
         }
 
         if (student.graduated === true) {
-            var graduationYear = Number(student.graduationYear);
-            if (!_isValidWorldYear(graduationYear)) {
+            var rawGraduationYear = student.graduationYear;
+            var graduationYear = Number(rawGraduationYear);
+            if (rawGraduationYear === undefined || rawGraduationYear === null || rawGraduationYear === '' ||
+                !_isValidWorldYear(graduationYear)) {
                 if (prior) return _fail('Graduation year is unknown; refusing to reverse or retain a selected-year tuition payment by guess.');
                 return { success: true, skipped: true, reason: 'Graduation year is unknown.' };
             }
@@ -3299,8 +3301,10 @@
         }
 
         if (student.withdrawn === true) {
-            var withdrawalYear = Number(student.withdrawalYear);
-            if (!_isValidWorldYear(withdrawalYear)) {
+            var rawWithdrawalYear = student.withdrawalYear;
+            var withdrawalYear = Number(rawWithdrawalYear);
+            if (rawWithdrawalYear === undefined || rawWithdrawalYear === null || rawWithdrawalYear === '' ||
+                !_isValidWorldYear(withdrawalYear)) {
                 if (prior) return _fail('Withdrawal year is unknown; refusing to reverse a selected-year tuition payment by guess.');
                 return { success: true, skipped: true, reason: 'Withdrawal year is unknown.' };
             }
@@ -3345,8 +3349,10 @@
             return { success: true, skipped: true, reason: 'Student was deleted' };
         }
         if (historicalCharacter.isDeceased === true) {
-            var deathYear = Number(historicalCharacter.deathYear);
-            if (!_isValidWorldYear(deathYear)) {
+            var rawDeathYear = historicalCharacter.deathYear;
+            var deathYear = Number(rawDeathYear);
+            if (rawDeathYear === undefined || rawDeathYear === null || rawDeathYear === '' ||
+                !_isValidWorldYear(deathYear)) {
                 if (prior) return _fail('Death year is unknown; refusing an unsafe tuition reversal.');
                 return { success: true, skipped: true, reason: 'Death year is unknown' };
             }
