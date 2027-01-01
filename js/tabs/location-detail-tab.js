@@ -202,6 +202,20 @@
             '<div class="loc-tab-notes">' + _esc(place.notes) + '</div></div>';
     }
 
+    function _renderTechnicalDetails(place) {
+        var html = '<div class="loc-tab-section loc-tab-technical-details">';
+        html += '<div class="loc-tab-section-title">Technical details</div>';
+        html += '<div class="loc-tab-grid-2">';
+        html += '<div><span class="loc-tab-label">Location ID:</span> ' +
+            '<span class="loc-tab-mono">' + _esc(place.id) + '</span></div>';
+        if (place.variableKey) {
+            html += '<div><span class="loc-tab-label">Variable key:</span> ' +
+                '<span class="loc-tab-mono">' + _esc(place.variableKey) + '</span></div>';
+        }
+        html += '</div></div>';
+        return html;
+    }
+
     function _renderAssignmentsSection(place) {
         var govName = _governmentTypeName(place.governmentTypeId);
         var cultureName = _cultureName(place.cultureId);
@@ -256,6 +270,7 @@
         html += _renderStats(stats);
         html += _renderInside(place, Q);
         html += _renderNotes(place);
+        html += _renderTechnicalDetails(place);
         html += _renderAssignmentsSection(place);
         html += '</div>';
         container.innerHTML = html;
