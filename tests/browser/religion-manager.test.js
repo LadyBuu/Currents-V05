@@ -45,7 +45,7 @@ test.after(async () => {
     server?.close();
 });
 
-test('Religion Manager registers and renders all five tabs without runtime errors', async (t) => {
+test('Religion Manager renders every tab, creates a religion and persists it', async (t) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     t.after(() => context.close());
     await context.route(/fonts\\.(googleapis|gstatic)\\.com/, route => route.abort());
@@ -81,6 +81,41 @@ test('Religion Manager registers and renders all five tabs without runtime error
         assert.equal(await pane.locator('.rt-unavailable').count(), 0,
             tabId + ' pane must not render a missing-dependency error');
     }
+
+    // Exercise the real create modal, command path and durable save rather
+    // than merely asserting that the page's buttons exist.
+    await page.locator('#createReligionBtn').click();
+    await page.locator('#religionName').fill('Browser Test Faith');
+    await page.locator('#religionDisplayName').fill('The Browser Test Faith');
+    await page.locator('#religionDescription').fill('A temporary browser regression fixture.');
+    await page.locator('.modal-container .confirm-btn').click();
+    await page.waitForFunction(() =>
+        window.ReligionQueries.getAllReligions({ includeDeprecated: true })
+            .some(religion => religion.name === 'Browser Test Faith')
+    );
+
+    const createdId = await page.evaluate(() => {
+        const religion = window.ReligionQueries.getAllReligions({ includeDeprecated: true })
+            .find(item => item.name === 'Browser Test Faith');
+        return religion && religion.id;
+    });
+    assert.ok(createdId, 'create modal should create a canonical religion record');
+    assert.match(await page.locator('#religionListContainer').innerText(), /Browser Test Faith/);
+
+    await page.reload();
+    const reloaded = await page.evaluate(id => {
+        const religion = window.ReligionQueries.getReligion(id);
+        return religion && {
+            name: religion.name,
+            displayName: religion.displayName,
+            description: religion.description
+        };
+    }, createdId);
+    assert.deepEqual(reloaded, {
+        name: 'Browser Test Faith',
+        displayName: 'The Browser Test Faith',
+        description: 'A temporary browser regression fixture.'
+    }, 'created religion should survive a real page reload');
 
     const toggle = page.locator('#menuToggle');
     const sidebar = page.locator('#religionSidebar');
