@@ -679,11 +679,11 @@ test('external household heir receives household enterprises without a household
     });
 
     assert.equal(result.success, true);
-    assert.deepEqual(enterpriseCalls, [{
+    assert.equal(JSON.stringify(enterpriseCalls), JSON.stringify([{
         sourceId: 'source',
         targetId: 'heir-household',
         options: { year: 1920, sourceEventId: 'death:deceased:life-1' }
-    }]);
+    }]));
     assert.deepEqual(Array.from(result.data.processed[0].enterpriseIds), ['mill', 'farm']);
 });
 
