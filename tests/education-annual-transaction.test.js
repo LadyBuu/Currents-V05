@@ -629,7 +629,7 @@ test('annual education forwards its persistence choice into per-student learning
 
 test('annual tuition reverses a prior payment when the student died in a BCE year', () => {
     const harness = loadTuitionHarness({
-        priorPayment: { year: 42, amount: 100, sourceKey: 'annual-tuition:school-a:student-a:42' },
+        priorPayment: { year: 42, amount: 100, householdId: 'house-a', sourceKey: 'annual-tuition:school-a:student-a:42' },
         characterProjection: {
             id: 'student-a',
             name: 'Student A',
@@ -644,6 +644,8 @@ test('annual tuition reverses a prior payment when the student died in a BCE yea
     assert.equal(result.success, true, JSON.stringify(result));
     assert.equal(result.reversed, true);
     assert.equal(harness.household.wealth, 500);
-    assert.equal(harness.institution.students[0].tuitionPayments.length, 0);
+    assert.equal(harness.institution.students[0].tuitionPayments.length, 1);
+    assert.equal(harness.institution.students[0].tuitionPayments[0].status, 'reversed');
+    assert.equal(harness.institution.students[0].tuitionPayments[0].amount, 0);
     assert.equal(harness.institution.students[0].tuitionPaid, 0);
 });
