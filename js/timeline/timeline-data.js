@@ -74,6 +74,7 @@
         var institutions = index(data.educationalInstitutions);
         var departments = list(data.governmentDepartments);
 
+        function parentOf(place) { return place.parentId || place.parentPlaceId || null; }
         function fullName(id) {
             var c = people.get(id);
             if (!c) return 'Someone unknown';
@@ -89,7 +90,7 @@
             while (place && !seen[place.id]) {
                 seen[place.id] = true;
                 out.push(place.displayName || place.name || 'Unnamed place');
-                place = places.get(place.parentId);
+                place = places.get(parentOf(place));
             }
             return out;
         }
@@ -100,7 +101,7 @@
             while (grew) {
                 grew = false;
                 places.forEach(function (place) {
-                    if (!found.has(place.id) && found.has(place.parentId)) { found.add(place.id); grew = true; }
+                    if (!found.has(place.id) && found.has(parentOf(place))) { found.add(place.id); grew = true; }
                 });
             }
             return found;
@@ -166,7 +167,8 @@
                 found.push({ year: isYear(home.since) ? home.since : born, rank: 2, id: home.placeId,
                     how: 'Lives in ' + home.name });
             });
-            var member = householdAt(c, year);
+            // A household's address has no history, so it only speaks for the present.
+            var member = year === data.currentYear ? householdAt(c, year) : null;
             if (member && member.household.locationId) {
                 found.push({ year: isYear(member.joined) ? member.joined : born, rank: 1,
                     id: member.household.locationId,
@@ -175,9 +177,20 @@
             return found;
         }
 
-        function parentsOf(id) {
+        function edgeApplies(e, year) {
+            if (!e || (isYear(e.startYear) && e.startYear > year)) return false;
+            // Biological parentage is anchored by the child's birth. Other
+            // undated current links cannot safely be projected backwards.
+            if (!isYear(e.startYear) && year !== data.currentYear &&
+                e.parentType && e.parentType !== 'biological') return false;
+            if (isYear(e.endYear)) return e.endYear >= year;
+            return !e.status || e.status === 'ongoing';
+        }
+
+        // Who was this child's parent in that year.
+        function parentsOf(id, year) {
             return list(data.parentChildEdges).filter(function (e) {
-                return e && e.childId === id && people.has(e.parentId);
+                return e && e.childId === id && people.has(e.parentId) && edgeApplies(e, year);
             }).map(function (e) { return people.get(e.parentId); })
                 .sort(function (a, b) { return (b.gender === 'female') - (a.gender === 'female'); });
         }
@@ -202,9 +215,11 @@
             // A child with no record of their own went wherever the parents went.
             if (!settled && isYear(c.birthYear)) {
                 var until = Math.min(year, c.birthYear + CHILDHOOD);
-                parentsOf(id).forEach(function (parent, order) {
+                people.forEach(function (parent) {
                     clues(parent, until).forEach(function (f) {
                         if (!(f.year > c.birthYear)) return;
+                        var order = parentsOf(id, f.year).indexOf(parent);
+                        if (order === -1) return;
                         found.push({ year: f.year, rank: 0.5 - order * 0.01, id: f.id, name: f.name,
                             how: 'Assumed to have moved with ' + fullName(parent.id) });
                     });
@@ -214,9 +229,10 @@
                 seen = seen || new Set();
                 seen.add(id);
                 var borrowed = null;
-                parentsOf(id).some(function (parent) {
+                var then = isYear(c.birthYear) ? Math.min(year, c.birthYear + CHILDHOOD) : year;
+                parentsOf(id, then).some(function (parent) {
                     if (seen.has(parent.id)) return false;
-                    var at = whereAt(parent.id, isYear(c.birthYear) ? Math.min(year, c.birthYear + CHILDHOOD) : year, seen);
+                    var at = whereAt(parent.id, then, seen);
                     if (at) borrowed = { id: at.id, name: at.name, how: 'Assumed from ' + fullName(parent.id) };
                     return !!at;
                 });
@@ -227,10 +243,15 @@
             return { id: best.id, name: placeName(best.id, best.name), how: best.how };
         }
 
-        // Where someone was when something happened to them.
+        // Where an event happened, if its record does not say: recorded evidence
+        // only. The assumptions in whereAt must not leak into history.
         function locationAt(characterId, year) {
-            var at = whereAt(characterId, year);
-            return at ? at.id : null;
+            var c = people.get(characterId);
+            if (!c) return null;
+            var move = latest(c.moves, year);
+            if (year === data.currentYear && c.currentLocationId) return c.currentLocationId;
+            if (move) return move.locationId || null;
+            return year === c.birthYear ? c.birthplaceId || null : null;
         }
 
         // ------------------------------------------------------------ events
@@ -511,17 +532,9 @@
                 var other = people.get(otherId);
                 return !!other && !(isYear(other.birthYear) && other.birthYear > year);
             }
-            function edgeApplies(e) {
-                if (!e || (isYear(e.startYear) && e.startYear > year)) return false;
-                // Biological parentage is anchored by the child's birth. Other
-                // undated current links cannot safely be projected backwards.
-                if (!isYear(e.startYear) && year !== data.currentYear && e.parentType !== 'biological') return false;
-                if (isYear(e.endYear)) return e.endYear >= year;
-                return !e.status || e.status === 'ongoing';
-            }
             var parentIds = [];
             list(data.parentChildEdges).forEach(function (e) {
-                if (!edgeApplies(e)) return;
+                if (!edgeApplies(e, year)) return;
                 var how = e.parentType === 'legal' ? 'adoptive' : e.parentType === 'social' ? 'foster' : '';
                 if (e.childId === id && born(e.parentId) && parentIds.indexOf(e.parentId) === -1) {
                     parentIds.push(e.parentId);
@@ -533,7 +546,7 @@
                 }
             });
             list(data.parentChildEdges).forEach(function (e) {
-                if (!edgeApplies(e) || e.childId === id || parentIds.indexOf(e.parentId) === -1 || !born(e.childId)) return;
+                if (!edgeApplies(e, year) || e.childId === id || parentIds.indexOf(e.parentId) === -1 || !born(e.childId)) return;
                 if (out.siblings.some(function (x) { return x.id === e.childId; })) return;
                 out.siblings.push(personAt(e.childId, year));
             });
