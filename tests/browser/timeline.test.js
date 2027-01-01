@@ -67,5 +67,15 @@ test('events can be filtered, and any person read in any year', async (t) => {
 
     await page.locator('[data-character-id="b"]').click();
     assert.equal(await page.locator('.tl-who p').textContent(), 'Died in 25, aged 23');
+
+    await page.locator('#lifeYear').fill('-1');
+    await page.locator('#lifeYear').press('Enter');
+    assert.equal(await page.locator('#lifeYear').inputValue(), '-1');
+    assert.equal(await page.locator('#lifeYear').getAttribute('min'), '-10000');
+    assert.equal(await page.locator('#lifeYear').getAttribute('max'), '9999');
+
+    await page.locator('#yearInput').fill('0');
+    await page.locator('#setYearBtn').click();
+    assert.equal(await page.locator('#yearInput').inputValue(), '0');
     assert.deepEqual(errors, []);
 });
