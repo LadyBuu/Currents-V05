@@ -213,7 +213,10 @@ test('plain update on an object collection is applied by key', () => {
   assert.equal(result.output.data.nameLists.north.male[0], 'Ari');
 });
 
-test('service worker cache version is bumped so clients receive current application code', () => {
+test('service worker uses the current cache version and network-first code delivery', () => {
   const worker = fs.readFileSync('service-worker.js', 'utf8');
-  assert.match(worker, /var CACHE_NAME = 'currents-v05-shell-v3';/);
+  assert.match(worker, /var CACHE_NAME = 'currents-v05-shell-v4';/);
+  assert.match(worker, /Network-first: a deployment always wins over the cached copy/);
+  assert.match(worker, /function cacheResponse\(request, response\)/);
+  assert.match(worker, /cache\.put\(request, response\.clone\(\)\)\)\.then\(function \(\) \{ return response; \}\)/);
 });
