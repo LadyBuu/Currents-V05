@@ -23,6 +23,6 @@ test('settlement-scoped vendetta creation only displays households in the select
     assert.match(modal, /householdIds: settlementHouseholdIds/);
     assert.match(modal, /var settlementScoped = settlementHouseholdIds !== null/);
     assert.match(modal, /if \(Array\.isArray\(options\.settlementHouseholdIds\)\)/);
-    assert.match(tab, /settlementHouseholdIds: ids/);
+    assert.match(tab, /settlementHouseholdIds:ids/);
     assert.match(tab, /getHouseholds\(loc\)\.map\(function\(h\)\{return h\.id;\}\)/);
 });
