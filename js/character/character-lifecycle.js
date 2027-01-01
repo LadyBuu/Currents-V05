@@ -333,12 +333,12 @@
      *
      * @private
      */
-    function _invokeDeathHandlers(characterId, year) {
+    function _invokeDeathHandlers(characterId, year, sourceEventId) {
         var outcomes = [];
         var snapshot = _deathHandlers.slice();
         for (var i = 0; i < snapshot.length; i++) {
             try {
-                var result = snapshot[i](characterId, { deathYear: year });
+                var result = snapshot[i](characterId, { deathYear: year, sourceEventId: sourceEventId });
                 if (!result || result.success !== true) {
                     outcomes.push({
                         handlerIndex: i,
@@ -654,7 +654,7 @@
             [character]);
 
         var named = _notifyCrossDomainDeath(character.id, year, sourceEventId);
-        var registered = _invokeDeathHandlers(character.id, year);
+        var registered = _invokeDeathHandlers(character.id, year, sourceEventId);
         var failures = (named.failures || []).slice();
         for (var i = 0; i < registered.length; i++) {
             if (registered[i].success !== true) {
