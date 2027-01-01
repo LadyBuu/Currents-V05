@@ -140,3 +140,41 @@ test('getHouseholdHeirs does not borrow current deceased flags for external rela
     assert.equal(heirs.length, 1);
     assert.equal(heirs[0].id, 'child');
 });
+
+
+test('historical household inheritance mutation fails closed before touching current rosters', () => {
+    const assignmentSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'households', 'household-assignment.js'),
+        'utf8'
+    );
+    let queryCalls = 0;
+    const context = {
+        window: { getCurrentYear: () => 1920 },
+        _getCharacterById: id => ({ id, name: 'Deceased' }),
+        _resolveYear: year => Number.isInteger(year) ? year : null,
+        _queries: {
+            getHouseholdsHeadedBy: (id, options) => {
+                queryCalls++;
+                assert.equal(id, 'deceased');
+                assert.equal(options.referenceYear, 1920);
+                return [];
+            }
+        },
+        _ok: data => ({ success: true, data }),
+        _fail: (code, reason) => ({ success: false, code, reason })
+    };
+    vm.runInNewContext(
+        extractFunction(assignmentSource, 'processHouseholdInheritanceOnDeath') +
+        '\nthis.process = processHouseholdInheritanceOnDeath;',
+        context
+    );
+
+    const historical = context.process('deceased', { deathYear: 1910 });
+    assert.equal(historical.success, false);
+    assert.equal(historical.code, 'HISTORICAL_INHERITANCE_UNSUPPORTED');
+    assert.equal(queryCalls, 0);
+
+    const current = context.process('deceased', { deathYear: 1920 });
+    assert.equal(current.success, true);
+    assert.equal(queryCalls, 1);
+});
