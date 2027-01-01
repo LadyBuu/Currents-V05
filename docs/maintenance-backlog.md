@@ -1,14 +1,25 @@
 # Maintenance Backlog
 
-**Last reconciled:** 2026-12-31 (annual snapshot implementation, IndexedDB migration and Diagnostics page review)  
+**Last reconciled:** 2027-01-01 (PRs #281–#285 full regression-suite audit; Annual Processing, mortality, Religion and adoption verification recorded)  
 **Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
 
-**Last reconciled:** 2026-12-31 (PRs #258–#261 merged; Matchmaker, Data Manager, ANNUAL-01 school finance guard and Household Manager updates recorded)  
-**Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
-**Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
-**Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
+## Full regression-suite audit reconciliation — 2027-01-01
+
+This entry records the current automated-suite baseline, exact verified pull-request heads, and remaining integration gates. A green run is only evidence for the commit SHA it tested.
+
+- **Workflow contract:** `npm test` runs the Node suite (`tests/*.test.js`); `npm run test:browser` runs the serial Playwright/Chromium suite (`tests/browser/*.test.js`). CI has separate Node and browser jobs. A PR is fully verified only when both jobs pass on its current head SHA.
+- **Dependent-PR CI trigger:** PR #281 extends the regression workflow's `pull_request.branches` filter to include `fix/annual-01-modal-boot-and-corrupt-storage-test`. This enables full-suite CI for PRs #283, #284 and #285 while they target the #281 integration branch.
+- **PR #281 — Annual Processing boot and corrupt-storage test:** head `706e605a1a84df29a9d9c7a684da647fabfeb3a3`; workflow run [#53137986447](https://github.com/LadyBuu/Currents-V05/actions/runs/53137986447) passed Node **806/806** and Chromium **90 passed, 0 failed, 1 skipped**.
+- **PR #282 — Mortality durable forward operations:** head `580abdb7b3562f908b27de741ad252fa5d9cc494`; workflow run [#53124421382](https://github.com/LadyBuu/Currents-V05/actions/runs/53124421382) passed Node **818/818** and Chromium **90 passed, 0 failed, 1 skipped**. This validates forward-operation durability and recovery; it does not close the separate historical cross-domain correction/reversal work described under ANNUAL-01.
+- **PR #283 — Religion Manager browser workflow:** current head `58ec8ee599af0b4e98b7481a533a7325b1e3d31c`; workflow run [#53138328667](https://github.com/LadyBuu/Currents-V05/actions/runs/53138328667) passed Node **806/806** and Chromium **91 passed, 0 failed, 1 skipped**. Browser coverage exercises all five tabs, creation through the real modal, persisted record reload and uniqueness, mobile drawer dismissal by outside click and Escape, and uncaught browser errors. The modal assertion now verifies that the actual modal root is removed after saving.
+- **PR #284 — Events Hub adoption:** head `bfb34a3cb2bf52d227e6724c34772c34b36dc0ab`; workflow run [#53138012881](https://github.com/LadyBuu/Currents-V05/actions/runs/53138012881) passed Node **809/809** and Chromium **90 passed, 0 failed, 1 skipped**. Adoption-name resolution rehydrates thin summaries from canonical character records; minimum/maximum child-age filters apply to the eligible child list; legacy biological-parent metadata is excluded from the placement ledger and the placement workflow cannot create new `bio` records.
+- **PR #285 — this audit/backlog update:** the current documentation revision is subject to the same full Node and Chromium gate. Its exact head SHA, workflow run and final counts are recorded in the PR description after the current revision completes CI.
+- **Known skip:** the single skipped Chromium case remains the Story Organiser export/import deferral under INTEROP-01. It is not a pass and must not be silently removed or counted as covered.
+- **Scope protection:** Settlements production code and policy remain with the parallel Settlements owner. Settlement tests stay in the full suite and are passing; this audit made no Settlements production changes.
+- **Next integration gate:** after #281 is merged, retarget/rebase dependent PRs #283, #284 and #285 to `main`, then require fresh full Node and Chromium runs on each resulting head. PR #282 already targets `main`. Do not merge based on a green run for an earlier SHA or a Node-only result.
+- **Coverage follow-up:** retain the INTEROP-01 skip and continue expanding browser tests around real reload/persistence, modal validation, keyboard dismissal, mobile overflow, malformed legacy data, and failure/rollback paths. Prefer user-visible contract assertions over brittle implementation-detail checks.
 
 ## Latest implementation reconciliation — 2026-12-31
 
