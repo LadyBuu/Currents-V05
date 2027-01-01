@@ -1655,14 +1655,24 @@
                 var attemptedYears = Object.create(null);
                 for (var pi = 0; pi < payments.length; pi++) {
                     var payment = payments[pi];
-                    var paymentYear = Number(payment && payment.year);
-                    var shouldReverse = payment && payment.status === 'paid' &&
-                        paymentYear > graduationYear;
-                    var shouldReactivate = payment && payment.status === 'reversed' &&
+                    if (!payment || (payment.status !== 'paid' && payment.status !== 'reversed')) continue;
+                    var rawPaymentYear = payment.year;
+                    var paymentYear = Number(rawPaymentYear);
+                    if (rawPaymentYear === undefined || rawPaymentYear === null ||
+                        rawPaymentYear === '' || !_isValidAnnualWorldYear(paymentYear)) {
+                        results.errors.push({
+                            scope: 'graduate_tuition_reversal',
+                            institutionId: institution.id,
+                            studentId: graduate.studentId,
+                            error: 'Graduate tuition contains a payment with no valid year; refusing an unsafe correction.'
+                        });
+                        continue;
+                    }
+                    var shouldReverse = payment.status === 'paid' && paymentYear > graduationYear;
+                    var shouldReactivate = payment.status === 'reversed' &&
                         payment.reversalReason === 'Student graduated before the selected tuition year' &&
                         paymentYear <= graduationYear;
-                    if ((!shouldReverse && !shouldReactivate) ||
-                        !_isValidAnnualWorldYear(paymentYear) || attemptedYears[paymentYear]) continue;
+                    if ((!shouldReverse && !shouldReactivate) || attemptedYears[paymentYear]) continue;
                     attemptedYears[paymentYear] = true;
 
                     var correction = null;
