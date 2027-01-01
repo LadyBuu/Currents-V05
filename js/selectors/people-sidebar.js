@@ -112,6 +112,7 @@
         var partner = select('Relationship status', [['', 'Committed or single'], ['committed', 'Committed'], ['single', 'Single']]);
         var deadLabel = make('label');
         var dead = make('input', { type: 'checkbox' });
+        dead.checked = !!options.includeDeceased;
         deadLabel.appendChild(dead);
         deadLabel.appendChild(document.createTextNode(' Include deceased'));
         area.concat([gender, role, life, partner, deadLabel]).forEach(function (n) { filters.appendChild(n); });

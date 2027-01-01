@@ -13,7 +13,7 @@ const PAGES = [
     'Diagnostics.html', 'EducationManager.html', 'EventsManager.html',
     'FamilyTree.html', 'GovernmentManager.html', 'HouseholdManager.html',
     'LocationManager.html', 'Matchmaker.html', 'ReligionManager.html',
-    'RoleManager.html', 'SettlementManager.html'
+    'RoleManager.html', 'SettlementManager.html', 'Timeline.html'
 ];
 
 test('every manager uses the shared two-row header and usable icon-only mobile tabs', async (t) => {
