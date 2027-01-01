@@ -107,7 +107,7 @@ test('historical death cascade rejects invalid death years before mutating relat
         friendships: [{ relationshipId: 'friendship', friendId: 'friend', startYear: 1910 }]
     });
 
-    for (const deathYear of [0, -1, 1920.5, '1920', NaN, Infinity]) {
+    for (const deathYear of [1920.5, '1920', NaN, Infinity, -10001, 10000]) {
         const result = harness.integrations.handleCharacterDeath('c1', { deathYear });
         assert.equal(result.success, false);
         assert.equal(result.code, 'INVALID_DEATH_YEAR');
