@@ -1257,3 +1257,32 @@ test('forward mortality cannot create a death in a year before the current world
     assert.equal(result.code, 'MORTALITY_START_YEAR_IN_PAST');
     assert.deepEqual(Array.from(window.masterData.data.mortalityOperations), []);
 });
+
+
+test('death-cascade retry forwards the matched life-event source identity to registered handlers', () => {
+    const character = {
+        id: 'c1',
+        birthYear: 1900,
+        isDeceased: true,
+        deathYear: 1920,
+        lifeEvents: [
+            { type: 'death', year: 1920, sourceEventId: 'death:c1:life-1', deathCause: 'natural' }
+        ]
+    };
+    const lifecycle = loadLifecycle([character]);
+    let received = null;
+    const unregister = lifecycle.registerDeathHandler((characterId, options) => {
+        received = { characterId, options };
+        return { success: true };
+    });
+
+    const result = lifecycle.retryDeathCascade('c1', {
+        deathYear: 1920,
+        sourceEventId: 'death:c1:life-1'
+    });
+
+    assert.equal(result.success, true);
+    assert.equal(received.characterId, 'c1');
+    assert.equal(received.options.sourceEventId, 'death:c1:life-1');
+    unregister();
+});
