@@ -836,6 +836,14 @@
             var lifeEventsValidation = _validateLifeEvents(data.lifeEvents);
             if (!lifeEventsValidation.ok) return { success: false, reason: lifeEventsValidation.reason };
             validated.lifeEvents = lifeEventsValidation.value;
+            var effectiveBirthYear = _isMissing(validated.birthYear) ? currentYear : validated.birthYear;
+            if (!_isMissing(effectiveBirthYear)) {
+                for (var eventIndex = 0; eventIndex < validated.lifeEvents.length; eventIndex++) {
+                    if (validated.lifeEvents[eventIndex].year < effectiveBirthYear) {
+                        return { success: false, reason: 'lifeEvents[' + eventIndex + '].year cannot be before birthYear' };
+                    }
+                }
+            }
         }
 
         if (validated.isDeceased === true && _isMissing(validated.deathYear)) {
@@ -915,6 +923,13 @@
         if (character.lifeEvents !== undefined && character.lifeEvents !== null) {
             var lifeEventsCheck = _validateLifeEvents(character.lifeEvents);
             if (!lifeEventsCheck.ok) return { ok: false, reason: lifeEventsCheck.reason };
+            if (_isValidYear(character.birthYear)) {
+                for (var lifeIndex = 0; lifeIndex < character.lifeEvents.length; lifeIndex++) {
+                    if (character.lifeEvents[lifeIndex].year < character.birthYear) {
+                        return { ok: false, reason: 'lifeEvents[' + lifeIndex + '].year cannot be before birthYear' };
+                    }
+                }
+            }
         }
 
         // Metadata fields every consumer reads.
