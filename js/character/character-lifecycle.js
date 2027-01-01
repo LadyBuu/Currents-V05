@@ -968,7 +968,8 @@
         }
 
         var cascadeResult = _dispatchDeathEffects(
-            character, year, evaluation.cause, evaluation.causeDetail
+            character, year, evaluation.cause, evaluation.causeDetail,
+            deathResult.sourceEventId
         );
         if (!cascadeResult || cascadeResult.success !== true) {
             return {
