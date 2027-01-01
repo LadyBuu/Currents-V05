@@ -379,11 +379,16 @@ test('historical tuition policy resolver selects the last complete policy at or 
     });
     const institution = {
         tuitionPolicyHistory: [
+            { year: -10, ownershipType: 'public', waiveTuition: true, customTuition: null, type: 'town_school', reputation: 50, tuitionPerYear: 0 },
+            { year: 0, ownershipType: 'private', waiveTuition: false, customTuition: null, type: 'town_school', reputation: 50, tuitionPerYear: 10 },
             { year: 1400, ownershipType: 'private', waiveTuition: false, customTuition: null, type: 'town_school', reputation: 50, tuitionPerYear: 10 },
             { year: 1405, ownershipType: 'public', waiveTuition: false, customTuition: null, type: 'town_school', reputation: 50, tuitionPerYear: 10 },
             { year: 1410, ownershipType: 'private', waiveTuition: true, customTuition: null, type: 'town_school', reputation: 50, tuitionPerYear: 10 }
         ]
     };
+    assert.equal(resolver(institution, -5).ownershipType, 'public');
+    assert.equal(resolver(institution, 0).ownershipType, 'private');
+    assert.equal(resolver(institution, -11), null);
     assert.equal(resolver(institution, 1404).ownershipType, 'private');
     assert.equal(resolver(institution, 1407).ownershipType, 'public');
     assert.equal(resolver(institution, 1410).waiveTuition, true);
@@ -435,6 +440,8 @@ test('tuition policy writes replace duplicate entries for the same effective yea
             { year: 1405, ownershipType: 'private', waiveTuition: false }
         ]
     };
+    const bceHistory = writer(institution, { waiveTuition: true }, 0);
+    assert.equal(bceHistory.filter(entry => entry.year === 0).length, 1);
     const history = writer(institution, { waiveTuition: true }, 1405);
     assert.equal(history.filter(entry => entry.year === 1405).length, 1);
     assert.equal(history.find(entry => entry.year === 1405).waiveTuition, true);
