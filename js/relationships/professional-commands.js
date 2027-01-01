@@ -420,7 +420,9 @@
             ? reason
             : 'ended';
 
-        var result = RC.end(relationshipId, year, why, sourceEventId);
+        var result = sourceEventId !== undefined && sourceEventId !== null
+            ? RC.end(relationshipId, year, why, sourceEventId)
+            : RC.end(relationshipId, year, why);
         if (!result || !result.success) {
             return _fail(
                 (result && result.code) || 'EDGE_END_FAILED',
@@ -514,8 +516,8 @@
         var result = endEdge(
             target.id,
             options.endYear,
-            typeof options.reason === 'string' ? options.reason : 'mastership ended'
-            , options.sourceEventId
+            typeof options.reason === 'string' ? options.reason : 'mastership ended',
+            options.sourceEventId
         );
         if (!result.success) return result;
 
@@ -631,8 +633,8 @@
         var result = endEdge(
             rel.id,
             options.endYear,
-            typeof options.reason === 'string' ? options.reason : 'employment ended'
-            , options.sourceEventId
+            typeof options.reason === 'string' ? options.reason : 'employment ended',
+            options.sourceEventId
         );
         if (!result.success) return result;
 
@@ -716,8 +718,8 @@
         var result = endEdge(
             rel.id,
             options.endYear,
-            typeof options.reason === 'string' ? options.reason : 'left guild'
-            , options.sourceEventId
+            typeof options.reason === 'string' ? options.reason : 'left guild',
+            options.sourceEventId
         );
         if (!result.success) return result;
 
