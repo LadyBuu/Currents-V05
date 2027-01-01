@@ -1157,6 +1157,15 @@
 
     function _recoverMortalityOperationCascades(operation) {
         var events = _mortalityOperationDeathEvents(operation.id);
+        var eventCharacterIds = events.map(function(item) { return item.characterId; });
+        for (var pendingIndex = 0; pendingIndex < operation.pendingCascadeCharacterIds.length; pendingIndex++) {
+            if (eventCharacterIds.indexOf(operation.pendingCascadeCharacterIds[pendingIndex]) === -1) {
+                return {
+                    success: false,
+                    reason: 'A pending mortality cascade has no matching dated death fact; refusing to guess or recreate it.'
+                };
+            }
+        }
         for (var i = 0; i < events.length; i++) {
             var event = events[i];
             var existing = operation.deaths.some(function(item) {
@@ -1524,6 +1533,20 @@
                 };
             }
             operation = collection.find(function(item) { return item && item.id === operationId; }) || null;
+            if (operation && (!Array.isArray(operation.deaths)
+                || !Array.isArray(operation.skipped)
+                || !Array.isArray(operation.cascadeFailures)
+                || !Array.isArray(operation.pendingCascadeCharacterIds)
+                || !Array.isArray(operation.completedCascadeCharacterIds)
+                || (operation.status !== 'running' && operation.status !== 'partial'
+                    && operation.status !== 'completed')
+                || !_isValidYear(operation.completedThroughYear))) {
+                return {
+                    success: false,
+                    code: 'MORTALITY_JOURNAL_CORRUPT',
+                    reason: 'The existing mortality operation journal entry is malformed. Refusing to resume it.'
+                };
+            }
             if (operation && operation.signature !== signature) {
                 return {
                     success: false,
