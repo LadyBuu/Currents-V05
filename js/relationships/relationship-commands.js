@@ -590,7 +590,7 @@
     // One commit.
     // =========================================================================
 
-    function end(id, endYear, reason) {
+    function end(id, endYear, reason, sourceEventId) {
         if (typeof id !== 'string' || id.length === 0) {
             return _fail('MISSING_ID', 'id required');
         }
@@ -616,13 +616,21 @@
             );
         }
 
+        if (sourceEventId !== undefined && sourceEventId !== null &&
+            (typeof sourceEventId !== 'string' || !sourceEventId.trim())) {
+            return _fail('INVALID_SOURCE_EVENT_ID', 'sourceEventId must be a non-empty string when supplied');
+        }
         var patch = {
             status: STATUS.ENDED,
             endYear: endYear,
             updatedAt: _now()
         };
-        if (reason !== undefined && reason !== null && reason !== '') {
-            patch.metadata = { endReason: reason };
+        if ((reason !== undefined && reason !== null && reason !== '') ||
+            (sourceEventId !== undefined && sourceEventId !== null)) {
+            var endMetadata = Object.assign({}, current.metadata || {});
+            if (reason !== undefined && reason !== null && reason !== '') endMetadata.endReason = reason;
+            if (sourceEventId !== undefined && sourceEventId !== null) endMetadata.endSourceEventId = sourceEventId;
+            patch.metadata = endMetadata;
         }
 
         var result = State.applyUpdates([{ id: id, patch: patch }]);
@@ -642,7 +650,7 @@
     // One commit.
     // =========================================================================
 
-    function setWidowed(id, endYear) {
+    function setWidowed(id, endYear, sourceEventId) {
         if (typeof id !== 'string' || id.length === 0) {
             return _fail('MISSING_ID', 'id required');
         }
@@ -666,12 +674,20 @@
             );
         }
 
+        if (sourceEventId !== undefined && sourceEventId !== null &&
+            (typeof sourceEventId !== 'string' || !sourceEventId.trim())) {
+            return _fail('INVALID_SOURCE_EVENT_ID', 'sourceEventId must be a non-empty string when supplied');
+        }
+        var widowMetadata = Object.assign({}, current.metadata || {}, {
+            endReason: 'death_of_partner'
+        });
+        if (sourceEventId !== undefined && sourceEventId !== null) widowMetadata.endSourceEventId = sourceEventId;
         var result = State.applyUpdates([{
             id: id,
             patch: {
                 status: STATUS.WIDOWED,
                 endYear: endYear,
-                metadata: { endReason: 'death_of_partner' },
+                metadata: widowMetadata,
                 updatedAt: _now()
             }
         }]);
