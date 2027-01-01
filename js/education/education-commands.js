@@ -2340,7 +2340,7 @@
             requestedWithdrawalYear === null || requestedWithdrawalYear === ''
             ? _getCurrentYear()
             : Number(requestedWithdrawalYear);
-        if (!Number.isInteger(withdrawalYear) || withdrawalYear < 1) {
+        if (!_isValidWorldYear(withdrawalYear)) {
             return _fail('A valid withdrawal year is required');
         }
         var enrolledYear = Number(previousEducation.enrolledYear);
@@ -2597,11 +2597,11 @@
         if (!institutionId || !studentId) {
             return _fail('institutionId and studentId are required');
         }
-        if (!Number.isInteger(enrollmentYear) || enrollmentYear < 1) {
-            return _fail('Enrollment year must be a positive whole number.');
+        if (!_isValidWorldYear(enrollmentYear)) {
+            return _fail('Enrollment year must be a valid world year.');
         }
         if (graduationYear !== null && graduationYear !== undefined &&
-            (!Number.isInteger(graduationYear) || graduationYear < enrollmentYear)) {
+            (!_isValidWorldYear(graduationYear) || graduationYear < enrollmentYear)) {
             return _fail('Graduation year must be a whole number on or after the enrollment year.');
         }
 
@@ -2852,10 +2852,7 @@
         var failures = [];
         var deathYear = year === undefined || year === null
             ? _getCurrentYear() : Number(year);
-        if (!Number.isInteger(deathYear) ||
-            (typeof window.isValidYear === 'function'
-                ? window.isValidYear(deathYear) !== true
-                : deathYear < 1)) {
+        if (!_isValidWorldYear(deathYear)) {
             return _fail('A valid death year is required.');
         }
         if (sourceEventId !== undefined && sourceEventId !== null &&
@@ -3218,7 +3215,7 @@
         var inst = _state()._getInstitutionCanonical(institutionId);
         if (!inst) return _fail('Institution not found');
         var y = year === undefined ? _getCurrentYear() : Number(year);
-        if (!isFinite(y)) return _fail('Invalid academic year');
+        if (!_isValidWorldYear(y)) return _fail('Invalid academic year');
         var studentRosterKey = 'students';
         var roster = [];
         var index = -1;
@@ -3300,8 +3297,10 @@
         }
 
         if (student.graduated === true) {
-            var graduationYear = Number(student.graduationYear);
-            if (!Number.isInteger(graduationYear) || graduationYear < 1) {
+            var rawGraduationYear = student.graduationYear;
+            var graduationYear = Number(rawGraduationYear);
+            if (rawGraduationYear === undefined || rawGraduationYear === null || rawGraduationYear === '' ||
+                !_isValidWorldYear(graduationYear)) {
                 if (prior) return _fail('Graduation year is unknown; refusing to reverse or retain a selected-year tuition payment by guess.');
                 return { success: true, skipped: true, reason: 'Graduation year is unknown.' };
             }
@@ -3320,8 +3319,10 @@
         }
 
         if (student.withdrawn === true) {
-            var withdrawalYear = Number(student.withdrawalYear);
-            if (!Number.isInteger(withdrawalYear) || withdrawalYear < 1) {
+            var rawWithdrawalYear = student.withdrawalYear;
+            var withdrawalYear = Number(rawWithdrawalYear);
+            if (rawWithdrawalYear === undefined || rawWithdrawalYear === null || rawWithdrawalYear === '' ||
+                !_isValidWorldYear(withdrawalYear)) {
                 if (prior) return _fail('Withdrawal year is unknown; refusing to reverse a selected-year tuition payment by guess.');
                 return { success: true, skipped: true, reason: 'Withdrawal year is unknown.' };
             }
@@ -3366,11 +3367,10 @@
             return { success: true, skipped: true, reason: 'Student was deleted' };
         }
         if (historicalCharacter.isDeceased === true) {
-            var deathYear = Number(historicalCharacter.deathYear);
-            if (!Number.isInteger(deathYear) ||
-            (typeof window.isValidYear === 'function'
-                ? window.isValidYear(deathYear) !== true
-                : deathYear < 1)) {
+            var rawDeathYear = historicalCharacter.deathYear;
+            var deathYear = Number(rawDeathYear);
+            if (rawDeathYear === undefined || rawDeathYear === null || rawDeathYear === '' ||
+                !_isValidWorldYear(deathYear)) {
                 if (prior) return _fail('Death year is unknown; refusing an unsafe tuition reversal.');
                 return { success: true, skipped: true, reason: 'Death year is unknown' };
             }
