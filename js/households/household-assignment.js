@@ -701,7 +701,7 @@
         if (year === null) return _fail('INVALID_YEAR', 'Invalid death year');
         var currentYear = typeof window.getCurrentYear === 'function'
             ? window.getCurrentYear() : null;
-        if (currentYear !== null && year !== currentYear) {
+        if (currentYear === null || year !== currentYear) {
             return _fail('HISTORICAL_INHERITANCE_UNSUPPORTED',
                 'Household inheritance mutation is not yet source-keyed for historical correction; no current household roster was changed.');
         }
