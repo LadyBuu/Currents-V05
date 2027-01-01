@@ -611,7 +611,7 @@ test('retrying an earlier death after a later household succession preserves the
     };
     vm.runInNewContext(
         extractFunction(assignmentSource, 'processHouseholdInheritanceOnDeath') +
-        '\\nthis.process = processHouseholdInheritanceOnDeath;',
+        '\nthis.process = processHouseholdInheritanceOnDeath;',
         context
     );
 
