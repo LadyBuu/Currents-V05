@@ -130,3 +130,93 @@ test('current-year leadership fallback requires dated legacy starts', () => {
     assert.equal(result.teachers.length, 1);
     assert.equal(result.teachers[0].teacherId, 'current-teacher');
 });
+
+
+test('headmaster history is derived from dated appointment and end events', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'education', 'education-queries.js'),
+        'utf8'
+    );
+    const institution = {
+        id: 'school',
+        headmasterHistory: [],
+        history: [
+            { type: 'headmaster_appointed', year: 1900, entityId: 'head-old', entityName: 'Old Head', metadata: { title: 'Rector' }, timestamp: 1 },
+            { type: 'headmaster_ended', year: 1920, entityId: 'head-old', reason: 'Died', timestamp: 2 },
+            { type: 'headmaster_appointed', year: 1925, entityId: 'head-new', entityName: 'New Head', metadata: { title: 'Principal' }, timestamp: 3 }
+        ]
+    };
+    const context = {
+        window: {
+            HISTORY_EVENT_TYPES: {
+                HEADMASTER_APPOINTED: 'headmaster_appointed',
+                HEADMASTER_ENDED: 'headmaster_ended'
+            }
+        },
+        _getEducationState: () => ({ getInstitution: id => id === 'school' ? institution : null }),
+        _freeze: value => value,
+        Number,
+        Array,
+        Object
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'getHeadmasterHistory') +
+        '\nthis.query = getHeadmasterHistory;',
+        context
+    );
+
+    const history = context.query('school');
+
+    assert.equal(history.length, 2);
+    assert.equal(history[0].characterId, 'head-new');
+    assert.equal(history[0].startYear, 1925);
+    assert.equal(history[0].endYear, null);
+    assert.equal(history[1].characterId, 'head-old');
+    assert.equal(history[1].startYear, 1900);
+    assert.equal(history[1].endYear, 1920);
+    assert.equal(history[1].reason, 'Died');
+});
+
+test('headmaster history retains legacy projection when no appointment events exist', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'education', 'education-queries.js'),
+        'utf8'
+    );
+    const institution = {
+        id: 'legacy-school',
+        headmasterHistory: [{
+            characterId: 'legacy-head',
+            name: 'Legacy Head',
+            title: 'Rector',
+            startYear: 1880,
+            endYear: 1900,
+            reason: 'Retired'
+        }],
+        history: []
+    };
+    const context = {
+        window: {
+            HISTORY_EVENT_TYPES: {
+                HEADMASTER_APPOINTED: 'headmaster_appointed',
+                HEADMASTER_ENDED: 'headmaster_ended'
+            }
+        },
+        _getEducationState: () => ({ getInstitution: () => institution }),
+        _freeze: value => value,
+        Number,
+        Array,
+        Object
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'getHeadmasterHistory') +
+        '\nthis.query = getHeadmasterHistory;',
+        context
+    );
+
+    const history = context.query('legacy-school');
+
+    assert.equal(history.length, 1);
+    assert.equal(history[0].characterId, 'legacy-head');
+    assert.equal(history[0].endYear, 1900);
+    assert.equal(history[0].reason, 'Retired');
+});
