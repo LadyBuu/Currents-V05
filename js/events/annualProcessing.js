@@ -97,9 +97,12 @@
             need('Historical student household lookup', window.HouseholdQueries, 'getCharacterHouseholdAtYear');
             need('Historical household wealth lookup', window.HouseholdEconomy, 'getHouseholdWealthAtYear');
         }
-        if (options.processEducation !== false) need('Annual education progression', window.EducationAnnual, 'processAnnualEducation');
+        if (options.processEducation !== false) {
+            need('Annual education progression', window.EducationAnnual, 'processAnnualEducation');
+            if (Number(year) !== Number(_getCurrentYear())) blockers.push('Annual education progression only supports the current world year.');
+        }
         if (options.processApprenticeships !== false) need('Annual apprenticeship progression', window.ApprenticeshipCommands, 'advanceApprenticeshipSkills');
-        if (options.processEducationFinances !== false) need('Annual education finance processing', window.EducationAnnual, '_processSchoolFinances');
+        if (options.processEducationFinances !== false && !(window.EducationAnnual && typeof window.EducationAnnual._processSchoolFinances === 'function') && !(window.EducationCommands && typeof window.EducationCommands.processAllSchoolFinances === 'function')) blockers.push('Annual education finance processing is unavailable.');
         if (options.processGovernmentSalaries !== false) need('Government salary processing', window.GovernmentCommands, 'processGovernmentSalaries');
         if (options.collectTaxes !== false) need('Household tax collection', window.GovernmentCommands, 'collectAllHouseholdTaxes');
         if (options.processIndustry !== false) need('Industry annual processing', window.IndustryProcessor, 'processAllEnterprises');
