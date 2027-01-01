@@ -750,3 +750,36 @@ test('persisted mortality resumes a death whose cascade was interrupted after it
     assert.deepEqual(Array.from(operation.pendingCascadeCharacterIds), []);
     assert.deepEqual(Array.from(operation.completedCascadeCharacterIds), ['already-died']);
 });
+
+
+test('mortality operation recovery can retry a dated death after a later resurrection', () => {
+    const character = {
+        id: 'resurrected-after-failure',
+        birthYear: 1880,
+        isDeceased: false,
+        deathYear: null,
+        lifeEvents: [
+            { type: 'death', year: 1920, deathCause: 'natural', mortalityOperationId: 'mortality-op-1' },
+            { type: 'resurrection', year: 1925 }
+        ]
+    };
+    const lifecycle = loadLifecycle([character]);
+    let attempts = 0;
+    const unregister = lifecycle.registerDeathHandler((characterId, options) => {
+        attempts++;
+        assert.equal(characterId, character.id);
+        assert.equal(options.deathYear, 1920);
+        return { success: true };
+    });
+
+    const result = lifecycle.retryDeathCascade(character.id, {
+        deathYear: 1920,
+        operationId: 'mortality-op-1'
+    });
+    assert.equal(result.success, true);
+    assert.equal(result.deathYear, 1920);
+    assert.equal(result.operationId, 'mortality-op-1');
+    assert.equal(attempts, 1);
+    assert.equal(character.isDeceased, false);
+    unregister();
+});
