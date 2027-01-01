@@ -1192,11 +1192,30 @@
                 };
             }
         }
+        for (var recordedIndex = 0; recordedIndex < operation.deaths.length; recordedIndex++) {
+            var recordedDeath = operation.deaths[recordedIndex];
+            var matchingEvent = events.find(function(item) {
+                return item.characterId === recordedDeath.characterId
+                    && item.deathYear === recordedDeath.deathYear;
+            });
+            if (!matchingEvent) {
+                return {
+                    success: false,
+                    reason: 'A recorded mortality death fact was changed or removed; historical correction must be handled separately.'
+                };
+            }
+        }
         for (var i = 0; i < events.length; i++) {
             var event = events[i];
-            var existing = operation.deaths.some(function(item) {
-                return item.characterId === event.characterId && item.deathYear === event.deathYear;
+            var existing = operation.deaths.find(function(item) {
+                return item.characterId === event.characterId;
             });
+            if (existing && existing.deathYear !== event.deathYear) {
+                return {
+                    success: false,
+                    reason: 'A mortality death year changed while its operation was incomplete; refusing to apply conflicting death history.'
+                };
+            }
             if (!existing) operation.deaths.push(event);
 
             if (_hasIdInList(operation.completedCascadeCharacterIds, event.characterId)) continue;
