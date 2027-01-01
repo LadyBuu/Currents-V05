@@ -473,14 +473,30 @@ function validateCharacter(char, context) {
 
     var hasLifeHistory = Array.isArray(char.lifeEvents) && char.lifeEvents.length > 0;
     var hasDeathSummary = char.deathYear !== undefined && char.deathYear !== null;
-    if (isValidYear(context.currentYear) && isValidYear(char.birthYear)
+    var referenceYear = isValidYear(context.currentYear) ? context.currentYear : null;
+    if (referenceYear === null && hasLifeHistory) {
+        // Envelope-less imports may not carry currentYear. In that case the
+        // latest dated life fact is the only defensible snapshot boundary.
+        for (var eventYearIndex = 0; eventYearIndex < char.lifeEvents.length; eventYearIndex++) {
+            var datedEvent = char.lifeEvents[eventYearIndex];
+            if (datedEvent && isValidYear(datedEvent.year)
+                && (referenceYear === null || datedEvent.year > referenceYear)) {
+                referenceYear = datedEvent.year;
+            }
+        }
+        if (isValidYear(char.deathYear)
+            && (referenceYear === null || char.deathYear > referenceYear)) {
+            referenceYear = char.deathYear;
+        }
+    }
+    if (referenceYear !== null && isValidYear(char.birthYear)
         && (hasLifeHistory || hasDeathSummary)) {
         if (hasDeathSummary && (!isValidYear(char.deathYear) || char.deathYear < char.birthYear)) {
             errors.push('Invalid death year or death year before birth year: ' + char.deathYear);
         } else if (typeof char.isDeceased === 'boolean') {
-            var projectedDeceased = _resolveCharacterLifeStateForValidation(char, context.currentYear);
+            var projectedDeceased = _resolveCharacterLifeStateForValidation(char, referenceYear);
             if (projectedDeceased !== null && projectedDeceased !== char.isDeceased) {
-                errors.push('isDeceased does not match dated life history in currentYear ' + context.currentYear);
+                errors.push('isDeceased does not match dated life history at year ' + referenceYear);
             }
         }
     } else {
