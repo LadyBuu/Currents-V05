@@ -73,7 +73,7 @@
         var blockers = [];
         var data = window.masterData && window.masterData.data;
         if (typeof window.isValidYear !== 'function' || window.isValidYear(year) !== true) blockers.push('Invalid world year.');
-        if (options.dryRun === true) blockers.push('Annual dry-run is unavailable because not every stage is read-only.');
+        if (options.dryRun === true) blockers.push('Annual dry-run is unavailable because not every processing stage guarantees read-only behaviour. No stages were run.');
         if (!data || typeof data !== 'object') blockers.push('World data is unavailable.');
         else if (data.annualProcessingRuns !== undefined && !Array.isArray(data.annualProcessingRuns)) blockers.push('Annual-processing run ledger is malformed.');
         else if (Array.isArray(data.annualProcessingRuns) && data.annualProcessingRuns.some(function (run) { return run && Number(run.year) === Number(year); })) blockers.push('Annual processing for year ' + year + ' has already been attempted.');
