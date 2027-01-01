@@ -124,8 +124,17 @@ test('annual workflow is explicit, reports its scope and exposes the report acce
     assert.match(page, /does not roll new mortality/);
     assert.match(page, /Resident tax collection and residence-vacancy processing are excluded/);
     assert.doesNotMatch(page, /<li>Household tax collection<\\/li>/);
-    assert.doesNotMatch(page, /<li>Residence vacancy processing<\\/li>/);
+    assert.doesNotMatch(page, /<li>Residence vacancy processing<\\/li>/);\n    assert.doesNotMatch(page, /taxesCollected/);
     assert.doesNotMatch(page, /one-run lock/);
+});
+
+test('annual page inline controller is syntactically valid JavaScript', () => {
+    const page = read('AnnualProcessing.html');
+    const scripts = [...page.matchAll(/<script type="text\/world">([\s\S]*?)<\/script>/g)]
+        .map(match => match[1])
+        .filter(source => source.includes('function boot()'));
+    assert.equal(scripts.length, 1, 'expected one annual page controller');
+    assert.doesNotThrow(() => new vm.Script(scripts[0], { filename: 'AnnualProcessing.html#controller' }));
 });
 
 test('annual workflow loads every referenced local script from the repository', () => {
