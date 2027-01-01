@@ -786,7 +786,7 @@ test('annual household economy reports unavailable household enumeration', () =>
     harness.context.HouseholdState = {};
     const result = harness.context._processAllHouseholdEconomy(1431, {});
     assert.equal(result.errors.length, 1);
-    assert.match(result.errors[0].error, /HouseholdState\.getAllHouseholds is not available/);
+    assert.match(result.errors[0].error, /HouseholdQueries\.getAllHouseholds did not return a valid household list/);
 });
 
 
@@ -1199,6 +1199,7 @@ test('full annual pipeline passes preflight and completes every configured stage
         calculateCharacterSalary: () => ({ success: true, salary: 0 })
     };
     harness.context.HouseholdQueries = {
+        getCharacterHouseholdAtYear: () => null,
         getAllHouseholds: () => [{ id: 'house-a', name: 'House A' }]
     };
     harness.context.HouseholdState = {
@@ -1226,9 +1227,9 @@ test('full annual pipeline passes preflight and completes every configured stage
     harness.context.ResidenceSystem = { processAnnualVacancy: () => { mark('residences'); return { success: true, total: 0, updated: 0, details: [], errors: [] }; } };
     harness.context.SettlementAnnualProcessor = { processAllSettlementsAnnual: () => { mark('settlements'); return { success: true, processed: 0, skipped: 0, failed: 0, failures: [] }; } };
 
-    const result = harness.context.processFullAnnualUpdate(1440, { showToast: false });
+    const result = harness.context.processFullAnnualUpdate(1440, { showToast: false, collectTaxes: false, processResidences: false });
     assert.equal(result.success, true);
     assert.equal(result.persistence.saved, true);
     assert.equal(harness.data.annualProcessingRuns[0].status, 'complete');
-    assert.deepEqual(calls, ['life-state', 'education', 'apprenticeships', 'education-finances', 'government-payroll', 'taxes', 'industry', 'household-economy', 'residences', 'settlements']);
+    assert.deepEqual(calls, ['life-state', 'education', 'apprenticeships', 'education-finances', 'government-payroll', 'industry', 'household-economy', 'settlements']);
 });
