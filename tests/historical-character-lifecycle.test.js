@@ -473,13 +473,6 @@ test('default mortality rolls are stable for overlapping and segmented year rang
         const context = {
             _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
             _isValidYear: value => Number.isInteger(value) && value > 0,
-            _createSeededMortalityRandom: (seed, characterId, year) => {
-                const random = extractFunction(source, '_createSeededMortalityRandom');
-                const local = {};
-                vm.runInNewContext(random + '\\nthis.create = _createSeededMortalityRandom;', local);
-                const next = local.create(seed, characterId, year);
-                return next;
-            },
             _evaluateCharacterForYear: (character, year, options) => {
                 observed.push({
                     id: character.id,
@@ -496,6 +489,7 @@ test('default mortality rolls are stable for overlapping and segmented year rang
             console
         };
         vm.runInNewContext(
+            extractFunction(source, '_createSeededMortalityRandom') + '\\n' +
             extractFunction(source, 'advanceMortality') + '\\nthis.advanceMortality = advanceMortality;',
             context
         );
