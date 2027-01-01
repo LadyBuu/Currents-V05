@@ -1580,6 +1580,11 @@
                 || !Array.isArray(operation.pendingCascadeCharacterIds)
                 || !Array.isArray(operation.completedCascadeCharacterIds)
                 || !Array.isArray(operation.subjects)
+                || operation.policyVersion !== 'currents-mortality-policy-v1'
+                || operation.subjects.some(function(subject) {
+                    return !subject || !_hasId(subject.characterId)
+                        || typeof subject.lifeEventSignature !== 'string';
+                })
                 || (operation.status !== 'running' && operation.status !== 'partial'
                     && operation.status !== 'completed')
                 || !_isValidYear(operation.completedThroughYear))) {
