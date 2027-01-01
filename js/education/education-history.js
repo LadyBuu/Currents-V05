@@ -527,6 +527,7 @@
                 var ended = events[j];
                 if (!ended || ended.entityId !== characterId ||
                     (ended.reason !== 'Died' && ended.reason !== 'Died due to death') ||
+                    ended.year === undefined || ended.year === null ||
                     !Number.isInteger(Number(ended.year)) || Number(ended.year) <= deathYear) {
                     continue;
                 }
@@ -542,6 +543,7 @@
                     var started = events[k];
                     if (!started || started.type !== startType ||
                         started.entityId !== characterId ||
+                        started.year === undefined || started.year === null ||
                         !Number.isInteger(Number(started.year)) ||
                         Number(started.year) > Number(ended.year)) continue;
                     if (started.timestamp !== undefined && ended.timestamp !== undefined &&
@@ -556,13 +558,14 @@
                 if (!matchingStart) continue;
                 if (Number(matchingStart.year) > deathYear) continue;
 
+                var previousYear = Number(ended.year);
                 ended.year = deathYear;
                 ended.timestamp = Date.now();
                 corrected.push({
                     institutionId: institution.id,
                     eventId: ended.id || null,
                     type: ended.type,
-                    previousYear: Number(events[j].year),
+                    previousYear: previousYear,
                     year: deathYear
                 });
             }
