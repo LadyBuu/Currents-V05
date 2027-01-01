@@ -1,6 +1,6 @@
 # Maintenance Backlog
 
-**Last reconciled:** 2027-01-01 (Gate A PR #309; Gate B closeout through PR #327; current execution plan appended below)  
+**Last reconciled:** 2027-01-01 (Gate A PR #309; Gate B closeout PR #328 merged; current execution plan appended below)  
 **Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
@@ -21,7 +21,7 @@ This entry records the current automated-suite baseline, exact verified pull-req
 - **Integration gate:** PRs #281–#288, #290–#301 and #303 are merged. The verified PR-head runs above establish their individual gates; the post-#288 `main` push is also subject to the same separate Node and Chromium jobs. Do not treat a green run for an earlier SHA or a Node-only result as proof for a later commit.
 - **Coverage follow-up:** retain the INTEROP-01 skip and continue expanding browser tests around real reload/persistence, modal validation, keyboard dismissal, mobile overflow, malformed legacy data, and failure/rollback paths. Prefer user-visible contract assertions over brittle implementation-detail checks.
 
-## ANNUAL-01 Gate B reconciliation — 2027-01-01
+## ANNUAL-01 Gate B reconciliation — COMPLETE (2027-01-01)
 
 The death/resurrection correction path now preserves dated consequences across the core character, relationship, employment, rank, household-duty, Government, Location, Education and Religion domains.
 
@@ -216,18 +216,18 @@ This is the active backlog only. Completed work is removed from active sections;
 - **Historical succession correction (#326–#327):** corrected death years update transferred enterprise history only when no intervening/later ownership event is crossed. Multi-life retry preserves the original heir.
 - **Integrated verification (#327 head `c091e82220d01fa167f269069998b0c58b9fe966`):** both Node and Chromium CI passed in workflow run [#53186611347](https://github.com/LadyBuu/Currents-V05/actions/runs/53186611347). PR #327 merged as `a16eb7a17d3e124211aceed9c5f2c9698b889fa6`.
 
-**Gate B policy and final verification**
+**Gate B policy and final verification — COMPLETE**
 1. **External heir with an existing household:** policy resolved as **enterprises follow heirs**. The heir stays in their existing household; only source-household enterprises transfer. No household merge, dual membership, eviction, unrelated member transfer or unrelated asset transfer.
 2. **Residence estate continuity:** occupancy belongs to the household/estate, not the deceased individual. Death of a member, including the last member, does not automatically vacate the unit. Explicit source-keyed end and resurrection-episode APIs remain available for deliberate estate actions.
-3. **Dispatcher coverage:** close the final direct integration gap by testing that the death inheritance dispatcher invokes enterprise-only succession for an external heir's existing household and surfaces enterprise transaction failure. The closeout branch adds both tests.
+3. **Dispatcher coverage — done (#328):** direct tests verify that the death inheritance dispatcher invokes enterprise-only succession for an external heir's existing household and surfaces enterprise transaction failure. A multi-life lifecycle regression covers death → resurrection → second death with distinct source IDs.
 4. **Retain chronology safeguards:** unknown-start legacy facts and manual endings remain untouched; corrections fail closed when intervening facts make chronology ambiguous; resurrection does not silently restore independently terminated links.
 
-**Gate B exit condition:** supported death consequences are source-keyed and effective-year dated; household inheritance and enterprise succession are retryable, correctable and rollback-safe; external-heir policy is implemented without household merge; residence estate continuity does not silently evict or transfer; dispatcher success/failure paths are covered; and full Node/Chromium CI passes. The legacy annual lock/orchestration remains until the wider ANNUAL-01 replacement is complete.
+**Gate B exit condition — MET:** supported death consequences are source-keyed and effective-year dated; household inheritance and enterprise succession are retryable, correctable and rollback-safe; external-heir policy is implemented without household merge; residence estate continuity does not silently evict or transfer; dispatcher success/failure paths and multi-life lifecycle are covered; and full Node/Chromium CI passed. The legacy annual lock/orchestration remains until the wider ANNUAL-01 replacement is complete.
 
 #### Recommended delivery order and acceptance gates
 
 - **Gate A — Character fact history: COMPLETE.** PRs #175, #177 and #309 are merged, with PRs #263–#265 covering life-event edge cases. Life-event storage, creation, legacy compatibility, selected-year validation and import/export round trips are covered. Forward mortality generation remains a separate explicit, journalled operation; selected-year projections remain read-only.
-- **Gate B — Death/resurrection domain continuity: implementation complete, closeout integration tests pending.** PRs #310–#327 are merged. Household inheritance and enterprise succession to an external heir's existing household are source-keyed, transactional, retryable and correctable. The external-household policy is implemented without merging households. Residence occupancy remains an explicit household-estate action. See [Gate B implementation audit](annual-01-gate-b-household-residence-continuity.md), [enterprise succession audit](annual-01-gate-b-enterprise-owner-succession.md), [residence occupancy continuity](annual-01-gate-b-residence-occupancy-continuity.md), and [historical household heir audit](annual-01-gate-b-historical-household-heirs.md).
+- **Gate B — Death/resurrection domain continuity: COMPLETE.** PRs #310–#328 are merged. Household inheritance and enterprise succession to an external heir's existing household are source-keyed, transactional, retryable and correctable. The external-household policy is implemented without merging households. Residence occupancy remains an estate-held household occupancy until an explicit source-keyed end or reassignment. Dispatcher success/failure and multi-life lifecycle tests pass. See [Gate B implementation audit](annual-01-gate-b-household-residence-continuity.md), [enterprise succession audit](annual-01-gate-b-enterprise-owner-succession.md), [residence occupancy continuity](annual-01-gate-b-residence-occupancy-continuity.md), and [historical household heir audit](annual-01-gate-b-historical-household-heirs.md).
 - **Gate C — Historical read-model coverage:** finish profession/employment, household/residence, Government/institution and remaining UI/statistics consumers.
 - **Gate D — Education outcomes:** convert progression and apprenticeship outcomes to dated facts plus correctable year-keyed results.
 - **Gate E — Financial reconciliation:** implement source-keyed replace/reverse operations, resolve ECON-FLOW-01 treasury/tax ownership, and prove retry safety.
@@ -493,8 +493,8 @@ This is the active plan as of the current `main` review. It supersedes earlier f
 ### Current position
 
 - **Gate A — Character fact history: COMPLETE.** PR #309 is merged. Dated life events, multiple death/resurrection cycles, legacy compatibility, import validation and schema-v9 preservation are in place.
-- **Gate B — Death/resurrection continuity: implementation complete; closeout tests pending.** PRs #310–#327 are merged. Stable death source IDs, transactional household inheritance, enterprise succession to existing heir households, retry/correction, rollback and lifecycle dispatch are present.
-- **Gate B remaining work:** run the closeout branch's dispatcher integration tests for external-household enterprise succession and failure propagation, then require full Node and Chromium CI. Residence occupancy remains non-automatic by design because it is household/estate-owned.
+- **Gate B — Death/resurrection continuity: COMPLETE.** PRs #310–#328 are merged. Stable death source IDs, transactional household inheritance, enterprise succession to existing heir households, retry/correction, rollback, dispatcher success/failure and multi-life lifecycle coverage are present.
+- **Gate B remaining work: NONE.** PR #328 merged after its Node and Chromium regression jobs passed. The final code head `e6be5b482bfaf474c87e854996fe8732b5adc62c` passed workflow run [#53192537448](https://github.com/LadyBuu/Currents-V05/actions/runs/53192537448): Node and browser-storage jobs both succeeded. The final follow-up commit only reconciled the estate-occupancy audit wording.
 - **Residence policy remains intentionally explicit:** death of a household member does not automatically end household occupancy. No automatic vacancy, eviction or estate transfer is to be inferred. Residence occupancy end/reopen APIs exist, but an estate/ownership decision must be explicit and source-keyed before death dispatch uses them.
 
 ### Gate B completion criteria
@@ -508,7 +508,7 @@ This is the active plan as of the current `main` review. It supersedes earlier f
 7. **Lifecycle coverage added:** the closeout branch exercises death → resurrection → second death through the real lifecycle dispatcher with source-keyed household enterprise succession, verifying distinct death IDs and that the original enterprise transfer is not duplicated. The household membership/headship transaction remains independently covered for retry, correction and rollback.
 8. **Done:** Gate B audit documents and backlog updated with merged PRs and exact CI counts.
 
-Gate B closeout requires the new dispatcher integration tests to pass full Node and Chromium CI; no further estate-policy decision is outstanding.
+Gate B closed: PR #328 merged as `4f46ab355e05177da4730ad43e751970d72dfeeb`. Full Node and Chromium CI passed on the code head before a documentation-only reconciliation commit. No further Gate B policy or implementation work is outstanding.
 
 ### After Gate B: Gate C and Gate D closure
 
@@ -537,4 +537,4 @@ After the historical education and ownership contracts are clear, implement sour
 
 ### Immediate next action
 
-External-heir policy is resolved and implemented: enterprises follow heirs into an existing heir household without merging households or moving unrelated assets/members. Residence occupancy remains a deliberate estate-level action, not an automatic vacancy. The current closeout branch adds direct dispatcher success/failure tests before Gate B is marked complete.
+Gate B is complete and merged in PR #328. External-heir policy is implemented: enterprises follow heirs into an existing heir household without merging households or moving unrelated assets/members. Residence occupancy remains estate-held until an explicit source-keyed end or reassignment. Direct dispatcher success/failure tests and the multi-life lifecycle regression passed full Node and Chromium CI.
