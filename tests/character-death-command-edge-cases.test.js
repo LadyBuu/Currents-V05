@@ -592,7 +592,8 @@ test('forward mortality passes the canonical death source event ID into the casc
         path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
         'utf8'
     );
-    assert.ok(lifecycleSource.includes(
-        'evaluation.causeDetail,\\n            deathResult.sourceEventId'
-    ));
+    const lines = lifecycleSource.split(/\\r?\\n/);
+    const sourceLine = lines.findIndex(line => line.includes('deathResult.sourceEventId'));
+    assert.ok(sourceLine > 0);
+    assert.match(lines[sourceLine - 1], /evaluation\\.causeDetail/);
 });
