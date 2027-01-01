@@ -2842,7 +2842,7 @@
             // year; a later term must survive an earlier death replay.
             if (inst.headmaster && inst.headmaster.characterId === characterId &&
                 startedByDeathYear(inst.headmaster, 'startYear')) {
-                var ended = endHeadmasterTerm(inst.id, deathYear, 'Died or was removed');
+                var ended = endHeadmasterTerm(inst.id, deathYear, 'Died');
                 if (!ended.success) failures.push(ended.reason);
             }
             var activeTeacher = (inst.teachers || []).some(function (teacher) {
@@ -2850,11 +2850,36 @@
                     startedByDeathYear(teacher, 'hiredYear');
             });
             if (activeTeacher) {
-                var fired = fireTeacher(inst.id, characterId, 'Died or was removed', deathYear);
+                var fired = fireTeacher(inst.id, characterId, 'Died', deathYear);
                 if (!fired.success) failures.push(fired.reason);
             }
         });
-        return { success: failures.length === 0, reason: failures.join('; ') };
+
+        var correctedHistory = [];
+        try {
+            var history = _history();
+            if (!history || typeof history.backdateDeathEventsForCharacter !== 'function') {
+                failures.push('Education death-history correction is unavailable.');
+            } else {
+                var historyResult = history.backdateDeathEventsForCharacter(characterId, deathYear);
+                if (!historyResult || historyResult.success !== true) {
+                    failures.push(historyResult && historyResult.reason
+                        ? historyResult.reason : 'Education death history could not be corrected.');
+                } else {
+                    correctedHistory = Array.isArray(historyResult.corrected)
+                        ? historyResult.corrected : [];
+                }
+            }
+        } catch (historyError) {
+            failures.push(historyError && historyError.message
+                ? historyError.message : String(historyError));
+        }
+
+        return {
+            success: failures.length === 0,
+            reason: failures.join('; '),
+            correctedHistory: correctedHistory
+        };
     }
 
     function setHeadmaster(institutionId, characterId, title, startYear) {
