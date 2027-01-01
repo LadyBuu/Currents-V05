@@ -636,6 +636,72 @@
     }
 
 
+    /**
+     * Return the latest recorded academic progression outcome at or before a
+     * selected world year. This is a read-only ledger projection: it never
+     * substitutes current subject proficiency for missing historical facts.
+     */
+    function getStudentProgressionAtYear(institutionId, studentId, year) {
+        var validYear = typeof window.isValidYear === 'function'
+            ? window.isValidYear(year) === true
+            : Number.isInteger(year) && year >= -10000 && year <= 9999;
+        if (!institutionId || !studentId || !validYear) return null;
+
+        var institution = _getEducationState().getInstitution(institutionId);
+        if (!institution) return null;
+        var record = null;
+        var students = Array.isArray(institution.students) ? institution.students : [];
+        var graduates = Array.isArray(institution.graduates) ? institution.graduates : [];
+        for (var i = 0; i < students.length; i++) {
+            if (students[i] && students[i].studentId === studentId) {
+                record = students[i];
+                break;
+            }
+        }
+        if (!record) {
+            for (var g = 0; g < graduates.length; g++) {
+                if (graduates[g] && graduates[g].studentId === studentId) {
+                    record = graduates[g];
+                    break;
+                }
+            }
+        }
+        if (!record || !Array.isArray(record.progressionHistory)) return null;
+
+        var selected = null;
+        var selectedYear = -Infinity;
+        for (var p = 0; p < record.progressionHistory.length; p++) {
+            var entry = record.progressionHistory[p];
+            var entryYear = entry && Number(entry.year);
+            if (!entry || entry.status !== 'completed' ||
+                entry.year === undefined || entry.year === null ||
+                !Number.isInteger(entryYear) || entryYear < -10000 ||
+                entryYear > 9999 || entryYear > year) continue;
+            if (entryYear >= selectedYear) {
+                selected = entry;
+                selectedYear = entryYear;
+            }
+        }
+        if (!selected) return null;
+
+        return _freeze({
+            institutionId: institutionId,
+            studentId: studentId,
+            year: selectedYear,
+            skillGains: Object.freeze((selected.skillGains || []).map(function (gain) {
+                return _freeze(Object.assign({}, gain));
+            })),
+            degreeId: selected.degreeId || null,
+            degreeYear: selected.degreeYear !== undefined ? selected.degreeYear : null,
+            creditsEarned: Number(selected.creditsEarned || 0),
+            completedDisciplineIds: Object.freeze((selected.completedDisciplineIds || []).slice()),
+            qualificationAwardsEarned: Object.freeze((selected.qualificationAwardsEarned || []).map(function (award) {
+                return _freeze(Object.assign({}, award));
+            })),
+            readyForGraduation: selected.readyForGraduation === true
+        });
+    }
+
     // Withdrawn students are removed from the institution roster, but their
     // canonical education record remains on the character for historical reads.
     function getInstitutionWithdrawals(institutionId, includeCharacterData) {
@@ -2152,6 +2218,7 @@
         getInstitutionStudents: getInstitutionStudents,
         getInstitutionGraduates: getInstitutionGraduates,
         getInstitutionWithdrawals: getInstitutionWithdrawals,
+        getStudentProgressionAtYear: getStudentProgressionAtYear,
         getInstitutionTeachers: getInstitutionTeachers,
         getStudentInstitutions: getStudentInstitutions,
         getStudentInstitutionsAtYear: getStudentInstitutionsAtYear,
