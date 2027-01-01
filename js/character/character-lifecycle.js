@@ -1033,6 +1033,9 @@
             return { success: false, reason: 'CharacterState cannot provide a stable mortality cohort.' };
         }
         var projections = CS.getLivingCharacters();
+        if (!Array.isArray(projections)) {
+            return { success: false, reason: 'CharacterState returned an invalid living-character cohort.' };
+        }
         var subjects = [];
         for (var i = 0; i < projections.length; i++) {
             var projection = projections[i];
