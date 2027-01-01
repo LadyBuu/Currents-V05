@@ -287,6 +287,38 @@ test('multi-year processing pays each year using the ownership recorded for that
     ]);
 });
 
+test('enterprise annual processing forwards its explicit year to deceased-worker sync', () => {
+    const enterprise = makeEnterprise({ lastProcessedYear: 1919 });
+    let syncOptions = null;
+    const window = {
+        IndustryQueries: { getEnterprise: () => JSON.parse(JSON.stringify(enterprise)) },
+        IndustryCommands: {
+            syncDeceasedWorkers: (id, options) => {
+                syncOptions = options;
+                return { success: true, deceasedWorkerIds: [] };
+            }
+        },
+        IndustryEconomics: {
+            calculateAnnualTransition: () => ({
+                ok: true, currentYear: 1919, yearsProcessed: 0,
+                annualIncome: 100, annualExpenses: 10, totalWages: 0,
+                netProfit: 90, totalProfit: 0, interest: 0,
+                newWealth: 100, newDebt: 0, nextStatus: 'active',
+                historyEntries: []
+            })
+        },
+        getCurrentYear: () => 1921
+    };
+    const context = { window, module: { exports: {} }, console };
+    loadSource(context, 'js/industry/industry-constants.js');
+    loadSource(context, 'js/industry/industry-rules.js');
+    loadSource(context, 'js/industry/industry-processor.js');
+
+    const result = window.IndustryProcessor.processAnnualEnterprise('enterprise-1', { year: 1919 });
+    assert.equal(result.success, true);
+    assert.deepEqual(JSON.parse(JSON.stringify(syncOptions)), { year: 1919 });
+});
+
 test('enterprise valuation stores equity value and an auditable valuation history', () => {
     const { commands, records } = loadCommandHarness();
     const first = commands.setEnterpriseValuation('enterprise-1', 7000000, {
