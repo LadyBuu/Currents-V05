@@ -906,6 +906,7 @@
                 assignedYear: _isMissing(a.assignedYear) ? null : a.assignedYear,
                 deprecatedYear: _isMissing(a.deprecatedYear) ? null : a.deprecatedYear,
                 deprecatedReason: typeof a.deprecatedReason === 'string' ? a.deprecatedReason : null,
+                deprecatedSourceEventId: typeof a.deprecatedSourceEventId === 'string' ? a.deprecatedSourceEventId : null,
                 notes: typeof a.notes === 'string' ? a.notes : '',
                 inheritedFrom: _isMissing(a.inheritedFrom) ? null : a.inheritedFrom
             });
