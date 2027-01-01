@@ -89,7 +89,7 @@ test('schema v4 imports migrate through v8 without losing existing records', () 
 
     assert.equal(result.ok, true, result.message);
     const saved = readStoredEnvelope(harness.localStorage);
-    assert.equal(saved.schemaVersion, 8);
+    assert.equal(saved.schemaVersion, 9);
     // The production normalizer adds canonical defaults to records. Compare
     // their identity and preserved source fields rather than expecting the
     // post-normalization objects to remain byte-for-byte unchanged.
@@ -122,7 +122,7 @@ test('schema v5 imports add householdAssets while preserving finance records', (
 
     assert.equal(result.ok, true, result.message);
     const saved = readStoredEnvelope(harness.localStorage);
-    assert.equal(saved.schemaVersion, 8);
+    assert.equal(saved.schemaVersion, 9);
     assert.equal(saved.data.characterBankAccounts[0].currency, 'G');
     assert.equal(saved.data.characterFinancialTransactions[0].currency, 'G');
     assert.deepEqual(saved.data.householdAssets, []);
@@ -161,7 +161,7 @@ test('schema v6 currency and mortality journal migration preserves amounts and r
     }));
     assert.equal(result.ok, true, result.message);
     const saved = readStoredEnvelope(harness.localStorage);
-    assert.equal(saved.schemaVersion, 8);
+    assert.equal(saved.schemaVersion, 9);
     assert.equal(saved.data.characterBankAccounts[0].currency, 'G');
     assert.equal(saved.data.characterBankAccounts[0].legacyCurrency, 'EUR');
     assert.equal(saved.data.characterBankAccounts[0].balance, 42.5);
@@ -265,7 +265,7 @@ test('schema v7 migration adds a durable mortality journal and preserves existin
     }));
     assert.equal(result.ok, true, result.message);
     const saved = readStoredEnvelope(harness.localStorage);
-    assert.equal(saved.schemaVersion, 8);
+    assert.equal(saved.schemaVersion, 9);
     assert.deepEqual(saved.data.mortalityOperations, operations);
 });
 
@@ -277,6 +277,61 @@ test('schema v7 migration creates an empty mortality journal when absent', () =>
     }));
     assert.equal(result.ok, true, result.message);
     const saved = readStoredEnvelope(harness.localStorage);
-    assert.equal(saved.schemaVersion, 8);
+    assert.equal(saved.schemaVersion, 9);
     assert.deepEqual(saved.data.mortalityOperations, []);
+});
+
+
+test('schema v8 migration adds a lossless lifeEvents array to legacy character records', () => {
+    const harness = createHarness();
+    const result = harness.window.importMasterDataText(JSON.stringify({
+        schemaVersion: 8,
+        data: {
+            characters: [{
+                id: 'legacy-death',
+                birthYear: 1880,
+                isDeceased: true,
+                deathYear: 1920,
+                deathCause: 'natural'
+            }],
+            places: []
+        }
+    }));
+    assert.equal(result.ok, true, result.message);
+    const saved = readStoredEnvelope(harness.localStorage);
+    assert.equal(saved.schemaVersion, 9);
+    assert.deepEqual(saved.data.characters[0].lifeEvents, []);
+    assert.equal(saved.data.characters[0].isDeceased, true);
+    assert.equal(saved.data.characters[0].deathYear, 1920);
+    assert.equal(saved.data.characters[0].deathCause, 'natural');
+});
+
+test('import and export preserve a living character with retained prior death and resurrection facts', () => {
+    const harness = createHarness();
+    const lifeEvents = [
+        { type: 'death', year: 1920, deathCause: 'natural' },
+        { type: 'resurrection', year: 1925 }
+    ];
+    const result = harness.window.importMasterDataText(JSON.stringify({
+        schemaVersion: 9,
+        data: {
+            currentYear: 1927,
+            characters: [{
+                id: 'resurrected-character',
+                name: 'Ada',
+                birthYear: 1880,
+                isDeceased: false,
+                deathYear: 1920,
+                lifeEvents
+            }],
+            places: []
+        }
+    }));
+    assert.equal(result.ok, true, result.message);
+    const saved = readStoredEnvelope(harness.localStorage);
+    assert.deepEqual(saved.data.characters[0].lifeEvents, lifeEvents);
+    assert.equal(saved.data.characters[0].deathYear, 1920);
+    assert.equal(saved.data.characters[0].isDeceased, false);
+    const exported = JSON.parse(JSON.stringify(saved));
+    assert.deepEqual(exported.data.characters[0].lifeEvents, lifeEvents);
 });
