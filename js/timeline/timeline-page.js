@@ -14,6 +14,7 @@
     };
 
     var history = null;
+    var places = null;
     var sidebar = null;
     var state = { view: 'events', personId: null, year: null, shown: PAGE, filters: blankFilters() };
 
@@ -187,7 +188,7 @@
     function yearControls(snap) {
         var bar = el('div', { 'class': 'tl-yearbar' });
         add(bar, el('button', { type: 'button', 'class': 'tl-btn', 'data-step': '-1', 'aria-label': 'Previous year' }, '‹'),
-            add(el('label', {}, 'Year '), el('input', { type: 'number', id: 'lifeYear', min: '-10000', max: '9999', step: '1', value: String(state.year) })),
+            add(el('label', {}, 'Year '), el('input', { type: 'number', id: 'lifeYear', 'class': 'tl-year-input', min: '-10000', max: '9999', step: '1', value: String(state.year) })),
             el('button', { type: 'button', 'class': 'tl-btn', 'data-step': '1', 'aria-label': 'Next year' }, '›'),
             el('button', { type: 'button', 'class': 'tl-btn', 'data-goto': String(currentYear()) }, 'Now'));
         if (!snap.years.length) return bar;
@@ -227,6 +228,8 @@
             card('In ' + year, [happened]),
             card('Where', [
                 fact('Lived in', snap.location.join(' ‹ ')),
+                fact('How we know', snap.whereHow),
+                fact('Studying', snap.studying),
                 fact('Household', snap.household && snap.household.name + (snap.household.head ? ' (head)' : '')),
                 fact('Home', snap.homes)
             ]),
@@ -257,17 +260,22 @@
     // ------------------------------------------------------------------ shell
 
     function render() {
-        if (state.view === 'events') renderEvents(); else renderLife();
+        if (state.view === 'events') renderEvents();
+        else if (state.view === 'life') renderLife();
+        else places.render(state.year);
     }
 
     function showView(view) {
         state.view = view;
-        [['events', 'eventsTab', 'eventsView'], ['life', 'lifeTab', 'lifeView']].forEach(function (row) {
+        [['events', 'eventsTab', 'eventsView'], ['life', 'lifeTab', 'lifeView'], ['place', 'placeTab', 'placeView']].forEach(function (row) {
             var on = row[0] === view;
             $(row[1]).classList.toggle('active', on);
             $(row[1]).setAttribute('aria-selected', String(on));
             $(row[2]).hidden = !on;
         });
+        $('peopleSidebar').hidden = view === 'place';
+        $('placeSidebar').hidden = view !== 'place';
+        $('sidebarHeading').textContent = view === 'place' ? 'Places' : 'Characters';
         render();
     }
 
@@ -290,7 +298,7 @@
     function setLifeYear(year) {
         if (!Number.isInteger(year) || (typeof window.isValidYear === 'function' && !window.isValidYear(year))) return;
         state.year = year;
-        renderLife();
+        render();
     }
 
     function closeSidebar() {
@@ -307,6 +315,7 @@
 
     function load() {
         history = window.TimelineData.create(worldData());
+        places.load(history, worldData());
         if (state.personId && !history.snapshot(state.personId, currentYear())) state.personId = null;
         state.year = currentYear();
         $('yearInput').value = String(state.year);
@@ -357,11 +366,11 @@
             var jump = event.target.closest('[data-goto]');
             if (jump) setLifeYear(Number(jump.getAttribute('data-goto')));
         });
-        $('lifeView').addEventListener('change', function (event) {
-            if (event.target.id === 'lifeYear') {
-                var year = event.target.value === '' ? NaN : Number(event.target.value);
-                if (Number.isInteger(year)) setLifeYear(year);
-            }
+        $('placeTab').addEventListener('click', function () { showView('place'); });
+        document.querySelector('.tab-content-wrapper').addEventListener('change', function (event) {
+            if (!event.target.classList.contains('tl-year-input')) return;
+            var year = event.target.value === '' ? NaN : Number(event.target.value);
+            if (Number.isInteger(year)) setLifeYear(year);
         });
     }
 
@@ -434,7 +443,13 @@
 
     function init() {
         state.filters = loadFilters();
-        sidebar = window.PeopleSidebar.mount($('peopleSidebar'), { onSelect: selectPerson, includeDeceased: true });
+        sidebar = window.PeopleSidebar.mount($('peopleSidebar'), { onSelect: selectPerson });
+        places = window.TimelinePlaces.create({
+            currentYear: currentYear,
+            openLife: openLife,
+            closeSidebar: closeSidebar,
+            openSidebar: function () { $('menuToggle').click(); }
+        });
         wireFilters();
         wireViews();
         wireShell();

@@ -26,14 +26,19 @@
 </div><div class="topbar-row topbar-row--tools"><div class="topbar-tool-actions"><button id="importBtn" class="tb-btn " type="button" aria-label="World data import" title="World data import"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg><span>World data import</span></button><button id="exportBtn" class="tb-btn primary" type="button" aria-label="World data export" title="World data export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 14v6h16v-6"/></svg><span>World data export</span></button></div></div></div>
     <div class="world-app">
         <aside class="locations-sidebar" id="characterSidebar">
-            <div class="sidebar-header"><h2>Characters</h2></div>
+            <div class="sidebar-header"><h2 id="sidebarHeading">Characters</h2></div>
             <div id="peopleSidebar" class="people-sidebar"></div>
+            <div id="placeSidebar" class="tl-places" hidden>
+                <div class="sidebar-search"><input type="search" id="placeSearch" placeholder="Search places…" aria-label="Search places" autocomplete="off"></div>
+                <div id="placeTree" class="place-list"></div>
+            </div>
         </aside>
         <div id="sidebarOverlay" class="sidebar-overlay" aria-hidden="true"></div>
         <section class="main-panel">
             <div class="manager-subtabs" role="tablist" aria-label="Timeline views">
                 <button id="eventsTab" class="manager-subtab active" type="button" role="tab" aria-selected="true" aria-controls="eventsView"><span class="manager-subtab-icon" data-icon="TIMELINE" aria-hidden="true"></span><span class="manager-subtab-label">Events</span></button>
                 <button id="lifeTab" class="manager-subtab" type="button" role="tab" aria-selected="false" aria-controls="lifeView"><span class="manager-subtab-icon" data-icon="PERSON" aria-hidden="true"></span><span class="manager-subtab-label">A life in a year</span></button>
+                <button id="placeTab" class="manager-subtab" type="button" role="tab" aria-selected="false" aria-controls="placeView"><span class="manager-subtab-icon" data-icon="LOCATION" aria-hidden="true"></span><span class="manager-subtab-label">A place in a year</span></button>
             </div>
             <div class="tab-content-wrapper">
                 <div id="eventsView" class="tl-view" role="tabpanel" aria-labelledby="eventsTab">
@@ -53,6 +58,7 @@
                     <button type="button" class="tl-btn tl-more" id="moreBtn" hidden>Show more</button>
                 </div>
                 <div id="lifeView" class="tl-view" role="tabpanel" aria-labelledby="lifeTab" hidden></div>
+                <div id="placeView" class="tl-view" role="tabpanel" aria-labelledby="placeTab" hidden></div>
             </div>
         </section>
     </div>
@@ -68,11 +74,14 @@
         try { window.initializeStorage(); } catch (e) { console.error('[boot] initializeStorage failed:', e); }
     </script>
     <script src="js/core/accessors.js" type="text/world"></script>
+    <script src="js/core/world.js" type="text/world"></script>
     <script src="js/core/validation.js" type="text/world"></script>
     <script src="js/core/exportUtils.js" type="text/world"></script>
     <script src="js/core/constants/age-constants.js" type="text/world"></script>
     <script src="js/selectors/people-sidebar.js" type="text/world"></script>
+    <script src="js/tree/kin-graph.js" type="text/world"></script>
     <script src="js/timeline/timeline-data.js" type="text/world"></script>
+    <script src="js/timeline/timeline-places.js" type="text/world"></script>
     <script src="js/timeline/timeline-page.js" type="text/world"></script>
 <script src="js/core/manager-shell.js" type="text/world"></script>
 <script src="js/core/world-boot.js"></script>

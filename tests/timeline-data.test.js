@@ -154,7 +154,8 @@ test('current location is not copied into undated historical years', () => {
             birthplaceId: 'birth', currentLocationId: 'now' }]
     });
     assert.deepEqual(t.snapshot('a', 1).location, ['Birthplace']);
-    assert.deepEqual(t.snapshot('a', 20).location, []);
+    // With nothing later recorded, they are still where they were born.
+    assert.deepEqual(t.snapshot('a', 20).location, ['Birthplace']);
     assert.deepEqual(t.snapshot('a', 40).location, ['Current Place']);
 });
 
@@ -187,4 +188,75 @@ test('dated deaths survive resurrection, without duplicating the summary', () =>
 test('a death recorded only as a summary still appears', () => {
     const events = lives({ isDeceased: true, deathYear: 1910, deathCause: 'natural' });
     assert.deepEqual(events.map(e => [e.id, e.year, e.description]), [['death_c1', 1910, 'Cause: natural']]);
+});
+
+test('whereabouts follow homes, households and parents, not only recorded moves', () => {
+    const t = make({
+        currentYear: 30,
+        places: [{ id: 'old', name: 'Old' }, { id: 'new', name: 'New' }, { id: 'hh', name: 'Hearth' }],
+        characters: [
+            { id: 'mum', name: 'Mum', gender: 'female', birthYear: -10, birthplaceId: 'old',
+                moves: [{ year: 5, locationId: 'new' }] },
+            { id: 'kid', name: 'Kid', birthYear: 1, birthplaceId: 'old' },
+            { id: 'grown', name: 'Grown', birthYear: -15, birthplaceId: 'old' },
+            { id: 'wed', name: 'Wed', birthYear: 2, birthplaceId: 'old',
+                householdHistory: [{ householdId: 'h', joinedYear: 20 }] }
+        ],
+        parentChildEdges: [{ parentId: 'mum', childId: 'kid' }, { parentId: 'mum', childId: 'grown' }],
+        households: [{ id: 'h', name: 'Smith', locationId: 'hh', members: [] }]
+    });
+    assert.equal(t.whereAt('kid', 4).id, 'old');
+    assert.equal(t.whereAt('kid', 8).id, 'new');
+    assert.match(t.whereAt('kid', 8).how, /with Mum/);
+    // Already grown when Mum left, so no reason to think they went.
+    assert.equal(t.whereAt('grown', 8).id, 'old');
+    assert.equal(t.whereAt('wed', 19).id, 'old');
+    // The household's address is today's, so it says nothing about year 20.
+    assert.equal(t.whereAt('wed', 20).id, 'old');
+    assert.equal(t.whereAt('wed', 30).id, 'hh');
+    assert.deepEqual(t.residents('new', 8).map(s => s.person.id), ['mum', 'kid']);
+});
+
+test('a parent link only explains a childhood move while it applied', () => {
+    const t = make({
+        currentYear: 40,
+        places: [{ id: 'old', name: 'Old' }, { id: 'new', name: 'New' }],
+        characters: [
+            { id: 'foster', name: 'Fay', birthYear: -10, birthplaceId: 'old', moves: [{ year: 5, locationId: 'new' }] },
+            { id: 'later', name: 'Lee', birthYear: 1, birthplaceId: 'old' },
+            { id: 'before', name: 'Bea', birthYear: 1, birthplaceId: 'old' },
+            { id: 'during', name: 'Dee', birthYear: 1, birthplaceId: 'old' }
+        ],
+        parentChildEdges: [
+            { parentId: 'foster', childId: 'later', parentType: 'legal', startYear: 10, status: 'ongoing' },
+            { parentId: 'foster', childId: 'before', parentType: 'social', startYear: 1, endYear: 3, status: 'ended' },
+            { parentId: 'foster', childId: 'during', parentType: 'social', startYear: 2, endYear: 8, status: 'ended' }
+        ]
+    });
+    assert.equal(t.whereAt('later', 20).id, 'old');
+    assert.equal(t.whereAt('before', 20).id, 'old');
+    assert.equal(t.whereAt('during', 20).id, 'new');
+});
+
+test('events are only placed by recorded evidence, never by assumption', () => {
+    const t = make({
+        currentYear: 40,
+        places: [{ id: 'town', name: 'Town' }],
+        characters: [{ id: 'a', name: 'Ada', birthYear: 1, birthplaceId: 'town',
+            professions: [{ id: 'p', name: 'Smith', startYear: 20 }] }]
+    });
+    assert.equal(t.whereAt('a', 20).id, 'town');
+    assert.equal(t.events().find(e => e.type === 'profession').locationId, null);
+    assert.deepEqual(t.filter({ placeId: 'town' }).map(e => e.type), ['birth']);
+});
+
+test('places nested by either parent field count as inside', () => {
+    const t = make({
+        currentYear: 40,
+        places: [{ id: 'land', name: 'Land' }, { id: 'town', name: 'Town', parentPlaceId: 'land' }],
+        characters: [{ id: 'a', name: 'Ada', birthYear: 1, birthplaceId: 'town' }]
+    });
+    assert.deepEqual(t.residents('land', 20).map(s => s.person.id), ['a']);
+    assert.deepEqual(t.placePath('town'), ['Town', 'Land']);
+    assert.equal(t.filter({ placeId: 'land' }).length, 1);
 });
