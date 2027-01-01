@@ -1130,6 +1130,8 @@
             }
         }
 
+        _reconcileArchivedGraduateTuition(annualInstitutions, results, shouldPersist);
+
         // Auto-graduation (optional).
         if (autoGraduate) {
             for (var i = 0; i < results.readyForGraduation.length; i++) {
@@ -1220,6 +1222,8 @@
         if (results.errors.length > 0) {
             results.status = fatalErrors.length > 0 ? 'partial' : 'completed_with_errors';
         }
+
+        _reconcileArchivedGraduateTuition([refreshedForTuition], results, shouldPersist);
 
         results.processedStudentCount = _uniqueTouchedStudents(results).length;
         delete results._evaluatedStudentIds;
@@ -1596,6 +1600,110 @@
         if (rawYear === undefined || rawYear === null || rawYear === '') return null;
         var year = Number(rawYear);
         return Number.isInteger(year) ? year : null;
+    }
+
+    function _isValidAnnualWorldYear(year) {
+        return Number.isInteger(year) &&
+            (typeof window.isValidYear === 'function'
+                ? window.isValidYear(year) === true
+                : year >= -10000 && year <= 9999);
+    }
+
+    /**
+     * Graduation can be corrected after tuition was already paid. Reconcile
+     * only recorded paid years that now fall after the graduate's effective
+     * graduation year. This uses the original source-keyed payment, so it
+     * refunds the stale outcome rather than inventing new historical charges.
+     */
+    function _reconcileArchivedGraduateTuition(institutionRefs, results, shouldPersist) {
+        if (!Array.isArray(results.tuitionReversals)) results.tuitionReversals = [];
+        if (!Array.isArray(results.errors)) results.errors = [];
+
+        for (var ii = 0; ii < institutionRefs.length; ii++) {
+            var institutionRef = institutionRefs[ii];
+            if (!institutionRef || !institutionRef.id) continue;
+            var institution = _state()._getInstitutionCanonical(institutionRef.id);
+            if (!institution || institution.status === 'demolished') continue;
+
+            var graduates = Array.isArray(institution.graduates) ? institution.graduates.slice() : [];
+            for (var gi = 0; gi < graduates.length; gi++) {
+                var graduate = graduates[gi];
+                if (!graduate || !graduate.studentId) continue;
+
+                var rawGraduationYear = graduate.graduationYear;
+                var graduationYear = Number(rawGraduationYear);
+                var payments = Array.isArray(graduate.tuitionPayments) ? graduate.tuitionPayments.slice() : [];
+                var hasPaidPayment = payments.some(function (payment) {
+                    return payment && payment.status === 'paid';
+                });
+                if (rawGraduationYear === undefined || rawGraduationYear === null ||
+                    rawGraduationYear === '' || !_isValidAnnualWorldYear(graduationYear)) {
+                    if (hasPaidPayment) {
+                        results.errors.push({
+                            scope: 'graduate_tuition_reversal',
+                            institutionId: institution.id,
+                            studentId: graduate.studentId,
+                            error: 'Graduate tuition has paid records but no valid graduation year; refusing an unsafe reversal.'
+                        });
+                    }
+                    continue;
+                }
+
+                var attemptedYears = Object.create(null);
+                for (var pi = 0; pi < payments.length; pi++) {
+                    var payment = payments[pi];
+                    var paymentYear = Number(payment && payment.year);
+                    if (!payment || payment.status !== 'paid' ||
+                        !_isValidAnnualWorldYear(paymentYear) ||
+                        paymentYear <= graduationYear || attemptedYears[paymentYear]) continue;
+                    attemptedYears[paymentYear] = true;
+
+                    var reversal = null;
+                    try {
+                        reversal = _commands().chargeAnnualTuition(
+                            institution.id,
+                            graduate.studentId,
+                            paymentYear,
+                            {
+                                persist: shouldPersist,
+                                graduationYear: graduationYear
+                            }
+                        );
+                    } catch (reversalError) {
+                        reversal = {
+                            success: false,
+                            reason: reversalError && reversalError.message || 'Graduate tuition reversal threw.'
+                        };
+                    }
+
+                    if (reversal && reversal.success === true && reversal.reversed === true) {
+                        results.tuitionReversals.push({
+                            institutionId: institution.id,
+                            studentId: graduate.studentId,
+                            graduationYear: graduationYear,
+                            year: paymentYear,
+                            amount: reversal.refundedAmount || 0,
+                            householdId: reversal.householdId || null
+                        });
+                    } else if (!reversal || reversal.success !== true) {
+                        results.errors.push({
+                            scope: 'graduate_tuition_reversal',
+                            institutionId: institution.id,
+                            studentId: graduate.studentId,
+                            year: paymentYear,
+                            error: reversal && reversal.reason || 'Graduate tuition reversal failed.',
+                            rolledBack: reversal && reversal.rolledBack === true,
+                            rollbackErrors: reversal && reversal.rollbackErrors || [],
+                            partial: reversal && reversal.partial === true
+                        });
+                        if (reversal && (reversal.partial === true ||
+                            (reversal.rollbackErrors && reversal.rollbackErrors.length))) {
+                            results.persistenceBlocked = true;
+                        }
+                    }
+                }
+            }
+        }
     }
 
     function _uniqueTouchedStudents(results) {
