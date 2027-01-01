@@ -1091,7 +1091,7 @@
             for (var aw = 0; aw < archivedWithdrawals.length; aw++) {
                 var withdrawnStudent = archivedWithdrawals[aw];
                 if (!withdrawnStudent || !withdrawnStudent.studentId) continue;
-                var withdrawnYear = Number(withdrawnStudent.withdrawalYear || withdrawnStudent.withdrawnYear);
+                var withdrawnYear = _getArchivedWithdrawalYear(withdrawnStudent);
                 if (!Number.isInteger(withdrawnYear)) continue;
                 var attemptedTuitionYears = Object.create(null);
                 var paidTuitionHistory = Array.isArray(withdrawnStudent.tuitionPayments)
@@ -1418,9 +1418,7 @@
         for (var aw = 0; aw < archivedWithdrawalsForInstitution.length; aw++) {
             var archivedStudent = archivedWithdrawalsForInstitution[aw];
             if (!archivedStudent || !archivedStudent.studentId) continue;
-            var archivedWithdrawalYear = Number(
-                archivedStudent.withdrawalYear || archivedStudent.withdrawnYear
-            );
+            var archivedWithdrawalYear = _getArchivedWithdrawalYear(archivedStudent);
             if (!Number.isInteger(archivedWithdrawalYear)) continue;
             var attemptedInstitutionTuitionYears = Object.create(null);
             var archivedPayments = Array.isArray(archivedStudent.tuitionPayments)
@@ -1591,6 +1589,14 @@
      *
      * See PROCESSED STUDENT COUNT in the header.
      */
+    function _getArchivedWithdrawalYear(record) {
+        if (!record || typeof record !== 'object') return null;
+        var rawYear = record.withdrawalYear !== undefined && record.withdrawalYear !== null
+            ? record.withdrawalYear : record.withdrawnYear;
+        var year = Number(rawYear);
+        return Number.isInteger(year) ? year : null;
+    }
+
     function _uniqueTouchedStudents(results) {
         var ids = {};
         for (var i = 0; i < results.skillGains.length; i++) {
