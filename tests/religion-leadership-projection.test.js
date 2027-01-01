@@ -45,7 +45,7 @@ function loadReligionLeaderQuery(religion) {
     };
     vm.runInNewContext(
         extractFunction(source, 'getReligionLeaderAtYear') +
-        '\\nthis.query = getReligionLeaderAtYear;',
+        '\nthis.query = getReligionLeaderAtYear;',
         context
     );
     return context.query;
