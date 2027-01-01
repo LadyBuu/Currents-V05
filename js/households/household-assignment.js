@@ -700,7 +700,18 @@
         if (typeof options.sourceEventId !== 'string' || !options.sourceEventId.trim()) {
             return _fail('DEATH_SOURCE_REQUIRED', 'Household inheritance requires the stable source ID of the death life event.');
         }
-        var households = _queries.getHouseholdsHeadedBy(characterId, { referenceYear: year });
+        var households = _queries.getHouseholdsHeadedBy(characterId, { referenceYear: year }) || [];
+        var stateInternal = window.HouseholdState && window.HouseholdState._internal;
+        if (stateInternal && typeof stateInternal.getAllHouseholdRecords === 'function') {
+            stateInternal.getAllHouseholdRecords({ includeDeprecated: true }).forEach(function (record) {
+                var alreadyIncluded = households.some(function (item) { return item.id === record.id; });
+                var sourceRecorded = Array.isArray(record.inheritanceHistory)
+                    && record.inheritanceHistory.some(function (entry) {
+                        return entry && entry.sourceEventId === options.sourceEventId;
+                    });
+                if (!alreadyIncluded && sourceRecorded) households.push(record);
+            });
+        }
         if (!Array.isArray(households) || households.length === 0) {
             return _ok({ processed: [], deathYear: year, sourceEventId: options.sourceEventId,
                 reason: 'Character was not a household head at the death year' });
@@ -709,18 +720,32 @@
         var failures = [];
         for (var i = 0; i < households.length; i++) {
             var h = households[i];
+            var existingInheritance = Array.isArray(h.inheritanceHistory)
+                ? h.inheritanceHistory.find(function (entry) {
+                    return entry && entry.sourceEventId === options.sourceEventId;
+                }) : null;
             var heirs = _queries.getHouseholdHeirs(h.id, characterId, {
                 referenceYear: year,
                 includeExternal: options.includeExternal !== false,
                 minAge: options.minAge !== undefined ? options.minAge : 16,
                 maxAge: options.maxAge !== undefined ? options.maxAge : 60
             });
-            if (!heirs.length) {
+            var heirId = existingInheritance ? existingInheritance.heirId
+                : (heirs.length ? heirs[0].id : null);
+            if (existingInheritance && !heirs.some(function (candidate) { return candidate.id === heirId; })) {
+                failures.push({
+                    householdId: h.id,
+                    code: 'INHERITANCE_HEIR_NOT_ELIGIBLE',
+                    reason: 'The original heir is not eligible in the corrected death year; a different heir will not be substituted automatically.'
+                });
+                continue;
+            }
+            if (!heirId) {
                 processed.push({ householdId: h.id, action: 'decision_required', success: true,
                     reason: 'No eligible heir. Household status and residence occupancy were left unchanged.' });
                 continue;
             }
-            var result = transferHouseholdToHeir(h.id, heirs[0].id, {
+            var result = transferHouseholdToHeir(h.id, heirId, {
                 year: year, sourceEventId: options.sourceEventId,
                 deceasedId: characterId, role: options.heirRole || 'Head',
                 recordHistory: options.recordHistory !== false
@@ -731,7 +756,8 @@
             });
             processed.push({
                 householdId: h.id, householdName: h.name, action: 'inheritance',
-                heirId: heirs[0].id, heirName: heirs[0].displayName,
+                heirId: heirId,
+                heirName: (heirs.find(function (candidate) { return candidate.id === heirId; }) || {}).displayName || null,
                 success: result.success === true, transferResult: result
             });
         }
@@ -795,6 +821,11 @@
             ? household.inheritanceHistory.find(function (entry) {
                 return entry && entry.sourceEventId === sourceEventId;
             }) : null;
+        if (existing && existing.year === year
+            && existing.deceasedId === options.deceasedId && existing.heirId === heirId) {
+            return _ok({ householdId: householdId, heirId: heirId,
+                sourceEventId: sourceEventId, year: year, alreadyApplied: true });
+        }
         if (!existing && year !== currentYear) {
             return _fail('HISTORICAL_INHERITANCE_UNSUPPORTED',
                 'A new household inheritance can only be applied in the current world year. Existing source-keyed inheritance can be corrected historically.');
