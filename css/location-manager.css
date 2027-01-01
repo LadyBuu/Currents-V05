@@ -891,3 +891,4 @@ body {
 .loc-hier-tree { margin: 0; padding-left: 16px; border-left: 1px solid var(--border); list-style: none; }
 .loc-hier-tree button { min-height: 30px; padding: 4px 8px; border: 0; border-radius: var(--radius); background: none; color: var(--text); font: .78rem var(--f-body); cursor: pointer; }
 .loc-inside button:hover, .loc-hier-tree button:hover { background: var(--accent-dim); }
+.loc-hier-cycle-warning { color: var(--danger); font-size: .62rem; }

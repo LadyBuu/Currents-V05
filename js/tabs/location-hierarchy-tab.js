@@ -189,16 +189,23 @@
         return html;
     }
 
-    function _renderBranch(parentId, Q) {
+    function _renderBranch(parentId, Q, ancestors) {
+        ancestors = ancestors || Object.create(null);
+        if (ancestors[parentId]) return '';
+        var branchAncestors = Object.assign(Object.create(null), ancestors);
+        branchAncestors[parentId] = true;
         var children = (Q.getPlaceChildren(parentId) || []).slice().sort(function (a, b) {
             return String(a.displayName).localeCompare(String(b.displayName));
         });
         if (!children.length) return '';
         return '<ul class="loc-hier-tree">' + children.map(function (child) {
-            return '<li><button type="button" data-action="navigate" data-id="' + _esc(child.id) + '">' +
+            var label = '<button type="button" data-action="navigate" data-id="' + _esc(child.id) + '">' +
                 _esc(child.displayName) + ' <small>' +
-                _esc(Q.getLocationTypeName(child.typeId) || 'Unknown') + '</small></button>' +
-                _renderBranch(child.id, Q) + '</li>';
+                _esc(Q.getLocationTypeName(child.typeId) || 'Unknown') + '</small></button>';
+            if (branchAncestors[child.id]) {
+                return '<li>' + label + ' <small class="loc-hier-cycle-warning">Circular parent reference omitted</small></li>';
+            }
+            return '<li>' + label + _renderBranch(child.id, Q, branchAncestors) + '</li>';
         }).join('') + '</ul>';
     }
 

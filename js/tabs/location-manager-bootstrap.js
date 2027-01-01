@@ -345,6 +345,9 @@
                         _selectLocation(id);
                     }
                 });
+                // The renderer rebuilds the tree, so reapply the current query
+                // after every refresh or selection-driven sidebar render.
+                _filterTree();
                 return;
             } catch (e) {
                 console.error('[location-manager] renderLocationList failed:', e);
