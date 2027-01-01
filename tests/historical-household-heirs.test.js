@@ -650,7 +650,7 @@ test('external household heir receives household enterprises without a household
             IndustryCommands: {
                 transferHouseholdEnterprisesToHeir: (sourceId, targetId, options) => {
                     enterpriseCalls.push({ sourceId, targetId, options });
-                    return { success: true, enterpriseIds: ['mill', 'farm'] };
+                    return { success: true, movedIds: ['mill', 'farm'] };
                 }
             }
         },
