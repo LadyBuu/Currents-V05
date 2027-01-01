@@ -172,6 +172,10 @@ test('EducationCommands accepts canonical BCE and year-zero calendar years', () 
     assert.match(source, /_isValidWorldYear\(effectiveYear\)/);
     assert.match(source, /_isValidWorldYear\(foundedYear\)/);
     assert.match(source, /_isValidWorldYear\(departureYear\)/);
+    assert.match(source, /_isValidWorldYear\\(withdrawalYear\\)/);
+    assert.match(source, /_isValidWorldYear\\(enrollmentYear\\)/);
+    assert.match(source, /_isValidWorldYear\\(graduationYear\\)/);
+    assert.match(source, /_isValidWorldYear\\(deathYear\\)/);
 });
 
 test('character education enrollment records accept year zero and BCE years', () => {
@@ -641,4 +645,24 @@ test('historical student progression remains queryable after graduation without 
     const reenrolled = queries.getStudentProgressionAtYear('school-progression', 'student-progression', 1413);
     assert.equal(reenrolled.year, 1412);
     assert.equal(reenrolled.skillGains[0].newLevel, 32);
+});
+
+
+test('Education lifecycle modals accept BCE and year-zero calendar dates but keep degree years ordinal', () => {
+    const source = fs.readFileSync(
+        path.join(root, 'js/education/modals-education.js'), 'utf8'
+    );
+    assert.match(source, /function _isValidWorldYear\(year\)/);
+    assert.match(source, /_isValidWorldYear\(enrollYear\)/);
+    assert.match(source, /_isValidWorldYear\(startYear\)/);
+    assert.match(source, /_isValidWorldYear\(gradYear\)/);
+    assert.match(source, /_isValidWorldYear\(withdrawalYear\)/);
+    assert.match(source, /_isValidWorldYear\(enrolledYear\)/);
+    assert.match(source, /_isValidWorldYear\(graduationYear\)/);
+    assert.match(source, /id="enrollYear"[\s\S]*?min="-10000"/);
+    assert.match(source, /id="headmasterStartYear"[\s\S]*?min="-10000"/);
+    assert.match(source, /id="graduateYear"[\s\S]*?min="-10000"/);
+    assert.match(source, /id="educationWithdrawalYear"[\s\S]*?min="-10000"/);
+    assert.match(source, /id="enrollDegreeYear"[\s\S]*?min="1"/);
+    assert.match(source, /id="editStudentDegreeYear" min="1"/);
 });
