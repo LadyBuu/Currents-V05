@@ -617,7 +617,7 @@ test('retryDeathCascade targets an earlier manual death by sourceEventId after l
     };
     vm.runInNewContext(
         extractFunction(lifecycleSource, 'retryDeathCascade') +
-        '\\nthis.retry = retryDeathCascade;',
+        '; this.retry = retryDeathCascade;',
         context
     );
 
@@ -663,7 +663,7 @@ test('retryDeathCascade rejects an unknown sourceEventId without dispatching', (
     };
     vm.runInNewContext(
         extractFunction(lifecycleSource, 'retryDeathCascade') +
-        '\\nthis.retry = retryDeathCascade;',
+        '; this.retry = retryDeathCascade;',
         context
     );
 
@@ -688,7 +688,7 @@ test('retryDeathCascade rejects malformed sourceEventId selectors', () => {
     };
     vm.runInNewContext(
         extractFunction(lifecycleSource, 'retryDeathCascade') +
-        '\\nthis.retry = retryDeathCascade;',
+        '; this.retry = retryDeathCascade;',
         context
     );
     const result = context.retry('manual-multi-life', { sourceEventId: 42 });
