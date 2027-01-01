@@ -41,6 +41,10 @@
                 if (hasKnownStartYear) {
                     startYear = Number(a.startYear);
                     if (!Number.isInteger(startYear) || startYear > deathYear) return;
+                } else if (deathYear !== window.getCurrentYear()) {
+                    // An undated legacy appointment cannot safely be assumed
+                    // to have existed during an earlier historical death.
+                    return;
                 }
                 // Preserve appointments already ended by this year, but
                 // backdate only a death-ended appointment with known start
