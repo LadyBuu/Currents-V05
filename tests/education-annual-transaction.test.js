@@ -572,14 +572,14 @@ test('annual tuition reversal restores the household if the institution refund r
 });
 
 
-test('annual tuition reverses a prior payment when withdrawal predates the selected year', () => {
+test('annual tuition reverses a prior payment when year-zero withdrawal predates the selected year', () => {
     const priorPayment = {
         year: 42, amount: 100, householdId: 'house-a', status: 'paid',
         sourceKey: 'annual-tuition:school-a:student-a:42'
     };
     const harness = loadTuitionHarness({
         withdrawn: true,
-        withdrawalYear: 41,
+        withdrawalYear: 0,
         priorPayment
     });
 
