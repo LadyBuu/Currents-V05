@@ -506,6 +506,7 @@ test('death, resurrection and second death dispatch separate dated consequence y
         _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
         _isValidYearOrMissing: value => value === undefined || value === null || validYear(value),
         _fail: reason => ({ success: false, reason }),
+        _ok: data => Object.assign({ success: true }, data || {}),
         CS: {
             getLiveCharacterForMutation: id => id === character.id ? character : null,
             updateCharacter: (id, patch) => {
