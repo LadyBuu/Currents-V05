@@ -62,7 +62,7 @@ test('Education death correction backdates only explicit death-ended appointment
     };
     vm.runInNewContext(
         extractFunction(source, 'backdateDeathEventsForCharacter') +
-        '\\nthis.run = backdateDeathEventsForCharacter;',
+        '\nthis.run = backdateDeathEventsForCharacter;',
         context
     );
 
@@ -103,7 +103,7 @@ test('Education death correction rejects invalid years without mutating appointm
     };
     vm.runInNewContext(
         extractFunction(source, 'backdateDeathEventsForCharacter') +
-        '\\nthis.run = backdateDeathEventsForCharacter;',
+        '\nthis.run = backdateDeathEventsForCharacter;',
         context
     );
 
