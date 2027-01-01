@@ -1320,6 +1320,26 @@
             return _fail(validation.errors.join('; '));
         }
 
+        var deathEvent = {
+            type: 'death',
+            year: deathData.deathYear,
+            deathCause: deathData.deathCause,
+            deathCauseDetail: _isMissing(deathData.deathCauseDetail) ? '' : String(deathData.deathCauseDetail),
+            deathNotes: _isMissing(deathData.deathNotes) ? '' : String(deathData.deathNotes),
+            isMurder: deathData.isMurder === true,
+            killerId: _isMissing(deathData.killerId) ? null : deathData.killerId,
+            murderMotive: _isMissing(deathData.murderMotive) ? null : String(deathData.murderMotive),
+            murderMethod: _isMissing(deathData.murderMethod) ? null : String(deathData.murderMethod),
+            isExecution: deathData.isExecution === true,
+            executionReason: _isMissing(deathData.executionReason) ? null : String(deathData.executionReason),
+            executionMethod: _isMissing(deathData.executionMethod) ? null : String(deathData.executionMethod),
+            executionLocation: _isMissing(deathData.executionLocation) ? null : String(deathData.executionLocation)
+        };
+        if (typeof deathData.mortalityOperationId === 'string'
+            && deathData.mortalityOperationId.trim().length > 0) {
+            deathEvent.mortalityOperationId = deathData.mortalityOperationId;
+        }
+
         var patch = {
             isDeceased: true,
             deathYear: deathData.deathYear,
@@ -1349,31 +1369,7 @@
                 ? null
                 : String(deathData.executionLocation),
             lifeEvents: (Array.isArray(character.lifeEvents) ? character.lifeEvents.slice() : [])
-                .concat([{
-                    type: 'death',
-                    year: deathData.deathYear,
-                    deathCause: deathData.deathCause,
-                    deathCauseDetail: _isMissing(deathData.deathCauseDetail) ? '' : String(deathData.deathCauseDetail),
-                    deathNotes: _isMissing(deathData.deathNotes) ? '' : String(deathData.deathNotes),
-                    isMurder: deathData.isMurder === true,
-                    killerId: _isMissing(deathData.killerId) ? null : deathData.killerId,
-                    murderMotive: _isMissing(deathData.murderMotive)
-                        ? null
-                        : String(deathData.murderMotive),
-                    murderMethod: _isMissing(deathData.murderMethod)
-                        ? null
-                        : String(deathData.murderMethod),
-                    isExecution: deathData.isExecution === true,
-                    executionReason: _isMissing(deathData.executionReason)
-                        ? null
-                        : String(deathData.executionReason),
-                    executionMethod: _isMissing(deathData.executionMethod)
-                        ? null
-                        : String(deathData.executionMethod),
-                    executionLocation: _isMissing(deathData.executionLocation)
-                        ? null
-                        : String(deathData.executionLocation)
-                }]),
+                .concat([deathEvent]),
             updatedAt: Date.now()
         };
 
