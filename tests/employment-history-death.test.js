@@ -175,3 +175,17 @@ test('source-keyed employment death handler rejects malformed source identities 
     assert.equal(result.code, 'INVALID_SOURCE_EVENT_ID');
     assert.equal(harness.calls.length, 0);
 });
+
+
+test('legacy employment death retry cannot backdate a source-keyed ending', () => {
+    const harness = loadDeathHandler([
+        { id: 'keyed', startDate: '1910-01-01', endDate: '1930-12-31', notes: 'Employment ended due to death in 1930', endReasonSourceEventId: 'death:c1:life-1' },
+        { id: 'legacy', startDate: '1910-01-01', endDate: '1930-12-31', notes: 'Employment ended due to death in 1930' }
+    ]);
+    const result = harness.handle('c1', { deathYear: 1920 });
+    assert.equal(result.success, true);
+    assert.deepEqual(Array.from(result.ended), ['legacy']);
+    assert.deepEqual(Array.from(result.skipped), ['keyed']);
+    assert.equal(harness.calls.length, 1);
+    assert.equal(harness.calls[0].employmentId, 'legacy');
+});
