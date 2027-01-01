@@ -593,6 +593,36 @@ test('forward mortality dispatches the canonical death source event ID to cross-
     );
     assert.match(
         lifecycleSource,
-        /_dispatchDeathEffects\(\s*character, year, evaluation\.cause, evaluation\.causeDetail,\s*deathResult\.sourceEventId\s*\)/
+        /_dispatchDeathEffects\\(\\s*character, year, evaluation\\.cause, evaluation\\.causeDetail,\\s*deathResult\\.sourceEventId\\s*\\)/
     );
+
+    const calls = [];
+    const context = {
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        window: {
+            getCurrentYear: () => 1920,
+            FamilyCommands: null,
+            RankIssues: null,
+            EmploymentHistory: null,
+            HouseholdAssignment: {
+                processHouseholdInheritanceOnDeath: (id, options) => {
+                    calls.push({ id, options });
+                    return { success: true };
+                }
+            },
+            HouseholdCommands: null
+        }
+    };
+    vm.runInNewContext(
+        extractFunction(lifecycleSource, '_notifyCrossDomainDeath') +
+        '\\nthis.notify = _notifyCrossDomainDeath;',
+        context
+    );
+
+    const result = context.notify('heir-parent', 1910, 'death:heir-parent:life-2');
+    assert.equal(result.success, true);
+    assert.deepEqual(calls, [{
+        id: 'heir-parent',
+        options: { deathYear: 1910, sourceEventId: 'death:heir-parent:life-2' }
+    }]);
 });
