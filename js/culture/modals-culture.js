@@ -504,36 +504,137 @@
         var label = VM.labelFor(culture) || culture.name || culture.id;
         var message = 'Delete culture "' + label + '"? This cannot be undone.';
 
-        // deleteCulture refuses while anything still points at the culture,
-        // so say what will happen before the click, not after it.
-        var members = window.CharacterQueries.getAllCharacters()
-            .filter(function (c) { return c && c.cultureId === cultureId; });
-        var note = members.length
-            ? '<p class="ct-delete-confirm__note">' + members.length +
-              (members.length === 1 ? ' character is' : ' characters are') +
-              ' in this culture and will be left without one. Their appearance stays as it is.</p>'
-            : '';
+        // Deletion crosses into Character and Location ownership. Characters
+        // are deliberately unassigned here; Locations must be reassigned in
+        // their own manager. Check both domains before showing the dialog and
+        // again on confirmation so a stale dialog cannot partially mutate data.
+        function readDeleteDependencies() {
+            var characterQueries = window.CharacterQueries;
+            var locationQueries = window.LocationQueries;
+            if (!characterQueries || typeof characterQueries.getAllCharacters !== 'function') {
+                return { success: false, reason: 'Cannot verify Character references: CharacterQueries.getAllCharacters is required.' };
+            }
+            if (!locationQueries || typeof locationQueries.getAllPlaces !== 'function') {
+                return { success: false, reason: 'Cannot verify Location references: LocationQueries.getAllPlaces is required.' };
+            }
+            var characters;
+            var places;
+            try {
+                characters = characterQueries.getAllCharacters();
+                places = locationQueries.getAllPlaces();
+            } catch (e) {
+                return { success: false, reason: 'Could not verify dependent records: ' + (e.message || String(e)) };
+            }
+            if (!Array.isArray(characters) || !Array.isArray(places)) {
+                return { success: false, reason: 'Could not verify dependent records: query results must be arrays.' };
+            }
+            if (characters.some(function (item) { return !item || typeof item !== 'object'; }) ||
+                places.some(function (item) { return !item || typeof item !== 'object'; })) {
+                return { success: false, reason: 'Could not verify dependent records: a malformed Character or Location record was found.' };
+            }
+            return {
+                success: true,
+                members: characters.filter(function (c) { return c.cultureId === cultureId; }),
+                blockingPlaces: places.filter(function (p) { return p.cultureId === cultureId; })
+            };
+        }
+
+        var initial = readDeleteDependencies();
+        if (!initial.success) {
+            _toast('Failed to prepare culture deletion: ' + initial.reason, 'error');
+            return;
+        }
+
+        function deleteNote(dependencies) {
+            var parts = [];
+            if (dependencies.members.length) {
+                parts.push(dependencies.members.length +
+                    (dependencies.members.length === 1
+                        ? ' character will be unassigned. Their appearance stays as it is.'
+                        : ' characters will be unassigned. Their appearances stay as they are.'));
+            }
+            if (dependencies.blockingPlaces.length) {
+                parts.push(dependencies.blockingPlaces.length +
+                    (dependencies.blockingPlaces.length === 1
+                        ? ' location still references this culture.'
+                        : ' locations still reference this culture.') +
+                    ' Reassign or clear those references in Location Manager before deleting. No character assignments will be changed until those references are cleared.');
+            }
+            return parts.length
+                ? '<p class="ct-delete-confirm__note">' + _esc(parts.join(' ')) + '</p>'
+                : '';
+        }
 
         window.openModal({
             titleHtml: 'Delete Culture',
-            contentHtml: '<div class="ct-delete-confirm"><p>' + _esc(message) + '</p>' + note + '</div>',
+            contentHtml: '<div class="ct-delete-confirm"><p>' + _esc(message) + '</p>' + deleteNote(initial) + '</div>',
             confirmText: 'Delete',
             cancelText: 'Cancel',
             onConfirm: function () {
-                var unassigned = [];
-                for (var i = 0; i < members.length; i++) {
-                    var change = window.CharacterCommands.updateCharacter(members[i].id, { cultureId: null });
-                    if (!change || change.success !== true) break;
-                    unassigned.push(members[i].id);
+                var current = readDeleteDependencies();
+                if (!current.success) {
+                    return _handleCommandResult(
+                        current,
+                        'Culture deleted: ' + label,
+                        'Failed to delete culture',
+                        onSuccess
+                    );
                 }
-                var result = unassigned.length === members.length
-                    ? CC.deleteCulture(cultureId)
-                    : { success: false, reason: 'Could not unassign its characters.' };
+                if (current.blockingPlaces.length) {
+                    return _handleCommandResult(
+                        {
+                            success: false,
+                            reason: current.blockingPlaces.length +
+                                (current.blockingPlaces.length === 1
+                                    ? ' location still references this culture. Reassign or clear it in Location Manager first.'
+                                    : ' locations still reference this culture. Reassign or clear them in Location Manager first.')
+                        },
+                        'Culture deleted: ' + label,
+                        'Failed to delete culture',
+                        onSuccess
+                    );
+                }
+
+                var characterCommands = window.CharacterCommands;
+                if (current.members.length &&
+                    (!characterCommands || typeof characterCommands.updateCharacter !== 'function')) {
+                    return _handleCommandResult(
+                        { success: false, reason: 'CharacterCommands.updateCharacter is required to unassign culture members.' },
+                        'Culture deleted: ' + label,
+                        'Failed to delete culture',
+                        onSuccess
+                    );
+                }
+
+                var unassigned = [];
+                var failureReason = null;
+                for (var i = 0; i < current.members.length; i++) {
+                    var change = characterCommands.updateCharacter(current.members[i].id, { cultureId: null });
+                    if (!change || change.success !== true) {
+                        failureReason = (change && change.reason) || 'Could not unassign character ' + current.members[i].id + '.';
+                        break;
+                    }
+                    unassigned.push(current.members[i].id);
+                }
+
+                var result = failureReason
+                    ? { success: false, reason: failureReason }
+                    : CC.deleteCulture(cultureId);
+
                 if (!result || result.success !== true) {
-                    // Put people back where they were if the delete did not happen.
+                    // Restore every changed character if deletion did not complete.
+                    var rollbackFailures = [];
                     unassigned.forEach(function (id) {
-                        window.CharacterCommands.updateCharacter(id, { cultureId: cultureId });
+                        var restored = characterCommands.updateCharacter(id, { cultureId: cultureId });
+                        if (!restored || restored.success !== true) rollbackFailures.push(id);
                     });
+                    if (rollbackFailures.length) {
+                        result = {
+                            success: false,
+                            reason: (result && result.reason ? result.reason + ' ' : '') +
+                                'Rollback also failed for character(s): ' + rollbackFailures.join(', ') + '.'
+                        };
+                    }
                 }
                 return _handleCommandResult(
                     result,
