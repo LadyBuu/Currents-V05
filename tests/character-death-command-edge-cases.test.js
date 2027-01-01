@@ -938,7 +938,7 @@ test('death-resurrection-second-death lifecycle runs household enterprise inheri
 
     const firstDeath = context.kill(character.id, { deathYear: 1910, deathCause: 'natural' });
     assert.equal(firstDeath.success, true);
-    assert.equal(firstDeath.cascade.success, true);
+    assert.equal(firstDeath.cascade.success, true, JSON.stringify(firstDeath.cascade));
     assert.equal(character.lifeEvents[0].sourceEventId, 'death:multi-life-household-head:life-1');
     assert.equal(enterprises.mill.ownerId, 'heir-household');
 
