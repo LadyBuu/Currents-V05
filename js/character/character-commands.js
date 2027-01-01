@@ -1822,6 +1822,7 @@
         var cur = String(input.currency || (salary === null ? 'G' : '')).trim().toUpperCase();
         if (!input.id || typeof input.id !== 'string') return { error: 'Employment record ID is required.' };
         if (!_isISOEmploymentDate(input.startDate)) return { error: 'Employment startDate must use YYYY-MM-DD.' };
+        if (input.endReasonSourceEventId != null && (typeof input.endReasonSourceEventId !== 'string' || !input.endReasonSourceEventId.trim())) return { error: 'Employment end sourceEventId must be a non-empty string or null.' };
         if (endDate !== null && (!_isISOEmploymentDate(endDate) || endDate < input.startDate)) {
             return { error: 'Employment endDate must be a valid date on or after startDate, or null.' };
         }
