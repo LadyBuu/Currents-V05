@@ -65,8 +65,15 @@ test('events can be filtered, and any person read in any year', async (t) => {
     await page.locator('#lifeYear').press('Enter');
     assert.match(await page.locator('#lifeView').textContent(), /Bo †/);
 
+    // Same default as the Character Manager: the dead are hidden until asked for.
+    await page.check('#peopleSidebar input[type="checkbox"]');
     await page.locator('[data-character-id="b"]').click();
     assert.equal(await page.locator('.tl-who p').textContent(), 'Died in 25, aged 23');
+
+    await page.click('#placeTab');
+    await page.locator('.location-tree-name', { hasText: 'Harbour' }).click();
+    assert.match(await page.locator('#residentCount').textContent(), /^1 person/);
+    await page.click('#lifeTab');
 
     await page.locator('#lifeYear').fill('-1');
     await page.locator('#lifeYear').press('Enter');
