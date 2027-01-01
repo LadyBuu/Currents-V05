@@ -1736,6 +1736,10 @@
             });
             if (!headEvent) return _fail('INHERITANCE_HEAD_HISTORY_MISSING',
                 'The source-keyed inheritance has no matching headship event to correct.');
+            if (headEvent.characterId !== record.heirId) {
+                return _fail('INHERITANCE_HEAD_HISTORY_CONFLICT',
+                    'The source-keyed headship event no longer names the recorded heir.');
+            }
             var heir = window.CharacterState && window.CharacterState._getLiveCharacterForMutation
                 ? window.CharacterState._getLiveCharacterForMutation(record.heirId) : null;
             var characterHistory = heir && Array.isArray(heir.householdHistory)
@@ -1757,7 +1761,14 @@
                 membershipEvent.joinedYear = record.year;
             }
             existing.year = record.year;
+            existing.correctedAt = Date.now();
             headEvent.year = record.year;
+            (Array.isArray(household.eventLog) ? household.eventLog : []).forEach(function (entry) {
+                if (entry && entry.sourceEventId === record.sourceEventId) {
+                    entry.year = record.year;
+                    entry.correctedAt = Date.now();
+                }
+            });
             (household.members || []).forEach(function (member) {
                 if (member && member.sourceEventId === record.sourceEventId) {
                     member.joinedYear = record.year;
