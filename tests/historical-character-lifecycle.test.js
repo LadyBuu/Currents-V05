@@ -834,3 +834,60 @@ test('persisted forward mortality rejects custom callbacks that cannot be replay
     }
     assert.deepEqual(Array.from(window.masterData.data.mortalityOperations), []);
 });
+
+
+test('persisted mortality refuses to mutate characters when the IndexedDB journal flush fails', async () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    let evaluations = 0;
+    let writes = 0;
+    const window = {
+        masterData: { data: { mortalityOperations: [] } },
+        getCurrentYear: () => 1900,
+        markDataDirty() {},
+        saveMasterData: () => true,
+        WorldStore: {
+            active: () => true,
+            flush: async () => false
+        }
+    };
+    const context = {
+        window,
+        _isPlainObject: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+        _isValidYear: value => Number.isInteger(value) && value > 0,
+        _mortalityOperationSignature: (start, count, seed, max) => JSON.stringify([start, count, seed, max]),
+        _mortalityOperationIdFor: signature => 'mortality-' + signature.length,
+        CS: {
+            getLivingCharacters: () => {
+                evaluations++;
+                return [{ id: 'should-not-be-evaluated' }];
+            },
+            getLiveCharacterForMutation: () => {
+                writes++;
+                return null;
+            }
+        },
+        console,
+        Date,
+        Math
+    };
+    vm.runInNewContext(
+        extractFunction(source, '_mortalityOperationSignature') +
+        '\n' + extractFunction(source, '_mortalityOperationIdFor') +
+        '\n' + extractFunction(source, '_persistMortalityOperation') +
+        '\n' + extractFunction(source, 'advanceMortality') +
+        '\nthis.advanceMortality = advanceMortality;',
+        context
+    );
+
+    const result = await context.advanceMortality(1, {
+        startYear: 1900,
+        operationId: 'durability-failure'
+    });
+    assert.equal(result.success, false);
+    assert.equal(result.code, 'MORTALITY_JOURNAL_SAVE_FAILED');
+    assert.equal(evaluations, 0);
+    assert.equal(writes, 0);
+});
