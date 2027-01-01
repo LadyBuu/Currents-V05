@@ -198,16 +198,6 @@
             };
         }
 
-        // Reconcile deaths before payroll/profit calculations. A deceased
-        // employee is moved into employment history rather than silently
-        // disappearing from the enterprise record.
-        var deceasedSync = IC.syncDeceasedWorkers
-            ? IC.syncDeceasedWorkers(enterpriseId)
-            : { success: true, deceasedWorkerIds: [] };
-        if (!deceasedSync || deceasedSync.success !== true) return deceasedSync;
-        var deceasedWorkersUpdated = (deceasedSync.deceasedWorkerIds || []).length;
-        enterprise = IQ.getEnterprise(enterpriseId);
-
         var currentYear = options.year === undefined || options.year === null
             ? window.getCurrentYear()
             : options.year;
@@ -215,6 +205,16 @@
             window.isValidYear(currentYear) !== true) {
             return { success: false, reason: 'Annual processing requires a valid world year.' };
         }
+
+        // Reconcile only deaths effective by the requested processing year.
+        // Using the permanent current isDeceased flag without the selected
+        // year removes a worker from an earlier historical year's payroll.
+        var deceasedSync = IC.syncDeceasedWorkers
+            ? IC.syncDeceasedWorkers(enterpriseId, { year: currentYear })
+            : { success: true, deceasedWorkerIds: [] };
+        if (!deceasedSync || deceasedSync.success !== true) return deceasedSync;
+        var deceasedWorkersUpdated = (deceasedSync.deceasedWorkerIds || []).length;
+        enterprise = IQ.getEnterprise(enterpriseId);
 
         var transition = IE.calculateAnnualTransition(enterprise, currentYear);
         if (!transition.ok) {
