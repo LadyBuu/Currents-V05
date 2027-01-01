@@ -547,7 +547,7 @@
                         !Number.isInteger(Number(started.year)) ||
                         Number(started.year) > Number(ended.year)) continue;
                     if (started.timestamp !== undefined && ended.timestamp !== undefined &&
-                        started.year === ended.year && started.timestamp > ended.timestamp) continue;
+                        started.timestamp > ended.timestamp) continue;
                     if (!matchingStart || Number(started.year) > Number(matchingStart.year) ||
                         (Number(started.year) === Number(matchingStart.year) &&
                             Number(started.timestamp || 0) > Number(matchingStart.timestamp || 0))) {
