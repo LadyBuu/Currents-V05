@@ -113,6 +113,7 @@
         var selectedId = options.selectedId || null;
         var showActions = options.showActions !== false;
         var showStats = options.showStats !== false;
+        var namesOnly = options.namesOnly === true;
 
         var html = '<div class="religion-list">';
 
@@ -120,7 +121,8 @@
             html += _renderReligionListItem(rows[i], {
                 selectedId: selectedId,
                 showActions: showActions,
-                showStats: showStats
+                showStats: showStats,
+                namesOnly: namesOnly
             });
         }
 
@@ -150,29 +152,34 @@
         html += '<div class="religion-item__body">';
         html += '<div class="religion-item__header">';
         html += '<span class="religion-item__name">' + _escapeHtml(row.displayName) + '</span>';
-        html += '<span class="' + _statusClass(row) + '">' + _escapeHtml(_statusLabel(row)) + '</span>';
+        // The sidebar is names only; a deprecated faith still says so.
+        if (!opts.namesOnly || row.isDeprecated) {
+            html += '<span class="' + _statusClass(row) + '">' + _escapeHtml(_statusLabel(row)) + '</span>';
+        }
 
-        if (row.isOrganized) {
+        if (row.isOrganized && !opts.namesOnly) {
             html += '<span class="religion-item__badge">Organized</span>';
         }
 
         html += '</div>';
 
-        html += '<div class="religion-item__meta">';
-        if (row.traitLabel) {
-            html += '<span class="' + _traitClass(row.traitId) + '">' + _escapeHtml(row.traitLabel) + '</span>';
-        }
-        if (row.leaderName) {
-            html += '<span class="religion-item__leader">' + _escapeHtml(row.leaderName) + '</span>';
-        }
-        if (row.locationNames.length > 0) {
-            var locText = row.locationNames.slice(0, 2).join(', ');
-            if (row.locationNames.length > 2) {
-                locText += ' (+' + (row.locationNames.length - 2) + ')';
+        if (!opts.namesOnly) {
+            html += '<div class="religion-item__meta">';
+            if (row.traitLabel) {
+                html += '<span class="' + _traitClass(row.traitId) + '">' + _escapeHtml(row.traitLabel) + '</span>';
             }
-            html += '<span class="religion-item__locations">' + _escapeHtml(locText) + '</span>';
+            if (row.leaderName) {
+                html += '<span class="religion-item__leader">' + _escapeHtml(row.leaderName) + '</span>';
+            }
+            if (row.locationNames.length > 0) {
+                var locText = row.locationNames.slice(0, 2).join(', ');
+                if (row.locationNames.length > 2) {
+                    locText += ' (+' + (row.locationNames.length - 2) + ')';
+                }
+                html += '<span class="religion-item__locations">' + _escapeHtml(locText) + '</span>';
+            }
+            html += '</div>';
         }
-        html += '</div>';
         html += '</div>';
         html += '</div>';
 

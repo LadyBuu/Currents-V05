@@ -424,9 +424,9 @@
                 '<span class="rt-tab__header-count">(' + laws.length + ')</span>' +
               '</div>' +
               '<div class="rt-tab__header-actions">' +
-                '<span class="rt-badge">' + lawCount + ' laws</span>' +
-                '<span class="rt-badge">' + tabooCount + ' taboos</span>' +
-                '<span class="rt-badge">' + guidelineCount + ' guidelines</span>' +
+                '<span class="rt-badge">' + lawCount + (lawCount === 1 ? ' law' : ' laws') + '</span>' +
+                '<span class="rt-badge">' + tabooCount + (tabooCount === 1 ? ' taboo' : ' taboos') + '</span>' +
+                '<span class="rt-badge">' + guidelineCount + (guidelineCount === 1 ? ' guideline' : ' guidelines') + '</span>' +
                 '<span class="rt-badge rt-badge--accent">' +
                   enforcedCount + ' enforced' +
                 '</span>' +
