@@ -410,7 +410,7 @@
     /**
      * Ongoing → ended. Fails if the edge is not ongoing.
      */
-    function endEdge(relationshipId, endYear, reason) {
+    function endEdge(relationshipId, endYear, reason, sourceEventId) {
         if (typeof relationshipId !== 'string' || relationshipId.length === 0) {
             return _fail('MISSING_ID', 'relationshipId is required');
         }
@@ -420,7 +420,7 @@
             ? reason
             : 'ended';
 
-        var result = RC.end(relationshipId, year, why);
+        var result = RC.end(relationshipId, year, why, sourceEventId);
         if (!result || !result.success) {
             return _fail(
                 (result && result.code) || 'EDGE_END_FAILED',
@@ -515,6 +515,7 @@
             target.id,
             options.endYear,
             typeof options.reason === 'string' ? options.reason : 'mastership ended'
+            , options.sourceEventId
         );
         if (!result.success) return result;
 
@@ -631,6 +632,7 @@
             rel.id,
             options.endYear,
             typeof options.reason === 'string' ? options.reason : 'employment ended'
+            , options.sourceEventId
         );
         if (!result.success) return result;
 
@@ -715,6 +717,7 @@
             rel.id,
             options.endYear,
             typeof options.reason === 'string' ? options.reason : 'left guild'
+            , options.sourceEventId
         );
         if (!result.success) return result;
 
