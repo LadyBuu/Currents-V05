@@ -1077,7 +1077,7 @@
             listHtml +=
                 '<label class="rt-bulk-item">' +
                   '<input type="checkbox" class="bulk-char-checkbox"' +
-                    ' value="' + _escapeHtml(ch.id) + '" checked>' +
+                    ' value="' + _escapeHtml(ch.id) + '">' +
                   '<span class="rt-bulk-item__name">' +
                     _escapeHtml(ch.name || '') + ' ' + _escapeHtml(ch.surname || '') +
                   '</span>' +

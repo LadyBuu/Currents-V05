@@ -186,6 +186,10 @@
     }
 
     function _getLocationOptions(selectedId) {
+        // Every level can be chosen, and nothing reads "All locations".
+        if (typeof window.getReligionLocationOptions === 'function') {
+            return window.getReligionLocationOptions(selectedId);
+        }
         if (typeof window.getFilteredLocationOptions === 'function') {
             return window.getFilteredLocationOptions(selectedId);
         }
