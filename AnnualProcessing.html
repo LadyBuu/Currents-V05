@@ -288,7 +288,8 @@ function boot(){
  }
  button.addEventListener('click',function(){
   if(button.disabled)return;
-  var year=Number(yearInput.value);
+  var rawYear=yearInput.value.trim();
+  var year=rawYear===''?NaN:Number(rawYear);
   if(!Number.isInteger(year)||typeof window.isValidYear!=='function'||!window.isValidYear(year)){
    window.alert('Enter a valid world year.');yearInput.focus();return;
   }
