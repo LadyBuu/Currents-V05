@@ -1,0 +1,110 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const TimelineData = require('../js/timeline/timeline-data.js');
+
+// The page hands in the real life-state rule from time.js, so the tests do too.
+const sandbox = { window: {}, console, Date };
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'core', 'time.js'), 'utf8'), sandbox);
+const lifeState = sandbox.window.getCharacterLifeStateAtYear;
+
+const make = data => TimelineData.create(data, { lifeState });
+
+function world() {
+    return {
+        currentYear: 40,
+        places: [{ id: 'land', name: 'Aland' }, { id: 'town', name: 'Harbour', parentId: 'land' },
+            { id: 'far', name: 'Faraway' }],
+        characters: [
+            { id: 'a', name: 'Ada', birthYear: 1, birthplaceId: 'town',
+                moves: [{ year: 20, locationId: 'far' }],
+                professions: [{ id: 'p', name: 'Smith', startYear: 18,
+                    skillHistory: [{ year: 18, skillLevel: 10 }, { year: 30, skillLevel: 60 }] }] },
+            { id: 'b', name: 'Bo', birthYear: 2, birthplaceId: 'town' },
+            { id: 'c', name: 'Cy', birthYear: 22, birthplaceId: 'far' },
+            { id: 'm', name: 'Mum', birthYear: -20, deathYear: 10, isDeceased: true }
+        ],
+        parentChildEdges: [
+            { parentId: 'a', childId: 'c', parentType: 'biological', status: 'ongoing' },
+            { parentId: 'm', childId: 'a', parentType: 'biological' },
+            { parentId: 'm', childId: 'b', parentType: 'biological' }
+        ],
+        relationships: [
+            { id: 'r1', type: 'committed', status: 'ended', participantA: 'a', participantB: 'b',
+                startYear: 20, endYear: 25, attributes: ['married'] },
+            { id: 'r2', type: 'friendship', status: 'active', participantA: 'a', participantB: 'b', startYear: 10 },
+            { id: 'r3', type: 'apprenticeship', status: 'active', participantA: 'b', participantB: 'a', startYear: 15 },
+            { id: 'r4', type: 'rivalry', status: 'declined', participantA: 'a', participantB: 'b', startYear: 15 }
+        ]
+    };
+}
+
+test('relationship events name both people', () => {
+    const titles = make(world()).events().map(e => e.title);
+    assert.ok(titles.includes('Ada and Bo married'));
+    assert.ok(titles.includes('Ada and Bo split up'));
+    assert.ok(titles.includes('Ada was apprenticed to Bo'));
+    assert.ok(!titles.some(t => /rivals|unknown/i.test(t)));
+});
+
+test('filters by category, years, person, place and text', () => {
+    const t = make(world());
+    assert.ok(t.filter({ hidden: ['romance'] }).every(e => e.category !== 'romance'));
+    assert.ok(t.filter({ from: 20, to: 22 }).every(e => e.year >= 20 && e.year <= 22));
+    assert.ok(t.filter({ characterId: 'c' }).every(e => e.characterIds.includes('c')));
+    assert.deepEqual(t.filter({ placeId: 'land', search: 'born' }).map(e => e.characterIds[0]), ['a', 'b']);
+});
+
+test('a snapshot shows only what was true that year', () => {
+    const t = make(world());
+    const then = t.snapshot('a', 22);
+    assert.equal(then.person.age, 21);
+    assert.deepEqual(then.location, ['Faraway']);
+    assert.deepEqual(then.partners.map(p => [p.id, p.note]), [['b', 'married since 20']]);
+    assert.deepEqual(then.children.map(p => p.id), ['c']);
+    assert.deepEqual(then.siblings.map(p => p.id), ['b']);
+    assert.equal(then.parents[0].status, 'deceased');
+    // Mum only has the old-style death summary; the year must still come through.
+    assert.deepEqual([then.parents[0].deathYear, then.parents[0].age], [10, 30]);
+    assert.equal(then.skills[0].level, 10);
+    assert.deepEqual(then.ties.map(p => p.note), ['master since 15']);
+
+    const later = t.snapshot('a', 35);
+    assert.deepEqual(later.partners, []);
+    assert.equal(later.skills[0].level, 60);
+});
+
+test('someone not yet born has nothing to report', () => {
+    const t = make(world());
+    const snap = t.snapshot('c', 5);
+    assert.equal(snap.person.status, 'not_born');
+    assert.deepEqual(snap.location, []);
+    assert.deepEqual(t.snapshot('a', 12).children, []);
+});
+
+// Dated deaths are history: a later resurrection must not erase them.
+function lives(character) {
+    return make({ characters: [Object.assign({ id: 'c1', name: 'Ada' }, character)] }).events()
+        .filter(e => e.type === 'death' || e.type === 'resurrection');
+}
+
+test('dated deaths survive resurrection, without duplicating the summary', () => {
+    const events = lives({ isDeceased: true, deathYear: 1930, lifeEvents: [
+        { type: 'death', year: 1920, deathCause: 'illness' },
+        { type: 'resurrection', year: 1925 },
+        { type: 'death', year: 1930, deathCause: 'accident' }
+    ] });
+    assert.deepEqual(events.map(e => [e.type, e.year]),
+        [['death', 1920], ['resurrection', 1925], ['death', 1930]]);
+    assert.equal(events[0].description, 'Cause: illness');
+    assert.deepEqual(events[0].characterIds, ['c1']);
+});
+
+test('a death recorded only as a summary still appears', () => {
+    const events = lives({ isDeceased: true, deathYear: 1910, deathCause: 'natural' });
+    assert.deepEqual(events.map(e => [e.id, e.year, e.description]), [['death_c1', 1910, 'Cause: natural']]);
+});
