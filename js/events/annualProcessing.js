@@ -1580,8 +1580,8 @@
             // =====================================================================
             if (!dryRun) {
                 var summaryMsg = 'Annual processing complete for year ' + processYear + ': ' +
-                    results.characters.aged + ' characters aged, ' +
-                    results.characters.died + ' died, ' +
+                    results.characters.aged + ' alive in the selected-year snapshot, ' +
+                    results.characters.died + ' already deceased in that year, ' +
                     results.salaries.paid + ' salaries paid (' + Math.round(results.salaries.totalAmount) + ' gold), ' +
                     results.tuition.processed + ' tuition payments (' + Math.round(results.tuition.totalAmount) + ' gold), ' +
                     results.education.processedStudents + ' students processed, ' +
@@ -1622,8 +1622,8 @@
                     var toastMsg = annualSaveSucceeded
                         ? 'Year ' + processYear + ' complete: '
                         : 'Year ' + processYear + ' finished but NOT SAVED: ' +
-                        results.characters.aged + ' aged, ' +
-                        results.characters.died + ' died';
+                        results.characters.aged + ' alive in the selected-year snapshot, ' +
+                        results.characters.died + ' already deceased in that year';
                     if (results.salaries.paid > 0) {
                         toastMsg += ', ' + results.salaries.paid + ' salaries paid';
                     }
