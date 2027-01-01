@@ -87,6 +87,9 @@ body{display:flex;flex-direction:column;background:var(--bg);color:var(--text);f
 .events-adoption-candidate small { color:var(--dim); font-size:0.6rem; }
 .events-adoption-aid { font-size:0.58rem; color:var(--accent); }
 .events-adoption-show-singles { font-size:0.65rem; color:var(--text); }
+.events-adoption-age-filters { display:flex; flex-wrap:wrap; gap:.45rem; }
+.events-adoption-age-filters label { display:flex; align-items:center; gap:.35rem; color:var(--text); font-size:.65rem; }
+.events-adoption-age-filters input { width:4.25rem; min-width:0; padding:.3rem .4rem; border:1px solid var(--border); border-radius:.4rem; background:var(--bg2); color:var(--text); font:inherit; }
 .events-adoption-create-controls { display:flex; justify-content:space-between; align-items:center; gap:0.5rem; }
 @media(max-width:700px){.events-adoption-columns{grid-template-columns:1fr;}}
 .events-adoption-tab {
