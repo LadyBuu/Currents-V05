@@ -855,6 +855,10 @@
                 canonical.leader.startYear !== null) {
                 var activeStartYear = Number(canonical.leader.startYear);
                 if (!Number.isInteger(activeStartYear) || activeStartYear > deathYear) return;
+            } else if (deathYear !== _getCurrentYear()) {
+                // An undated legacy leader term cannot safely be assumed to
+                // have existed during an earlier historical death.
+                return;
             }
             var result = endReligionLeaderTerm(canonical.id, characterId, deathYear, 'Leader died');
             if (!result.success) failures.push(result.reason);
