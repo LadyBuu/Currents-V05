@@ -172,6 +172,10 @@ test('EducationCommands accepts canonical BCE and year-zero calendar years', () 
     assert.match(source, /_isValidWorldYear\(effectiveYear\)/);
     assert.match(source, /_isValidWorldYear\(foundedYear\)/);
     assert.match(source, /_isValidWorldYear\(departureYear\)/);
+    assert.match(source, /_isValidWorldYear\(withdrawalYear\)/);
+    assert.match(source, /_isValidWorldYear\(enrollmentYear\)/);
+    assert.match(source, /_isValidWorldYear\(graduationYear\)/);
+    assert.match(source, /_isValidWorldYear\(deathYear\)/);
 });
 
 test('character education enrollment records accept year zero and BCE years', () => {
