@@ -3564,8 +3564,8 @@
 
         var enrollmentYear = _isMissing(data.enrolledYear)
             ? window.getCurrentYear() : Number(data.enrolledYear);
-        if (!Number.isInteger(enrollmentYear) || enrollmentYear < 1) {
-            return _fail('Enrollment year must be a positive integer.');
+        if (!_isValidYearOrMissing(enrollmentYear)) {
+            return _fail('Enrollment year must be a valid world year.');
         }
         var statusHistory = Array.isArray(current && current.statusHistory)
             ? current.statusHistory.map(function (event) { return Object.assign({}, event); }) : [];
@@ -3705,8 +3705,8 @@
 
         var graduationYear = _isMissing(data.graduationYear)
             ? window.getCurrentYear() : Number(data.graduationYear);
-        if (!Number.isInteger(graduationYear) || graduationYear < 1) {
-            return _fail('Graduation year must be a positive integer.');
+        if (!_isValidYearOrMissing(graduationYear)) {
+            return _fail('Graduation year must be a valid world year.');
         }
         var statusHistory = Array.isArray(current.statusHistory)
             ? current.statusHistory.map(function (event) { return Object.assign({}, event); }) : [];
@@ -3796,8 +3796,8 @@
         }
 
         var withdrawalYear = _isMissing(data.year) ? window.getCurrentYear() : Number(data.year);
-        if (!Number.isInteger(withdrawalYear) || withdrawalYear < 1) {
-            return _fail('Withdrawal year must be a positive integer.');
+        if (!_isValidYearOrMissing(withdrawalYear)) {
+            return _fail('Withdrawal year must be a valid world year.');
         }
         var statusHistory = Array.isArray(current.statusHistory)
             ? current.statusHistory.map(function (event) { return Object.assign({}, event); }) : [];
@@ -3860,8 +3860,8 @@
 
         var graduationYear = _isMissing(data.graduationYear)
             ? window.getCurrentYear() : Number(data.graduationYear);
-        if (!Number.isInteger(graduationYear) || graduationYear < 1) {
-            return _fail('Graduation year must be a positive integer.');
+        if (!_isValidYearOrMissing(graduationYear)) {
+            return _fail('Graduation year must be a valid world year.');
         }
         var statusHistory = Array.isArray(current.statusHistory)
             ? current.statusHistory.map(function (event) { return Object.assign({}, event); }) : [];
