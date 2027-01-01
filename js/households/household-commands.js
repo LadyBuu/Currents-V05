@@ -3984,10 +3984,10 @@
         assignments.forEach(function (a) {
             if (!a || a.characterId !== characterId) return;
             var hasKnownStartYear = a.startYear !== undefined && a.startYear !== null;
-            var assignmentStart = null;
+            var assignmentStartYear = null;
             if (hasKnownStartYear) {
-                assignmentStart = Number(a.startYear);
-                if (!Number.isInteger(assignmentStart) || assignmentStart > y) return;
+                assignmentStartYear = Number(a.startYear);
+                if (!Number.isInteger(assignmentStartYear) || assignmentStartYear > y) return;
             } else if (y !== _getCurrentYear()) {
                 // An undated legacy duty cannot safely be projected into an
                 // earlier death year. It may have been created after that
@@ -4003,8 +4003,8 @@
                 // generic or undated records remain untouched.
                 if (a.endReason !== 'Holder died' || !hasKnownStartYear) return;
             }
-            if (assignmentStart === null) assignmentStart = y;
-            a.endYear = Math.max(y, assignmentStart);
+            if (assignmentStartYear === null) assignmentStartYear = y;
+            a.endYear = Math.max(y, assignmentStartYear);
             a.endReason = 'Holder died';
             a.updatedAt = Date.now();
             changed = true;
