@@ -448,3 +448,32 @@ test('service creation and wage adjustment preserve effective-year wage history'
     assert.match(servants, /Promotion cannot take effect before service starts/);
     assert.match(servants, /entry\.year < promotionYear/);
 });
+
+
+test('historical net worth refuses to reuse current personal cash, bank balances or debt', () => {
+    const wealth = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'economy', 'wealth-system.js'),
+        'utf8'
+    );
+    const branchStart = wealth.indexOf("if (historical && seenChars.length) {");
+    const fallbackStart = wealth.indexOf("} else {", branchStart);
+    const historicalPersonalBranch = wealth.slice(branchStart, fallbackStart);
+    assert.match(historicalPersonalBranch, /Member cash, bank balances and personal debt have no dated balance history/);
+    assert.equal(/Number\(c\.wealth\)|_bankTotal\(cid, cur\)|Number\(c\.debt\)/.test(historicalPersonalBranch), false);
+    assert.match(wealth, /result\.netWorth = historical && !result\.historicalComplete\s*\? null/);
+    assert.match(wealth, /function _bankTotal\(cid, cur\)/);
+});
+
+test('historical household wealth remains incomplete when a member has no dated personal balances', () => {
+    const wealth = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'economy', 'wealth-system.js'),
+        'utf8'
+    );
+    assert.match(wealth, /result\.unknownSources\.push\('Member cash, bank balances and personal debt have no dated balance history'\)/);
+    assert.match(wealth, /result\.historicalComplete = result\.unknownSources\.length === 0/);
+    const branchStart = wealth.indexOf("if (historical && seenChars.length) {");
+    const fallbackStart = wealth.indexOf("} else {", branchStart);
+    const historicalPersonalBranch = wealth.slice(branchStart, fallbackStart);
+    assert.ok(historicalPersonalBranch.includes('result.unknownSources.push'));
+    assert.equal(/Number\(c\.wealth\)|_bankTotal\(cid, cur\)|Number\(c\.debt\)/.test(historicalPersonalBranch), false);
+});
