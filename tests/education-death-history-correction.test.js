@@ -197,3 +197,25 @@ test('source-keyed Education death correction rejects legacy unkeyed effects rat
     assert.equal(institution.history[1].year, 1930);
     assert.equal(result.corrected.length, 0);
 });
+
+
+test('Education death handler validates source identity before changing appointment rosters', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'education', 'education-commands.js'),
+        'utf8'
+    );
+    const handler = extractFunction(source, 'handleCharacterDeath');
+    assert.match(handler, /sourceEventId !== undefined && sourceEventId !== null/);
+    assert.match(handler, /sourceEventId = sourceEventId \|\| null/);
+    assert.ok(handler.indexOf('A non-empty death sourceEventId') < handler.indexOf('window.masterData.data.educationalInstitutions'));
+});
+
+test('Education teacher and headmaster death endings retain the source event identity', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'education', 'education-history.js'),
+        'utf8'
+    );
+    assert.match(source, /function recordTeacherDeparted\(institutionId, teacherId, year, reason, notes, sourceEventId\)/);
+    assert.match(source, /function recordHeadmasterEnded\(institutionId, characterId, year, reason, notes, sourceEventId\)/);
+    assert.match(source, /metadata: sourceEventId \? \{ sourceEventId: sourceEventId \} : null/);
+});
