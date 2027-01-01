@@ -699,8 +699,16 @@
 
         var year = _resolveYear(options.deathYear);
         if (year === null) return _fail('INVALID_YEAR', 'Invalid death year');
+        var currentYear = typeof window.getCurrentYear === 'function'
+            ? window.getCurrentYear() : null;
+        if (currentYear === null || year !== currentYear) {
+            return _fail('HISTORICAL_INHERITANCE_UNSUPPORTED',
+                'Household inheritance mutation is not yet source-keyed for historical correction; no current household roster was changed.');
+        }
 
-        var households = _queries.getHouseholdsHeadedBy(characterId);
+        var households = _queries.getHouseholdsHeadedBy(characterId, {
+            referenceYear: year
+        });
         if (households.length === 0) {
             return _ok({
                 processed: [],

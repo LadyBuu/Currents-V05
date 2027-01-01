@@ -529,14 +529,25 @@
         });
         var seen = {};
         var result = [];
+        var referenceYear = options.referenceYear;
+        var hasHistoricalYear = typeof referenceYear === 'number'
+            && Number.isInteger(referenceYear);
         for (var i = 0; i < all.length; i++) {
             var household = all[i];
-            if (seen[household.id]) continue;
+            if (!household || !household.id || seen[household.id]) continue;
+            if (hasHistoricalYear) {
+                var historicalHead = getHouseholdHeadAtYear(household.id, referenceYear);
+                if (historicalHead && historicalHead.characterId === characterId) {
+                    seen[household.id] = true;
+                    result.push(_snapshotHousehold(household));
+                }
+                continue;
+            }
             var members = household.members;
             if (!Array.isArray(members)) continue;
             for (var j = 0; j < members.length; j++) {
                 var m = members[j];
-                if (m.characterId === characterId && m.isHead) {
+                if (m && m.characterId === characterId && m.isHead) {
                     seen[household.id] = true;
                     result.push(_snapshotHousehold(household));
                     break;
@@ -1518,51 +1529,60 @@
         var seen = Object.create(null);
         var candidates = [];
 
-        // 1) Current household members
-        if (Array.isArray(household.members)) {
-            for (var i = 0; i < household.members.length; i++) {
-                var member = household.members[i];
-                if (member.characterId === deceasedId) continue;
-
-                var character = _lookupCharacter(member.characterId);
-                if (!character) continue;
-                if (character.isDeceased) continue;
-
-                var age = _ageAt(character, referenceYear);
-                if (age === null) continue;
-
-                if (seen[character.id]) continue;
-                seen[character.id] = true;
-
-                candidates.push({
-                    id: character.id,
-                    name: character.name || '',
-                    surname: character.surname || '',
-                    displayName: (character.name || '') +
-                        (character.surname ? ' ' + character.surname : ''),
-                    age: age,
-                    isHead: member.isHead === true,
-                    type: 'family',
-                    relation: 'member',
-                    source: 'household'
-                });
-            }
+        // Household candidates are projected at the requested year. The
+        // current roster and current isDeceased flag are not historical facts:
+        // a person may have joined later or died after the succession year.
+        var projectedMembers = typeof referenceYear === 'number'
+            ? getHouseholdMembersAtYear(householdId, referenceYear) : [];
+        if (projectedMembers.length === 0 && typeof referenceYear !== 'number') {
+            projectedMembers = (Array.isArray(household.members) ? household.members : [])
+                .map(function (member) {
+                    if (!member || !member.characterId) return null;
+                    var character = _lookupCharacter(member.characterId);
+                    if (!character) return null;
+                    return {
+                        characterId: member.characterId,
+                        character: character,
+                        isHead: member.isHead === true,
+                        type: member.type
+                    };
+                }).filter(Boolean);
+        }
+        for (var i = 0; i < projectedMembers.length; i++) {
+            var member = projectedMembers[i];
+            if (!member || member.characterId === deceasedId) continue;
+            var character = member.character || _characterAtYear(member.characterId, referenceYear);
+            if (!character || character.isDeceased === true) continue;
+            var age = typeof member.age === 'number'
+                ? member.age : _ageAt(character, referenceYear);
+            if (age === null) continue;
+            if (seen[character.id]) continue;
+            seen[character.id] = true;
+            candidates.push({
+                id: character.id,
+                name: character.name || '',
+                surname: character.surname || '',
+                displayName: (character.name || '') +
+                    (character.surname ? ' ' + character.surname : ''),
+                age: age,
+                isHead: member.isHead === true,
+                type: 'family',
+                relation: 'member',
+                source: 'household'
+            });
         }
 
-        // 2) External: biological children and siblings of the deceased
+        // External candidates must also be alive in the succession year.
         if (includeExternal && deceasedId) {
-            // Biological children
             var childIds = _fq.getBiologicalChildIds(deceasedId);
             if (Array.isArray(childIds)) {
                 for (var c = 0; c < childIds.length; c++) {
                     var childId = childIds[c];
                     if (seen[childId]) continue;
-                    var child = _lookupCharacter(childId);
-                    if (!child || child.isDeceased) continue;
-
+                    var child = _characterAtYear(childId, referenceYear);
+                    if (!child || child.isDeceased === true) continue;
                     var childAge = _ageAt(child, referenceYear);
                     if (childAge === null) continue;
-
                     seen[child.id] = true;
                     candidates.push({
                         id: child.id,
@@ -1579,25 +1599,18 @@
                 }
             }
 
-            // Siblings: children of the deceased's biological parents,
-            // excluding the deceased.
             var parentIds = _fq.getBiologicalParentIds(deceasedId);
             if (Array.isArray(parentIds)) {
                 for (var p = 0; p < parentIds.length; p++) {
                     var sibIds = _fq.getBiologicalChildIds(parentIds[p]);
                     if (!Array.isArray(sibIds)) continue;
-
-                    for (var s = 0; s < sibIds.length; s++) {
-                        var sibId = sibIds[s];
-                        if (sibId === deceasedId) continue;
-                        if (seen[sibId]) continue;
-
-                        var sibling = _lookupCharacter(sibId);
-                        if (!sibling || sibling.isDeceased) continue;
-
-                        var sibAge = _ageAt(sibling, referenceYear);
-                        if (sibAge === null) continue;
-
+                    for (var si = 0; si < sibIds.length; si++) {
+                        var siblingId = sibIds[si];
+                        if (siblingId === deceasedId || seen[siblingId]) continue;
+                        var sibling = _characterAtYear(siblingId, referenceYear);
+                        if (!sibling || sibling.isDeceased === true) continue;
+                        var siblingAge = _ageAt(sibling, referenceYear);
+                        if (siblingAge === null) continue;
                         seen[sibling.id] = true;
                         candidates.push({
                             id: sibling.id,
@@ -1605,7 +1618,7 @@
                             surname: sibling.surname || '',
                             displayName: (sibling.name || '') +
                                 (sibling.surname ? ' ' + sibling.surname : ''),
-                            age: sibAge,
+                            age: siblingAge,
                             isHead: false,
                             type: 'external',
                             relation: 'sibling',
@@ -1616,20 +1629,16 @@
             }
         }
 
-        // Filter via HouseholdRules so the eligibility policy stays in
-        // one place. Then sort.
         var filtered = _rules.filterEligibleHeirs(candidates, {
             minAge: minAge,
             maxAge: maxAge
         });
-
-        filtered.sort(function(a, b) {
+        filtered.sort(function (a, b) {
             var priA = a.isHead ? 0 : (a.type === 'family' ? 1 : 2);
             var priB = b.isHead ? 0 : (b.type === 'family' ? 1 : 2);
             if (priA !== priB) return priA - priB;
             return (b.age || 0) - (a.age || 0);
         });
-
         return filtered;
     }
 
