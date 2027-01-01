@@ -3252,6 +3252,9 @@
             var graduateMatches = [];
             for (var gi = 0; gi < roster.length; gi++) {
                 if (roster[gi] && roster[gi].studentId === studentId &&
+                    roster[gi].graduationYear !== undefined &&
+                    roster[gi].graduationYear !== null &&
+                    roster[gi].graduationYear !== '' &&
                     Number(roster[gi].graduationYear) === selectedGraduationYear) {
                     graduateMatches.push(gi);
                 }
