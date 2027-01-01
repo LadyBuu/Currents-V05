@@ -2,7 +2,8 @@
 
 // Bump this whenever application code changes so cache-first clients do not
 // keep running stale JavaScript after a deployment.
-var CACHE_NAME = 'currents-v05-shell-v2';
+// Bump whenever application code changes; clients must not retain stale annual workflow scripts.
+var CACHE_NAME = 'currents-v05-shell-v3';
 var APP_SHELL = [
     './',
     './index.html',
