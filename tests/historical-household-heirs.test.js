@@ -178,3 +178,29 @@ test('historical household inheritance mutation fails closed before touching cur
     assert.equal(current.success, true);
     assert.equal(queryCalls, 1);
 });
+
+
+test('current heir lookup still uses current character records when no reference year is supplied', () => {
+    const context = {
+        _internal: { getHouseholdRecord: () => ({ id: 'household-a', members: [] }) },
+        _resolveReferenceYear: () => null,
+        getHouseholdMembersAtYear: () => [],
+        _lookupCharacter: id => id === 'child'
+            ? { id: 'child', name: 'Child', birthYear: 1880, isDeceased: false }
+            : null,
+        _characterAtYear: () => {
+            throw new Error('Historical character lookup must not receive a null year.');
+        },
+        _ageAt: () => 30,
+        _fq: { getBiologicalChildIds: () => ['child'], getBiologicalParentIds: () => [] },
+        _rules: { filterEligibleHeirs: candidates => candidates }
+    };
+    vm.runInNewContext(
+        extractFunction(source(), 'getHouseholdHeirs') +
+        '\nthis.lookup = getHouseholdHeirs;',
+        context
+    );
+    const heirs = context.lookup('household-a', 'deceased', { includeExternal: true });
+    assert.equal(heirs.length, 1);
+    assert.equal(heirs[0].id, 'child');
+});
