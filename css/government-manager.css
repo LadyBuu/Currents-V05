@@ -731,3 +731,24 @@
 }
 
 .sidebar-overlay { --sidebar-overlay-background: rgba(0,0,0,0.8); }
+
+/* Departments and Economy */
+.dept-tab-header, .eco-details-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.dept-tab-actions, .eco-details-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.dept-btn, .eco-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg2); color: var(--text); font: 500 .74rem var(--f-body); cursor: pointer; }
+.dept-btn:hover, .eco-btn:hover { border-color: var(--accent); }
+.dept-btn-add { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.dept-budget-summary, .eco-stats-grid, .eco-settlement-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 8px; margin-bottom: 12px; }
+.dept-budget-item, .eco-stat-card, .eco-prosperity, .eco-crime, .eco-justice, .eco-watch, .eco-salary-budget, .eco-religion { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg2); }
+.dept-budget-item, .eco-stat-card { display: flex; flex-direction: column; gap: 2px; }
+.eco-stat-card { flex-direction: row; align-items: center; gap: 10px; }
+.eco-stat-icon { flex: none; color: var(--accent); }
+.dept-budget-label, .eco-stat-label, .eco-prosperity-label, .eco-crime-label, .eco-justice-label, .eco-watch-label, .eco-salary-label, .eco-religion-label { color: var(--dim); font: .62rem var(--f-display); text-transform: uppercase; letter-spacing: .06em; }
+.dept-budget-value, .eco-stat-value, .eco-prosperity-value, .eco-crime-value, .eco-justice-value, .eco-watch-value, .eco-salary-value, .eco-religion-value { font-weight: 600; font-size: .95rem; }
+.eco-stat-sub, .eco-watch-size, .eco-form-hint { color: var(--dim); font-size: .68rem; font-weight: 400; }
+.eco-integration-banner, .eco-edit-warning { margin-bottom: 12px; padding: 8px 12px; border-left: 3px solid var(--accent); border-radius: var(--radius); background: var(--bg3); color: var(--dim); font-size: .74rem; }
+.eco-prosperity-bar { height: 6px; margin: 6px 0; border-radius: 3px; background: var(--bg3); overflow: hidden; }
+.eco-prosperity-fill { height: 100%; background: var(--accent); }
+.dept-empty, .dept-details-empty, .eco-details-empty { padding: 20px; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--dim); text-align: center; font-size: .8rem; }
+.eco-watch-toggle { display: flex; align-items: center; gap: 8px; }
+.eco-settlement-details > :is(h3, h4, h5) { grid-column: 1 / -1; margin: 0; }
