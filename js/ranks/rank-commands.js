@@ -1247,7 +1247,9 @@
                 a.deprecatedYear !== null && a.deprecatedYear !== undefined &&
                 Number.isInteger(priorDeprecatedYear) &&
                 priorDeprecatedYear > deathYear &&
-                (sourceEventId === null || a.deprecatedSourceEventId === sourceEventId);
+                (sourceEventId === null
+                    ? a.deprecatedSourceEventId === undefined || a.deprecatedSourceEventId === null
+                    : a.deprecatedSourceEventId === sourceEventId);
             if (a.isDeprecated === true && !isDeathCorrection) continue;
 
             if (a.assignedYear !== undefined && a.assignedYear !== null) {
