@@ -1192,13 +1192,12 @@
     // The caller decides whether to advance the world clock. See the
     // CLOCK CONTRACT in the module header for the rationale.
     //
-    // PER-CHARACTER FAILURE ISOLATION:
-    //   A per-character death failure (markDeceased returns
-    //   { success: false }) is recorded in result.skipped and the loop
-    //   continues. The previous behaviour threw and aborted the entire
-    //   multi-year simulation on the first such failure.
-    //
-    //   See PER-CHARACTER DEATH FAILURES in the module header.
+    // FAILURE AND RECOVERY:
+    //   Persisted runs stop at the first death-write or cascade failure.
+    //   The operation journal retains the exact year and pending consequence
+    //   so retrying the same operationId resumes without skipping later
+    //   characters or years. Non-persisted harnesses retain the legacy
+    //   per-character skip behaviour.
     //
     /**
      * Previews mortality over an explicit future year range without writing
