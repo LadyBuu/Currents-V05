@@ -212,6 +212,7 @@ test('markDeceased copies complete murder metadata into the dated event', () => 
         JSON.parse(JSON.stringify(character.lifeEvents[0])),
         {
             type: 'death',
+            sourceEventId: 'death:murder-victim:life-1',
             year: 1920,
             deathCause: 'murder',
             deathCauseDetail: '',
@@ -245,6 +246,7 @@ test('markDeceased copies complete execution metadata into the dated event', () 
         JSON.parse(JSON.stringify(character.lifeEvents[0])),
         {
             type: 'death',
+            sourceEventId: 'death:executed-character:life-1',
             year: 1920,
             deathCause: 'execution',
             deathCauseDetail: '',
@@ -561,4 +563,25 @@ test('death, resurrection and second death dispatch separate dated consequence y
         Array.from(character.lifeEvents, event => [event.type, event.year]),
         [['death', 1910], ['resurrection', 1920], ['death', 1930]]
     );
+});
+
+
+test('each death in a multi-life character receives a distinct stable source event ID', () => {
+    const character = {
+        id: 'multi-life-source',
+        birthYear: 1880,
+        isDeceased: false,
+        lifeEvents: [{ type: 'custom', year: 1900 }]
+    };
+    const { markDeceased } = loadMarkDeceased(character);
+    const first = markDeceased('multi-life-source', { deathYear: 1910, deathCause: 'natural' });
+    assert.equal(first.success, true);
+    assert.equal(first.sourceEventId, 'death:multi-life-source:life-1');
+    character.isDeceased = false;
+    character.lifeEvents.push({ type: 'resurrection', year: 1920 });
+    const second = markDeceased('multi-life-source', { deathYear: 1930, deathCause: 'illness' });
+    assert.equal(second.success, true);
+    assert.equal(second.sourceEventId, 'death:multi-life-source:life-2');
+    assert.equal(character.lifeEvents[1].sourceEventId, 'death:multi-life-source:life-1');
+    assert.equal(character.lifeEvents[3].sourceEventId, 'death:multi-life-source:life-2');
 });
