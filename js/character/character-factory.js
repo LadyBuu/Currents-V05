@@ -261,6 +261,34 @@
         return { ok: true, value: cloned };
     }
 
+    // Life events are character-owned historical source facts. Keep unknown
+    // event types intact for forward compatibility, but require every entry
+    // to be a dated plain object so malformed records cannot disappear from
+    // historical projections.
+    function _validateLifeEvents(value) {
+        if (_isMissing(value)) return { ok: true, value: null };
+        if (!Array.isArray(value)) {
+            return { ok: false, reason: 'lifeEvents must be an array when provided' };
+        }
+        var cloned = _safeClone(value);
+        if (cloned === null) {
+            return { ok: false, reason: 'lifeEvents contains a cyclic or unsupported structure' };
+        }
+        for (var i = 0; i < cloned.length; i++) {
+            var event = cloned[i];
+            if (!_isPlainObject(event)) {
+                return { ok: false, reason: 'lifeEvents[' + i + '] must be a plain object' };
+            }
+            if (typeof event.type !== 'string' || event.type.trim() === '') {
+                return { ok: false, reason: 'lifeEvents[' + i + '].type must be a non-empty string' };
+            }
+            if (!_isValidYear(event.year)) {
+                return { ok: false, reason: 'lifeEvents[' + i + '].year must be a valid world year' };
+            }
+        }
+        return { ok: true, value: cloned };
+    }
+
     function _validateOptionalObject(value, name) {
         if (_isMissing(value)) return { ok: true, value: null };
         if (!_isPlainObject(value)) {
@@ -674,8 +702,20 @@
             birthYear: birthYear,
             isLegitimate: _isMissing(validated.isLegitimate) ? true : validated.isLegitimate,
 
-            // Life / death
+            // Life / death. New deceased characters receive a dated death
+            // fact immediately, including CSV imports that only supply a
+            // death year. Existing supplied histories are preserved.
             isDeceased: _isMissing(validated.isDeceased) ? false : validated.isDeceased,
+            lifeEvents: (function () {
+                var events = Array.isArray(validated.lifeEvents) ? validated.lifeEvents.slice() : [];
+                if (validated.isDeceased === true && !_isMissing(validated.deathYear)
+                    && !events.some(function (event) {
+                        return event && event.type === 'death' && event.year === validated.deathYear;
+                    })) {
+                    events.push({ type: 'death', year: validated.deathYear });
+                }
+                return events;
+            })(),
             deathYear: _isMissing(validated.deathYear) ? null : validated.deathYear,
             deathCause: _isMissing(validated.deathCause) ? '' : validated.deathCause,
             deathNotes: _isMissing(validated.deathNotes) ? '' : validated.deathNotes,
@@ -792,6 +832,12 @@
             }
         }
 
+        if (Object.prototype.hasOwnProperty.call(data, 'lifeEvents') && data.lifeEvents !== undefined) {
+            var lifeEventsValidation = _validateLifeEvents(data.lifeEvents);
+            if (!lifeEventsValidation.ok) return { success: false, reason: lifeEventsValidation.reason };
+            validated.lifeEvents = lifeEventsValidation.value;
+        }
+
         if (validated.isDeceased === true && _isMissing(validated.deathYear)) {
             return { success: false, reason: 'deathYear is required for a deceased character' };
         }
@@ -864,6 +910,11 @@
                             '(buildCharacter normally ensures this).'
                 };
             }
+        }
+
+        if (character.lifeEvents !== undefined && character.lifeEvents !== null) {
+            var lifeEventsCheck = _validateLifeEvents(character.lifeEvents);
+            if (!lifeEventsCheck.ok) return { ok: false, reason: lifeEventsCheck.reason };
         }
 
         // Metadata fields every consumer reads.
