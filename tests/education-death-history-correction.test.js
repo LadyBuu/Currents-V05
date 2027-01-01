@@ -155,7 +155,7 @@ test('source-keyed Education death correction backdates only the matching life e
     assert.equal(institution.history[1].year, 1920);
     assert.equal(institution.history[2].year, 1930);
     assert.equal(institution.history[3].year, 1930);
-    assert.deepEqual(result.corrected.map(item => item.eventId), ['death-life-1']);
+    assert.deepEqual(Array.from(result.corrected, item => item.eventId), ['death-life-1']);
 });
 
 test('source-keyed Education death correction rejects legacy unkeyed effects rather than guessing', () => {
@@ -195,5 +195,5 @@ test('source-keyed Education death correction rejects legacy unkeyed effects rat
 
     assert.equal(result.success, true);
     assert.equal(institution.history[1].year, 1930);
-    assert.deepEqual(result.corrected, []);
+    assert.equal(result.corrected.length, 0);
 });
