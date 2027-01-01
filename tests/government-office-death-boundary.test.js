@@ -129,3 +129,20 @@ test('Government death cleanup accepts BCE world years', () => {
     assert.equal(departments[0].assignments[0].endYear, -100);
     assert.equal(departments[0].assignments[1].endYear, null);
 });
+
+
+test('Government death correction leaves death-ended appointments with unknown starts untouched', () => {
+    const departments = [{
+        id: 'dept-unknown',
+        assignments: [
+            { characterId: 'c1', endYear: 1930, endReason: 'death' }
+        ]
+    }];
+    const harness = loadOfficeRelease(departments);
+    const result = harness.api.handleCharacterDeath('c1', 1920);
+
+    assert.equal(result.success, true);
+    assert.equal(result.ended, 0);
+    assert.equal(departments[0].assignments[0].endYear, 1930);
+    assert.equal(harness.getRehydrations(), 0);
+});
