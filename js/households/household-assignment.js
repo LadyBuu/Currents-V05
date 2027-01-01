@@ -785,6 +785,11 @@
         if (!heir) return _fail('HEIR_NOT_FOUND', 'Heir character not found');
         var year = _resolveYear(options.year);
         if (year === null) return _fail('INVALID_YEAR', 'Invalid transfer year');
+        if (household.status && household.status !== 'active' && household.status !== 'vacant') {
+            return _fail('HOUSEHOLD_STATUS_BLOCKS_INHERITANCE',
+                'A closed or otherwise inactive household cannot be reopened by inheritance without an explicit estate decision.',
+                { householdId: householdId, status: household.status, noMutation: true });
+        }
         var sourceEventId = options.sourceEventId;
         if (typeof sourceEventId !== 'string' || !sourceEventId.trim()) {
             return _fail('DEATH_SOURCE_REQUIRED', 'A stable death source event ID is required.');
