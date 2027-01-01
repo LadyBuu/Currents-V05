@@ -305,18 +305,37 @@
         // Dated life events are authoritative when present. Events are
         // evaluated in year order; array order breaks ties within a year so
         // a same-year resurrection followed by another death is representable.
+        // Legacy records may contain a partial lifeEvents array (for example,
+        // a resurrection without the earlier death). In that case the retained
+        // top-level deathYear supplies a virtual legacy death fact. It is never
+        // written back to the character, and an existing death at that year
+        // prevents duplication.
         if (Array.isArray(character.lifeEvents) && character.lifeEvents.length > 0) {
             var latestEvent = null;
             var latestIndex = -1;
+            var hasSummaryDeath = false;
             for (var eventIndex = 0; eventIndex < character.lifeEvents.length; eventIndex++) {
                 var lifeEvent = character.lifeEvents[eventIndex];
                 if (!lifeEvent || (lifeEvent.type !== 'death' && lifeEvent.type !== 'resurrection')
                     || !_isValidYearValue(lifeEvent.year)) continue;
+                if (lifeEvent.type === 'death' && lifeEvent.year === character.deathYear) {
+                    hasSummaryDeath = true;
+                }
                 if (lifeEvent.year < birthYear || lifeEvent.year > year) continue;
                 if (!latestEvent || lifeEvent.year > latestEvent.year
                     || (lifeEvent.year === latestEvent.year && eventIndex > latestIndex)) {
                     latestEvent = lifeEvent;
                     latestIndex = eventIndex;
+                }
+            }
+            if (!hasSummaryDeath && _isValidYearValue(character.deathYear)
+                && character.deathYear >= birthYear && character.deathYear <= year) {
+                var legacyOrder = character.isDeceased === true
+                    ? character.lifeEvents.length
+                    : -1;
+                if (!latestEvent || character.deathYear > latestEvent.year
+                    || (character.deathYear === latestEvent.year && legacyOrder > latestIndex)) {
+                    latestEvent = { type: 'death', year: character.deathYear };
                 }
             }
             if (latestEvent) {

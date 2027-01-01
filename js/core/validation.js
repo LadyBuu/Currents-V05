@@ -330,6 +330,72 @@ function _checkReferenceId(id, fieldName, syntaxChecker, errors) {
 // 4. CHARACTER VALIDATION
 // =============================================================================
 
+function _validateCharacterLifeEvents(char, context) {
+    var errors = [];
+    if (char.lifeEvents === undefined || char.lifeEvents === null) return errors;
+    if (!Array.isArray(char.lifeEvents)) return ['lifeEvents must be an array'];
+    for (var i = 0; i < char.lifeEvents.length; i++) {
+        var event = char.lifeEvents[i];
+        if (!event || typeof event !== 'object' || Array.isArray(event)) {
+            errors.push('lifeEvents[' + i + '] must be an object');
+            continue;
+        }
+        var prototype = Object.getPrototypeOf(event);
+        if (prototype !== Object.prototype && prototype !== null) {
+            errors.push('lifeEvents[' + i + '] must be a plain object');
+            continue;
+        }
+        if (typeof event.type !== 'string' || event.type.trim() === '') {
+            errors.push('lifeEvents[' + i + '].type must be a non-empty string');
+        }
+        if (!isValidYear(event.year)) {
+            errors.push('lifeEvents[' + i + '].year must be a valid world year');
+        } else if (isValidYear(char.birthYear) && event.year < char.birthYear) {
+            errors.push('lifeEvents[' + i + '].year cannot be before birthYear');
+        }
+    }
+    return errors;
+}
+
+function _resolveCharacterLifeStateForValidation(char, year) {
+    if (!isValidYear(year) || !isValidYear(char.birthYear)) return null;
+    if (year < char.birthYear) return false;
+
+    var events = Array.isArray(char.lifeEvents) ? char.lifeEvents : [];
+    var latest = null;
+    var latestOrder = -Infinity;
+    var hasDeathAtSummaryYear = false;
+    for (var i = 0; i < events.length; i++) {
+        var event = events[i];
+        if (!event || (event.type !== 'death' && event.type !== 'resurrection')
+            || !isValidYear(event.year) || event.year < char.birthYear) continue;
+        if (event.type === 'death' && event.year === char.deathYear) {
+            hasDeathAtSummaryYear = true;
+        }
+        if (event.year > year) continue;
+        if (!latest || event.year > latest.year
+            || (event.year === latest.year && i > latestOrder)) {
+            latest = event;
+            latestOrder = i;
+        }
+    }
+
+    // Older records can retain deathYear after resurrection, or can contain
+    // a partial lifeEvents array that omitted the original death. Treat the
+    // top-level date as a virtual fact only when no matching dated death is
+    // present. The ordering of a same-year virtual death follows the current
+    // snapshot flag so same-year death/resurrection cycles remain representable.
+    if (!hasDeathAtSummaryYear && isValidYear(char.deathYear)
+        && char.deathYear >= char.birthYear && char.deathYear <= year) {
+        var legacyOrder = char.isDeceased === true ? events.length : -1;
+        if (!latest || char.deathYear > latest.year
+            || (char.deathYear === latest.year && legacyOrder > latestOrder)) {
+            latest = { type: 'death', year: char.deathYear };
+        }
+    }
+    return latest ? latest.type === 'death' : false;
+}
+
 function validateCharacter(char, context) {
     context = context || {};
     var errors = [];
@@ -399,10 +465,46 @@ function validateCharacter(char, context) {
         errors.push('isDeceased must be a boolean');
     }
 
-    // --- Years (consistency validator owns ALL year semantics) ---
-    var yearCheck = validateYearsConsistency(char.birthYear, char.deathYear, char.isDeceased);
-    if (!yearCheck.isValid) {
-        errors.push(yearCheck.message);
+    // --- Dated life facts and selected-year life-state consistency ---
+    var lifeEventErrors = _validateCharacterLifeEvents(char, context);
+    for (var lifeErrorIndex = 0; lifeErrorIndex < lifeEventErrors.length; lifeErrorIndex++) {
+        errors.push(lifeEventErrors[lifeErrorIndex]);
+    }
+
+    var hasLifeHistory = Array.isArray(char.lifeEvents) && char.lifeEvents.length > 0;
+    var hasDeathSummary = char.deathYear !== undefined && char.deathYear !== null;
+    var referenceYear = isValidYear(context.currentYear) ? context.currentYear : null;
+    if (referenceYear === null && hasLifeHistory) {
+        // Envelope-less imports may not carry currentYear. In that case the
+        // latest dated life fact is the only defensible snapshot boundary.
+        for (var eventYearIndex = 0; eventYearIndex < char.lifeEvents.length; eventYearIndex++) {
+            var datedEvent = char.lifeEvents[eventYearIndex];
+            if (datedEvent && isValidYear(datedEvent.year)
+                && (referenceYear === null || datedEvent.year > referenceYear)) {
+                referenceYear = datedEvent.year;
+            }
+        }
+        if (isValidYear(char.deathYear)
+            && (referenceYear === null || char.deathYear > referenceYear)) {
+            referenceYear = char.deathYear;
+        }
+    }
+    if (referenceYear !== null && isValidYear(char.birthYear)
+        && (hasLifeHistory || hasDeathSummary)) {
+        if (hasDeathSummary && (!isValidYear(char.deathYear) || char.deathYear < char.birthYear)) {
+            errors.push('Invalid death year or death year before birth year: ' + char.deathYear);
+        } else if (char.isDeceased === undefined || char.isDeceased === null
+            || typeof char.isDeceased === 'boolean') {
+            var projectedDeceased = _resolveCharacterLifeStateForValidation(char, referenceYear);
+            if (projectedDeceased !== null && projectedDeceased !== (char.isDeceased === true)) {
+                errors.push('isDeceased does not match dated life history at year ' + referenceYear);
+            }
+        }
+    } else {
+        // Legacy imports without a usable selected year retain the original
+        // strict field consistency contract rather than guessing chronology.
+        var yearCheck = validateYearsConsistency(char.birthYear, char.deathYear, char.isDeceased);
+        if (!yearCheck.isValid) errors.push(yearCheck.message);
     }
 
     // --- Household ---
@@ -1047,7 +1149,7 @@ function validateImportData(imported) {
     // are already reported above; passing the import's own set here would
     // double-report every self-duplicate.
     if (Array.isArray(dataToValidate.characters)) {
-        var charContext = {};
+        var charContext = { currentYear: dataToValidate.currentYear };
         for (var i = 0; i < dataToValidate.characters.length; i++) {
             var char = dataToValidate.characters[i];
             var v = validateCharacter(char, charContext);
@@ -1132,7 +1234,7 @@ var ENTITY_SCHEMAS = {
     character: {
         required: ['id', 'name'],
         optional: [
-            'surname', 'gender', 'attraction', 'birthYear', 'isDeceased', 'deathYear',
+            'surname', 'gender', 'attraction', 'birthYear', 'isDeceased', 'deathYear', 'lifeEvents',
             'deathCause', 'birthplaceId', 'household', 'notes',
             'rankAssignments', 'relationships', 'friends', 'moves',
             'professions', 'apprentices', 'isMaster', 'masterId', 'masterProfessionId',
