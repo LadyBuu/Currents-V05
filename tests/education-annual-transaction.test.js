@@ -14,6 +14,7 @@ function loadTuitionHarness(options = {}) {
         graduationYear: options.graduationYear === undefined ? null : options.graduationYear,
         withdrawn: options.withdrawn === true,
         withdrawalYear: options.withdrawalYear === undefined ? null : options.withdrawalYear,
+        tuitionWaived: options.tuitionWaived === true,
         tuitionPayments: options.priorPayment ? [Object.assign({}, options.priorPayment)] : [],
         tuitionPaid: options.priorPayment ? options.priorPayment.amount : 0
     };
@@ -27,6 +28,7 @@ function loadTuitionHarness(options = {}) {
         profitHistory: [],
         teachers: [],
         customTuition: 100,
+        tuitionPolicyHistory: options.tuitionPolicyHistory || [],
         students: options.graduateRoster ? [] : [studentRecord],
         graduates: options.graduateRoster ? [studentRecord] : []
     };
@@ -220,6 +222,43 @@ test('annual tuition debits the household and records payment in one durable tra
     assert.equal(repeated.alreadyPaid, true);
     assert.equal(harness.household.wealth, 400);
     assert.equal(harness.saveCalls, 1);
+});
+
+test('annual tuition uses selected-year institution policy instead of stale enrollment waiver snapshot', () => {
+    const harness = loadTuitionHarness({
+        tuitionWaived: true,
+        tuitionPolicyHistory: [
+            {
+                year: 40,
+                ownershipType: 'public',
+                waiveTuition: true,
+                type: 'town_school',
+                reputation: 0,
+                customTuition: 0,
+                tuitionPerYear: 0
+            },
+            {
+                year: 41,
+                ownershipType: 'private',
+                waiveTuition: false,
+                type: 'town_school',
+                reputation: 0,
+                customTuition: 100,
+                tuitionPerYear: 100
+            }
+        ]
+    });
+
+    const result = harness.commands.chargeAnnualTuition('school-a', 'student-a', 41, {
+        household: { id: 'house-a' },
+        availableWealth: 500
+    });
+
+    assert.equal(result.success, true, JSON.stringify(result));
+    assert.equal(result.amount, 100);
+    assert.equal(harness.household.wealth, 400);
+    assert.equal(harness.institution.students[0].tuitionPayments[0].year, 41);
+    assert.equal(harness.institution.students[0].tuitionPaid, 100);
 });
 
 test('annual tuition can stage in-memory changes without taking ownership of persistence', () => {
