@@ -52,7 +52,7 @@
  *   mortality against explicit years. Two functions take an explicit
  *   "now" year:
  *
- *     advanceMortality(yearsAdvanced, options)
+ *     advanceMortality(yearsAdvanced, options) -> Promise<result>
  *       options.startYear   required when deterministic simulation is
  *                           desired; defaults to getCurrentYear() for
  *                           convenience.
@@ -1393,7 +1393,8 @@
     }
 
     /**
-     * Evaluates mortality for N years ahead of startYear.
+     * Evaluates mortality for N years ahead of startYear. This is async so
+     * IndexedDB-backed worlds can await each durable operation checkpoint.
      *
      * options:
      * {
