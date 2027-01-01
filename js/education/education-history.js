@@ -306,6 +306,12 @@
     // --- Character-centric queries ---
 
     function _collectEventsForEntity(entityId, typeFilter) {
+        if (sourceEventId !== undefined && sourceEventId !== null &&
+            (typeof sourceEventId !== 'string' || sourceEventId.trim().length === 0)) {
+            return { success: false, reason: 'A valid source event id is required.', corrected: [], errors: [] };
+        }
+        sourceEventId = sourceEventId || null;
+
         var institutions = _getAllInstitutions();
         var collected = [];
 
@@ -404,7 +410,7 @@
         });
     }
 
-    function recordTeacherDeparted(institutionId, teacherId, year, reason, notes) {
+    function recordTeacherDeparted(institutionId, teacherId, year, reason, notes, sourceEventId) {
         var institution = _getInstitution(institutionId);
         var teacher = _getCharacterById(teacherId);
         if (!institution || !teacher) return null;
@@ -415,7 +421,8 @@
             entityId: teacherId,
             entityName: _formatCharacterName(teacher),
             details: notes || '',
-            reason: reason || 'Departed'
+            reason: reason || 'Departed',
+            metadata: sourceEventId ? { sourceEventId: sourceEventId } : null
         });
     }
 
@@ -481,7 +488,7 @@
         });
     }
 
-    function recordHeadmasterEnded(institutionId, characterId, year, reason, notes) {
+    function recordHeadmasterEnded(institutionId, characterId, year, reason, notes, sourceEventId) {
         var institution = _getInstitution(institutionId);
         var character = _getCharacterById(characterId);
         if (!institution || !character) return null;
@@ -492,7 +499,8 @@
             entityId: characterId,
             entityName: _formatCharacterName(character),
             details: notes || '',
-            reason: reason || 'Term ended'
+            reason: reason || 'Term ended',
+            metadata: sourceEventId ? { sourceEventId: sourceEventId } : null
         });
     }
 
@@ -501,7 +509,7 @@
      * death consequences. A matching appointment start must prove the
      * character held the role in the corrected death year.
      */
-    function backdateDeathEventsForCharacter(characterId, deathYear) {
+    function backdateDeathEventsForCharacter(characterId, deathYear, sourceEventId) {
         if (typeof characterId !== 'string' || characterId.length === 0) {
             return { success: false, reason: 'characterId is required.', corrected: [], errors: [] };
         }
@@ -511,6 +519,12 @@
         if (!validYear) {
             return { success: false, reason: 'A valid death year is required.', corrected: [], errors: [] };
         }
+
+        if (sourceEventId !== undefined && sourceEventId !== null &&
+            (typeof sourceEventId !== 'string' || sourceEventId.trim().length === 0)) {
+            return { success: false, reason: 'A valid source event id is required.', corrected: [], errors: [] };
+        }
+        sourceEventId = sourceEventId || null;
 
         var institutions = _getAllInstitutions();
         if (!Array.isArray(institutions)) {
@@ -531,7 +545,8 @@
                 if (!ended || ended.entityId !== characterId ||
                     (ended.reason !== 'Died' && ended.reason !== 'Died due to death') ||
                     ended.year === undefined || ended.year === null ||
-                    !Number.isInteger(Number(ended.year)) || Number(ended.year) <= deathYear) {
+                    !Number.isInteger(Number(ended.year)) || Number(ended.year) <= deathYear ||
+                    (sourceEventId !== null && (!ended.metadata || ended.metadata.sourceEventId !== sourceEventId))) {
                     continue;
                 }
 
