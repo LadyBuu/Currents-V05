@@ -345,3 +345,76 @@ test('rank death cleanup accepts numeric-string assignment years and fails close
     assert.equal(result.errors.length, 1);
     assert.equal(result.errors[0].rankId, 'unknown-start');
 });
+
+
+test('historical death does not deprecate a rank assignment with unknown start year', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'ranks', 'rank-commands.js'),
+        'utf8'
+    );
+    const assignments = [{ rankId: 'legacy-rank', isDeprecated: false }];
+    const calls = [];
+    const context = {
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _getCharacterProjection: () => ({ rankAssignments: assignments }),
+        RS: { getRank: () => ({ deprecateOnDeath: true, numbered: false }) },
+        deprecateRankAssignment: (characterId, rankId) => {
+            calls.push(rankId);
+            return { success: true };
+        },
+        _ok: data => Object.assign({ success: true }, data || {}),
+        _fail: reason => ({ success: false, reason }),
+        _isValidYearOrMissing: value => value === undefined || value === null ||
+            (typeof value === 'number' && Number.isInteger(value) && value >= 1),
+        _resolveYear: value => value,
+        window: { getCurrentYear: () => 1930 },
+        renumberRankHolders: () => ({ success: true, fixedCount: 0 })
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'deprecateRanksOnDeath') +
+        '\nthis.run = deprecateRanksOnDeath;',
+        context
+    );
+
+    const result = context.run('c1', { deathYear: 1920 });
+
+    assert.equal(result.success, false);
+    assert.deepEqual(calls, []);
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0].reason, /Assigned year is unknown/);
+});
+
+test('current-year death may deprecate a legacy rank assignment with unknown start year', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'ranks', 'rank-commands.js'),
+        'utf8'
+    );
+    const assignments = [{ rankId: 'legacy-rank', isDeprecated: false }];
+    const calls = [];
+    const context = {
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _getCharacterProjection: () => ({ rankAssignments: assignments }),
+        RS: { getRank: () => ({ deprecateOnDeath: true, numbered: false }) },
+        deprecateRankAssignment: (characterId, rankId, options) => {
+            calls.push({ rankId, year: options.effectiveYear });
+            return { success: true, unchanged: false };
+        },
+        _ok: data => Object.assign({ success: true }, data || {}),
+        _fail: reason => ({ success: false, reason }),
+        _isValidYearOrMissing: value => value === undefined || value === null ||
+            (typeof value === 'number' && Number.isInteger(value) && value >= 1),
+        _resolveYear: value => value,
+        window: { getCurrentYear: () => 1930 },
+        renumberRankHolders: () => ({ success: true, fixedCount: 0 })
+    };
+    vm.runInNewContext(
+        extractFunction(source, 'deprecateRanksOnDeath') +
+        '\nthis.run = deprecateRanksOnDeath;',
+        context
+    );
+
+    const result = context.run('c1', { deathYear: 1930 });
+
+    assert.equal(result.success, true);
+    assert.deepEqual(calls, [{ rankId: 'legacy-rank', year: 1930 }]);
+});
