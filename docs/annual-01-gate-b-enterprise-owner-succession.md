@@ -21,11 +21,11 @@ The canonical owner and the dated event are committed inside the existing cross-
 - If a later owner event exists, the correction fails closed rather than overwriting it.
 - Historical sale proceeds are rejected. Current-state enterprise profit and current household wealth cannot safely represent a historical sale or be posted into a past household balance without a separate source-keyed financial correction.
 
-## Household-owned enterprise boundary
+## Household-owned enterprise succession
 
-An enterprise owned by a household remains owned by that household when its head dies. The death of a household member is not a change of legal owner. PR #319 now source-keys household membership/headship inheritance and admits an external heir with no existing household into the deceased household; in that case, the enterprise remains owned by the same household and no enterprise owner change is required.
+An enterprise owned by a household remains owned by that household when its head dies and the heir joins that household. When the heir already belongs to another household, the approved rule is **enterprises follow heirs**. PR #320 adds `IndustryCommands.transferHouseholdEnterprisesToHeir`, which transfers only the deceased household's enterprises to the heir's existing household. It writes source-keyed `owner_changed` events and updates canonical Enterprise ownership plus both Household reverse indexes in one cross-domain transaction. It does not merge households, move unrelated members or transfer unrelated assets.
 
-Transfer to an external heir's **existing** household remains deliberately blocked. The inheritance cascade refuses before changing either household because the project has no approved policy for merging/moving household membership or transferring household-owned enterprises while preserving the source household's other members and assets. Do not infer that transfer or treat the blocked cascade as a successful estate settlement.
+The death dispatcher invokes this operation for an external heir who already has a household. The transaction is idempotent, supports safe corrected-year updates, rejects ambiguous ownership chronology, and restores Enterprise and Household state on apply or persistence failure. The cascade surfaces transfer failures instead of reporting successful inheritance. Residence occupancy remains a separate estate decision.
 
 ## Verification
 
