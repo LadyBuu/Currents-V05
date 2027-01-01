@@ -1217,6 +1217,11 @@
         var deathYear = _isValidYearOrMissing(options.deathYear)
             ? _resolveYear(options.deathYear)
             : window.getCurrentYear();
+        if (options.sourceEventId !== undefined && options.sourceEventId !== null &&
+            (typeof options.sourceEventId !== 'string' || !options.sourceEventId.trim())) {
+            return _fail('A non-empty sourceEventId is required when supplied.');
+        }
+        var sourceEventId = options.sourceEventId == null ? null : options.sourceEventId;
 
         var character = _getCharacterProjection(characterId);
         if (!character) return _fail('Character not found.');
@@ -1241,7 +1246,10 @@
                 a.deprecatedReason === 'death' &&
                 a.deprecatedYear !== null && a.deprecatedYear !== undefined &&
                 Number.isInteger(priorDeprecatedYear) &&
-                priorDeprecatedYear > deathYear;
+                priorDeprecatedYear > deathYear &&
+                (sourceEventId === null
+                    ? a.deprecatedSourceEventId === undefined || a.deprecatedSourceEventId === null
+                    : a.deprecatedSourceEventId === sourceEventId);
             if (a.isDeprecated === true && !isDeathCorrection) continue;
 
             if (a.assignedYear !== undefined && a.assignedYear !== null) {
@@ -1271,7 +1279,8 @@
 
             var result = deprecateRankAssignment(characterId, a.rankId, {
                 effectiveYear: deathYear,
-                reason: 'death'
+                reason: 'death',
+                sourceEventId: sourceEventId
             });
             if (result.success) {
                 if (result.corrected === true) corrected.push(a.rankId);

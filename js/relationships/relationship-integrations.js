@@ -367,11 +367,20 @@
     // reason proves that the death cascade ended it. A later user-authored
     // breakup, resignation or other ending must never be rewritten merely
     // because a death date was corrected backwards.
-    function backdateDeathEndedRelationship(record, deathYear) {
+    function backdateDeathEndedRelationship(record, deathYear, sourceEventId) {
         if (!record || record.status === STATUS.ONGOING) {
             return { success: false, code: 'EDGE_NOT_ENDED', message: 'A terminal relationship is required.' };
         }
         var metadata = Object.assign({}, record.metadata || {});
+        if (sourceEventId !== undefined && sourceEventId !== null &&
+            (typeof sourceEventId !== 'string' || !sourceEventId.trim())) {
+            return { success: false, code: 'INVALID_SOURCE_EVENT_ID', message: 'A non-empty death sourceEventId is required.' };
+        }
+        if (sourceEventId !== undefined && sourceEventId !== null
+            ? metadata.endSourceEventId !== sourceEventId
+            : metadata.endSourceEventId !== undefined && metadata.endSourceEventId !== null) {
+            return { success: false, code: 'EDGE_NOT_DEATH_ENDED', message: 'Relationship was not ended by this death event.' };
+        }
         if (metadata.endReason !== 'death_of_participant' && metadata.endReason !== 'death_of_partner') {
             return { success: false, code: 'EDGE_NOT_DEATH_ENDED', message: 'Relationship was not ended by the death cascade.' };
         }
@@ -406,6 +415,10 @@
         if (!_isValidWorldYear(deathYear)) {
             return _fail('INVALID_DEATH_YEAR', 'A valid world deathYear is required.');
         }
+        var sourceEventId = options.sourceEventId == null ? null : options.sourceEventId;
+        if (sourceEventId !== null && (typeof sourceEventId !== 'string' || !sourceEventId.trim())) {
+            return _fail('INVALID_SOURCE_EVENT_ID', 'A non-empty sourceEventId is required when supplied.');
+        }
 
         var summary = {
             characterId: characterId,
@@ -432,7 +445,7 @@
             var romanceRecord = window.RelationshipQueries.getById(romance.relationshipId);
             if (romance.status && romance.status !== STATUS.ONGOING) {
                 if (Number(romance.endYear) > deathYear && romanceRecord) {
-                    var correctedRomance = backdateDeathEndedRelationship(romanceRecord, deathYear);
+                    var correctedRomance = backdateDeathEndedRelationship(romanceRecord, deathYear, sourceEventId);
                     if (correctedRomance.success) {
                         if (romance.status === STATUS.WIDOWED) summary.romance.widowed.push(romance.relationshipId);
                         else summary.romance.ended.push(romance.relationshipId);
@@ -444,8 +457,8 @@
                 continue;
             }
             var romanceResult = romanceRecord && romanceRecord.type === A.COMMITTED
-                ? RC.setWidowed(romance.relationshipId, deathYear)
-                : RC.end(romance.relationshipId, deathYear, 'death_of_participant');
+                ? RC.setWidowed(romance.relationshipId, deathYear, sourceEventId)
+                : RC.end(romance.relationshipId, deathYear, 'death_of_participant', sourceEventId);
             if (romanceResult && romanceResult.success === true) {
                 if (romanceRecord && romanceRecord.type === A.COMMITTED) {
                     summary.romance.widowed.push(romance.relationshipId);
@@ -476,7 +489,7 @@
             if (fr.status && fr.status !== STATUS.ONGOING) {
                 if (Number(fr.endYear) > deathYear) {
                     var friendRecord = window.RelationshipQueries.getById(fr.relationshipId);
-                    var correctedFriend = backdateDeathEndedRelationship(friendRecord, deathYear);
+                    var correctedFriend = backdateDeathEndedRelationship(friendRecord, deathYear, sourceEventId);
                     if (correctedFriend.success) summary.friendship.ended.push(fr.relationshipId);
                     else if (correctedFriend.code !== 'EDGE_NOT_DEATH_ENDED') summary.friendship.failed.push({
                         id: fr.relationshipId, code: correctedFriend.code, message: correctedFriend.message
@@ -490,7 +503,8 @@
             try {
                 fResult = FrC.removeFriendship(characterId, otherId, {
                     endYear: deathYear,
-                    reason: 'death_of_participant'
+                    reason: 'death_of_participant',
+                    sourceEventId: sourceEventId
                 });
             } catch (e) {
                 fResult = { success: false, code: 'FRIENDSHIP_COMMAND_THROWN', message: e && e.message ? e.message : String(e) };
@@ -516,7 +530,7 @@
             if (rv.status && rv.status !== STATUS.ONGOING) {
                 if (Number(rv.endYear) > deathYear) {
                     var rivalryRecord = window.RelationshipQueries.getById(rv.relationshipId);
-                    var correctedRivalry = backdateDeathEndedRelationship(rivalryRecord, deathYear);
+                    var correctedRivalry = backdateDeathEndedRelationship(rivalryRecord, deathYear, sourceEventId);
                     if (correctedRivalry.success) summary.rivalry.ended.push(rv.relationshipId);
                     else if (correctedRivalry.code !== 'EDGE_NOT_DEATH_ENDED') summary.rivalry.failed.push({
                         id: rv.relationshipId, code: correctedRivalry.code, message: correctedRivalry.message
@@ -529,7 +543,8 @@
             try {
                 rvResult = RvC.endRivalry(characterId, rv.otherId, {
                     endYear: deathYear,
-                    reason: 'death_of_participant'
+                    reason: 'death_of_participant',
+                sourceEventId: sourceEventId
                 });
             } catch (e) {
                 rvResult = { success: false, code: 'RIVALRY_COMMAND_THROWN', message: e && e.message ? e.message : String(e) };
@@ -549,7 +564,7 @@
             if (en.status && en.status !== STATUS.ONGOING) {
                 if (Number(en.endYear) > deathYear) {
                     var enmityRecord = window.RelationshipQueries.getById(en.relationshipId);
-                    var correctedEnmity = backdateDeathEndedRelationship(enmityRecord, deathYear);
+                    var correctedEnmity = backdateDeathEndedRelationship(enmityRecord, deathYear, sourceEventId);
                     if (correctedEnmity.success) summary.rivalry.ended.push(en.relationshipId);
                     else if (correctedEnmity.code !== 'EDGE_NOT_DEATH_ENDED') summary.rivalry.failed.push({
                         id: en.relationshipId, code: correctedEnmity.code, message: correctedEnmity.message
@@ -562,7 +577,8 @@
             try {
                 enResult = RvC.endEnmity(characterId, en.otherId, {
                     endYear: deathYear,
-                    reason: 'death_of_participant'
+                    reason: 'death_of_participant',
+                sourceEventId: sourceEventId
                 });
             } catch (e) {
                 enResult = { success: false, code: 'ENMITY_COMMAND_THROWN', message: e && e.message ? e.message : String(e) };
@@ -595,7 +611,7 @@
                 if (p.endYear !== undefined && p.endYear !== null &&
                     Number.isInteger(Number(p.endYear)) && Number(p.endYear) > deathYear) {
                     var terminalRecord = window.RelationshipQueries.getById(p.relationshipId);
-                    var backdated = backdateDeathEndedRelationship(terminalRecord, deathYear);
+                    var backdated = backdateDeathEndedRelationship(terminalRecord, deathYear, sourceEventId);
                     if (backdated && backdated.success) {
                         summary.professional.ended.push(p.relationshipId);
                     } else if (!backdated || backdated.code !== 'EDGE_NOT_DEATH_ENDED') {
@@ -645,7 +661,8 @@
                                 p.participantB,
                                 roleId,
                                 'death_of_participant',
-                                deathYear
+                                deathYear,
+                                sourceEventId
                             );
                         } catch (e) {
                             endResult = { success: false, code: 'APPRENTICESHIP_COMMAND_THROWN', message: e && e.message ? e.message : String(e) };
@@ -656,7 +673,8 @@
                 try {
                     endResult = PrC.endMastership(p.participantA, p.participantB, {
                         endYear: deathYear,
-                        reason: 'death_of_participant'
+                        reason: 'death_of_participant',
+                    sourceEventId: sourceEventId
                     });
                 } catch (e) {
                     endResult = { success: false, code: 'MASTERSHIP_COMMAND_THROWN', message: e && e.message ? e.message : String(e) };
@@ -665,7 +683,8 @@
                 try {
                     endResult = PrC.endEmployment(p.participantA, p.participantB, {
                         endYear: deathYear,
-                        reason: 'death_of_participant'
+                        reason: 'death_of_participant',
+                    sourceEventId: sourceEventId
                     });
                 } catch (e) {
                     endResult = { success: false, code: 'EMPLOYMENT_COMMAND_THROWN', message: e && e.message ? e.message : String(e) };
@@ -674,7 +693,8 @@
                 try {
                     endResult = PrC.removeGuildMembership(p.participantA, p.participantB, {
                         endYear: deathYear,
-                        reason: 'death_of_participant'
+                        reason: 'death_of_participant',
+                    sourceEventId: sourceEventId
                     });
                 } catch (e) {
                     endResult = { success: false, code: 'GUILD_MEMBERSHIP_COMMAND_THROWN', message: e && e.message ? e.message : String(e) };

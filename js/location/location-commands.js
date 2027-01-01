@@ -2511,7 +2511,7 @@
                         existingEndYear <= endYear ||
                         a.endReason !== 'death' ||
                         !hasKnownStartYear ||
-                        (sourceEventId !== null && a.endSourceEventId !== sourceEventId)) continue;
+                        (sourceEventId !== null ? a.endSourceEventId !== sourceEventId : a.endSourceEventId !== undefined && a.endSourceEventId !== null)) continue;
                     a.endYear = endYear;
                     changed = true;
                     continue;

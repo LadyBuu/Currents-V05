@@ -142,6 +142,10 @@
                         continue;
                     }
                 } else {
+                    if (record.endReasonSourceEventId !== undefined && record.endReasonSourceEventId !== null) {
+                        skipped.push(record.id);
+                        continue;
+                    }
                     var deathReason = typeof record.notes === 'string'
                         ? /^Employment ended due to death in (-?\d+)$/.exec(record.notes)
                         : null;

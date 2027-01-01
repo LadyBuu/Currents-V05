@@ -418,3 +418,76 @@ test('current-year death may deprecate a legacy rank assignment with unknown sta
     assert.equal(result.success, true);
     assert.deepEqual(calls, [{ rankId: 'legacy-rank', year: 1930 }]);
 });
+
+
+test('source-keyed rank death correction only backdates the matching life-event deprecation', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-commands.js'),
+        'utf8'
+    );
+    const character = {
+        id: 'c1', activeRankId: null,
+        rankAssignments: [{
+            rankId: 'rank-a', assignedYear: 1900, isActive: false, isDeprecated: true,
+            deprecatedYear: 1930, deprecatedReason: 'death',
+            deprecatedSourceEventId: 'death:c1:life-2'
+        }]
+    };
+    const context = {
+        _hasId: value => typeof value === 'string' && value.length > 0,
+        _isMissing: value => value === undefined || value === null,
+        _normaliseNumberInfo: value => value || null,
+        _isValidYearOrMissing: value => Number.isInteger(value) && value >= -10000 && value <= 9999,
+        CS: { getLiveCharacterForMutation: () => character },
+        _findRankAssignmentIndex: (items, rankId) => items.findIndex(item => item && item.rankId === rankId),
+        _writeRankAssignments: (id, items, preferred) => {
+            character.rankAssignments = items;
+            character.activeRankId = preferred;
+            return { success: true, activeRankId: preferred, activeRankNumber: null };
+        },
+        _ok: data => Object.assign({ success: true }, data || {}),
+        _fail: reason => ({ success: false, reason })
+    };
+    vm.runInNewContext(
+        extractFunction(source, '_normaliseRankAssignment') +
+        '\n' + extractFunction(source, 'deprecateRankAssignment') +
+        '\nthis.run = deprecateRankAssignment;',
+        context
+    );
+
+    const otherLife = context.run('c1', 'rank-a', {
+        effectiveYear: 1920, reason: 'death', sourceEventId: 'death:c1:life-1'
+    });
+    assert.equal(otherLife.success, true);
+    assert.equal(otherLife.unchanged, true);
+    assert.equal(character.rankAssignments[0].deprecatedYear, 1930);
+
+    const legacyRetry = context.run('c1', 'rank-a', {
+        effectiveYear: 1920, reason: 'death'
+    });
+    assert.equal(legacyRetry.success, true);
+    assert.equal(legacyRetry.unchanged, true);
+    assert.equal(character.rankAssignments[0].deprecatedYear, 1930);
+
+    const matchingLife = context.run('c1', 'rank-a', {
+        effectiveYear: 1920, reason: 'death', sourceEventId: 'death:c1:life-2'
+    });
+    assert.equal(matchingLife.success, true);
+    assert.equal(matchingLife.corrected, true);
+    assert.equal(character.rankAssignments[0].deprecatedYear, 1920);
+    assert.equal(character.rankAssignments[0].deprecatedSourceEventId, 'death:c1:life-2');
+});
+
+
+test('rank death source identity is carried through lifecycle dispatch and canonical persistence', () => {
+    const commands = fs.readFileSync(path.join(__dirname, '..', 'js', 'character', 'character-commands.js'), 'utf8');
+    const state = fs.readFileSync(path.join(__dirname, '..', 'js', 'character', 'character-state.js'), 'utf8');
+    const ranks = fs.readFileSync(path.join(__dirname, '..', 'js', 'ranks', 'rank-commands.js'), 'utf8');
+    const issues = fs.readFileSync(path.join(__dirname, '..', 'js', 'ranks', 'rank-issues.js'), 'utf8');
+    const lifecycle = fs.readFileSync(path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'), 'utf8');
+    assert.match(commands, /deprecatedSourceEventId: typeof input\.deprecatedSourceEventId === 'string'/);
+    assert.match(state, /deprecatedSourceEventId: typeof a\.deprecatedSourceEventId === 'string'/);
+    assert.match(ranks, /a\.deprecatedSourceEventId === sourceEventId/);
+    assert.match(issues, /sourceEventId: options\.sourceEventId == null \? null : options\.sourceEventId/);
+    assert.match(lifecycle, /\['ranks',[\s\S]*?sourceEventId: sourceEventId/);
+});
