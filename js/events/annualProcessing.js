@@ -3,9 +3,9 @@
  * STILL WATERS - ANNUAL PROCESSING (annualProcessing.js)
  * =============================================================================
  * 
- * PURPOSE: Main annual processing - complete year update for all systems.
+ * PURPOSE: Selected-year annual processing for supported world systems.
  * 
- * UPDATED: Added government salary processing and tax collection integration
+ * UPDATED: Added government salary processing
  * UPDATED: Added character salary processing
  * UPDATED: Added tuition processing
  * UPDATED: Added education finances (public school funding + private school profit)
@@ -13,8 +13,8 @@
  * DEPENDENCIES:
  *   - accessors.js (getCharacters, getPlaces, getCurrentYear, saveMasterData)
  *   - time.js (calculateAge, getCurrentYearSafe)
- *   - character-lifecycle.js (CharacterLifecycle - for aging, mortality)
- *   - character-commands.js (CharacterCommands - for salary calculation)
+ *   - character-queries.js (historical character life-state projection)
+ *   - character-commands.js (dated profession and compensation projection)
  *   - household-economy.js (HouseholdEconomy - for annual wealth processing, salary receipt)
  *   - education-commands.js (EducationCommands - for tuition calculation)
  *   - education-annual.js (EducationAnnual - student learning, readiness, budgets)
