@@ -28,11 +28,13 @@ The source ID is recorded in `household.inheritanceHistory`, `household.headHist
 
 A new inheritance is applied only for the current world year. An already-applied source event can be corrected historically. A failed correction leaves the existing later facts intact.
 
-## Deliberate external-household boundary
+## External-household heir and enterprise succession
 
-An external heir who has no existing household can be admitted to the deceased household as its head. The household remains the legal owner of its household-owned enterprises; the heir's succession to headship does not silently change enterprise ownership.
+An external heir who has no existing household can be admitted to the deceased household as its head. The household remains the legal owner of its household-owned enterprises because legal ownership has not changed.
 
-If the selected external heir already belongs to a different household, the inheritance transaction returns `EXTERNAL_HEIR_HOUSEHOLD_DECISION_REQUIRED` before changing either household. It does not create dual membership, evict the heir, merge households, transfer household-owned enterprises to the heir's household, or vacate a residence. The automatic death cascade reports this as a failure rather than pretending the estate was settled. That separate-household/enterprise-transfer policy remains an explicit decision boundary.
+When the selected external heir already belongs to a different household, the approved policy is **enterprises follow heirs**. The heir remains in their existing household; the deceased household is not merged, its other members are not moved, and unrelated assets are not transferred. `IndustryCommands.transferHouseholdEnterprisesToHeir` transfers only enterprises legally owned by the deceased household to the heir's existing household. Each ownership event is keyed to the death source and effective year, and the enterprise records and both household reverse indexes are committed together with rollback on failure. Repeated requests are idempotent and corrected death years update the matching succession event only when ownership chronology remains unambiguous.
+
+The household inheritance dispatcher invokes this enterprise-only transaction for an external heir who already has a household. It does not create dual membership or evict the heir. A missing Industry command, inconsistent reverse index, intervening ownership event, apply failure or persistence failure is reported as an inheritance failure rather than treated as a completed estate settlement. Residence occupancy remains unchanged pending a separate estate/residence decision.
 
 When no eligible heir exists, the inheritance handler leaves household status and residence occupancy unchanged. The ordinary household death handler still processes the dated death consequences; it does not invent an estate or occupancy policy.
 
