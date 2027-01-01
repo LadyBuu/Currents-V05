@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const test = require('node:test');
 
 const source = fs.readFileSync(
@@ -114,4 +115,18 @@ test('school finance refuses cross-ownership double posting until the prior outc
     assert.match(funding, /coordinated reversal is required before public funding can be posted/);
     assert.match(profit, /priorPublicFunding/);
     assert.match(profit, /coordinated treasury reversal is required before private profit can be posted/);
+});
+
+
+test('archived Education withdrawal years preserve year zero and prefer explicit withdrawalYear', () => {
+    const helper = source.match(/function _getArchivedWithdrawalYear\(record\) \{[\s\S]*?\n    \}/);
+    assert.ok(helper, 'archived withdrawal year helper exists');
+    const getYear = vm.runInNewContext('(' + helper[0] + ')', { Number });
+
+    assert.equal(getYear({ withdrawalYear: 0, withdrawnYear: 4 }), 0);
+    assert.equal(getYear({ withdrawalYear: -12 }), -12);
+    assert.equal(getYear({ withdrawalYear: null, withdrawnYear: 7 }), 7);
+    assert.equal(getYear({}), null);
+    assert.equal(getYear({ withdrawalYear: null, withdrawnYear: null }), null);
+    assert.equal(getYear(null), null);
 });
