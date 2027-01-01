@@ -7,7 +7,8 @@ const vm = require('node:vm');
 const path = require('node:path');
 
 function extractFunction(source, name) {
-    const start = source.indexOf('    function ' + name + '(');
+    let start = source.indexOf('    function ' + name + '(');
+    if (start === -1) start = source.indexOf('    async function ' + name + '(');
     assert.notEqual(start, -1, 'function ' + name + ' exists');
     const brace = source.indexOf('{', start);
     let depth = 0;
@@ -625,4 +626,40 @@ test('forward mortality dispatches the canonical death source event ID to cross-
         id: 'heir-parent',
         options: { deathYear: 1910, sourceEventId: 'death:heir-parent:life-2' }
     }]);
+});
+
+test('annual mortality _die passes the canonical source event ID returned by markDeceased', async () => {
+    const lifecycleSource = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-lifecycle.js'),
+        'utf8'
+    );
+    const calls = [];
+    const context = {
+        MR: { DEATH_CAUSE: { MURDER: 'murder', EXECUTION: 'execution' } },
+        _markDeceasedWithReferenceYear: (id, data, year) => ({
+            success: true,
+            sourceEventId: 'death:' + id + ':life-3'
+        }),
+        _dispatchDeathEffects: (...args) => {
+            calls.push(args);
+            return { success: true };
+        }
+    };
+    vm.runInNewContext(
+        extractFunction(lifecycleSource, '_die') + '\\nthis.die = _die;',
+        context
+    );
+
+    const character = { id: 'mortality-subject', name: 'Subject' };
+    const result = await context.die(character, 1930, {
+        cause: 'natural',
+        causeDetail: 'Natural causes',
+        ageAtDeath: 72
+    }, 'mortality-run-3', null);
+
+    assert.equal(result.ok, true);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0][0], character);
+    assert.equal(calls[0][1], 1930);
+    assert.equal(calls[0][4], 'death:mortality-subject:life-3');
 });
