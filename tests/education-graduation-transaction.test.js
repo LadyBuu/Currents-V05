@@ -77,7 +77,7 @@ test('graduation modal does not perform a second save after the command commits'
 test('graduation archives the dated progression ledger instead of discarding it', () => {
     const source = fs.readFileSync(commandsPath, 'utf8');
     const start = source.indexOf('graduates.push({');
-    const end = source.indexOf('});', start);
+    const end = source.indexOf('var institutionUpdate', start);
     assert.ok(start !== -1 && end > start, 'graduate archive record is present');
     const graduateRecord = source.slice(start, end);
     assert.match(graduateRecord, /progressionHistory:\s*Array\.isArray\(record\.progressionHistory\)/);
