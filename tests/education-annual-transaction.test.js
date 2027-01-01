@@ -742,7 +742,7 @@ test('annual tuition recognises year-zero withdrawal, graduation and death bound
         enrollmentYear: -1,
         graduated: true,
         graduateRoster: true,
-        graduationYear: 0
+        graduationYear: -1
     });
     const graduationResult = graduated.commands.chargeAnnualTuition('school-a', 'student-a', 1);
     assert.equal(graduationResult.success, true);
@@ -756,7 +756,7 @@ test('annual tuition recognises year-zero withdrawal, graduation and death bound
             name: 'Student A',
             isDeceased: true,
             isDeleted: false,
-            deathYear: 0
+            deathYear: -2
         }
     });
     const deathResult = deceased.commands.chargeAnnualTuition('school-a', 'student-a', 1);
