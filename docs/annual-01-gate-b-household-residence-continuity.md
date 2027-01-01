@@ -31,7 +31,7 @@ The dispatched household handler:
 
 Residence occupancy is recorded against a **household**, not an individual household head. A member's death therefore does not, by itself, end the household's residence occupancy. If the last household member dies, the household estate may still own, occupy, lease, or be administered from that residence.
 
-This implementation deliberately does not vacate units or end household occupancy automatically. Residence occupancy end/correction and resurrection-episode APIs remain explicit operations, not automatic death handlers. A later policy decision must choose whether an estate retains occupancy, ends it, or transfers it. That decision must be source-keyed and must not erase a later occupancy episode.
+The continuity policy is to retain the household's existing occupancy as an estate-held occupancy after a member's death, including the last member's death, until an explicit source-keyed end or reassignment is recorded. Residence occupancy end/correction and resurrection-episode APIs remain explicit operations, not automatic death handlers. Any later end or reassignment must not erase a later occupancy episode.
 
 ## Enterprise policy
 
