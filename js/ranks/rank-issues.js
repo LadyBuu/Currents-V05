@@ -1139,7 +1139,10 @@
             ? options.deathYear
             : window.getCurrentYear();
 
-        return RC.deprecateRanksOnDeath(characterId, { deathYear: deathYear });
+        return RC.deprecateRanksOnDeath(characterId, {
+            deathYear: deathYear,
+            sourceEventId: options.sourceEventId == null ? null : options.sourceEventId
+        });
     }
 
     // =========================================================================
