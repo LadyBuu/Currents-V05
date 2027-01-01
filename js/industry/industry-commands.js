@@ -1449,12 +1449,25 @@
         return _ok({ enterpriseId: enterpriseId, workerId: workerId });
     }
 
-    function syncDeceasedWorkers(enterpriseId) {
+    function syncDeceasedWorkers(enterpriseId, options) {
+        options = options || {};
+        var targetYear = _isMissing(options.year) ? window.getCurrentYear() : options.year;
+        if (typeof window.isValidYear === 'function' && window.isValidYear(targetYear) !== true) {
+            return _fail('Deceased-worker reconciliation requires a valid world year.');
+        }
+        var currentYear = window.getCurrentYear();
         var enterprise = IS.getEnterprise(enterpriseId);
         if (!enterprise) return _fail('Enterprise not found.');
         var deceasedIds = (enterprise.workerList || []).filter(function (id) {
             var character = window.getCharacterById(id);
-            return character && character.isDeceased === true;
+            if (!character || character.isDeceased !== true) return false;
+            if (typeof character.deathYear === 'number' && Number.isFinite(character.deathYear)) {
+                return character.deathYear <= targetYear;
+            }
+            // Undated legacy death flags cannot establish historical timing.
+            // Retain the old current-year cleanup only; historical processing
+            // must not invent a death date and end employment retroactively.
+            return targetYear === currentYear;
         });
         var results = [];
         for (var i = 0; i < deceasedIds.length; i++) {
