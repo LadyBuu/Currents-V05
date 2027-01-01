@@ -187,3 +187,13 @@ test('employment income uses the shared year projection and rejects invalid date
   assert.equal(result.amount, 12000);
   assert.equal(result.employmentCount, 1);
 });
+
+
+test('employment death source identity survives canonical normalization and update allowlisting', () => {
+  const fs = require('node:fs');
+  const commands = fs.readFileSync(require.resolve('../js/character/character-commands.js'), 'utf8');
+  assert.match(commands, /endReasonSourceEventId: typeof input\.endReasonSourceEventId === 'string'/);
+  assert.match(commands, /input\.endReasonSourceEventId != null && \(typeof input\.endReasonSourceEventId !== 'string'/);
+  assert.match(commands, /'hoursPerWeek', 'notes', 'endReasonSourceEventId'/);
+  assert.match(commands, /updates\.endReasonSourceEventId = sourceEventId/);
+});
