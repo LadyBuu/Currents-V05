@@ -493,9 +493,10 @@ function validateCharacter(char, context) {
         && (hasLifeHistory || hasDeathSummary)) {
         if (hasDeathSummary && (!isValidYear(char.deathYear) || char.deathYear < char.birthYear)) {
             errors.push('Invalid death year or death year before birth year: ' + char.deathYear);
-        } else if (typeof char.isDeceased === 'boolean') {
+        } else if (char.isDeceased === undefined || char.isDeceased === null
+            || typeof char.isDeceased === 'boolean') {
             var projectedDeceased = _resolveCharacterLifeStateForValidation(char, referenceYear);
-            if (projectedDeceased !== null && projectedDeceased !== char.isDeceased) {
+            if (projectedDeceased !== null && projectedDeceased !== (char.isDeceased === true)) {
                 errors.push('isDeceased does not match dated life history at year ' + referenceYear);
             }
         }
