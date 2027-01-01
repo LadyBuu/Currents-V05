@@ -58,6 +58,7 @@ test('education death cleanup leaves post-resurrection appointments untouched', 
             masterData: { data: { educationalInstitutions: institutions } }
         },
         _getCurrentYear: () => 1930,
+        _isValidWorldYear: year => Number.isInteger(year) && year >= -10000 && year <= 9999,
         _history: () => ({ backdateDeathEventsForCharacter: () => ({ success: true, corrected: [] }) }),
         endHeadmasterTerm: (id, year, reason) => {
             calls.push(['headmaster', id, year, reason]);
