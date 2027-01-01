@@ -442,7 +442,7 @@ test('household inheritance correction refuses intervening headship facts withou
         inheritanceHistory: [{ sourceEventId, deceasedId: 'deceased', heirId: 'heir', year: 1920 }],
         headHistory: [
             { characterId: 'heir', year: 1920, sourceEventId },
-            { characterId: 'other', year: 1922, sourceEventId: 'manual-head-change' }
+            { characterId: 'other', year: 1919, sourceEventId: 'manual-head-change' }
         ],
         members: [{ characterId: 'heir', isHead: true, joinedYear: 1920, sourceEventId }]
     };
