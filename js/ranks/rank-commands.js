@@ -1244,7 +1244,17 @@
                 priorDeprecatedYear > deathYear;
             if (a.isDeprecated === true && !isDeathCorrection) continue;
 
-            if (typeof a.assignedYear === 'number' && a.assignedYear > deathYear) continue;
+            if (a.assignedYear !== undefined && a.assignedYear !== null) {
+                var assignedYear = Number(a.assignedYear);
+                if (!Number.isInteger(assignedYear)) {
+                    errors.push({
+                        rankId: a.rankId,
+                        reason: 'Assigned year is invalid; death-year overlap cannot be determined.'
+                    });
+                    continue;
+                }
+                if (assignedYear > deathYear) continue;
+            }
 
             var rank = isDeathCorrection ? null : RS.getRank(a.rankId);
             if (!isDeathCorrection && !rank) {
