@@ -15,7 +15,7 @@ function extractFunction(source, name) {
         const ch = source[i];
         if (quote) {
             if (escaped) escaped = false;
-            else if (ch === '\\\\') escaped = true;
+            else if (ch === '\\') escaped = true;
             else if (ch === quote) quote = null;
             continue;
         }
@@ -117,7 +117,7 @@ function fixture(config) {
     };
     const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'industry', 'industry-commands.js'), 'utf8');
     vm.runInNewContext(extractFunction(source, 'transferHouseholdEnterprisesToHeir') +
-        '\\nthis.transfer = transferHouseholdEnterprisesToHeir;', context);
+        '\nthis.transfer = transferHouseholdEnterprisesToHeir;', context);
     return { transfer: context.transfer, households, enterprises, get saves() { return saves; } };
 }
 
