@@ -948,7 +948,8 @@
         var rawHistory = Array.isArray(inst.history) ? inst.history : [];
         for (var i = 0; i < rawHistory.length; i++) {
             var event = rawHistory[i];
-            if (!event || event.year === undefined || event.year === null ||
+            if (!event || !event.entityId ||
+                event.year === undefined || event.year === null ||
                 !Number.isInteger(Number(event.year))) continue;
             if (event.type !== types.HEADMASTER_APPOINTED &&
                 event.type !== types.HEADMASTER_ENDED &&
@@ -1138,7 +1139,7 @@
 
         var types = window.HISTORY_EVENT_TYPES;
         var events = Array.isArray(inst.history) ? inst.history.filter(function (event) {
-            return event && types &&
+            return event && event.entityId && types &&
                 (event.type === types.HEADMASTER_APPOINTED ||
                     event.type === types.HEADMASTER_ENDED) &&
                 event.year !== undefined && event.year !== null &&
