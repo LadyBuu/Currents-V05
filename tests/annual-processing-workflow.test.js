@@ -420,7 +420,7 @@ test('annual tuition reports failed ledger writes without counting them as paid'
     assert.match(result.errors[0].error, /ledger write failed/);
 });
 
-test('annual workflow reports unavailable household tax collection instead of silently reporting zero tax', () => {
+test('annual workflow blocks missing required stages before writing the one-run lock', () => {
     const harness = loadProcessor();
     const result = harness.context.processFullAnnualUpdate(1440, {
         processAging: false,
@@ -439,10 +439,22 @@ test('annual workflow reports unavailable household tax collection instead of si
     });
 
     assert.equal(result.success, false);
-    assert.ok(result.errors.some(error =>
-        error.system === 'tax_collection' &&
-        /collectAllHouseholdTaxes is not available/.test(error.error)
+    assert.equal(result.preflight.ready, false);
+    assert.ok(result.preflight.blockers.some(message =>
+        /Household tax collection is unavailable/.test(message)
     ));
+    assert.equal(harness.data.annualProcessingRuns, undefined);
+    assert.equal(harness.getSaves(), 0, 'a blocked preflight must not consume the year');
+});
+
+test('annual preflight is read-only and respects disabled stages', () => {
+    const harness = loadProcessor();
+    const result = harness.context.getAnnualProcessingPreflight(1440, disabledStages);
+    assert.equal(result.success, true);
+    assert.equal(result.ready, true);
+    assert.deepEqual(Array.from(result.blockers), []);
+    assert.equal(harness.data.annualProcessingRuns, undefined);
+    assert.equal(harness.getSaves(), 0);
 });
 
 
