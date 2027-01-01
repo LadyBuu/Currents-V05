@@ -236,8 +236,9 @@ test('external heir already in another household is refused before either househ
         },
         O: { finish: () => { calls.push('finish'); return { success: true }; } }
     };
+    const commentFreeAssignmentSource = assignmentSource.replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g, '');
     vm.runInNewContext(
-        extractFunction(assignmentSource, 'transferHouseholdToHeir') +
+        extractFunction(commentFreeAssignmentSource, 'transferHouseholdToHeir') +
         '\nthis.transfer = transferHouseholdToHeir;',
         context
     );
