@@ -199,7 +199,7 @@
             if (!holder || typeof holder.holderType !== 'string' || typeof holder.holderId !== 'string' ||
                 !Number.isFinite(Number(holder.shares)) || Number(holder.shares) < 0) { malformed = true; return; }
             var key = holder.holderType + '|' + holder.holderId;
-            if (currentMap[key]) malformed = true;
+            if (Object.prototype.hasOwnProperty.call(currentMap, key)) malformed = true;
             currentMap[key] = Number(holder.shares);
         });
         history.forEach(function (entry, index) {
