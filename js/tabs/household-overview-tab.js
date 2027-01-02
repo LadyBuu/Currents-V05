@@ -218,16 +218,25 @@
         // and the household's optional principal residence. Include active
         // occupancy records for member characters and the household itself.
         var physicalResidences = [];
+        var physicalResidencesAvailable = false;
         try {
             var RS = T.residence();
             if (RS && typeof RS.getOccupancyHistory === 'function' &&
-                (typeof RS.getResidenceAtYear === 'function' || typeof RS.getResidence === 'function')) {
+                typeof RS.getResidenceAtYear === 'function') {
+                var occupancyHistory = RS.getOccupancyHistory();
+                if (!Array.isArray(occupancyHistory)) {
+                    throw new Error('Residence occupancy history is unavailable.');
+                }
+
+                physicalResidencesAvailable = true;
                 var memberIds = {};
-                members.forEach(function(m) { if (m && m.characterId) memberIds[m.characterId] = m.characterName || 'Unknown'; });
+                members.forEach(function(m) {
+                    if (m && m.characterId) memberIds[m.characterId] = m.characterName || 'Unknown';
+                });
                 var byResidence = {};
-                RS.getOccupancyHistory().forEach(function(o) {
-                    if (!o || o.startYear > year ||
-                        (o.endYear !== null && o.endYear !== undefined && o.endYear < year)) return;
+                var incompleteOccupancy = false;
+                occupancyHistory.forEach(function(o) {
+                    if (!o) return;
                     var occupantName = null;
                     if (o.occupantType === 'household' && o.occupantId === householdId) {
                         occupantName = summary.name + ' (household)';
@@ -235,9 +244,24 @@
                         occupantName = memberIds[o.occupantId];
                     }
                     if (!occupantName) return;
-                    var residence = typeof RS.getResidenceAtYear === 'function'
-                        ? RS.getResidenceAtYear(o.residenceId, year) : RS.getResidence(o.residenceId);
-                    if (!residence) return;
+
+                    if (typeof o.startYear !== 'number' || !isFinite(o.startYear) ||
+                        Math.floor(o.startYear) !== o.startYear ||
+                        (o.endYear !== null && o.endYear !== undefined &&
+                            (typeof o.endYear !== 'number' || !isFinite(o.endYear) ||
+                                Math.floor(o.endYear) !== o.endYear)) ||
+                        !o.residenceId) {
+                        incompleteOccupancy = true;
+                        return;
+                    }
+                    if (o.startYear > year ||
+                        (typeof o.endYear === 'number' && o.endYear < year)) return;
+
+                    var residence = RS.getResidenceAtYear(o.residenceId, year);
+                    if (!residence) {
+                        incompleteOccupancy = true;
+                        return;
+                    }
                     if (!byResidence[o.residenceId]) byResidence[o.residenceId] = {
                         id: o.residenceId, name: residence.name || 'Unnamed residence',
                         locationName: residence.locationName || T.placeName(residence.locationId),
@@ -250,9 +274,17 @@
                         })() : '') +
                         (o.spaceId ? ' · ' + o.spaceId : ''));
                 });
-                physicalResidences = Object.keys(byResidence).map(function(id){return byResidence[id];});
+
+                if (incompleteOccupancy) {
+                    physicalResidencesAvailable = false;
+                } else {
+                    physicalResidences = Object.keys(byResidence).map(function(id){return byResidence[id];});
+                }
             }
-        } catch (e) { physicalResidences = []; }
+        } catch (e) {
+            physicalResidences = [];
+            physicalResidencesAvailable = false;
+        }
 
         // Name history — the raw record shape. HouseholdQueries does not
         // project nameHistory (see household-queries.js §8, which reads
@@ -296,6 +328,7 @@
             locationName: locationName,
             residenceInfo: residenceInfo,
             physicalResidences: physicalResidences,
+            physicalResidencesAvailable: physicalResidencesAvailable,
             nameHistory: nameHistory,
             currentNameInfo: currentNameInfo,
             enterpriseCount: enterpriseCount,
