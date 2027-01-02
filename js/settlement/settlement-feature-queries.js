@@ -318,7 +318,23 @@
     // FACILITY STAFF
     // =========================================================================
 
-    // Staff serving at built facilities in the given year. startYear and
+    // Whether a facility stood in the given year, judged by its dated history
+    // and not by what is built today. Returns null when there is no history.
+    function _stoodInYear(settlement, featureId, year) {
+        var events = (Array.isArray(settlement.featureHistory) ? settlement.featureHistory : [])
+            .filter(function (entry) {
+                return entry && entry.featureId === featureId && typeof entry.year === 'number';
+            })
+            .sort(function (a, b) { return a.year - b.year; });
+        if (events.length === 0) return null;
+        var latest = null;
+        events.forEach(function (entry) { if (entry.year <= year) latest = entry; });
+        if (latest) return latest.action === 'built';
+        // Before the first event: it stood only if that event took it down.
+        return events[0].action !== 'built';
+    }
+
+    // Staff serving at facilities that stood in the given year. startYear and
     // endYear are the first and last years worked.
     function getActiveStaff(locationId, year) {
         var settlement = window.SettlementQueries.getSettlementData
@@ -326,9 +342,13 @@
         if (!settlement || !Array.isArray(settlement.facilityStaff)) return [];
         var built = settlement.featureIds || [];
         return settlement.facilityStaff.filter(function (record) {
-            if (!record || built.indexOf(record.featureId) === -1) return false;
-            if (!(record.startYear <= year)) return false;
-            if (typeof record.endYear === 'number' && record.endYear < year) return false;
+            if (!record || !(record.startYear <= year)) return false;
+            var ended = typeof record.endYear === 'number';
+            if (ended && record.endYear < year) return false;
+            var stood = _stoodInYear(settlement, record.featureId, year);
+            // Without history, trust a closed record's own dates.
+            if (stood === false || (stood === null && !ended
+                && built.indexOf(record.featureId) === -1)) return false;
             if (typeof window.getCharacterById !== 'function') return true;
             var character = window.getCharacterById(record.characterId);
             if (!character) return false;
