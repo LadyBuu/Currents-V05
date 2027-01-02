@@ -117,3 +117,28 @@ test('storage normalization preserves an explicitly established personal cash ba
     assert.equal(normalized.data.characters[0].cashHistoryOpeningBalance, 90);
     assert.ok(Array.isArray(defaults.characters));
 });
+
+
+test('personal debt history requires a baseline and records dated balance snapshots', () => {
+    const E = setup();
+    assert.equal(E.getFinanceAtYear('a', 2020).debtKnown, false);
+    assert.equal(E.establishDebtBaseline('a', 2019, 40).success, true);
+    assert.equal(E.getFinanceAtYear('a', 2019).debt, 40);
+    assert.equal(E.recordDebtBalance('a', 2020, 75, 'Borrowing').success, true);
+    assert.equal(E.getFinanceAtYear('a', 2019).debt, 40);
+    assert.equal(E.getFinanceAtYear('a', 2020).debt, 75);
+    assert.equal(window.masterData.data.characters[0].debt, 75);
+    assert.equal(E.establishDebtBaseline('a', 2019, 40).success, false);
+});
+
+test('personal debt history detects untracked edits and rejects out-of-order balance changes', () => {
+    const E = setup();
+    assert.equal(E.establishDebtBaseline('a', 2019, 40).success, true);
+    assert.equal(E.recordDebtBalance('a', 2021, 80).success, true);
+    assert.equal(E.recordDebtBalance('a', 2020, 60).success, false);
+    window.masterData.data.characters[0].debt = 95;
+    const result = E.getFinanceAtYear('a', 2021);
+    assert.equal(result.debtKnown, false);
+    assert.match(result.debtHistoryReason, /does not reconcile/i);
+    assert.equal(result.debt, null);
+});
