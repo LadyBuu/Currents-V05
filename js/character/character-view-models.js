@@ -1931,7 +1931,8 @@
             snapshotYear = _getCurrentYear();
         }
         var currentYear = _getCurrentYear();
-        var historicalSnapshot = typeof currentYear === 'number' && snapshotYear !== currentYear;
+        var historicalSnapshot = typeof snapshotYear === 'number' &&
+            (typeof currentYear !== 'number' || snapshotYear !== currentYear);
         var character = null;
         try { character = window.CharacterState.getLiveCharacterForMutation(characterId); }
         catch (e) { errors.character = e.message || String(e); }
