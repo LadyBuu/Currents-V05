@@ -495,7 +495,9 @@
                 lastAnnualProcessedYear: studentRecord.lastAnnualProcessedYear == null ? null : studentRecord.lastAnnualProcessedYear,
                 graduated: studentRecord.graduated === true,
                 withdrawn: studentRecord.withdrawn === true,
-                progressionHistory: _cloneJson(studentRecord.progressionHistory || []),
+                priorProgressionYears: progressionHistory.map(function (entry) {
+                    return { year: entry && entry.year, status: entry && entry.status };
+                }),
                 completedDisciplineIds: _cloneJson(studentRecord.completedDisciplineIds || []),
                 qualificationAwards: _cloneJson(studentRecord.qualificationAwards || [])
             },
