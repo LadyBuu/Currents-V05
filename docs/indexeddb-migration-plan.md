@@ -51,7 +51,7 @@ PR #380 addresses a defect in this path: the current implementation previously r
 - `tests/storage-schema-migrations.test.js`: schema migration, normalization and persistence behaviour in the Node harness.
 - `tests/storage-cross-tab-conflict.test.js`: cross-tab stale-write conflict behaviour.
 - `tests/browser/data-wipe-browser.test.js`: real-browser manager save/reload and two-tab stale-write coverage.
-- `tests/browser/indexeddb-migration.test.js` (PR #380): missing-record recovery and backup restoration in Chromium; pending merge/CI at the time of this document update.
+- `tests/browser/indexeddb-migration.test.js` (PR #380): adds three real Chromium cases for missing-record failure, declined backup restoration and confirmed restoration. The Node suite passed in [run #53304931636](https://github.com/LadyBuu/Currents-V05/actions/runs/53304931636); the Chromium/browser-storage job is still running, so the change is not yet merged.
 
 These tests do not establish that every browser, eviction mode or every navigation/export path has been exercised.
 
