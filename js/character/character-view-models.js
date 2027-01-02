@@ -2223,11 +2223,20 @@
             }
         } catch (e) {}
         var RQ = window.RelationshipQueries;
-        if (RQ && (typeof RQ.getForCharacter === 'function' || (historicalYear && typeof RQ.getForCharacterAtYear === 'function'))) {
-            var relationshipRecords = historicalYear && typeof RQ.getForCharacterAtYear === 'function'
-                ? RQ.getForCharacterAtYear(characterId, snapshotYear)
-                : RQ.getForCharacter(characterId);
-            (relationshipRecords || []).forEach(function (r) {
+        // Historical Overview must not use the live relationship list when
+        // the selected-year relationship projection is unavailable.
+        var relationshipRecords = [];
+        if (RQ) {
+            if (historicalYear) {
+                if (typeof RQ.getForCharacterAtYear === 'function') {
+                    relationshipRecords = RQ.getForCharacterAtYear(characterId, snapshotYear) || [];
+                }
+            } else if (typeof RQ.getForCharacter === 'function') {
+                relationshipRecords = RQ.getForCharacter(characterId) || [];
+            }
+        }
+        if (relationshipRecords.length) {
+            relationshipRecords.forEach(function (r) {
                 var otherId = r.participantA === characterId ? r.participantB : r.participantA;
                 var type = r.type || '';
                 var category = /casual_dating|one_night_stand|committed/.test(type) ? 'romantic'
