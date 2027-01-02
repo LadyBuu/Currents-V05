@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
-function loadRomanceViewModels(currentYear, projectionUnavailableFor) {
+function loadRomanceViewModels(currentYear, projectionUnavailableFor, projectionApiAvailable) {
     const subject = { id: 'subject', name: 'Subject', isDeceased: false };
     const partner = { id: 'partner', name: 'Partner', isDeceased: false };
     const records = [{
@@ -31,7 +31,7 @@ function loadRomanceViewModels(currentYear, projectionUnavailableFor) {
         CharacterState: {},
         CharacterQueries: {
             getCharacterSummary: id => id === 'subject' ? subject : (id === 'partner' ? partner : null),
-            getCharacterAtYear: id => id === projectionUnavailableFor ? null : (id === 'subject' ? subject : (id === 'partner' ? partner : null))
+            getCharacterAtYear: projectionApiAvailable === false ? undefined : (id => id === projectionUnavailableFor ? null : (id === 'subject' ? subject : (id === 'partner' ? partner : null)))
         },
         CharacterCommands: {},
         FamilyQueries: {},
@@ -109,4 +109,9 @@ test('romance enrichment does not fall back to a current partner summary', () =>
     const model = loadRomanceViewModels(1919, 'partner').buildRomanceModel('subject');
     assert.equal(model.current.length, 0);
     assert.equal(model.former.length, 0);
+});
+
+test('romance model does not fall back when selected-year projection API is missing', () => {
+    const models = loadRomanceViewModels(1919, null, false);
+    assert.equal(models.buildRomanceModel('subject'), null);
 });
