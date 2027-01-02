@@ -13,7 +13,7 @@ test('historical overview rows require a selected-year character projection', ()
     const start = source.indexOf('function buildOverviewModel(');
     const end = source.indexOf('\n    // =========================================================================', start);
     assert.notEqual(start, -1, 'overview view-model exists');
-    assert.notEqual(end, -1, 'overview view-model has a following section');
+    assert.notEqual(end, -1, 'overview view-model is followed by the location view-model');
     const model = source.slice(start, end);
 
     assert.match(model, /if \(historicalYear\)\s*\{\s*if \(typeof CQ\.getCharacterAtYear !== 'function'\) return null;/,
