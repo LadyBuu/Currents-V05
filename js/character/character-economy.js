@@ -157,8 +157,11 @@ function recordDebtBalance(cid, yearValue, balanceValue, description){
     if(y<latestYear)return fail('Debt changes must be recorded chronologically. Correct the later dated event first.');
     var sequence=c.debtHistory.reduce(function(max,e){return Math.max(max,e&&Number.isInteger(e.sequence)?e.sequence:-1);},-1)+1;
     var before=Number(c.debt)||0,after=Math.round((amount+Number.EPSILON)*100)/100;
+    var commands=window.CharacterCommands;
+    if(!commands||typeof commands.updateCharacterFields!=='function')return fail('CharacterCommands is unavailable.');
+    var updated=commands.updateCharacterFields(cid,{debt:after});
+    if(!updated||updated.success!==true)return fail(updated&&updated.reason||'Could not update personal debt.');
     c.debtHistory.push({year:y,sequence:sequence,balanceAfter:after,description:String(description||'').trim()});
-    c.debt=after;
     changed({characterId:cid,action:'debtBalanceRecorded',year:y});
     return ok({characterId:cid,year:y,previousBalance:before,balance:after});
 }
