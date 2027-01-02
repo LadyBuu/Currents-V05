@@ -28,3 +28,31 @@ test('storage normalization preserves personal bank accounts and payment history
     assert.deepEqual(normalized.data.characterBankAccounts, [account]);
     assert.deepEqual(normalized.data.characterFinancialTransactions, [transaction]);
 });
+
+
+test('new bank accounts expose dated balances from their zero opening baseline', () => {
+    const E = setup();
+    const account = E.addBankAccount('a', { name: 'Savings', currency: 'G', openedYear: 2018 }).account;
+    assert.equal(account.historyCompleteFromYear, 2018);
+    assert.equal(account.openingBalance, 0);
+    assert.equal(E.recordPayment({
+        fromCharacterId: 'a', toCharacterId: 'a', toAccountId: account.id,
+        amount: 40, currency: 'G', year: 2019
+    }).success, true);
+    assert.equal(E.getFinanceAtYear('a', 2018).bankBalance, 0);
+    assert.equal(E.getFinanceAtYear('a', 2019).bankBalance, 40);
+    assert.equal(E.getFinanceAtYear('a', 2020).bankBalance, 40);
+    assert.equal(E.getFinanceAtYear('a', 2020).bankKnown, true);
+});
+
+test('legacy bank accounts without a dated opening baseline remain unknown', () => {
+    const E = setup();
+    window.masterData.data.characterBankAccounts = [{
+        id: 'legacy-account', characterId: 'a', openedYear: 2010,
+        balance: 75, status: 'open', currency: 'G'
+    }];
+    const finance = E.getFinanceAtYear('a', 2020);
+    assert.equal(finance.bankKnown, false);
+    assert.equal(finance.bankBalance, null);
+    assert.deepEqual(finance.unknownAccounts, ['legacy-account']);
+});

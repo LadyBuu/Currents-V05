@@ -344,7 +344,7 @@
         };
         var seenChars = Object.keys(characterSet);
         var historical = referenceYear !== currentYear();
-        var householdCashKnown = true, householdDebtKnown = true;
+        var householdCashKnown = true, householdDebtKnown = true, memberBankKnown = true;
         if (type === 'household' || type === 'family') {
             householdIds.forEach(function (hid) {
                 var h = household(hid);
@@ -384,8 +384,22 @@
                 }
             });
         }
-        if (historical && seenChars.length) {
-            result.unknownSources.push('Member cash, bank balances and personal debt have no dated balance history');
+        if (historical) {
+            seenChars.forEach(function (cid) {
+                var finance = w.CharacterEconomy && typeof w.CharacterEconomy.getFinanceAtYear === 'function'
+                    ? w.CharacterEconomy.getFinanceAtYear(cid, referenceYear) : null;
+                if (finance && finance.bankKnown === true && finite(finance.bankBalance)) {
+                    result.memberBankBalances += finance.bankBalance;
+                    result.liquidWealth += finance.bankBalance;
+                } else {
+                    memberBankKnown = false;
+                    result.unknownSources.push('Member bank balances: ' + cid);
+                }
+                // Cash and personal debt still have no dated opening balance
+                // and complete transaction/repayment ledger.
+                result.unknownSources.push('Member cash: ' + cid);
+                result.unknownSources.push('Personal debt: ' + cid);
+            });
         } else {
             seenChars.forEach(function (cid) {
                 var c = character(cid);
@@ -507,16 +521,17 @@
         });
         result.householdCash = householdCashKnown ? round(result.householdCash) : null;
         result.memberCash = historical && seenChars.length ? null : round(result.memberCash);
-        result.memberBankBalances = historical && seenChars.length ? null : round(result.memberBankBalances);
+        result.memberBankBalances = historical && seenChars.length && !memberBankKnown ? null : round(result.memberBankBalances);
         result.personalLiquidWealth = historical && seenChars.length ? null : round(result.memberCash + result.memberBankBalances);
         result.householdDebt = householdDebtKnown ? round(result.householdDebt) : null;
         result.memberDebt = historical && seenChars.length ? null : round(result.memberDebt);
         result.householdCashKnown = householdCashKnown;
         result.householdDebtKnown = householdDebtKnown;
+        result.memberBankBalancesKnown = memberBankKnown;
         result.historicalComplete = result.unknownSources.length === 0;
         if (historical && result.unknownSources.length) {
             result.memberCash = historical && seenChars.length ? null : result.memberCash;
-            result.memberBankBalances = historical && seenChars.length ? null : result.memberBankBalances;
+            result.memberBankBalances = historical && seenChars.length && !memberBankKnown ? null : result.memberBankBalances;
         }
         result.householdOwnedAssetValue = round(result.householdOwnedAssetValue);
         result.memberOwnedAssetValue = round(result.memberOwnedAssetValue);

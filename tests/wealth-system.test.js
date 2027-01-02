@@ -206,7 +206,7 @@ test('dated household net worth excludes members before joining and after death'
     assert.equal(past.summary.memberBankBalances, null);
     assert.equal(past.summary.netWorth, null);
     assert.equal(past.summary.historicalComplete, false);
-    assert.ok(past.summary.unknownSources.includes('Member cash, bank balances and personal debt have no dated balance history'));
+    assert.ok(past.summary.unknownSources.includes('Member cash: alice') && past.summary.unknownSources.includes('Personal debt: alice'));
     const later = W.getHouseholdNetWorth('hh1', { year: 2025 });
     assert.equal(later.summary.memberCash, null);
     assert.equal(later.summary.netWorth, null);
@@ -382,4 +382,23 @@ test('backdated asset changes can restore a current owner or value in an earlier
     assert.equal(W.getAsset(assetId).valueHistory.length, before + 1);
     assert.equal(W.getAssetAtYear(assetId, 1995).estimatedValue, 500);
     assert.equal(W.getAssetAtYear(assetId, 1995).ownerId, 'hh1');
+});
+
+
+test('historical net worth includes bank balances only when a dated account ledger is complete', () => {
+    const W = setup();
+    window.CharacterEconomy = {
+        getFinanceAtYear(characterId, year) {
+            assert.equal(characterId, 'alice');
+            assert.equal(year, 2010);
+            return { bankKnown: true, bankBalance: 75 };
+        }
+    };
+    const result = W.getCharacterNetWorth('alice', { year: 2010 });
+    assert.equal(result.summary.memberBankBalances, 75);
+    assert.equal(result.summary.liquidWealth, 75);
+    assert.ok(result.summary.unknownSources.includes('Member cash: alice'));
+    assert.ok(result.summary.unknownSources.includes('Personal debt: alice'));
+    assert.equal(result.summary.historicalComplete, false);
+    assert.equal(result.summary.netWorth, null);
 });
