@@ -29,6 +29,42 @@ This is the single entry point for repository documentation. All maintained docu
 - [Religion Manager audit](religion-manager-audit.md)
 - [Settlement and crime audit](settlement-crime-audit.md)
 
+## Dated audits and design records
+
+These documents preserve dated investigations, implementation designs and evidence limits. They are not all current work orders; use the [maintenance backlog](maintenance-backlog.md) for active priorities and check each document's date and status before relying on its findings.
+
+### Historical snapshots and annual processing
+- [Repository-wide historical snapshot audit](repository-wide-historical-snapshot-audit-2026-12-30.md)
+- [Historical snapshot and reprocessing architecture](historical-snapshot-and-reprocessing-architecture-2026-12-30.md)
+- [Annual Processing workflow audit](annual-processing-workflow-audit-2026-12-30.md)
+- [Annual Processing snapshot audit](annual-processing-snapshot-audit-2026-12-31.md)
+- [Character mortality and age audit](historical-character-mortality-and-age-audit-2026-12-30.md)
+- [Character life-event compatibility audit](character-life-event-compatibility-audit-2027-01-01.md)
+- [Gate B household and residence continuity](annual-01-gate-b-household-residence-continuity.md)
+- [Gate B residence occupancy continuity](annual-01-gate-b-residence-occupancy-continuity.md)
+- [Gate B household heirs](annual-01-gate-b-historical-household-heirs.md)
+- [Gate B enterprise owner succession](annual-01-gate-b-enterprise-owner-succession.md)
+- [Gate C historical read-model closeout](annual-01-gate-c-historical-read-model-audit-2027-01-02.md)
+- [Education progression replay design](annual-01-education-progression-replay-design.md)
+
+### Economy, finance and employment
+- [Whole economic system audit](whole-economic-system-audit-2026-12-30.md)
+- [Cross-domain economy and money-flow audit](cross-domain-economy-money-flow-audit-2026-12-30.md)
+- [Canonical money-flow and annual-ledger design](canonical-money-flow-and-annual-ledger-design-2026-12-30.md)
+- [Settlement currency and economic values audit](economic-values-settlement-currency-audit-2026-12-29.md)
+- [Job-role employment audit](job-role-employment-audit-2026-12-29.md)
+- [Institution-linked role employment architecture](institution-linked-role-employment-architecture-2026-12-31.md)
+
+### Education, data and other domain audits
+- [Education annual-pipeline transaction audit](education-annual-pipeline-transaction-audit-2026-12-30.md)
+- [Education graduation transaction audit](education-graduation-transaction-audit-2026-12-30.md)
+- [Education multi-award degree pathways audit](education-multi-award-degree-pathways-audit-2026-12-30.md)
+- [Legacy import integrity audit](data-01-legacy-import-integrity-audit-2026-12-30.md)
+- [IndexedDB migration plan and implementation notes](indexeddb-migration-plan.md)
+- [Disaster historical-correctness audit](disaster-historical-correctness-audit-2026-12-30.md)
+- [Event-log retention policy](event-log-retention-policy.md)
+- [Character Manager button audit](character-manager-button-audit-2026-12-30.md)
+
 ## User and workflow guides
 
 - [Settlement Manager user guide](settlement-manager-guide.md)
