@@ -1,0 +1,101 @@
+# ANNUAL-01 Gate C — Historical Read-Model Closeout Audit
+
+**Date:** 2027-01-02  
+**Status:** Implementation review complete; Gate C is not fully closable without additional dated source history.  
+**Scope:** Historical read models and consumers only. This audit does not authorise new financial, tax, treasury, ownership or employment policy.
+
+## Executive result
+
+The repository has several reliable historical projections and correctly fails closed where the underlying facts are not dated. The remaining Gate C gaps are not ordinary query omissions: several domains do not record the facts needed to reconstruct a past balance or definition. Returning current values for those years would be a regression in historical correctness.
+
+The following work is already present on `main`:
+
+- **Timeline:** PR #345 adds selected-year integrity and avoids presenting unsupported current state as historical fact.
+- **Household cash and debt:** dated household wealth and debt ledgers are exposed by `HouseholdEconomy`; missing opening balances remain unknown.
+- **Household assets:** `WealthSystem` projects assets only when acquisition, ownership and valuation histories support the requested year. Undated legacy assets are excluded and make historical net worth incomplete.
+- **Family:** `FamilyQueries` resolves parent edges, siblings, ancestors, descendants and orphan status from dated intervals and selected-year life state.
+- **Government assignments:** `GovernmentQueries` resolves dated appointment intervals. Historical projections suppress mutable current position/role labels and report that definition history is unknown.
+- **Education and Religion leadership:** PRs #300 and #301 add selected-year headmaster/teacher and religious-leader projections.
+- **Enterprise employment:** PR #347 passes the requested processing year into deceased-worker reconciliation and prevents a later death from ending earlier employment.
+
+PR #347 was merged at `44228ee85f34a5eaec253c6f47c8d83732dfd897`. Its PR-head Node and Chromium checks both passed. The integrated `main` workflow on that exact merge commit also passed: Node **978/978** and Chromium **92 passed, 0 failed, 1 skipped**. The one skip remains the known Story Organiser export/import deferral under INTEROP-01.
+
+## Remaining Gate C gaps
+
+### 1. Personal cash, bank balances and personal debt
+
+**Finding:** Character cash, bank-account balances and personal debt are mutable current fields. There is no complete dated per-character balance ledger from which to reconstruct them.
+
+**Current safe behaviour:** Historical net-worth calculations do not copy current personal cash, bank balances or debt into an earlier year. They mark these sources unknown and return a null historical net worth when the missing data prevents a complete result.
+
+**Required source contract:** Add dated opening balances and source-keyed debit/credit or balance-adjustment events for each personal account and debt instrument. All mutation paths (income, transfers, spending, borrowing, repayment, account opening/closure and imports) must write through that contract before a historical personal-balance query can be authoritative.
+
+**Decision:** Blocked on complete source-history implementation. Do not backfill dates from current balances.
+
+### 2. Enterprise ownership, shareholdings and equity
+
+**Finding:** Enterprises currently expose mutable owner fields and current shareholder records, plus partial `shareHistory` and `valuationHistory` entries. These histories do not prove a complete baseline for every legacy holder or direct-owner change. Valuation history can also lack a trustworthy value before its first recorded valuation.
+
+**Current safe behaviour:** Historical net-worth aggregation excludes live enterprise ownership/equity and records the source as unknown. It does not treat current shares or current equity as historical.
+
+**Required source contract:** Establish dated enterprise owner terms, a complete shareholding opening state and source-keyed share changes, and dated equity valuations with an explicit baseline/unknown boundary. Every ownership transition (including conversion to public ownership, succession and direct-owner changes) must use the same dated contract.
+
+**Decision:** Blocked on complete ownership/valuation provenance. Existing partial histories must not be mistaken for a full ledger.
+
+### 3. Household asset and liability consolidation
+
+**Finding:** Household cash/debt and registered assets have useful dated projections, but historical completeness still depends on member personal balances, residence ownership/valuation history, and enterprise equity. Legacy assets without dated acquisition, ownership and value baselines cannot be projected.
+
+**Current safe behaviour:** The consolidated calculation records unknown sources and returns `netWorth: null` when required inputs are missing. It does not add current residence or enterprise values to an earlier year's result.
+
+**Required source contract:** Complete the dated sources in sections 1 and 2, and ensure residence histories provide reliable ownership and valuation baselines. Keep household-owned balances separate from members' personal accounts; avoid double-counting residences or enterprise interests represented in more than one registry.
+
+**Decision:** Partially implemented; not complete until source histories are complete.
+
+### 4. Government department and position definitions / succession
+
+**Finding:** Government appointment intervals are dated, but department and position definitions (names, descriptions, hierarchy and requirements) are mutable current definitions. Historical assignment projections deliberately hide today's labels rather than claiming they were true in the past.
+
+**Current safe behaviour:** Historical appointment reads retain stable IDs and assignment-time facts. Department statistics mark definition history unavailable and avoid inventing historical position counts or labels.
+
+**Required source contract:** Date department creation, rename, hierarchy/location changes, deprecation and position definition/requirement changes. Record explicit succession/replacement events where a department or office is reorganised. Then project definitions by selected year.
+
+**Decision:** Blocked on dated definition and succession history. Current metadata must remain labelled unknown for earlier years.
+
+### 5. Institutional office assignments
+
+**Finding:** Education headmaster/teacher and Religion leader projections are implemented. The broader institution model does not yet provide a complete dated assignment contract for every institutional office or staffing category.
+
+**Current safe behaviour:** Existing dated leadership terms are projected; unsupported current office assignments must not be presented as historical.
+
+**Required source contract:** Inventory each institutional office category, then persist appointment start/end, reason, institution, role/position identity and source event. Historical projections must preserve unknown start dates as unknown.
+
+**Decision:** Partially implemented; additional office categories require dated source facts before they can be exposed as historical.
+
+### 6. Family-derived status and Timeline consumers
+
+**Finding:** Family edge projections and derived kinship/orphan queries support selected-year intervals and life state. Timeline selected-year behaviour has been corrected by PR #345.
+
+**Remaining verification:** Continue checking each consumer for direct reads of current relationship/family flags where a selected year is available. The read-model APIs are not proof that every UI consumer uses them.
+
+**Decision:** Core read-model foundation implemented; consumer audit remains a verification task, not a reason to weaken the historical query contracts.
+
+## Explicit non-actions
+
+This closeout audit does not:
+
+- infer personal account balances or debt from present-day values;
+- reconstruct missing enterprise owners, shareholder baselines or valuations;
+- treat Government payroll credits as treasury-funded payments;
+- define tax bases, rates, exemptions or collection destinations;
+- invent school-account ownership or institutional funding policy;
+- register incomplete stages with `YearReconciliation`;
+- remove the legacy annual run lock or claim arbitrary historical replay is safe.
+
+Those items belong to the separate finance, employment and annual-coordinator workstreams. Their unresolved policies and missing data must remain visible as blockers.
+
+## Gate C acceptance decision
+
+**Gate C is not marked complete.** The implemented read models above are retained and verified, but the remaining requirements cannot be satisfied by adding wrappers around mutable current fields. Gate C can close only when the missing dated source contracts are implemented, imported legacy records retain an honest unknown boundary, and the affected consumers are covered by selected-year regression tests.
+
+Until then, historical summaries must distinguish known values from unknown values and must not report a complete net worth, department definition, office assignment or enterprise interest when its source history is incomplete.
