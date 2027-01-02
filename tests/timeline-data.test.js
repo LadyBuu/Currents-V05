@@ -276,3 +276,20 @@ test('historical Timeline ranks do not borrow mutable current rank definitions',
     const now = t.snapshot('a', 40);
     assert.deepEqual(now.ranks, ['Current Rank', 'Keeper of the Gate']);
 });
+
+
+test('historical Timeline uses dated rank definition snapshots', () => {
+    const t = make({
+        currentYear: 40,
+        ranks: [{ id: 'rank', name: 'Current Rank', definitionHistory: [
+            { effectiveYear: 10, snapshot: { name: 'Old Rank' } },
+            { effectiveYear: 25, snapshot: { name: 'Revised Rank' } }
+        ] }],
+        characters: [{ id: 'a', name: 'Ada', birthYear: 1, rankAssignments: [
+            { rankId: 'rank', assignedYear: 12 }
+        ] }]
+    });
+    assert.deepEqual(t.snapshot('a', 20).ranks, ['Old Rank']);
+    assert.deepEqual(t.snapshot('a', 30).ranks, ['Revised Rank']);
+    assert.deepEqual(t.snapshot('a', 40).ranks, ['Current Rank']);
+});
