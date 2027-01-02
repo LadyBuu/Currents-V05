@@ -382,3 +382,18 @@ test('backdated enterprise valuation entries do not replace the current latest v
     assert.equal(records[0].valuationHistory.length, 2);
     assert.equal(records[0].valuationHistory[1].estimatedValue, 100);
 });
+
+
+test('enterprise public/private ownership changes are recorded with their effective year', () => {
+    const { records, context } = loadCommandHarness();
+    const result = vm.runInNewContext(
+        "window.IndustryCommands.updateEnterprise('enterprise-1', { ownershipType: 'public' })",
+        context
+    );
+    assert.equal(result.success, true, result.reason);
+    const history = records[0].history.filter(entry => entry.type === 'ownership_type_changed');
+    assert.equal(history.length, 1);
+    assert.equal(history[0].year, 42);
+    assert.equal(history[0].previousOwnershipType, 'private');
+    assert.equal(history[0].newOwnershipType, 'public');
+});
