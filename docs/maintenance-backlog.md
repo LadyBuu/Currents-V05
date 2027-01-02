@@ -1,6 +1,6 @@
 # Maintenance Backlog
 
-**Last reconciled:** 2027-01-02 (Gates A–C reconciled; Gate C PRs #355–#359 merged; consumer follow-ons #360 and #364 merged; Education replay design #365 recorded)  
+**Last reconciled:** 2027-01-02 (Gates A–C reconciled; #360, #361, #362, #364, #365 and #366 merged; #367 reviewed and open)  
 **Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
@@ -18,6 +18,10 @@
 - **#359:** merged the Gate C audit closeout. The exact-head Node and Chromium/browser-storage checks for #357 passed before merge; #356 and #358 also passed both suites.
 - **#360:** closed the first consumer-completeness gap: historical family snapshots now mark surrogacy-child relationships unknown instead of projecting undated current records into the past. Current-year display is preserved; Node and Chromium CI passed on the exact PR head.
 - **#364:** friendship and romance summary statistics now use the same selected-year relationship projections as their visible lists. Current-state active flags no longer leak later endings or affairs into earlier selected years; regression tests cover both sides of relationship end dates, with Node and Chromium CI passing.
+- **#361 (INTEROP-01):** merged four Chromium tests covering the Currents export/import half of the Story Organiser round trip, including downloads, file selection, merge behaviour, malformed payload rejection and persistence. The Story Organiser side is emulated in the test, not launched as the real application; retain the existing skipped test until genuine cross-app coverage exists.
+- **#362:** merged the Role Manager grouped list, icon picker and location-resolution fixes. This was cousin-owned work; no changes were made to the protected module during this review.
+- **#366 (SET-FEATURE-01, part 1):** merged the world-era selector and era-specific feature naming/availability while preserving stable feature IDs and existing built features.
+- **#367 (SET-FEATURE-01, part 2):** open and reviewed. Adds public-service, culture and transport facilities plus manually assigned, dated staff appointments; wages appear in employment and budget projections, but are not deducted by annual processing. Exact head `675c21018088259ac85c9aa6b613d363336b628f` passed both Node and Chromium/browser-storage jobs in [run #53270196597](https://github.com/LadyBuu/Currents-V05/actions/runs/53270196597). No review threads or submitted reviews were present. **Review follow-up:** `SettlementFeatureQueries.getActiveStaff(locationId, year)` currently filters against the settlement's current `featureIds`; after a facility is removed/demolished, this suppresses its staff from earlier-year queries despite dated appointments. Current-year payroll remains usable, but historical staff views need year-aware facility-presence resolution from `featureHistory` before this query can be treated as historically complete.
 
 ### Remaining work — prioritised
 
@@ -31,7 +35,7 @@ These are follow-on tasks, not open Gate C implementation tickets. Do not reopen
 6. **Tax, treasury and payroll funding policy (P2, policy decision required):** specify tax bases, rates, exemptions, recipients, treasury debits and payroll funding before implementation. Existing Government payroll credits must not be presented as treasury-funded payments without a matching ledger and approved policy.
 7. **YearReconciliation expansion (P2):** add stages only after each domain has explicit-year inputs, stable source identity, idempotent retry, correction/reversal, persistence ownership and rollback/failure reporting. The current production coordinator has only the verified `character-life-state` stage; it is not a full annual replay engine.
 8. **End-to-end annual correction tests (P2):** once the relevant stages are safe, cover multi-year correction/replay sequences, death/resurrection cycles, changed salary/tuition/transfer inputs, household moves and partial-failure recovery. Do not enable unsafe stages just to satisfy this test plan.
-9. **INTEROP-01 (existing P2):** complete Story Organiser export/import browser coverage. Preserve the existing Chromium skip until the real workflow is implemented and tested; do not remove the skip or count it as coverage.
+9. **INTEROP-01 (partially covered):** #361 adds four real-browser tests for the Currents half of export/import, but emulates Story Organiser's adapter/export behaviour. The existing Chromium skip remains until the real cross-app workflow is exercised; do not remove the skip or count emulated Story behaviour as end-to-end integration.
 
 ### Ownership and policy boundaries
 
