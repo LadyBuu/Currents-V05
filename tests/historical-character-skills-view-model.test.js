@@ -90,6 +90,19 @@ test('historical Skills snapshots do not reuse present-day subject, literacy, tr
     assert.equal(calls.includes('apprenticeship'), false, 'apprenticeship is not read for historical snapshots');
 });
 
+test('explicit-year Skills snapshots fail closed when the current year is unavailable', () => {
+    const { model, calls } = loadSkillsViewModels(1900, null);
+
+    assert.equal(model.historicalSnapshot, true);
+    assert.equal(model.literacy, null);
+    assert.equal(model.subjectProgress, null);
+    assert.equal(model.traits, null);
+    assert.equal(model.education, null);
+    assert.equal(model.apprenticeship.available, false);
+    assert.equal(calls.includes('subject-progress'), false);
+    assert.equal(calls.includes('traits'), false);
+});
+
 test('historical profession projections do not fall back to current skill, primary or specialisations', () => {
     const { model } = loadSkillsViewModels(1900, 1925);
 
