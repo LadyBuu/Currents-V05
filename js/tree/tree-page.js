@@ -17,6 +17,9 @@
         selected: [],          // character ids, in the order picked
         shown: { family: true, romance: true, friend: true, rival: true, work: true },
         ended: true,
+        branchMode: 'connected',
+        branchDirection: 'both',
+        branchDepth: 3,
         view: { x: 0, y: 0, k: 1 },
         results: [],
         positions: new Map()
@@ -49,13 +52,36 @@
         var keep = new Set();
         if (state.focusCharacter && state.graph.people.has(state.focusCharacter)) {
             keep.add(state.focusCharacter);
-            var queue = [state.focusCharacter];
-            while (queue.length) {
-                var current = queue.shift();
-                links.forEach(function (link) {
-                    var next = link.a === current ? link.b : (link.b === current ? link.a : null);
-                    if (next && !keep.has(next)) { keep.add(next); queue.push(next); }
-                });
+            if (state.branchMode === 'branch') {
+                // Expand only biological/adoptive parent-child edges. Partners and
+                // social links remain visible when both people are in the branch,
+                // but cannot pull unrelated family networks into the focused view.
+                var queue = [{ id: state.focusCharacter, depth: 0 }];
+                while (queue.length) {
+                    var item = queue.shift();
+                    if (item.depth >= state.branchDepth) continue;
+                    links.forEach(function (link) {
+                        if (link.kind !== 'parent' || link.type === 'social') return;
+                        var next = null;
+                        if ((state.branchDirection === 'both' || state.branchDirection === 'descendants')
+                            && link.a === item.id) next = link.b;
+                        if ((state.branchDirection === 'both' || state.branchDirection === 'ancestors')
+                            && link.b === item.id) next = link.a;
+                        if (next && !keep.has(next)) {
+                            keep.add(next);
+                            queue.push({ id: next, depth: item.depth + 1 });
+                        }
+                    });
+                }
+            } else {
+                var connected = [state.focusCharacter];
+                while (connected.length) {
+                    var current = connected.shift();
+                    links.forEach(function (link) {
+                        var next = link.a === current ? link.b : (link.b === current ? link.a : null);
+                        if (next && !keep.has(next)) { keep.add(next); connected.push(next); }
+                    });
+                }
             }
         }
         state.selected.forEach(function (id) { keep.add(id); });
@@ -390,9 +416,33 @@
             $('show-' + g).addEventListener('change', function (e) { state.shown[g] = e.target.checked; render(true); });
         });
         $('show-ended').addEventListener('change', function (e) { state.ended = e.target.checked; render(true); });
+        $('branchScope').addEventListener('change', function (event) {
+            state.branchMode = event.target.value === 'branch' ? 'branch' : 'connected';
+            render(true);
+        });
+        $('branchDirection').addEventListener('change', function (event) {
+            state.branchDirection = ['both', 'ancestors', 'descendants'].indexOf(event.target.value) !== -1
+                ? event.target.value : 'both';
+            render(true);
+        });
+        $('branchDepth').addEventListener('change', function (event) {
+            var depth = Number(event.target.value);
+            if (!Number.isInteger(depth) || depth < 1 || depth > 50) {
+                event.target.value = String(state.branchDepth);
+                return;
+            }
+            state.branchDepth = depth;
+            render(true);
+        });
         $('filterReset').addEventListener('click', function () {
             GROUPS.forEach(function (g) { state.shown[g] = true; });
             state.ended = true;
+            state.branchMode = 'connected';
+            state.branchDirection = 'both';
+            state.branchDepth = 3;
+            $('branchScope').value = state.branchMode;
+            $('branchDirection').value = state.branchDirection;
+            $('branchDepth').value = String(state.branchDepth);
             syncFilters();
             render(true);
         });
