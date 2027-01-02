@@ -138,7 +138,7 @@ test('education progression outcomes preserve deterministic source-input snapsho
     assert.match(source, /schemaVersion:\s*1/);
     assert.match(source, /yearsEnrolled:\s*yearsEnrolled/);
     assert.match(source, /studentRecord:\s*\{/);
-    assert.match(source, /progressionHistory:\s*_cloneJson\(studentRecord\.progressionHistory \|\| \[\]\)/);
+    assert.match(source, /priorProgressionYears:\s*progressionHistory\.map/);
     assert.match(source, /institution:\s*\{/);
     assert.match(source, /selectedDegree:\s*_cloneJson\(degree\)/);
     assert.match(source, /proficienciesBefore:\s*_cloneJson\(inputProficiencies\)/);
