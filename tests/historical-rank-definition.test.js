@@ -63,4 +63,6 @@ test('rank commands persist definition snapshots on create and update', () => {
     assert.match(source, /candidate\.definitionHistory = \[\{ effectiveYear: createdYear, snapshot: _rankDefinitionSnapshot\(candidate\) \}\]/);
     assert.match(source, /_appendRankDefinitionHistory\(\s*current\.definitionHistory, effectiveYear, definitionPatch/);
     assert.match(source, /delete patch\.effectiveYear/);
+    assert.match(source, /A backdated rank definition requires a complete snapshot/);
+    assert.match(source, /missingHistoricalFields/);
 });
