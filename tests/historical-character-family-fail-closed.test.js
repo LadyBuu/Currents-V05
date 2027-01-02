@@ -80,3 +80,36 @@ test('Overview tab explains when a historical relationship snapshot is unavailab
         /A complete relationship snapshot for year '\+esc\(snapshotYear\)\+' is unavailable\. Current relationships were not substituted\./,
         'the tab must distinguish unavailable history from an unselected character');
 });
+
+
+test('Family model preserves unknown orphan status when a parent projection is unavailable', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-view-models.js'),
+        'utf8'
+    );
+
+    const modelStart = source.indexOf('function buildFamilyModel(characterId, snapshotYear)');
+    const modelEnd = source.indexOf('// LOCATION', modelStart);
+    const model = source.slice(modelStart, modelEnd);
+
+    assert.match(model, /var isOrphan = null;/,
+        'orphan status starts unknown until a valid projection is available');
+    assert.ok(model.includes("if (!historical || typeof historical.isDeceased !== 'boolean')"),
+        'a missing parent projection must not be interpreted as a deceased parent');
+    assert.ok(model.includes("throw new Error('Selected-year parent life state is unavailable.')"),
+        'missing selected-year parent state must invalidate the orphan calculation');
+    assert.ok(model.includes("isOrphan = typeof orphanResult === 'boolean' ? orphanResult : null;"),
+        'null or malformed query results remain unknown instead of becoming false');
+    assert.ok(model.includes("catch (e) { isOrphan = null; }"),
+        'query failures must preserve unknown status');
+});
+
+test('Family tab labels unavailable orphan status instead of implying a negative result', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'tabs', 'character-family-tab.js'),
+        'utf8'
+    );
+
+    assert.match(source, /model\.isOrphan === null[\s\S]*?Orphan status unavailable/,
+        'the tab must distinguish unknown orphan status from a known non-orphan result');
+});
