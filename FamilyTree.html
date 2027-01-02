@@ -297,6 +297,19 @@ max-height:90dvh;
                         <label class="filter"><input type="checkbox" id="show-rival" checked><span>Rivalry / enmity</span></label>
                         <label class="filter"><input type="checkbox" id="show-work" checked><span>Work / apprenticeship</span></label>
                         <label class="filter"><input type="checkbox" id="show-ended" checked><span>Past relationships</span></label>
+                        <label class="filter" for="branchScope">View</label>
+                        <select id="branchScope" aria-label="Graph scope">
+                            <option value="connected">All connected people</option>
+                            <option value="branch">Focus on family branch</option>
+                        </select>
+                        <label class="filter" for="branchDirection">Branch direction</label>
+                        <select id="branchDirection" aria-label="Family branch direction">
+                            <option value="both">Ancestors and descendants</option>
+                            <option value="ancestors">Ancestors only</option>
+                            <option value="descendants">Descendants only</option>
+                        </select>
+                        <label class="filter" for="branchDepth">Generations</label>
+                        <input id="branchDepth" type="number" min="1" max="50" step="1" value="3" aria-label="Family branch generations">
                         <button type="button" class="tool" id="filterReset">Reset</button>
                     </div>
                 </details>
