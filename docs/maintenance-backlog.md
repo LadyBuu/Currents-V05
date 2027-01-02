@@ -1,6 +1,6 @@
 # Maintenance Backlog
 
-**Last reconciled:** 2027-01-02 (Gates A–C reconciled; #360–#376 merged; #372 held for integration)  
+**Last reconciled:** 2027-01-02 (Gates A–C reconciled; #360–#377 merged; #372 held for integration)  
 **Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
@@ -27,6 +27,7 @@
 - **#374 (Character mutual-friend counts):** merged. Mutual-friend counts now intersect friendships active in the selected year instead of reading current-state lists. Regression coverage verifies historical end-date boundaries and preserves current-state behaviour for callers that omit a year. Exact head `1b6d22ab555e75bdc05430520006196f4bfd4dce` passed both CI jobs in [run #53283417619](https://github.com/LadyBuu/Currents-V05/actions/runs/53283417619).
 - **#375 (Character Skills historical fail-closed):** merged as `a5fda58c914b87f920a67dc8c994f18cce3240d0`. The explicit-year view-model no longer substitutes current literacy, subject progress, traits, education or apprenticeship data for historical values; profession skill/primary/specialisation projections use dated records and flag incomplete provenance. Current-year behaviour is retained. The live Skills tab still uses the current world year by default; no new year selector or Cousin-owned domain integration is included. Exact PR head `19066a0c4f4a720bb77c9357d1e0b3c79ec768c6` passed Node and Chromium/browser-storage jobs in [run #53285231640](https://github.com/LadyBuu/Currents-V05/actions/runs/53285231640).
 - **#376 (Character Overview historical fail-closed):** merged as `8fcfc5092f43cbad1cb601a9bac84699856cf555`. Historical relationship rows now require `CharacterQueries.getCharacterAtYear` and are omitted when the selected-year projection is unavailable; current summaries remain valid only for current/non-year calls. The subject's selected-year projection is checked by the Overview model. Exact PR head `3ef2b2cc343697ebaae9ec5d34b07ea31b7c4495` passed Node and Chromium/browser-storage jobs in [run #53289580499](https://github.com/LadyBuu/Currents-V05/actions/runs/53289580499).
+- **#377 (Character Family historical fail-closed):** merged as `8108a6354f40621e47a8a52e85a9bfd129c49c88`. Read-only historical Family snapshots now require selected-year Character, Family, adoption and orphan query APIs; missing support makes the snapshot unavailable instead of substituting current relationships. Parent coverage classification uses selected-year parent projections, and the Family tab explains unavailable history. Exact PR head `d5a22c952a4b20c5eb31f97baa353fb026d5fa56` passed Node and Chromium/browser-storage jobs in [run #53291790376](https://github.com/LadyBuu/Currents-V05/actions/runs/53291790376).
 
 ### Remaining work — prioritised
 
