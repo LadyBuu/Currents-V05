@@ -3196,6 +3196,7 @@
         if (!enterprise) return _fail('Enterprise not found.');
         var valuationYear = _isMissing(options.year) ? window.getCurrentYear() : options.year;
         if (!Number.isInteger(valuationYear)) return _fail('Valuation year must be an integer.');
+        if (Number.isInteger(Number(enterprise.foundedYear)) && valuationYear < Number(enterprise.foundedYear)) return _fail('Valuation year cannot precede enterprise founding.');
         var method = String(options.method || 'manual').trim();
         if (!method) return _fail('Valuation method is required.');
         var currency = String(options.currency || enterprise.valuationCurrency || 'G').trim().toUpperCase();
