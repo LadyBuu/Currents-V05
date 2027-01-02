@@ -1435,3 +1435,7 @@ body {
 .apprenticeship-view__stat { padding: 0.6rem; border: 1px solid var(--border); border-radius: var(--radius); text-align: center; }
 .apprenticeship-view__label { color: var(--dim); font-size: 0.7rem; }
 .apprenticeship-view__value { font-size: 1.1rem; font-weight: 700; }
+
+.st-era { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-bottom:1rem; font-size:.75rem; }
+.st-era select { min-height:2rem; }
+.st-section__body .st-header__actions { justify-content:flex-start; }

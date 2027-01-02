@@ -205,6 +205,7 @@
                 settlementData: {},
 
                 // ─── Scalars ──────────────────────────────────────────────
+                settlementEra: '',
                 currentYear: window.TIME_CONSTANTS.DEFAULT_YEAR
             }
         };
@@ -259,6 +260,8 @@
             var ok = objectKeys[j];
             out[ok] = _normalizeObjectField(source[ok], ok);
         }
+
+        out.settlementEra = typeof source.settlementEra === 'string' ? source.settlementEra : '';
 
         if (_isMissing(source.currentYear)) {
             out.currentYear = defaults.currentYear;

@@ -353,12 +353,100 @@
     ]);
 
     // =========================================================================
+    // ERAS
+    // =========================================================================
+    //
+    // A feature id is the stable concept; an era only changes what it is
+    // called and whether it can be newly built. Costs and effects never
+    // change with the era. A string renames the feature, null means it is
+    // not offered in that era, and no entry keeps the name above.
+
+    var ERAS = Object.freeze([
+        Object.freeze({ id: 'ancient',      name: 'Ancient' }),
+        Object.freeze({ id: 'medieval',     name: 'Medieval' }),
+        Object.freeze({ id: 'early_modern', name: 'Early modern' }),
+        Object.freeze({ id: 'industrial',   name: 'Industrial' }),
+        Object.freeze({ id: 'modern',       name: 'Modern' })
+    ]);
+
+    function _variant(name, description) {
+        return Object.freeze({ name: name, description: description });
+    }
+
+    var ERA_VARIANTS = Object.freeze({
+        walls: Object.freeze({
+            ancient: _variant('Ramparts', 'Earth and stone ramparts'),
+            medieval: _variant('Stone Walls', 'Stone walls and gates'),
+            modern: null
+        }),
+        fort: Object.freeze({
+            ancient: _variant('Citadel', 'Fortified high ground'),
+            medieval: _variant('Castle Keep', 'Fortified stronghold'),
+            modern: _variant('Military Installation', 'Secured defence site')
+        }),
+        watchtower: Object.freeze({
+            modern: _variant('Surveillance Network', 'Cameras and monitoring posts')
+        }),
+        moat: Object.freeze({ industrial: null, modern: null }),
+        town_hall: Object.freeze({
+            ancient: _variant('Council House', 'Where elders and officials meet'),
+            modern: _variant('Municipal Offices', 'Local government and public services')
+        }),
+        courthouse: Object.freeze({
+            ancient: _variant('Judgement Hall', 'Where disputes are heard'),
+            medieval: _variant('Court House', 'Where manorial and town courts sit')
+        }),
+        school: Object.freeze({
+            ancient: _variant('Scribal School', 'Teaching of letters and reckoning'),
+            medieval: _variant('Parish School', 'Lessons run by clergy or masters'),
+            modern: _variant('Public School', 'State schooling')
+        }),
+        library: Object.freeze({
+            ancient: _variant('Archive', 'Stored tablets and scrolls'),
+            medieval: _variant('Scriptorium', 'Copying and keeping of manuscripts'),
+            modern: _variant('Public Library', 'Free lending library')
+        }),
+        market_square: Object.freeze({
+            modern: _variant('Shopping District', 'Shops and markets')
+        }),
+        guildhall: Object.freeze({
+            ancient: _variant('Craft Lodge', 'Meeting place of the crafts'),
+            industrial: _variant('Trades Hall', 'Home of trade societies and unions'),
+            modern: _variant('Business Centre', 'Chamber of commerce and offices')
+        }),
+        barracks: Object.freeze({
+            ancient: _variant('Warriors\u2019 Quarters', 'Housing for fighting men')
+        }),
+        garrison: Object.freeze({
+            modern: _variant('Military Base', 'Permanent military base')
+        }),
+        paved_roads: Object.freeze({
+            ancient: _variant('Stone Roads', 'Laid stone ways'),
+            medieval: _variant('Cobbled Streets', 'Cobbled streets'),
+            industrial: _variant('Macadam Roads', 'Crushed-stone roads'),
+            modern: _variant('Asphalt Roads', 'Surfaced streets')
+        }),
+        sewer_system: Object.freeze({
+            ancient: _variant('Drains', 'Channels carrying waste away'),
+            medieval: _variant('Drainage Ditches', 'Gutters and culverts')
+        }),
+        water_system: Object.freeze({
+            ancient: _variant('Aqueducts and Fountains', 'Channelled water supply'),
+            medieval: _variant('Wells and Conduits', 'Shared wells and piped conduits'),
+            industrial: _variant('Waterworks', 'Pumping stations and mains'),
+            modern: _variant('Mains Water', 'Treated piped water')
+        })
+    });
+
+    // =========================================================================
     // EXPORTS
     // =========================================================================
 
     window.SettlementFeatureDefinitions = Object.freeze({
         FEATURES: FEATURES,
-        FEATURE_CATEGORIES: FEATURE_CATEGORIES
+        FEATURE_CATEGORIES: FEATURE_CATEGORIES,
+        ERAS: ERAS,
+        ERA_VARIANTS: ERA_VARIANTS
     });
 
 })();

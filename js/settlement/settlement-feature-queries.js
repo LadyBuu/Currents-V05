@@ -60,6 +60,29 @@
         return window.SettlementFeatureDefinitions.FEATURE_CATEGORIES;
     }
 
+    // The world's era ('' = not set, every feature under its plain name).
+    function getWorldEra() {
+        var data = window.masterData && window.masterData.data;
+        var era = (data && data.settlementEra) || '';
+        return (window.SettlementFeatureDefinitions.ERAS || []).some(function (e) { return e.id === era; })
+            ? era : '';
+    }
+
+    function _variantFor(featureId) {
+        var era = getWorldEra();
+        var variants = era && window.SettlementFeatureDefinitions.ERA_VARIANTS[featureId];
+        return variants ? variants[era] : undefined;
+    }
+
+    function _presented(feature) {
+        var variant = _variantFor(feature.id);
+        return variant ? Object.freeze(Object.assign({}, feature, variant)) : feature;
+    }
+
+    function isAvailableInEra(featureId) {
+        return _variantFor(featureId) !== null;
+    }
+
     // =========================================================================
     // 2. CATALOG QUERIES
     // =========================================================================
@@ -69,7 +92,7 @@
      * @returns {Array<Object>}
      */
     function getAllFeatures() {
-        return _getFeatureDefinitions();
+        return _getFeatureDefinitions().map(_presented);
     }
 
     /**
@@ -82,7 +105,7 @@
         if (featureId === null || featureId === undefined) return null;
         var features = _getFeatureDefinitions();
         for (var i = 0; i < features.length; i++) {
-            if (features[i].id === featureId) return features[i];
+            if (features[i].id === featureId) return _presented(features[i]);
         }
         return null;
     }
@@ -100,7 +123,7 @@
         var result = [];
         for (var i = 0; i < features.length; i++) {
             if (features[i].category === categoryId) {
-                result.push(features[i]);
+                result.push(_presented(features[i]));
             }
         }
         return result;
@@ -116,7 +139,7 @@
         var result = [];
         for (var i = 0; i < features.length; i++) {
             if (features[i].isPublic === true) {
-                result.push(features[i]);
+                result.push(_presented(features[i]));
             }
         }
         return result;
@@ -177,7 +200,7 @@
         var result = [];
         for (var j = 0; j < ids.length; j++) {
             var feature = byId[ids[j]];
-            if (feature) result.push(feature);
+            if (feature) result.push(_presented(feature));
         }
         return result;
     }
@@ -220,8 +243,9 @@
         var features = _getFeatureDefinitions();
         var result = [];
         for (var j = 0; j < features.length; j++) {
-            if (features[j].isPublic === true && !built[features[j].id]) {
-                result.push(features[j]);
+            if (features[j].isPublic === true && !built[features[j].id]
+                && isAvailableInEra(features[j].id)) {
+                result.push(_presented(features[j]));
             }
         }
         return result;
@@ -296,6 +320,8 @@
 
     window.SettlementFeatureQueries = Object.freeze({
         // Catalog
+        getWorldEra: getWorldEra,
+        isAvailableInEra: isAvailableInEra,
         getAllFeatures: getAllFeatures,
         getFeatureById: getFeatureById,
         getFeaturesByCategory: getFeaturesByCategory,

@@ -245,3 +245,35 @@ test('Settlement budget allocations can be edited and persist without changing a
     assert.equal(persisted.allocation.budgetAllocationYear, persisted.currentYear);
     await context.close();
 });
+
+test('The world era renames settlement features and persists', async (t) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 900 } });
+    t.after(() => context.close());
+    await context.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort());
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+
+    await page.goto(base + 'SettlementManager.html');
+    await page.evaluate(() => {
+        const data = window.masterData.data;
+        data.locationTypes = [{ id: 'type-town', displayName: 'Town', priority: 4 }];
+        data.places = [{ id: 'town-era', displayName: 'Era Town', typeId: 'type-town', parentId: null }];
+        window.LocationState.hydrateFromMasterData();
+        window.SettlementFactory.createSettlement('town-era');
+        if (window.saveMasterData() !== true) throw new Error('Could not persist settlement fixture.');
+        window.SettlementUIState.setSelectedLocationId('town-era');
+        window.SettlementUIState.setActiveTabId('features');
+        window.SettlementManagerBootstrap.refresh();
+    });
+
+    const build = id => page.locator('[data-action="build"][data-feature-id="' + id + '"]');
+    await page.selectOption('[data-role="world-era"]', 'modern');
+    await build('paved_roads').getByText('Asphalt Roads').waitFor();
+    assert.equal(await build('moat').count(), 0);
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
+
+    await page.reload();
+    assert.equal(await page.evaluate(() => window.SettlementFeatureQueries.getWorldEra()), 'modern');
+    assert.deepEqual(errors, []);
+});

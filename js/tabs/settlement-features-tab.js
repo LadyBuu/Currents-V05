@@ -383,6 +383,33 @@
             '</div>';
     }
 
+    function _buildEraPicker() {
+        var current = _getFeatureQueries().getWorldEra();
+        var options = [{ id: '', name: 'Any era' }]
+            .concat(window.SettlementFeatureDefinitions.ERAS);
+        return '<label class="st-era">World era ' +
+            '<select data-role="world-era">' +
+            options.map(function (era) {
+                return '<option value="' + era.id + '"' + (era.id === current ? ' selected' : '') +
+                    '>' + esc(era.name) + '</option>';
+            }).join('') +
+            '</select>' +
+            '<span class="st-row__meta">Renames features and hides ones that do not fit. ' +
+            'Built features, costs and effects stay as they are.</span></label>';
+    }
+
+    function _setWorldEra(container, era) {
+        var data = window.masterData && window.masterData.data;
+        if (!data) return;
+        var previous = data.settlementEra;
+        data.settlementEra = era;
+        if (typeof window.saveMasterData !== 'function' || window.saveMasterData() !== true) {
+            data.settlementEra = previous;
+            H().toast('Could not save the world era.', 'error');
+        }
+        renderSettlementFeatures(container, container.__stFeaturesContext);
+    }
+
     function _buildDebtWarning(context) {
         var s = context.viewModel || {};
         if (typeof s.totalDebt !== 'number' || s.totalDebt <= 0) return '';
@@ -546,6 +573,11 @@
         container.__stFeaturesWealth = wealth;
         if (container.__stFeaturesWired) return;
         container.__stFeaturesWired = true;
+        container.addEventListener('change', function (event) {
+            if (event.target.getAttribute('data-role') === 'world-era') {
+                _setWorldEra(container, event.target.value);
+            }
+        });
         container.addEventListener('click', function (event) {
             var btn = event.target.closest('[data-action]');
             if (!btn || !container.contains(btn)) return;
@@ -613,12 +645,14 @@
             _buildHeader(context, builtFeatures.length, availableFeatures.length) +
             _buildWealthDebtRow(context, builtFeatures.length) +
             _buildDebtWarning(context) +
+            _buildEraPicker() +
             _buildBuiltSection(builtFeatures, locationId) +
             _buildAvailableSection(availableFeatures, locationId, wealth) +
             _buildFooter() +
             '</div>';
 
         container.innerHTML = html;
+        container.__stFeaturesContext = context;
         _wireActions(container, locationId, wealth);
     }
 

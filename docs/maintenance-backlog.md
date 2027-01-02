@@ -315,7 +315,7 @@ This is the active backlog only. Completed work is removed from active sections;
 
 ### SET-FEATURE-01 — Era-neutral settlement feature and public facility catalogue
 
-- **Status:** Required product and data-model expansion; current catalogue is a small, fixed list of historically specific settlement improvements.
+- **Status:** Partially implemented. A world era setting (Settlement → Features) now renames existing features and hides ill-fitting ones from the picker; IDs, built features, costs and effects are unchanged. Still open: new generic facility concepts, per-settlement overrides, dated eras, and staffing/funding (items 4–6).
 - **User need:** The available settlement features should make sense in worlds set in different eras, from medieval/1200s settings to contemporary/2020s settings and other historical or speculative periods. Users should not be offered anachronistic options, nor should a feature become unavailable merely because its real-world name or construction method differs by era.
 - **Current state:** `js/settlement/settlement-feature-definitions.js` owns a fixed catalogue with categories such as defensive, civic, military, aesthetic and infrastructure. It hardcodes names/descriptions such as stone walls, fortification, town hall, courthouse, barracks, paved roads, sewer system and aqueducts/public fountains. Definitions have common cost/effect fields but no era availability, generic concept identity, construction variant, operational service, staffing or employer linkage.
 - **Work:**
