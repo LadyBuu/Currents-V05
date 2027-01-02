@@ -103,6 +103,7 @@ function loadFamilyViewModels(currentYear) {
             getBiologicalChildIdsAtYear: empty,
             getLegalChildIdsAtYear: empty,
             getBiologicalParentIdsAtYear: empty,
+            getLegalParentIdsAtYear: empty,
             getSiblingsAtYear: () => ({ all: [] }),
             getGrandchildIdsAtYear: empty,
             isOrphanAtYear: () => false

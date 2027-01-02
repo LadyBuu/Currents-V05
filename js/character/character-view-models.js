@@ -1118,7 +1118,8 @@
         var hasMother = false, hasFather = false;
         for (var i = 0; i < bioParents.length; i++) {
             var summary = null;
-            try { summary = CQ.getCharacterSummary(bioParents[i]); }
+            try { summary = (typeof snapshotYear === 'number' && typeof CQ.getCharacterAtYear === 'function')
+                ? CQ.getCharacterAtYear(bioParents[i], snapshotYear) : CQ.getCharacterSummary(bioParents[i]); }
             catch (e) { summary = null; }
             if (!summary) continue;
             if (summary.gender === 'female') hasMother = true;
@@ -1520,6 +1521,32 @@
         var selectedWorldYear = _getCurrentYear();
         var readOnlySnapshot = historicalYear && selectedWorldYear !== null && snapshotYear !== selectedWorldYear;
         if (!_hasId(characterId)) return null;
+
+        // A selected historical snapshot must be assembled entirely from
+        // selected-year projections. Do not silently downgrade any family
+        // edge or adoption lookup to its live/current counterpart.
+        if (readOnlySnapshot) {
+            var historicalQueries = [
+                [CQ, 'getCharacterAtYear'],
+                [FQ, 'getParentsAtYear'],
+                [FQ, 'getBiologicalParentIdsAtYear'],
+                [FQ, 'getBiologicalChildIdsAtYear'],
+                [FQ, 'getLegalChildIdsAtYear'],
+                [FQ, 'getSiblingsAtYear'],
+                [FQ, 'getLegalParentIdsAtYear'],
+                [FQ, 'getGrandchildIdsAtYear'],
+                [FQ, 'isOrphanAtYear'],
+                [ChQ, 'getActiveAdoptionsForAdopterAtYear'],
+                [ChQ, 'getActiveAdoptionsForChildAtYear']
+            ];
+            for (var hq = 0; hq < historicalQueries.length; hq++) {
+                if (!historicalQueries[hq][0]
+                    || typeof historicalQueries[hq][0][historicalQueries[hq][1]] !== 'function') {
+                    return null;
+                }
+            }
+        }
+
         var summary;
         try { summary = historicalYear && CQ.getCharacterAtYear
             ? CQ.getCharacterAtYear(characterId, snapshotYear) : CQ.getCharacterSummary(characterId); }
@@ -2061,7 +2088,10 @@
             snapshotYear = _getCurrentYear();
         }
         var historicalYear = typeof snapshotYear === 'number' && isFinite(snapshotYear) && Math.floor(snapshotYear) === snapshotYear;
-        var summary = CQ.getCharacterSummary(characterId);
+        var summary = historicalYear
+            ? (typeof CQ.getCharacterAtYear === 'function'
+                ? CQ.getCharacterAtYear(characterId, snapshotYear) : null)
+            : CQ.getCharacterSummary(characterId);
         if (!summary) return null;
         var groups = { family: [], romantic: [], social: [], professional: [] };
         var familySections = [

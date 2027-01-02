@@ -6,7 +6,7 @@ function render(container,context){
  var vm=window.CharacterViewModels;
  var snapshotYear=context&&typeof context.currentYear==='number'?context.currentYear:(typeof window.getCurrentYear==='function'?window.getCurrentYear():null);
  var model=context&&context.characterId&&vm&&vm.buildOverviewModel(context.characterId,snapshotYear);
- if(!model){container.innerHTML='<div class="character-tab-empty">Select a character to view relationships.</div>';return;}
+ if(!model){var currentYear=typeof window.getCurrentYear==='function'?window.getCurrentYear():null;var unavailable=typeof snapshotYear==='number'&&typeof currentYear==='number'&&snapshotYear!==currentYear;container.innerHTML='<div class="character-tab-empty">'+(unavailable?'A complete relationship snapshot for year '+esc(snapshotYear)+' is unavailable. Current relationships were not substituted.':'Select a character to view relationships.')+'</div>';return;}
  var labels={romantic:'Romantic',social:'Social',professional:'Professional'},html='';
  var familySections=Array.isArray(model.familySections)?model.familySections:[];
  var familyCount=familySections.reduce(function(total,section){return total+(section.rows||[]).length;},0);
