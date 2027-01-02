@@ -506,8 +506,6 @@
                 id: institution.id,
                 skillGainPerYear: skillGainPerYear,
                 requiredYears: institution.requiredYears,
-                curriculum: _cloneJson(institution.curriculum || []),
-                degrees: _cloneJson(institution.degrees || []),
                 taughtRoles: _cloneJson(institution.taughtRoles || [])
             },
             selectedDegree: _cloneJson(degree),
