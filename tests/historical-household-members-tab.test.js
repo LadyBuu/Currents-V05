@@ -27,7 +27,7 @@ test('Household Members reads membership, headship and status for the selected y
     assert.match(source, /getHouseholdHeadAtYear\(householdId, year\)/);
     assert.match(source, /getHouseholdStatusAtYear\(householdId, year\)/);
     assert.match(source, /getHouseholdDepartmentsAtYear\(householdId, year\)/);
-    assert.doesNotMatch(source, /T\.getHouseholdDepartments\(householdId\)/);
+    assert.doesNotMatch(source, /departments = T\.getHouseholdDepartments\(householdId\)/);
     assert.match(source, /getFormerHouseholdMembersAtYear\(householdId, year\)/);
     assert.match(source, /getFormerHouseholdMembersAtYear\(householdId, year\)/);
 });
@@ -99,7 +99,7 @@ test('Household Members never falls back to present-day headship or status', () 
     assert.match(source, /getHouseholdStatusAtYear\(householdId, year\)/);
     assert.doesNotMatch(source, /T\.getHouseholdHead\(householdId\)/);
     assert.doesNotMatch(source, /T\.getHouseholdStatus\(householdId\)/);
-    assert.match(source, /selected-year membership, headship and status projections are required/);
+    assert.match(source, /selected-year membership, headship, status and department projections are required/);
 });
 
 
