@@ -106,8 +106,70 @@ Tests must prove:
 - failure during any later replay year or final persistence restores all earlier replayed years and discards staged events;
 - an unconfirmed rollback blocks the final annual flush and is reported as fatal partial state.
 
+## Corrections from the code review (2027-01-02)
+
+Where these differ from the sections above, these win.
+
+### 1. The replay unit is the student, not the student-year at one institution
+
+Two institutions can teach the same subject to one student in the same year, into one shared proficiency. Rebuild all of a student's events together, ordered by world year, then by a recorded `sequence` within the year. A year's outcome with no reliable order against another writer of the same subject that year is not replayable.
+
+### 2. Source keys
+
+`edu-annual:v1:{institutionId}:{studentId}:{year}`, each ID passed through `encodeURIComponent`. An effect key appends `:{targetKind}:{targetId}`. A retry, a degree change or a curriculum edit does not change the key.
+
+### 3. Store the requested gain
+
+`calculateLearningResult` caps at 100. `newLevel` and the applied `gain` depend on what came before, so each effect must store `requested` (the input) alongside `before` and `after` (results, recomputed on replay).
+
+### 4. Repeated reconciliation
+
+Each outcome stores `inputDigest`: a hash of its immutable `inputs`, serialised with sorted keys, plus `algorithmVersion`. Reconciliation then has three cases:
+
+- no outcome for the source key: create it (current year only, until replay is enabled);
+- same digest: do nothing, write nothing, emit nothing;
+- different digest: replace that source and rebuild forward.
+
+### 5. What counts as a correction
+
+Only an explicit, dated change to a historical fact: death or resurrection year, enrolment, withdrawal or graduation year, degree entry year, or a user's correction of that year's outcome. Editing today's curriculum, learning rate or degree definition is **not** a correction and never changes a stored year. A year after a backdated death or withdrawal is replaced with nothing.
+
+### 6. Role skills are a floor, not a sum
+
+`recordCharacterSkillProgress` raises a skill to the subject level and ignores lower values, so annual gains cannot be subtracted from it. Role skill must be recomputed as the highest value any remaining source supports. That needs every role-skill writer (annual, apprenticeship, teaching, manual) to record a dated source. Until they do, a student with role-type curriculum items is not replayable.
+
+### 7. Manual edits must be recorded
+
+The Character Manager Skills tab sets literacy level directly. Replay treats a manual edit as a dated `set` event that overrides what came before it. Edits made without a dated event break the chain: compare the rebuilt level with the stored one before any correction, and refuse on mismatch.
+
+### 8. Missing evidence is not zero
+
+`getProficiency` returns 0 both for "no record" and for a recorded zero. Each effect stores `existedBefore`. Removing the only source that created a record deletes the record rather than leaving a zero. A level that existed with no known value is `null`, and refuses replay.
+
+### 9. Migration and rollback
+
+- Migration adds nothing to old outcomes. Replay begins at a per-student `replayBaseline` (`year`, `schemaVersion`, every Education-owned level, and which records exist), written the first time a source-keyed year is processed. Years before it stay forward-only.
+- The baseline is a dated observation, not a claim about how the levels were earned.
+- Older app versions must keep ignoring the new fields: keep writing `lastAnnualProcessedYear`, `skillGains` and `year` as now.
+- Turning replay off again is safe: the new fields are inert without the coordinator. Do not delete them.
+
+## Replay planner contract
+
+The first implementation step is a pure planner, `js/education/education-replay.js`, exposing `window.EducationReplay`. It reads no globals and writes nothing. `tests/education-replay-contract.test.js` covers it and starts running when the file appears.
+
+| Call | Behaviour |
+|---|---|
+| `sourceKey(institutionId, studentId, year)` | The key in section 2. |
+| `replaceSource(events, sourceKey, replacement)` | A new event list; `null` removes the source. |
+| `rebuild({ baseline, events })` | `{ known: true, levels, effects }`, or `{ known: false, reason }` with no levels. |
+
+`baseline` maps subject keys to a level; an absent key means no record, `null` means unknown. Events are `{ type: 'annual', year, sequence, sourceKey, gains: [{ key, requested }] }` or `{ type: 'set', year, sequence, key, level }`. Reasons: `missing_provenance`, `unknown_baseline`. Effects carry `before`, `after` and `existedBefore`.
+
+The planner covers subject proficiency only. Literacy, credits, awards and role skills are derived by the coordinator from its result, with their own tests, in the steps listed above.
+
 ## Implementation order
 
+0. Build the pure planner to the contract above.
 1. Agree source-aware command contracts with Character and Role owners.
 2. Add the source-keyed outcome/effect schema in Education, while leaving historical replay disabled.
 3. Add source-specific apply/replace/remove commands and isolated tests.
