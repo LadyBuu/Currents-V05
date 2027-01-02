@@ -1,0 +1,48 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+test('historical Family model refuses incomplete selected-year query support', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-view-models.js'),
+        'utf8'
+    );
+
+    const modelStart = source.indexOf('function buildFamilyModel(characterId, snapshotYear)');
+    const modelEnd = source.indexOf('// LOCATION', modelStart);
+    assert.ok(modelStart >= 0 && modelEnd > modelStart, 'Family model source is present');
+    const model = source.slice(modelStart, modelEnd);
+
+    assert.match(model, /if \(readOnlySnapshot\)\s*\{[\s\S]*?var historicalQueries = \[/,
+        'historical query preflight runs for read-only historical snapshots');
+    for (const api of [
+        'getCharacterAtYear',
+        'getParentsAtYear',
+        'getBiologicalParentIdsAtYear',
+        'getBiologicalChildIdsAtYear',
+        'getLegalChildIdsAtYear',
+        'getSiblingsAtYear',
+        'getLegalParentIdsAtYear',
+        'getGrandchildIdsAtYear',
+        'getActiveAdoptionsForAdopterAtYear',
+        'getActiveAdoptionsForChildAtYear'
+    ]) {
+        assert.match(model, new RegExp("'" + api + "'"), api + ' is required');
+    }
+    assert.match(model, /typeof historicalQueries\[hq\]\[0\]\[historicalQueries\[hq\]\[1\]\] !== 'function'[\s\S]*?return null;/,
+        'missing historical query support makes the model unavailable');
+});
+
+test('historical child-coverage classification uses selected-year parent projections', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-view-models.js'),
+        'utf8'
+    );
+
+    assert.match(source,
+        /summary = \(typeof snapshotYear === 'number' && typeof CQ\.getCharacterAtYear === 'function'\)\s*\? CQ\.getCharacterAtYear\(bioParents\[i\], snapshotYear\) : CQ\.getCharacterSummary\(bioParents\[i\]\);/,
+        'parent gender classification must not use a live summary for a historical snapshot');
+});
