@@ -428,8 +428,10 @@
         var html = '<section class="hh-kv-list" style="margin-top:0.75rem;">' +
             '<div class="hh-section-header"><span class="hh-section-title">Physical residences in selected year</span></div>' +
             '<div style="font-size:.65rem;color:var(--dim);margin-bottom:.5rem;">Based on where household members are recorded as living, independently of household membership and principal residence.</div>';
-        if (!list.length) {
-            html += '<div class="hh-empty">No current physical occupancy records for this household or its members.</div>';
+        if (d.physicalResidencesAvailable !== true) {
+            html += '<div class="hh-empty">Physical residence history is unavailable for the selected year.</div>';
+        } else if (!list.length) {
+            html += '<div class="hh-empty">No physical occupancy records for this household or its members in the selected year.</div>';
         } else {
             list.forEach(function(r) {
                 html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.45rem 0;border-bottom:1px solid var(--border);">' +
