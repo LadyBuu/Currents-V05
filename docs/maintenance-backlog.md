@@ -1,9 +1,44 @@
 # Maintenance Backlog
 
-**Last reconciled:** 2027-01-01 (Gate A PR #309; Gate B closeout PR #328 merged; current execution plan appended below)  
+**Last reconciled:** 2027-01-02 (Gates A–C reconciled; Gate C PRs #355–#359 merged)  
 **Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
+
+## Current backlog reconciliation — 2027-01-02 (Gate C closed)
+
+**Gate C implementation scope: CLOSED.** PRs #355–#359 are merged. The authoritative closeout and its explicit limitations are recorded in [the Gate C historical read-model audit](annual-01-gate-c-historical-read-model-audit-2027-01-02.md).
+
+### Completed since the previous reconciliation
+
+- **#355:** verified the production selected-year reconciliation stage and its persistence rollback behaviour.
+- **#356:** added explicit personal cash, debt and bank history baselines and historical wealth consumption. Missing or unverified baselines remain unknown.
+- **#357:** added dated enterprise owner, ownership-type, shareholder and valuation history, with historical wealth consumption. Incomplete legacy provenance remains unknown.
+- **#358:** captured versioned education progression input snapshots. This improves auditability but does not make cumulative learning replay-safe.
+- **#359:** merged the Gate C audit closeout. The exact-head Node and Chromium/browser-storage checks for #357 passed before merge; #356 and #358 also passed both suites.
+
+### Remaining work — prioritised
+
+These are follow-on tasks, not open Gate C implementation tickets. Do not reopen Gate C merely to make the gate label cover every future dependency.
+
+1. **Consumer completeness audit (P1):** inventory remaining selected-year screens, summaries, exports and secondary consumers for direct reads of mutable current-state fields. Replace unsafe historical fallbacks with explicit-year queries or an unavailable/unknown state. Start with non-cousin-owned modules; coordinate before touching protected areas.
+2. **Legacy provenance recovery (P1):** identify which old cash, debt, bank, enterprise, residence and asset records can be populated from trustworthy source records. Add audited migration/backfill only where evidence exists. Never infer historical values from today's balances or ownership.
+3. **Annual Education replay architecture (P1):** design source-keyed learning/qualification deltas, replacement and rollback across later years. Input snapshots exist, but annual progression replay remains unsafe until cumulative effects can be attributed and reversed.
+4. **Government definition/succession history (P2, cousin-owned):** date department/position definitions, hierarchy, requirements and reorganisations; define the historical query contract. Do not modify Government Manager without the owner's handoff.
+5. **Broader institutional office history (P2, coordinate with owners):** inventory non-leadership staffing and office categories and define dated appointment contracts. Education/Religion leadership projections alone do not establish complete institutional staffing history.
+6. **Tax, treasury and payroll funding policy (P2, policy decision required):** specify tax bases, rates, exemptions, recipients, treasury debits and payroll funding before implementation. Existing Government payroll credits must not be presented as treasury-funded payments without a matching ledger and approved policy.
+7. **YearReconciliation expansion (P2):** add stages only after each domain has explicit-year inputs, stable source identity, idempotent retry, correction/reversal, persistence ownership and rollback/failure reporting. The current production coordinator has only the verified `character-life-state` stage; it is not a full annual replay engine.
+8. **End-to-end annual correction tests (P2):** once the relevant stages are safe, cover multi-year correction/replay sequences, death/resurrection cycles, changed salary/tuition/transfer inputs, household moves and partial-failure recovery. Do not enable unsafe stages just to satisfy this test plan.
+9. **INTEROP-01 (existing P2):** complete Story Organiser export/import browser coverage. Preserve the existing Chromium skip until the real workflow is implemented and tested; do not remove the skip or count it as coverage.
+
+### Ownership and policy boundaries
+
+- Cousin-owned work remains protected: Role Manager, Government, Settlement, Location, Religion, Timeline, Matchmaker, Diagnostics, Events Hub and other explicitly assigned manager areas. Coordinate handoff before modifying them.
+- No tax, treasury, payroll-funding, estate-occupancy or other financial/ownership policy may be invented to unblock implementation.
+- Historical read models must distinguish unknown from known zero, unowned or absent. Current mutable values are not historical evidence.
+- Full Node and Chromium/browser-storage CI remains the merge gate for production changes. Record the exact tested head SHA and both job results.
+
+---
 
 ## Full regression-suite audit reconciliation — 2027-01-01
 
