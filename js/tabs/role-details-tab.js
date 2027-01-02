@@ -459,8 +459,11 @@
                     '<button type="button" class="rtab-btn rtab-btn--primary" data-action="edit-role">' +
                         (editIcon ? editIcon : '') + ' Edit' +
                     '</button>' +
-                    '<button type="button" class="rtab-btn" data-action="view-characters">' +
-                        (peopleIcon ? peopleIcon : '') + ' Characters' +
+                    '<button type="button" class="rtab-btn" data-action="assign-role">' +
+                        (plusIcon ? plusIcon : '') + ' Assign' +
+                    '</button>' +
+                    '<button type="button" class="rtab-btn" data-action="bulk-assign-role">' +
+                        (peopleIcon ? peopleIcon : '') + ' Bulk assign' +
                     '</button>' +
                     '<button type="button" class="rtab-btn rtab-btn--danger" data-action="delete-role">' +
                         (deleteIcon ? deleteIcon : '') + ' Delete' +
@@ -518,18 +521,10 @@
                     '<span class="rtab-panel__title">Record</span>' +
                 '</div>' +
                 '<div class="rtab-kv">' +
-                    '<span class="rtab-kv__key">Name</span>' +
-                    '<span class="rtab-kv__val">' + _esc(role.name) + '</span>' +
-                    '<span class="rtab-kv__key">Category</span>' +
-                    '<span class="rtab-kv__val">' + _esc(_getCategoryName(role.category)) + '</span>' +
-                    '<span class="rtab-kv__key">Gender restriction</span>' +
-                    '<span class="rtab-kv__val">' + _esc(_genderLabel(role.genderRestriction)) + '</span>' +
                     '<span class="rtab-kv__key">Base salary</span>' +
                     '<span class="rtab-kv__val">' + _esc(salaryLabel) + '</span>' +
                     '<span class="rtab-kv__key">Literacy</span>' +
                     '<span class="rtab-kv__val">' + _esc(literacyLabel) + '</span>' +
-                    '<span class="rtab-kv__key">Icon</span>' +
-                    '<span class="rtab-kv__val">' + _esc(role.icon || 'CIRCLE') + '</span>' +
                 '</div>' +
             '</div>'
         );
@@ -569,26 +564,6 @@
             return '';
         }
         return '<div class="rtab-note">' + _esc(role.notes) + '</div>';
-    }
-
-    function _renderFooter(role) {
-        var personIcon = _icon('PERSON');
-        var listIcon = _icon('CIRCLE_DOT');
-        var plusIcon = _icon('PLUS');
-
-        return (
-            '<div class="rtab__footer">' +
-                '<button type="button" class="rtab-btn rtab-btn--primary" data-action="assign-role">' +
-                    (plusIcon ? plusIcon : '') + ' Assign to Character' +
-                '</button>' +
-                '<button type="button" class="rtab-btn" data-action="bulk-assign-role">' +
-                    (personIcon ? personIcon : '') + ' Bulk Assign' +
-                '</button>' +
-                '<button type="button" class="rtab-btn" data-action="view-characters">' +
-                    (listIcon ? listIcon : '') + ' View Holders' +
-                '</button>' +
-            '</div>'
-        );
     }
 
     // =========================================================================
@@ -655,7 +630,6 @@
                 _renderRecordPanel(role) +
                 _renderSpecializationsPanel(role, function () { /* linked to edit below */ }) +
                 _renderNotesPanel(role) +
-                _renderFooter(role) +
             '</div>';
 
         container.innerHTML = html;

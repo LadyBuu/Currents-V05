@@ -662,7 +662,7 @@
 
     function _renderList(entries, role) {
         var editIcon = _icon('EDIT');
-        var viewIcon = _icon('CIRCLE_DOT');
+        var viewIcon = _icon('PERSON');
         var removeIcon = _icon('X_HEAVY');
 
         var html = '<div class="rch-list">';
