@@ -477,7 +477,7 @@
     }
 
     function _renderNameHistorySummary(d) {
-        if (d.nameHistory.length === 0) return '';
+        if (d.nameHistory.length === 0 && d.nameHistoryIncomplete !== true) return '';
 
         var recent = d.nameHistory.slice(-3);
         var entries = recent.map(function (e) {
@@ -493,11 +493,15 @@
             ? '<div class="hh-name-history-more">+' +
                 (d.nameHistory.length - 3) + ' more name change(s)</div>'
             : '';
+        var incomplete = d.nameHistoryIncomplete === true
+            ? '<div class="hh-empty">Some name-change records have unknown dates and are not shown in this selected-year view.</div>'
+            : '';
 
         return '<div class="hh-name-history">' +
             '<div class="hh-name-history-title">Name History</div>' +
             entries +
             more +
+            incomplete +
         '</div>';
     }
 
