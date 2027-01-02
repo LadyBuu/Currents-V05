@@ -355,7 +355,8 @@
             { key: 'military',            label: 'Military' },
             { key: 'infrastructure',      label: 'Infrastructure' },
             { key: 'education',           label: 'Education' },
-            { key: 'governmentSalaries',  label: 'Gov Salaries' }
+            { key: 'governmentSalaries',  label: 'Gov Salaries' },
+            { key: 'facilityWages',       label: 'Facility Wages' }
         ];
 
         function list(items, source) {

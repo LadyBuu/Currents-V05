@@ -269,6 +269,14 @@
         return 0;
     }
 
+    // Treasury-funded wages of staff assigned to settlement facilities.
+    function calculateFacilityWages(locationId) {
+        var features = _getFeatureQueries();
+        if (typeof features.getFacilityPayroll !== 'function'
+            || typeof window.getCurrentYear !== 'function') return 0;
+        return features.getFacilityPayroll(locationId, window.getCurrentYear());
+    }
+
     function calculateTotalExpenses(locationId) {
         var maintenance = calculateMaintenanceCosts(locationId);
         var wages = calculateWageCosts(locationId);
@@ -280,7 +288,7 @@
             return null;
         }
 
-        return maintenance + wages + spending + govSalaries;
+        return maintenance + wages + spending + govSalaries + calculateFacilityWages(locationId);
     }
 
     // =========================================================================
@@ -319,7 +327,8 @@
         }
 
         var incomeTotal = taxes + trade + industry + stateEnterprises + publicEnterprises;
-        var expensesTotal = maintenance + wages + spending + govSalaries;
+        var facilityWages = calculateFacilityWages(locationId);
+        var expensesTotal = maintenance + wages + spending + govSalaries + facilityWages;
 
         return {
             income: {
@@ -337,6 +346,7 @@
                 infrastructure: _isFiniteNumber(settlement.infrastructureSpending) ? settlement.infrastructureSpending : 0,
                 education: _isFiniteNumber(settlement.educationSpending) ? settlement.educationSpending : 0,
                 governmentSalaries: govSalaries,
+                facilityWages: facilityWages,
                 total: expensesTotal
             },
             surplus: incomeTotal - expensesTotal
