@@ -694,7 +694,7 @@ test('priority manager pages boot and every declared tab activates its pane', as
         { page: 'SettlementManager.html', root: '#settlementTabStrip', tabs: ['overview', 'economy', 'features', 'residents', 'roles', 'industry', 'residence', 'education', 'religion', 'crime', 'history'] },
         { page: 'EducationManager.html', root: '#educationTabStrip', tabs: ['overview', 'institutions', 'students', 'finances', 'analytics', 'apprenticeships', 'history'] },
         { page: 'RoleManager.html', root: '#panelSubtabs', tabs: ['details', 'characters', 'apprenticeships', 'analytics', 'assignments', 'categories'] },
-        { page: 'DataManager.html', root: '.data-manager-app', tabs: ['locationtypes', 'governmenttypes', 'ranks', 'categories', 'worldpatch', 'history'] }
+        { page: 'DataManager.html', root: '.data-manager-app', tabs: ['locationtypes', 'governmenttypes', 'ranks', 'categories', 'history', 'worldpatch'] }
     ];
 
     const { server, url } = await startFixtureServer();
