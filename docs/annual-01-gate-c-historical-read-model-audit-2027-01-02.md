@@ -17,6 +17,7 @@ Merged work includes:
 - **#356:** personal cash, debt and bank history. Explicit verified opening baselines are required; untracked mutations invalidate the relevant historical result. WealthSystem consumes known snapshots.
 - **#357:** dated enterprise owner, ownership-type, shareholder and valuation history. New records receive explicit baselines; direct changes are recorded; broken or incomplete legacy histories remain unknown. WealthSystem consumes verified projections.
 - **#358:** education progression outcomes capture versioned source-input snapshots. This improves auditability but does not make cumulative learning replay-safe.
+- **#365 (design follow-on):** documents the source-keyed Education progression replay proposal, including chronological downstream rebuild, atomic rollback, legacy fail-closed rules and Character/Role owner handoffs. This is a design document only; historical progression remains disabled.
 - **#360 (consumer follow-on):** the historical Character Family view now reports surrogacy-child relationships as unavailable when effective-year history is absent. It no longer projects the current surrogacy list into an earlier snapshot; current-year display remains supported.
 - **#364 (consumer follow-on):** friendship and romance statistics now derive from the same selected-year projections as their active/former lists. Historical statistics no longer rely on current-state friendship counts, active committed partners or affair flags.
 
