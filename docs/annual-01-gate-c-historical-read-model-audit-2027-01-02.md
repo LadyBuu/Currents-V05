@@ -18,7 +18,7 @@ The following work is already present on `main`:
 - **Education and Religion leadership:** PRs #300 and #301 add selected-year headmaster/teacher and religious-leader projections.
 - **Enterprise employment:** PR #347 passes the requested processing year into deceased-worker reconciliation and prevents a later death from ending earlier employment.
 
-PR #347 was merged at `44228ee85f34a5eaec253c6f47c8d83732dfd897`. Its PR-head Node and Chromium checks both passed. The integrated `main` workflow was started on that merge commit; its Node job passed, and the Chromium browser-storage job was still running at the time of this audit.
+PR #347 was merged at `44228ee85f34a5eaec253c6f47c8d83732dfd897`. Its PR-head Node and Chromium checks both passed. The integrated `main` workflow on that exact merge commit also passed: Node **978/978** and Chromium **92 passed, 0 failed, 1 skipped**. The one skip remains the known Story Organiser export/import deferral under INTEROP-01.
 
 ## Remaining Gate C gaps
 
