@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
-function loadRomanceViewModels(currentYear) {
+function loadRomanceViewModels(currentYear, projectionUnavailableFor) {
     const subject = { id: 'subject', name: 'Subject', isDeceased: false };
     const partner = { id: 'partner', name: 'Partner', isDeceased: false };
     const records = [{
@@ -31,7 +31,7 @@ function loadRomanceViewModels(currentYear) {
         CharacterState: {},
         CharacterQueries: {
             getCharacterSummary: id => id === 'subject' ? subject : (id === 'partner' ? partner : null),
-            getCharacterAtYear: id => id === 'subject' ? subject : (id === 'partner' ? partner : null)
+            getCharacterAtYear: id => id === projectionUnavailableFor ? null : (id === 'subject' ? subject : (id === 'partner' ? partner : null))
         },
         CharacterCommands: {},
         FamilyQueries: {},
@@ -98,4 +98,15 @@ test('romance statistics stop counting a relationship after its effective end ye
     assert.equal(model.stats.activeAffairs, 0);
     assert.equal(model.stats.hasActiveAffair, false);
     assert.equal(model.stats.institutions.length, 0);
+});
+
+test('romance model fails closed when the selected-year subject projection is unavailable', () => {
+    const models = loadRomanceViewModels(1919, 'subject');
+    assert.equal(models.buildRomanceModel('subject'), null);
+});
+
+test('romance enrichment does not fall back to a current partner summary', () => {
+    const model = loadRomanceViewModels(1919, 'partner').buildRomanceModel('subject');
+    assert.equal(model.current.length, 0);
+    assert.equal(model.former.length, 0);
 });
