@@ -751,10 +751,13 @@
             return;
         }
 
-        var orphanBadge = model.isOrphan
+        var orphanBadge = model.isOrphan === true
             ? '<span class="character-family-orphan-badge" ' +
                 'title="No living biological or legal parent">Orphan</span>'
-            : '';
+            : (model.isOrphan === null
+                ? '<span class="character-family-orphan-badge" ' +
+                    'title="Parent life-state history is incomplete">Orphan status unavailable</span>'
+                : '');
 
         var headerHtml = '' +
             '<div class="character-family-header">' +
