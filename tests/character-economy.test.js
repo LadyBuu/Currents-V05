@@ -125,6 +125,7 @@ test('storage normalization preserves an explicitly established personal cash ba
 test('personal debt history requires a baseline and records dated balance snapshots', () => {
     const E = setup();
     assert.equal(E.getFinanceAtYear('a', 2020).debtKnown, false);
+    window.masterData.data.characters[0].debt = 40;
     assert.equal(E.establishDebtBaseline('a', 2019, 40).success, true);
     assert.equal(E.getFinanceAtYear('a', 2019).debt, 40);
     assert.equal(E.recordDebtBalance('a', 2020, 75, 'Borrowing').success, true);
