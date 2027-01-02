@@ -228,12 +228,26 @@ function getFinanceAtYear(cid, referenceYear) {
             if (Number(t.year) >= baselineYear) allEvents.push({ year: Number(t.year), delta: t.destinationAccountId === a.id ? Number(t.amount) : -Number(t.amount) });
         });
         if (unknown.indexOf(a.id || 'unnamed account') !== -1) return;
+        var yearlyDeltas = Object.create(null);
+        allEvents.forEach(function (event) {
+            yearlyDeltas[event.year] = (yearlyDeltas[event.year] || 0) + event.delta;
+        });
+        var eventYears = Object.keys(yearlyDeltas).map(Number).sort(function (a, b) { return a - b; });
         var currentExpected = opening;
         var historicalBalance = opening;
-        allEvents.forEach(function (event) {
-            currentExpected += event.delta;
-            if (event.year <= targetYear) historicalBalance += event.delta;
+        var runningBalance = opening;
+        var negativeBalance = false;
+        eventYears.forEach(function (eventYear) {
+            var delta = yearlyDeltas[eventYear];
+            currentExpected += delta;
+            runningBalance += delta;
+            if (eventYear <= targetYear) historicalBalance += delta;
+            if (runningBalance < -0.01) negativeBalance = true;
         });
+        if (negativeBalance) {
+            unknown.push(a.id || 'unnamed account');
+            return;
+        }
         currentExpected = Math.round((currentExpected + Number.EPSILON) * 100) / 100;
         historicalBalance = Math.round((historicalBalance + Number.EPSILON) * 100) / 100;
         var currentBalance = Math.round(((Number(a.balance) || 0) + Number.EPSILON) * 100) / 100;
