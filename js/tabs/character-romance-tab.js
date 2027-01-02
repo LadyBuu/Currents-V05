@@ -833,7 +833,7 @@
         catch (e) { model = null; }
 
         if (!model) {
-            container.innerHTML = _unavailable('Character could not be loaded.');
+            container.innerHTML = _unavailable('Character or its selected-year projection could not be loaded. Current character data was not substituted.');
             return;
         }
 
