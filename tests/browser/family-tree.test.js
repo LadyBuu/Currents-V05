@@ -59,6 +59,19 @@ test('the family tree draws the cast and names relationships without changing da
     await page.click('#filterReset');
     assert.equal(await page.locator('.link-couple').count(), 1);
 
+    // Branch focus follows parentage, not partner links, and respects depth/direction.
+    await page.selectOption('#branchScope', 'branch');
+    await page.selectOption('#branchDirection', 'descendants');
+    await page.locator('#branchDepth').fill('1');
+    await page.locator('#branchDepth').dispatchEvent('change');
+    assert.equal(await page.locator('.node').count(), 3);
+    assert.equal(await page.locator('.node[data-id="Dan"]').count(), 1);
+    assert.equal(await page.locator('.node[data-id="Cy"]').count(), 0);
+    await page.selectOption('#branchDirection', 'ancestors');
+    assert.equal(await page.locator('.node').count(), 1);
+    await page.selectOption('#branchScope', 'connected');
+    assert.equal(await page.locator('.node').count(), 3);
+
     await page.click('#socialTab');
     assert.equal(await page.locator('.node').count(), 2);
     assert.equal(await page.locator('.node[data-id="Dan"]').count(), 1);
