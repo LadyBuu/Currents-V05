@@ -181,3 +181,23 @@ test('legacy bank accounts become historically queryable only after an explicit 
     assert.equal(E.getFinanceAtYear('a', 2016).bankBalance, 100);
     assert.equal(E.getFinanceAtYear('a', 2016).bankKnown, true);
 });
+
+
+test('legacy bank history rejects backdated events that imply a negative year-end balance', () => {
+    const E = setup();
+    const account = {
+        id: 'legacy-bank-negative', characterId: 'a', name: 'Legacy', currency: 'G',
+        balance: 100, openedYear: 2010, status: 'open'
+    };
+    window.masterData.data.characterBankAccounts = [account];
+    assert.equal(E.establishBankAccountBaseline(account.id, 2019, 100).success, true);
+    assert.equal(E.recordPayment({
+        fromCharacterId: 'a', toCharacterId: 'a', toAccountId: account.id,
+        amount: 100, currency: 'G', year: 2020
+    }).success, true);
+    assert.equal(E.recordPayment({
+        fromCharacterId: 'a', toCharacterId: 'a', fromAccountId: account.id,
+        amount: 150, currency: 'G', year: 2019
+    }).success, true);
+    assert.equal(E.getFinanceAtYear('a', 2019).bankKnown, false);
+});
