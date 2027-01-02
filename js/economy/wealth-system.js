@@ -478,47 +478,127 @@
             result.properties.push({ id: r.id, name: r.name || r.id, ownerType: r.ownerType, ownerId: r.ownerId, estimatedValue: value, currency: cur });
         });
         var seenEnterprises = Object.create(null);
-        if (historical && _enterprises().length) {
-            result.unknownSources.push('Enterprise ownership and equity are not fully year-addressable');
-        } else _enterprises().forEach(function (e) {
-            if (!e || !e.id || seenEnterprises[e.id]) return;
-            var equity = Number(e.estimatedValue);
-            if (!finite(equity) || equity < 0) return;
-            var heldShares = 0, totalShares = 0, holdings = [];
-            (Array.isArray(e.shareholders) ? e.shareholders : []).forEach(function (s) {
-                var shares = Number(s && s.shares) || 0;
-                if (shares <= 0) return;
-                totalShares += shares;
-                if ((s.holderType === 'household' && householdSet[s.holderId]) || (s.holderType === 'character' && characterSet[s.holderId])) {
-                    heldShares += shares;
-                    holdings.push({ holderType: s.holderType, holderId: s.holderId, shares: shares });
+        var enterpriseRows = _enterprises();
+        if (historical) {
+            var industryQueries = w.IndustryQueries;
+            enterpriseRows.forEach(function (e) {
+                if (!e || !e.id || seenEnterprises[e.id]) return;
+                if (Number.isInteger(Number(e.foundedYear)) && Number(e.foundedYear) > referenceYear) return;
+                if (!industryQueries ||
+                    typeof industryQueries.getEnterpriseOwnershipAtYear !== 'function' ||
+                    typeof industryQueries.getEnterpriseShareholdersAtYear !== 'function' ||
+                    typeof industryQueries.getEnterpriseValuationAtYear !== 'function') {
+                    result.unknownSources.push('Enterprise ownership and equity history: ' + e.id);
+                    return;
+                }
+                var ownership = industryQueries.getEnterpriseOwnershipAtYear(e.id, referenceYear);
+                if (!ownership || ownership.known !== true) {
+                    result.unknownSources.push('Enterprise ownership history: ' + e.id);
+                    return;
+                }
+                if (ownership.exists === false) return;
+                var shareSnapshot = industryQueries.getEnterpriseShareholdersAtYear(e.id, referenceYear);
+                if (!shareSnapshot || shareSnapshot.known !== true) {
+                    result.unknownSources.push('Enterprise shareholding history: ' + e.id);
+                    return;
+                }
+                var totalShares = Number(shareSnapshot.totalShares) || 0;
+                var heldShares = 0, holdings = [];
+                (Array.isArray(shareSnapshot.shareholders) ? shareSnapshot.shareholders : []).forEach(function (holder) {
+                    if (!holder || !(Number(holder.shares) > 0)) return;
+                    if ((holder.holderType === 'household' && householdSet[holder.holderId]) ||
+                        (holder.holderType === 'character' && characterSet[holder.holderId])) {
+                        heldShares += Number(holder.shares);
+                        holdings.push({ holderType: holder.holderType, holderId: holder.holderId, shares: Number(holder.shares) });
+                    }
+                });
+                var directlyOwned = (ownership.ownerType === 'household' && householdSet[ownership.ownerId]) ||
+                    (ownership.ownerType === 'character' && characterSet[ownership.ownerId]);
+                var relevantInterest = totalShares > 0 ? heldShares > 0 : directlyOwned;
+                if (!relevantInterest) return;
+                var valuation = industryQueries.getEnterpriseValuationAtYear(e.id, referenceYear);
+                if (!valuation || valuation.known !== true || !finite(Number(valuation.value)) || Number(valuation.value) < 0) {
+                    result.unknownSources.push('Enterprise equity valuation history: ' + e.id);
+                    return;
+                }
+                var equity = Number(valuation.value);
+                var enterpriseCurrency = currency(valuation.currency || e.valuationCurrency || 'G');
+                if (enterpriseCurrency !== cur) {
+                    result.excludedOtherCurrencies.push({ id: e.id, name: e.name, currency: enterpriseCurrency || 'UNKNOWN', value: equity, kind: 'enterprise_equity' });
+                    return;
+                }
+                if (totalShares > 0 && heldShares > 0) {
+                    var shareValue = round(equity * heldShares / totalShares);
+                    var householdShares = holdings.filter(function (h) { return h.holderType === 'household'; })
+                        .reduce(function (sum, h) { return sum + h.shares; }, 0);
+                    var memberShares = holdings.filter(function (h) { return h.holderType === 'character'; })
+                        .reduce(function (sum, h) { return sum + h.shares; }, 0);
+                    result.businessHoldings += shareValue;
+                    result.householdEnterpriseEquity += round(equity * householdShares / totalShares);
+                    result.memberEnterpriseEquity += round(equity * memberShares / totalShares);
+                    result.businessInterests.push({
+                        enterpriseId: e.id, name: e.name, shares: heldShares,
+                        totalShares: totalShares, ownershipPercent: heldShares / totalShares * 100,
+                        equityValue: equity, value: shareValue, holders: holdings
+                    });
+                    seenEnterprises[e.id] = true;
+                } else if (totalShares === 0 && directlyOwned) {
+                    result.businessHoldings += equity;
+                    if (ownership.ownerType === 'household') result.householdEnterpriseEquity += equity;
+                    else if (ownership.ownerType === 'character') result.memberEnterpriseEquity += equity;
+                    result.businessInterests.push({
+                        enterpriseId: e.id, name: e.name, shares: null, totalShares: null,
+                        ownershipPercent: 100, equityValue: equity, value: equity,
+                        holders: [{ holderType: ownership.ownerType, holderId: ownership.ownerId }]
+                    });
+                    seenEnterprises[e.id] = true;
                 }
             });
-            var directlyOwned = (e.ownerType === 'household' && householdSet[e.ownerId]) || (e.ownerType === 'character' && characterSet[e.ownerId]);
-            var relevantInterest = totalShares > 0 ? heldShares > 0 : directlyOwned;
-            if (!relevantInterest) return;
-            var enterpriseCurrency = currency(e.valuationCurrency || 'G');
-            if (enterpriseCurrency !== cur) {
-                result.excludedOtherCurrencies.push({ id: e.id, name: e.name, currency: enterpriseCurrency || 'UNKNOWN', value: equity, kind: 'enterprise_equity' });
-                return;
-            }
-            if (totalShares > 0 && heldShares > 0) {
-                var shareValue = round(equity * heldShares / totalShares);
-                result.businessHoldings += shareValue;
-                var householdShares = holdings.filter(function(h) { return h.holderType === 'household'; }).reduce(function(sum,h) { return sum + h.shares; },0);
-                var memberShares = holdings.filter(function(h) { return h.holderType === 'character'; }).reduce(function(sum,h) { return sum + h.shares; },0);
-                result.householdEnterpriseEquity += round(equity * householdShares / totalShares);
-                result.memberEnterpriseEquity += round(equity * memberShares / totalShares);
-                result.businessInterests.push({ enterpriseId: e.id, name: e.name, shares: heldShares, totalShares: totalShares, ownershipPercent: heldShares / totalShares * 100, equityValue: equity, value: shareValue, holders: holdings });
-                seenEnterprises[e.id] = true;
-            } else if (totalShares === 0 && directlyOwned) {
-                result.businessHoldings += equity;
-                if (e.ownerType === 'household') result.householdEnterpriseEquity += equity;
-                else if (e.ownerType === 'character') result.memberEnterpriseEquity += equity;
-                result.businessInterests.push({ enterpriseId: e.id, name: e.name, shares: null, totalShares: null, ownershipPercent: 100, equityValue: equity, value: equity, holders: [{ holderType: e.ownerType, holderId: e.ownerId }] });
-                seenEnterprises[e.id] = true;
-            }
-        });
+        } else {
+            enterpriseRows.forEach(function (e) {
+                if (!e || !e.id || seenEnterprises[e.id]) return;
+                var equity = Number(e.estimatedValue);
+                if (!finite(equity) || equity < 0) return;
+                var heldShares = 0, totalShares = 0, holdings = [];
+                (Array.isArray(e.shareholders) ? e.shareholders : []).forEach(function (holder) {
+                    var shares = Number(holder && holder.shares) || 0;
+                    if (shares <= 0) return;
+                    totalShares += shares;
+                    if ((holder.holderType === 'household' && householdSet[holder.holderId]) ||
+                        (holder.holderType === 'character' && characterSet[holder.holderId])) {
+                        heldShares += shares;
+                        holdings.push({ holderType: holder.holderType, holderId: holder.holderId, shares: shares });
+                    }
+                });
+                var directlyOwned = (e.ownerType === 'household' && householdSet[e.ownerId]) ||
+                    (e.ownerType === 'character' && characterSet[e.ownerId]);
+                var relevantInterest = totalShares > 0 ? heldShares > 0 : directlyOwned;
+                if (!relevantInterest) return;
+                var enterpriseCurrency = currency(e.valuationCurrency || 'G');
+                if (enterpriseCurrency !== cur) {
+                    result.excludedOtherCurrencies.push({ id: e.id, name: e.name, currency: enterpriseCurrency || 'UNKNOWN', value: equity, kind: 'enterprise_equity' });
+                    return;
+                }
+                if (totalShares > 0 && heldShares > 0) {
+                    var shareValue = round(equity * heldShares / totalShares);
+                    var householdShares = holdings.filter(function (h) { return h.holderType === 'household'; })
+                        .reduce(function (sum, h) { return sum + h.shares; }, 0);
+                    var memberShares = holdings.filter(function (h) { return h.holderType === 'character'; })
+                        .reduce(function (sum, h) { return sum + h.shares; }, 0);
+                    result.businessHoldings += shareValue;
+                    result.householdEnterpriseEquity += round(equity * householdShares / totalShares);
+                    result.memberEnterpriseEquity += round(equity * memberShares / totalShares);
+                    result.businessInterests.push({ enterpriseId: e.id, name: e.name, shares: heldShares, totalShares: totalShares, ownershipPercent: heldShares / totalShares * 100, equityValue: equity, value: shareValue, holders: holdings });
+                    seenEnterprises[e.id] = true;
+                } else if (totalShares === 0 && directlyOwned) {
+                    result.businessHoldings += equity;
+                    if (e.ownerType === 'household') result.householdEnterpriseEquity += equity;
+                    else if (e.ownerType === 'character') result.memberEnterpriseEquity += equity;
+                    result.businessInterests.push({ enterpriseId: e.id, name: e.name, shares: null, totalShares: null, ownershipPercent: 100, equityValue: equity, value: equity, holders: [{ holderType: e.ownerType, holderId: e.ownerId }] });
+                    seenEnterprises[e.id] = true;
+                }
+            });
+        }
         result.householdCash = householdCashKnown ? round(result.householdCash) : null;
         result.memberCash = historical && seenChars.length ? null : round(result.memberCash);
         result.memberBankBalances = historical && seenChars.length && !memberBankKnown ? null : round(result.memberBankBalances);
