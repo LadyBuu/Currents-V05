@@ -319,6 +319,12 @@
         };
     }
 
+    function _cloneJson(value) {
+        if (value == null) return value;
+        try { return JSON.parse(JSON.stringify(value)); }
+        catch (e) { return null; }
+    }
+
     function _getCurrentYear() {
         if (typeof window.getCurrentYear !== 'function') {
             throw new Error('education-annual.js requires getCurrentYear');
@@ -465,6 +471,47 @@
             });
             requiredYears = degree.durationYears - Number(studentRecord.degreeEntryYear || 1) + 1;
         }
+        var inputProficiencies = _learning().getCharacterProficiencies(student.id);
+        var inputLiteracy = _learning().getProficiency(
+            student.id, { id: 'literacy', type: 'subject' }
+        );
+        var inputSnapshot = {
+            schemaVersion: 1,
+            year: currentYear,
+            student: {
+                id: student.id,
+                birthYear: student.birthYear == null ? null : student.birthYear,
+                education: _cloneJson(student.education),
+                subjectProgress: _cloneJson(student.subjectProgress),
+                traits: _cloneJson(student.traits),
+                roleSkills: _cloneJson(student.roleSkills)
+            },
+            studentRecord: {
+                enrollmentYear: studentRecord.enrollmentYear,
+                degreeId: studentRecord.degreeId || null,
+                degreeEntryYear: studentRecord.degreeEntryYear || null,
+                earnedCredits: Number(studentRecord.earnedCredits || 0),
+                completedDisciplineIds: _cloneJson(studentRecord.completedDisciplineIds || []),
+                qualificationAwards: _cloneJson(studentRecord.qualificationAwards || [])
+            },
+            lifeAtYear: _cloneJson(lifeAtYear),
+            institution: {
+                id: institution.id,
+                skillGainPerYear: skillGainPerYear,
+                requiredYears: institution.requiredYears,
+                curriculum: _cloneJson(institution.curriculum || []),
+                degrees: _cloneJson(institution.degrees || []),
+                taughtRoles: _cloneJson(institution.taughtRoles || [])
+            },
+            selectedDegree: _cloneJson(degree),
+            degreeYear: degreeYear,
+            curriculumForYear: _cloneJson(curriculum),
+            graduationCurriculum: _cloneJson(graduationCurriculum),
+            requiredYearsForProgression: requiredYears,
+            proficienciesBefore: _cloneJson(inputProficiencies),
+            literacyBefore: _cloneJson(inputLiteracy)
+        };
+
         for (var k = 0; k < curriculum.length; k++) {
             var item = curriculum[k];
             var advance = _commands().advanceLearning(student.id, item, skillGainPerYear, {
@@ -630,6 +677,7 @@
                 var outcome = {
                     year: currentYear,
                     status: 'completed',
+                    inputSnapshot: _cloneJson(inputSnapshot),
                     institutionId: institution.id,
                     skillGains: result.skillGains.map(function (gain) {
                         return {
