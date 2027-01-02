@@ -57,7 +57,7 @@ return fail(targetResult&&targetResult.reason||'Could not update recipient cash.
 if(fa){fa.balance=Math.round(nextFrom*100)/100;fa.updatedAt=Date.now();}
 if(ta){ta.balance=Math.round(nextTo*100)/100;ta.updatedAt=Date.now();}
 var type=same?'internal_transfer':(!fromId?'income':(!toId?'expense':'transfer'));
-var tx={id:id('payment'),type:type,fromCharacterId:fromId,toCharacterId:toId,fromAccountId:fa?fa.id:null,toAccountId:ta?ta.id:null,amount:amount,currency:cur,year:Number.isInteger(Number(input.year))?Number(input.year):(window.getCurrentYear?window.getCurrentYear():new Date().getFullYear()),category:String(input.category||'other').trim(),description:String(input.description||'').trim(),timestamp:Date.now(),reversedBy:null,reversalOf:input.reversalOf||null};
+var tx={id:id('payment'),type:type,fromCharacterId:fromId,toCharacterId:toId,fromAccountId:fa?fa.id:null,toAccountId:ta?ta.id:null,amount:amount,currency:cur,year:input.year!=null&&input.year!==''&&Number.isInteger(Number(input.year))?Number(input.year):(window.getCurrentYear?window.getCurrentYear():new Date().getFullYear()),category:String(input.category||'other').trim(),description:String(input.description||'').trim(),timestamp:Date.now(),reversedBy:null,reversalOf:input.reversalOf||null};
 list(TX).push(tx);if(input.reversalOf){var original=list(TX).find(function(t){return t&&t.id===input.reversalOf;});if(original)original.reversedBy=tx.id;}
 changed({characterId:fromId||toId,transactionId:tx.id,action:'paymentRecorded'});return ok({transaction:Object.assign({},tx)});
 }
@@ -88,7 +88,7 @@ function getFinanceAtYear(cid, referenceYear) {
         var allEvents = [];
         payments.forEach(function (t) {
             if (!t || (t.fromAccountId !== a.id && t.toAccountId !== a.id)) return;
-            if (t.year == null || t.year === '' || !Number.isInteger(Number(t.year)) || !Number.isFinite(Number(t.amount))) {
+            if (t.year == null || t.year === '' || !Number.isInteger(Number(t.year)) || Number(t.year) < openedYear || !Number.isFinite(Number(t.amount))) {
                 unknown.push(a.id || 'unnamed account');
                 return;
             }
