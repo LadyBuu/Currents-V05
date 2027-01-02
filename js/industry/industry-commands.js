@@ -732,6 +732,7 @@
         // Stamp identity and timestamps.
         var candidate = Object.assign({}, shaped, {
             id: window.generateId('ent'),
+            shareHistoryStartYear: foundedYear,
             createdAt: now,
             updatedAt: now
         });
@@ -746,17 +747,23 @@
             timestamp: now
         });
 
-        // Initial history: owner assignment, if the caller supplied a name.
-        if (ownerType !== C.OWNER_TYPE.NONE && _hasId(data.ownerName)) {
-            candidate.history.push({
-                year: foundedYear,
-                type: 'owner_assigned',
-                ownerType: ownerType,
-                ownerId: ownerId,
-                ownerName: data.ownerName,
-                timestamp: now
-            });
-        }
+        // Initial ownership baseline. Record the unowned state too, so a
+        // later ownership transition has a dated starting point even when
+        // the creator did not provide a display name.
+        candidate.history.push({
+            year: foundedYear,
+            type: ownerType !== C.OWNER_TYPE.NONE ? 'owner_assigned' : 'owner_baseline',
+            ownerType: ownerType,
+            ownerId: ownerId,
+            ownerName: _hasId(data.ownerName) ? data.ownerName : null,
+            timestamp: now
+        });
+        candidate.history.push({
+            year: foundedYear,
+            type: 'ownership_type_baseline',
+            ownershipType: ownershipType,
+            timestamp: now
+        });
 
         var validation = RULES.validateEnterprise(candidate);
         if (!validation.valid) {
@@ -1033,8 +1040,20 @@
             });
         }
 
+        if (Object.prototype.hasOwnProperty.call(updates, 'ownershipType') &&
+            updates.ownershipType !== current.ownershipType) {
+            if (!Array.isArray(patch.history)) patch.history = current.history.slice();
+            patch.history.push({
+                year: currentYear,
+                type: 'ownership_type_changed',
+                previousOwnershipType: current.ownershipType,
+                newOwnershipType: nextOwnershipType,
+                timestamp: now
+            });
+        }
+
         // --- Owner change history ---
-        if (ownerChanged && _hasId(updates.ownerName)) {
+        if (ownerChanged) {
             if (!Array.isArray(patch.history)) patch.history = current.history.slice();
             patch.history.push({
                 year: currentYear,
@@ -1043,7 +1062,7 @@
                 previousOwnerId: current.ownerId,
                 newOwnerType: nextOwnerType,
                 newOwnerId: nextOwnerId,
-                newOwnerName: updates.ownerName,
+                newOwnerName: _hasId(updates.ownerName) ? updates.ownerName : null,
                 timestamp: now
             });
         }
@@ -3195,13 +3214,14 @@
         if (!enterprise) return _fail('Enterprise not found.');
         var valuationYear = _isMissing(options.year) ? window.getCurrentYear() : options.year;
         if (!Number.isInteger(valuationYear)) return _fail('Valuation year must be an integer.');
+        if (Number.isInteger(Number(enterprise.foundedYear)) && valuationYear < Number(enterprise.foundedYear)) return _fail('Valuation year cannot precede enterprise founding.');
         var method = String(options.method || 'manual').trim();
         if (!method) return _fail('Valuation method is required.');
         var currency = String(options.currency || enterprise.valuationCurrency || 'G').trim().toUpperCase();
         if (currency !== 'G') return _fail('Only G is supported.');
         var history = Array.isArray(enterprise.valuationHistory)
             ? enterprise.valuationHistory.slice() : [];
-        history.push({
+        var valuationEntry = {
             year: valuationYear,
             previousValue: Number.isFinite(Number(enterprise.estimatedValue)) ? Number(enterprise.estimatedValue) : null,
             estimatedValue: Math.round((value + Number.EPSILON) * 100) / 100,
@@ -3210,13 +3230,18 @@
             basis: 'equity',
             notes: String(options.notes || ''),
             timestamp: Date.now()
-        });
+        };
+        history.push(valuationEntry);
+        var latestValuation = history.slice().sort(function (a, b) {
+            return Number(a.year) - Number(b.year) ||
+                (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0);
+        })[history.length - 1];
         try {
             IS._updateEnterprise(enterpriseId, {
-                estimatedValue: Math.round((value + Number.EPSILON) * 100) / 100,
-                valuationCurrency: currency,
-                valuationMethod: method,
-                valuationYear: valuationYear,
+                estimatedValue: latestValuation.estimatedValue,
+                valuationCurrency: latestValuation.currency || currency,
+                valuationMethod: latestValuation.method || method,
+                valuationYear: latestValuation.year,
                 valuationHistory: history,
                 updatedAt: Date.now()
             });

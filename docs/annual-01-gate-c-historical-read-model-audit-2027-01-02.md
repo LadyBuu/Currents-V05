@@ -40,23 +40,28 @@ PR #347 was merged at `44228ee85f34a5eaec253c6f47c8d83732dfd897`. Its PR-head No
 
 ### 2. Enterprise ownership, shareholdings and equity
 
-**Finding:** Enterprises currently expose mutable owner fields and current shareholder records, plus partial `shareHistory` and `valuationHistory` entries. These histories do not prove a complete baseline for every legacy holder or direct-owner change. Valuation history can also lack a trustworthy value before its first recorded valuation.
+**Implemented source contracts:**
+- New enterprises receive dated owner and public/private ownership-type baselines, including an explicit unowned state. Direct owner changes and public/private classification changes append history even when no display name is supplied. Existing succession paths already record dated owner changes.
+- New enterprises receive a share-register baseline at founding. Share acquisitions, changes, transfers and removals are replayed from that baseline. The query validates event chains and reconciles the final share state with current shareholder records.
+- Equity valuations are projected from dated valuation entries. A backdated valuation no longer overwrites the current latest valuation.
 
-**Current safe behaviour:** Historical net-worth aggregation excludes live enterprise ownership/equity and records the source as unknown. It does not treat current shares or current equity as historical.
+**Consumer integration:** Historical net-worth aggregation now uses the dated owner, shareholder and equity valuation queries. It no longer automatically discards every enterprise as unaddressable. Verified holdings contribute to historical equity.
 
-**Required source contract:** Establish dated enterprise owner terms, a complete shareholding opening state and source-keyed share changes, and dated equity valuations with an explicit baseline/unknown boundary. Every ownership transition (including conversion to public ownership, succession and direct-owner changes) must use the same dated contract.
+**Legacy boundary:** Older enterprises without an explicit share-register baseline, complete shareholder event chains, dated owner state or valuation history remain unknown. Current owner/share/value fields are not backfilled into the past. A first valuation only establishes history from its own year onward.
 
-**Decision:** Blocked on complete ownership/valuation provenance. Existing partial histories must not be mistaken for a full ledger.
+**Remaining limitation:** The enterprise query covers owner identity, public/private ownership classification, shareholding and equity value. Legacy records without dated baselines or complete event chains remain unknown, and other enterprise attributes are not implied to be historically complete. Historical net worth remains incomplete where those source histories are absent.
+
+**Decision:** New enterprise records and supported ownership/share/valuation mutations now have a usable dated read model. Legacy records remain explicitly incomplete until their provenance is established.
 
 ### 3. Household asset and liability consolidation
 
-**Finding:** Household cash/debt and registered assets have useful dated projections, but historical completeness still depends on member personal balances, residence ownership/valuation history, and enterprise equity. Legacy assets without dated acquisition, ownership and value baselines cannot be projected.
+**Finding:** Household cash/debt, personal cash/bank/debt, registered assets, residence ownership/valuation and enterprise equity now have selected-year read models. Completeness is still record-specific: legacy assets, accounts, enterprises and residences may lack dated baselines or complete event chains.
 
-**Current safe behaviour:** The consolidated calculation records unknown sources and returns `netWorth: null` when required inputs are missing. It does not add current residence or enterprise values to an earlier year's result.
+**Current safe behaviour:** The consolidated calculation consumes verified personal and enterprise snapshots, uses dated residence projections when available, and records missing sources. It returns netWorth: null when a required source is unknown. It does not add current residence or enterprise values to an earlier year's result.
 
-**Required source contract:** Complete the dated sources in sections 1 and 2, and ensure residence histories provide reliable ownership and valuation baselines. Keep household-owned balances separate from members' personal accounts; avoid double-counting residences or enterprise interests represented in more than one registry.
+**Remaining source work:** Legacy records need explicit verified baselines where possible. Residence histories must continue to distinguish an unknown opening value/owner from a known zero or unowned state. Keep household-owned balances separate from members' personal accounts and avoid double-counting residences or enterprise interests represented in more than one registry.
 
-**Decision:** Partially implemented; not complete until source histories are complete.
+**Decision:** New personal and enterprise source contracts are integrated. Consolidation is materially stronger but remains incomplete for legacy records and any residence/asset whose dated provenance is missing.
 
 ### 4. Government department and position definitions / succession
 

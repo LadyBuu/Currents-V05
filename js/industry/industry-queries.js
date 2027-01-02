@@ -111,6 +111,231 @@
         return IS.getAllEnterprises();
     }
 
+    function _validHistoryYear(value) {
+        return Number.isInteger(value) &&
+            (typeof window.isValidYear !== 'function' || window.isValidYear(value) === true);
+    }
+
+    function getEnterpriseOwnershipAtYear(enterpriseId, referenceYear) {
+        var y = Number(referenceYear), enterprise = getEnterprise(enterpriseId);
+        if (!enterprise) return null;
+        if (!_validHistoryYear(y)) return { known: false, year: referenceYear, reason: 'Invalid year.' };
+        var founded = Number(enterprise.foundedYear);
+        if (Number.isInteger(founded) && y < founded) {
+            return { known: true, exists: false, year: y, ownerType: 'none', ownerId: null };
+        }
+        var history = Array.isArray(enterprise.history) ? enterprise.history : [];
+        var events = [];
+        history.forEach(function (entry, index) {
+            if (!entry || ['owner_baseline', 'owner_assigned', 'owner_changed'].indexOf(entry.type) === -1) return;
+            if (!_validHistoryYear(entry.year)) { events.push({ invalid: true }); return; }
+            if (entry.type === 'owner_changed') {
+                if (typeof entry.previousOwnerType !== 'string' || typeof entry.newOwnerType !== 'string' ||
+                    (entry.previousOwnerId != null && typeof entry.previousOwnerId !== 'string') ||
+                    (entry.newOwnerId != null && typeof entry.newOwnerId !== 'string')) {
+                    events.push({ invalid: true }); return;
+                }
+            } else if (typeof entry.ownerType !== 'string' ||
+                (entry.ownerId != null && typeof entry.ownerId !== 'string')) {
+                events.push({ invalid: true }); return;
+            }
+            events.push({ entry: entry, index: index });
+        });
+        if (!events.length || events.some(function (event) { return event.invalid; })) {
+            return { known: false, exists: true, year: y, reason: 'A complete dated enterprise ownership baseline is unavailable.' };
+        }
+        events.sort(function (a, b) {
+            return a.entry.year - b.entry.year ||
+                (Number(a.entry.timestamp) || 0) - (Number(b.entry.timestamp) || 0) ||
+                a.index - b.index;
+        });
+        var first = events[0].entry;
+        var state;
+        if (first.type === 'owner_baseline' || first.type === 'owner_assigned') {
+            if ((first.type === 'owner_assigned' || first.type === 'owner_baseline') && Number.isInteger(founded) && first.year > founded && y < first.year) {
+                return { known: false, exists: true, year: y, reason: 'Ownership history does not establish the owner before the first assignment.' };
+            }
+            state = { ownerType: 'none', ownerId: null };
+        } else {
+            if (y < first.year) return { known: false, exists: true, year: y, reason: 'Ownership history begins after the requested year.' };
+            if (typeof first.previousOwnerType !== 'string') return { known: false, exists: true, year: y, reason: 'The first ownership transition has no previous owner state.' };
+            state = { ownerType: first.previousOwnerType, ownerId: first.previousOwnerId == null ? null : first.previousOwnerId };
+        }
+        events.forEach(function (wrapped) {
+            var entry = wrapped.entry;
+            if (entry.year > y) return;
+            if (entry.type === 'owner_baseline' || entry.type === 'owner_assigned') {
+                state = { ownerType: entry.ownerType, ownerId: entry.ownerId == null ? null : entry.ownerId };
+            } else {
+                state = { ownerType: entry.newOwnerType, ownerId: entry.newOwnerId == null ? null : entry.newOwnerId };
+            }
+        });
+        var latest = events[events.length - 1].entry;
+        var finalType = latest.type === 'owner_changed' ? latest.newOwnerType : latest.ownerType;
+        var finalId = latest.type === 'owner_changed' ? latest.newOwnerId : latest.ownerId;
+        if (enterprise.ownerType !== finalType || (enterprise.ownerId || null) !== (finalId || null)) {
+            return { known: false, exists: true, year: y, reason: 'Current enterprise ownership does not reconcile with its dated history.' };
+        }
+        return { known: true, exists: true, year: y, ownerType: state.ownerType, ownerId: state.ownerId };
+    }
+
+    function getEnterpriseOwnershipTypeAtYear(enterpriseId, referenceYear) {
+        var y = Number(referenceYear), enterprise = getEnterprise(enterpriseId);
+        if (!enterprise) return null;
+        if (!_validHistoryYear(y)) return { known: false, year: referenceYear, reason: 'Invalid year.' };
+        var founded = Number(enterprise.foundedYear);
+        if (Number.isInteger(founded) && y < founded) return { known: true, exists: false, year: y, ownershipType: null };
+        var events = [], history = Array.isArray(enterprise.history) ? enterprise.history : [];
+        history.forEach(function (entry, index) {
+            if (!entry || ['ownership_type_baseline', 'ownership_type_changed'].indexOf(entry.type) === -1) return;
+            if (!_validHistoryYear(entry.year) ||
+                (entry.type === 'ownership_type_baseline' && typeof entry.ownershipType !== 'string') ||
+                (entry.type === 'ownership_type_changed' &&
+                    (typeof entry.previousOwnershipType !== 'string' || typeof entry.newOwnershipType !== 'string'))) {
+                events.push({ invalid: true }); return;
+            }
+            events.push({ entry: entry, index: index });
+        });
+        if (!events.length || events.some(function (event) { return event.invalid; })) {
+            return { known: false, exists: true, year: y, reason: 'A dated enterprise ownership-type baseline is unavailable.' };
+        }
+        events.sort(function (a, b) {
+            return a.entry.year - b.entry.year ||
+                (Number(a.entry.timestamp) || 0) - (Number(b.entry.timestamp) || 0) ||
+                a.index - b.index;
+        });
+        var first = events[0].entry, state;
+        if (first.type === 'ownership_type_baseline') {
+            if (Number.isInteger(founded) && first.year > founded && y < first.year) {
+                return { known: false, exists: true, year: y, reason: 'Ownership-type history begins after the requested year.' };
+            }
+            state = first.ownershipType;
+        } else {
+            if (y < first.year) return { known: false, exists: true, year: y, reason: 'Ownership-type history begins after the requested year.' };
+            state = first.previousOwnershipType;
+        }
+        events.forEach(function (event) {
+            if (event.entry.year > y) return;
+            if (event.entry.type === 'ownership_type_baseline') state = event.entry.ownershipType;
+            else state = event.entry.newOwnershipType;
+        });
+        var latest = events[events.length - 1].entry;
+        var finalType = latest.type === 'ownership_type_changed' ? latest.newOwnershipType : latest.ownershipType;
+        if (enterprise.ownershipType !== finalType) {
+            return { known: false, exists: true, year: y, reason: 'Current enterprise ownership type does not reconcile with its dated history.' };
+        }
+        return { known: true, exists: true, year: y, ownershipType: state };
+    }
+
+    function getEnterpriseShareholdersAtYear(enterpriseId, referenceYear) {
+        var y = Number(referenceYear), enterprise = getEnterprise(enterpriseId);
+        if (!enterprise) return null;
+        if (!_validHistoryYear(y)) return { known: false, year: referenceYear, reason: 'Invalid year.' };
+        var founded = Number(enterprise.foundedYear);
+        if (Number.isInteger(founded) && y < founded) {
+            return { known: true, exists: false, year: y, shareholders: [], totalShares: 0 };
+        }
+        var baseline = Number(enterprise.shareHistoryStartYear);
+        if (enterprise.shareHistoryStartYear == null || !Number.isInteger(baseline) || (Number.isInteger(founded) && baseline < founded)) {
+            return { known: false, exists: true, year: y, reason: 'No dated share-register baseline exists.' };
+        }
+        if (y < baseline) return { known: false, exists: true, year: y, reason: 'Share-register history begins after the requested year.' };
+        var history = Array.isArray(enterprise.shareHistory) ? enterprise.shareHistory : [];
+        var current = Array.isArray(enterprise.shareholders) ? enterprise.shareholders : [];
+        var groups = Object.create(null), currentMap = Object.create(null), malformed = false;
+        current.forEach(function (holder) {
+            if (!holder || typeof holder.holderType !== 'string' || typeof holder.holderId !== 'string' ||
+                !Number.isFinite(Number(holder.shares)) || Number(holder.shares) < 0) { malformed = true; return; }
+            var key = holder.holderType + '|' + holder.holderId;
+            if (Object.prototype.hasOwnProperty.call(currentMap, key)) malformed = true;
+            currentMap[key] = Number(holder.shares);
+        });
+        history.forEach(function (entry, index) {
+            if (!entry || !_validHistoryYear(entry.year) || entry.year < baseline ||
+                typeof entry.holderType !== 'string' || typeof entry.holderId !== 'string' ||
+                !Number.isFinite(Number(entry.previousShares)) || Number(entry.previousShares) < 0 ||
+                !Number.isFinite(Number(entry.shares)) || Number(entry.shares) < 0) { malformed = true; return; }
+            var key = entry.holderType + '|' + entry.holderId;
+            if (!groups[key]) groups[key] = [];
+            groups[key].push({ entry: entry, index: index });
+        });
+        if (malformed) return { known: false, exists: true, year: y, reason: 'Share-register history contains malformed records.' };
+        var keys = Object.keys(groups);
+        Object.keys(currentMap).forEach(function (key) {
+            if (!groups[key]) malformed = true;
+        });
+        if (malformed) return { known: false, exists: true, year: y, reason: 'A current shareholder has no dated share history.' };
+        var projected = [], total = 0;
+        keys.forEach(function (key) {
+            var events = groups[key];
+            events.sort(function (a, b) {
+                return a.entry.year - b.entry.year ||
+                    (Number(a.entry.timestamp) || 0) - (Number(b.entry.timestamp) || 0) ||
+                    a.index - b.index;
+            });
+            var first = events[0].entry;
+            var chainValue = Number(first.shares);
+            for (var i = 1; i < events.length; i++) {
+                if (Math.abs(Number(events[i].entry.previousShares) - chainValue) > 0.000001) {
+                    malformed = true;
+                    return;
+                }
+                chainValue = Number(events[i].entry.shares);
+            }
+            var value;
+            if (first.year > y) {
+                if (Math.abs(Number(first.previousShares)) > 0.000001) { malformed = true; return; }
+                value = 0;
+            } else {
+                value = Number(first.shares);
+                for (var j = 1; j < events.length; j++) {
+                    if (events[j].entry.year <= y) value = Number(events[j].entry.shares);
+                }
+            }
+            var last = Number(events[events.length - 1].entry.shares);
+            if (Math.abs(last - (currentMap[key] || 0)) > 0.000001) malformed = true;
+            if (value > 0) {
+                var parts = key.split('|');
+                projected.push({ holderType: parts[0], holderId: parts.slice(1).join('|'), shares: value });
+                total += value;
+            }
+        });
+        if (malformed) return { known: false, exists: true, year: y, reason: 'Current shareholdings do not reconcile with the dated share history.' };
+        return { known: true, exists: true, year: y, shareholders: projected, totalShares: total };
+    }
+
+    function getEnterpriseValuationAtYear(enterpriseId, referenceYear) {
+        var y = Number(referenceYear), enterprise = getEnterprise(enterpriseId);
+        if (!enterprise) return null;
+        if (!_validHistoryYear(y)) return { known: false, year: referenceYear, reason: 'Invalid year.' };
+        var founded = Number(enterprise.foundedYear);
+        if (Number.isInteger(founded) && y < founded) return { known: true, exists: false, year: y, value: null };
+        var history = Array.isArray(enterprise.valuationHistory) ? enterprise.valuationHistory : [];
+        if (!history.length) return { known: false, exists: true, year: y, reason: 'No dated enterprise equity valuation exists.' };
+        var events = [];
+        history.forEach(function (entry, index) {
+            if (!entry || !_validHistoryYear(entry.year) || !Number.isFinite(Number(entry.estimatedValue)) || Number(entry.estimatedValue) < 0) {
+                events.push({ invalid: true }); return;
+            }
+            events.push({ entry: entry, index: index });
+        });
+        if (events.some(function (event) { return event.invalid; })) return { known: false, exists: true, year: y, reason: 'Enterprise valuation history contains malformed records.' };
+        events.sort(function (a, b) {
+            return a.entry.year - b.entry.year ||
+                (Number(a.entry.timestamp) || 0) - (Number(b.entry.timestamp) || 0) ||
+                a.index - b.index;
+        });
+        var selected = null;
+        events.forEach(function (event) { if (event.entry.year <= y) selected = event.entry; });
+        if (!selected) return { known: false, exists: true, year: y, reason: 'Enterprise valuation history begins after the requested year.' };
+        var latest = events[events.length - 1].entry;
+        if (!Number.isFinite(Number(enterprise.estimatedValue)) ||
+            Math.abs(Number(enterprise.estimatedValue) - Number(latest.estimatedValue)) > 0.01) {
+            return { known: false, exists: true, year: y, reason: 'Current enterprise equity does not reconcile with its dated valuation history.' };
+        }
+        return { known: true, exists: true, year: y, value: Number(selected.estimatedValue), currency: selected.currency || enterprise.valuationCurrency || 'G' };
+    }
+
     function getEnterprisesByOwner(ownerId, ownerType) {
         if (!ownerId) return [];
         if (ownerType === undefined || ownerType === null) {
@@ -501,6 +726,10 @@
 
     window.IndustryQueries = Object.freeze({
         getEnterprise: getEnterprise,
+        getEnterpriseOwnershipAtYear: getEnterpriseOwnershipAtYear,
+        getEnterpriseOwnershipTypeAtYear: getEnterpriseOwnershipTypeAtYear,
+        getEnterpriseShareholdersAtYear: getEnterpriseShareholdersAtYear,
+        getEnterpriseValuationAtYear: getEnterpriseValuationAtYear,
         getAllEnterprises: getAllEnterprises,
         getEnterprisesByOwner: getEnterprisesByOwner,
         getEnterprisesByLocation: getEnterprisesByLocation,

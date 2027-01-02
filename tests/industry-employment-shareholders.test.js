@@ -22,8 +22,8 @@ function makeEnterprise(overrides = {}) {
         name: 'Test Works',
         typeId: 'type-1',
         ownershipType: 'private',
-        ownerType: 'none',
-        ownerId: null,
+        ownerType: 'character',
+        ownerId: 'worker',
         locationId: null,
         wealth: 100,
         debt: 0,
@@ -69,7 +69,11 @@ function loadCommandHarness(options = {}) {
                 return JSON.parse(JSON.stringify(record));
             }
         },
-        IndustryRules: { validateEnterprise: () => ({ valid: true, errors: [] }) },
+        IndustryRules: {
+            validateEnterprise: () => ({ valid: true, errors: [] }),
+            validateUpdateInput: () => ({ valid: true, errors: [] }),
+            canApplyOwnershipChange: () => ({ valid: true, reason: null })
+        },
         generateId: () => 'generated-id',
         saveMasterData: () => true,
         getCurrentYear: () => 42,
@@ -82,7 +86,7 @@ function loadCommandHarness(options = {}) {
     const context = { window, module: { exports: {} }, console };
     loadSource(context, 'js/industry/industry-constants.js');
     loadSource(context, 'js/industry/industry-commands.js');
-    return { commands: window.IndustryCommands, records, characters };
+    return { commands: window.IndustryCommands, records, characters, context };
 }
 
 test('character personal wealth accepts finite balances and rejects invalid values', () => {
@@ -341,4 +345,55 @@ test('enterprise valuation stores equity value and an auditable valuation histor
 
     assert.equal(commands.setEnterpriseValuation('enterprise-1', -1, { year: 43 }).success, false);
     assert.equal(commands.setEnterpriseValuation('enterprise-1', 100, { year: 43, currency: 'EURO' }).success, false);
+});
+
+
+test('direct enterprise owner changes are recorded even without a display name', () => {
+    const { records, context } = loadCommandHarness({
+        enterprise: { ownerType: 'character', ownerId: 'shareholder-1' }
+    });
+    const result = vm.runInNewContext(
+        "window.IndustryCommands.updateEnterprise('enterprise-1', { ownerType: 'character', ownerId: 'worker' })",
+        context
+    );
+    assert.equal(result.success, true, result.reason);
+    const history = records[0].history.filter(entry => entry.type === 'owner_changed');
+    assert.equal(history.length, 1);
+    assert.equal(history[0].previousOwnerType, 'character');
+    assert.equal(history[0].previousOwnerId, 'shareholder-1');
+    assert.equal(history[0].newOwnerType, 'character');
+    assert.equal(history[0].newOwnerId, 'worker');
+});
+
+
+test('backdated enterprise valuation entries do not replace the current latest valuation', () => {
+    const { commands, records } = loadCommandHarness({
+        enterprise: {
+            estimatedValue: 200,
+            valuationYear: 20,
+            valuationCurrency: 'G',
+            valuationHistory: [{ year: 20, estimatedValue: 200, currency: 'G', method: 'manual', timestamp: 20 }]
+        }
+    });
+    const result = commands.setEnterpriseValuation('enterprise-1', 100, { year: 10 });
+    assert.equal(result.success, true);
+    assert.equal(records[0].estimatedValue, 200);
+    assert.equal(records[0].valuationYear, 20);
+    assert.equal(records[0].valuationHistory.length, 2);
+    assert.equal(records[0].valuationHistory[1].estimatedValue, 100);
+});
+
+
+test('enterprise public/private ownership changes are recorded with their effective year', () => {
+    const { records, context } = loadCommandHarness();
+    const result = vm.runInNewContext(
+        "window.IndustryCommands.updateEnterprise('enterprise-1', { ownershipType: 'public' })",
+        context
+    );
+    assert.equal(result.success, true, result.reason);
+    const history = records[0].history.filter(entry => entry.type === 'ownership_type_changed');
+    assert.equal(history.length, 1);
+    assert.equal(history[0].year, 42);
+    assert.equal(history[0].previousOwnershipType, 'private');
+    assert.equal(history[0].newOwnershipType, 'public');
 });

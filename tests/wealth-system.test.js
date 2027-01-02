@@ -385,6 +385,39 @@ test('backdated asset changes can restore a current owner or value in an earlier
 });
 
 
+test('historical net worth includes enterprise equity from dated ownership, share and valuation projections', () => {
+    const W = setup();
+    const enterprise = window.masterData.data.enterprises[0];
+    window.IndustryQueries = {
+        getAllEnterprises() { return [enterprise]; },
+        getEnterpriseOwnershipAtYear() {
+            return { known: true, exists: true, ownerType: 'none', ownerId: null };
+        },
+        getEnterpriseShareholdersAtYear() {
+            return {
+                known: true, totalShares: 100,
+                shareholders: [
+                    { holderType: 'character', holderId: 'alice', shares: 25 },
+                    { holderType: 'character', holderId: 'bob', shares: 75 }
+                ]
+            };
+        },
+        getEnterpriseValuationAtYear() {
+            return { known: true, value: 400, currency: 'G' };
+        }
+    };
+    window.CharacterEconomy = {
+        getFinanceAtYear() {
+            return { bankKnown: true, bankBalance: 0, cashKnown: true, cashOnHand: 0, debtKnown: true, debt: 0 };
+        }
+    };
+    const result = W.getCharacterNetWorth('alice', { year: 2010 });
+    assert.equal(result.summary.businessHoldings, 100);
+    assert.equal(result.summary.memberEnterpriseEquity, 100);
+    assert.equal(result.summary.businessInterests[0].ownershipPercent, 25);
+    assert.ok(!result.summary.unknownSources.some(x => x.indexOf('Enterprise') !== -1));
+});
+
 test('historical net worth includes bank balances only when a dated account ledger is complete', () => {
     const W = setup();
     window.CharacterEconomy = {

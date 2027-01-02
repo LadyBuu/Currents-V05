@@ -475,6 +475,13 @@
         if (!_isValidYearOrMissing(enterprise.foundedYear)) {
             errors.push('foundedYear must be a valid year or null');
         }
+        if (!_isValidYearOrMissing(enterprise.shareHistoryStartYear)) {
+            errors.push('shareHistoryStartYear must be a valid year or null');
+        }
+        if (enterprise.shareHistoryStartYear != null && Number.isInteger(Number(enterprise.foundedYear)) &&
+            Number(enterprise.shareHistoryStartYear) < Number(enterprise.foundedYear)) {
+            errors.push('shareHistoryStartYear cannot precede enterprise founding');
+        }
         if (!_isValidYearOrMissing(enterprise.lastProcessedYear)) {
             errors.push('lastProcessedYear must be a valid year or null');
         }
