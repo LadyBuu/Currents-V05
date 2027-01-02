@@ -26,6 +26,8 @@ test('Household Members reads membership, headship and status for the selected y
     assert.match(source, /getHouseholdMembersAtYear\(householdId, year\)/);
     assert.match(source, /getHouseholdHeadAtYear\(householdId, year\)/);
     assert.match(source, /getHouseholdStatusAtYear\(householdId, year\)/);
+    assert.match(source, /getHouseholdDepartmentsAtYear\(householdId, year\)/);
+    assert.doesNotMatch(source, /T\.getHouseholdDepartments\(householdId\)/);
     assert.match(source, /getFormerHouseholdMembersAtYear\(householdId, year\)/);
     assert.match(source, /getFormerHouseholdMembersAtYear\(householdId, year\)/);
 });
