@@ -2895,6 +2895,15 @@
     }
 
 
+    function _earliestBy(entries, key) {
+        var earliest = null;
+        entries.forEach(function (entry) {
+            if (entry && typeof entry[key] === 'number'
+                && (!earliest || entry[key] < earliest[key])) earliest = entry;
+        });
+        return earliest;
+    }
+
     function getResidenceAtYear(residenceId, referenceYear) {
         if (typeof referenceYear !== 'number' || !isFinite(referenceYear)
             || Math.floor(referenceYear) !== referenceYear) return null;
@@ -2947,7 +2956,9 @@
             result.ownerId = null;
             result.ownerName = null;
             result.ownerSince = null;
-            result.historicalOwnerUnknown = ownership.length === 0 && !!(record.ownerType || record.ownerId);
+            result.historicalOwnerUnknown = ownership.length === 0
+                ? !!(record.ownerType || record.ownerId)
+                : !!(_earliestBy(ownership, 'year') || {}).previousOwnerId;
         }
 
         var rentals = Array.isArray(record.rentalHistory) ? record.rentalHistory : [];
@@ -2978,13 +2989,6 @@
             });
             if (latestRentAdjustment) result.rentAmount = latestRentAdjustment.newRentAmount;
             result.rentalStatus = RENTAL_STATUS.RENTED;
-        } else if (rentals.length > 0) {
-            result.renterType = null;
-            result.renterId = null;
-            result.renterName = null;
-            result.rentAmount = 0;
-            result.rentStartYear = null;
-            result.rentalStatus = RENTAL_STATUS.VACANT;
         } else if (rentals.length > 0 || typeof record.rentStartYear !== 'number'
             || record.rentStartYear > referenceYear) {
             result.renterType = null;
@@ -2993,7 +2997,11 @@
             result.rentAmount = 0;
             result.rentStartYear = null;
             result.rentalStatus = RENTAL_STATUS.VACANT;
-            result.historicalRentalUnknown = rentals.length === 0 && !!record.renterId;
+            var firstRental = _earliestBy(rentals, 'startYear');
+            if (firstRental && referenceYear < firstRental.startYear && firstRental.previousRenterId) {
+                result.historicalRentalUnknown = true;
+            }
+            if (rentals.length === 0) result.historicalRentalUnknown = !!record.renterId;
         }
 
         result.occupancies = getOccupantsAtResidence(residenceId, referenceYear);
