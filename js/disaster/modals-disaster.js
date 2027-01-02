@@ -182,7 +182,7 @@
         rootWrap.style.marginBottom = '9px';
         var rootLabel = document.createElement('label');
         rootLabel.textContent = _levelLabel(allRoots);
-        rootLabel.style.cssText = 'display:block;font-size:0.6rem;color:var(--accent);margin-bottom:4px;';
+        rootLabel.style.cssText = 'display:block;font-size:0.6rem;color:var(--accent-text, var(--accent));margin-bottom:4px;';
         var rootSelect = document.createElement('select');
         rootSelect.className = 'disaster-location-level';
         rootSelect.dataset.level = '0';
@@ -199,7 +199,7 @@
             wrap.style.marginBottom = '9px';
             var label = document.createElement('label');
             label.textContent = _levelLabel(children);
-            label.style.cssText = 'display:block;font-size:0.6rem;color:var(--accent);margin-bottom:4px;';
+            label.style.cssText = 'display:block;font-size:0.6rem;color:var(--accent-text, var(--accent));margin-bottom:4px;';
             var select = document.createElement('select');
             select.className = 'disaster-location-level';
             select.dataset.level = String(level);
@@ -257,12 +257,12 @@
         var content =
             '<div style="margin-bottom:12px;">' +
             '<div style="margin-bottom:12px;">' +
-            '<label style="display:block;font-size:0.65rem;color:var(--accent);margin-bottom:4px;">Location</label>' +
+            '<label style="display:block;font-size:0.65rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Location</label>' +
             '<div id="disasterLocationCascade"></div>' +
             '<input type="hidden" id="disasterLocation" value="">' +
             '</div>' +
             '<div style="margin-bottom:12px;">' +
-            '<label style="display:block;font-size:0.65rem;color:var(--accent);margin-bottom:4px;">Disaster Type</label>' +
+            '<label style="display:block;font-size:0.65rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Disaster Type</label>' +
             '<select id="disasterType" style="width:100%;padding:6px 8px;background:var(--bg);' +
             'border:1px solid var(--border);border-radius:6px;font-size:0.65rem;">' +
             typeOptions + '</select>' +
@@ -271,7 +271,7 @@
             '</div>' +
             '</div>' +
             '<div style="margin-bottom:12px;">' +
-            '<label style="display:block;font-size:0.65rem;color:var(--accent);margin-bottom:4px;">Year</label>' +
+            '<label style="display:block;font-size:0.65rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Year</label>' +
             '<input type="number" id="disasterYear" value="' +
             _escape(vm.defaultYear != null ? String(vm.defaultYear) : '') +
             '" style="width:100%;padding:6px 8px;background:var(--bg);' +
@@ -285,7 +285,7 @@
             '</label>' +
             '</div>' +
             '<div style="margin-bottom:12px;">' +
-            '<label style="display:block;font-size:0.65rem;color:var(--accent);margin-bottom:4px;">Consequences</label>' +
+            '<label style="display:block;font-size:0.65rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Consequences</label>' +
             '<select id="disasterEffectsMode" style="width:100%;padding:6px 8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.65rem;">' +
             '<option value="random">Generate random consequences</option>' +
             '<option value="custom">Set consequences manually</option>' +

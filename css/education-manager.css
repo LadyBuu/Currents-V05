@@ -61,7 +61,7 @@
         .rt-unavailable {
             padding: 1.5rem;
             text-align: center;
-            color: var(--danger-lt);
+            color: var(--danger-text, var(--danger-lt));
             font-size: 0.8rem;
         }
         .loading,
@@ -78,7 +78,7 @@
             color: var(--dim);
             font-size: 0.8rem;
         }
-        .error-state { color: var(--danger-lt); }
+        .error-state { color: var(--danger-text, var(--danger-lt)); }
 
         /* ============================================================
            EDUCATION TAB CONTENT (.edu-*)
@@ -97,7 +97,7 @@
             font-family: var(--f-display);
             font-size: 1rem;
             font-weight: 600;
-            color: var(--accent-light);
+            color: var(--accent-text, var(--accent-light));
             letter-spacing: 0.02em;
         }
         .edu-manager-subtitle {
@@ -129,7 +129,7 @@
         }
         .edu-manager-btn:hover {
             border-color: var(--accent);
-            color: var(--accent-light);
+            color: var(--accent-text, var(--accent-light));
         }
         .edu-manager-btn--primary {
             background: var(--accent);
@@ -142,7 +142,7 @@
         }
         .edu-manager-btn--danger {
             border-color: var(--danger-lt);
-            color: var(--danger-lt);
+            color: var(--danger-text, var(--danger-lt));
         }
         .edu-manager-btn--danger:hover {
             background: var(--danger-soft);
@@ -181,10 +181,10 @@
             font-weight: 600;
             color: var(--text);
         }
-        .edu-manager-stat-value--ok { color: var(--ok); }
-        .edu-manager-stat-value--warn { color: var(--warn); }
-        .edu-manager-stat-value--bad { color: var(--danger-lt); }
-        .edu-manager-stat-value--accent { color: var(--accent-light); }
+        .edu-manager-stat-value--ok { color: var(--success-text, var(--ok)); }
+        .edu-manager-stat-value--warn { color: var(--warn-text, var(--warn)); }
+        .edu-manager-stat-value--bad { color: var(--danger-text, var(--danger-lt)); }
+        .edu-manager-stat-value--accent { color: var(--accent-text, var(--accent-light)); }
         .edu-manager-stat-hint {
             font-size: 0.55rem;
             color: var(--dim);
@@ -287,7 +287,7 @@
             height: 2rem;
             align-items: center;
             justify-content: center;
-            color: var(--accent);
+            color: var(--accent-text, var(--accent));
             opacity: 0.5;
             margin-bottom: 0.5rem;
         }
@@ -304,7 +304,7 @@
         .edu-manager-error {
             padding: 1.25rem 1rem;
             text-align: center;
-            color: var(--danger-lt);
+            color: var(--danger-text, var(--danger-lt));
             font-size: 0.75rem;
         }
         .edu-manager-warning {
@@ -324,7 +324,7 @@
             width: 1em;
             height: 1em;
             fill: currentColor;
-            color: var(--warning);
+            color: var(--warn-text, var(--warning));
             flex-shrink: 0;
             margin-top: 0.125rem;
         }
@@ -342,7 +342,7 @@
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.06em;
-            color: var(--accent-light);
+            color: var(--accent-text, var(--accent-light));
             margin: 0 0 0.5rem 0;
         }
         .edu-manager-card-body { font-size: 0.72rem; color: var(--text); }
@@ -365,7 +365,7 @@
         .place-list .place-item:hover { background: var(--bg3); }
         .place-list .place-item.selected {
             background: var(--accent-dim);
-            color: var(--accent-light);
+            color: var(--accent-text, var(--accent-light));
         }
 
         @media (max-width: 768px) {
@@ -421,7 +421,7 @@
         }
         .education-section-label {
             margin: 0 0 0.375rem;
-            color: var(--accent-light);
+            color: var(--accent-text, var(--accent-light));
             font-family: var(--f-display);
             font-size: 0.68rem;
             font-weight: 600;
@@ -506,7 +506,7 @@
             padding: 0.25rem 0.5rem;
             border: 1px solid var(--accent);
             border-radius: 999px;
-            color: var(--accent-light);
+            color: var(--accent-text, var(--accent-light));
             font-size: 0.62rem;
             font-weight: 600;
         }
@@ -622,7 +622,7 @@
         .edu-degree-manager-actions { display:flex; align-items:center; justify-content:flex-end; gap:0.6rem; flex-wrap:wrap; margin-top:0.75rem; padding-top:0.75rem; border-top:1px solid var(--border); }
         .edu-degree-manager-actions .btn { min-width:8rem; min-height:2.4rem; font-size:0.76rem; font-weight:600; }
         .edu-inst-open { cursor:pointer; }
-        .edu-inst-open:hover .edu-manager-row-title { color:var(--accent-light); }
+        .edu-inst-open:hover .edu-manager-row-title { color:var(--accent-text, var(--accent-light)); }
         .education-context-panel { display:flex; flex-direction:column; gap:0.65rem; min-width:0; }
         .education-context-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:0.85rem; min-width:0; }
         .education-context-heading > div { flex:1 1 auto; min-width:0; }
@@ -640,13 +640,13 @@
         .education-details-actions .education-button-label:hover { background:var(--accent-dim); border-color:var(--accent); transform:translateY(-1px); }
         .education-details-actions .btn.primary { background:var(--accent); color:var(--bg); border-color:var(--accent); }
         .education-edit-section { display:grid; gap:0.65rem; padding:0.85rem; background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius); margin:0.75rem 0; }
-        .education-edit-section-title { color:var(--accent-light); font-family:var(--f-display); font-size:0.82rem; font-weight:650; letter-spacing:0.025em; }
+        .education-edit-section-title { color:var(--accent-text, var(--accent-light)); font-family:var(--f-display); font-size:0.82rem; font-weight:650; letter-spacing:0.025em; }
         .education-edit-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0.65rem; }
         .education-edit-section .modal-field-label { display:grid; gap:0.3rem; font-size:0.68rem; color:var(--dim); }
         .education-edit-section .modal-field { width:100%; min-width:0; }
         @media (max-width:560px) { .education-edit-grid { grid-template-columns:minmax(0,1fr); } .edu-degree-manager-actions { justify-content:stretch; } .edu-degree-manager-actions .btn { flex:1 1 8rem; } }
         .edu-degree-card-head { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
-        .edu-student-degree { display: inline-block; margin-left: 0.35rem; color: var(--accent-light); font-size: 0.65rem; font-weight: 500; }
+        .edu-student-degree { display: inline-block; margin-left: 0.35rem; color: var(--accent-text, var(--accent-light)); font-size: 0.65rem; font-weight: 500; }
         .edu-degree-manager .education-details-actions { flex-wrap: wrap; }
         .edu-degree-manager .education-details-actions .btn { flex: 1 1 auto; }
         .edu-degree-session-list { display: grid; gap: 0.3rem; margin-top: 0.5rem; }

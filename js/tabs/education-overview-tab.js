@@ -180,7 +180,9 @@
             : health.score >= 40 ? 'warn'
             : 'bad';
 
-        var colorVar = 'var(--' + (tone === 'bad' ? 'danger-lt' : tone) + ')';
+        var colorVar = tone === 'ok' ? 'var(--success-text, var(--ok))'
+            : tone === 'warn' ? 'var(--warn-text, var(--warn))'
+            : 'var(--danger-text, var(--danger-lt))';
         var hint = health.recommendation || '';
         if (health.needsMoreSchools) {
             hint += (hint ? ' · ' : '') + 'Needs more schools';

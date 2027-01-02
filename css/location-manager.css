@@ -68,7 +68,7 @@ body {
 
 .place-list .place-item.selected {
   background: var(--accent-dim);
-  color: var(--accent-light);
+  color: var(--accent-text, var(--accent-light));
   border-left: 3px solid var(--accent);
 }
 
@@ -100,7 +100,7 @@ body {
 .rt-unavailable {
   padding: 24px;
   text-align: center;
-  color: var(--danger-lt);
+  color: var(--danger-text, var(--danger-lt));
   font-size: 0.8rem;
   background: var(--bg2);
   border: 1px solid var(--danger);
@@ -118,7 +118,7 @@ body {
 
 .loc-tab-section-title {
   font-size: 0.65rem;
-  color: var(--accent-light);
+  color: var(--accent-text, var(--accent-light));
   font-weight: bold;
   margin-bottom: 10px;
   letter-spacing: 0.04em;
@@ -131,7 +131,7 @@ body {
   width: 0.9em;
   height: 0.9em;
   fill: currentColor;
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 
 .loc-tab-grid-2 {
@@ -194,7 +194,7 @@ body {
 .loc-tab-header-title {
   font-size: 0.9rem;
   font-weight: bold;
-  color: var(--accent-light);
+  color: var(--accent-text, var(--accent-light));
   display: flex;
   align-items: center;
   gap: 6px;
@@ -206,7 +206,7 @@ body {
   width: 1em;
   height: 1em;
   fill: currentColor;
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 
 .loc-tab-header-subtitle {
@@ -229,7 +229,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 4px;
   cursor: pointer;
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -250,7 +250,7 @@ body {
 .loc-tab-btn:hover {
   background: var(--accent-dim);
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 
 .loc-tab-btn--primary {
@@ -267,13 +267,13 @@ body {
 
 .loc-tab-btn--danger {
   border-color: var(--danger);
-  color: var(--danger-lt);
+  color: var(--danger-text, var(--danger-lt));
 }
 
 .loc-tab-btn--danger:hover {
   background: var(--danger-soft);
   border-color: var(--danger-lt);
-  color: var(--danger-lt);
+  color: var(--danger-text, var(--danger-lt));
 }
 
 .loc-tab-stats-grid {
@@ -313,7 +313,7 @@ body {
   width: 0.9em;
   height: 0.9em;
   fill: currentColor;
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 
 .loc-tab-stat-value {
@@ -325,17 +325,17 @@ body {
 }
 
 .loc-tab-stat-value--accent {
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
   font-size: 1.2rem;
 }
 
 .loc-tab-stat-value--ok {
-  color: var(--ok);
+  color: var(--success-text, var(--ok));
   font-size: 1.2rem;
 }
 
 .loc-tab-stat-value--danger {
-  color: var(--danger-lt);
+  color: var(--danger-text, var(--danger-lt));
   font-size: 1.2rem;
 }
 
@@ -394,7 +394,7 @@ body {
 
 .loc-leader-card-title {
   font-size: 0.6rem;
-  color: var(--accent-light);
+  color: var(--accent-text, var(--accent-light));
   margin-top: 2px;
 }
 
@@ -489,12 +489,12 @@ body {
 }
 
 .loc-move-row--arrival .loc-move-row-action {
-  color: var(--ok);
+  color: var(--success-text, var(--ok));
   font-weight: bold;
 }
 
 .loc-move-row--departure .loc-move-row-action {
-  color: var(--danger-lt);
+  color: var(--danger-text, var(--danger-lt));
   font-weight: bold;
 }
 
@@ -559,7 +559,7 @@ body {
 }
 
 .loc-resident-row-deceased {
-  color: var(--danger-lt);
+  color: var(--danger-text, var(--danger-lt));
   font-size: 0.6rem;
   flex-shrink: 0;
 }
@@ -656,7 +656,7 @@ body {
 }
 
 .loc-hier-row.is-self .loc-hier-row-name {
-  color: var(--accent-light);
+  color: var(--accent-text, var(--accent-light));
   font-weight: bold;
 }
 
@@ -673,7 +673,7 @@ body {
   padding: 2px 8px;
   font-size: 0.55rem;
   cursor: pointer;
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
   border-radius: 4px;
   font-family: var(--f-body);
   transition: background-color 0.15s, border-color 0.15s;
@@ -844,7 +844,7 @@ body {
 }
 
 .location-manager-error {
-  color: var(--danger-lt);
+  color: var(--danger-text, var(--danger-lt));
   border: 1px solid var(--danger);
   border-radius: var(--radius);
   background: var(--bg2);
@@ -861,11 +861,11 @@ body {
 
 /* Where a place is, and what is in it */
 .loc-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--dim); font-size: .72rem; }
-.loc-trail button { padding: 2px 4px; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
+.loc-trail button { padding: 2px 4px; border: 0; background: none; color: var(--accent-text, var(--accent)); font: inherit; cursor: pointer; text-decoration: underline; }
 .loc-inside { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 8px; }
 .loc-inside button { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg3); color: var(--text); font: .75rem var(--f-body); text-align: left; cursor: pointer; }
 .loc-inside small, .loc-hier-tree small { color: var(--dim); font-size: .62rem; }
 .loc-hier-tree { margin: 0; padding-left: 16px; border-left: 1px solid var(--border); list-style: none; }
 .loc-hier-tree button { min-height: 30px; padding: 4px 8px; border: 0; border-radius: var(--radius); background: none; color: var(--text); font: .78rem var(--f-body); cursor: pointer; }
 .loc-inside button:hover, .loc-hier-tree button:hover { background: var(--accent-dim); }
-.loc-hier-cycle-warning { color: var(--danger); font-size: .62rem; }
+.loc-hier-cycle-warning { color: var(--danger-text, var(--danger)); font-size: .62rem; }

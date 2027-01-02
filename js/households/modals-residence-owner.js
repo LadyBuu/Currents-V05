@@ -318,7 +318,7 @@
         html += '<div><span style="color:var(--dim);">Total Properties:</span> ' +
             ownedProperties.length + '</div>';
         html += '<div><span style="color:var(--dim);">Total Rent Income:</span> ' +
-            '<span style="color:var(--success);">+' + totalRentIncome +
+            '<span style="color:var(--success-text, var(--success));">+' + totalRentIncome +
             'g/year</span></div>';
         html += '<div><span style="color:var(--dim);">Current Renter:</span> ' +
             _esc(renterDisplay) + '</div>';
@@ -329,7 +329,7 @@
 
         // Owned properties list.
         html += '<div style="margin-bottom:12px;">';
-        html += '<div style="font-size:0.7rem;color:var(--accent);margin-bottom:6px;">' +
+        html += '<div style="font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:6px;">' +
             'Properties Owned by ' + _esc(ownerDisplay) +
             ' (' + ownedProperties.length + ')' +
         '</div>';
@@ -357,7 +357,7 @@
                 html += '<div style="font-size:0.65rem;">' +
                     _esc(p.name) +
                     (isCurrent
-                        ? ' <span style="color:var(--accent);font-size:0.5rem;">(Current)</span>'
+                        ? ' <span style="color:var(--accent-text, var(--accent));font-size:0.5rem;">(Current)</span>'
                         : '') +
                     '</div>';
                 html += '<div style="font-size:0.55rem;color:var(--dim);">' +
@@ -523,7 +523,7 @@
         html += '<div><span style="color:var(--dim);">Total Properties:</span> ' +
             properties.length + '</div>';
         html += '<div><span style="color:var(--dim);">Total Rent Income:</span> ' +
-            '<span style="color:var(--success);">+' + totalRentIncome +
+            '<span style="color:var(--success-text, var(--success));">+' + totalRentIncome +
             'g/year</span></div>';
         html += '</div>';
         html += '</div>';
@@ -657,7 +657,7 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">New Owner Type</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">New Owner Type</label>' +
                     '<select data-field="ownerType" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                         '<option value="household"' +
                             (currentOwnerType === 'household' ? ' selected' : '') +
@@ -669,7 +669,7 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">New Owner</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">New Owner</label>' +
                     '<div style="display:flex;gap:6px;">' +
                         '<input type="text" data-field="ownerDisplay" placeholder="Select new owner..." readonly ' +
                             'style="flex:1;padding:8px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;cursor:pointer;">' +
@@ -680,14 +680,14 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Transfer Year</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Transfer Year</label>' +
                     '<input type="number" data-field="year" value="' +
                         (year !== null ? year : '') +
                         '" min="1" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Reason (optional)</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Reason (optional)</label>' +
                     '<input type="text" data-field="reason" placeholder="e.g., Purchase, Inheritance, Gift..." ' +
                         'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
                 '</div>' +
@@ -899,12 +899,12 @@
 
         html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">';
         html += '<div style="background:var(--bg3);padding:8px;border-radius:6px;">';
-        html += '<div style="font-size:0.6rem;color:var(--accent);margin-bottom:4px;">Status</div>';
+        html += '<div style="font-size:0.6rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Status</div>';
         html += _kvRow('Rented', stats.rentedCount, 'var(--success)');
         html += _kvRow('Vacant', stats.vacantCount, 'var(--warn)');
         html += '</div>';
         html += '<div style="background:var(--bg3);padding:8px;border-radius:6px;">';
-        html += '<div style="font-size:0.6rem;color:var(--accent);margin-bottom:4px;">Value</div>';
+        html += '<div style="font-size:0.6rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Value</div>';
         html += _kvRow('Total', stats.totalValue + 'g');
         html += _kvRow('Average', stats.averageValue + 'g');
         html += '</div>';
@@ -946,7 +946,7 @@
 
     function _breakdownCell(title, breakdown) {
         var html = '<div style="background:var(--bg3);padding:8px;border-radius:6px;">';
-        html += '<div style="font-size:0.6rem;color:var(--accent);margin-bottom:4px;">' +
+        html += '<div style="font-size:0.6rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">' +
             _esc(title) + '</div>';
         var keys = Object.keys(breakdown).sort();
         if (keys.length === 0) {

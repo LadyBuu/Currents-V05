@@ -60,7 +60,7 @@
         var occupants = RS().getOccupancyHistory(residenceId);
         var agreements = RS().getRentalAgreements(residenceId);
         var html = '<div style="max-width:680px;max-height:70vh;overflow:auto;">';
-        html += '<section style="margin-bottom:16px;"><h3 style="font-size:.8rem;color:var(--accent);">Physical occupancy</h3>';
+        html += '<section style="margin-bottom:16px;"><h3 style="font-size:.8rem;color:var(--accent-text, var(--accent));">Physical occupancy</h3>';
         html += '<p style="font-size:.65rem;color:var(--dim);">These records describe who physically lives here. They do not add or remove anyone from a household.</p>';
         html += '<button type="button" data-action="add-occupant" class="btn">Add occupant</button>';
         if (!occupants.length) html += '<p style="font-size:.7rem;color:var(--dim);">No occupancy records yet.</p>';
@@ -73,7 +73,7 @@
             if (active) html += '<button type="button" data-action="end-occupancy" data-id="' + esc(o.id) + '" class="btn">End</button>';
             html += '</div>';
         });
-        html += '</section><section><h3 style="font-size:.8rem;color:var(--accent);">Rental agreements</h3>';
+        html += '</section><section><h3 style="font-size:.8rem;color:var(--accent-text, var(--accent));">Rental agreements</h3>';
         html += '<p style="font-size:.65rem;color:var(--dim);">A landlord is optional. If none is selected, rent is still charged to the tenants and no owner receives income.</p>';
         html += '<button type="button" data-action="add-agreement" class="btn">Create rental agreement</button>';
         if (!agreements.length) html += '<p style="font-size:.7rem;color:var(--dim);">No rental agreements yet.</p>';

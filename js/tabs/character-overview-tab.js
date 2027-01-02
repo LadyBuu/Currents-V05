@@ -13,7 +13,7 @@ function render(container,context){
  html+='<style>'+
   '.character-overview-family-group{padding:7px 0;border-top:1px solid var(--border-light);}' +
   '.character-overview-family-group:first-child{border-top:0;padding-top:0;}' +
-  '.character-overview-family-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:.65rem;font-weight:700;color:var(--accent);}' +
+  '.character-overview-family-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:.65rem;font-weight:700;color:var(--accent-text, var(--accent));}' +
   '.character-overview-family-empty{font-size:.62rem;color:var(--dim);padding:2px 0;}' +
   '</style>';
  html+='<section class="character-tab-section is-expanded"><header class="character-tab-section__header"><span>Family</span><span>'+familyCount+'</span></header><div class="character-tab-section__body">';

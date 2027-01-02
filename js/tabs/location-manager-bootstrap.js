@@ -649,7 +649,7 @@
             var panel = document.getElementById('panelContent');
             if (panel) {
                 panel.innerHTML =
-                    '<div class="empty-state" style="color:var(--danger);">' +
+                    '<div class="empty-state" style="color:var(--danger-text, var(--danger));">' +
                     _esc(depErr.message) + '</div>';
             }
             if (typeof console !== 'undefined' && console.error) {
@@ -670,7 +670,7 @@
         catch (e) {
             var p = document.getElementById('panelContent');
             if (p) p.innerHTML =
-                '<div class="empty-state" style="color:var(--danger);">' +
+                '<div class="empty-state" style="color:var(--danger-text, var(--danger));">' +
                 _esc(e.message) + '</div>';
             if (typeof console !== 'undefined' && console.error) {
                 console.error('[location-manager-bootstrap] _ensureStripAndPanes failed:', e);

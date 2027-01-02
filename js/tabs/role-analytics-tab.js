@@ -182,7 +182,7 @@
             '}',
             '.ranl__title {',
             '  font-family: var(--f-display); font-size: 0.9rem; font-weight: 600;',
-            '  color: var(--accent-light);',
+            '  color: var(--accent-text, var(--accent-light));',
             '}',
             '.ranl__subtitle {',
             '  font-size: 0.65rem; color: var(--dim);',
@@ -206,7 +206,7 @@
             '  font-family: var(--f-mono); font-size: 1.05rem; font-weight: 600;',
             '  color: var(--text); line-height: 1.2;',
             '}',
-            '.ranl-stat__value--accent { color: var(--accent); }',
+            '.ranl-stat__value--accent { color: var(--accent-text, var(--accent)); }',
             '.ranl-stat__value--ok { color: var(--ok, var(--accent)); }',
             '.ranl-stat__label {',
             '  font-family: var(--f-display); font-size: 0.55rem;',
@@ -226,7 +226,7 @@
             '}',
             '.ranl-panel__title {',
             '  font-family: var(--f-display); font-size: 0.72rem; font-weight: 600;',
-            '  color: var(--accent-light);',
+            '  color: var(--accent-text, var(--accent-light));',
             '  text-transform: uppercase; letter-spacing: 0.06em;',
             '}',
             '.ranl-panel__controls {',
@@ -246,7 +246,7 @@
             '  font-size: 0.65rem; color: var(--text); cursor: pointer;',
             '  user-select: none;',
             '}',
-            '.ranl-toggle:hover { border-color: var(--accent); color: var(--accent-light); }',
+            '.ranl-toggle:hover { border-color: var(--accent); color: var(--accent-text, var(--accent-light)); }',
             '.ranl-toggle input { margin: 0; }',
 
             /* ---- Tier distribution bar ---- */
@@ -328,7 +328,7 @@
             '  text-overflow: ellipsis; white-space: nowrap;',
             '}',
             '.ranl-char__skill {',
-            '  font-family: var(--f-mono); color: var(--accent);',
+            '  font-family: var(--f-mono); color: var(--accent-text, var(--accent));',
             '  font-weight: 500; text-align: right;',
             '}',
             '.ranl-char__tier {',
@@ -358,7 +358,7 @@
             '  font-size: 0.65rem; color: var(--text);',
             '}',
             '.ranl-spec__count {',
-            '  font-family: var(--f-mono); color: var(--accent);',
+            '  font-family: var(--f-mono); color: var(--accent-text, var(--accent));',
             '  font-weight: 500;',
             '}',
 
@@ -373,7 +373,7 @@
             '}',
             '.ranl-unavailable {',
             '  padding: 1.5rem; text-align: center;',
-            '  color: var(--danger-lt); font-size: 0.8rem;',
+            '  color: var(--danger-text, var(--danger-lt)); font-size: 0.8rem;',
             '}'
         ].join('\n');
 

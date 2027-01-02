@@ -305,7 +305,7 @@
     function _fieldLabel(label, innerHtml) {
         return '' +
             '<div>' +
-            '<label style="display:block;font-size:0.65rem;color:var(--accent);margin-bottom:4px;">' +
+            '<label style="display:block;font-size:0.65rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">' +
             window.escapeHtml(label) +
             '</label>' +
             innerHtml +

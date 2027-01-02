@@ -252,7 +252,7 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Owner Type</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Owner Type</label>' +
                     '<select data-field="ownerType" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                         '<option value="household"' +
                             (currentOwnerType === 'household' ? ' selected' : '') +
@@ -264,7 +264,7 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Owner</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Owner</label>' +
                     '<div style="display:flex;gap:6px;">' +
                         '<input type="text" data-field="ownerDisplay" placeholder="Select owner..." readonly ' +
                             'style="flex:1;padding:8px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;cursor:pointer;">' +
@@ -275,7 +275,7 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Owner Since</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Owner Since</label>' +
                     '<input type="number" data-field="ownerSince" value="' +
                         (year !== null ? year : '') +
                         '" min="1" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
@@ -426,7 +426,7 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Renter Type</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Renter Type</label>' +
                     '<select data-field="renterType" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                         '<option value="household"' +
                             (currentRenterType === 'household' ? ' selected' : '') +
@@ -438,7 +438,7 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Renter</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Renter</label>' +
                     '<div style="display:flex;gap:6px;">' +
                         '<input type="text" data-field="renterDisplay" placeholder="Select renter..." readonly ' +
                             'style="flex:1;padding:8px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;cursor:pointer;">' +
@@ -449,7 +449,7 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Annual Rent (gold)</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Annual Rent (gold)</label>' +
                     '<input type="number" data-field="rentAmount" value="' +
                         defaultRent +
                         '" min="0" step="1" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
@@ -457,14 +457,14 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Rent Start Year</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Rent Start Year</label>' +
                     '<input type="number" data-field="rentStartYear" value="' +
                         (year !== null ? year : '') +
                         '" min="1" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes (optional)</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes (optional)</label>' +
                     '<textarea data-field="notes" rows="2" placeholder="e.g., Lease terms, conditions..." ' +
                         'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;"></textarea>' +
                 '</div>' +
@@ -614,25 +614,25 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">New Annual Rent (gold)</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">New Annual Rent (gold)</label>' +
                     '<input type="number" data-field="newRent" value="' + currentRent +
                         '" min="0" step="1" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Effective Year</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Effective Year</label>' +
                     '<input type="number" data-field="effectiveYear" value="' +
                         (year !== null ? year : '') +
                         '" min="1" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Reason (optional)</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Reason (optional)</label>' +
                     '<input type="text" data-field="reason" placeholder="e.g., Market adjustment..." ' +
                         'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
                 '</div>' +
 
-                '<div style="padding:8px;background:var(--bg3);border-radius:6px;font-size:0.55rem;color:var(--warn);">' +
+                '<div style="padding:8px;background:var(--bg3);border-radius:6px;font-size:0.55rem;color:var(--warn-text, var(--warn));">' +
                     'Rent change will be recorded in the rental history and will affect annual income/expenses starting from the effective year.' +
                 '</div>' +
             '</div>';
@@ -730,26 +730,26 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">End Year</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">End Year</label>' +
                     '<input type="number" data-field="endYear" value="' +
                         (year !== null ? year : '') +
                         '" min="1" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Reason</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Reason</label>' +
                     '<select data-field="reason" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                         _VM.getRentalEndReasonOptions() +
                     '</select>' +
                 '</div>' +
 
                 '<div data-role="custom-reason-group" style="display:none;margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Custom Reason</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Custom Reason</label>' +
                     '<input type="text" data-field="customReason" placeholder="Enter custom reason..." ' +
                         'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
                 '</div>' +
 
-                '<div style="padding:8px;background:var(--bg3);border-radius:6px;font-size:0.55rem;color:var(--warn);">' +
+                '<div style="padding:8px;background:var(--bg3);border-radius:6px;font-size:0.55rem;color:var(--warn-text, var(--warn));">' +
                     'Ending the rental will mark the residence as vacant and remove the renter association.' +
                 '</div>' +
             '</div>';
@@ -863,7 +863,7 @@
 
         // Rental history.
         html += '<div style="margin-bottom:16px;">';
-        html += '<div style="font-size:0.7rem;color:var(--accent);margin-bottom:8px;">Rental History</div>';
+        html += '<div style="font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:8px;">Rental History</div>';
 
         if (rentalHistory.length === 0) {
             html += '<div style="color:var(--dim);text-align:center;padding:20px;font-size:0.6rem;">No rental history</div>';
@@ -903,7 +903,7 @@
                         label + ' ' + h.year +
                         (h.endYear ? ' - ' + h.endYear : '') +
                         (isCurrent
-                            ? ' <span style="color:var(--success);">Current</span>'
+                            ? ' <span style="color:var(--success-text, var(--success));">Current</span>'
                             : '') +
                     '</div>' +
                 '</div>';
@@ -914,7 +914,7 @@
 
         // Payments.
         html += '<div style="margin-bottom:16px;">';
-        html += '<div style="font-size:0.7rem;color:var(--accent);margin-bottom:8px;">Payment History</div>';
+        html += '<div style="font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:8px;">Payment History</div>';
 
         if (payments.length === 0) {
             html += '<div style="color:var(--dim);text-align:center;padding:20px;font-size:0.6rem;">No payments recorded</div>';
@@ -925,7 +925,7 @@
                 html += '<div style="display:flex;justify-content:space-between;padding:4px 8px;border-bottom:1px solid var(--border-light);">' +
                     '<span style="font-size:0.65rem;">' +
                         _esc(p.renterName || 'Unknown') + '</span>' +
-                    '<span style="font-size:0.6rem;color:var(--success);">+' +
+                    '<span style="font-size:0.6rem;color:var(--success-text, var(--success));">+' +
                         p.amount + 'g</span>' +
                     '<span style="font-size:0.55rem;color:var(--dim);">' +
                         p.year + '</span>' +
@@ -998,15 +998,15 @@
         html += '</div>';
         html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">';
         html += '<div><span style="color:var(--dim);font-size:0.55rem;">Rent Income</span><br>' +
-            '<span style="color:var(--success);">+' + income + 'g</span></div>';
+            '<span style="color:var(--success-text, var(--success));">+' + income + 'g</span></div>';
         html += '<div><span style="color:var(--dim);font-size:0.55rem;">Rent Expenses</span><br>' +
-            '<span style="color:var(--danger);">-' + expenses + 'g</span></div>';
+            '<span style="color:var(--danger-text, var(--danger));">-' + expenses + 'g</span></div>';
         html += '</div>';
         html += '</div>';
 
         // Owned properties.
         html += '<div style="margin-bottom:12px;">';
-        html += '<div style="font-size:0.7rem;color:var(--accent);margin-bottom:6px;">Properties Owned (' +
+        html += '<div style="font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:6px;">Properties Owned (' +
             owned.length + ')</div>';
         if (owned.length === 0) {
             html += '<div style="color:var(--dim);text-align:center;padding:12px;font-size:0.6rem;">No properties owned</div>';
@@ -1036,7 +1036,7 @@
 
         // Rented properties.
         html += '<div style="margin-bottom:12px;">';
-        html += '<div style="font-size:0.7rem;color:var(--accent);margin-bottom:6px;">Properties Rented (' +
+        html += '<div style="font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:6px;">Properties Rented (' +
             rented.length + ')</div>';
         if (rented.length === 0) {
             html += '<div style="color:var(--dim);text-align:center;padding:12px;font-size:0.6rem;">No properties rented</div>';
@@ -1092,14 +1092,14 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Payment Year</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Payment Year</label>' +
                     '<input type="number" data-field="year" value="' +
                         (year !== null ? year : '') +
                         '" min="1" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Amount (blank = full rent)</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Amount (blank = full rent)</label>' +
                     '<input type="number" data-field="amount" placeholder="' +
                         renter.rentAmount + '" min="0" step="1" ' +
                         'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
@@ -1233,7 +1233,7 @@
 
         // Recent history.
         html += '<div style="margin-bottom:12px;">';
-        html += '<div style="font-size:0.7rem;color:var(--accent);margin-bottom:6px;">Recent Rental History</div>';
+        html += '<div style="font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:6px;">Recent Rental History</div>';
         if (rentalHistory.length === 0) {
             html += '<div style="color:var(--dim);text-align:center;padding:12px;font-size:0.6rem;">No rental history</div>';
         } else {
@@ -1255,7 +1255,7 @@
 
         // Recent payments.
         html += '<div style="margin-bottom:12px;">';
-        html += '<div style="font-size:0.7rem;color:var(--accent);margin-bottom:6px;">Recent Payments</div>';
+        html += '<div style="font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:6px;">Recent Payments</div>';
         if (payments.length === 0) {
             html += '<div style="color:var(--dim);text-align:center;padding:12px;font-size:0.6rem;">No payments recorded</div>';
         } else {
@@ -1264,7 +1264,7 @@
                 var p = payments[j];
                 html += '<div style="display:flex;justify-content:space-between;padding:4px 8px;border-bottom:1px solid var(--border-light);font-size:0.6rem;">' +
                     '<span>' + _esc(p.renterName || 'Unknown') + '</span>' +
-                    '<span style="color:var(--success);">+' + p.amount + 'g</span>' +
+                    '<span style="color:var(--success-text, var(--success));">+' + p.amount + 'g</span>' +
                     '<span style="color:var(--dim);">' + p.year + '</span>' +
                 '</div>';
             }
