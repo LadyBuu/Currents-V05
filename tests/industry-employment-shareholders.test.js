@@ -86,7 +86,7 @@ function loadCommandHarness(options = {}) {
     const context = { window, module: { exports: {} }, console };
     loadSource(context, 'js/industry/industry-constants.js');
     loadSource(context, 'js/industry/industry-commands.js');
-    return { commands: window.IndustryCommands, records, characters };
+    return { commands: window.IndustryCommands, records, characters, context };
 }
 
 test('character personal wealth accepts finite balances and rejects invalid values', () => {
@@ -349,13 +349,13 @@ test('enterprise valuation stores equity value and an auditable valuation histor
 
 
 test('direct enterprise owner changes are recorded even without a display name', () => {
-    const { commands, records } = loadCommandHarness({
+    const { records, context } = loadCommandHarness({
         enterprise: { ownerType: 'character', ownerId: 'shareholder-1' }
     });
-    const result = commands.updateEnterprise('enterprise-1', {
-        ownerType: 'none',
-        ownerId: null
-    });
+    const result = vm.runInNewContext(
+        "window.IndustryCommands.updateEnterprise('enterprise-1', { ownerType: 'character', ownerId: 'worker' })",
+        context
+    );
     assert.equal(result.success, true, result.reason);
     const history = records[0].history.filter(entry => entry.type === 'owner_changed');
     assert.equal(history.length, 1);
