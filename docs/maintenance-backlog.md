@@ -16,12 +16,13 @@
 - **#357:** added dated enterprise owner, ownership-type, shareholder and valuation history, with historical wealth consumption. Incomplete legacy provenance remains unknown.
 - **#358:** captured versioned education progression input snapshots. This improves auditability but does not make cumulative learning replay-safe.
 - **#359:** merged the Gate C audit closeout. The exact-head Node and Chromium/browser-storage checks for #357 passed before merge; #356 and #358 also passed both suites.
+- **#360:** closed the first consumer-completeness gap: historical family snapshots now mark surrogacy-child relationships unknown instead of projecting undated current records into the past. Current-year display is preserved; Node and Chromium CI passed on the exact PR head.
 
 ### Remaining work — prioritised
 
 These are follow-on tasks, not open Gate C implementation tickets. Do not reopen Gate C merely to make the gate label cover every future dependency.
 
-1. **Consumer completeness audit (P1):** inventory remaining selected-year screens, summaries, exports and secondary consumers for direct reads of mutable current-state fields. Replace unsafe historical fallbacks with explicit-year queries or an unavailable/unknown state. Start with non-cousin-owned modules; coordinate before touching protected areas.
+1. **Consumer completeness audit (P1):** ongoing. The first non-cousin-owned gap was corrected in #360: surrogacy children without effective-year history are unavailable in historical family snapshots. Continue inventorying selected-year screens, summaries, exports and secondary consumers for direct reads of mutable current-state fields. Replace unsafe historical fallbacks with explicit-year queries or an unavailable/unknown state. Start with non-cousin-owned modules; coordinate before touching protected areas.
 2. **Legacy provenance recovery (P1):** identify which old cash, debt, bank, enterprise, residence and asset records can be populated from trustworthy source records. Add audited migration/backfill only where evidence exists. Never infer historical values from today's balances or ownership.
 3. **Annual Education replay architecture (P1):** design source-keyed learning/qualification deltas, replacement and rollback across later years. Input snapshots exist, but annual progression replay remains unsafe until cumulative effects can be attributed and reversed.
 4. **Government definition/succession history (P2, cousin-owned):** date department/position definitions, hierarchy, requirements and reorganisations; define the historical query contract. Do not modify Government Manager without the owner's handoff.
