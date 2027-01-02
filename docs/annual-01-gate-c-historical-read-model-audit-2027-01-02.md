@@ -94,6 +94,8 @@ PR #347 was merged at `44228ee85f34a5eaec253c6f47c8d83732dfd897`. Its PR-head No
 
 **Education progression update:** Annual progression outcomes now capture a versioned source-input snapshot: student academic state, enrollment/degree inputs, institution curriculum and policy, selected degree, life state, and pre-progression subject/literacy proficiencies. This improves auditability and preserves the inputs that produced each outcome. It does not make progression replay-safe: learning mutations are cumulative and do not yet have source-keyed replacement and rollback across later years.
 
+**Education progression update:** Annual progression outcomes now capture a versioned source-input snapshot: student academic state and prior outcomes, enrollment/degree inputs, institution curriculum and policy, selected degree, life state, and pre-progression subject/literacy proficiencies. This improves auditability and preserves the inputs that produced each outcome. It does not make progression replay-safe: learning mutations are cumulative and do not yet have source-keyed replacement and rollback across later years.
+
 **Remaining work:** Add domain stages only when their selected-year outcomes are independently reconstructible, idempotent and rollback-safe. Education progression, financial settlement and other irreversible annual work remain outside the coordinator.
 
 **Decision:** The existing life-state stage is verified. The coordinator is intentionally partial; adding placeholders or invoking the legacy annual pipeline would misrepresent its coverage.
