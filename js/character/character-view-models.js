@@ -2034,6 +2034,7 @@
             snapshotYear: snapshotYear,
             historicalSnapshot: historicalSnapshot,
             historicalSkillsPartiallyUnavailable: historicalSnapshot,
+            historicalProfessionsMayBeIncomplete: historicalSnapshot,
             literacy: literacy,
             professions: professions,
             education: Array.isArray(education) ? education : education,
