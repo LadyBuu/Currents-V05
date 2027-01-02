@@ -853,22 +853,30 @@
         }, errors);
     }
 
-    function _buildRomanceStatsBlock(subjectId, errors) {
+    function _buildRomanceStatsBlock(subjectId, snapshotYear, errors) {
         return _safe('stats', function () {
-            var raw = RQm.getRomanceStats(subjectId);
-            if (!raw || typeof raw !== 'object') {
-                return {
-                    totalRelationships: 0, activeRelationships: 0,
-                    activeCommitted: 0, activeCasual: 0, activeOneNight: 0,
-                    activeAffairs: 0, earliestStartYear: null,
-                    institutions: [], hasActiveAffair: false
-                };
+            // Use the same year-resolved relationship projection as the visible
+            // Current and Former lists. Current-state statistics can describe a
+            // later relationship state than the selected world year.
+            var all = RQm.getRomanticRelationships(subjectId, { year: snapshotYear });
+            if (!Array.isArray(all)) throw new Error('Year-resolved romance relationships are unavailable.');
+            var active = all.filter(function (rel) { return rel && rel.status === 'ongoing'; });
+            var activeCommitted = 0, activeCasual = 0, activeOneNight = 0, activeAffairs = 0;
+            var earliestStartYear = null, seenInst = {}, institutions = [], hasAffair = false;
+            for (var i = 0; i < all.length; i++) {
+                var rel = all[i];
+                if (typeof rel.startYear === 'number'
+                    && (earliestStartYear === null || rel.startYear < earliestStartYear)) {
+                    earliestStartYear = rel.startYear;
+                }
             }
-            var active = RQm.getActiveCommittedPartners(subjectId);
-            var seenInst = {};
-            var institutions = [];
-            for (var i = 0; i < active.length; i++) {
-                var inst = active[i].institution;
+            for (var j = 0; j < active.length; j++) {
+                var item = active[j];
+                if (item.type === 'committed') activeCommitted++;
+                else if (item.type === 'casual_dating') activeCasual++;
+                else if (item.type === 'one_night_stand') activeOneNight++;
+                if (item.isAffair === true) { activeAffairs++; hasAffair = true; }
+                var inst = item.isCommitted === true ? item.institution : null;
                 if (!inst || seenInst[inst]) continue;
                 seenInst[inst] = true;
                 institutions.push({
@@ -878,17 +886,14 @@
                     color: RUI.attributeColor(inst) || null
                 });
             }
-            var hasAffair = false;
-            try { hasAffair = AQ.isHavingAffair(subjectId) === true; }
-            catch (e) { hasAffair = false; }
             return {
-                totalRelationships: (typeof raw.totalRelationships === 'number') ? raw.totalRelationships : 0,
-                activeRelationships: (typeof raw.activeRelationships === 'number') ? raw.activeRelationships : 0,
-                activeCommitted: (typeof raw.activeCommitted === 'number') ? raw.activeCommitted : 0,
-                activeCasual: (typeof raw.activeCasual === 'number') ? raw.activeCasual : 0,
-                activeOneNight: (typeof raw.activeOneNight === 'number') ? raw.activeOneNight : 0,
-                activeAffairs: (typeof raw.activeAffairs === 'number') ? raw.activeAffairs : 0,
-                earliestStartYear: _isMissing(raw.earliestStartYear) ? null : raw.earliestStartYear,
+                totalRelationships: all.length,
+                activeRelationships: active.length,
+                activeCommitted: activeCommitted,
+                activeCasual: activeCasual,
+                activeOneNight: activeOneNight,
+                activeAffairs: activeAffairs,
+                earliestStartYear: earliestStartYear,
                 institutions: institutions,
                 hasActiveAffair: hasAffair
             };
@@ -947,7 +952,7 @@
             current:  currentBlock,
             affairs:  affairsBlock,
             former:   _buildRomanceFormerBlock(characterId, subjectDeceased, currentYear, errors) || [],
-            stats:    _buildRomanceStatsBlock(characterId, errors),
+            stats:    _buildRomanceStatsBlock(characterId, currentYear, errors),
             errors:   errors
         };
     }
