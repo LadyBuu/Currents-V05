@@ -758,6 +758,12 @@
             ownerName: _hasId(data.ownerName) ? data.ownerName : null,
             timestamp: now
         });
+        candidate.history.push({
+            year: foundedYear,
+            type: 'ownership_type_baseline',
+            ownershipType: ownershipType,
+            timestamp: now
+        });
 
         var validation = RULES.validateEnterprise(candidate);
         if (!validation.valid) {
@@ -1030,6 +1036,18 @@
                 newTypeId: newType.id,
                 newTypeName: newType.name,
                 newCategory: newType.category,
+                timestamp: now
+            });
+        }
+
+        if (Object.prototype.hasOwnProperty.call(updates, 'ownershipType') &&
+            updates.ownershipType !== current.ownershipType) {
+            if (!Array.isArray(patch.history)) patch.history = current.history.slice();
+            patch.history.push({
+                year: currentYear,
+                type: 'ownership_type_changed',
+                previousOwnershipType: current.ownershipType,
+                newOwnershipType: nextOwnershipType,
                 timestamp: now
             });
         }
