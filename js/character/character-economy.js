@@ -113,6 +113,55 @@ function getCashAtYear(cid, referenceYear){
     if(Math.abs(expected-actual)>0.01)return {known:false,year:target,value:null,baselineYear:start,openingBalance:opening,reason:'Current cash does not reconcile with the dated transaction history. A cash change may have bypassed the finance ledger.'};
     return {known:true,year:target,value:historical,baselineYear:start,openingBalance:opening};
 }
+function establishDebtBaseline(cid, baselineYear, openingBalance){
+    var c=rawCharacter(cid), y=Number(baselineYear), amount=Number(openingBalance);
+    if(!c)return fail('Character not found.');
+    if(baselineYear==null||baselineYear===''||!Number.isInteger(y)||(typeof window.isValidYear==='function'&&window.isValidYear(y)!==true))return fail('A valid opening year is required.');
+    if(openingBalance==null||openingBalance===''||!Number.isFinite(amount)||amount<0)return fail('Enter a non-negative opening debt balance.');
+    if(c.debtHistoryStartYear!=null||c.debtHistoryOpeningBalance!=null)return fail('A personal debt baseline already exists. It cannot be replaced implicitly.');
+    c.debtHistoryStartYear=y;c.debtHistoryOpeningBalance=Math.round((amount+Number.EPSILON)*100)/100;c.debtHistory=[];
+    changed({characterId:cid,action:'debtBaselineEstablished',year:y});
+    return ok({characterId:cid,year:y,openingBalance:c.debtHistoryOpeningBalance});
+}
+function getDebtAtYear(cid, referenceYear){
+    var c=rawCharacter(cid),target=Number(referenceYear);
+    if(!c)return null;
+    if(!Number.isInteger(target)||(typeof window.isValidYear==='function'&&window.isValidYear(target)!==true))return null;
+    var start=Number(c.debtHistoryStartYear),opening=Number(c.debtHistoryOpeningBalance);
+    if(c.debtHistoryStartYear==null||c.debtHistoryOpeningBalance==null||!Number.isInteger(start)||!Number.isFinite(opening)||opening<0)return {known:false,year:target,value:null,reason:'No explicit personal debt opening baseline exists.'};
+    if(target<start)return {known:false,year:target,value:null,baselineYear:start,openingBalance:opening,reason:'The requested year precedes the personal debt baseline.'};
+    var events=Array.isArray(c.debtHistory)?c.debtHistory.slice():[];
+    if(!Array.isArray(c.debtHistory))return {known:false,year:target,value:null,baselineYear:start,openingBalance:opening,reason:'Personal debt history is malformed.'};
+    for(var i=0;i<events.length;i++){
+        var e=events[i];
+        if(!e||!Number.isInteger(e.year)||e.year<start||!Number.isFinite(Number(e.balanceAfter))||Number(e.balanceAfter)<0||!Number.isInteger(e.sequence))return {known:false,year:target,value:null,baselineYear:start,openingBalance:opening,reason:'A personal debt event is malformed.'};
+    }
+    events.sort(function(a,b){return a.year-b.year||a.sequence-b.sequence;});
+    var latest=opening, historical=opening;
+    events.forEach(function(e){if(e.year<=target)historical=Number(e.balanceAfter);latest=Number(e.balanceAfter);});
+    var actual=Math.round(((Number(c.debt)||0)+Number.EPSILON)*100)/100;
+    latest=Math.round((latest+Number.EPSILON)*100)/100;
+    historical=Math.round((historical+Number.EPSILON)*100)/100;
+    if(Math.abs(latest-actual)>0.01)return {known:false,year:target,value:null,baselineYear:start,openingBalance:opening,reason:'Current personal debt does not reconcile with its dated history.'};
+    return {known:true,year:target,value:historical,baselineYear:start,openingBalance:opening};
+}
+function recordDebtBalance(cid, yearValue, balanceValue, description){
+    var c=rawCharacter(cid),y=Number(yearValue),amount=Number(balanceValue);
+    if(!c)return fail('Character not found.');
+    if(c.debtHistoryStartYear==null||c.debtHistoryOpeningBalance==null)return fail('Establish a verified personal debt baseline first.');
+    if(yearValue==null||yearValue===''||!Number.isInteger(y)||(typeof window.isValidYear==='function'&&window.isValidYear(y)!==true)||y<Number(c.debtHistoryStartYear))return fail('Debt change year must be on or after the opening baseline.');
+    if(balanceValue==null||balanceValue===''||!Number.isFinite(amount)||amount<0)return fail('Debt balance must be a non-negative finite amount.');
+    if(!Array.isArray(c.debtHistory))c.debtHistory=[];
+    var latestYear=Number(c.debtHistoryStartYear);
+    c.debtHistory.forEach(function(e){if(e&&Number.isInteger(e.year))latestYear=Math.max(latestYear,e.year);});
+    if(y<latestYear)return fail('Debt changes must be recorded chronologically. Correct the later dated event first.');
+    var sequence=c.debtHistory.reduce(function(max,e){return Math.max(max,e&&Number.isInteger(e.sequence)?e.sequence:-1);},-1)+1;
+    var before=Number(c.debt)||0,after=Math.round((amount+Number.EPSILON)*100)/100;
+    c.debtHistory.push({year:y,sequence:sequence,balanceAfter:after,description:String(description||'').trim()});
+    c.debt=after;
+    changed({characterId:cid,action:'debtBalanceRecorded',year:y});
+    return ok({characterId:cid,year:y,previousBalance:before,balance:after});
+}
 function getFinanceAtYear(cid, referenceYear) {
     var c = character(cid);
     var targetYear = Number(referenceYear);
@@ -178,6 +227,7 @@ function getFinanceAtYear(cid, referenceYear) {
     });
 
     var cashSnapshot = getCashAtYear(cid, targetYear);
+    var debtSnapshot = getDebtAtYear(cid, targetYear);
     return {
         characterId: cid,
         referenceYear: targetYear,
@@ -190,10 +240,14 @@ function getFinanceAtYear(cid, referenceYear) {
         cashHistoryReason: cashSnapshot && cashSnapshot.reason || null,
         cashBaselineYear: cashSnapshot && cashSnapshot.baselineYear != null ? cashSnapshot.baselineYear : null,
         cashOpeningBalance: cashSnapshot && cashSnapshot.openingBalance != null ? cashSnapshot.openingBalance : null,
-        debtKnown: false
+        debtKnown: !!(debtSnapshot && debtSnapshot.known),
+        debt: debtSnapshot && debtSnapshot.known ? debtSnapshot.value : null,
+        debtHistoryReason: debtSnapshot && debtSnapshot.reason || null,
+        debtBaselineYear: debtSnapshot && debtSnapshot.baselineYear != null ? debtSnapshot.baselineYear : null,
+        debtOpeningBalance: debtSnapshot && debtSnapshot.openingBalance != null ? debtSnapshot.openingBalance : null
     };
 }
 function reverseTransaction(tid,reason){var original=list(TX).find(function(t){return t&&t.id===tid;});if(!original){var transfer=list('financialTransfers').find(function(t){return t&&t.id===tid;});if(transfer&&window.RecurringPayments&&typeof window.RecurringPayments.reverseTransfer==='function')return window.RecurringPayments.reverseTransfer(tid,reason);return fail('Transaction not found.');}if(original.reversedBy)return fail('This transaction has already been reversed.');return recordPayment({fromCharacterId:original.toCharacterId,toCharacterId:original.fromCharacterId,fromAccountId:original.toAccountId,toAccountId:original.fromAccountId,amount:original.amount,currency:original.currency,year:window.getCurrentYear?window.getCurrentYear():original.year,category:'reversal',description:String(reason||('Reversal of '+tid)),reversalOf:tid,legacyTransactionId:tid});}
-window.CharacterEconomy={getFinance:getFinance,getFinanceAtYear:getFinanceAtYear,getBankAccounts:accounts,getTransactions:transactions,addBankAccount:addBankAccount,closeBankAccount:closeBankAccount,recordPayment:recordPayment,reverseTransaction:reverseTransaction,establishCashBaseline:establishCashBaseline,getCashAtYear:getCashAtYear};
+window.CharacterEconomy={getFinance:getFinance,getFinanceAtYear:getFinanceAtYear,getBankAccounts:accounts,getTransactions:transactions,addBankAccount:addBankAccount,closeBankAccount:closeBankAccount,recordPayment:recordPayment,reverseTransaction:reverseTransaction,establishCashBaseline:establishCashBaseline,getCashAtYear:getCashAtYear,establishDebtBaseline:establishDebtBaseline,getDebtAtYear:getDebtAtYear,recordDebtBalance:recordDebtBalance};
 if(typeof module!=='undefined'&&module.exports)module.exports=window.CharacterEconomy;
 })();
