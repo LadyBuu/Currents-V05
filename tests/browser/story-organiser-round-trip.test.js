@@ -85,10 +85,12 @@ async function openSeededCharacter() {
         ];
         data.relationships = [
             { id: 'rel-1', type: 'committed', status: 'ongoing', participantA: 'ana', participantB: 'bo',
-                startYear: 10, endYear: null, attributes: ['married'], metadata: {} }
+                startYear: 10, endYear: null, attributes: ['married'], metadata: {}, createdAt: 1, updatedAt: 1 }
         ];
         data.currentYear = 30;
         window.masterData.currentYear = 30;
+        // Saving writes RelationshipState over data.relationships, so load the seed into it first.
+        window.RelationshipState.replaceAll(data.relationships);
         if (window.saveMasterData() !== true) throw new Error('seed save failed');
     });
     await page.reload();
@@ -337,7 +339,7 @@ test('Story import creates new characters and family links from a pure hollow pa
             character.externalIds && character.externalIds.storyOrganiser === 'hollow-dora')
     }));
     assert.equal(persisted.characters, 5);
-    assert.equal(persisted.edges, 2, 'seeded edge plus the imported link survive reload');
+    assert.equal(persisted.edges, 3, 'seeded edge plus both imported links survive reload');
     assert.equal(persisted.dora, true);
 
     assert.deepEqual(errors, []);
