@@ -159,5 +159,5 @@ test('personal cash history refuses backdated event sequences that imply negativ
     }).success, true);
     const result = E.getFinanceAtYear('a', 2019);
     assert.equal(result.cashKnown, false);
-    assert.match(result.cashHistoryReason, /negative intermediate balance/i);
+    assert.match(result.cashHistoryReason, /negative year-end balance/i);
 });
