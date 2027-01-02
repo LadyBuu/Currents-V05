@@ -44,8 +44,18 @@ display:flex; flex:1; flex-direction:column; min-width:0; min-height:0; overflow
 }
 
 .tab-content-wrapper {
-display:flex; flex:1; min-height:0; overflow:hidden;
+display:flex; flex:1; flex-direction:column; min-height:0; overflow:hidden;
 }
+
+.graph-filters {
+flex:0 0 auto; padding:7px 12px; border-bottom:1px solid var(--border); background:var(--bg2);
+}
+
+.graph-filters summary { cursor:pointer; color:var(--accent); font-size:.78rem; font-weight:650; }
+.graph-filter-options { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; padding-top:7px; }
+.graph-filter-options .filter { padding:3px 5px; font-size:.75rem; }
+.graph-filter-options button { margin-left:auto; }
+@media (max-width:600px) { .graph-filter-options { gap:3px 7px; } .graph-filter-options .filter { font-size:.7rem; } }
 
 .canvas {
 position:relative; flex:1; min-width:0; min-height:0;
@@ -278,6 +288,18 @@ max-height:90dvh;
                 <button id="socialTab" class="manager-subtab" type="button" role="tab" aria-selected="false"><span class="manager-subtab-icon" data-icon="FRIENDSHIP" aria-hidden="true"></span><span class="manager-subtab-label">Social nodes</span></button>
             </div>
             <div class="tab-content-wrapper">
+                <details class="graph-filters" id="graphFilters">
+                    <summary>Filter connections <span class="hint">· hide relationship types to untangle the tree</span></summary>
+                    <div class="graph-filter-options" aria-label="Visible relationship types">
+                        <label class="filter"><input type="checkbox" id="show-family" checked><span>Family</span></label>
+                        <label class="filter"><input type="checkbox" id="show-romance" checked><span>Romance</span></label>
+                        <label class="filter"><input type="checkbox" id="show-friend" checked><span>Friendship / foster</span></label>
+                        <label class="filter"><input type="checkbox" id="show-rival" checked><span>Rivalry / enmity</span></label>
+                        <label class="filter"><input type="checkbox" id="show-work" checked><span>Work / apprenticeship</span></label>
+                        <label class="filter"><input type="checkbox" id="show-ended" checked><span>Past relationships</span></label>
+                        <button type="button" class="tool" id="filterReset">Reset</button>
+                    </div>
+                </details>
                 <div class="canvas">
                     <svg id="treeSvg" role="group" aria-label="Family and relationship graph"><g id="treeWorld"></g></svg>
                     <p id="treeEmpty" hidden></p>
@@ -299,15 +321,6 @@ max-height:90dvh;
                 <div id="peopleList"></div>
                 <button type="button" class="tool" id="clearBtn" hidden>Clear picks</button>
                 <div id="results" aria-live="polite"></div>
-                <h3>Relationship filters</h3>
-                <div class="finder-options">
-                    <label class="filter"><input type="checkbox" id="show-family" checked><span>Blood / adoptive family</span></label>
-                    <label class="filter"><input type="checkbox" id="show-romance" checked><span>Romance</span></label>
-                    <label class="filter"><input type="checkbox" id="show-friend" checked><span>Friendship / foster links</span></label>
-                    <label class="filter"><input type="checkbox" id="show-rival" checked><span>Rivalry / enmity</span></label>
-                    <label class="filter"><input type="checkbox" id="show-work" checked><span>Work / apprenticeship</span></label>
-                    <label class="filter"><input type="checkbox" id="show-ended" checked><span>Past relationships</span></label>
-                </div>
             </div>
         </section>
     </div>
