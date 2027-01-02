@@ -110,11 +110,14 @@ test('storage normalization preserves an explicitly established personal cash ba
     const normalized = window.normalizeMasterData({
         schemaVersion: 4,
         data: {
-            characters: [{ id: 'a', wealth: 125, cashHistoryStartYear: 2018, cashHistoryOpeningBalance: 90 }]
+            characters: [{ id: 'a', wealth: 125, cashHistoryStartYear: 2018, cashHistoryOpeningBalance: 90, debt: 75, debtHistoryStartYear: 2017, debtHistoryOpeningBalance: 50, debtHistory: [{ year: 2018, sequence: 0, balanceAfter: 75 }] }]
         }
     });
     assert.equal(normalized.data.characters[0].cashHistoryStartYear, 2018);
     assert.equal(normalized.data.characters[0].cashHistoryOpeningBalance, 90);
+    assert.equal(normalized.data.characters[0].debtHistoryStartYear, 2017);
+    assert.equal(normalized.data.characters[0].debtHistoryOpeningBalance, 50);
+    assert.equal(normalized.data.characters[0].debtHistory[0].balanceAfter, 75);
     assert.ok(Array.isArray(defaults.characters));
 });
 
