@@ -40,3 +40,7 @@
     .data-manager-app .tab-content { padding: 8px 10px; }
 }
 
+
+/* Legacy history report */
+.history-list { margin: 8px 0 12px; padding-left: 18px; color: var(--fg-2); font-size: .8rem; line-height: 1.6; overflow-wrap: anywhere; }
+#tab-history summary { cursor: pointer; padding: 6px 0; font-size: .85rem; color: var(--fg); }

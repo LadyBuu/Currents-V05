@@ -46,6 +46,7 @@
         <button class="manager-subtab" role="tab" type="button" data-tab="ranks" aria-selected="false"><span class="manager-subtab-icon" id="icon-ranks" aria-hidden="true"></span><span class="manager-subtab-label">Ranks</span></button>
         <button class="manager-subtab" role="tab" type="button" data-tab="categories" aria-selected="false"><span class="manager-subtab-icon" id="icon-categories" aria-hidden="true"></span><span class="manager-subtab-label">Categories</span></button>
         <button class="manager-subtab" role="tab" type="button" data-tab="worldpatch" aria-selected="false"><span class="manager-subtab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9"/><path d="M5 7H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1"/></svg></span><span class="manager-subtab-label">World Patch</span></button>
+        <button class="manager-subtab" role="tab" type="button" data-tab="history" aria-selected="false"><span class="manager-subtab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l4 2"/></svg></span><span class="manager-subtab-label">History</span></button>
     </div>
 
     <!-- TAB CONTENT -->
@@ -54,6 +55,7 @@
         <div class="tab-pane" id="tab-governmenttypes"></div>
         <div class="tab-pane" id="tab-ranks"></div>
         <div class="tab-pane" id="tab-categories"></div>
+        <div class="tab-pane" id="tab-history"></div>
         <div class="tab-pane" id="tab-worldpatch">
             <section id="world-patch-manager" class="wpm-shell">
                 <div>
@@ -350,6 +352,10 @@
 <!-- GOVERNMENT TYPE MANAGER -->
 <script src="js/tabs/government-type-manager-tab.js" type="text/world"></script>
 
+<!-- LEGACY HISTORY RECOVERY -->
+<script src="js/core/history-recovery.js" type="text/world"></script>
+<script src="js/tabs/history-recovery-tab.js" type="text/world"></script>
+
 <!-- ============================================================ -->
 <!-- ORCHESTRATOR                                                  -->
 <!-- ============================================================ -->
@@ -398,7 +404,8 @@
             governmenttypes: document.getElementById('tab-governmenttypes'),
             ranks:           document.getElementById('tab-ranks'),
             categories:      document.getElementById('tab-categories'),
-            worldpatch:      document.getElementById('tab-worldpatch')
+            worldpatch:      document.getElementById('tab-worldpatch'),
+            history:         document.getElementById('tab-history')
         };
 
         var TAB_RENDERERS = {
@@ -418,6 +425,9 @@
                 }
             },
             worldpatch: function () {},
+            history: function () {
+                if (window.HistoryRecoveryTab) window.HistoryRecoveryTab.render('tab-history');
+            },
             categories: function () {
                 if (window.CategoryManager && typeof window.CategoryManager.render === 'function') {
                     window.CategoryManager.render(
