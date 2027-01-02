@@ -402,3 +402,24 @@ test('historical net worth includes bank balances only when a dated account ledg
     assert.equal(result.summary.historicalComplete, false);
     assert.equal(result.summary.netWorth, null);
 });
+
+
+test('historical net worth consumes verified personal cash and debt snapshots', () => {
+    const W = setup();
+    window.CharacterEconomy = {
+        getFinanceAtYear() {
+            return {
+                bankKnown: true, bankBalance: 20,
+                cashKnown: true, cashOnHand: 100,
+                debtKnown: true, debt: 30
+            };
+        }
+    };
+    const result = W.getCharacterNetWorth('alice', { year: 2010 });
+    assert.equal(result.summary.memberCash, 100);
+    assert.equal(result.summary.memberBankBalances, 20);
+    assert.equal(result.summary.memberDebt, 30);
+    assert.equal(result.summary.liquidWealth, 120);
+    assert.ok(!result.summary.unknownSources.includes('Member cash: alice'));
+    assert.ok(!result.summary.unknownSources.includes('Personal debt: alice'));
+});
