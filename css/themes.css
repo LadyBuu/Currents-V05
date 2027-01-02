@@ -1227,7 +1227,7 @@
 [data-theme="ukiyo-e"] h1, [data-theme="ukiyo-e"] h2, [data-theme="ukiyo-e"] h3 { font-family: 'Newsreader', Georgia, serif; font-weight: 700; letter-spacing: 0.03em; }
 [data-theme="nature"] h1, [data-theme="nature"] h2, [data-theme="nature"] h3 { font-family: 'Newsreader', Georgia, serif; font-weight: 500; letter-spacing: 0.01em; color: var(--fg); }
 [data-theme="kmt"] h1, [data-theme="kmt"] h2, [data-theme="kmt"] h3 { font-family: var(--f-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--fg); text-shadow: 2px 2px 0 #000000; }
-[data-theme="gaslight"] h1, [data-theme="gaslight"] h2, [data-theme="gaslight"] h3 { font-family: 'Newsreader', Georgia, serif; font-weight: 700; letter-spacing: 0.02em; color: var(--accent); text-shadow: 0 0 12px var(--accent-soft); }
+[data-theme="gaslight"] h1, [data-theme="gaslight"] h2, [data-theme="gaslight"] h3 { font-family: 'Newsreader', Georgia, serif; font-weight: 700; letter-spacing: 0.02em; color: var(--accent-text, var(--accent)); text-shadow: 0 0 12px var(--accent-soft); }
 [data-theme="grotesque"] h1, [data-theme="grotesque"] h2, [data-theme="grotesque"] h3 { font-family: 'Newsreader', Georgia, serif; font-weight: 600; letter-spacing: 0.02em; color: var(--fg); text-shadow: 0 0 10px rgba(122, 36, 36, 0.3); }
 [data-theme="illuminated"] h1, [data-theme="illuminated"] h2 { font-family: var(--f-display); color: var(--fg); }
 [data-theme="choc-cake"] h1, [data-theme="choc-cake"] h2, [data-theme="choc-cake"] h3 { font-family: var(--f-display); color: var(--fg); text-transform: uppercase; letter-spacing: 0.1em; text-shadow: 2px 2px 0 var(--line-strong); }
@@ -1263,3 +1263,50 @@ button, input, select, textarea, a,
         scroll-behavior: auto !important;
     }
 }
+
+/* Accent colour as text. Fills and borders keep --accent; only text is shaded,
+   far enough to stay readable on --bg, --bg2 and --bg3. */
+[data-theme="light"] { --accent-text: color-mix(in srgb, var(--accent) 95%, black); }
+[data-theme="salmon-lime"] { --accent-text: color-mix(in srgb, var(--accent) 80%, black); }
+[data-theme="pastel"] { --accent-text: color-mix(in srgb, var(--accent) 70%, black); }
+[data-theme="nouveau"] { --accent-text: color-mix(in srgb, var(--accent) 85%, black); }
+[data-theme="ukiyo-e"] { --accent-text: color-mix(in srgb, var(--accent) 95%, black); }
+[data-theme="nature"] { --accent-text: color-mix(in srgb, var(--accent) 65%, black); }
+[data-theme="kmt"] { --accent-text: color-mix(in srgb, var(--accent) 65%, white); }
+[data-theme="grotesque"] { --accent-text: color-mix(in srgb, var(--accent) 65%, white); }
+[data-theme="illuminated"] { --accent-text: color-mix(in srgb, var(--accent) 95%, black); }
+[data-theme="choc-cake"] { --accent-text: color-mix(in srgb, var(--accent) 50%, white); }
+[data-theme="dada"] { --accent-text: color-mix(in srgb, var(--accent) 55%, black); }
+[data-theme="brutalist"] { --accent-text: color-mix(in srgb, var(--accent) 70%, black); }
+[data-theme="orchestrion"] { --accent-text: color-mix(in srgb, var(--accent) 65%, white); }
+[data-theme="rococo"] { --accent-text: color-mix(in srgb, var(--accent) 90%, black); }
+[data-theme="nautical-tile"] { --accent-text: color-mix(in srgb, var(--accent) 95%, black); }
+
+/* The same for status colours used as text. */
+[data-theme="salmon-lime"] { --danger-text: color-mix(in srgb, var(--danger) 75%, black); }
+[data-theme="pastel"] { --danger-text: color-mix(in srgb, var(--danger) 70%, black); }
+[data-theme="gaslight"] { --danger-text: color-mix(in srgb, var(--danger) 65%, white); }
+[data-theme="choc-cake"] { --danger-text: color-mix(in srgb, var(--danger) 40%, white); }
+[data-theme="orchestrion"] { --danger-text: color-mix(in srgb, var(--danger) 75%, white); }
+[data-theme="dark"] { --danger-text: color-mix(in srgb, var(--danger) 70%, white); }
+[data-theme="salmon-lime"] { --success-text: color-mix(in srgb, var(--success, var(--ok)) 50%, black); }
+[data-theme="pastel"] { --success-text: color-mix(in srgb, var(--success, var(--ok)) 60%, black); }
+[data-theme="nouveau"] { --success-text: color-mix(in srgb, var(--success, var(--ok)) 80%, black); }
+[data-theme="ukiyo-e"] { --success-text: color-mix(in srgb, var(--success, var(--ok)) 75%, black); }
+[data-theme="nature"] { --success-text: color-mix(in srgb, var(--success, var(--ok)) 80%, black); }
+[data-theme="kmt"] { --success-text: color-mix(in srgb, var(--success, var(--ok)) 75%, white); }
+[data-theme="grotesque"] { --success-text: color-mix(in srgb, var(--success, var(--ok)) 85%, white); }
+[data-theme="choc-cake"] { --success-text: color-mix(in srgb, var(--success, var(--ok)) 70%, white); }
+[data-theme="dada"] { --success-text: color-mix(in srgb, var(--success, var(--ok)) 75%, black); }
+[data-theme="rococo"] { --success-text: color-mix(in srgb, var(--success, var(--ok)) 75%, black); }
+[data-theme="light"] { --warn-text: color-mix(in srgb, var(--warn, var(--warning)) 80%, black); }
+[data-theme="salmon-lime"] { --warn-text: color-mix(in srgb, var(--warn, var(--warning)) 55%, black); }
+[data-theme="pastel"] { --warn-text: color-mix(in srgb, var(--warn, var(--warning)) 60%, black); }
+[data-theme="nouveau"] { --warn-text: color-mix(in srgb, var(--warn, var(--warning)) 70%, black); }
+[data-theme="ukiyo-e"] { --warn-text: color-mix(in srgb, var(--warn, var(--warning)) 60%, black); }
+[data-theme="nature"] { --warn-text: color-mix(in srgb, var(--warn, var(--warning)) 65%, black); }
+[data-theme="illuminated"] { --warn-text: color-mix(in srgb, var(--warn, var(--warning)) 65%, black); }
+[data-theme="dada"] { --warn-text: color-mix(in srgb, var(--warn, var(--warning)) 55%, black); }
+[data-theme="brutalist"] { --warn-text: color-mix(in srgb, var(--warn, var(--warning)) 70%, black); }
+[data-theme="rococo"] { --warn-text: color-mix(in srgb, var(--warn, var(--warning)) 60%, black); }
+[data-theme="nautical-tile"] { --warn-text: color-mix(in srgb, var(--warn, var(--warning)) 70%, black); }
