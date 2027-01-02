@@ -842,6 +842,7 @@
         content += _field('Infrastructure', view.expenses.infrastructure);
         content += _field('Education', view.expenses.education);
         content += _field('Government Salaries', view.expenses.governmentSalaries);
+        content += _field('Facility Wages', view.expenses.facilityWages);
         content += _field('Total', view.expenses.total, true);
         content += '</section>';
 

@@ -213,6 +213,24 @@
         return result;
     }
 
+    function _getFacilityWorkers(locationId, year, existingWorkerIds) {
+        var features = window.SettlementFeatureQueries;
+        var result = {
+            workerIds: Object.create(null),
+            paidWorkerIds: Object.create(null),
+            totalWages: 0
+        };
+        if (year === null || !features || typeof features.getActiveStaff !== 'function') return result;
+        features.getActiveStaff(locationId, year).forEach(function (record) {
+            if (!existingWorkerIds[record.characterId]) result.workerIds[record.characterId] = true;
+            if (record.annualWage > 0) {
+                result.totalWages += record.annualWage;
+                result.paidWorkerIds[record.characterId] = true;
+            }
+        });
+        return result;
+    }
+
     function _getSettlementEnterprises(locationId) {
         var locationIds = _getLocationIdsForSettlement(locationId);
         var industryQueries = _getIndustryQueries();
@@ -268,9 +286,11 @@
         Object.keys(governmentWorkers.workerIds).forEach(function(id) { alreadyCountedWorkers[id] = true; });
         var householdServiceWorkers = _getHouseholdServiceWorkers(locationIds, currentYear, alreadyCountedWorkers);
         var householdEmployeeCount = Object.keys(householdServiceWorkers.workerIds).length;
+        Object.keys(householdServiceWorkers.workerIds).forEach(function(id) { alreadyCountedWorkers[id] = true; });
+        var facilityWorkers = _getFacilityWorkers(locationId, currentYear, alreadyCountedWorkers);
 
         var stateEmployed = Object.keys(governmentWorkers.workerIds).length;
-        var publicEmployed = 0;
+        var publicEmployed = Object.keys(facilityWorkers.workerIds).length;
         var privateEmployed = 0;
         var totalWages = 0;
 
@@ -312,6 +332,7 @@
         privateEmployed += selfEmployedCount + householdEmployeeCount;
         totalWages += governmentWorkers.totalWages;
         totalWages += householdServiceWorkers.totalWages;
+        totalWages += facilityWorkers.totalWages;
 
         var totalEmployed = stateEmployed + publicEmployed + privateEmployed;
         // Build the wage denominator from the same person-level sources as
@@ -323,6 +344,7 @@
         Object.keys(enterpriseWorkerIds).forEach(function(id) { wageWorkerIds[id] = true; });
         Object.keys(governmentWorkers.paidWorkerIds).forEach(function(id) { wageWorkerIds[id] = true; });
         Object.keys(householdServiceWorkers.paidWorkerIds).forEach(function(id) { wageWorkerIds[id] = true; });
+        Object.keys(facilityWorkers.paidWorkerIds).forEach(function(id) { wageWorkerIds[id] = true; });
         var wageEmploymentCount = Object.keys(wageWorkerIds).length;
         var unemployed = Math.max(0, workingAgePopulation - totalEmployed);
 

@@ -53,7 +53,10 @@
         Object.freeze({ id: 'civic',          name: 'Civic' }),
         Object.freeze({ id: 'military',       name: 'Military' }),
         Object.freeze({ id: 'aesthetic',      name: 'Aesthetic' }),
-        Object.freeze({ id: 'infrastructure', name: 'Infrastructure' })
+        Object.freeze({ id: 'infrastructure', name: 'Infrastructure' }),
+        Object.freeze({ id: 'services',       name: 'Public services' }),
+        Object.freeze({ id: 'culture',        name: 'Culture' }),
+        Object.freeze({ id: 'transport',      name: 'Transport and post' })
     ]);
 
     // =========================================================================
@@ -92,7 +95,8 @@
             tradeBonus: 1.0,
             educationBonus: 1.0,
             literacyBonus: 0,
-            isPublic: true
+            isPublic: true,
+            staffRoles: Object.freeze(['Commander', 'Guard'])
         }),
         Object.freeze({
             id: 'watchtower',
@@ -107,7 +111,8 @@
             tradeBonus: 1.0,
             educationBonus: 1.0,
             literacyBonus: 0,
-            isPublic: true
+            isPublic: true,
+            staffRoles: Object.freeze(['Lookout'])
         }),
         Object.freeze({
             id: 'moat',
@@ -141,7 +146,8 @@
             tradeBonus: 1.0,
             educationBonus: 1.0,
             literacyBonus: 0,
-            isPublic: true
+            isPublic: true,
+            staffRoles: Object.freeze(['Clerk', 'Caretaker'])
         }),
         Object.freeze({
             id: 'courthouse',
@@ -156,7 +162,8 @@
             tradeBonus: 1.0,
             educationBonus: 1.0,
             literacyBonus: 0,
-            isPublic: true
+            isPublic: true,
+            staffRoles: Object.freeze(['Judge', 'Clerk', 'Bailiff'])
         }),
         Object.freeze({
             id: 'school',
@@ -186,7 +193,8 @@
             tradeBonus: 1.0,
             educationBonus: 1.3,
             literacyBonus: 8,
-            isPublic: true
+            isPublic: true,
+            staffRoles: Object.freeze(['Librarian', 'Copyist'])
         }),
         Object.freeze({
             id: 'market_square',
@@ -235,7 +243,8 @@
             tradeBonus: 1.0,
             educationBonus: 1.0,
             literacyBonus: 0,
-            isPublic: true
+            isPublic: true,
+            staffRoles: Object.freeze(['Sergeant', 'Soldier'])
         }),
         Object.freeze({
             id: 'garrison',
@@ -250,7 +259,8 @@
             tradeBonus: 1.0,
             educationBonus: 1.0,
             literacyBonus: 0,
-            isPublic: true
+            isPublic: true,
+            staffRoles: Object.freeze(['Commander', 'Soldier'])
         }),
 
         // ----------------------------------------------------------------
@@ -349,6 +359,154 @@
             educationBonus: 1.0,
             literacyBonus: 0,
             isPublic: true
+        }),
+
+        // ----------------------------------------------------------------
+        // STAFFED FACILITIES: services, culture, transport
+        // ----------------------------------------------------------------
+        Object.freeze({
+            id: 'infirmary',
+            name: 'Infirmary',
+            category: 'services',
+            description: 'Care for the sick and injured',
+            cost: 300,
+            maintenance: 8,
+            prosperityBonus: 3,
+            crimeReduction: 0.00,
+            defense: 0,
+            tradeBonus: 1.00,
+            educationBonus: 1.0,
+            literacyBonus: 0,
+            isPublic: true,
+            staffRoles: Object.freeze(['Physician', 'Nurse', 'Orderly'])
+        }),
+        Object.freeze({
+            id: 'watch_house',
+            name: 'Watch House',
+            category: 'services',
+            description: 'Keeping the peace',
+            cost: 250,
+            maintenance: 6,
+            prosperityBonus: 0,
+            crimeReduction: 0.10,
+            defense: 0,
+            tradeBonus: 1.00,
+            educationBonus: 1.0,
+            literacyBonus: 0,
+            isPublic: true,
+            staffRoles: Object.freeze(['Captain', 'Constable', 'Watch Member'])
+        }),
+        Object.freeze({
+            id: 'theatre',
+            name: 'Theatre',
+            category: 'culture',
+            description: 'Plays, music and gatherings',
+            cost: 250,
+            maintenance: 5,
+            prosperityBonus: 3,
+            crimeReduction: 0.00,
+            defense: 0,
+            tradeBonus: 1.00,
+            educationBonus: 1.0,
+            literacyBonus: 0,
+            isPublic: true,
+            staffRoles: Object.freeze(['Manager', 'Performer', 'Stagehand'])
+        }),
+        Object.freeze({
+            id: 'museum',
+            name: 'Museum',
+            category: 'culture',
+            description: 'Collections on public display',
+            cost: 300,
+            maintenance: 6,
+            prosperityBonus: 2,
+            crimeReduction: 0.00,
+            defense: 0,
+            tradeBonus: 1.00,
+            educationBonus: 1.0,
+            literacyBonus: 1,
+            isPublic: true,
+            staffRoles: Object.freeze(['Curator', 'Guide', 'Caretaker'])
+        }),
+        Object.freeze({
+            id: 'bathhouse',
+            name: 'Bathhouse',
+            category: 'culture',
+            description: 'Public baths',
+            cost: 200,
+            maintenance: 5,
+            prosperityBonus: 2,
+            crimeReduction: 0.00,
+            defense: 0,
+            tradeBonus: 1.00,
+            educationBonus: 1.0,
+            literacyBonus: 0,
+            isPublic: true,
+            staffRoles: Object.freeze(['Keeper', 'Attendant'])
+        }),
+        Object.freeze({
+            id: 'post_office',
+            name: 'Post Office',
+            category: 'transport',
+            description: 'Letters and parcels',
+            cost: 150,
+            maintenance: 4,
+            prosperityBonus: 1,
+            crimeReduction: 0.00,
+            defense: 0,
+            tradeBonus: 1.05,
+            educationBonus: 1.0,
+            literacyBonus: 0,
+            isPublic: true,
+            staffRoles: Object.freeze(['Postmaster', 'Clerk', 'Courier'])
+        }),
+        Object.freeze({
+            id: 'docks',
+            name: 'Docks',
+            category: 'transport',
+            description: 'Moorings, wharves and cargo',
+            cost: 400,
+            maintenance: 10,
+            prosperityBonus: 3,
+            crimeReduction: 0.00,
+            defense: 0,
+            tradeBonus: 1.15,
+            educationBonus: 1.0,
+            literacyBonus: 0,
+            isPublic: true,
+            staffRoles: Object.freeze(['Harbour Master', 'Docker', 'Pilot'])
+        }),
+        Object.freeze({
+            id: 'stables',
+            name: 'Coaching Stables',
+            category: 'transport',
+            description: 'Horses and carriages for hire',
+            cost: 200,
+            maintenance: 5,
+            prosperityBonus: 1,
+            crimeReduction: 0.00,
+            defense: 0,
+            tradeBonus: 1.05,
+            educationBonus: 1.0,
+            literacyBonus: 0,
+            isPublic: true,
+            staffRoles: Object.freeze(['Stable Master', 'Driver', 'Groom'])
+        }),
+        Object.freeze({
+            id: 'railway_station',
+            name: 'Railway Station',
+            category: 'transport',
+            description: 'Passengers and freight by rail',
+            cost: 600,
+            maintenance: 14,
+            prosperityBonus: 4,
+            crimeReduction: 0.00,
+            defense: 0,
+            tradeBonus: 1.20,
+            educationBonus: 1.0,
+            literacyBonus: 0,
+            isPublic: true,
+            staffRoles: Object.freeze(['Station Master', 'Signaller', 'Porter'])
         })
     ]);
 
@@ -374,6 +532,35 @@
     }
 
     var ERA_VARIANTS = Object.freeze({
+        infirmary: Object.freeze({
+            ancient: _variant('Healer\u2019s House', 'Healers and their remedies'),
+            industrial: _variant('Hospital', 'Wards and surgeons'),
+            modern: _variant('Hospital', 'Hospital and emergency care')
+        }),
+        watch_house: Object.freeze({
+            ancient: _variant('Guard Post', 'Sentries who keep order'),
+            industrial: _variant('Police Station', 'Constabulary headquarters'),
+            modern: _variant('Police Station', 'Local police')
+        }),
+        theatre: Object.freeze({
+            ancient: _variant('Amphitheatre', 'Open-air performances'),
+            medieval: _variant('Playhouse', 'Players and minstrels'),
+            modern: _variant('Performing Arts Centre', 'Stage, screen and music')
+        }),
+        museum: Object.freeze({ ancient: null, medieval: null }),
+        post_office: Object.freeze({
+            ancient: _variant('Courier Post', 'Runners carrying messages'),
+            medieval: _variant('Messenger House', 'Riders and messengers')
+        }),
+        docks: Object.freeze({
+            ancient: _variant('Landing Stage', 'Where boats are drawn up'),
+            modern: _variant('Port', 'Cargo and passenger port')
+        }),
+        stables: Object.freeze({
+            ancient: _variant('Stables', 'Mounts and pack animals'),
+            modern: null
+        }),
+        railway_station: Object.freeze({ ancient: null, medieval: null, early_modern: null }),
         walls: Object.freeze({
             ancient: _variant('Ramparts', 'Earth and stone ramparts'),
             medieval: _variant('Stone Walls', 'Stone walls and gates'),

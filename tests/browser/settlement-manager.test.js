@@ -277,3 +277,70 @@ test('The world era renames settlement features and persists', async (t) => {
     assert.equal(await page.evaluate(() => window.SettlementFeatureQueries.getWorldEra()), 'modern');
     assert.deepEqual(errors, []);
 });
+
+test('A settlement facility can be staffed, paid from the treasury and unstaffed', async (t) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 900 } });
+    t.after(() => context.close());
+    await context.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort());
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+
+    await page.goto(base + 'SettlementManager.html');
+    await page.evaluate(() => {
+        const data = window.masterData.data;
+        data.locationTypes = [{ id: 'type-town', displayName: 'Town', priority: 4 }];
+        data.places = [{ id: 'town-staff', displayName: 'Staff Town', typeId: 'type-town', parentId: null }];
+        data.characters = [{ id: 'doc', name: 'Dana', surname: 'Doctor', gender: 'female', birthYear: window.getCurrentYear() - 30 }];
+        window.LocationState.hydrateFromMasterData();
+        window.CharacterState.hydrateFromMasterData && window.CharacterState.hydrateFromMasterData();
+        window.SettlementFactory.createSettlement('town-staff');
+        window.SettlementFeatureCommands.buildFeature('town-staff', 'infirmary');
+        if (window.saveMasterData() !== true) throw new Error('Could not persist settlement fixture.');
+    });
+    await page.reload();
+    await page.evaluate(() => {
+        window.SettlementUIState.setSelectedLocationId('town-staff');
+        window.SettlementUIState.setActiveTabId('features');
+        window.SettlementManagerBootstrap.refresh();
+    });
+
+    await page.click('[data-action="add-staff"][data-feature-id="infirmary"]');
+    await page.getByText('Dana Doctor').first().click();
+    if (await page.locator('#stStaffTitle').count() === 0) {
+        await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+    }
+    await page.fill('#stStaffWage', '40');
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.locator('.st-staff li').getByText('Dana Doctor').waitFor();
+    if (process.env.SHOT) {
+        await page.locator('.st-staff').scrollIntoViewIfNeeded();
+        await page.screenshot({ path: process.env.SHOT });
+    }
+
+    await page.reload();
+    const money = await page.evaluate(() => ({
+        wages: window.SettlementEconomyQueries.getBudgetSummary('town-staff').expenses.facilityWages,
+        employed: window.SettlementEmploymentQueries.getEmployment('town-staff')
+    }));
+    assert.equal(money.wages, 40);
+    if (money.employed) assert.equal(money.employed.publicEmployed, 1);
+
+    await page.evaluate(() => {
+        window.SettlementUIState.setSelectedLocationId('town-staff');
+        window.SettlementUIState.setActiveTabId('features');
+        window.SettlementManagerBootstrap.refresh();
+    });
+    await page.click('[data-action="end-staff"]');
+    await page.locator('.st-staff li').waitFor({ state: 'detached' });
+
+    // Removing the facility also ends its appointments.
+    const left = await page.evaluate(() => {
+        window.SettlementFeatureCommands.assignStaff('town-staff', 'infirmary',
+            { characterId: 'doc', title: 'Nurse', annualWage: 10 });
+        window.SettlementFeatureCommands.removeFeature('town-staff', 'infirmary');
+        return window.SettlementQueries.getSettlementData('town-staff').facilityStaff.length;
+    });
+    assert.equal(left, 0);
+    assert.deepEqual(errors, []);
+});

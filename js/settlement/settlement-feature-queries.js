@@ -315,6 +315,36 @@
     }
 
     // =========================================================================
+    // FACILITY STAFF
+    // =========================================================================
+
+    // Staff serving at built facilities in the given year. startYear and
+    // endYear are the first and last years worked.
+    function getActiveStaff(locationId, year) {
+        var settlement = window.SettlementQueries.getSettlementData
+            ? window.SettlementQueries.getSettlementData(locationId) : null;
+        if (!settlement || !Array.isArray(settlement.facilityStaff)) return [];
+        var built = settlement.featureIds || [];
+        return settlement.facilityStaff.filter(function (record) {
+            if (!record || built.indexOf(record.featureId) === -1) return false;
+            if (!(record.startYear <= year)) return false;
+            if (typeof record.endYear === 'number' && record.endYear < year) return false;
+            if (typeof window.getCharacterById !== 'function') return true;
+            var character = window.getCharacterById(record.characterId);
+            if (!character) return false;
+            var life = typeof window.getCharacterLifeStateAtYear === 'function'
+                ? window.getCharacterLifeStateAtYear(character, year) : null;
+            return !life || life.alive;
+        });
+    }
+
+    function getFacilityPayroll(locationId, year) {
+        return getActiveStaff(locationId, year).reduce(function (total, record) {
+            return total + (record.annualWage > 0 ? record.annualWage : 0);
+        }, 0);
+    }
+
+    // =========================================================================
     // 5. EXPORTS
     // =========================================================================
 
@@ -333,6 +363,10 @@
         getSettlementFeatures: getSettlementFeatures,
         hasFeature: hasFeature,
         getAvailablePublicFeatures: getAvailablePublicFeatures,
+
+        // Facility staff
+        getActiveStaff: getActiveStaff,
+        getFacilityPayroll: getFacilityPayroll,
 
         // Aggregate effects
         getSettlementFeatureEffects: getSettlementFeatureEffects

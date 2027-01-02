@@ -726,6 +726,7 @@
         content += _fieldRow('Infrastructure', view.expenses.infrastructure);
         content += _fieldRow('Education', view.expenses.education);
         content += _fieldRow('Government Salaries', view.expenses.governmentSalaries);
+        content += _fieldRow('Facility Wages', view.expenses.facilityWages);
         content += _fieldRow('Total', view.expenses.total, true);
         content += '</section>';
 
