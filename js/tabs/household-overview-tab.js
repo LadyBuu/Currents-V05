@@ -321,7 +321,8 @@
                     original: nameHistory[0] ? nameHistory[0].oldName : null,
                     lastChangeYear: last.year
                 };
-            } else if (typeof summary.foundedYear === 'number' && summary.foundedYear <= year) {
+            } else if (typeof summary.foundedYear === 'number' && isFinite(summary.foundedYear) &&
+                Math.floor(summary.foundedYear) === summary.foundedYear && summary.foundedYear <= year) {
                 currentNameInfo = {
                     since: summary.foundedYear,
                     original: null,
