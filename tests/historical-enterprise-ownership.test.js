@@ -152,3 +152,12 @@ test('pages using historical net worth load enterprise queries before WealthSyst
         assert.ok(queryIndex < wealthIndex, page + ' loads IndustryQueries first');
     });
 });
+
+
+test('enterprise share baseline is a canonical validated year field', () => {
+    const constants = read('js/industry/industry-constants.js');
+    const rules = read('js/industry/industry-rules.js');
+    assert.match(constants, /'shareHistoryStartYear'/);
+    assert.match(rules, /shareHistoryStartYear must be a valid year or null/);
+    assert.match(rules, /shareHistoryStartYear cannot precede enterprise founding/);
+});
