@@ -1930,6 +1930,8 @@
         if (typeof snapshotYear !== 'number' || !isFinite(snapshotYear) || Math.floor(snapshotYear) !== snapshotYear) {
             snapshotYear = _getCurrentYear();
         }
+        var currentYear = _getCurrentYear();
+        var historicalSnapshot = typeof currentYear === 'number' && snapshotYear !== currentYear;
         var character = null;
         try { character = window.CharacterState.getLiveCharacterForMutation(characterId); }
         catch (e) { errors.character = e.message || String(e); }
@@ -1938,7 +1940,11 @@
             try { return fn(); }
             catch (e) { errors[key] = e && e.message ? e.message : String(e); return fallback; }
         }
-        var progress = safe('subjectProgress', function () {
+
+        // CharacterCommands currently exposes current subject progress and
+        // literacy only. Never pass those mutable values off as a historical
+        // snapshot when no dated projection exists.
+        var progress = historicalSnapshot ? null : safe('subjectProgress', function () {
             return CC.getAllSubjectProgress(characterId);
         }, null);
         var literacyProgress = progress && progress.filter(function (p) {
@@ -1946,40 +1952,68 @@
         })[0] || null;
         var literacyLevel = literacyProgress && typeof literacyProgress.level === 'number'
             ? literacyProgress.level : 0;
-        var literacy = {
+        var literacy = historicalSnapshot ? null : {
             isLiterate: safe('literacy', function () { return CC.isLiterate(characterId); }, false) === true,
             literacyLevel: literacyLevel,
             tierLabel: skillTierLabel(literacyLevel),
             canTeach: literacyLevel >= 76
         };
+
         var professions = safe('professions', function () {
-            return CC.getProfessions(characterId).filter(function (p) {
-                return typeof p.startYear !== 'number' || p.startYear <= snapshotYear;
-            }).map(function (p) {
-                var historical = typeof CC.getProfessionAtYear === 'function'
-                    ? CC.getProfessionAtYear(characterId, p.id, snapshotYear) : null;
-                var level = historical ? historical.skillLevel : p.skillLevel;
-                var unknown = !!(historical && historical.historicalSkillUnknown);
+            return CC.getProfessions(characterId).map(function (p) {
+                if (!p || (typeof p.startYear === 'number' && p.startYear > snapshotYear)) return null;
+                if (historicalSnapshot) {
+                    if (typeof CC.getProfessionAtYear !== 'function') return null;
+                    var historical = CC.getProfessionAtYear(characterId, p.id, snapshotYear);
+                    if (!historical || !historical.profession) return null;
+                    var projected = historical.profession;
+                    var level = typeof historical.skillLevel === 'number' ? historical.skillLevel : null;
+                    return {
+                        id: p.id,
+                        roleName: p.name || p.roleName || p.id,
+                        skillLevel: level,
+                        tierLabel: typeof level === 'number' ? skillTierLabel(level) : 'Unknown',
+                        historicalSkillUnknown: historical.historicalSkillUnknown === true,
+                        primary: projected.primary === true,
+                        historicalPrimaryUnknown: historical.historicalPrimaryUnknown === true,
+                        specs: Array.isArray(projected.specs) ? projected.specs.slice() : [],
+                        historicalSpecializationsUnknown: historical.historicalSpecializationsUnknown === true
+                    };
+                }
                 return {
                     id: p.id, roleName: p.name || p.roleName || p.id,
-                    skillLevel: level, tierLabel: typeof level === 'number' ? skillTierLabel(level) : 'Unknown',
-                    historicalSkillUnknown: unknown,
-                    primary: p.primary === true, specs: Array.isArray(p.specs) ? p.specs.slice() : []
+                    skillLevel: p.skillLevel,
+                    tierLabel: typeof p.skillLevel === 'number' ? skillTierLabel(p.skillLevel) : 'Unknown',
+                    historicalSkillUnknown: false,
+                    primary: p.primary === true,
+                    historicalPrimaryUnknown: false,
+                    specs: Array.isArray(p.specs) ? p.specs.slice() : [],
+                    historicalSpecializationsUnknown: false
                 };
-            });
+            }).filter(Boolean);
         }, null);
-        var traits = safe('traits', function () { return CC.getTraits(characterId); }, null);
-        var education = safe('education', function () {
+
+        // These domains do not yet expose a complete selected-year read
+        // contract to this view model. Keep the sections unavailable rather
+        // than mixing present-day records into an earlier character snapshot.
+        var traits = historicalSnapshot ? null
+            : safe('traits', function () { return CC.getTraits(characterId); }, null);
+        var education = historicalSnapshot ? null : safe('education', function () {
             var eq = window.EducationQueries;
             if (!eq || typeof eq.getStudentInstitutions !== 'function') return null;
             return eq.getStudentInstitutions(characterId);
         }, null);
-        var educationHistory = safe('educationHistory', function () {
+        var educationHistory = historicalSnapshot ? null : safe('educationHistory', function () {
             var eh = window.EducationHistory;
             if (!eh || typeof eh.getCharacterEducationHistory !== 'function') return [];
             return eh.getCharacterEducationHistory(characterId);
         }, []);
-        var apprenticeship = safe('apprenticeship', function () {
+        var apprenticeship = historicalSnapshot ? {
+            available: false,
+            reason: 'A complete selected-year apprenticeship projection is not yet connected to Character Skills.',
+            master: null,
+            apprentices: []
+        } : safe('apprenticeship', function () {
             var aq = window.ApprenticeshipQueries;
             if (!aq || typeof aq.getApprenticeshipsByApprentice !== 'function'
                 || typeof aq.getApprenticeshipsByMaster !== 'function') {
@@ -1994,8 +2028,14 @@
                 apprentices: apprentices
             };
         }, null);
+
         return {
-            characterId: characterId, snapshotYear: snapshotYear, historicalSnapshot: snapshotYear !== _getCurrentYear(), literacy: literacy, professions: professions,
+            characterId: characterId,
+            snapshotYear: snapshotYear,
+            historicalSnapshot: historicalSnapshot,
+            historicalSkillsPartiallyUnavailable: historicalSnapshot,
+            literacy: literacy,
+            professions: professions,
             education: Array.isArray(education) ? education : education,
             educationHistory: Array.isArray(educationHistory) ? educationHistory : [],
             subjectProgress: progress && progress.map(function (p) {
@@ -2003,7 +2043,9 @@
                 return { name: p.name || p.subjectName || p.key, level: level,
                     tierLabel: skillTierLabel(level), lastStudied: p.lastStudied };
             }),
-            apprenticeship: apprenticeship, traits: traits, errors: errors
+            apprenticeship: apprenticeship,
+            traits: traits,
+            errors: errors
         };
     }
 
