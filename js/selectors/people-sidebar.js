@@ -115,8 +115,8 @@
         var area = [select('Location', []), select('Sub-location', []), select('Further sub-location', [])];
         var gender = select('Gender', [['', 'All genders']]);
         var role = select('Role', [['', 'All roles']]);
-        var life = select('Life status', [['', 'Any life status'], ['living', 'Living'], ['deceased', 'Deceased']]);
-        var partner = select('Relationship status', [['', 'Committed or single'], ['committed', 'Committed'], ['single', 'Single']]);
+        var life = select('Life status', [['', 'Any life'], ['living', 'Living'], ['deceased', 'Deceased']]);
+        var partner = select('Relationship status', [['', 'Any status'], ['committed', 'Committed'], ['single', 'Single']]);
         var deadLabel = make('label');
         var dead = make('input', { type: 'checkbox' });
         deadLabel.appendChild(dead);
