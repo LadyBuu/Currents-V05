@@ -747,13 +747,13 @@
         });
 
         // Initial history: owner assignment, if the caller supplied a name.
-        if (ownerType !== C.OWNER_TYPE.NONE && _hasId(data.ownerName)) {
+        if (ownerType !== C.OWNER_TYPE.NONE) {
             candidate.history.push({
                 year: foundedYear,
                 type: 'owner_assigned',
                 ownerType: ownerType,
                 ownerId: ownerId,
-                ownerName: data.ownerName,
+                ownerName: _hasId(data.ownerName) ? data.ownerName : null,
                 timestamp: now
             });
         }
@@ -1034,7 +1034,7 @@
         }
 
         // --- Owner change history ---
-        if (ownerChanged && _hasId(updates.ownerName)) {
+        if (ownerChanged) {
             if (!Array.isArray(patch.history)) patch.history = current.history.slice();
             patch.history.push({
                 year: currentYear,
@@ -1043,7 +1043,7 @@
                 previousOwnerId: current.ownerId,
                 newOwnerType: nextOwnerType,
                 newOwnerId: nextOwnerId,
-                newOwnerName: updates.ownerName,
+                newOwnerName: _hasId(updates.ownerName) ? updates.ownerName : null,
                 timestamp: now
             });
         }
