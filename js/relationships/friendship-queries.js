@@ -241,13 +241,22 @@
      * Returns the distinct set of characters who are simultaneously
      * friends with both aId and bId. Excludes aId and bId.
      */
-    function getMutualFriends(aId, bId) {
+    function getMutualFriends(aId, bId, options) {
         if (typeof aId !== 'string' || typeof bId !== 'string') return [];
         if (aId === bId) return [];
 
-        var aFriends = getFriends(aId);
+        options = options || {};
+        var historicalYear = typeof options.year === 'number' && isFinite(options.year)
+            && Math.floor(options.year) === options.year ? options.year : null;
+        function activeFriends(characterId) {
+            if (historicalYear === null) return getFriends(characterId);
+            return getFriendshipsForCharacter(characterId, { year: historicalYear })
+                .filter(function (friendship) { return friendship.status === STATUS.ONGOING; });
+        }
+
+        var aFriends = activeFriends(aId);
         var bFriendIds = {};
-        var bFriends = getFriends(bId);
+        var bFriends = activeFriends(bId);
         for (var i = 0; i < bFriends.length; i++) {
             if (bFriends[i].friendId) bFriendIds[bFriends[i].friendId] = true;
         }
