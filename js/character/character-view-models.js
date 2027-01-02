@@ -531,15 +531,11 @@
     function _enrichFriend(friendProjection, subjectId, currentYear) {
         if (!friendProjection || !_hasId(friendProjection.friendId)) return null;
         var friendSummary = null;
-        try { friendSummary = CQ.getCharacterSummary(friendProjection.friendId); }
-        catch (e) { friendSummary = null; }
-        if (!friendSummary) return null;
         try {
-            if (typeof CQ.getCharacterAtYear === 'function') {
-                var historicalFriend = CQ.getCharacterAtYear(friendProjection.friendId, currentYear);
-                if (historicalFriend) friendSummary = Object.assign({}, friendSummary, historicalFriend);
-            }
-        } catch (e) {}
+            if (typeof CQ.getCharacterAtYear !== 'function') return null;
+            friendSummary = CQ.getCharacterAtYear(friendProjection.friendId, currentYear);
+        } catch (e) { return null; }
+        if (!friendSummary) return null;
         var friendName = (typeof friendSummary.fullName === 'string'
             && friendSummary.fullName.length > 0)
             ? friendSummary.fullName
@@ -680,14 +676,16 @@
 
     function buildFriendshipModel(characterId) {
         if (!_hasId(characterId)) return null;
-        var summary;
-        try { summary = CQ.getCharacterSummary(characterId); }
-        catch (e) { return null; }
-        if (!summary) return null;
         var currentYear = 0;
         if (typeof window.getCurrentYear === 'function') {
             try { currentYear = window.getCurrentYear(); } catch (e) { currentYear = 0; }
         }
+        var summary;
+        try {
+            if (typeof CQ.getCharacterAtYear !== 'function') return null;
+            summary = CQ.getCharacterAtYear(characterId, currentYear);
+        } catch (e) { return null; }
+        if (!summary) return null;
         var errors = {};
         return {
             characterId: characterId,
@@ -745,15 +743,11 @@
         if (!relId) return null;
 
         var partnerSummary = null;
-        try { partnerSummary = CQ.getCharacterSummary(rel.partnerId); }
-        catch (e) { partnerSummary = null; }
-        if (!partnerSummary) return null;
         try {
-            if (typeof CQ.getCharacterAtYear === 'function') {
-                var historicalPartner = CQ.getCharacterAtYear(rel.partnerId, currentYear);
-                if (historicalPartner) partnerSummary = Object.assign({}, partnerSummary, historicalPartner);
-            }
-        } catch (e) {}
+            if (typeof CQ.getCharacterAtYear !== 'function') return null;
+            partnerSummary = CQ.getCharacterAtYear(rel.partnerId, currentYear);
+        } catch (e) { return null; }
+        if (!partnerSummary) return null;
 
         var partnerName = (typeof partnerSummary.fullName === 'string'
             && partnerSummary.fullName.length > 0)
@@ -911,14 +905,16 @@
 
     function buildRomanceModel(characterId) {
         if (!_hasId(characterId)) return null;
-        var summary;
-        try { summary = CQ.getCharacterSummary(characterId); }
-        catch (e) { return null; }
-        if (!summary) return null;
         var currentYear = 0;
         if (typeof window.getCurrentYear === 'function') {
             try { currentYear = window.getCurrentYear(); } catch (e) { currentYear = 0; }
         }
+        var summary;
+        try {
+            if (typeof CQ.getCharacterAtYear !== 'function') return null;
+            summary = CQ.getCharacterAtYear(characterId, currentYear);
+        } catch (e) { return null; }
+        if (!summary) return null;
         var snapshotYear = currentYear;
         var historicalYear = typeof currentYear === 'number' && isFinite(currentYear);
         // This model always represents the currently selected world year.
@@ -926,15 +922,12 @@
         // the year is historical relative to the real-world calendar.
         var readOnlySnapshot = false;
         var errors = {};
-        var historicalSubject = null;
-        try {
-            if (typeof CQ.getCharacterAtYear === 'function') historicalSubject = CQ.getCharacterAtYear(characterId, currentYear);
-        } catch (e) { historicalSubject = null; }
-        var subjectDeceased = historicalSubject ? historicalSubject.isDeceased === true : summary.isDeceased === true;
+        var historicalSubject = summary;
+        var subjectDeceased = historicalSubject.isDeceased === true;
         var identityBlock = _safe('identity', function () {
             var allowsMultiple = false;
             if (_hasId(summary.rankId)) {
-                var rank = resolveRankDisplay(summary.rankId);
+                var rank = resolveRankDisplay(summary.rankId, currentYear);
                 if (rank && rank.allowsMultipleSpouses) allowsMultiple = true;
             }
             return {
@@ -2230,11 +2223,20 @@
             }
         } catch (e) {}
         var RQ = window.RelationshipQueries;
-        if (RQ && (typeof RQ.getForCharacter === 'function' || (historicalYear && typeof RQ.getForCharacterAtYear === 'function'))) {
-            var relationshipRecords = historicalYear && typeof RQ.getForCharacterAtYear === 'function'
-                ? RQ.getForCharacterAtYear(characterId, snapshotYear)
-                : RQ.getForCharacter(characterId);
-            (relationshipRecords || []).forEach(function (r) {
+        // Historical Overview must not use the live relationship list when
+        // the selected-year relationship projection is unavailable.
+        var relationshipRecords = [];
+        if (RQ) {
+            if (historicalYear) {
+                if (typeof RQ.getForCharacterAtYear === 'function') {
+                    relationshipRecords = RQ.getForCharacterAtYear(characterId, snapshotYear) || [];
+                }
+            } else if (typeof RQ.getForCharacter === 'function') {
+                relationshipRecords = RQ.getForCharacter(characterId) || [];
+            }
+        }
+        if (relationshipRecords.length) {
+            relationshipRecords.forEach(function (r) {
                 var otherId = r.participantA === characterId ? r.participantB : r.participantA;
                 var type = r.type || '';
                 var category = /casual_dating|one_night_stand|committed/.test(type) ? 'romantic'

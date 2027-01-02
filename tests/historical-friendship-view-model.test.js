@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
-function loadFriendshipViewModels(currentYear) {
+function loadFriendshipViewModels(currentYear, projectionUnavailableFor, projectionApiAvailable) {
     const subject = { id: 'subject', name: 'Subject', isDeceased: false };
     const friend = { id: 'friend', name: 'Friend', isDeceased: false };
     const records = [{
@@ -23,7 +23,7 @@ function loadFriendshipViewModels(currentYear) {
         CharacterState: {},
         CharacterQueries: {
             getCharacterSummary: id => id === 'subject' ? subject : (id === 'friend' ? friend : null),
-            getCharacterAtYear: id => id === 'subject' ? subject : (id === 'friend' ? friend : null)
+            getCharacterAtYear: projectionApiAvailable === false ? undefined : (id => id === projectionUnavailableFor ? null : (id === 'subject' ? subject : (id === 'friend' ? friend : null)))
         },
         CharacterCommands: {},
         FamilyQueries: {},
@@ -86,4 +86,29 @@ test('friendship statistics stop counting a friendship after its effective end y
     assert.equal(model.stats.strongestFriendId, null);
     assert.equal(model.stats.strongestStrength, null);
     assert.equal(model.former[0].mutualFriendCount, 0, 'later/current mutual links do not leak into the past snapshot');
+});
+
+test('friendship model fails closed when the selected-year subject projection is unavailable', () => {
+    const models = loadFriendshipViewModels(1919, 'subject');
+    assert.equal(models.buildFriendshipModel('subject'), null);
+});
+
+test('friendship enrichment does not fall back to a current friend summary', () => {
+    const model = loadFriendshipViewModels(1919, 'friend').buildFriendshipModel('subject');
+    assert.equal(model.active.length, 0);
+    assert.equal(model.former.length, 0);
+});
+
+test('friendship model does not fall back when selected-year projection API is missing', () => {
+    const models = loadFriendshipViewModels(1919, null, false);
+    assert.equal(models.buildFriendshipModel('subject'), null);
+});
+
+test('character-friendship-tab.js explains unavailable selected-year character data', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'tabs', 'character-friendship-tab.js'),
+        'utf8'
+    );
+    assert.match(source,
+        /Character or its selected-year projection could not be loaded\. Current character data was not substituted\./);
 });
