@@ -2045,10 +2045,11 @@
 
     function _preserveLegacyRental(r) {
         if (Array.isArray(r.rentalHistory) && r.rentalHistory.length) return;
-        if (!r.renterType || !r.renterId || !Number.isInteger(r.rentStartYear)) return;
+        if (!r.renterType || !r.renterId) return;
         r.rentalHistory = [{
             renterType: r.renterType, renterId: r.renterId, renterName: r.renterName || null,
-            rentAmount: r.rentAmount, startYear: r.rentStartYear, endYear: null,
+            rentAmount: r.rentAmount,
+            startYear: Number.isInteger(r.rentStartYear) ? r.rentStartYear : null, endYear: null,
             action: 'rent_started', source: 'legacy_rent_baseline'
         }];
     }
@@ -2351,6 +2352,8 @@
                 endYear: null,
                 action: 'rent_started',
                 source: 'legacy_rent_baseline',
+                // Undated: the tenant was there before this first known year.
+                previousRenterId: typeof r.rentStartYear === 'number' ? null : r.renterId,
                 timestamp: Date.now()
             });
         }
@@ -2895,6 +2898,15 @@
     }
 
 
+    function _earliestBy(entries, key) {
+        var earliest = null;
+        entries.forEach(function (entry) {
+            if (entry && typeof entry[key] === 'number'
+                && (!earliest || entry[key] < earliest[key])) earliest = entry;
+        });
+        return earliest;
+    }
+
     function getResidenceAtYear(residenceId, referenceYear) {
         if (typeof referenceYear !== 'number' || !isFinite(referenceYear)
             || Math.floor(referenceYear) !== referenceYear) return null;
@@ -2947,7 +2959,11 @@
             result.ownerId = null;
             result.ownerName = null;
             result.ownerSince = null;
-            result.historicalOwnerUnknown = ownership.length === 0 && !!(record.ownerType || record.ownerId);
+            // A change that replaced an undated owner leaves the earlier
+            // years unknown, not unowned.
+            result.historicalOwnerUnknown = ownership.length === 0
+                ? !!(record.ownerType || record.ownerId)
+                : !!(_earliestBy(ownership, 'year') || {}).previousOwnerId;
         }
 
         var rentals = Array.isArray(record.rentalHistory) ? record.rentalHistory : [];
@@ -2985,6 +3001,13 @@
             result.rentAmount = 0;
             result.rentStartYear = null;
             result.rentalStatus = RENTAL_STATUS.VACANT;
+            var firstRental = _earliestBy(rentals, 'startYear');
+            result.historicalRentalUnknown = !!(firstRental
+                    && referenceYear < firstRental.startYear && firstRental.previousRenterId)
+                || rentals.some(function (entry) {
+                    return entry && entry.startYear === null
+                        && (typeof entry.endYear !== 'number' || referenceYear <= entry.endYear);
+                });
         } else if (rentals.length > 0 || typeof record.rentStartYear !== 'number'
             || record.rentStartYear > referenceYear) {
             result.renterType = null;

@@ -66,3 +66,31 @@ for (const change of ['replace', 'end']) {
         assert.equal(earlier.rentAmount, 5);
     });
 }
+
+const tenant = (extra) => house({ renterType: 'character', renterId: 'ada', rentAmount: 5, ...extra });
+
+for (const [change, apply] of [
+    ['replacement', (system) => system.setResidenceRenter('r', 'character', 'bo', 9, { rentStartYear: 1910 })],
+    ['ending', (system) => system.endResidenceRental('r', 1910)],
+    ['rent change', (system) => system.updateResidenceRent('r', 7, 1910)]
+]) {
+    test(`an undated legacy tenancy stays unknown, not vacant, after a ${change}`, () => {
+        const system = load(tenant({}));
+        assert.equal(apply(system).success, true);
+        const earlier = system.getResidenceAtYear('r', 1900);
+        assert.equal(earlier.renterId, null);
+        assert.equal(earlier.historicalRentalUnknown, true);
+    });
+}
+
+test('after an undated tenancy ends, later years are known vacant', () => {
+    const system = load(tenant({}));
+    system.endResidenceRental('r', 1910);
+    assert.notEqual(system.getResidenceAtYear('r', 1920).historicalRentalUnknown, true);
+});
+
+test('a house that had no tenant is still vacant before its first one', () => {
+    const system = load(house({}));
+    system.setResidenceRenter('r', 'character', 'bo', 9, { rentStartYear: 1910 });
+    assert.notEqual(system.getResidenceAtYear('r', 1900).historicalRentalUnknown, true);
+});

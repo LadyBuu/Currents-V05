@@ -900,7 +900,7 @@
                             : '') +
                     '</div>' +
                     '<div style="font-size:0.55rem;color:var(--dim);">' +
-                        label + ' ' + h.year +
+                        label + ' ' + (h.year ?? h.startYear ?? '?') +
                         (h.endYear ? ' - ' + h.endYear : '') +
                         (isCurrent
                             ? ' <span style="color:var(--success);">Current</span>'
@@ -1246,7 +1246,7 @@
                             ? ' - ' + _esc(h.renterName) : '') +
                     '</span>' +
                     '<span style="color:var(--dim);">' +
-                        h.year + (h.endYear ? ' - ' + h.endYear : '') +
+                        (h.year ?? h.startYear ?? '?') + (h.endYear ? ' - ' + h.endYear : '') +
                     '</span>' +
                 '</div>';
             }
