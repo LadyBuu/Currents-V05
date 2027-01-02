@@ -88,7 +88,7 @@ function getFinanceAtYear(cid, referenceYear) {
         var allEvents = [];
         payments.forEach(function (t) {
             if (!t || (t.fromAccountId !== a.id && t.toAccountId !== a.id)) return;
-            if (t.year == null || t.year === '' || !Number.isInteger(Number(t.year)) || Number(t.year) < openedYear || !Number.isFinite(Number(t.amount))) {
+            if (t.year == null || t.year === '' || !Number.isInteger(Number(t.year)) || (typeof window.isValidYear === 'function' && window.isValidYear(Number(t.year)) !== true) || Number(t.year) < openedYear || !Number.isFinite(Number(t.amount))) {
                 unknown.push(a.id || 'unnamed account');
                 return;
             }
