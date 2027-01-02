@@ -2019,7 +2019,12 @@
                 name: other.fullName || [other.name, other.surname].filter(Boolean).join(' ') || id,
                 age: typeof other.age === 'number' ? other.age : _computeAgeFromBirthYear(other.birthYear, other.isDeceased === true, other.deathYear, historicalYear ? snapshotYear : _getCurrentYear()),
                 gender: other.gender || 'unknown',
-                rank: resolveRankDisplay(other.rankId),
+                // Rank definitions are mutable and have no dated history.
+                // A historical character snapshot may preserve the rank ID,
+                // but resolving it through today's rank catalogue would
+                // present a current label/symbol as a past fact.
+                rank: snapshotYear !== _getCurrentYear() ? null : resolveRankDisplay(other.rankId),
+                rankDefinitionHistoricalUnknown: snapshotYear !== _getCurrentYear() && !!other.rankId,
                 relationship: label,
                 status: status || ''
             };
