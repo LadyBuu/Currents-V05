@@ -52,6 +52,12 @@ test('the family tree draws the cast and names relationships without changing da
     await page.waitForSelector('.node');
     assert.equal(await page.locator('#familyTab').getAttribute('aria-selected'), 'true');
     assert.equal(await page.locator('.node').count(), 3);
+    await page.check('#show-romance');
+    assert.equal(await page.locator('.link-couple').count(), 1);
+    await page.uncheck('#show-romance');
+    assert.equal(await page.locator('.link-couple').count(), 0);
+    await page.click('#filterReset');
+    assert.equal(await page.locator('.link-couple').count(), 1);
 
     await page.click('#socialTab');
     assert.equal(await page.locator('.node').count(), 2);
