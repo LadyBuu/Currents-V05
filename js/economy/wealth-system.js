@@ -344,7 +344,7 @@
         };
         var seenChars = Object.keys(characterSet);
         var historical = referenceYear !== currentYear();
-        var householdCashKnown = true, householdDebtKnown = true;
+        var householdCashKnown = true, householdDebtKnown = true, memberBankKnown = true;
         if (type === 'household' || type === 'family') {
             householdIds.forEach(function (hid) {
                 var h = household(hid);
@@ -392,6 +392,7 @@
                     result.memberBankBalances += finance.bankBalance;
                     result.liquidWealth += finance.bankBalance;
                 } else {
+                    memberBankKnown = false;
                     result.unknownSources.push('Member bank balances: ' + cid);
                 }
                 // Cash and personal debt still have no dated opening balance
@@ -520,16 +521,17 @@
         });
         result.householdCash = householdCashKnown ? round(result.householdCash) : null;
         result.memberCash = historical && seenChars.length ? null : round(result.memberCash);
-        result.memberBankBalances = historical && seenChars.length ? null : round(result.memberBankBalances);
+        result.memberBankBalances = historical && seenChars.length && !memberBankKnown ? null : round(result.memberBankBalances);
         result.personalLiquidWealth = historical && seenChars.length ? null : round(result.memberCash + result.memberBankBalances);
         result.householdDebt = householdDebtKnown ? round(result.householdDebt) : null;
         result.memberDebt = historical && seenChars.length ? null : round(result.memberDebt);
         result.householdCashKnown = householdCashKnown;
         result.householdDebtKnown = householdDebtKnown;
+        result.memberBankBalancesKnown = memberBankKnown;
         result.historicalComplete = result.unknownSources.length === 0;
         if (historical && result.unknownSources.length) {
             result.memberCash = historical && seenChars.length ? null : result.memberCash;
-            result.memberBankBalances = historical && seenChars.length ? null : result.memberBankBalances;
+            result.memberBankBalances = historical && seenChars.length && !memberBankKnown ? null : result.memberBankBalances;
         }
         result.householdOwnedAssetValue = round(result.householdOwnedAssetValue);
         result.memberOwnedAssetValue = round(result.memberOwnedAssetValue);
