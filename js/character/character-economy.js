@@ -16,7 +16,7 @@ function accounts(cid,opts){opts=opts||{};return list(ACCOUNTS).filter(function(
 function transactions(cid,opts){opts=opts||{};var legacy=list(TX).filter(function(t){return t&&(t.fromCharacterId===cid||t.toCharacterId===cid);}).map(function(t){return Object.assign({},t);});var transfers=list('financialTransfers').filter(function(t){return t&&((t.payerType==='character'&&t.payerId===cid)||(t.recipientType==='character'&&t.recipientId===cid));}).map(function(t){var outgoing=t.payerType==='character'&&t.payerId===cid;var otherType=outgoing?t.recipientType:t.payerType,otherId=outgoing?t.recipientId:t.payerId,otherLabel=otherType+':'+otherId;try{if(otherType==='character'&&window.CharacterQueries&&window.CharacterQueries.getCharacter){var other=window.CharacterQueries.getCharacter(otherId);if(other)otherLabel=(other.name||'')+' '+(other.surname||'');}else if(otherType==='household'&&window.HouseholdQueries&&window.HouseholdQueries.getHousehold){var household=window.HouseholdQueries.getHousehold(otherId);if(household)otherLabel=household.name||otherLabel;}}catch(e){}return Object.assign({},t,{type:'transfer',direction:outgoing?'outgoing':'incoming',counterpartyName:otherLabel,fromCharacterId:t.payerType==='character'?t.payerId:null,toCharacterId:t.recipientType==='character'?t.recipientId:null,year:t.year,description:t.description||(outgoing?'Transfer to ':'Transfer from ')+otherLabel});});return legacy.concat(transfers).filter(function(t){if(opts.year!=null&&Number(t.year)!==Number(opts.year))return false;if(opts.status&&t.status!==opts.status)return false;return true;}).sort(function(a,b){return Number(b.year)-Number(a.year)||Number(b.timestamp)-Number(a.timestamp);});}
 function getCurrency(cid){var all=list(ACCOUNTS).filter(function(a){return a&&a.characterId===cid;});return 'G';}
 function getFinance(cid){var c=character(cid);if(!c)return null;var aa=accounts(cid),bank=aa.reduce(function(s,a){return s+(Number(a.balance)||0);},0),onHand=cash(c);return {characterId:cid,currency:getCurrency(cid),cashOnHand:onHand,bankBalance:Math.round(bank*100)/100,liquidFortune:Math.round((onHand+bank)*100)/100,accounts:aa,transactions:transactions(cid,{includeReversed:true})};}
-function addBankAccount(cid,input){input=input||{};if(!character(cid))return fail('Character not found.');var name=String(input.name||'').trim(),cur=currency(input.currency);if(!name)return fail('Account name is required.');if(!cur)return fail('Only G is supported.');var existingCurrency=getCurrency(cid);if(accounts(cid,{includeClosed:true}).length&&cur!==existingCurrency)return fail('A character uses one currency for cash and bank accounts. Existing accounts use '+existingCurrency+'.');var a={id:id('bank_account'),characterId:cid,name:name,institution:String(input.institution||'').trim(),accountType:String(input.accountType||'current'),currency:cur,balance:0,openedYear:Number.isInteger(Number(input.openedYear))?Number(input.openedYear):(window.getCurrentYear?window.getCurrentYear():new Date().getFullYear()),closedYear:null,status:'open',isPrimary:accounts(cid).length===0,historyCompleteFromYear:Number.isInteger(Number(input.openedYear))?Number(input.openedYear):(window.getCurrentYear?window.getCurrentYear():new Date().getFullYear()),openingBalance:0,notes:String(input.notes||''),createdAt:Date.now(),updatedAt:Date.now()};list(ACCOUNTS).push(a);changed({characterId:cid,accountId:a.id,action:'accountCreated'});return ok({account:Object.assign({},a)});}
+function addBankAccount(cid,input){input=input||{};if(!character(cid))return fail('Character not found.');var name=String(input.name||'').trim(),cur=currency(input.currency);if(!name)return fail('Account name is required.');if(!cur)return fail('Only G is supported.');var existingCurrency=getCurrency(cid);if(accounts(cid,{includeClosed:true}).length&&cur!==existingCurrency)return fail('A character uses one currency for cash and bank accounts. Existing accounts use '+existingCurrency+'.');var a={id:id('bank_account'),characterId:cid,name:name,institution:String(input.institution||'').trim(),accountType:String(input.accountType||'current'),currency:cur,balance:0,openedYear:Number.isInteger(Number(input.openedYear))?Number(input.openedYear):(window.getCurrentYear?window.getCurrentYear():new Date().getFullYear()),closedYear:null,status:'open',isPrimary:accounts(cid).length===0,historyCompleteFromYear:input.openedYear!=null&&input.openedYear!==''&&Number.isInteger(Number(input.openedYear))?Number(input.openedYear):(window.getCurrentYear?window.getCurrentYear():new Date().getFullYear()),openingBalance:0,notes:String(input.notes||''),createdAt:Date.now(),updatedAt:Date.now()};list(ACCOUNTS).push(a);changed({characterId:cid,accountId:a.id,action:'accountCreated'});return ok({account:Object.assign({},a)});}
 function closeBankAccount(aid,year){var a=account(aid);if(!a)return fail('Bank account not found.');if(a.status==='closed')return ok({unchanged:true});if(Math.abs(Number(a.balance)||0)>0.000001)return fail('Transfer the account balance out before closing this account.');a.status='closed';a.closedYear=Number.isInteger(Number(year))?Number(year):(window.getCurrentYear?window.getCurrentYear():new Date().getFullYear());a.updatedAt=Date.now();a.isPrimary=false;changed({characterId:a.characterId,accountId:aid,action:'accountClosed'});return ok({account:Object.assign({},a)});}
 function recordPayment(input){
 input=input||{};var amount=Number(input.amount);if(!Number.isFinite(amount)||amount<=0)return fail('Payment amount must be greater than zero.');amount=Math.round((amount+Number.EPSILON)*100)/100;
@@ -75,7 +75,7 @@ function getFinanceAtYear(cid, referenceYear) {
     var unknown = [];
     rows.forEach(function (a) {
         var openedYear = Number(a.openedYear);
-        if (!Number.isInteger(openedYear)) {
+        if (a.openedYear == null || a.openedYear === '' || !Number.isInteger(openedYear)) {
             unknown.push(a.id || 'unnamed account');
             return;
         }
@@ -88,7 +88,7 @@ function getFinanceAtYear(cid, referenceYear) {
         var allEvents = [];
         payments.forEach(function (t) {
             if (!t || (t.fromAccountId !== a.id && t.toAccountId !== a.id)) return;
-            if (!Number.isInteger(Number(t.year)) || !Number.isFinite(Number(t.amount))) {
+            if (t.year == null || t.year === '' || !Number.isInteger(Number(t.year)) || !Number.isFinite(Number(t.amount))) {
                 unknown.push(a.id || 'unnamed account');
                 return;
             }
@@ -116,9 +116,9 @@ function getFinanceAtYear(cid, referenceYear) {
             unknown.push(a.id || 'unnamed account');
             return;
         }
-        if (a.status === 'closed' && Number.isInteger(Number(a.closedYear)) && targetYear > Number(a.closedYear)) {
+        if (a.status === 'closed' && a.closedYear != null && a.closedYear !== '' && Number.isInteger(Number(a.closedYear)) && targetYear > Number(a.closedYear)) {
             historicalBalance = 0;
-        } else if (a.status === 'closed' && !Number.isInteger(Number(a.closedYear))) {
+        } else if (a.status === 'closed' && (a.closedYear == null || a.closedYear === '' || !Number.isInteger(Number(a.closedYear)))) {
             unknown.push(a.id || 'unnamed account');
             return;
         }
