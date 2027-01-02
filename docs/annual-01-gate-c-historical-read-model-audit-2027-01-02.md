@@ -36,7 +36,7 @@ PR #347 was merged at `44228ee85f34a5eaec253c6f47c8d83732dfd897`. Its PR-head No
 ### 2. Enterprise ownership, shareholdings and equity
 
 **Implemented source contracts:**
-- New enterprises receive a dated owner baseline, including an explicit unowned state. Direct owner changes now append history even when no display name is supplied. Existing succession paths already record dated owner changes.
+- New enterprises receive dated owner and public/private ownership-type baselines, including an explicit unowned state. Direct owner changes and public/private classification changes append history even when no display name is supplied. Existing succession paths already record dated owner changes.
 - New enterprises receive a share-register baseline at founding. Share acquisitions, changes, transfers and removals are replayed from that baseline. The query validates event chains and reconciles the final share state with current shareholder records.
 - Equity valuations are projected from dated valuation entries. A backdated valuation no longer overwrites the current latest valuation.
 
@@ -44,7 +44,7 @@ PR #347 was merged at `44228ee85f34a5eaec253c6f47c8d83732dfd897`. Its PR-head No
 
 **Legacy boundary:** Older enterprises without an explicit share-register baseline, complete shareholder event chains, dated owner state or valuation history remain unknown. Current owner/share/value fields are not backfilled into the past. A first valuation only establishes history from its own year onward.
 
-**Remaining limitation:** The enterprise query covers owner identity, shareholding and equity value. It does not yet expose a complete historical projection for every enterprise attribute such as public/private ownership classification or every possible institutional owner category. Historical net worth remains incomplete where those source histories are absent.
+**Remaining limitation:** The enterprise query covers owner identity, public/private ownership classification, shareholding and equity value. Legacy records without dated baselines or complete event chains remain unknown, and other enterprise attributes are not implied to be historically complete. Historical net worth remains incomplete where those source histories are absent.
 
 **Decision:** New enterprise records and supported ownership/share/valuation mutations now have a usable dated read model. Legacy records remain explicitly incomplete until their provenance is established.
 
