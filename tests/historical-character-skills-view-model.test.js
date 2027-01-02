@@ -75,7 +75,7 @@ test('historical Skills snapshots do not reuse present-day subject, literacy, tr
     assert.equal(model.subjectProgress, null);
     assert.equal(model.traits, null);
     assert.equal(model.education, null);
-    assert.equal(model.educationHistory, null);
+    assert.deepEqual(Array.from(model.educationHistory), []);
     assert.equal(model.apprenticeship.available, false);
     assert.match(model.apprenticeship.reason, /selected-year/);
     assert.doesNotContain(calls, 'subject-progress');
