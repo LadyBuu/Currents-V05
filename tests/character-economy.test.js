@@ -100,3 +100,20 @@ test('personal cash history includes paid character transfers but ignores failed
     window.masterData.data.characters[0].wealth = 75;
     assert.equal(E.getFinanceAtYear('a', 2020).cashOnHand, 75);
 });
+
+
+test('storage normalization preserves an explicitly established personal cash baseline', () => {
+    global.window.TIME_CONSTANTS = { DEFAULT_YEAR: 2019, MIN_YEAR: -5000, MAX_YEAR: 5000 };
+    delete require.cache[require.resolve('../js/core/storage-schema.js')];
+    require('../js/core/storage-schema.js');
+    const defaults = window.createDefaultMasterDataOverride().data;
+    const normalized = window.normalizeMasterData({
+        schemaVersion: 4,
+        data: {
+            characters: [{ id: 'a', wealth: 125, cashHistoryStartYear: 2018, cashHistoryOpeningBalance: 90 }]
+        }
+    });
+    assert.equal(normalized.data.characters[0].cashHistoryStartYear, 2018);
+    assert.equal(normalized.data.characters[0].cashHistoryOpeningBalance, 90);
+    assert.ok(Array.isArray(defaults.characters));
+});
