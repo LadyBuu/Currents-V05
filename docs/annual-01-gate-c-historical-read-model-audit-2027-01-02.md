@@ -25,13 +25,18 @@ PR #347 was merged at `44228ee85f34a5eaec253c6f47c8d83732dfd897`. Its PR-head No
 
 ### 1. Personal cash, bank balances and personal debt
 
-**Finding:** Character cash, bank-account balances and personal debt are mutable current fields. There is no complete dated per-character balance ledger from which to reconstruct them.
+**Implemented source contracts:**
+- Bank accounts retain their existing dated opening balances and transaction histories. Legacy accounts without a verified baseline remain unknown.
+- Personal cash now has an explicit opening balance at the start of a stated year. Dated personal payments and paid transfers are replayed from that baseline. A mismatch with current cash, an undated event, or a request before the baseline makes the result unknown.
+- Personal debt now has an explicit opening balance and chronological dated balance snapshots. Character Manager routes debt updates through the canonical CharacterCommands mutation boundary. Untracked generic edits make the historical debt result unknown.
 
-**Current safe behaviour:** Historical net-worth calculations do not copy current personal cash, bank balances or debt into an earlier year. They mark these sources unknown and return a null historical net worth when the missing data prevents a complete result.
+**Legacy data:** Existing cash and debt balances are not backfilled from current values. Users must enter a historically verified opening amount. The app preserves an unknown result until then.
 
-**Required source contract:** Add dated opening balances and source-keyed debit/credit or balance-adjustment events for each personal account and debt instrument. All mutation paths (income, transfers, spending, borrowing, repayment, account opening/closure and imports) must write through that contract before a historical personal-balance query can be authoritative.
+**Consumer integration:** Historical WealthSystem calculations now consume the dated cash and debt snapshots when known, alongside dated bank balances. They no longer permanently classify those two sources as unknown after a valid baseline has been supplied.
 
-**Decision:** Blocked on complete source-history implementation. Do not backfill dates from current balances.
+**Remaining limitation:** Debt events are recorded as dated balance snapshots, not inferred borrowing or repayment causes. The app does not invent those causes. Historical net worth can still be incomplete because enterprise ownership/equity, residence ownership/valuation and other sources remain unresolved.
+
+**Decision:** Personal cash, bank and debt read models are implemented with honest legacy boundaries. Their verified values now flow into historical net-worth aggregation; they do not activate annual replay on year selection.
 
 ### 2. Enterprise ownership, shareholdings and equity
 
