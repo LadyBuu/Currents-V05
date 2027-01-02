@@ -2031,6 +2031,28 @@
         return 'Unknown';
     }
 
+    // Older records hold a dated owner or tenancy only in the current fields.
+    // Write it into history before a change overwrites that evidence.
+    function _preserveLegacyOwner(r) {
+        if (Array.isArray(r.ownershipHistory) && r.ownershipHistory.length) return;
+        if (!r.ownerType || !r.ownerId || !Number.isInteger(r.ownerSince)) return;
+        r.ownershipHistory = [{
+            ownerType: r.ownerType, ownerId: r.ownerId, ownerName: r.ownerName || null,
+            year: r.ownerSince, sequence: 0, action: 'legacy_owner_baseline',
+            source: 'ownerSince'
+        }];
+    }
+
+    function _preserveLegacyRental(r) {
+        if (Array.isArray(r.rentalHistory) && r.rentalHistory.length) return;
+        if (!r.renterType || !r.renterId || !Number.isInteger(r.rentStartYear)) return;
+        r.rentalHistory = [{
+            renterType: r.renterType, renterId: r.renterId, renterName: r.renterName || null,
+            rentAmount: r.rentAmount, startYear: r.rentStartYear, endYear: null,
+            action: 'rent_started', source: 'legacy_rent_baseline'
+        }];
+    }
+
     function setResidenceOwner(residenceId, ownerType, ownerId, options) {
         options = options || {};
         var r = _getResidenceRecord(residenceId);
@@ -2061,6 +2083,7 @@
             return _fail('INVALID_YEAR', 'Ownership cannot begin before the residence build year');
         }
 
+        _preserveLegacyOwner(r);
         if (!Array.isArray(r.ownershipHistory)) r.ownershipHistory = [];
         var previousOwner = null;
         r.ownershipHistory.forEach(function (entry, index) {
@@ -2170,6 +2193,7 @@
         var oldRenterName = r.renterName;
         var oldRent = r.rentAmount;
 
+        _preserveLegacyRental(r);
         if (r.renterId && Array.isArray(r.rentalHistory)) {
             for (var i = r.rentalHistory.length - 1; i >= 0; i--) {
                 if (!r.rentalHistory[i].endYear) {
@@ -2250,6 +2274,7 @@
         var oldRenterId = r.renterId;
         var oldRenterName = r.renterName;
 
+        _preserveLegacyRental(r);
         if (Array.isArray(r.rentalHistory)) {
             for (var i = r.rentalHistory.length - 1; i >= 0; i--) {
                 if (r.rentalHistory[i].renterId === oldRenterId &&
