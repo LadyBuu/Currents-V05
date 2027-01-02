@@ -293,3 +293,19 @@ test('historical Timeline uses dated rank definition snapshots', () => {
     assert.deepEqual(t.snapshot('a', 30).ranks, ['Revised Rank']);
     assert.deepEqual(t.snapshot('a', 40).ranks, ['Current Rank']);
 });
+
+test('settlement facility posts appear as jobs and events, named for the world era', () => {
+    const definitions = { window: {} };
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'settlement',
+        'settlement-feature-definitions.js'), 'utf8'), definitions);
+    const data = world();
+    data.settlementEra = 'modern';
+    data.settlementData = { town: { facilityStaff: [{ id: 's', featureId: 'infirmary', characterId: 'a',
+        title: 'Nurse', annualWage: 10, startYear: 30, endYear: 33 }] } };
+    const history = TimelineData.create(data, { lifeState, isValidYear,
+        facilityJobs: definitions.window.SettlementFeatureDefinitions.getFacilityJobs });
+
+    assert.deepEqual(history.snapshot('a', 33).jobs, ['Nurse at the Hospital, Harbour']);
+    assert.deepEqual(history.snapshot('a', 34).jobs, []);
+    assert.ok(history.snapshot('a', 30).happened.some(e => e.title === 'Ada started as Nurse at the Hospital'));
+});

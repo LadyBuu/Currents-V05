@@ -626,6 +626,33 @@
     });
 
     // =========================================================================
+    // FACILITY JOBS
+    // =========================================================================
+
+    // Every facility appointment a character has held, named for the world's
+    // era. startYear and endYear are the first and last years worked.
+    function getFacilityJobs(data, characterId) {
+        var settlements = (data && data.settlementData) || {};
+        var jobs = [];
+        Object.keys(settlements).forEach(function (locationId) {
+            (settlements[locationId].facilityStaff || []).forEach(function (record) {
+                if (!record || record.characterId !== characterId) return;
+                var feature = FEATURES.filter(function (f) { return f.id === record.featureId; })[0];
+                var variant = (ERA_VARIANTS[record.featureId] || {})[data.settlementEra];
+                jobs.push({
+                    locationId: locationId,
+                    facility: (variant && variant.name) || (feature && feature.name) || 'a facility',
+                    title: record.title,
+                    annualWage: record.annualWage,
+                    startYear: record.startYear,
+                    endYear: record.endYear
+                });
+            });
+        });
+        return jobs.sort(function (a, b) { return a.startYear - b.startYear; });
+    }
+
+    // =========================================================================
     // EXPORTS
     // =========================================================================
 
@@ -633,7 +660,8 @@
         FEATURES: FEATURES,
         FEATURE_CATEGORIES: FEATURE_CATEGORIES,
         ERAS: ERAS,
-        ERA_VARIANTS: ERA_VARIANTS
+        ERA_VARIANTS: ERA_VARIANTS,
+        getFacilityJobs: getFacilityJobs
     });
 
 })();
