@@ -383,6 +383,14 @@
         // preserves them if present.
         out.createdAt = _isMissing(r.createdAt) ? null : r.createdAt;
         out.updatedAt = _isMissing(r.updatedAt) ? null : r.updatedAt;
+        out.definitionHistory = Array.isArray(r.definitionHistory)
+            ? r.definitionHistory.filter(function (entry) {
+                return _isPlainObject(entry) && Number.isInteger(entry.effectiveYear)
+                    && _isPlainObject(entry.snapshot);
+            }).map(function (entry) {
+                return { effectiveYear: entry.effectiveYear, snapshot: Object.assign({}, entry.snapshot) };
+            }).sort(function (a, b) { return a.effectiveYear - b.effectiveYear; })
+            : [];
 
         return out;
     }
@@ -753,7 +761,11 @@
         for (var key in rank) {
             if (!Object.prototype.hasOwnProperty.call(rank, key)) continue;
             var v = rank[key];
-            if (Array.isArray(v)) {
+            if (key === 'definitionHistory' && Array.isArray(v)) {
+                out[key] = v.map(function (entry) {
+                    return { effectiveYear: entry.effectiveYear, snapshot: Object.assign({}, entry.snapshot || {}) };
+                });
+            } else if (Array.isArray(v)) {
                 out[key] = v.slice();
             } else if (_isPlainObject(v)) {
                 out[key] = Object.assign({}, v);
