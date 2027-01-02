@@ -14,7 +14,7 @@ function loadViewModels(currentYear) {
         CharacterState: {},
         CharacterQueries: {
             getCharacterSummary: id => id === 'subject' ? current : null,
-            getCharacterAtYear: id => id === 'subject' ? pastSubject : (id === 'relative' ? pastRelative : null)
+            getCharacterAtYear: (id, year) => id === 'subject' ? pastSubject : (id === 'relative' ? (year === currentYear ? { id: 'relative', name: 'Relative', birthYear: 1870, rankId: 'rank-current' } : pastRelative) : null)
         },
         CharacterCommands: {},
         FamilyQueries: {},
