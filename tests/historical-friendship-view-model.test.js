@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
-function loadFriendshipViewModels(currentYear, projectionUnavailableFor) {
+function loadFriendshipViewModels(currentYear, projectionUnavailableFor, projectionApiAvailable) {
     const subject = { id: 'subject', name: 'Subject', isDeceased: false };
     const friend = { id: 'friend', name: 'Friend', isDeceased: false };
     const records = [{
@@ -23,7 +23,7 @@ function loadFriendshipViewModels(currentYear, projectionUnavailableFor) {
         CharacterState: {},
         CharacterQueries: {
             getCharacterSummary: id => id === 'subject' ? subject : (id === 'friend' ? friend : null),
-            getCharacterAtYear: id => id === projectionUnavailableFor ? null : (id === 'subject' ? subject : (id === 'friend' ? friend : null))
+            getCharacterAtYear: projectionApiAvailable === false ? undefined : (id => id === projectionUnavailableFor ? null : (id === 'subject' ? subject : (id === 'friend' ? friend : null)))
         },
         CharacterCommands: {},
         FamilyQueries: {},
@@ -97,4 +97,9 @@ test('friendship enrichment does not fall back to a current friend summary', () 
     const model = loadFriendshipViewModels(1919, 'friend').buildFriendshipModel('subject');
     assert.equal(model.active.length, 0);
     assert.equal(model.former.length, 0);
+});
+
+test('friendship model does not fall back when selected-year projection API is missing', () => {
+    const models = loadFriendshipViewModels(1919, null, false);
+    assert.equal(models.buildFriendshipModel('subject'), null);
 });
