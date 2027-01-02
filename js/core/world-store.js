@@ -155,13 +155,22 @@
                 return null;
             }
             if (published() !== null) {
-                // The world used to be here and is gone: never fall back silently.
+                // The world used to be here and is gone. Never let storage.js
+                // interpret this as a first run and install an empty default world.
                 var backup = localStorage.getItem(BACKUP_KEY) || legacy;
-                if (backup && window.confirm('The saved world is missing from the browser database. ' +
-                    'Restore the older backup made when it was moved? It may be out of date.')) {
-                    return moveFromLocalStorage(backup);
+                if (!backup) {
+                    throw new Error(
+                        'The saved world is missing from IndexedDB and no local backup is available. ' +
+                        'The page was stopped to avoid replacing your data with an empty world.'
+                    );
                 }
-                return null;
+                if (!window.confirm('The saved world is missing from the browser database. ' +
+                    'Restore the older backup made when it was moved? It may be out of date.')) {
+                    throw new Error(
+                        'The saved world is missing from IndexedDB. Backup restoration was declined; no data was changed.'
+                    );
+                }
+                return moveFromLocalStorage(backup);
             }
             return legacy === null ? null : moveFromLocalStorage(legacy);
         }).then(function () {
