@@ -84,7 +84,7 @@ test('events can be filtered, and any person read in any year', async (t) => {
     assert.match(await page.locator('#residentCount').textContent(), /^2 people/);
     await page.locator('#placeView [data-goto]').click();
     assert.equal(await page.locator('#placeYear').inputValue(), '30');
-    assert.match(await page.locator('#residentCount').textContent(), /^2 people/);
+    assert.match(await page.locator('#residentCount').textContent(), /^1 person/);
     await page.click('#lifeTab');
 
     await page.locator('#lifeYear').fill('-1');
