@@ -146,3 +146,18 @@ test('personal debt history detects untracked edits and rejects out-of-order bal
     assert.match(result.debtHistoryReason, /does not reconcile/i);
     assert.equal(result.debt, null);
 });
+
+
+test('personal cash history refuses backdated event sequences that imply negative cash', () => {
+    const E = setup();
+    assert.equal(E.establishCashBaseline('a', 2019, 100).success, true);
+    assert.equal(E.recordPayment({
+        toCharacterId: 'a', amount: 100, currency: 'G', year: 2020
+    }).success, true);
+    assert.equal(E.recordPayment({
+        fromCharacterId: 'a', amount: 120, currency: 'G', year: 2019
+    }).success, true);
+    const result = E.getFinanceAtYear('a', 2019);
+    assert.equal(result.cashKnown, false);
+    assert.match(result.cashHistoryReason, /negative intermediate balance/i);
+});
