@@ -161,3 +161,23 @@ test('personal cash history refuses backdated event sequences that imply negativ
     assert.equal(result.cashKnown, false);
     assert.match(result.cashHistoryReason, /negative year-end balance/i);
 });
+
+
+test('legacy bank accounts become historically queryable only after an explicit dated baseline', () => {
+    const E = setup();
+    const account = {
+        id: 'legacy-bank', characterId: 'a', name: 'Legacy', currency: 'G',
+        balance: 150, openedYear: 2010, status: 'open'
+    };
+    window.masterData.data.characterBankAccounts = [account];
+    assert.equal(E.getFinanceAtYear('a', 2015).bankKnown, false);
+    assert.equal(E.establishBankAccountBaseline('legacy-bank', 2015, 150).success, true);
+    assert.equal(E.recordPayment({
+        fromCharacterId: 'a', toCharacterId: 'a', fromAccountId: 'legacy-bank',
+        amount: 50, currency: 'G', year: 2016, category: 'withdrawal'
+    }).success, true);
+    assert.equal(E.getFinanceAtYear('a', 2014).bankKnown, false);
+    assert.equal(E.getFinanceAtYear('a', 2015).bankBalance, 150);
+    assert.equal(E.getFinanceAtYear('a', 2016).bankBalance, 100);
+    assert.equal(E.getFinanceAtYear('a', 2016).bankKnown, true);
+});
