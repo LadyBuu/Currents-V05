@@ -124,3 +124,13 @@ test('character-romance-tab.js explains unavailable selected-year character data
     assert.match(source,
         /Character or its selected-year projection could not be loaded\. Current character data was not substituted\./);
 });
+
+test('Romance resolves rank rules against the selected world year', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-view-models.js'),
+        'utf8'
+    );
+    assert.match(source,
+        /var rank = resolveRankDisplay\(summary\.rankId, currentYear\);/,
+        'multiple-spouse rank rules must use the selected-year rank definition');
+});
