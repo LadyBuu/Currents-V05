@@ -71,6 +71,7 @@ test('historical Skills snapshots do not reuse present-day subject, literacy, tr
     const { model, calls } = loadSkillsViewModels(1900, 1925);
 
     assert.equal(model.historicalSnapshot, true);
+    assert.equal(model.historicalProfessionsMayBeIncomplete, true);
     assert.equal(model.literacy, null);
     assert.equal(model.subjectProgress, null);
     assert.equal(model.traits, null);
