@@ -212,6 +212,10 @@ test('Household Overview filters future name changes and labels undated history 
         'undated or unreadable name history must be distinguished from an empty history');
     assert.ok(overview.includes('if (!nameHistoryIncomplete) {'),
         'the name-since claim must not be derived from incomplete chronology');
+    assert.ok(overview.includes('since: last.year,'),
+        'year zero must remain a valid name-change year');
+    assert.ok(overview.includes('Math.floor(summary.foundedYear) === summary.foundedYear'),
+        'founded-year fallback must use a valid integer year');
     assert.ok(overview.includes('Some name-change records have unknown dates and are not shown in this selected-year view.'),
         'the tab must explain omitted undated name changes');
 });
