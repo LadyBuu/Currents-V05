@@ -262,6 +262,39 @@
         return value;
     }
 
+    function _rankDefinitionSnapshot(rank) {
+        var snapshot = {};
+        Object.keys(rank || {}).forEach(function (key) {
+            if (key === 'id' || key === 'createdAt' || key === 'updatedAt' || key === 'definitionHistory') return;
+            var value = rank[key];
+            if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+                snapshot[key] = value;
+            } else if (Array.isArray(value)) {
+                snapshot[key] = value.slice();
+            } else if (_isPlainObject(value)) {
+                snapshot[key] = Object.assign({}, value);
+            }
+        });
+        return snapshot;
+    }
+
+    function _appendRankDefinitionHistory(history, effectiveYear, rank) {
+        var rows = Array.isArray(history) ? history.slice() : [];
+        var snapshot = _rankDefinitionSnapshot(rank);
+        var replaced = false;
+        rows = rows.map(function (entry) {
+            if (entry && entry.effectiveYear === effectiveYear) {
+                replaced = true;
+                return { effectiveYear: effectiveYear, snapshot: snapshot };
+            }
+            return entry;
+        });
+        if (!replaced) rows.push({ effectiveYear: effectiveYear, snapshot: snapshot });
+        rows.sort(function (a, b) { return a.effectiveYear - b.effectiveYear; });
+        return rows;
+    }
+
+
     // =========================================================================
     // 4. PERSISTENCE
     // =========================================================================
@@ -351,11 +384,15 @@
             return _fail('sourceRankId "' + defaults.sourceRankId + '" does not exist.');
         }
 
+        var createdYear = window.getCurrentYear();
         var candidate = Object.assign({}, defaults, {
             id: window.generateId('rank'),
             createdAt: Date.now(),
             updatedAt: Date.now()
         });
+        if (window.isValidYear(createdYear) === true) {
+            candidate.definitionHistory = [{ effectiveYear: createdYear, snapshot: _rankDefinitionSnapshot(candidate) }];
+        }
 
         var validation = RR.validate(candidate);
         if (!validation.valid) {
@@ -402,7 +439,20 @@
             return _fail(coherence.errors.join('; '));
         }
 
-        var patch = Object.assign({}, updates, { updatedAt: Date.now() });
+        var effectiveYear = _resolveYear(updates.effectiveYear);
+        if (!_isValidYearOrMissing(effectiveYear) || window.isValidYear(effectiveYear) !== true) {
+            return _fail('effectiveYear must be a valid world year.');
+        }
+        var definitionPatch = Object.assign({}, current, updates);
+        delete definitionPatch.effectiveYear;
+        var history = _appendRankDefinitionHistory(
+            current.definitionHistory, effectiveYear, definitionPatch
+        );
+        var patch = Object.assign({}, updates, {
+            updatedAt: Date.now(),
+            definitionHistory: history
+        });
+        delete patch.effectiveYear;
 
         try {
             var updated = RS._updateRank(rankId, patch);
