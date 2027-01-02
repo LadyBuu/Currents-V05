@@ -443,6 +443,16 @@
         if (!_isValidYearOrMissing(effectiveYear) || window.isValidYear(effectiveYear) !== true) {
             return _fail('effectiveYear must be a valid world year.');
         }
+        if (effectiveYear < window.getCurrentYear()) {
+            var currentDefinition = _rankDefinitionSnapshot(current);
+            var missingHistoricalFields = Object.keys(currentDefinition).filter(function (key) {
+                return !Object.prototype.hasOwnProperty.call(updates, key);
+            });
+            if (missingHistoricalFields.length) {
+                return _fail('A backdated rank definition requires a complete snapshot; missing: '
+                    + missingHistoricalFields.join(', ') + '.');
+            }
+        }
         var definitionPatch = Object.assign({}, current, updates);
         delete definitionPatch.effectiveYear;
         var history = _appendRankDefinitionHistory(
