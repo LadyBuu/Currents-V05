@@ -110,3 +110,16 @@ Those items belong to the separate finance, employment and annual-coordinator wo
 **Gate C is not marked complete.** The implemented read models above are retained and verified, but the remaining requirements cannot be satisfied by adding wrappers around mutable current fields. Gate C can close only when the missing dated source contracts are implemented, imported legacy records retain an honest unknown boundary, and the affected consumers are covered by selected-year regression tests.
 
 Until then, historical summaries must distinguish known values from unknown values and must not report a complete net worth, department definition, office assignment or enterprise interest when its source history is incomplete.
+
+
+### 8. Personal cash history
+
+**Implemented:** Character Economy now supports an explicit, one-time opening cash baseline (balance at the start of a stated year). The Character Manager exposes this as a deliberate data-entry action; it does not infer a past opening balance from today's cash.
+
+Historical cash is reconstructed from dated personal cash transactions and paid character transfers. Bank-account movements are excluded from cash and continue to be reconstructed through the account ledger. Reversals are represented by their compensating transaction and therefore participate in the same reconstruction.
+
+**Integrity guard:** A cash snapshot is reported as known only when an explicit baseline exists, the requested year is not before it, every relevant transaction has a valid year and amount, and replaying the dated cash events reconciles exactly (to cent precision) with the current character cash. If a generic character edit or another untracked mutation changes cash, the historical cash result becomes unknown rather than silently returning a fabricated balance.
+
+**Legacy data:** Existing characters remain unknown until a historically verified opening balance is entered. The baseline cannot be silently replaced. The baseline fields survive storage normalization.
+
+**Remaining limitation:** This closes dated cash reconstruction for the supported Character Economy payment and transfer paths, but does not establish personal debt history. Debt edits are still mutable current values and require their own dated mutation contract before historical debt can be reported. This change does not add a personal-debt reconciliation stage to year navigation.
