@@ -640,32 +640,40 @@
         }, errors);
     }
 
-    function _buildFriendshipStatsBlock(subjectId, errors) {
+    function _buildFriendshipStatsBlock(subjectId, snapshotYear, errors) {
         return _safe('stats', function () {
-            var raw = FrQ.getFriendshipStats(subjectId);
-            if (!raw || typeof raw !== 'object') {
-                return {
-                    totalFriends: 0, averageStrength: null,
-                    earliestStartYear: null, strongestFriendId: null,
-                    strongestStrength: null,
-                    tierBreakdown: { acquaintance: 0, friend: 0, close_friend: 0, best_friend: 0, unknown: 0 }
-                };
+            // The active list is already year-resolved; current-only statistics
+            // would otherwise leak later friendship endings into this snapshot.
+            var all = FrQ.getFriendshipsForCharacter(subjectId, { year: snapshotYear });
+            if (!Array.isArray(all)) throw new Error('Year-resolved friendships are unavailable.');
+            var friends = all.filter(function (friend) { return friend && friend.status === 'ongoing'; });
+            var totalStrength = 0, strengthCount = 0, earliestStartYear = null, strongest = null;
+            var tiers = { acquaintance: 0, friend: 0, close_friend: 0, best_friend: 0, unknown: 0 };
+            for (var i = 0; i < friends.length; i++) {
+                var item = friends[i];
+                if (typeof item.strength === 'number') {
+                    totalStrength += item.strength;
+                    strengthCount++;
+                    if (!strongest || item.strength > strongest.strength) strongest = item;
+                }
+                if (typeof item.tier === 'string') {
+                    if (tiers[item.tier] === undefined) tiers[item.tier] = 0;
+                    tiers[item.tier]++;
+                } else {
+                    tiers.unknown++;
+                }
+                if (typeof item.startYear === 'number'
+                    && (earliestStartYear === null || item.startYear < earliestStartYear)) {
+                    earliestStartYear = item.startYear;
+                }
             }
             return {
-                totalFriends: (typeof raw.totalFriends === 'number') ? raw.totalFriends : 0,
-                averageStrength: (typeof raw.averageStrength === 'number') ? raw.averageStrength : null,
-                earliestStartYear: _isMissing(raw.earliestStartYear) ? null : raw.earliestStartYear,
-                strongestFriendId: raw.strongestFriendId || null,
-                strongestStrength: (typeof raw.strongestStrength === 'number') ? raw.strongestStrength : null,
-                tierBreakdown: raw.tierBreakdown && typeof raw.tierBreakdown === 'object'
-                    ? {
-                        acquaintance: raw.tierBreakdown.acquaintance || 0,
-                        friend: raw.tierBreakdown.friend || 0,
-                        close_friend: raw.tierBreakdown.close_friend || 0,
-                        best_friend: raw.tierBreakdown.best_friend || 0,
-                        unknown: raw.tierBreakdown.unknown || 0
-                    }
-                    : { acquaintance: 0, friend: 0, close_friend: 0, best_friend: 0, unknown: 0 }
+                totalFriends: friends.length,
+                averageStrength: strengthCount > 0 ? Math.round(totalStrength / strengthCount) : null,
+                earliestStartYear: earliestStartYear,
+                strongestFriendId: strongest ? strongest.friendId : null,
+                strongestStrength: strongest ? strongest.strength : null,
+                tierBreakdown: tiers
             };
         }, errors);
     }
@@ -694,7 +702,7 @@
             best:   _buildBestFriendBlock(characterId, currentYear, errors),
             active: _buildFriendshipListBlock(characterId, currentYear, false, errors) || [],
             former: _buildFriendshipListBlock(characterId, currentYear, true, errors) || [],
-            stats:  _buildFriendshipStatsBlock(characterId, errors),
+            stats:  _buildFriendshipStatsBlock(characterId, currentYear, errors),
             errors: errors
         };
     }
@@ -853,22 +861,31 @@
         }, errors);
     }
 
-    function _buildRomanceStatsBlock(subjectId, errors) {
+    function _buildRomanceStatsBlock(subjectId, snapshotYear, errors) {
         return _safe('stats', function () {
-            var raw = RQm.getRomanceStats(subjectId);
-            if (!raw || typeof raw !== 'object') {
-                return {
-                    totalRelationships: 0, activeRelationships: 0,
-                    activeCommitted: 0, activeCasual: 0, activeOneNight: 0,
-                    activeAffairs: 0, earliestStartYear: null,
-                    institutions: [], hasActiveAffair: false
-                };
+            // Use the same year-resolved relationship projection as the visible
+            // Current and Former lists. Current-state statistics can describe a
+            // later relationship state than the selected world year.
+            var all = RQm.getRomanticRelationships(subjectId, { year: snapshotYear });
+            if (!Array.isArray(all)) throw new Error('Year-resolved romance relationships are unavailable.');
+            var active = all.filter(function (rel) { return rel && rel.status === 'ongoing'; });
+            var activeCommitted = 0, activeCasual = 0, activeOneNight = 0, activeAffairs = 0;
+            var earliestStartYear = null, seenInst = {}, institutions = [], hasAffair = false;
+            for (var i = 0; i < all.length; i++) {
+                var rel = all[i];
+                if (!rel) continue;
+                if (typeof rel.startYear === 'number'
+                    && (earliestStartYear === null || rel.startYear < earliestStartYear)) {
+                    earliestStartYear = rel.startYear;
+                }
             }
-            var active = RQm.getActiveCommittedPartners(subjectId);
-            var seenInst = {};
-            var institutions = [];
-            for (var i = 0; i < active.length; i++) {
-                var inst = active[i].institution;
+            for (var j = 0; j < active.length; j++) {
+                var item = active[j];
+                if (item.type === 'committed') activeCommitted++;
+                else if (item.type === 'casual_dating') activeCasual++;
+                else if (item.type === 'one_night_stand') activeOneNight++;
+                if (item.isAffair === true) { activeAffairs++; hasAffair = true; }
+                var inst = item.isCommitted === true ? item.institution : null;
                 if (!inst || seenInst[inst]) continue;
                 seenInst[inst] = true;
                 institutions.push({
@@ -878,17 +895,14 @@
                     color: RUI.attributeColor(inst) || null
                 });
             }
-            var hasAffair = false;
-            try { hasAffair = AQ.isHavingAffair(subjectId) === true; }
-            catch (e) { hasAffair = false; }
             return {
-                totalRelationships: (typeof raw.totalRelationships === 'number') ? raw.totalRelationships : 0,
-                activeRelationships: (typeof raw.activeRelationships === 'number') ? raw.activeRelationships : 0,
-                activeCommitted: (typeof raw.activeCommitted === 'number') ? raw.activeCommitted : 0,
-                activeCasual: (typeof raw.activeCasual === 'number') ? raw.activeCasual : 0,
-                activeOneNight: (typeof raw.activeOneNight === 'number') ? raw.activeOneNight : 0,
-                activeAffairs: (typeof raw.activeAffairs === 'number') ? raw.activeAffairs : 0,
-                earliestStartYear: _isMissing(raw.earliestStartYear) ? null : raw.earliestStartYear,
+                totalRelationships: all.length,
+                activeRelationships: active.length,
+                activeCommitted: activeCommitted,
+                activeCasual: activeCasual,
+                activeOneNight: activeOneNight,
+                activeAffairs: activeAffairs,
+                earliestStartYear: earliestStartYear,
                 institutions: institutions,
                 hasActiveAffair: hasAffair
             };
@@ -947,7 +961,7 @@
             current:  currentBlock,
             affairs:  affairsBlock,
             former:   _buildRomanceFormerBlock(characterId, subjectDeceased, currentYear, errors) || [],
-            stats:    _buildRomanceStatsBlock(characterId, errors),
+            stats:    _buildRomanceStatsBlock(characterId, currentYear, errors),
             errors:   errors
         };
     }
