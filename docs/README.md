@@ -44,7 +44,7 @@ These documents preserve dated investigations, implementation designs and eviden
 - [Gate B residence occupancy continuity](annual-01-gate-b-residence-occupancy-continuity.md)
 - [Gate B household heirs](annual-01-gate-b-historical-household-heirs.md)
 - [Gate B enterprise owner succession](annual-01-gate-b-enterprise-owner-succession.md)
-- [Gate C historical read-model closeout](annual-01-gate-c-historical-read-model-audit-2027-01-02.md)
+- [IndexedDB migration implementation record](indexeddb-migration-plan.md): shipped storage architecture, recovery boundaries and remaining cleanup.
 - [Education progression replay design](annual-01-education-progression-replay-design.md)
 
 ### Economy, finance and employment
