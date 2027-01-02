@@ -79,17 +79,6 @@ padding: 1.5rem;
 .form-group .role-icons label:has(input:checked) { border-color:var(--accent); background:var(--accent-dim); color:var(--accent); }
 .role-icons label:has(input:focus-visible) { outline:2px solid var(--accent); }
 
-@media (max-width: 768px) {
-  .app-layout {
-flex-direction: column;
-  }.tab-content-wrapper {
-padding: 1rem;
-  }
-
-}
-
-
-
 /* Shared manager topbar baseline */
 
 /* Shared manager shell: one consistent header and a single-row tab rail. */

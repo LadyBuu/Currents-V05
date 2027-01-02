@@ -729,17 +729,11 @@ display: block;
 }
 
 @media (max-width: 768px) {
-  .app-layout {
-flex-direction: row;
-  }.main-panel {
-width: 100%; min-width: 0; flex: 1 1 100%;
+  .main-panel {
+width: 100%;  
   }
 
   
-
-  .tab-content-wrapper {
-padding: .85rem;
-  }
 
   .hh-econ-grid-3, .hh-econ-grid-4, .hh-econ-grid-5 {
 grid-template-columns: repeat(2,minmax(0,1fr));
@@ -1082,10 +1076,6 @@ min-height: 2.5rem;
 @media (max-width: 600px) {
   #createHouseholdBtn {
 white-space: nowrap;
-  }
-
-  .tab-content-wrapper {
-padding: .65rem;
   }
 
   .hh-tab {

@@ -907,7 +907,6 @@
            ============================================================ */
         @media (max-width: 768px) {
             /* Shared manager shell owns responsive header and tab-rail sizing. */
-            .app-layout { flex-direction: column; }.tab-content-wrapper { padding: 1rem; }
             .ct-names__form-row { grid-template-columns: 1fr; }
             .ct-appearance__grid { grid-template-columns: 1fr; }
             .ct-mythology__list-grid { grid-template-columns: 1fr; }
