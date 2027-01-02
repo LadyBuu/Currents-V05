@@ -43,7 +43,9 @@ Romance remains in Family tree by design. Family and social graphs are kept sepa
 
 The People finder is independent of the selected-character root. It compares any two or more characters and reports direct family/social facts, relationship chains for indirect connections, and whether no relationship path exists.
 
-The **Filter connections** panel sits above the graph and can include/exclude family, romance, friendship/foster links, rivalry/enmity, work/apprenticeship and ended relationships. Filters apply immediately to the displayed graph in either tab; **Reset** restores all categories. This makes dense connected components easier to inspect without changing or deleting relationship data. The comparison finder always evaluates the full relationship data, so hiding a category does not change the underlying answer.
+The **Filter connections** panel sits above the graph and can include/exclude family, romance, friendship/foster links, rivalry/enmity, work/apprenticeship and ended relationships. Filters apply immediately to the displayed graph in either tab.
+
+For especially dense family networks, change **View** to **Focus on family branch**. The selected character in the sidebar becomes the branch root. Choose ancestors, descendants or both, then set the number of generations to include. Branch expansion follows biological and adoptive parent-child links only; partners and social connections are still drawn when both endpoints are inside the chosen branch, but they do not pull unrelated branches into view. Switch back to **All connected people** to restore the full connected component. **Reset** restores the default view and all relationship categories. These controls affect only the display, never relationship records. The comparison finder always evaluates the full relationship data.
 
 ## Data sources
 
