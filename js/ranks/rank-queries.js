@@ -209,7 +209,8 @@
      */
     function getRankAtYear(rankId, referenceYear) {
         if (!_hasId(rankId) || !Number.isInteger(referenceYear)) return null;
-        if (typeof window.isValidYear === 'function' && window.isValidYear(referenceYear) !== true) return null;
+        if (typeof window !== 'undefined' && typeof window.isValidYear === 'function'
+            && window.isValidYear(referenceYear) !== true) return null;
         var rank = RS.getRank(rankId);
         if (!rank) return null;
         var history = Array.isArray(rank.definitionHistory) ? rank.definitionHistory : [];
