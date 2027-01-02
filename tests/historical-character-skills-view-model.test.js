@@ -78,12 +78,12 @@ test('historical Skills snapshots do not reuse present-day subject, literacy, tr
     assert.deepEqual(Array.from(model.educationHistory), []);
     assert.equal(model.apprenticeship.available, false);
     assert.match(model.apprenticeship.reason, /selected-year/);
-    assert.doesNotContain(calls, 'subject-progress');
-    assert.doesNotContain(calls, 'literacy');
-    assert.doesNotContain(calls, 'traits');
-    assert.doesNotContain(calls, 'education');
-    assert.doesNotContain(calls, 'education-history');
-    assert.doesNotContain(calls, 'apprenticeship');
+    assert.equal(calls.includes('subject-progress'), false, 'subject-progress is not read for historical snapshots');
+    assert.equal(calls.includes('literacy'), false, 'literacy is not read for historical snapshots');
+    assert.equal(calls.includes('traits'), false, 'traits is not read for historical snapshots');
+    assert.equal(calls.includes('education'), false, 'education is not read for historical snapshots');
+    assert.equal(calls.includes('education-history'), false, 'education-history is not read for historical snapshots');
+    assert.equal(calls.includes('apprenticeship'), false, 'apprenticeship is not read for historical snapshots');
 });
 
 test('historical profession projections do not fall back to current skill, primary or specialisations', () => {
