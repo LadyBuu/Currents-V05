@@ -555,7 +555,7 @@
         }
         var mutualCount = 0;
         try {
-            var mutual = FrQ.getMutualFriends(subjectId, friendProjection.friendId);
+            var mutual = FrQ.getMutualFriends(subjectId, friendProjection.friendId, { year: currentYear });
             if (Array.isArray(mutual)) mutualCount = mutual.length;
         } catch (e) { mutualCount = 0; }
         var tier = typeof friendProjection.tier === 'string' ? friendProjection.tier : null;

@@ -37,7 +37,8 @@ function loadFriendshipViewModels(currentYear) {
                     status: record.endYear >= options.year ? 'ongoing' : record.status,
                     endYear: record.endYear > options.year ? null : record.endYear
                 })),
-            getMutualFriends: () => [],
+            getMutualFriends: (aId, bId, options) =>
+                options && options.year === 1919 ? ['mutual-friend'] : [],
             // This deliberately represents the later/current state.
             getFriendshipStats: () => ({
                 totalFriends: 0, averageStrength: null, earliestStartYear: null,
@@ -73,6 +74,7 @@ test('friendship statistics reflect the selected year instead of current relatio
     assert.equal(model.stats.strongestFriendId, 'friend');
     assert.equal(model.stats.strongestStrength, 80);
     assert.equal(model.stats.tierBreakdown.close_friend, 1);
+    assert.equal(model.active[0].mutualFriendCount, 1, 'mutual friends use the selected year');
 });
 
 test('friendship statistics stop counting a friendship after its effective end year', () => {
@@ -83,4 +85,5 @@ test('friendship statistics stop counting a friendship after its effective end y
     assert.equal(model.stats.averageStrength, null);
     assert.equal(model.stats.strongestFriendId, null);
     assert.equal(model.stats.strongestStrength, null);
+    assert.equal(model.former[0].mutualFriendCount, 0, 'later/current mutual links do not leak into the past snapshot');
 });
