@@ -2080,10 +2080,16 @@
             var key = category + ':' + id + ':' + label;
             if (seen[key]) return null;
             seen[key] = true;
-            var historicalOther = historicalYear && typeof CQ.getCharacterAtYear === 'function'
-                ? CQ.getCharacterAtYear(id, snapshotYear) : null;
-            if (historicalYear && typeof CQ.getCharacterAtYear === 'function' && !historicalOther) return null;
-            var other = historicalOther || CQ.getCharacterSummary(id);
+            // A selected-year overview must never fall back to a live summary.
+            // If the historical projection API is unavailable or has no record,
+            // omit the row rather than presenting present-day age/status as history.
+            var historicalOther = null;
+            if (historicalYear) {
+                if (typeof CQ.getCharacterAtYear !== 'function') return null;
+                historicalOther = CQ.getCharacterAtYear(id, snapshotYear);
+                if (!historicalOther) return null;
+            }
+            var other = historicalYear ? historicalOther : CQ.getCharacterSummary(id);
             if (!other) return null;
             var row = {
                 id: id,
