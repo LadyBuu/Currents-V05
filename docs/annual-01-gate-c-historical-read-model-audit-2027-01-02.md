@@ -1,139 +1,78 @@
 # ANNUAL-01 Gate C — Historical Read-Model Closeout Audit
 
 **Date:** 2027-01-02  
-**Status:** Implementation review complete; Gate C is not fully closable without additional dated source history.  
-**Scope:** Historical read models and consumers only. This audit does not authorise new financial, tax, treasury, ownership or employment policy.
+**Status:** Implementation closeout recorded; explicitly deferred policy and provenance dependencies remain.  
+**Scope:** Historical read models, selected-year consumers and safe reconciliation. This audit does not authorise new financial, tax, treasury, ownership or employment policy.
 
 ## Executive result
 
-The repository has several reliable historical projections and correctly fails closed where the underlying facts are not dated. The remaining Gate C gaps are not ordinary query omissions: several domains do not record the facts needed to reconstruct a past balance or definition. Returning current values for those years would be a regression in historical correctness.
+Gate C's safe, independently implementable read-model work is merged. Historical queries fail closed when source facts are missing, malformed or inconsistent. The repository does not treat today's mutable values as evidence of past state.
 
-The following work is already present on `main`:
+Merged work includes:
+- **#345:** Timeline selected-year integrity and historical controls.
+- **#346:** settlement-interest retry correction-awareness; stale retries reject changed prior-year snapshots rather than silently no-op.
+- **#347:** historical death dates respected during enterprise annual employment processing.
+- **#349–#352:** family/Timeline rank corrections, dated rank-definition history, personal bank history and Timeline place-year controls.
+- **#355:** production selected-year reconciliation verified. The coordinator has one real stage, `character-life-state`, with selected-year projection, deleted-record exclusion and persistence-failure rollback tests.
+- **#356:** personal cash, debt and bank history. Explicit verified opening baselines are required; untracked mutations invalidate the relevant historical result. WealthSystem consumes known snapshots.
+- **#357:** dated enterprise owner, ownership-type, shareholder and valuation history. New records receive explicit baselines; direct changes are recorded; broken or incomplete legacy histories remain unknown. WealthSystem consumes verified projections.
+- **#358:** education progression outcomes capture versioned source-input snapshots. This improves auditability but does not make cumulative learning replay-safe.
 
-- **Timeline:** PR #345 adds selected-year integrity and avoids presenting unsupported current state as historical fact.
-- **Household cash and debt:** dated household wealth and debt ledgers are exposed by `HouseholdEconomy`; missing opening balances remain unknown.
-- **Household assets:** `WealthSystem` projects assets only when acquisition, ownership and valuation histories support the requested year. Undated legacy assets are excluded and make historical net worth incomplete.
-- **Family:** `FamilyQueries` resolves parent edges, siblings, ancestors, descendants and orphan status from dated intervals and selected-year life state.
-- **Government assignments:** `GovernmentQueries` resolves dated appointment intervals. Historical projections suppress mutable current position/role labels and report that definition history is unknown.
-- **Education and Religion leadership:** PRs #300 and #301 add selected-year headmaster/teacher and religious-leader projections.
-- **Enterprise employment:** PR #347 passes the requested processing year into deceased-worker reconciliation and prevents a later death from ending earlier employment.
-- **Selected-year coordinator:** `YearReconciliation` currently has one production stage, `character-life-state` (priority 10), registered by `CharacterCommands`. Data Manager loads the coordinator before CharacterCommands and invokes it when the selected year changes. This stage reconciles only the canonical alive/deceased snapshot; it is not an annual financial or domain-wide replay pipeline. Production registration, selected-year execution, deleted-character exclusion and persistence-failure rollback are now covered by integration tests in `tests/year-reconciliation.test.js`.
+PR #355's integration checks passed. PRs #356, #357 and #358 each passed their Node and Chromium/browser-storage checks before squash merge. The #357 exact-head run passed both suites.
 
-PR #347 was merged at `44228ee85f34a5eaec253c6f47c8d83732dfd897`. Its PR-head Node and Chromium checks both passed. The integrated `main` workflow on that exact merge commit also passed: Node **978/978** and Chromium **92 passed, 0 failed, 1 skipped**. The one skip remains the known Story Organiser export/import deferral under INTEROP-01.
+## Verified source and consumer contracts
 
-## Remaining Gate C gaps
+### Personal finance
 
-### 1. Personal cash, bank balances and personal debt
+Character Economy supports explicit cash and debt opening baselines, dated cash transactions/transfers and dated debt balance snapshots. Bank accounts use dated opening balances and transaction histories. Character Manager routes supported updates through canonical commands. WealthSystem uses these snapshots for historical net worth.
 
-**Implemented source contracts:**
-- Bank accounts retain their existing dated opening balances and transaction histories. Legacy accounts without a verified baseline remain unknown.
-- Personal cash now has an explicit opening balance at the start of a stated year. Dated personal payments and paid transfers are replayed from that baseline. A mismatch with current cash, an undated event, or a request before the baseline makes the result unknown.
-- Personal debt now has an explicit opening balance and chronological dated balance snapshots. Character Manager routes debt updates through the canonical CharacterCommands mutation boundary. Untracked generic edits make the historical debt result unknown.
+No legacy balance is inferred from the current balance. Missing baselines, undated events, untracked edits or reconciliation mismatches leave the source unknown. Debt history records dated balances, not invented borrowing/repayment causes.
 
-**Legacy data:** Existing cash and debt balances are not backfilled from current values. Users must enter a historically verified opening amount. The app preserves an unknown result until then.
+### Enterprise ownership and equity
 
-**Consumer integration:** Historical WealthSystem calculations now consume the dated cash and debt snapshots when known, alongside dated bank balances. They no longer permanently classify those two sources as unknown after a valid baseline has been supplied.
+New enterprises receive dated owner and ownership-type baselines, including explicit unowned state, and a share-register baseline at founding. Supported owner, ownership-type and share changes append dated history. Dated valuation queries preserve current value when a valuation is entered for an earlier year.
 
-**Remaining limitation:** Debt events are recorded as dated balance snapshots, not inferred borrowing or repayment causes. The app does not invent those causes. Historical net worth can still be incomplete because enterprise ownership/equity, residence ownership/valuation and other sources remain unresolved.
+Historical queries validate event chains and reconcile projected history with current canonical state. Historical net worth consumes owner, shareholding and valuation projections. Legacy enterprises without complete dated provenance remain unknown; current owner/share/value fields are never backfilled into the past.
 
-**Decision:** Personal cash, bank and debt read models are implemented with honest legacy boundaries. Their verified values now flow into historical net-worth aggregation; they do not activate annual replay on year selection.
+### Household wealth and assets
 
-### 2. Enterprise ownership, shareholdings and equity
+Household cash/debt, personal cash/bank/debt, registered assets, residence ownership/valuation and enterprise equity have selected-year read models. WealthSystem records missing sources and returns an incomplete/null net-worth result when required inputs are unknown. It does not substitute current residence or enterprise values into earlier years.
 
-**Implemented source contracts:**
-- New enterprises receive dated owner and public/private ownership-type baselines, including an explicit unowned state. Direct owner changes and public/private classification changes append history even when no display name is supplied. Existing succession paths already record dated owner changes.
-- New enterprises receive a share-register baseline at founding. Share acquisitions, changes, transfers and removals are replayed from that baseline. The query validates event chains and reconciles the final share state with current shareholder records.
-- Equity valuations are projected from dated valuation entries. A backdated valuation no longer overwrites the current latest valuation.
+Legacy records still need verified baselines where possible. Residence and asset ownership/value histories must continue to distinguish unknown from known zero or unowned states. Registries must not double-count household and member holdings.
 
-**Consumer integration:** Historical net-worth aggregation now uses the dated owner, shareholder and equity valuation queries. It no longer automatically discards every enterprise as unaddressable. Verified holdings contribute to historical equity.
+### Family, ranks and Timeline
 
-**Legacy boundary:** Older enterprises without an explicit share-register baseline, complete shareholder event chains, dated owner state or valuation history remain unknown. Current owner/share/value fields are not backfilled into the past. A first valuation only establishes history from its own year onward.
+Family edge projections and derived kinship/orphan queries use dated intervals and selected-year life state. Dated rank definitions and Timeline place-year controls are merged. This establishes the read-model foundation, but it does not prove that every screen or secondary consumer has stopped reading mutable current relationship flags. Timeline and related cousin-owned work remain outside this implementation pass.
 
-**Remaining limitation:** The enterprise query covers owner identity, public/private ownership classification, shareholding and equity value. Legacy records without dated baselines or complete event chains remain unknown, and other enterprise attributes are not implied to be historically complete. Historical net worth remains incomplete where those source histories are absent.
+### Selected-year reconciliation and education
 
-**Decision:** New enterprise records and supported ownership/share/valuation mutations now have a usable dated read model. Legacy records remain explicitly incomplete until their provenance is established.
+Data Manager invokes YearReconciliation on selected-year changes. Its only production stage is `character-life-state`, which projects canonical alive/deceased state. It is not a full annual replay engine and does not replay mortality consequences, education, finance or settlement.
 
-### 3. Household asset and liability consolidation
+Education progression outcomes now retain a versioned input snapshot, including student academic/enrollment state, degree and curriculum inputs, institution policy, life state and pre-progression proficiencies. Progression remains non-replayable because cumulative learning mutations do not yet support source-keyed replacement and rollback across later years. No unsafe stage is registered.
 
-**Finding:** Household cash/debt, personal cash/bank/debt, registered assets, residence ownership/valuation and enterprise equity now have selected-year read models. Completeness is still record-specific: legacy assets, accounts, enterprises and residences may lack dated baselines or complete event chains.
+## Deferred dependencies and ownership boundaries
 
-**Current safe behaviour:** The consolidated calculation consumes verified personal and enterprise snapshots, uses dated residence projections when available, and records missing sources. It returns netWorth: null when a required source is unknown. It does not add current residence or enterprise values to an earlier year's result.
+These are not safe to solve by guessing:
 
-**Remaining source work:** Legacy records need explicit verified baselines where possible. Residence histories must continue to distinguish an unknown opening value/owner from a known zero or unowned state. Keep household-owned balances separate from members' personal accounts and avoid double-counting residences or enterprise interests represented in more than one registry.
+1. **Government definitions and succession:** appointment intervals are dated, but department/position definitions, hierarchy, requirements and reorganisation history are not. Government Manager is cousin-owned. No changes were made to it.
+2. **Broader institutional offices:** Education and Religion leadership projections exist, but other staffing/office categories need an inventory and dated appointment contracts. The relevant manager areas are cousin-owned; no changes were made to them.
+3. **Tax, treasury and payroll funding:** tax bases, rates, exemptions, destinations and treasury debit rules are not specified. Government payroll credits must not be relabelled as treasury-funded payments without a real ledger and policy.
+4. **Education replay:** input snapshots exist, but cumulative learning and later-year rollback are not source-keyed. Replaying annual progression remains unsafe.
+5. **Legacy provenance:** old cash, debt, bank, enterprise, residence and asset records may lack verified baselines. Their historical values must remain unknown until a source can be verified.
+6. **Consumer completeness:** the read models exist, but every remaining selected-year UI/secondary consumer still needs an audit for direct current-state reads. Cousin-owned Timeline/Government/manager modules are excluded from this pass.
 
-**Decision:** New personal and enterprise source contracts are integrated. Consolidation is materially stronger but remains incomplete for legacy records and any residence/asset whose dated provenance is missing.
-
-### 4. Government department and position definitions / succession
-
-**Finding:** Government appointment intervals are dated, but department and position definitions (names, descriptions, hierarchy and requirements) are mutable current definitions. Historical assignment projections deliberately hide today's labels rather than claiming they were true in the past.
-
-**Current safe behaviour:** Historical appointment reads retain stable IDs and assignment-time facts. Department statistics mark definition history unavailable and avoid inventing historical position counts or labels.
-
-**Required source contract:** Date department creation, rename, hierarchy/location changes, deprecation and position definition/requirement changes. Record explicit succession/replacement events where a department or office is reorganised. Then project definitions by selected year.
-
-**Decision:** Blocked on dated definition and succession history. Current metadata must remain labelled unknown for earlier years.
-
-### 5. Institutional office assignments
-
-**Finding:** Education headmaster/teacher and Religion leader projections are implemented. The broader institution model does not yet provide a complete dated assignment contract for every institutional office or staffing category.
-
-**Current safe behaviour:** Existing dated leadership terms are projected; unsupported current office assignments must not be presented as historical.
-
-**Required source contract:** Inventory each institutional office category, then persist appointment start/end, reason, institution, role/position identity and source event. Historical projections must preserve unknown start dates as unknown.
-
-**Decision:** Partially implemented; additional office categories require dated source facts before they can be exposed as historical.
-
-### 6. Family-derived status and Timeline consumers
-
-**Finding:** Family edge projections and derived kinship/orphan queries support selected-year intervals and life state. Timeline selected-year behaviour has been corrected by PR #345.
-
-**Remaining verification:** Continue checking each consumer for direct reads of current relationship/family flags where a selected year is available. The read-model APIs are not proof that every UI consumer uses them.
-
-**Decision:** Core read-model foundation implemented; consumer audit remains a verification task, not a reason to weaken the historical query contracts.
-
-### 7. Selected-year reconciliation coverage
-
-**Finding:** The coordinator is not empty in production. It currently registers only `character-life-state`, which projects each character's canonical `isDeceased` flag to the selected year without replaying mortality consequences. Data Manager invokes the coordinator after updating the selected year. The stage persists its batch and restores the previous in-memory flags if persistence fails.
-
-**Current safe behaviour:** The coordinator reports success only when at least one stage is registered and every stage succeeds. No annual processor is attached to year navigation.
-
-**Education progression update:** Annual progression outcomes now capture a versioned source-input snapshot: student academic state, enrollment/degree inputs, institution curriculum and policy, selected degree, life state, and pre-progression subject/literacy proficiencies. This improves auditability and preserves the inputs that produced each outcome. It does not make progression replay-safe: learning mutations are cumulative and do not yet have source-keyed replacement and rollback across later years.
-
-**Education progression update:** Annual progression outcomes now capture a versioned source-input snapshot: student academic state and prior outcomes, enrollment/degree inputs, institution curriculum and policy, selected degree, life state, and pre-progression subject/literacy proficiencies. This improves auditability and preserves the inputs that produced each outcome. It does not make progression replay-safe: learning mutations are cumulative and do not yet have source-keyed replacement and rollback across later years.
-
-**Remaining work:** Add domain stages only when their selected-year outcomes are independently reconstructible, idempotent and rollback-safe. Education progression, financial settlement and other irreversible annual work remain outside the coordinator.
-
-**Decision:** The existing life-state stage is verified. The coordinator is intentionally partial; adding placeholders or invoking the legacy annual pipeline would misrepresent its coverage.
+These dependencies require either source data, explicit product policy, or work in cousin-owned modules. They are not defects that can be responsibly hidden by adding a fallback to current values.
 
 ## Explicit non-actions
 
-This closeout audit does not:
+- No historical balances or ownership were inferred from present-day values.
+- No tax, treasury, payroll-funding, school-account or institutional-finance policy was invented.
+- No incomplete annual stage was registered with YearReconciliation.
+- No unsafe historical education replay was enabled.
+- No cousin-owned Role Manager, Government, Settlement, Location, Religion, Timeline, Matchmaker, Diagnostics or Events Hub work was modified.
 
-- infer personal account balances or debt from present-day values;
-- reconstruct missing enterprise owners, shareholder baselines or valuations;
-- treat Government payroll credits as treasury-funded payments;
-- define tax bases, rates, exemptions or collection destinations;
-- invent school-account ownership or institutional funding policy;
-- register incomplete stages with `YearReconciliation`;
-- remove the legacy annual run lock or claim arbitrary historical replay is safe.
+## Gate C closeout decision
 
-Those items belong to the separate finance, employment and annual-coordinator workstreams. Their unresolved policies and missing data must remain visible as blockers.
+**The safe implementation scope of Gate C is closed and merged.** The remaining items above are recorded as deferred dependencies, not silently marked as implemented. Historical output must continue to distinguish known from unknown and must not claim complete net worth, historical department definitions, unsupported office assignments or arbitrary annual replay where the source contract is incomplete.
 
-## Gate C acceptance decision
-
-**Gate C is not marked complete.** The implemented read models above are retained and verified, but the remaining requirements cannot be satisfied by adding wrappers around mutable current fields. Gate C can close only when the missing dated source contracts are implemented, imported legacy records retain an honest unknown boundary, and the affected consumers are covered by selected-year regression tests.
-
-Until then, historical summaries must distinguish known values from unknown values and must not report a complete net worth, department definition, office assignment or enterprise interest when its source history is incomplete.
-
-
-### 8. Personal cash history
-
-**Implemented:** Character Economy now supports an explicit, one-time opening cash baseline (balance at the start of a stated year). The Character Manager exposes this as a deliberate data-entry action; it does not infer a past opening balance from today's cash.
-
-Historical cash is reconstructed from dated personal cash transactions and paid character transfers. Bank-account movements are excluded from cash and continue to be reconstructed through the account ledger. Reversals are represented by their compensating transaction and therefore participate in the same reconstruction.
-
-**Integrity guard:** A cash snapshot is reported as known only when an explicit baseline exists, the requested year is not before it, every relevant transaction has a valid year and amount, and replaying the dated cash events reconciles exactly (to cent precision) with the current character cash. If a generic character edit or another untracked mutation changes cash, the historical cash result becomes unknown rather than silently returning a fabricated balance.
-
-**Legacy data:** Existing characters remain unknown until a historically verified opening balance is entered. The baseline cannot be silently replaced. The baseline fields survive storage normalization.
-
-**Personal debt:** Character Economy also supports a verified opening debt baseline and chronological dated balance snapshots. Character Manager routes debt changes through this contract and the canonical CharacterCommands mutation boundary. A debt snapshot is known only when the baseline and all dated snapshots are valid and the latest recorded balance reconciles with the current character debt. Untracked generic edits therefore make the historical debt result unknown. Debt events are recorded as balance snapshots rather than inferred borrowing/repayment causes; the app does not fabricate those causes. Both cash and debt remain unknown for legacy characters until their opening amounts are explicitly verified. Neither is attached to year navigation as an annual replay stage.
+Reopening Gate C for any deferred item requires the missing policy/provenance or the relevant module owner's handoff. This closeout is not a claim that every legacy record has complete historical data; it is a claim that the supported read models and consumers are implemented, tested and fail closed at the documented boundaries.
