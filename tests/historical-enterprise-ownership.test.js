@@ -34,9 +34,12 @@ function enterprise(overrides) {
         foundedYear: 10,
         ownerType: 'character',
         ownerId: 'alice',
+        ownershipType: 'public',
         history: [
             { year: 10, type: 'owner_assigned', ownerType: 'household', ownerId: 'household-1', timestamp: 1 },
-            { year: 20, type: 'owner_changed', previousOwnerType: 'household', previousOwnerId: 'household-1', newOwnerType: 'character', newOwnerId: 'alice', timestamp: 2 }
+            { year: 20, type: 'owner_changed', previousOwnerType: 'household', previousOwnerId: 'household-1', newOwnerType: 'character', newOwnerId: 'alice', timestamp: 2 },
+            { year: 10, type: 'ownership_type_baseline', ownershipType: 'private', timestamp: 1 },
+            { year: 20, type: 'ownership_type_changed', previousOwnershipType: 'private', newOwnershipType: 'public', timestamp: 2 }
         ],
         shareHistoryStartYear: 10,
         shareholders: [
@@ -118,6 +121,17 @@ test('enterprise equity valuation projects only years supported by dated valuati
 test('enterprise valuation query rejects a current value that bypassed valuation history', () => {
     const Q = loadQueries(enterprise({ estimatedValue: 250 }));
     const result = Q.getEnterpriseValuationAtYear('enterprise-1', 25);
+    assert.equal(result.known, false);
+    assert.match(result.reason, /does not reconcile/i);
+});
+
+
+test('enterprise public/private classification is projected from dated ownership-type events', () => {
+    const Q = loadQueries(enterprise());
+    assert.equal(Q.getEnterpriseOwnershipTypeAtYear('enterprise-1', 15).ownershipType, 'private');
+    assert.equal(Q.getEnterpriseOwnershipTypeAtYear('enterprise-1', 25).ownershipType, 'public');
+    const changed = loadQueries(enterprise({ ownershipType: 'private' }));
+    const result = changed.getEnterpriseOwnershipTypeAtYear('enterprise-1', 25);
     assert.equal(result.known, false);
     assert.match(result.reason, /does not reconcile/i);
 });
