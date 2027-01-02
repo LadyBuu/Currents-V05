@@ -177,6 +177,7 @@ function getFinanceAtYear(cid, referenceYear) {
         total += historicalBalance;
     });
 
+    var cashSnapshot = getCashAtYear(cid, targetYear);
     return {
         characterId: cid,
         referenceYear: targetYear,
@@ -184,9 +185,11 @@ function getFinanceAtYear(cid, referenceYear) {
         bankKnown: unknown.length === 0,
         bankBalance: unknown.length === 0 ? Math.round((total + Number.EPSILON) * 100) / 100 : null,
         unknownAccounts: unknown.slice(),
-        cashKnown: getCashAtYear(cid, targetYear).known,
-        cashOnHand: getCashAtYear(cid, targetYear).known ? getCashAtYear(cid, targetYear).value : null,
-        cashHistoryReason: getCashAtYear(cid, targetYear).reason || null,
+        cashKnown: !!(cashSnapshot && cashSnapshot.known),
+        cashOnHand: cashSnapshot && cashSnapshot.known ? cashSnapshot.value : null,
+        cashHistoryReason: cashSnapshot && cashSnapshot.reason || null,
+        cashBaselineYear: cashSnapshot && cashSnapshot.baselineYear != null ? cashSnapshot.baselineYear : null,
+        cashOpeningBalance: cashSnapshot && cashSnapshot.openingBalance != null ? cashSnapshot.openingBalance : null,
         debtKnown: false
     };
 }
