@@ -1980,11 +1980,15 @@
                         historicalSpecializationsUnknown: historical.historicalSpecializationsUnknown === true
                     };
                 }
+                var currentProjection = typeof CC.getProfessionAtYear === 'function'
+                    ? CC.getProfessionAtYear(characterId, p.id, snapshotYear) : null;
+                var currentLevel = currentProjection && typeof currentProjection.skillLevel === 'number'
+                    ? currentProjection.skillLevel : p.skillLevel;
                 return {
                     id: p.id, roleName: p.name || p.roleName || p.id,
-                    skillLevel: p.skillLevel,
-                    tierLabel: typeof p.skillLevel === 'number' ? skillTierLabel(p.skillLevel) : 'Unknown',
-                    historicalSkillUnknown: false,
+                    skillLevel: currentLevel,
+                    tierLabel: typeof currentLevel === 'number' ? skillTierLabel(currentLevel) : 'Unknown',
+                    historicalSkillUnknown: !!(currentProjection && currentProjection.historicalSkillUnknown),
                     primary: p.primary === true,
                     historicalPrimaryUnknown: false,
                     specs: Array.isArray(p.specs) ? p.specs.slice() : [],
