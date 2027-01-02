@@ -1582,21 +1582,28 @@
             || { fosterParents: [], guardians: [] };
         var partnerForBaby = _buildPartnerForBabyBlock(characterId, errors, historicalYear ? snapshotYear : null);
 
-        var isOrphan = false;
+        var isOrphan = null;
         try {
             if (typeof FQ.isOrphan === 'function') {
                 var livingIds = function (id) {
                     var s = CQ.getCharacterSummary(id);
-                    return !!(s && s.isDeceased !== true);
+                    if (!s || typeof s.isDeceased !== 'boolean') {
+                        throw new Error('Current parent life state is unavailable.');
+                    }
+                    return s.isDeceased !== true;
                 };
-                isOrphan = historicalYear && FQ.isOrphanAtYear
+                var orphanResult = historicalYear && FQ.isOrphanAtYear
                     ? FQ.isOrphanAtYear(characterId, snapshotYear, function (id) {
                         var historical = CQ.getCharacterAtYear(id, snapshotYear);
-                        return !!historical && historical.isDeceased !== true;
-                    }) === true
-                    : FQ.isOrphan(characterId, livingIds) === true;
+                        if (!historical || typeof historical.isDeceased !== 'boolean') {
+                            throw new Error('Selected-year parent life state is unavailable.');
+                        }
+                        return historical.isDeceased !== true;
+                    })
+                    : FQ.isOrphan(characterId, livingIds);
+                isOrphan = typeof orphanResult === 'boolean' ? orphanResult : null;
             }
-        } catch (e) { isOrphan = false; }
+        } catch (e) { isOrphan = null; }
 
         return {
             characterId: characterId,
