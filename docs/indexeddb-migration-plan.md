@@ -1,95 +1,69 @@
-# IndexedDB migration plan
+# IndexedDB migration: implementation record and remaining work
 
-Status: **implemented** (2026-12-31). The sections below are the original plan; this is how the build differs.
+**Status (2027-01-02):** Core migration implemented on 2026-12-31. The old localStorage backup and fallback compression codec remain; retirement cleanup is not complete. This document records the implementation that exists in source, not the original proposed design.
 
-- Pages did not need boot changes one by one. Later scripts are marked `type="text/world"` and `js/core/world-boot.js` (always last) runs them once the world is read. **New pages and new scripts must follow this.**
-- `js/core/world-store.js` holds the database copy, so `storage.js` and `saveMasterData()` stay synchronous. `flushPendingSave()` did not need to return a Promise; only import waits for the disk.
-- There is no `previous` record and no `beforeunload` warning. Writes are issued immediately with `commit()`, tested to survive an instant reload or tab close.
-- The old save is moved to `stillwaters_master_backup`.
-- Browser tests use `tests/browser/helpers/world-ready.js` to wait for the boot.
-- Steps 1 to 4 shipped together. Step 5 (removing the old compression writer and backup) is still to do.
+## Implemented architecture
 
-## Why
+### Storage ownership
 
-The world is about 8 MB as JSON. `localStorage` allows roughly 5 million characters per site. `SWLZW3` compression (PR #138) should fit today's world with room to spare, but it is a delay, not a fix: it costs CPU on every save and the ceiling stays. IndexedDB is normally limited by free disk space.
+- `js/core/world-store.js` owns the IndexedDB connection and keeps a synchronous in-memory text mirror for `js/core/storage.js`.
+- Database: `worldbuilder`; object store: `world`; active record key: `current`.
+- The record contains `{ rev, savedAt, text }`. The `text` field is the serialized world payload. IndexedDB does **not** currently store a structured-cloned envelope or a second `previous` record.
+- `storage.js` remains the canonical schema/migration and serialization layer. It reads and writes through `WorldStore` when IndexedDB is active, otherwise it uses the legacy `localStorage` key `stillwaters_master`.
+- The application keeps `window.masterData` synchronous. Page scripts are deferred as `type="text/world"`; `js/core/world-boot.js` is last and runs them after `WorldStore.prepare()` and storage initialization.
 
-## What must not change
+### First migration from localStorage
 
-- `window.masterData` stays in memory and every read stays synchronous.
-- No data is lost or silently replaced, at any step.
-- Export and import files keep their format.
-- Existing saves (raw JSON, `SWLZW1`, `SWLZW2`, `SWLZW3`) all load.
+When IndexedDB has no current record and there is no published world revision:
 
-## Where we are
-
-- `js/core/storage.js` is the only reader and writer of the world (`stillwaters_master`).
-- `saveMasterData()` is synchronous and returns `true` only when written. About 100 call sites in 50 files rely on that, several to roll back on failure.
-- Pages call `initializeStorage()` synchronously, and most of their scripts load after it (CharacterManager: 209 of 225).
-- Other tabs are noticed through the `storage` event.
-
-IndexedDB is asynchronous, so loading and saving are the two real problems.
-
-## Design
-
-### Storage
-
-Database `worldbuilder`, object store `world`, one record `current`: `{ revision, savedAt, envelope }`. The envelope is stored as an object (structured clone): no stringify, no compression. A second record, `previous`, keeps the last good copy, written in the same transaction.
-
-One record, not one per character: simple, atomic, and the same model as today. Splitting can come later if saving 8 MB proves slow (measure first).
-
-### Saving
-
-`saveMasterData()` stays synchronous. Its `true` changes meaning from "written" to "accepted": the snapshot was cloned and a transaction issued (`put` then `commit()`).
-
-- If the transaction later fails, the data stays dirty, `masterDataSaveStatus` reports `error`, and Retry works as now.
-- `flushPendingSave()` returns a Promise that resolves when the write is committed. Export, import, wipe, reset and migration must await it. Every current caller needs checking, because a Promise is always truthy.
-- Call-site rollbacks still catch immediate failures. They will not catch a late failure. With disk-sized quotas this is rare, and it is reported rather than hidden.
-- While a write is in flight, `beforeunload` warns.
-
-### Loading
-
-`initializeStorage()` starts loading and exposes `window.storageReady` (a Promise). Page bootstraps run after it resolves.
-
-Scripts that read `masterData` while they are being parsed will break, so they must be found first: delay the data on each page in a test and collect the errors. Move that work into each module's init.
-
-### Other tabs
-
-After each commit, write a small `revision` number to `localStorage`. The existing `storage` event and the synchronous stale-write check then work almost unchanged.
-
-### Moving existing data
-
-On first load with no IndexedDB record:
-
-1. Read and decode the `localStorage` save.
+1. Read the existing `stillwaters_master` payload.
 2. Write it to IndexedDB.
-3. Read it back and compare.
-4. Only then set a marker saying the world now lives in IndexedDB.
+3. Read the record back and compare the payload.
+4. Only after a matching read-back, remove the original key and retain its value under `stillwaters_master_backup`.
+5. Adopt the IndexedDB record and publish its revision through `world_revision` in localStorage.
 
-Any failure leaves `localStorage` in charge. The old save is kept, untouched, as a backup until one release later. If the marker is set but the database is empty (cleared by the browser), show a warning and offer the backup. Never load it silently, since it may be old.
+If backup creation fails after the original key is removed, the implementation attempts to restore the original key. If the IndexedDB move fails before the migration marker is published, `world-store.js` permits the existing localStorage path to remain active.
 
-Also call `navigator.storage.persist()` to ask the browser not to evict the data. If IndexedDB is unavailable, keep using `localStorage`.
+### Saving and cross-tab coordination
 
-## Steps (one PR each)
+- `saveMasterData()` remains synchronous for existing callers. With IndexedDB active, `WorldStore.setItem()` issues a transaction and returns without waiting for its asynchronous completion. The synchronous save result therefore means the write was accepted/issued, not that the transaction is durably complete.
+- A later IndexedDB transaction failure rolls the in-memory mirror back to the last durable payload, updates the error state and notifies the registered error listener. `world-boot.js` displays a persistent save-error banner.
+- `WorldStore.flush()` exposes a Promise for outstanding writes. Do not assume every export, import, reset or navigation path awaits it without checking that caller in source.
+- A small `world_revision` localStorage value is published to notify other tabs. The storage listener refreshes the IndexedDB record and dispatches `worldStoreChanged`.
+- `navigator.storage.persist()` is requested on a best-effort basis; browser eviction and device loss remain possible. Regular exports are still required as user-controlled backups.
 
-| # | Change | Changes behaviour? |
-|---|--------|--------------------|
-| 1 | Storage adapter (IndexedDB, plus in-memory for Node tests) with tests | No |
-| 2 | `storageReady` and page bootstraps wait for it, still on `localStorage` | Boot order only |
-| 3 | `flushPendingSave()` returns a Promise; update callers | Slightly |
-| 4 | Switch to IndexedDB with the data move, backup and warning | **Yes** |
-| 5 | Remove the old copy and the compression writer (keep decoders) | Cleanup |
+### Compression and compatibility
 
-## Testing
+- When IndexedDB is active, `storage.js` stores the serialized JSON text without LZW compression.
+- When IndexedDB is unavailable, the localStorage fallback still uses the current compressed writer when it produces a smaller payload.
+- The decoder retains compatibility with legacy `SWLZW1`, packed `SWLZW2`, current `SWLZW3` and raw JSON saves.
+- The compression writer and decoder are therefore not interchangeable cleanup targets: removing the old localStorage writer must not remove legacy read compatibility.
 
-- Every page boots with slowed storage and no errors.
-- Move tests for each old save format, a failed write, and a cleared database.
-- Navigate to another page immediately after saving; the change must be there.
-- Two tabs: the existing conflict tests still pass.
-- A generated 10 MB world: time the load and save.
+## Recovery boundary and current correction
 
-## Risks
+If a revision marker exists but the IndexedDB record is missing, the application must not interpret the missing payload as a first-run world and silently initialize defaults. It may offer the retained localStorage backup, but restoration must be explicit because that backup may be stale.
 
-- **Late save failure** is reported after a command has already said it succeeded. Accepted; see Saving.
-- **Leaving the page mid-write** is the main one to prove in testing. If it loses writes, navigation has to wait for the flush.
-- **Browser eviction** applies to `localStorage` too. Regular exports remain the real backup.
-- **Parallel work:** others on this repo should avoid `storage.js` and page boot scripts while steps 2 to 4 are open.
+PR #380 addresses a defect in this path: the current implementation previously returned successfully when no backup existed or when the user declined restoration, allowing storage initialization to continue as an empty world. The fix makes both cases reject preparation so `world-boot.js` stops before application data is initialized. The PR adds real Chromium coverage for missing-backup failure, declined restoration and confirmed restoration. Update this status after the PR's exact-head Node and Chromium CI results are known.
+
+## Verification currently present
+
+- `tests/storage-compression.test.js`: current LZW round-trip and legacy decoder compatibility.
+- `tests/storage-schema-migrations.test.js`: schema migration, normalization and persistence behaviour in the Node harness.
+- `tests/storage-cross-tab-conflict.test.js`: cross-tab stale-write conflict behaviour.
+- `tests/browser/data-wipe-browser.test.js`: real-browser manager save/reload and two-tab stale-write coverage.
+- `tests/browser/indexeddb-migration.test.js` (PR #380): missing-record recovery and backup restoration in Chromium; pending merge/CI at the time of this document update.
+
+These tests do not establish that every browser, eviction mode or every navigation/export path has been exercised.
+
+## Remaining work
+
+1. **Merge and verify PR #380** on its exact head before treating missing-database recovery as fixed.
+2. **Audit all durability boundaries.** Trace calls to `WorldStore.flush()`, export, import, reset, wipe and navigation. Confirm which operations await IndexedDB transaction completion and which only observe synchronous acceptance.
+3. **Review late-write failure semantics.** Commands may already have returned success before an IndexedDB transaction fails asynchronously. Confirm that user feedback and retry behaviour are sufficient, and do not claim command-level rollback for a late failure unless it is implemented.
+4. **Retire the localStorage backup only after a deliberate release/compatibility decision.** Confirm users have had an appropriate backup window and that missing-database recovery remains safe.
+5. **Remove the localStorage compression writer only if the fallback is intentionally retired.** Keep all legacy decoders for as long as old saves may be imported or restored.
+6. **Keep the real-browser reload and cross-tab tests.** Add explicit coverage for any durability boundaries discovered by the audit above.
+
+## Original design deviations
+
+The original proposal described a structured-cloned envelope, a second IndexedDB `previous` record, Promise-based `flushPendingSave()`, and a `beforeunload` warning. Those are not the current implementation contracts described above. Source code is authoritative; do not use the original proposal text as a specification for the shipped adapter.
