@@ -142,6 +142,9 @@
         var first = events[0].entry;
         var state;
         if (first.type === 'owner_baseline' || first.type === 'owner_assigned') {
+            if (first.type === 'owner_assigned' && Number.isInteger(founded) && first.year > founded && y < first.year) {
+                return { known: false, exists: true, year: y, reason: 'Ownership history does not establish the owner before the first assignment.' };
+            }
             state = { ownerType: 'none', ownerId: null };
         } else {
             if (y < first.year) return { known: false, exists: true, year: y, reason: 'Ownership history begins after the requested year.' };
@@ -213,22 +216,23 @@
                     a.index - b.index;
             });
             var first = events[0].entry;
-            var value = Number(first.previousShares);
+            var chainValue = Number(first.shares);
             for (var i = 1; i < events.length; i++) {
-                if (Math.abs(Number(events[i].entry.previousShares) - value) > 0.000001) {
+                if (Math.abs(Number(events[i].entry.previousShares) - chainValue) > 0.000001) {
                     malformed = true;
                     return;
                 }
-                if (events[i].entry.year <= y) value = Number(events[i].entry.shares);
+                chainValue = Number(events[i].entry.shares);
             }
+            var value;
             if (first.year > y) {
-                if (Math.abs(value) > 0.000001) { malformed = true; return; }
+                if (Math.abs(Number(first.previousShares)) > 0.000001) { malformed = true; return; }
                 value = 0;
             } else {
                 value = Number(first.shares);
-            }
-            for (var j = 1; j < events.length; j++) {
-                if (events[j].entry.year <= y) value = Number(events[j].entry.shares);
+                for (var j = 1; j < events.length; j++) {
+                    if (events[j].entry.year <= y) value = Number(events[j].entry.shares);
+                }
             }
             var last = Number(events[events.length - 1].entry.shares);
             if (Math.abs(last - (currentMap[key] || 0)) > 0.000001) malformed = true;
