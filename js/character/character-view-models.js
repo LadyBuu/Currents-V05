@@ -1535,6 +1535,7 @@
                 [FQ, 'getSiblingsAtYear'],
                 [FQ, 'getLegalParentIdsAtYear'],
                 [FQ, 'getGrandchildIdsAtYear'],
+                [FQ, 'isOrphanAtYear'],
                 [ChQ, 'getActiveAdoptionsForAdopterAtYear'],
                 [ChQ, 'getActiveAdoptionsForChildAtYear']
             ];
