@@ -72,3 +72,29 @@ test('a facility that did not stand in the year has no staff, with or without hi
     world.replace({ featureIds: [], facilityStaff: [{ ...staff[0], endYear: 1896 }] });
     assert.deepEqual(world.staffIn(1895), ['ada']);
 });
+
+test('staff queries respect separate build and removal cycles', () => {
+    const world = load();
+    world.replace({
+        featureIds: ['infirmary'],
+        featureHistory: [
+            { featureId: 'infirmary', action: 'built', year: 1900 },
+            { featureId: 'infirmary', action: 'removed', year: 1905 },
+            { featureId: 'infirmary', action: 'built', year: 1910 }
+        ],
+        facilityStaff: [
+            { featureId: 'infirmary', characterId: 'ada', title: 'Nurse',
+                startYear: 1900, endYear: 1904, annualWage: 10 },
+            { featureId: 'infirmary', characterId: 'bea', title: 'Nurse',
+                startYear: 1910, endYear: null, annualWage: 12 }
+        ]
+    });
+
+    assert.deepEqual(world.staffIn(1899), []);
+    assert.deepEqual(world.staffIn(1900), ['ada']);
+    assert.deepEqual(world.staffIn(1904), ['ada']);
+    assert.deepEqual(world.staffIn(1905), []);
+    assert.deepEqual(world.staffIn(1909), []);
+    assert.deepEqual(world.staffIn(1910), ['bea']);
+    assert.deepEqual(world.staffIn(1912), ['bea']);
+});
