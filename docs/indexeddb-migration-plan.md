@@ -1,6 +1,6 @@
 # IndexedDB migration: implementation record and remaining work
 
-**Status (2027-01-02):** Core migration implemented on 2026-12-31. The old localStorage backup and fallback compression codec remain; retirement cleanup is not complete. This document records the implementation that exists in source, not the original proposed design.
+**Status (2027-01-02):** Core migration implemented on 2026-12-31; missing-world recovery hardened by merged PR #380. The old localStorage backup and fallback compression codec remain; retirement cleanup and the durability-boundary audit are not complete. This document records the implementation that exists in source, not the original proposed design.
 
 ## Implemented architecture
 
@@ -43,7 +43,7 @@ If backup creation fails after the original key is removed, the implementation a
 
 If a revision marker exists but the IndexedDB record is missing, the application must not interpret the missing payload as a first-run world and silently initialize defaults. It may offer the retained localStorage backup, but restoration must be explicit because that backup may be stale.
 
-PR #380 addresses a defect in this path: the current implementation previously returned successfully when no backup existed or when the user declined restoration, allowing storage initialization to continue as an empty world. The fix makes both cases reject preparation so `world-boot.js` stops before application data is initialized. The PR adds real Chromium coverage for missing-backup failure, declined restoration and confirmed restoration. Update this status after the PR's exact-head Node and Chromium CI results are known.
+**Fixed in PR #380**, merged as `e54151dc872e71635b82dd20090b9ebe285236bb`: the previous implementation returned successfully when no backup existed or when the user declined restoration, allowing storage initialization to continue as an empty world. Both cases now reject preparation so `world-boot.js` stops before application data is initialized. Real Chromium coverage exercises missing-backup failure, declined restoration and confirmed restoration. Exact PR head `d9c3a150816d0e6b8be311ec63a3b43e0c0afdc5` passed Node and Chromium/browser-storage jobs in [run #53304931636](https://github.com/LadyBuu/Currents-V05/actions/runs/53304931636).
 
 ## Verification currently present
 
@@ -51,7 +51,7 @@ PR #380 addresses a defect in this path: the current implementation previously r
 - `tests/storage-schema-migrations.test.js`: schema migration, normalization and persistence behaviour in the Node harness.
 - `tests/storage-cross-tab-conflict.test.js`: cross-tab stale-write conflict behaviour.
 - `tests/browser/data-wipe-browser.test.js`: real-browser manager save/reload and two-tab stale-write coverage.
-- `tests/browser/indexeddb-migration.test.js` (PR #380): adds three real Chromium cases for missing-record failure, declined backup restoration and confirmed restoration. The Node suite passed in [run #53304931636](https://github.com/LadyBuu/Currents-V05/actions/runs/53304931636); the Chromium/browser-storage job is still running, so the change is not yet merged.
+- `tests/browser/indexeddb-migration.test.js` (#380, merged): three real Chromium cases cover missing-record failure, declined backup restoration and confirmed restoration. Both Node and Chromium/browser-storage jobs passed on exact PR head `d9c3a150816d0e6b8be311ec63a3b43e0c0afdc5` in [run #53304931636](https://github.com/LadyBuu/Currents-V05/actions/runs/53304931636).
 
 These tests do not establish that every browser, eviction mode or every navigation/export path has been exercised.
 
