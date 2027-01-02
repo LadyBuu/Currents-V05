@@ -165,7 +165,9 @@
         var status = Q && typeof Q.getHouseholdStatusAtYear === 'function'
             ? Q.getHouseholdStatusAtYear(householdId, year)
             : null;
-        var departments = T.getHouseholdDepartments(householdId) || [];
+        var departments = Q && typeof Q.getHouseholdDepartmentsAtYear === 'function'
+            ? Q.getHouseholdDepartmentsAtYear(householdId, year) || []
+            : [];
         var consolidatedNetWorth = null;
         var householdWealth = null;
         try {

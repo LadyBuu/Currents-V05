@@ -26,6 +26,9 @@ test('Household Members reads membership, headship and status for the selected y
     assert.match(source, /getHouseholdMembersAtYear\(householdId, year\)/);
     assert.match(source, /getHouseholdHeadAtYear\(householdId, year\)/);
     assert.match(source, /getHouseholdStatusAtYear\(householdId, year\)/);
+    assert.match(source, /getHouseholdDepartmentsAtYear\(householdId, year\)/);
+    const collect = source.slice(source.indexOf('function _collect('), source.indexOf('function _computeAge('));
+    assert.doesNotMatch(collect, /T\.getHouseholdDepartments\(householdId\)/);
     assert.match(source, /getFormerHouseholdMembersAtYear\(householdId, year\)/);
     assert.match(source, /getFormerHouseholdMembersAtYear\(householdId, year\)/);
 });
@@ -80,6 +83,8 @@ test('Household Overview does not fall back to present-day status or residence f
     assert.match(overview, /getHouseholdResidencesAtYear\(householdId, year\)/);
     assert.doesNotMatch(overview, /summary\.residenceId/);
     assert.doesNotMatch(overview, /: T\.getHouseholdStatus\(householdId\)/);
+    assert.match(overview, /getHouseholdDepartmentsAtYear\(householdId, year\)/);
+    assert.doesNotMatch(overview, /T\.getHouseholdDepartments\(householdId\)/);
     assert.doesNotMatch(overview, /: RS\.getResidence\(summary\.residenceId\)/);
     assert.match(overview, /getHouseholdWealthAtYear\(householdId, year\)/);
     assert.match(overview, /householdWealth: householdWealth/);
@@ -95,7 +100,7 @@ test('Household Members never falls back to present-day headship or status', () 
     assert.match(source, /getHouseholdStatusAtYear\(householdId, year\)/);
     assert.doesNotMatch(source, /T\.getHouseholdHead\(householdId\)/);
     assert.doesNotMatch(source, /T\.getHouseholdStatus\(householdId\)/);
-    assert.match(source, /selected-year membership, headship and status projections are required/);
+    assert.match(source, /selected-year membership, headship, status and department projections are required/);
 });
 
 

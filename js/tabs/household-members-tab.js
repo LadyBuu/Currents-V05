@@ -181,14 +181,15 @@
                 typeof queryApi.getHouseholdMembersAtYear !== 'function' ||
                 typeof queryApi.getFormerHouseholdMembersAtYear !== 'function' ||
                 typeof queryApi.getHouseholdHeadAtYear !== 'function' ||
-                typeof queryApi.getHouseholdStatusAtYear !== 'function') {
-                throw new Error('HouseholdQueries selected-year membership, headship and status projections are required.');
+                typeof queryApi.getHouseholdStatusAtYear !== 'function' ||
+                typeof queryApi.getHouseholdDepartmentsAtYear !== 'function') {
+                throw new Error('HouseholdQueries selected-year membership, headship, status and department projections are required.');
             }
             members = queryApi.getHouseholdMembersAtYear(householdId, year) || [];
             formerMembers = queryApi.getFormerHouseholdMembersAtYear(householdId, year) || [];
             head = queryApi.getHouseholdHeadAtYear(householdId, year);
             status = queryApi.getHouseholdStatusAtYear(householdId, year);
-            departments = T.getHouseholdDepartments(householdId) || [];
+            departments = queryApi.getHouseholdDepartmentsAtYear(householdId, year);
         } catch (e) {
             return {
                 error: 'Could not read household members: ' +
