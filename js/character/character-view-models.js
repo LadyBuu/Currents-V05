@@ -1389,7 +1389,10 @@
 
     function _buildSurrogacyChildrenGroup(characterId, errors, snapshotYear) {
         return _safe('surrogacyChildren', function () {
-            var ids = ChQ.getSurrogacyChildrenForIntendedParent(characterId); // Legacy surrogacy records are not yet year-resolved.
+            if (typeof snapshotYear === 'number') {
+                throw new Error('Historical surrogacy relationships are unavailable because surrogacy records do not have effective-year history.');
+            }
+            var ids = ChQ.getSurrogacyChildrenForIntendedParent(characterId);
             if (!Array.isArray(ids) || ids.length === 0) return [];
             var enriched = [];
             for (var i = 0; i < ids.length; i++) {
@@ -1536,7 +1539,7 @@
         };
 
         var grandchildren = _buildGrandchildrenGroup(characterId, errors, historicalYear ? snapshotYear : null) || [];
-        var surrogacyChildren = _buildSurrogacyChildrenGroup(characterId, errors, historicalYear ? snapshotYear : null) || [];
+        var surrogacyChildren = _buildSurrogacyChildrenGroup(characterId, errors, readOnlySnapshot ? snapshotYear : null);
         var adoptedParents = _buildAdoptedParentsGroup(characterId, errors, historicalYear ? snapshotYear : null) || {
             all: [], adopted: [], guardianship: [], foster: []
         };
