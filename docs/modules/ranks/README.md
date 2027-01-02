@@ -180,3 +180,17 @@ The main Data Manager also loads the shared character selector and its dependenc
 - Preserve deprecated assignments for historical records unless the user explicitly requests a hard removal.
 - Keep shared character and location selector conventions; do not build a parallel picker.
 - Update this README whenever the data shape, public API, dependency chain or ownership boundaries change.
+
+
+## Historical rank definitions
+
+Rank catalogue records may carry a `definitionHistory` array. Each entry has:
+
+- `effectiveYear`: the first world year in which the snapshot applies.
+- `snapshot`: the rank definition fields as they stood from that year.
+
+`RankCommands.createRank()` records the initial definition at the current world year. `RankCommands.updateRank(rankId, updates)` records the resulting definition at the current world year by default. Callers that are recording a known backdated change may pass `updates.effectiveYear`; it must be a valid world year and is removed from the stored rank fields after the history entry is written.
+
+Use `RankQueries.getRankAtYear(rankId, year)` for historical labels and metadata. It returns the latest snapshot whose `effectiveYear` is not later than the requested year, or `null` when no dated definition is available. Do not fall back to `getRank()` for historical display.
+
+Legacy ranks without `definitionHistory` are intentionally unknown for historical years before their first recorded definition. The system does not infer a baseline from `createdAt`, the current name, or the current symbol.
