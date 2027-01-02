@@ -125,6 +125,10 @@
 
     function _color(token) {
         if (!token) return 'var(--dim)';
+        // Readable shade of the status colours (see themes.css).
+        var shade = { accent: 'accent', 'accent-light': 'accent', danger: 'danger', 'danger-lt': 'danger',
+            ok: 'success', success: 'success', warn: 'warn', warning: 'warn' }[token];
+        if (shade) return 'var(--' + shade + '-text, var(--' + token + ', var(--accent)))';
         return 'var(--' + token + ', var(--accent))';
     }
 

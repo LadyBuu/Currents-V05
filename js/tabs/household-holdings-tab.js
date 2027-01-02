@@ -544,7 +544,7 @@
         var statusText = rented ? 'Rented' : (livedIn ? 'Lived in' : 'Empty');
 
         var rentDisplay = rented
-            ? '<span style="color:var(--success);">+' +
+            ? '<span style="color:var(--success-text, var(--success));">+' +
                 (r.rentAmount || 0) + 'g/year</span>'
             : '<span class="hh-holding-meta-dim">No renter</span>';
 

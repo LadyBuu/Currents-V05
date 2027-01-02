@@ -453,7 +453,7 @@
                 '</div>' +
                 currentHtml +
                 '<div style="margin-top:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">' +
                         _esc(roleLabel) + '</label>' +
                     _buildCharacterPickerHtml({
                         listId: 'sp-list',
@@ -583,7 +583,7 @@
         var roleControl;
         if (type === 'biological') {
             roleControl =
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Role</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Role</label>' +
                 '<select id="aec-role" class="character-tab-input">' +
                     '<option value="father"' + (derivedRole === 'father' ? ' selected' : '') + '>Father</option>' +
                     '<option value="mother"' + (derivedRole === 'mother' ? ' selected' : '') + '>Mother</option>' +
@@ -591,7 +591,7 @@
                 '</select>';
         } else {
             roleControl =
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Role</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Role</label>' +
                 '<select id="aec-role" class="character-tab-input">' +
                     '<option value="father"' + (derivedRole === 'father' ? ' selected' : '') + '>Father</option>' +
                     '<option value="mother"' + (derivedRole === 'mother' ? ' selected' : '') + '>Mother</option>' +
@@ -608,7 +608,7 @@
                     ' child of <strong>' + _esc(_fullName(parentSummary)) + '</strong>' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Child</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Child</label>' +
                     (options.selectedCharacter
                         ? '<div class="character-tab-note" aria-live="polite">' +
                           _esc(_fullName(options.selectedCharacter)) + '</div>'
@@ -622,7 +622,7 @@
                     roleControl +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Year</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Year</label>' +
                     '<input type="number" id="aec-year" class="character-tab-input" ' +
                         'value="' + (_currentYear() !== null ? _currentYear() : '') + '" min="1">' +
                 '</div>' +
@@ -834,7 +834,7 @@
                 '</div>' +
                 (partnerName ? '' :
                     '<div style="margin-bottom:12px;">' +
-                        '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Other Parent</label>' +
+                        '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Other Parent</label>' +
                         _buildCharacterPickerHtml({
                             listId: 'gb-list',
                             searchId: 'gb-search',
@@ -842,7 +842,7 @@
                         }) +
                     '</div>') +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Gender</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Gender</label>' +
                     '<select id="gb-gender" class="character-tab-input">' +
                         '<option value="">Random</option>' +
                         '<option value="male">Male</option>' +
@@ -850,16 +850,16 @@
                     '</select>' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Birth Year</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Birth Year</label>' +
                     '<input type="number" id="gb-year" class="character-tab-input" ' +
                         'value="' + (_currentYear() !== null ? _currentYear() : '') + '" min="1">' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Name (optional)</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Name (optional)</label>' +
                     '<input type="text" id="gb-name" class="character-tab-input" autocomplete="off">' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Surname (optional)</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Surname (optional)</label>' +
                     '<input type="text" id="gb-surname" class="character-tab-input" autocomplete="off" ' +
                         'placeholder="Defaults to one parent\'s surname">' +
                 '</div>' +
@@ -1038,7 +1038,7 @@
                     _esc(_fullName(childSummary)) + '</strong>' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Sibling</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Sibling</label>' +
                     _buildCharacterPickerHtml({
                         listId: 'asib-list',
                         searchId: 'asib-search',
@@ -1046,14 +1046,14 @@
                     }) +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Share Parents</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Share Parents</label>' +
                     parentCheckboxes +
                     '<div class="character-tab-note" style="margin-top:4px;">' +
                         'The new sibling will be given the same parent edges for each checked parent.' +
                     '</div>' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Year</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Year</label>' +
                     '<input type="number" id="asib-year" class="character-tab-input" ' +
                         'value="' + (_currentYear() !== null ? _currentYear() : '') + '" min="1">' +
                 '</div>' +
@@ -1224,7 +1224,7 @@
                     _esc(_fullName(childSummary)) + '</strong>' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Sibling</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Sibling</label>' +
                     _buildCharacterPickerHtml({
                         listId: 'adoptsib-list',
                         searchId: 'adoptsib-search',
@@ -1232,14 +1232,14 @@
                     }) +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Share Adopting Parents</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Share Adopting Parents</label>' +
                     parentCheckboxes +
                     '<div class="character-tab-note" style="margin-top:4px;">' +
                         'The new sibling will be given the same adopting parents for each checked box.' +
                     '</div>' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Year</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Year</label>' +
                     '<input type="number" id="adoptsib-year" class="character-tab-input" ' +
                         'value="' + (_currentYear() !== null ? _currentYear() : '') + '" min="1">' +
                 '</div>' +
@@ -1405,7 +1405,7 @@
                     ' of <strong>' + _esc(_fullName(parentSummary)) + '</strong>' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">' +
                         _esc(kindLabel) + '</label>' +
                     _buildCharacterPickerHtml({
                         listId: 'afw-list',
@@ -1414,7 +1414,7 @@
                     }) +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Year</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Year</label>' +
                     '<input type="number" id="afw-year" class="character-tab-input" ' +
                         'value="' + (_currentYear() !== null ? _currentYear() : '') + '" min="1">' +
                 '</div>' +

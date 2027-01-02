@@ -435,13 +435,13 @@
 
                 '<form id="roleDetailForm">' +
                     '<div style="margin-bottom:12px;">' +
-                        '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Role Name</label>' +
+                        '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Role Name</label>' +
                         '<input type="text" id="roleDetailName" value="' + _esc(role.name) + '" ' +
                                 'style="width:100%;padding:8px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                     '</div>' +
 
                     '<div style="margin-bottom:12px;">' +
-                        '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Category</label>' +
+                        '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Category</label>' +
                         '<select id="roleDetailCategory" ' +
                                 'style="width:100%;padding:8px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                             _buildCategoryOptions(role.category) +
@@ -449,7 +449,7 @@
                     '</div>' +
 
                     '<div style="margin-bottom:12px;">' +
-                        '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Gender Restriction</label>' +
+                        '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Gender Restriction</label>' +
                         '<select id="roleDetailGender" ' +
                                 'style="width:100%;padding:8px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                             _buildGenderOptions(role.genderRestriction) +
@@ -457,14 +457,14 @@
                     '</div>' +
 
                     '<div style="margin-bottom:12px;">' +
-                        '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Icon Name</label>' +
+                        '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Icon Name</label>' +
                         '<input type="text" id="roleDetailIcon" value="' + _esc(role.icon || 'CIRCLE') + '" ' +
                                 'style="width:100%;padding:8px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                         '<small style="font-size:0.55rem;color:var(--dim);">Name of an icon registered in icons.js.</small>' +
                     '</div>' +
 
                     '<div style="margin-bottom:12px;">' +
-                        '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Base Salary (G/year)</label>' +
+                        '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Base Salary (G/year)</label>' +
                         '<input type="number" id="roleDetailSalary" value="' + _esc(role.baseSalary) + '" ' +
                                 'min="' + RC.MIN_SALARY + '" max="' + RC.MAX_SALARY + '" ' +
                                 'style="width:100%;padding:8px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
@@ -479,7 +479,7 @@
                         '</label>' +
                         '<div id="roleDetailLiteracyContainer" style="margin-top:6px;' +
                                 (role.requiresLiteracy ? '' : 'display:none;') + '">' +
-                            '<label style="display:block;font-size:0.65rem;color:var(--accent);margin-bottom:4px;">Required Level</label>' +
+                            '<label style="display:block;font-size:0.65rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Required Level</label>' +
                             '<select id="roleDetailLiteracyLevel" ' +
                                     'style="width:100%;padding:8px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                                 _buildLiteracyOptions(role.literacyLevel || '') +
@@ -496,7 +496,7 @@
                     '</div>' +
 
                     '<div style="margin-bottom:12px;">' +
-                        '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Specializations</label>' +
+                        '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Specializations</label>' +
                         '<div id="roleDetailSpecsList" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">' +
                             _renderSpecializationsChips(draftSpecs) +
                         '</div>' +
@@ -509,7 +509,7 @@
                     '</div>' +
 
                     '<div style="margin-bottom:12px;">' +
-                        '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes</label>' +
+                        '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes</label>' +
                         '<textarea id="roleDetailNotes" rows="2" ' +
                                 'style="width:100%;padding:8px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                             _esc(role.notes || '') +
@@ -730,7 +730,7 @@
             if (showActions) {
                 actionsHtml =
                     '<button type="button" class="role-edit-btn" data-role-id="' + _esc(role.id) + '" ' +
-                            'style="background:none;border:none;cursor:pointer;color:var(--accent);padding:2px 6px;">' +
+                            'style="background:none;border:none;cursor:pointer;color:var(--accent-text, var(--accent));padding:2px 6px;">' +
                         _iconSpan('EDIT') +
                     '</button>' +
                     '<button type="button" class="role-delete-btn" data-role-id="' + _esc(role.id) + '" ' +
@@ -755,7 +755,7 @@
                     '</div>' +
                     '<div style="display:flex;align-items:center;gap:12px;">' +
                         (showStats
-                            ? '<span style="font-size:0.6rem;color:var(--accent);">' + holderCount + ' holder(s)</span>'
+                            ? '<span style="font-size:0.6rem;color:var(--accent-text, var(--accent));">' + holderCount + ' holder(s)</span>'
                             : '') +
                         actionsHtml +
                     '</div>' +
@@ -849,7 +849,7 @@
         if (showActions) {
             actionsHtml =
                 '<button type="button" class="role-edit-btn" data-role-id="' + _esc(role.id) + '" ' +
-                        'style="background:none;border:none;cursor:pointer;color:var(--accent);padding:2px 6px;">' +
+                        'style="background:none;border:none;cursor:pointer;color:var(--accent-text, var(--accent));padding:2px 6px;">' +
                     _iconSpan('EDIT') +
                 '</button>' +
                 '<button type="button" class="role-delete-btn" data-role-id="' + _esc(role.id) + '" ' +
@@ -879,7 +879,7 @@
                 '</div>' +
                 '<div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">' +
                     (showStats
-                        ? '<span style="font-size:0.6rem;color:var(--accent);">' + holderCount + ' holder(s)</span>'
+                        ? '<span style="font-size:0.6rem;color:var(--accent-text, var(--accent));">' + holderCount + ' holder(s)</span>'
                         : '') +
                     actionsHtml +
                 '</div>' +

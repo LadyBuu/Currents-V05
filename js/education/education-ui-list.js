@@ -628,10 +628,10 @@
         html += '</div>';
 
         if (health) {
-            var healthColor = health.score >= 80 ? '#4a9e6a'
-                : health.score >= 60 ? '#6a9e6a'
-                : health.score >= 40 ? '#b58a4a'
-                : '#b54a4a';
+            var warnColor = 'var(--warn-text, var(--warn, #b58a4a))';
+            var healthColor = health.score >= 60 ? 'var(--success-text, var(--ok, #4a9e6a))'
+                : health.score >= 40 ? warnColor
+                : 'var(--danger-text, var(--danger, #b54a4a))';
 
             html += '<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg);border-radius:6px;font-size:0.6rem;flex-wrap:wrap;">';
             html += '<span style="font-weight:bold;">Health Score:</span>';
@@ -640,7 +640,7 @@
             html += '<span style="color:var(--dim);">— ' +
                 _escapeHtml(health.recommendation || '') + '</span>';
             if (health.needsMoreSchools) {
-                html += '<span style="color:#b58a4a;font-weight:bold;">' +
+                html += '<span style="color:' + warnColor + ';font-weight:bold;">' +
                     _getIcon('WARNING') + ' Needs more schools</span>';
             }
             html += '</div>';
@@ -916,7 +916,7 @@
             _escapeHtml(yearDisplay) + '</span>' +
             '<span style="color:' + style.color + ';">' + style.icon + '</span>' +
             '<span style="flex:1;">' +
-            '<span style="color:var(--accent);">' +
+            '<span style="color:var(--accent-text, var(--accent));">' +
             _escapeHtml(style.label) + '</span>' +
             entityDisplay + details + valueLine + reason +
             metaLine +
@@ -977,7 +977,7 @@
         for (var yi = 0; yi < yearOrder.length; yi++) {
             var year = yearOrder[yi];
             html += '<div>';
-            html += '<div style="font-size:0.6rem;font-weight:bold;color:var(--accent);margin-bottom:4px;">' +
+            html += '<div style="font-size:0.6rem;font-weight:bold;color:var(--accent-text, var(--accent));margin-bottom:4px;">' +
                 _escapeHtml(year) + '</div>';
             html += '<div style="display:flex;flex-direction:column;gap:4px;">';
             for (var i = 0; i < byYear[year].length; i++) {

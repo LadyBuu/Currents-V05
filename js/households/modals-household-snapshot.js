@@ -225,7 +225,7 @@
         '</div>';
 
         html += '<div style="margin-bottom:16px;">';
-        html += '<div style="font-size:0.7rem;color:var(--accent);margin-bottom:8px;">' +
+        html += '<div style="font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:8px;">' +
             'Name Change History' +
         '</div>';
 
@@ -272,7 +272,7 @@
             _esc(periodDisplay) + '</span>';
         html += '</div>';
         if (isCurrent) {
-            html += '<span style="font-size:0.55rem;color:var(--accent);">Current</span>';
+            html += '<span style="font-size:0.55rem;color:var(--accent-text, var(--accent));">Current</span>';
         }
         html += '</div>';
 
@@ -413,14 +413,14 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Name</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Name</label>' +
                     '<input type="text" data-field="name" value="' +
                         _esc(period.newName) +
                         '" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Year of Change</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Year of Change</label>' +
                     '<input type="number" data-field="year" value="' + period.year +
                         '" min="1"' +
                         (currentYear !== null
@@ -430,7 +430,7 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Reason</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Reason</label>' +
                     '<input type="text" data-field="reason" value="' +
                         _esc(period.reason || '') +
                         '" placeholder="e.g., Succession, Marriage..." ' +
@@ -438,7 +438,7 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Changed By (optional)</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Changed By (optional)</label>' +
                     '<input type="text" data-field="changedBy" value="' +
                         _esc(period.changedBy || '') +
                         '" placeholder="Who changed the name" ' +
@@ -544,7 +544,7 @@
                             ? ' This is the current name period. The household name will revert to the previous period.'
                             : '') +
                     '</div>' +
-                    '<div style="margin-top:8px;font-size:0.6rem;color:var(--warn);">' +
+                    '<div style="margin-top:8px;font-size:0.6rem;color:var(--warn-text, var(--warn));">' +
                         'Warning: This action cannot be undone.' +
                     '</div>' +
                 '</div>' +
@@ -744,7 +744,7 @@
 
         // Members list.
         html += '<div style="margin-bottom:12px;">';
-        html += '<div style="font-size:0.6rem;color:var(--accent);margin-bottom:8px;">Members</div>';
+        html += '<div style="font-size:0.6rem;color:var(--accent-text, var(--accent));margin-bottom:8px;">Members</div>';
 
         if (!snapshot.members || snapshot.members.length === 0) {
             html += '<div style="color:var(--dim);text-align:center;padding:20px;">' +

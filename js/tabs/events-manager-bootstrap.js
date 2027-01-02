@@ -320,7 +320,7 @@
         }
         if (reason === 'no-container') {
             return '<div class="events-empty events-empty--error">' +
-                '<div class="events-empty__icon" style="color:var(--danger);">' +
+                '<div class="events-empty__icon" style="color:var(--danger-text, var(--danger));">' +
                 _icon('WARNING') +
                 '</div>' +
                 '<div class="events-empty__message">' +
@@ -623,7 +623,7 @@
         if (!panel) return;
         panel.innerHTML =
             '<div class="events-empty events-empty--error">' +
-            '<div class="events-empty__icon" style="color:var(--danger);">' +
+            '<div class="events-empty__icon" style="color:var(--danger-text, var(--danger));">' +
             _icon('WARNING') +
             '</div>' +
             '<div class="events-empty__message">' + _esc(message) + '</div>' +

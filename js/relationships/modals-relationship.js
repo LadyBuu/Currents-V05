@@ -616,7 +616,7 @@
                             (loc1 ? _esc(loc1Name) : '') + '</span>' : '') +
                         _previousRelationshipNote(char1) +
                     '</div>' +
-                    '<div style="color:var(--accent);">' + heartIcon + '</div>' +
+                    '<div style="color:var(--accent-text, var(--accent));">' + heartIcon + '</div>' +
                     '<div style="text-align:right;">' +
                         '<strong>' + _esc(char2.name) + ' ' + _esc(char2.surname || '') + '</strong>' +
                         ((age2 !== null || loc2) ? ' <span style="color:var(--dim);font-size:0.65rem;">' +
@@ -635,14 +635,14 @@
             // --- END FAMILY WARNING ---
 
             '<div style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Relationship Type</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Relationship Type</label>' +
                 '<select id="relType" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
                     options.html +
                 '</select>' +
             '</div>' +
 
             '<div id="relLocationSection" style="display:none;margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Different locations</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Different locations</label>' +
                 '<select id="relLocationChoice" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
                     '<option value="long_distance">Keep them in separate locations (long-distance)</option>' +
                     '<option value="move1">Move ' + _esc(char1.name + ' ' + (char1.surname || '')) + ' to ' + _esc(_getLocationDisplayName(loc2) + _getLocationPopulationCountLabel(loc2)) + '</option>' +
@@ -652,7 +652,7 @@
             '</div>' +
 
             '<div id="relAttributesSection" style="display:none;margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Attributes</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Attributes</label>' +
                 // Use the new class for the container
                 '<div class="rel-attr-list" style="background:var(--bg2);padding:12px;border-radius:8px;max-height:220px;overflow-y:auto;">' +
                     _attributeCheckboxesHtml() +
@@ -662,7 +662,7 @@
             '</div>' +
 
             '<div id="relRoleSection" style="display:none;margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Role ID</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Role ID</label>' +
                 '<input type="text" id="relRoleId" ' +
                     'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);" ' +
                     'placeholder="e.g., blacksmith">' +
@@ -671,24 +671,24 @@
             '</div>' +
 
             '<div id="relEmploymentSection" style="display:none;margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Role (optional)</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Role (optional)</label>' +
                 '<input type="text" id="relEmpRole" ' +
                     'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);margin-bottom:8px;" ' +
                     'placeholder="e.g., steward">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Wages (optional)</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Wages (optional)</label>' +
                 '<input type="number" id="relEmpWages" min="0" step="1" value="0" ' +
                     'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
             '</div>' +
 
             '<div id="relGuildSection" style="display:none;margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Rank (optional)</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Rank (optional)</label>' +
                 '<input type="text" id="relGuildRank" ' +
                     'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);" ' +
                     'placeholder="e.g., journeyman">' +
             '</div>' +
 
             '<div id="relHouseholdSection" style="display:none;margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Household</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Household</label>' +
                 '<select id="relHouseholdChoice" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
                     '<option value="none">Leave household membership unchanged</option>' +
                     '<option value="partner1">Join ' + _esc(char1.name + ' ' + (char1.surname || '')) + '\'s household</option>' +
@@ -700,7 +700,7 @@
             '</div>' +
 
             '<div style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Start Year</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Start Year</label>' +
                 '<input type="number" id="relStartYear" value="' + suggestedStartYear + '" ' +
                     'min="1" max="' + (currentYear + 10) + '" ' +
                     'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
@@ -711,7 +711,7 @@
             '</div>' +
 
             '<div style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes (optional)</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes (optional)</label>' +
                 '<input type="text" id="relNotes" ' +
                     'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);" ' +
                     'value="' + _esc(context.notes || '') + '" placeholder="e.g., how they met...">' +

@@ -241,7 +241,7 @@
             '</div>';
         }
         if (reason === 'no-container') {
-            return '<div class="empty-state" style="color:var(--danger);">' +
+            return '<div class="empty-state" style="color:var(--danger-text, var(--danger));">' +
                 'Missing pane element for tab "' + _escSafe(tabId) + '". ' +
                 'Check the HTML shell.' +
             '</div>';

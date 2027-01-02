@@ -501,12 +501,12 @@
         var content =
             '<div style="max-height:500px;overflow-y:auto;padding:4px;">' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Household Name *</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Household Name *</label>' +
                     '<input type="text" data-field="name" placeholder="Enter household name" ' +
                         'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;">' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Location</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Location</label>' +
                     '<select data-field="locationId" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;">' +
                         locationOptions +
                     '</select>' +
@@ -526,7 +526,7 @@
                     '</div>' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Head of Household</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Head of Household</label>' +
                     '<div style="display:flex;gap:6px;">' +
                         '<input type="text" data-field="headDisplay" placeholder="Select head..." readonly ' +
                             'style="flex:1;padding:6px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;font-size:0.7rem;cursor:pointer;">' +
@@ -536,7 +536,7 @@
                     '</div>' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes</label>' +
                     '<textarea data-field="notes" rows="2" placeholder="Additional notes..." ' +
                         'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;"></textarea>' +
                 '</div>' +
@@ -663,13 +663,13 @@
         var content =
             '<div style="max-height:500px;overflow-y:auto;padding:4px;">' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Household Name *</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Household Name *</label>' +
                     '<input type="text" data-field="name" value="' +
                         _esc(household.name) +
                         '" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;">' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Location</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Location</label>' +
                     '<select data-field="locationId" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;">' +
                         locationOptions +
                     '</select>' +
@@ -689,13 +689,13 @@
                     '</div>' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Status</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Status</label>' +
                     '<select data-field="status" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;">' +
                         _VM.getHouseholdStatusOptions(household.status) +
                     '</select>' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes</label>' +
                     '<textarea data-field="notes" rows="2" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;">' +
                         _esc(household.notes || '') +
                     '</textarea>' +
@@ -870,25 +870,25 @@
                     'Adding to <strong>' + _esc(household.name) + '</strong>' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Character</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Character</label>' +
                     _buildCharacterPickerHtml({
                         listId: 'ahm-list',
                         searchId: 'ahm-search'
                     }) +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Role</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Role</label>' +
                     '<input type="text" data-field="role" value="Member" ' +
                         'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;" autocomplete="off">' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Joined Year</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Joined Year</label>' +
                     '<input type="number" data-field="joinedYear" value="' +
                         (currentYear !== null ? currentYear : '') + '" ' +
                         'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;" min="1">' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes</label>' +
                     '<textarea data-field="notes" rows="2" ' +
                         'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;"></textarea>' +
                 '</div>' +
@@ -1042,13 +1042,13 @@
                 '</div>' +
                 '<div data-role="with-history-group"' + (deleting ? ' style="display:none;"' : '') + '>' +
                     '<div style="margin-bottom:12px;">' +
-                        '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Left Year</label>' +
+                        '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Left Year</label>' +
                         '<input type="number" data-field="leftYear" value="' +
                             (currentYear !== null ? currentYear : '') + '" ' +
                             'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;" min="1">' +
                     '</div>' +
                     '<div style="margin-bottom:12px;">' +
-                        '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Reason</label>' +
+                        '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Reason</label>' +
                         '<input type="text" data-field="reason" value="Removed" ' +
                             'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;" autocomplete="off">' +
                     '</div>' +
@@ -1162,7 +1162,7 @@
                     'Current name: <strong>' + _esc(household.name) + '</strong>' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">New Name *</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">New Name *</label>' +
                     '<input type="text" data-field="newName" value="' +
                         _esc(household.name) +
                         '" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;" autocomplete="off">' +
@@ -1181,20 +1181,20 @@
                 '</div>' +
                 '<div data-role="with-history-group">' +
                     '<div style="margin-bottom:12px;">' +
-                        '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Year</label>' +
+                        '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Year</label>' +
                         '<input type="number" data-field="renameYear" value="' +
                             (currentYear !== null ? currentYear : '') + '" ' +
                             'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;" min="1">' +
                     '</div>' +
                     '<div style="margin-bottom:12px;">' +
-                        '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Reason</label>' +
+                        '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Reason</label>' +
                         '<input type="text" data-field="renameReason" value="Renamed" ' +
                             'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;" autocomplete="off">' +
                     '</div>' +
                 '</div>' +
                 '<div data-role="silent-group" style="display:none;">' +
                     '<div style="margin-bottom:12px;">' +
-                        '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Year of Silent Rename</label>' +
+                        '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Year of Silent Rename</label>' +
                         '<input type="number" data-field="silentYear" value="' +
                             (currentYear !== null ? currentYear : '') + '" ' +
                             'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;" min="1">' +
@@ -1330,7 +1330,7 @@
                     'Editing details for <strong>' + _esc(household.name) + '</strong>' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Founded Year</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Founded Year</label>' +
                     '<input type="number" data-field="foundedYear" value="' +
                         (household.foundedYear !== null
                             ? household.foundedYear : '') + '" ' +
@@ -1352,13 +1352,13 @@
                     '</div>' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Location</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Location</label>' +
                     '<select data-field="locationId" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                         locationOptions +
                     '</select>' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes</label>' +
                     '<textarea data-field="notes" rows="3" ' +
                         'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;">' +
                         _esc(household.notes || '') +
@@ -1484,28 +1484,28 @@
                     '</div>' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Target Household</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Target Household</label>' +
                     '<div data-field="targetHousehold" style="padding:8px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;font-size:0.7rem;color:var(--dim);">Choose a household using the selector.</div>' +
                     '<button type="button" data-action="select-target-household" class="btn" style="margin-top:6px;">Select household</button>' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Role</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Role</label>' +
                     '<input type="text" data-field="role" value="Member" ' +
                         'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;" autocomplete="off">' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Transfer Year</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Transfer Year</label>' +
                     '<input type="number" data-field="year" value="' +
                         (currentYear !== null ? currentYear : '') + '" ' +
                         'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;" min="1">' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Reason</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Reason</label>' +
                     '<input type="text" data-field="reason" value="Transferred" ' +
                         'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;" autocomplete="off">' +
                 '</div>' +
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes</label>' +
                     '<textarea data-field="notes" rows="2" ' +
                         'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;"></textarea>' +
                 '</div>' +
@@ -1769,7 +1769,7 @@
 
     function _buildMembersList(members) {
         var html = '<div style="margin-bottom:12px;">' +
-            '<div style="font-size:0.7rem;color:var(--accent);margin-bottom:4px;">' +
+            '<div style="font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">' +
                 'Members (' + members.length + ')' +
             '</div>' +
             '<div style="max-height:150px;overflow-y:auto;">';
@@ -1834,7 +1834,7 @@
 
         var html = '<div style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">';
         html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">';
-        html += '<div style="font-size:0.7rem;color:var(--accent);">' +
+        html += '<div style="font-size:0.7rem;color:var(--accent-text, var(--accent));">' +
             'Owned Enterprises (' + enterprises.length + ')' +
             _esc(summary) + '</div>';
         html += '<div style="font-size:0.6rem;color:var(--dim);">';
@@ -1854,10 +1854,10 @@
             var profit = e.annualProfit || 0;
             var pc = _VM.getProfitColor(profit);
             var ownership = e.ownershipType === 'public'
-                ? ' <span style="font-size:0.45rem;color:var(--accent);">(Public)</span>'
+                ? ' <span style="font-size:0.45rem;color:var(--accent-text, var(--accent));">(Public)</span>'
                 : ' <span style="font-size:0.45rem;color:var(--dim);">(Private)</span>';
             var statusText = e.status && e.status !== 'active'
-                ? ' <span style="font-size:0.5rem;color:var(--warn);">(' +
+                ? ' <span style="font-size:0.5rem;color:var(--warn-text, var(--warn));">(' +
                     _esc(e.status) + ')</span>'
                 : '';
 

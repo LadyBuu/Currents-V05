@@ -382,7 +382,7 @@
             var html = '<div class="destruction-stats-panel">';
 
             // Header
-            html += '<div style="margin-bottom:12px;font-size:0.7rem;color:var(--accent);">' +
+            html += '<div style="margin-bottom:12px;font-size:0.7rem;color:var(--accent-text, var(--accent));">' +
                 'Destruction Statistics: ' + _escape(vm.locationName) +
                 '</div>';
 
@@ -435,7 +435,7 @@
                         '<div style="display:flex;justify-content:space-between;' +
                         'font-size:0.55rem;padding:2px 0;border-bottom:1px solid var(--border);">' +
                         '<span>' + _escape(row.type) + ' (' + row.count + ')</span>' +
-                        '<span style="color:var(--warn);">' + row.totalLoss + ' gold</span>' +
+                        '<span style="color:var(--warn-text, var(--warn));">' + row.totalLoss + ' gold</span>' +
                         '</div>';
                 }
                 html += '</div>';

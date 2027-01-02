@@ -265,7 +265,7 @@
 
         var html = '' +
             '<div style="background:var(--bg3);padding:12px;border-radius:8px;margin-bottom:16px;">' +
-                '<div style="font-weight:bold;color:var(--accent);margin-bottom:8px;">Selected (' +
+                '<div style="font-weight:bold;color:var(--accent-text, var(--accent));margin-bottom:8px;">Selected (' +
                     characters.length + '):</div>' +
                 listHtml +
                 '<div style="margin-top:8px;font-size:0.6rem;color:var(--dim);">' +
@@ -274,13 +274,13 @@
             '</div>' +
             existingHtml +
             '<div style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Start Year</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Start Year</label>' +
                 '<input type="number" id="fndStartYear" value="' + currentYear + '" ' +
                     'min="1" max="' + (currentYear + 10) + '" ' +
                     'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
             '</div>' +
             '<div style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Starting Strength</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Starting Strength</label>' +
                 '<input type="range" id="fndStartStrength" min="0" max="100" value="' +
                     FR.STRENGTH_DEFAULT + '" style="width:100%;">' +
                 '<div style="display:flex;justify-content:space-between;margin-top:4px;font-size:0.6rem;">' +
@@ -290,7 +290,7 @@
                 '</div>' +
             '</div>' +
             '<div style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes (optional)</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes (optional)</label>' +
                 '<textarea id="fndNotes" rows="2" ' +
                     'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);"></textarea>' +
             '</div>';
@@ -407,7 +407,7 @@
         if (typeof strength === 'number') {
             strengthHtml =
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">' +
                         infoIcon + ' Strength</label>' +
                     '<div style="background:var(--bg3);border-radius:4px;height:8px;overflow:hidden;">' +
                         '<div style="background:' + color + ';height:100%;width:' + strength +
@@ -423,7 +423,7 @@
         var eventsHtml = '';
         if (events.length > 0) {
             eventsHtml = '<div style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">' +
                     'Recent Events</label>' +
                 '<div style="max-height:160px;overflow-y:auto;background:var(--bg3);padding:8px;border-radius:6px;">';
             var start = Math.max(0, events.length - 8);
@@ -444,7 +444,7 @@
         var notes = rel.notes || '';
         var notesHtml = notes
             ? '<div style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes</label>' +
                 '<div style="background:var(--bg3);padding:8px;border-radius:6px;font-size:0.65rem;">' +
                     _escape(notes) +
                 '</div>' +
@@ -526,7 +526,7 @@
             '</div>' +
 
             '<div style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Strength</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Strength</label>' +
                 '<input type="range" id="fndEditStrength" min="0" max="100" value="' +
                     strength + '" style="width:100%;">' +
                 '<div style="display:flex;justify-content:space-between;margin-top:4px;font-size:0.6rem;">' +
@@ -537,7 +537,7 @@
             '</div>' +
 
             '<div style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes</label>' +
                 '<textarea id="fndEditNotes" rows="3" ' +
                     'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
                     _escape(notes) +
@@ -545,7 +545,7 @@
             '</div>' +
 
             '<div style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Start Year</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Start Year</label>' +
                 '<input type="number" id="fndEditYear" value="' + startYear + '" ' +
                     'min="1" max="' + (currentYear + 10) + '" ' +
                     'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
@@ -686,21 +686,21 @@
             '</div>' +
 
             '<div style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">End Year</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">End Year</label>' +
                 '<input type="number" id="fndEndYear" value="' + currentYear + '" ' +
                     'min="' + (rel.startYear || 1) + '" max="' + (currentYear + 5) + '" ' +
                     'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
             '</div>' +
 
             '<div style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Reason</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Reason</label>' +
                 '<select id="fndEndReason" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
                     reasonOptions +
                 '</select>' +
             '</div>' +
 
             '<div style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes (optional)</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes (optional)</label>' +
                 '<textarea id="fndEndNotes" rows="2" ' +
                     'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);"></textarea>' +
             '</div>';

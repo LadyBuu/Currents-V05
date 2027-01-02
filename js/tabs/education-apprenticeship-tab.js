@@ -686,7 +686,7 @@
             : '<span class="edu-apprenticeship-missing">(missing)</span>';
         var apprenticeDisplay = row.apprentice
             ? _esc(proj.apprenticeName || 'Unknown')
-            : '<span style="color:var(--danger-lt);">(missing)</span>';
+            : '<span style="color:var(--danger-text, var(--danger-lt));">(missing)</span>';
 
         var titleHtml =
             masterDisplay +

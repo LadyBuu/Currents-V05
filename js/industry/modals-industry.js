@@ -553,7 +553,7 @@
                 '</div>' +
                 '<div class="form-group">' +
                     '<label style="display:block;font-size:0.65rem;' +
-                    'color:var(--accent);margin-bottom:4px;">Place</label>' +
+                    'color:var(--accent-text, var(--accent));margin-bottom:4px;">Place</label>' +
                     '<div id="placePickerCascade" class="industry-location-cascade">' +
                     _renderPlaceCascadeLevels([]) + '</div>' +
                 '</div>' +
@@ -967,7 +967,7 @@
                 .enterprise-detail-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
                 .enterprise-detail-section{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:15px 16px;min-width:0;display:flex;flex-direction:column;gap:7px}
                 .enterprise-section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
-                .enterprise-section-title{font-size:.78rem;font-weight:700;color:var(--accent);letter-spacing:.025em}
+                .enterprise-section-title{font-size:.78rem;font-weight:700;color:var(--accent-text, var(--accent));letter-spacing:.025em}
                 .enterprise-detail-label{font-size:.66rem;color:var(--dim);margin-bottom:2px;letter-spacing:.035em;text-transform:uppercase}
                 .enterprise-detail-value{font-size:.96rem;line-height:1.4;font-weight:650;overflow-wrap:anywhere}
                 .enterprise-detail-sub{font-size:.68rem;line-height:1.55;color:var(--dim);margin-top:1px;overflow-wrap:anywhere}

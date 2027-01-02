@@ -445,27 +445,27 @@
 
         var content =
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Role Name *</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Role Name *</label>' +
                 '<input type="text" id="newRoleName" placeholder="e.g. Blacksmith, Scribe, Alchemist" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Category</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Category</label>' +
                 '<select id="newRoleCategory" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                     _buildCategoryOptions(firstCategory) +
                 '</select>' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Gender Restriction</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Gender Restriction</label>' +
                 '<select id="newRoleGender" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                     _buildGenderOptions('both') +
                 '</select>' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<span style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Icon</span>' +
+                '<span style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Icon</span>' +
                 _buildIconPicker('newRoleIcon', 'CIRCLE') +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Base Salary (G/year)</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Base Salary (G/year)</label>' +
                 '<input type="number" id="newRoleSalary" min="' + RC.MIN_SALARY + '" max="' + RC.MAX_SALARY + '" value="' +
                     _esc(RC.BASE_SALARY_BY_CATEGORY[firstCategory] || RC.DEFAULT_SALARY) + '" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
                 '<small style="font-size:0.55rem;color:var(--dim);">0 means no salary. Can be overridden per character.</small>' +
@@ -476,7 +476,7 @@
                     '<span>Requires Literacy</span>' +
                 '</label>' +
                 '<div id="newRoleLiteracyContainer" style="margin-top:6px;display:none;">' +
-                    '<label style="display:block;font-size:0.65rem;color:var(--accent);margin-bottom:4px;">Required Level</label>' +
+                    '<label style="display:block;font-size:0.65rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Required Level</label>' +
                     '<select id="newRoleLiteracyLevel" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                         _buildLiteracyOptions('') +
                     '</select>' +
@@ -489,11 +489,11 @@
                 '</label>' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Specializations (comma-separated)</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Specializations (comma-separated)</label>' +
                 '<input type="text" id="newRoleSpecs" placeholder="e.g. Surgery, Herbalism" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes</label>' +
                 '<textarea id="newRoleNotes" rows="2" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;"></textarea>' +
             '</div>';
 
@@ -588,27 +588,27 @@
 
         var content =
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Role Name</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Role Name</label>' +
                 '<input type="text" id="editRoleName" value="' + _esc(role.name) + '" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Category</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Category</label>' +
                 '<select id="editRoleCategory" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                     _buildCategoryOptions(role.category) +
                 '</select>' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Gender Restriction</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Gender Restriction</label>' +
                 '<select id="editRoleGender" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                     _buildGenderOptions(role.genderRestriction) +
                 '</select>' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<span style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Icon</span>' +
+                '<span style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Icon</span>' +
                 _buildIconPicker('editRoleIcon', role.icon || 'CIRCLE') +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Base Salary (G/year)</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Base Salary (G/year)</label>' +
                 '<input type="number" id="editRoleSalary" min="' + RC.MIN_SALARY + '" max="' + RC.MAX_SALARY + '" value="' + _esc(role.baseSalary) + '" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
@@ -617,7 +617,7 @@
                     '<span>Requires Literacy</span>' +
                 '</label>' +
                 '<div id="editRoleLiteracyContainer" style="margin-top:6px;' + (role.requiresLiteracy ? '' : 'display:none;') + '">' +
-                    '<label style="display:block;font-size:0.65rem;color:var(--accent);margin-bottom:4px;">Required Level</label>' +
+                    '<label style="display:block;font-size:0.65rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Required Level</label>' +
                     '<select id="editRoleLiteracyLevel" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                         _buildLiteracyOptions(role.literacyLevel || '') +
                     '</select>' +
@@ -630,7 +630,7 @@
                 '</label>' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Specializations</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Specializations</label>' +
                 '<div id="editSpecsList" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;"></div>' +
                 '<div style="display:flex;gap:8px;">' +
                     '<input type="text" id="editNewSpec" placeholder="New specialization..." style="flex:1;padding:6px 10px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
@@ -638,7 +638,7 @@
                 '</div>' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes</label>' +
                 '<textarea id="editRoleNotes" rows="2" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' + _esc(role.notes || '') + '</textarea>' +
             '</div>';
 
@@ -926,14 +926,14 @@
                         _esc(_displayName(character)),
                     contentHtml:
                         '<div class="form-group" style="margin-bottom:12px;">' +
-                            '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Skill Level</label>' +
+                            '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Skill Level</label>' +
                             '<input type="range" id="assignSkill" min="0" max="100" value="10" step="1" style="width:100%;">' +
                             '<div style="display:flex;justify-content:space-between;margin-top:4px;font-size:0.6rem;">' +
                                 '<span>0</span><span id="assignSkillDisplay">' + _esc(_skillLabel(10)) + '</span><span>100</span>' +
                             '</div>' +
                         '</div>' +
                         '<div class="form-group">' +
-                            '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes (optional)</label>' +
+                            '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes (optional)</label>' +
                             '<textarea id="assignNotes" rows="2" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;" placeholder="How was this role acquired?"></textarea>' +
                         '</div>',
                     confirmText: 'Assign',
@@ -1040,7 +1040,7 @@
                             (age != null ? _esc(age) : '?') +
                         '</span>' +
                     '</div>' +
-                    '<div style="font-size:0.55rem;color:var(--accent);">' +
+                    '<div style="font-size:0.55rem;color:var(--accent-text, var(--accent));">' +
                         _esc(location || 'Unknown') + ' · ' + roleCount + ' role(s)' +
                     '</div>' +
                 '</div>' +
@@ -1148,7 +1148,7 @@
                 : '') +
             '<div id="assignList" style="max-height:300px;overflow-y:auto;"></div>' +
             '<div class="form-group" style="margin-top:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Skill Level</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Skill Level</label>' +
                 '<input type="range" id="assignSkill" min="0" max="100" value="10" step="1" style="width:100%;">' +
                 '<div style="display:flex;justify-content:space-between;margin-top:4px;font-size:0.6rem;">' +
                     '<span>0</span>' +
@@ -1157,7 +1157,7 @@
                 '</div>' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes (optional)</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes (optional)</label>' +
                 '<textarea id="assignNotes" rows="2" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;" placeholder="How was this role acquired?"></textarea>' +
             '</div>';
 
@@ -1378,7 +1378,7 @@
                 '</div>' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Skill Level</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Skill Level</label>' +
                 '<input type="range" id="editSkillSlider" min="0" max="100" value="' + _esc(current) + '" step="1" style="width:100%;">' +
                 '<div style="display:flex;justify-content:space-between;margin-top:4px;font-size:0.6rem;">' +
                     '<span>0</span>' +
@@ -1475,7 +1475,7 @@
                                     _esc(_categoryLabel(r.category)) +
                                 '</span>' +
                             '</div>' +
-                            '<div style="font-size:0.55rem;color:var(--accent);">' +
+                            '<div style="font-size:0.55rem;color:var(--accent-text, var(--accent));">' +
                                 stats.totalCharacters + ' holder(s)' +
                             '</div>' +
                         '</div>';
@@ -1557,7 +1557,7 @@
             if (formState.mode === 'add') {
                 formHtml =
                     '<div style="margin-bottom:12px;padding:8px;background:var(--bg3);border-radius:6px;">' +
-                        '<label style="display:block;font-size:0.6rem;color:var(--accent);margin-bottom:4px;">New Category Name</label>' +
+                        '<label style="display:block;font-size:0.6rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">New Category Name</label>' +
                         '<input type="text" id="catInlineName" value="" style="width:100%;padding:6px;background:var(--bg);border:1px solid var(--border);border-radius:4px;font-size:0.7rem;">' +
                         '<div style="display:flex;gap:6px;margin-top:6px;">' +
                             '<button type="button" id="catInlineSave" style="padding:4px 10px;font-size:0.6rem;background:var(--accent);color:var(--bg);border:none;border-radius:4px;cursor:pointer;">Add</button>' +
@@ -1567,7 +1567,7 @@
             } else if (formState.mode === 'rename') {
                 formHtml =
                     '<div style="margin-bottom:12px;padding:8px;background:var(--bg3);border-radius:6px;">' +
-                        '<label style="display:block;font-size:0.6rem;color:var(--accent);margin-bottom:4px;">Rename Category</label>' +
+                        '<label style="display:block;font-size:0.6rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Rename Category</label>' +
                         '<input type="text" id="catInlineName" value="' + _esc(formState.currentName) + '" style="width:100%;padding:6px;background:var(--bg);border:1px solid var(--border);border-radius:4px;font-size:0.7rem;">' +
                         '<div style="display:flex;gap:6px;margin-top:6px;">' +
                             '<button type="button" id="catInlineSave" style="padding:4px 10px;font-size:0.6rem;background:var(--accent);color:var(--bg);border:none;border-radius:4px;cursor:pointer;">Save</button>' +
