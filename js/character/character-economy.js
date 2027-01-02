@@ -61,6 +61,58 @@ var tx={id:id('payment'),type:type,fromCharacterId:fromId,toCharacterId:toId,fro
 list(TX).push(tx);if(input.reversalOf){var original=list(TX).find(function(t){return t&&t.id===input.reversalOf;});if(original)original.reversedBy=tx.id;}
 changed({characterId:fromId||toId,transactionId:tx.id,action:'paymentRecorded'});return ok({transaction:Object.assign({},tx)});
 }
+function rawCharacter(cid){return (data().characters||[]).find(function(c){return c&&c.id===cid;})||null;}
+function establishCashBaseline(cid, baselineYear, openingBalance){
+    var c=rawCharacter(cid), y=Number(baselineYear), amount=Number(openingBalance);
+    if(!c)return fail('Character not found.');
+    if(baselineYear==null||baselineYear===''||!Number.isInteger(y)||(typeof window.isValidYear==='function'&&window.isValidYear(y)!==true))return fail('A valid opening year is required.');
+    if(openingBalance==null||openingBalance===''||!Number.isFinite(amount)||amount<0)return fail('Enter a non-negative opening cash balance.');
+    if(c.cashHistoryStartYear!=null||c.cashHistoryOpeningBalance!=null)return fail('A personal cash baseline already exists. It cannot be replaced implicitly.');
+    c.cashHistoryStartYear=y;c.cashHistoryOpeningBalance=Math.round((amount+Number.EPSILON)*100)/100;
+    changed({characterId:cid,action:'cashBaselineEstablished',year:y});
+    return ok({characterId:cid,year:y,openingBalance:c.cashHistoryOpeningBalance});
+}
+function getCashAtYear(cid, referenceYear){
+    var c=rawCharacter(cid), target=Number(referenceYear);
+    if(!c)return null;
+    if(!Number.isInteger(target)||(typeof window.isValidYear==='function'&&window.isValidYear(target)!==true))return null;
+    var start=Number(c.cashHistoryStartYear), opening=Number(c.cashHistoryOpeningBalance);
+    if(c.cashHistoryStartYear==null||c.cashHistoryOpeningBalance==null||!Number.isInteger(start)||!Number.isFinite(opening)||opening<0){
+        return {known:false,year:target,value:null,reason:'No explicit personal cash opening baseline exists.'};
+    }
+    if(target<start)return {known:false,year:target,value:null,baselineYear:start,reason:'The requested year precedes the personal cash baseline.'};
+    var events=[];
+    list(TX).forEach(function(t){
+        if(!t)return;
+        var outgoing=t.fromCharacterId===cid&&!t.fromAccountId;
+        var incoming=t.toCharacterId===cid&&!t.toAccountId;
+        if(!outgoing&&!incoming)return;
+        var y=Number(t.year), amount=Number(t.amount);
+        if(t.year==null||t.year===''||!Number.isInteger(y)||(typeof window.isValidYear==='function'&&window.isValidYear(y)!==true)||!Number.isFinite(amount)){
+            events.push({invalid:true});return;
+        }
+        if(y>=start)events.push({year:y,delta:(incoming?amount:0)-(outgoing?amount:0),id:t.id||null});
+    });
+    list('financialTransfers').forEach(function(t){
+        if(!t||t.status!=='paid')return;
+        var outgoing=t.payerType==='character'&&t.payerId===cid&&!t.sourceAccountId;
+        var incoming=t.recipientType==='character'&&t.recipientId===cid&&!t.destinationAccountId;
+        if(!outgoing&&!incoming)return;
+        var y=Number(t.year),amount=Number(t.amount);
+        if(t.year==null||t.year===''||!Number.isInteger(y)||(typeof window.isValidYear==='function'&&window.isValidYear(y)!==true)||!Number.isFinite(amount)){
+            events.push({invalid:true});return;
+        }
+        if(y>=start)events.push({year:y,delta:(incoming?amount:0)-(outgoing?amount:0),id:t.id||null});
+    });
+    if(events.some(function(e){return e.invalid;}))return {known:false,year:target,value:null,baselineYear:start,reason:'A cash transaction has no valid year or amount.'};
+    var expected=opening, historical=opening;
+    events.forEach(function(e){expected+=e.delta;if(e.year<=target)historical+=e.delta;});
+    expected=Math.round((expected+Number.EPSILON)*100)/100;
+    historical=Math.round((historical+Number.EPSILON)*100)/100;
+    var actual=Math.round(((Number(c.wealth)||0)+Number.EPSILON)*100)/100;
+    if(Math.abs(expected-actual)>0.01)return {known:false,year:target,value:null,baselineYear:start,reason:'Current cash does not reconcile with the dated transaction history. A cash change may have bypassed the finance ledger.'};
+    return {known:true,year:target,value:historical,baselineYear:start};
+}
 function getFinanceAtYear(cid, referenceYear) {
     var c = character(cid);
     var targetYear = Number(referenceYear);
@@ -132,11 +184,13 @@ function getFinanceAtYear(cid, referenceYear) {
         bankKnown: unknown.length === 0,
         bankBalance: unknown.length === 0 ? Math.round((total + Number.EPSILON) * 100) / 100 : null,
         unknownAccounts: unknown.slice(),
-        cashKnown: false,
+        cashKnown: getCashAtYear(cid, targetYear).known,
+        cashOnHand: getCashAtYear(cid, targetYear).known ? getCashAtYear(cid, targetYear).value : null,
+        cashHistoryReason: getCashAtYear(cid, targetYear).reason || null,
         debtKnown: false
     };
 }
 function reverseTransaction(tid,reason){var original=list(TX).find(function(t){return t&&t.id===tid;});if(!original){var transfer=list('financialTransfers').find(function(t){return t&&t.id===tid;});if(transfer&&window.RecurringPayments&&typeof window.RecurringPayments.reverseTransfer==='function')return window.RecurringPayments.reverseTransfer(tid,reason);return fail('Transaction not found.');}if(original.reversedBy)return fail('This transaction has already been reversed.');return recordPayment({fromCharacterId:original.toCharacterId,toCharacterId:original.fromCharacterId,fromAccountId:original.toAccountId,toAccountId:original.fromAccountId,amount:original.amount,currency:original.currency,year:window.getCurrentYear?window.getCurrentYear():original.year,category:'reversal',description:String(reason||('Reversal of '+tid)),reversalOf:tid,legacyTransactionId:tid});}
-window.CharacterEconomy={getFinance:getFinance,getFinanceAtYear:getFinanceAtYear,getBankAccounts:accounts,getTransactions:transactions,addBankAccount:addBankAccount,closeBankAccount:closeBankAccount,recordPayment:recordPayment,reverseTransaction:reverseTransaction};
+window.CharacterEconomy={getFinance:getFinance,getFinanceAtYear:getFinanceAtYear,getBankAccounts:accounts,getTransactions:transactions,addBankAccount:addBankAccount,closeBankAccount:closeBankAccount,recordPayment:recordPayment,reverseTransaction:reverseTransaction,establishCashBaseline:establishCashBaseline,getCashAtYear:getCashAtYear};
 if(typeof module!=='undefined'&&module.exports)module.exports=window.CharacterEconomy;
 })();
