@@ -466,9 +466,10 @@
         }
     }
 
-    function _getCurrentLocationId(characterId) {
+    // world.js resolves from the character record, not from an id.
+    function _getCurrentLocationId(character) {
         if (typeof window.getCurrentLocationId === 'function') {
-            try { return window.getCurrentLocationId(characterId); }
+            try { return window.getCurrentLocationId(character); }
             catch (e) { return null; }
         }
         return null;
@@ -545,7 +546,7 @@
         for (var i = 0; i < entries.length; i++) {
             var e = entries[i];
             if (!e || !e.character) continue;
-            var locId = _getCurrentLocationId(e.character.id);
+            var locId = _getCurrentLocationId(e.character);
             var key = locId || '__unknown__';
             if (!buckets[key]) {
                 buckets[key] = {
@@ -869,7 +870,7 @@
             for (var r = 0; r < shown.length; r++) {
                 var e = shown[r];
                 if (!e || !e.character) continue;
-                var locName = _getPlaceName(_getCurrentLocationId(e.character.id));
+                var locName = _getPlaceName(_getCurrentLocationId(e.character));
                 rows +=
                     '<div class="ranl-char">' +
                         '<span class="ranl-char__name">' +
