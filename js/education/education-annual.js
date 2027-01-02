@@ -478,6 +478,7 @@
         var inputSnapshot = {
             schemaVersion: 1,
             year: currentYear,
+            yearsEnrolled: yearsEnrolled,
             student: {
                 id: student.id,
                 birthYear: student.birthYear == null ? null : student.birthYear,
