@@ -328,7 +328,7 @@
                 console.error('household-ui-list: failed to load households', e);
             }
             container.innerHTML =
-                '<div style="padding:16px;color:var(--warn);font-size:0.7rem;">' +
+                '<div style="padding:16px;color:var(--warn-text, var(--warn));font-size:0.7rem;">' +
                 'Unable to load households. See console for details.' +
                 '</div>';
             return;
@@ -375,7 +375,7 @@
 
         var toggleIcon = _getIcon(_ui.filtersCollapsed
             ? 'CHEVRON_RIGHT' : 'CHEVRON_DOWN') || (_ui.filtersCollapsed ? '▶' : '▼');
-        html += '<span data-role="filter-toggle" style="cursor:pointer;font-size:0.6rem;padding:2px 4px;color:var(--accent);">' +
+        html += '<span data-role="filter-toggle" style="cursor:pointer;font-size:0.6rem;padding:2px 4px;color:var(--accent-text, var(--accent));">' +
             toggleIcon + '</span>';
         html += '<span style="font-size:0.5rem;color:var(--dim);margin-left:auto;">' +
             filteredCount + '/' + totalCount + '</span>';
@@ -593,7 +593,7 @@
                     _getIcon('USERS') + ' ' + locationPeers.length + '</span>';
             }
         } else {
-            html += '<span title="No location" style="color:var(--warn);display:inline-flex;align-items:center;gap:2px;">' +
+            html += '<span title="No location" style="color:var(--warn-text, var(--warn));display:inline-flex;align-items:center;gap:2px;">' +
                 _getIcon('WARNING') + ' None</span>';
         }
         html += '</div>';
@@ -907,7 +907,7 @@
             positions = _queries.getHouseholdPositions({ householdId: householdId });
         } catch (e) {
             container.innerHTML =
-                '<div style="padding:12px;color:var(--warn);font-size:0.6rem;">' +
+                '<div style="padding:12px;color:var(--warn-text, var(--warn));font-size:0.6rem;">' +
                 'Unable to load positions.</div>';
             return;
         }
@@ -940,7 +940,7 @@
             staff = _queries.getHouseholdStaff(householdId, { activeOnly: true });
         } catch (e) {
             container.innerHTML =
-                '<div style="padding:12px;color:var(--warn);font-size:0.6rem;">' +
+                '<div style="padding:12px;color:var(--warn-text, var(--warn));font-size:0.6rem;">' +
                 'Unable to load staff.</div>';
             return;
         }

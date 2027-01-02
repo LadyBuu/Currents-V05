@@ -184,7 +184,7 @@
             '.rch__header-left { min-width: 0; }',
             '.rch__title {',
             '  font-family: var(--f-display); font-size: 0.9rem; font-weight: 600;',
-            '  color: var(--accent-light);',
+            '  color: var(--accent-text, var(--accent-light));',
             '  display: flex; align-items: baseline; gap: 0.375rem;',
             '}',
             '.rch__count {',
@@ -222,7 +222,7 @@
             '  font-size: 0.7rem; color: var(--text); cursor: pointer;',
             '  user-select: none;',
             '}',
-            '.rch-toggle:hover { border-color: var(--accent); color: var(--accent-light); }',
+            '.rch-toggle:hover { border-color: var(--accent); color: var(--accent-text, var(--accent-light)); }',
             '.rch-toggle input { margin: 0; }',
 
             /* ---- Clear ---- */
@@ -235,9 +235,9 @@
             '  cursor: pointer; line-height: 1.2;',
             '}',
             '.rch-btn svg { width: 0.85em; height: 0.85em; fill: currentColor; }',
-            '.rch-btn:hover { border-color: var(--accent); color: var(--accent-light); }',
+            '.rch-btn:hover { border-color: var(--accent); color: var(--accent-text, var(--accent-light)); }',
             '.rch-btn--icon { padding: 0.25rem 0.5rem; }',
-            '.rch-btn--danger { border-color: var(--danger-lt); color: var(--danger-lt); }',
+            '.rch-btn--danger { border-color: var(--danger-lt); color: var(--danger-text, var(--danger-lt)); }',
             '.rch-btn--danger:hover { background: var(--danger-soft); }',
 
             /* ---- List ---- */
@@ -280,10 +280,10 @@
             '  background: var(--bg3); color: var(--dim);',
             '  white-space: nowrap; line-height: 1.4;',
             '}',
-            '.rch-badge--skill { background: var(--accent-dim); color: var(--accent-light); }',
-            '.rch-badge--ok { background: var(--accent-dim); color: var(--accent); }',
+            '.rch-badge--skill { background: var(--accent-dim); color: var(--accent-text, var(--accent-light)); }',
+            '.rch-badge--ok { background: var(--accent-dim); color: var(--accent-text, var(--accent)); }',
             '.rch-badge--primary { background: var(--accent); color: var(--accent-fg); }',
-            '.rch-badge--deceased { background: var(--danger-soft); color: var(--danger-lt); }',
+            '.rch-badge--deceased { background: var(--danger-soft); color: var(--danger-text, var(--danger-lt)); }',
             '.rch-badge--teach { background: var(--bg2); color: var(--ok, var(--accent));',
             '  border: 1px solid var(--ok, var(--accent)); }',
 
@@ -307,7 +307,7 @@
             '}',
             '.rch-unavailable {',
             '  padding: 1.5rem; text-align: center;',
-            '  color: var(--danger-lt); font-size: 0.8rem;',
+            '  color: var(--danger-text, var(--danger-lt)); font-size: 0.8rem;',
             '}'
         ].join('\n');
 

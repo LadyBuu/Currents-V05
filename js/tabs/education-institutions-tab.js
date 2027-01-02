@@ -362,12 +362,12 @@
             catch (e) { /* fall through */ }
         }
         if (status === 'demolished') {
-            return '<span style="font-size:0.55rem;color:var(--danger-lt);">Demolished</span>';
+            return '<span style="font-size:0.55rem;color:var(--danger-text, var(--danger-lt));">Demolished</span>';
         }
         if (status === 'inactive') {
-            return '<span style="font-size:0.55rem;color:var(--warn);">Inactive</span>';
+            return '<span style="font-size:0.55rem;color:var(--warn-text, var(--warn));">Inactive</span>';
         }
-        return '<span style="font-size:0.55rem;color:var(--ok);">Active</span>';
+        return '<span style="font-size:0.55rem;color:var(--success-text, var(--ok));">Active</span>';
     }
 
     function _ownershipBadge(ownershipType) {

@@ -507,7 +507,7 @@
     function sectionHeader(title, iconName, metaHtml) {
         return '' +
             '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;flex-wrap:wrap;gap:4px;">' +
-                '<div style="font-size:0.6rem;color:var(--accent);">' +
+                '<div style="font-size:0.6rem;color:var(--accent-text, var(--accent));">' +
                     (iconName ? iconSpan(iconName, title) + ' ' : '') +
                     esc(title) +
                 '</div>' +
@@ -527,12 +527,12 @@
 
     /**
      * Inline failure banner — replaces the old
-     * `'<div class="placeholder" style="color:var(--danger);">' +
+     * `'<div class="placeholder" style="color:var(--danger-text, var(--danger));">' +
      *  _escapeHtml(data.error) + '</div>'` pattern.
      */
     function failureState(message) {
         return '' +
-            '<div class="placeholder" style="color:var(--danger);">' +
+            '<div class="placeholder" style="color:var(--danger-text, var(--danger));">' +
                 esc(message) +
             '</div>';
     }

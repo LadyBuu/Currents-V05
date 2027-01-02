@@ -379,7 +379,7 @@
             '<div style="max-height:500px;overflow-y:auto;padding:4px;">' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">' +
               '<div style="background:var(--bg2);padding:12px;border-radius:8px;">' +
-                '<div style="font-size:0.55rem;color:var(--accent);">Master</div>' +
+                '<div style="font-size:0.55rem;color:var(--accent-text, var(--accent));">Master</div>' +
                 '<div style="font-weight:bold;font-size:0.9rem;">' + _personLine(master) + '</div>' +
                 '<div style="font-size:0.6rem;color:var(--dim);">' +
                   (masterAge != null ? masterAge + ' years' : '') +
@@ -387,7 +387,7 @@
                 '</div>' +
               '</div>' +
               '<div style="background:var(--bg2);padding:12px;border-radius:8px;">' +
-                '<div style="font-size:0.55rem;color:var(--accent);">Candidate</div>' +
+                '<div style="font-size:0.55rem;color:var(--accent-text, var(--accent));">Candidate</div>' +
                 '<div style="font-weight:bold;font-size:0.9rem;">' + _personLine(candidate) + '</div>' +
                 '<div style="font-size:0.6rem;color:var(--dim);">' +
                   (candidateAge != null ? candidateAge + ' years' : '') +
@@ -397,7 +397,7 @@
             '</div>' +
             (locationsDiffer
                 ? '<div class="form-group" style="margin-bottom:12px;padding:10px;background:var(--bg3);border-radius:8px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:6px;">Relocation</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:6px;">Relocation</label>' +
                     '<p style="font-size:0.65rem;color:var(--dim);margin:0 0 8px;">The master and apprentice are in different locations. Choose whether either should relocate, or keep their current locations.</p>' +
                     '<select id="appRelocation" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;">' +
                       '<option value="none">No relocation</option>' +
@@ -408,7 +408,7 @@
                 : '') +
 
             '<div class="form-group" style="margin-bottom:12px;">' +
-              '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Profession to Learn</label>' +
+              '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Profession to Learn</label>' +
               '<select id="appRoleSelect" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;">' +
                 skillOptions +
               '</select>' +
@@ -416,17 +416,17 @@
 
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">' +
               '<div class="form-group">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Start Year</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Start Year</label>' +
                 '<input type="number" id="appStartYear" value="' + currentYear + '" min="1" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;">' +
               '</div>' +
               '<div class="form-group">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Initial Skill (0-100)</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Initial Skill (0-100)</label>' +
                 '<input type="number" id="appInitialSkill" value="' + TEACH.DEFAULT_INITIAL_SKILL + '" min="0" max="100" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;">' +
               '</div>' +
             '</div>' +
 
             '<div class="form-group" style="margin-bottom:12px;">' +
-              '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes</label>' +
+              '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes</label>' +
               '<textarea id="appNotes" rows="2" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;" placeholder="Terms of apprenticeship..."></textarea>' +
             '</div>' +
 
@@ -534,19 +534,19 @@
 
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">' +
               '<div class="form-group">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Start Year</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Start Year</label>' +
                 '<input type="number" id="editStartYear" value="' +
                   (details.startYear != null ? details.startYear : '') +
                   '" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;">' +
               '</div>' +
               '<div class="form-group">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Skill Level (0-100)</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Skill Level (0-100)</label>' +
                 '<input type="number" id="editSkillLevel" value="' + details.skillLevel + '" min="0" max="100" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;">' +
               '</div>' +
             '</div>' +
 
             '<div class="form-group" style="margin-bottom:12px;">' +
-              '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes</label>' +
+              '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes</label>' +
               '<textarea id="editNotes" rows="2" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;">' +
                 _escapeHtml(details.notes) +
               '</textarea>' +
@@ -674,7 +674,7 @@
               '<div style="background:var(--bg3);padding:8px 12px;border-radius:6px;">' +
                 '<div style="font-size:0.55rem;color:var(--dim);">Skill</div>' +
                 '<div style="font-size:0.8rem;font-weight:bold;">' + details.skillLevel +
-                  ' <span style="color:var(--accent);">(' + _escapeHtml(details.stage.name) + ')</span></div>' +
+                  ' <span style="color:var(--accent-text, var(--accent));">(' + _escapeHtml(details.stage.name) + ')</span></div>' +
               '</div>' +
               '<div style="background:var(--bg3);padding:8px 12px;border-radius:6px;">' +
                 '<div style="font-size:0.55rem;color:var(--dim);">Started</div>' +

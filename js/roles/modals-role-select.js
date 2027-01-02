@@ -207,7 +207,7 @@
                         ? '<span style="font-size:0.55rem;background:var(--accent);padding:2px 8px;border-radius:12px;color:white;margin-left:6px;">Selected</span>'
                         : '') +
                 '</div>' +
-                '<div style="font-size:0.5rem;color:var(--accent);">' +
+                '<div style="font-size:0.5rem;color:var(--accent-text, var(--accent));">' +
                     (specCount > 0 ? specCount + ' spec(s)' : '') +
                 '</div>' +
             '</div>' +
@@ -306,7 +306,7 @@
                 for (var k = 0; k < catKeys.length; k++) {
                     var key = catKeys[k];
                     html += '<div style="margin-top:12px;padding-top:8px;border-top:1px solid var(--border-light);">' +
-                        '<div style="font-size:0.6rem;color:var(--accent);margin-bottom:6px;">' +
+                        '<div style="font-size:0.6rem;color:var(--accent-text, var(--accent));margin-bottom:6px;">' +
                             _esc(_categoryName(key)) + ' (' + grouped[key].length + ')' +
                         '</div>';
                     for (var m = 0; m < grouped[key].length; m++) {

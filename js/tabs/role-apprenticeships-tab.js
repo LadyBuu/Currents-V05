@@ -210,7 +210,7 @@
             '.rap__header-left { min-width: 0; }',
             '.rap__title {',
             '  font-family: var(--f-display); font-size: 0.9rem; font-weight: 600;',
-            '  color: var(--accent-light);',
+            '  color: var(--accent-text, var(--accent-light));',
             '  display: flex; align-items: baseline; gap: 0.375rem;',
             '}',
             '.rap__count {',
@@ -234,13 +234,13 @@
             '  cursor: pointer; line-height: 1.2;',
             '}',
             '.rap-btn svg { width: 0.85em; height: 0.85em; fill: currentColor; }',
-            '.rap-btn:hover { border-color: var(--accent); color: var(--accent-light); }',
+            '.rap-btn:hover { border-color: var(--accent); color: var(--accent-text, var(--accent-light)); }',
             '.rap-btn--primary {',
             '  background: var(--accent); border-color: var(--accent);',
             '  color: var(--accent-fg);',
             '}',
             '.rap-btn--primary:hover { background: var(--accent-dark); }',
-            '.rap-btn--danger { border-color: var(--danger-lt); color: var(--danger-lt); }',
+            '.rap-btn--danger { border-color: var(--danger-lt); color: var(--danger-text, var(--danger-lt)); }',
             '.rap-btn--danger:hover { background: var(--danger-soft); }',
             '.rap-btn--icon { padding: 0.25rem 0.5rem; }',
             '.rap-btn:disabled { opacity: 0.45; cursor: not-allowed; }',
@@ -267,7 +267,7 @@
             '  font-size: 0.7rem; color: var(--text); cursor: pointer;',
             '  user-select: none;',
             '}',
-            '.rap-toggle:hover { border-color: var(--accent); color: var(--accent-light); }',
+            '.rap-toggle:hover { border-color: var(--accent); color: var(--accent-text, var(--accent-light)); }',
             '.rap-toggle input { margin: 0; }',
 
             /* ---- List ---- */
@@ -317,10 +317,10 @@
             '  background: var(--bg3); color: var(--dim);',
             '  white-space: nowrap; line-height: 1.4;',
             '}',
-            '.rap-badge--ongoing   { background: var(--accent-dim); color: var(--accent-light); }',
+            '.rap-badge--ongoing   { background: var(--accent-dim); color: var(--accent-text, var(--accent-light)); }',
             '.rap-badge--completed { background: var(--accent-dim); color: var(--ok, var(--accent)); }',
             '.rap-badge--ended     { background: var(--bg3); color: var(--warn, var(--dim)); }',
-            '.rap-badge--cancelled { background: var(--danger-soft); color: var(--danger-lt); }',
+            '.rap-badge--cancelled { background: var(--danger-soft); color: var(--danger-text, var(--danger-lt)); }',
             '.rap-badge--skill     { background: var(--bg3); color: var(--text); }',
 
             /* ---- Spec chips ---- */
@@ -343,7 +343,7 @@
             '}',
             '.rap-unavailable {',
             '  padding: 1.5rem; text-align: center;',
-            '  color: var(--danger-lt); font-size: 0.8rem;',
+            '  color: var(--danger-text, var(--danger-lt)); font-size: 0.8rem;',
             '}'
         ].join('\n');
 

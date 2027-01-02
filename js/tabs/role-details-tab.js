@@ -160,12 +160,12 @@
             '.rtab__hero-icon {',
             '  display: inline-flex; width: 2.25rem; height: 2.25rem;',
             '  align-items: center; justify-content: center;',
-            '  color: var(--accent); flex-shrink: 0;',
+            '  color: var(--accent-text, var(--accent)); flex-shrink: 0;',
             '}',
             '.rtab__hero-icon svg { width: 100%; height: 100%; fill: currentColor; }',
             '.rtab__hero-title {',
             '  font-family: var(--f-display); font-size: 1.1rem; font-weight: 600;',
-            '  color: var(--accent-light); line-height: 1.2;',
+            '  color: var(--accent-text, var(--accent-light)); line-height: 1.2;',
             '  min-width: 0; overflow-wrap: anywhere; white-space: normal;',
             '}',
             '.rtab__hero-meta {',
@@ -185,13 +185,13 @@
             '  cursor: pointer; line-height: 1.2;',
             '}',
             '.rtab-btn svg { width: 0.85em; height: 0.85em; fill: currentColor; }',
-            '.rtab-btn:hover { border-color: var(--accent); color: var(--accent-light); }',
+            '.rtab-btn:hover { border-color: var(--accent); color: var(--accent-text, var(--accent-light)); }',
             '.rtab-btn--primary {',
             '  background: var(--accent); border-color: var(--accent);',
             '  color: var(--accent-fg);',
             '}',
             '.rtab-btn--primary:hover { background: var(--accent-dark); }',
-            '.rtab-btn--danger { border-color: var(--danger-lt); color: var(--danger-lt); }',
+            '.rtab-btn--danger { border-color: var(--danger-lt); color: var(--danger-text, var(--danger-lt)); }',
             '.rtab-btn--danger:hover { background: var(--danger-soft); }',
             '.rtab-btn:disabled { opacity: 0.45; cursor: not-allowed; }',
 
@@ -210,7 +210,7 @@
             '  font-family: var(--f-mono); font-size: 1.05rem; font-weight: 600;',
             '  color: var(--text); line-height: 1.2;',
             '}',
-            '.rtab-stat__value--accent { color: var(--accent); }',
+            '.rtab-stat__value--accent { color: var(--accent-text, var(--accent)); }',
             '.rtab-stat__value--ok { color: var(--ok, var(--accent)); }',
             '.rtab-stat__label {',
             '  font-family: var(--f-display); font-size: 0.55rem;',
@@ -230,7 +230,7 @@
             '}',
             '.rtab-panel__title {',
             '  font-family: var(--f-display); font-size: 0.72rem; font-weight: 600;',
-            '  color: var(--accent-light);',
+            '  color: var(--accent-text, var(--accent-light));',
             '  text-transform: uppercase; letter-spacing: 0.06em;',
             '}',
             '.rtab-kv {',
@@ -247,7 +247,7 @@
             '.rtab-chip {',
             '  display: inline-flex; align-items: center;',
             '  padding: 0.125rem 0.5rem;',
-            '  background: var(--accent-dim); color: var(--accent-light);',
+            '  background: var(--accent-dim); color: var(--accent-text, var(--accent-light));',
             '  border-radius: var(--radius);',
             '  font-size: 0.65rem;',
             '}',
@@ -282,7 +282,7 @@
             '}',
             '.rtab-unavailable {',
             '  padding: 1.5rem; text-align: center;',
-            '  color: var(--danger-lt); font-size: 0.8rem;',
+            '  color: var(--danger-text, var(--danger-lt)); font-size: 0.8rem;',
             '}',
 
             /* ---- Responsive detail layout ---- */
@@ -299,11 +299,11 @@
             /* ---- Category name as link ---- */
             '.rtab-link {',
             '  background: transparent; border: none; padding: 0;',
-            '  color: var(--accent); cursor: pointer;',
+            '  color: var(--accent-text, var(--accent)); cursor: pointer;',
             '  font-family: inherit; font-size: inherit;',
             '  text-decoration: underline; text-underline-offset: 0.15em;',
             '}',
-            '.rtab-link:hover { color: var(--accent-light); }'
+            '.rtab-link:hover { color: var(--accent-text, var(--accent-light)); }'
         ].join('\n');
 
         document.head.appendChild(style);

@@ -835,7 +835,7 @@
                             unitStats.occupied + ' occupied)</span>' +
                     '</div>' +
                 '</div>' +
-                '<div style="font-size:0.6rem;color:var(--warn);">' +
+                '<div style="font-size:0.6rem;color:var(--warn-text, var(--warn));">' +
                     'Are you sure you want to delete this residence?' +
                 '</div>' +
                 '<div style="margin-top:12px;">' +
@@ -1311,7 +1311,7 @@
             });
             historyHtml =
                 '<div class="residence-section-divider">' +
-                    '<div style="font-size:0.6rem;color:var(--accent);margin-bottom:8px;">Name Change History</div>' +
+                    '<div style="font-size:0.6rem;color:var(--accent-text, var(--accent));margin-bottom:8px;">Name Change History</div>' +
                     '<div style="max-height:150px;overflow-y:auto;background:var(--bg3);border-radius:6px;padding:8px;">';
             var limit = Math.min(sorted.length, 10);
             for (var i = 0; i < limit; i++) {
@@ -1541,7 +1541,7 @@
     function _buildUnitsSection(residenceId, units, unitStats) {
         var html = '<div class="residence-card">';
         html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">';
-        html += '<div style="font-size:0.6rem;color:var(--accent);">Units (' +
+        html += '<div style="font-size:0.6rem;color:var(--accent-text, var(--accent));">Units (' +
             units.length + ')</div>';
         html += '<span class="text-muted text-2xs">' +
             unitStats.occupied + ' occupied · ' + unitStats.vacant + ' vacant' +
@@ -1605,7 +1605,7 @@
     function _buildAssociationSection(associationHistory) {
         var html = '<div class="residence-card">';
         html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">';
-        html += '<div style="font-size:0.6rem;color:var(--accent);">Historical Associations</div>';
+        html += '<div style="font-size:0.6rem;color:var(--accent-text, var(--accent));">Historical Associations</div>';
         html += '<span class="text-muted text-2xs">' +
             associationHistory.length + ' records</span>';
         html += '</div>';
@@ -1647,7 +1647,7 @@
 
     function _buildRecommendationsSection(recommendations) {
         var html = '<div style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">';
-        html += '<div style="font-size:0.6rem;color:var(--accent);margin-bottom:6px;">Recommendations</div>';
+        html += '<div style="font-size:0.6rem;color:var(--accent-text, var(--accent));margin-bottom:6px;">Recommendations</div>';
         for (var i = 0; i < recommendations.length; i++) {
             var r = recommendations[i];
             var priorityColor = r.priority === 'high'
@@ -2413,7 +2413,7 @@
         var associationHtml = '';
         if (unit.associationHistory && unit.associationHistory.length > 0) {
             associationHtml = '<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">';
-            associationHtml += '<div style="font-size:0.6rem;color:var(--accent);margin-bottom:6px;">Association History</div>';
+            associationHtml += '<div style="font-size:0.6rem;color:var(--accent-text, var(--accent));margin-bottom:6px;">Association History</div>';
             var sorted = unit.associationHistory.slice().sort(function(a, b) {
                 return (a.year || 0) - (b.year || 0);
             });
@@ -2424,7 +2424,7 @@
                 associationHtml += '<div class="residence-list-row">' +
                     '<span>' + _esc(a.householdName || 'Unknown') + '</span>' +
                     (isCurrentAssoc
-                        ? ' <span style="color:var(--accent);font-size:0.5rem;">(Current)</span>'
+                        ? ' <span style="color:var(--accent-text, var(--accent));font-size:0.5rem;">(Current)</span>'
                         : '') +
                     '<span style="float:right;color:var(--dim);">' +
                         a.year + (a.endedYear ? ' - ' + a.endedYear : '') +
@@ -2662,7 +2662,7 @@
                         'Demolishing this residence will destroy the building but keep its history. ' +
                         'All occupied units will be vacated and disassociated.' +
                     '</div>' +
-                    '<div style="margin-top:8px;font-size:0.6rem;color:var(--warn);">' +
+                    '<div style="margin-top:8px;font-size:0.6rem;color:var(--warn-text, var(--warn));">' +
                         'Warning: This action cannot be undone.' +
                     '</div>' +
                 '</div>' +
@@ -2780,7 +2780,7 @@
         html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">';
 
         html += '<div>';
-        html += '<div style="font-size:0.7rem;color:var(--accent);margin-bottom:8px;">Name History</div>';
+        html += '<div style="font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:8px;">Name History</div>';
         if (nameHistory.length === 0) {
             html += '<div style="color:var(--dim);font-size:0.55rem;padding:8px;">No name changes</div>';
         } else {
@@ -2799,7 +2799,7 @@
         html += '</div>';
 
         html += '<div>';
-        html += '<div style="font-size:0.7rem;color:var(--accent);margin-bottom:8px;">Timeline</div>';
+        html += '<div style="font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:8px;">Timeline</div>';
         if (timeline.length === 0) {
             html += '<div style="color:var(--dim);font-size:0.55rem;padding:8px;">No events</div>';
         } else {
@@ -2820,7 +2820,7 @@
 
         if (associations.length > 0) {
             html += '<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">';
-            html += '<div style="font-size:0.7rem;color:var(--accent);margin-bottom:8px;">' +
+            html += '<div style="font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:8px;">' +
                 'Household Associations (' + associations.length + ')</div>';
             var sortedA = associations.slice().sort(function(a, b) {
                 return (a.year || 0) - (b.year || 0);
@@ -2854,7 +2854,7 @@
                     '<strong>' + year + '</strong> — ' + _esc(text) +
                 '</div>' +
                 (isCurrent
-                    ? '<span style="font-size:0.5rem;color:var(--accent);">Current</span>'
+                    ? '<span style="font-size:0.5rem;color:var(--accent-text, var(--accent));">Current</span>'
                     : '') +
             '</div>' +
             (contextNote

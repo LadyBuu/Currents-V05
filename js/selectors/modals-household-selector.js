@@ -524,12 +524,12 @@
         secondaryBits.push(memberCount + (memberCount === 1 ? ' member' : ' members'));
         if (isCurrent) {
             secondaryBits.push(
-                '<span style="color:var(--accent);font-weight:600;">current</span>'
+                '<span style="color:var(--accent-text, var(--accent));font-weight:600;">current</span>'
             );
         }
         if (hasBloodRelative) {
             secondaryBits.push(
-                '<span style="color:var(--accent);font-weight:600;">relative</span>'
+                '<span style="color:var(--accent-text, var(--accent));font-weight:600;">relative</span>'
             );
         }
         html += '<span style="display:block;font-size:0.55rem;color:var(--dim);'

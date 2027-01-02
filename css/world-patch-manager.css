@@ -12,8 +12,8 @@
 .wpm-file-label:hover { border-color: var(--accent); background: var(--accent-dim); }
 .wpm-file-label input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .wpm-status { min-height: 1.4em; margin: 10px 0 0; color: var(--dim); overflow-wrap: anywhere; font-size: .76rem; }
-.wpm-status.is-ready, .wpm-result-success { color: var(--success, #39865c); }
-.wpm-status.is-error, .wpm-result-error { color: var(--danger, #c44); }
+.wpm-status.is-ready, .wpm-result-success { color: var(--success-text, var(--success, #39865c)); }
+.wpm-status.is-error, .wpm-result-error { color: var(--danger-text, var(--danger, #c44)); }
 .wpm-textarea { display: block; width: 100%; min-height: 190px; resize: vertical; margin-top: 10px; padding: 11px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); font: .76rem/1.5 var(--f-mono); }
 .wpm-textarea:focus, .wpm-output-name:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .wpm-review h3 { margin: 16px 0 6px; font-size: .8rem; color: var(--fg-2); }

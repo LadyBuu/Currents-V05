@@ -360,11 +360,11 @@
         var netColor = _VM.getNetChangeColor(net);
 
         return '<div style="background:var(--bg2);padding:8px;border-radius:6px;margin-bottom:12px;">' +
-            '<div style="font-size:0.6rem;color:var(--accent);margin-bottom:4px;">Rental Income &amp; Expenses</div>' +
+            '<div style="font-size:0.6rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Rental Income &amp; Expenses</div>' +
             '<div style="display:flex;justify-content:space-between;font-size:0.6rem;">' +
-                '<span>Income from owned properties: <strong style="color:var(--success);">+' +
+                '<span>Income from owned properties: <strong style="color:var(--success-text, var(--success));">+' +
                     rentIncome + 'g</strong></span>' +
-                '<span>Expenses for rented properties: <strong style="color:var(--warn);">-' +
+                '<span>Expenses for rented properties: <strong style="color:var(--warn-text, var(--warn));">-' +
                     rentExpenses + 'g</strong></span>' +
                 '<span>Net: <strong style="color:' + netColor + ';">' +
                     (net >= 0 ? '+' : '') + net + 'g</strong></span>' +
@@ -390,7 +390,7 @@
         }
 
         var html = '<div style="background:var(--bg2);padding:8px;border-radius:6px;margin-bottom:12px;">';
-        html += '<div style="font-size:0.6rem;color:var(--accent);margin-bottom:4px;">' +
+        html += '<div style="font-size:0.6rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">' +
             'Enterprises (' + summaries.length + ')' +
             _esc(ownershipBreakdown) + '</div>';
 
@@ -398,9 +398,9 @@
         html += '<span>Total Profit: <strong style="color:' + profitColor + ';">' +
             (totalProfit >= 0 ? '+' : '') + totalProfit + 'g</strong></span>';
         if (stats) {
-            html += '<span>Profitable: <strong style="color:var(--success);">' +
+            html += '<span>Profitable: <strong style="color:var(--success-text, var(--success));">' +
                 (stats.profitable || 0) + '</strong></span>';
-            html += '<span>Unprofitable: <strong style="color:var(--warn);">' +
+            html += '<span>Unprofitable: <strong style="color:var(--warn-text, var(--warn));">' +
                 (stats.unprofitable || 0) + '</strong></span>';
             html += '<span>Workers: <strong>' +
                 (stats.totalWorkers || 0) + '</strong></span>';
@@ -415,7 +415,7 @@
                 var profit = s.annualProfit || 0;
                 var pc = _VM.getProfitColor(profit);
                 var ownership = s.ownershipType === 'public'
-                    ? ' <span style="font-size:0.4rem;color:var(--accent);">(Public)</span>'
+                    ? ' <span style="font-size:0.4rem;color:var(--accent-text, var(--accent));">(Public)</span>'
                     : '';
                 html += '<div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid var(--border-light);font-size:0.5rem;">' +
                     '<span>' + _esc(s.name) + ownership + '</span>' +
@@ -432,9 +432,9 @@
 
     function _buildSalarySection(salaryIncome, totalSalaries) {
         return '<div style="background:var(--bg2);padding:8px;border-radius:6px;margin-bottom:12px;">' +
-            '<div style="font-size:0.6rem;color:var(--accent);margin-bottom:4px;">Salary Income</div>' +
+            '<div style="font-size:0.6rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Salary Income</div>' +
             '<div style="display:flex;justify-content:space-between;font-size:0.65rem;">' +
-                '<span>This year: <strong style="color:var(--success);">+' +
+                '<span>This year: <strong style="color:var(--success-text, var(--success));">+' +
                     salaryIncome + 'g</strong></span>' +
                 '<span>Total received: <strong>' + totalSalaries +
                     'g</strong></span>' +
@@ -444,9 +444,9 @@
 
     function _buildTuitionSection(tuitionExpenses) {
         return '<div style="background:var(--bg2);padding:8px;border-radius:6px;margin-bottom:12px;">' +
-            '<div style="font-size:0.6rem;color:var(--warn);margin-bottom:4px;">Tuition Expenses</div>' +
+            '<div style="font-size:0.6rem;color:var(--warn-text, var(--warn));margin-bottom:4px;">Tuition Expenses</div>' +
             '<div style="display:flex;justify-content:space-between;font-size:0.65rem;">' +
-                '<span>This year: <strong style="color:var(--warn);">-' +
+                '<span>This year: <strong style="color:var(--warn-text, var(--warn));">-' +
                     tuitionExpenses + 'g</strong></span>' +
             '</div>' +
         '</div>';
@@ -483,7 +483,7 @@
                                 wealth + 'g</span></div>' +
                         '<div><span style="color:var(--dim);font-size:0.6rem;">Debt</span><br>' +
                             '<span style="font-size:1.1rem;font-weight:bold;' +
-                                (debt > 0 ? 'color:var(--warn);' : '') + '">' +
+                                (debt > 0 ? 'color:var(--warn-text, var(--warn));' : '') + '">' +
                                 debt + 'g</span></div>' +
                         '<div><span style="color:var(--dim);font-size:0.6rem;">Tier</span><br>' +
                             '<span style="font-size:0.9rem;">' +
@@ -492,17 +492,17 @@
                     (salaryIncome > 0 || tuitionExpenses > 0
                         ? '<div style="display:flex;justify-content:space-between;font-size:0.55rem;color:var(--dim);margin-top:6px;padding-top:6px;border-top:1px solid var(--border-light);">' +
                             (salaryIncome > 0
-                                ? '<span>Salary: <strong style="color:var(--success);">+' +
+                                ? '<span>Salary: <strong style="color:var(--success-text, var(--success));">+' +
                                     salaryIncome + 'g</strong></span>' : '') +
                             (tuitionExpenses > 0
-                                ? '<span>Tuition: <strong style="color:var(--warn);">-' +
+                                ? '<span>Tuition: <strong style="color:var(--warn-text, var(--warn));">-' +
                                     tuitionExpenses + 'g</strong></span>' : '') +
                           '</div>'
                         : '') +
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Modify Wealth</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Modify Wealth</label>' +
                     '<div style="display:flex;gap:8px;">' +
                         '<input type="number" data-field="wealthDelta" value="0" ' +
                             'style="flex:1;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
@@ -517,7 +517,7 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Modify Debt</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Modify Debt</label>' +
                     '<div style="display:flex;gap:8px;">' +
                         '<input type="number" data-field="debtDelta" value="0" ' +
                             'style="flex:1;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
@@ -852,7 +852,7 @@
                         _esc(household.name) + '</strong></div>' +
                     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">' +
                         '<div><span style="color:var(--dim);font-size:0.6rem;">Annual Income</span><br>' +
-                            '<span style="font-size:1.1rem;font-weight:bold;color:var(--success);">' +
+                            '<span style="font-size:1.1rem;font-weight:bold;color:var(--success-text, var(--success));">' +
                                 annualIncome + 'g</span></div>' +
                         '<div><span style="color:var(--dim);font-size:0.6rem;">Year</span><br>' +
                             '<span style="font-size:0.9rem;">' +
@@ -861,7 +861,7 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<div style="font-size:0.6rem;color:var(--accent);margin-bottom:4px;">Income Sources</div>' +
+                    '<div style="font-size:0.6rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Income Sources</div>' +
                     '<div style="background:var(--bg2);border-radius:6px;padding:8px;">' +
                         _incomeRow('Rent income from owned properties', rentIncome) +
                         _incomeRow('Enterprise profits (private only)', enterpriseNet.income) +
@@ -916,7 +916,7 @@
                         _esc(household.name) + '</strong></div>' +
                     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">' +
                         '<div><span style="color:var(--dim);font-size:0.6rem;">Annual Expenses</span><br>' +
-                            '<span style="font-size:1.1rem;font-weight:bold;color:var(--warn);">' +
+                            '<span style="font-size:1.1rem;font-weight:bold;color:var(--warn-text, var(--warn));">' +
                                 annualExpenses + 'g</span></div>' +
                         '<div><span style="color:var(--dim);font-size:0.6rem;">Year</span><br>' +
                             '<span style="font-size:0.9rem;">' +
@@ -925,7 +925,7 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<div style="font-size:0.6rem;color:var(--accent);margin-bottom:4px;">Expense Categories</div>' +
+                    '<div style="font-size:0.6rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Expense Categories</div>' +
                     '<div style="background:var(--bg2);border-radius:6px;padding:8px;">' +
                         _expenseRow('Rent expenses for rented properties', rentExpenses) +
                         _expenseRow('Enterprise losses (private only)', enterpriseNet.expense) +
@@ -991,17 +991,17 @@
                         '<div><span style="color:var(--dim);font-size:0.55rem;">Current Wealth</span><br>' +
                             '<span style="font-size:0.9rem;">' + wealth + 'g</span></div>' +
                         '<div><span style="color:var(--dim);font-size:0.55rem;">Income</span><br>' +
-                            '<span style="font-size:0.9rem;color:var(--success);">+' +
+                            '<span style="font-size:0.9rem;color:var(--success-text, var(--success));">+' +
                                 income + 'g</span></div>' +
                         '<div><span style="color:var(--dim);font-size:0.55rem;">Expenses</span><br>' +
-                            '<span style="font-size:0.9rem;color:var(--warn);">-' +
+                            '<span style="font-size:0.9rem;color:var(--warn-text, var(--warn));">-' +
                                 expenses + 'g</span></div>' +
                     '</div>' +
                     (salaryIncome > 0
-                        ? '<div style="font-size:0.5rem;color:var(--accent);margin-top:4px;">Salary income: +' +
+                        ? '<div style="font-size:0.5rem;color:var(--accent-text, var(--accent));margin-top:4px;">Salary income: +' +
                             salaryIncome + 'g</div>' : '') +
                     (tuitionExpenses > 0
-                        ? '<div style="font-size:0.5rem;color:var(--warn);">Tuition: -' +
+                        ? '<div style="font-size:0.5rem;color:var(--warn-text, var(--warn));">Tuition: -' +
                             tuitionExpenses + 'g</div>' : '') +
                     (rentIncome > 0 || rentExpense > 0
                         ? '<div style="font-size:0.5rem;color:var(--dim);">Rent income: +' +
@@ -1019,7 +1019,7 @@
                         (debt > 0 ? ' · Debt: ' + debt + 'G' : '') +
                     '</div>' +
                 '</div>' +
-                '<div style="font-size:0.6rem;color:var(--warn);">' +
+                '<div style="font-size:0.6rem;color:var(--warn-text, var(--warn));">' +
                     'Processing will apply annual income and expenses to the household. ' +
                     'It also consumes food based on member count and may trigger bankruptcy checks.' +
                 '</div>' +
@@ -1204,7 +1204,7 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Trade Partner</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Trade Partner</label>' +
                     '<select data-field="partnerId" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                         '<option value="">Select a partner</option>' +
                         partnerOptions +
@@ -1213,14 +1213,14 @@
 
                 '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
                     '<div>' +
-                        '<label style="display:block;font-size:0.6rem;color:var(--accent);margin-bottom:4px;">Give</label>' +
+                        '<label style="display:block;font-size:0.6rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Give</label>' +
                         '<input type="number" data-field="giveWealth" placeholder="Wealth" value="0" min="0" ' +
                             'style="width:100%;padding:4px 6px;background:var(--bg);border:1px solid var(--border);border-radius:4px;font-size:0.65rem;margin-bottom:4px;">' +
                         '<input type="number" data-field="giveGoods" placeholder="Goods" value="0" min="0" ' +
                             'style="width:100%;padding:4px 6px;background:var(--bg);border:1px solid var(--border);border-radius:4px;font-size:0.65rem;">' +
                     '</div>' +
                     '<div>' +
-                        '<label style="display:block;font-size:0.6rem;color:var(--accent);margin-bottom:4px;">Receive</label>' +
+                        '<label style="display:block;font-size:0.6rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Receive</label>' +
                         '<input type="number" data-field="receiveWealth" placeholder="Wealth" value="0" min="0" ' +
                             'style="width:100%;padding:4px 6px;background:var(--bg);border:1px solid var(--border);border-radius:4px;font-size:0.65rem;margin-bottom:4px;">' +
                         '<input type="number" data-field="receiveGoods" placeholder="Goods" value="0" min="0" ' +

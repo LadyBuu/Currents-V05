@@ -284,13 +284,13 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Position Name *</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Position Name *</label>' +
                     '<input type="text" data-field="name" placeholder="e.g., Maid, Cook, Butler, Gardener" autofocus ' +
                         'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Unit (optional)</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Unit (optional)</label>' +
                     '<select data-field="unitNumber" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                         unitOptions +
                     '</select>' +
@@ -300,7 +300,7 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Required Role</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Required Role</label>' +
                     '<select data-field="requiredRoleId" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                         roleOptions +
                     '</select>' +
@@ -310,14 +310,14 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Minimum Skill Level</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Minimum Skill Level</label>' +
                     '<input type="number" data-field="minSkillLevel" value="0" min="0" max="100" ' +
                         'style="width:80px;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
                     '<small style="font-size:0.55rem;color:var(--dim);">Only applies if a role is selected.</small>' +
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes (optional)</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes (optional)</label>' +
                     '<textarea data-field="notes" rows="2" placeholder="e.g., Responsible for meal preparation" ' +
                         'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;"></textarea>' +
                 '</div>' +
@@ -427,28 +427,28 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Position Name *</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Position Name *</label>' +
                     '<input type="text" data-field="name" value="' +
                         _esc(position.name) +
                         '" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Unit</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Unit</label>' +
                     '<select data-field="unitNumber" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                         unitOptions +
                     '</select>' +
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Required Role</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Required Role</label>' +
                     '<select data-field="requiredRoleId" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                         roleOptions +
                     '</select>' +
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Minimum Skill Level</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Minimum Skill Level</label>' +
                     '<input type="number" data-field="minSkillLevel" value="' +
                         (position.minSkillLevel !== null
                             ? position.minSkillLevel : 0) +
@@ -456,7 +456,7 @@
                 '</div>' +
 
                 '<div style="margin-bottom:12px;">' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes</label>' +
                     '<textarea data-field="notes" rows="2" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
                         _esc(position.notes || '') +
                     '</textarea>' +
@@ -572,7 +572,7 @@
                               ' staff member(s) are currently assigned.'
                             : '') +
                     '</div>' +
-                    '<div style="margin-top:8px;font-size:0.6rem;color:var(--warn);">' +
+                    '<div style="margin-top:8px;font-size:0.6rem;color:var(--warn-text, var(--warn));">' +
                         'Warning: This action cannot be undone.' +
                     '</div>' +
                 '</div>' +
@@ -757,7 +757,7 @@
             '</div>' +
 
             '<div style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Select Character</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Select Character</label>' +
                 candidatesHtml +
             '</div>' +
 
@@ -766,7 +766,7 @@
             '</div>' +
 
             '<div style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Custom Title</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Custom Title</label>' +
                 '<input type="text" data-field="title" value="' +
                     _esc(position.name) +
                     '" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
@@ -774,13 +774,13 @@
 
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">' +
                 '<div>' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Start Year</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Start Year</label>' +
                     '<input type="number" data-field="startYear" value="' +
                         (currentYear !== null ? currentYear : '') +
                         '" min="1" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
                 '</div>' +
                 '<div>' +
-                    '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">End Year</label>' +
+                    '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">End Year</label>' +
                     '<input type="number" data-field="endYear" placeholder="Leave empty for ongoing" min="1" ' +
                         'style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);">' +
                     '<small style="font-size:0.5rem;color:var(--dim);">If set, this assignment will be historical.</small>' +
@@ -788,7 +788,7 @@
             '</div>' +
 
             '<div style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Notes</label>' +
+                '<label style="display:block;font-size:0.7rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">Notes</label>' +
                 '<textarea data-field="notes" rows="2" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);"></textarea>' +
             '</div>' +
 
@@ -983,14 +983,14 @@
                                 ? '<span style="font-size:0.55rem;color:var(--dim);margin-left:8px;">Unit ' +
                                     pos.unitNumber + '</span>'
                                 : '') +
-                            '<span style="font-size:0.55rem;color:var(--accent);margin-left:8px;">Role: ' +
+                            '<span style="font-size:0.55rem;color:var(--accent-text, var(--accent));margin-left:8px;">Role: ' +
                                 _esc(roleName) + '</span>' +
                             (pos.minSkillLevel > 0
                                 ? '<span style="font-size:0.55rem;color:var(--dim);margin-left:4px;">(Min: ' +
                                     pos.minSkillLevel + ')</span>'
                                 : '') +
                         '</div>' +
-                        '<div style="font-size:0.55rem;color:var(--accent);">' +
+                        '<div style="font-size:0.55rem;color:var(--accent-text, var(--accent));">' +
                             activeCount + ' assigned' +
                         '</div>' +
                     '</div>' +
@@ -1086,7 +1086,7 @@
                                 _esc(pos.name) + '</span>'
                             : '') +
                         (roleName !== 'None'
-                            ? '<span style="font-size:0.5rem;color:var(--accent);margin-left:6px;">Role: ' +
+                            ? '<span style="font-size:0.5rem;color:var(--accent-text, var(--accent));margin-left:6px;">Role: ' +
                                 _esc(roleName) + '</span>'
                             : '') +
                     '</div>' +
@@ -1216,11 +1216,11 @@
                             ? '<span style="font-size:0.45rem;color:var(--dim);margin-left:4px;">Unit ' +
                                 pos.unitNumber + '</span>'
                             : '') +
-                        '<span style="font-size:0.45rem;color:var(--accent);margin-left:4px;">Role: ' +
+                        '<span style="font-size:0.45rem;color:var(--accent-text, var(--accent));margin-left:4px;">Role: ' +
                             _esc(roleName) + '</span>' +
                     '</div>' +
                     '<div style="display:flex;gap:4px;align-items:center;">' +
-                        '<span style="font-size:0.5rem;color:var(--accent);">' +
+                        '<span style="font-size:0.5rem;color:var(--accent-text, var(--accent));">' +
                             activeCount + ' assigned</span>' +
                         '<button data-action="pos-assign" data-position-id="' +
                             _esc(pos.id) +

@@ -741,11 +741,11 @@
 
             var roleIndicator = requiredRoleId
                 ? (c.hasRole
-                    ? '<span style="font-size:0.45rem;color:var(--success);">has role</span>'
-                    : '<span style="font-size:0.45rem;color:var(--warn);">missing role</span>')
+                    ? '<span style="font-size:0.45rem;color:var(--success-text, var(--success));">has role</span>'
+                    : '<span style="font-size:0.45rem;color:var(--warn-text, var(--warn));">missing role</span>')
                 : '';
             var skillText = (typeof c.skillLevel === 'number' && c.skillLevel > 0)
-                ? '<span style="font-size:0.45rem;color:var(--accent);">(Skill: ' +
+                ? '<span style="font-size:0.45rem;color:var(--accent-text, var(--accent));">(Skill: ' +
                     c.skillLevel + ')</span>'
                 : '';
             var ageText = (c.age !== null && c.age !== undefined)
@@ -852,7 +852,7 @@
         var recent = sorted.slice(0, limit);
 
         var html = '<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">';
-        html += '<div style="font-size:0.65rem;color:var(--accent);margin-bottom:8px;">Recent History</div>';
+        html += '<div style="font-size:0.65rem;color:var(--accent-text, var(--accent));margin-bottom:8px;">Recent History</div>';
         html += '<div style="max-height:120px;overflow-y:auto;background:var(--bg3);border-radius:6px;padding:8px;">';
 
         for (var i = 0; i < recent.length; i++) {
@@ -878,7 +878,7 @@
                 'font-size:0.6rem;">' +
                 '<span>' + esc(nameText) +
                     (roleName
-                        ? ' <span style="color:var(--accent);">(' +
+                        ? ' <span style="color:var(--accent-text, var(--accent));">(' +
                             esc(roleName) + ')</span>'
                         : '') +
                 '</span>' +

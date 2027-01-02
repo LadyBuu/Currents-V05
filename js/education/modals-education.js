@@ -943,7 +943,7 @@
                 var t = details.teachers[i];
                 teachersHtml += '<div class="education-detail-row">' +
                     '<span>' + _escapeHtml(t.teacherName || 'Unknown') +
-                    ' <span style="color:var(--accent);font-size:0.5rem;">(' +
+                    ' <span style="color:var(--accent-text, var(--accent));font-size:0.5rem;">(' +
                     _escapeHtml(t.subjectName || '?') + ')</span></span>' +
                     '<span class="text-muted">' +
                     (t.hiredYear !== null ? t.hiredYear : '?') +
@@ -1198,7 +1198,7 @@
             if (!Object.prototype.hasOwnProperty.call(subjectGroups, cat)) continue;
             var catInfo = categories[cat] || { name: cat };
             subjectHtml += '<div style="margin-bottom:8px;">';
-            subjectHtml += '<div style="font-size:0.55rem;color:var(--accent);margin-bottom:4px;">' +
+            subjectHtml += '<div style="font-size:0.55rem;color:var(--accent-text, var(--accent));margin-bottom:4px;">' +
                 _escapeHtml(catInfo.name || cat) + '</div>';
             subjectHtml += '<div class="education-chip-list">';
             for (var i = 0; i < subjectGroups[cat].length; i++) {
@@ -1246,17 +1246,17 @@
             specWarning +
 
             '<div class="modal-mb-16">' +
-            '<div style="font-size:0.65rem;font-weight:bold;color:var(--accent);margin-bottom:8px;">Roles (Professions)</div>' +
+            '<div style="font-size:0.65rem;font-weight:bold;color:var(--accent-text, var(--accent));margin-bottom:8px;">Roles (Professions)</div>' +
             '<div style="background:var(--bg);padding:10px;border-radius:6px;border:1px solid var(--border);max-height:150px;overflow-y:auto;">' +
             roleHtml + '</div></div>' +
 
             '<div class="modal-mb-16">' +
-            '<div style="font-size:0.65rem;font-weight:bold;color:var(--accent);margin-bottom:8px;">Subjects</div>' +
+            '<div style="font-size:0.65rem;font-weight:bold;color:var(--accent-text, var(--accent));margin-bottom:8px;">Subjects</div>' +
             '<div style="background:var(--bg);padding:10px;border-radius:6px;border:1px solid var(--border);max-height:250px;overflow-y:auto;">' +
             subjectHtml + '</div></div>' +
 
             '<div class="modal-mb-16">' +
-            '<div style="font-size:0.65rem;font-weight:bold;color:var(--accent);margin-bottom:8px;">Custom Subjects</div>' +
+            '<div style="font-size:0.65rem;font-weight:bold;color:var(--accent-text, var(--accent));margin-bottom:8px;">Custom Subjects</div>' +
             '<div style="display:flex;gap:8px;margin-bottom:8px;">' +
             '<input type="text" id="customSubjectInput" placeholder="Custom subject name..." style="flex:1;padding:6px;background:var(--bg);border:1px solid var(--border);border-radius:4px;font-size:0.55rem;color:var(--text);">' +
             '<button type="button" id="addCustomSubjectBtn" class="btn" style="padding:4px 12px;font-size:0.5rem;">Add</button>' +
@@ -1468,7 +1468,7 @@
             s.currentStudentCount + ' of ' + s.maxStudents + ' capacity</div>' +
             '<div style="font-size:0.6rem;color:var(--dim);margin-top:3px;">Location: ' +
             _escapeHtml(schoolLocationName) + '</div>' +
-            '<div style="font-size:0.6rem;color:var(--accent);margin-top:4px;padding:4px 8px;background:var(--bg3);border-radius:4px;">Tuition: ' +
+            '<div style="font-size:0.6rem;color:var(--accent-text, var(--accent));margin-top:4px;padding:4px 8px;background:var(--bg3);border-radius:4px;">Tuition: ' +
             _escapeHtml(tuitionLine) + '</div>' +
             '</div>' +
 
@@ -2369,7 +2369,7 @@
             '<div class="text-muted text-sm mt-4">Current: <strong>' +
             _escapeHtml(tuitionDisplay) + '</strong></div>' +
             (isPublic
-                ? '<div style="font-size:0.55rem;color:var(--accent);margin-top:2px;">Public schools are funded by settlement. Change ownership for a private school.</div>'
+                ? '<div style="font-size:0.55rem;color:var(--accent-text, var(--accent));margin-top:2px;">Public schools are funded by settlement. Change ownership for a private school.</div>'
                 : '') +
             '</div>' +
 

@@ -1,6 +1,6 @@
 /* Shared, theme-aware styling for the recurring-transfer and employment modals. */
 .economy-manager-section { display:flex; flex-direction:column; gap:0.75rem; min-width:0; }
-.economy-manager-header { padding:0.625rem 0.75rem; border-bottom:1px solid var(--border); color:var(--accent); font-family:var(--f-display); font-size:0.75rem; font-weight:600; }
+.economy-manager-header { padding:0.625rem 0.75rem; border-bottom:1px solid var(--border); color:var(--accent-text, var(--accent)); font-family:var(--f-display); font-size:0.75rem; font-weight:600; }
 .economy-manager-body { display:flex; flex-direction:column; gap:0.75rem; padding:0.75rem; min-width:0; }
 .economy-manager-hint { margin:0; color:var(--dim); font-size:0.75rem; line-height:1.45; }
 .economy-manager-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0.625rem; min-width:0; }
