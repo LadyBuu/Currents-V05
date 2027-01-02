@@ -640,32 +640,40 @@
         }, errors);
     }
 
-    function _buildFriendshipStatsBlock(subjectId, errors) {
+    function _buildFriendshipStatsBlock(subjectId, snapshotYear, errors) {
         return _safe('stats', function () {
-            var raw = FrQ.getFriendshipStats(subjectId);
-            if (!raw || typeof raw !== 'object') {
-                return {
-                    totalFriends: 0, averageStrength: null,
-                    earliestStartYear: null, strongestFriendId: null,
-                    strongestStrength: null,
-                    tierBreakdown: { acquaintance: 0, friend: 0, close_friend: 0, best_friend: 0, unknown: 0 }
-                };
+            // The active list is already year-resolved; current-only statistics
+            // would otherwise leak later friendship endings into this snapshot.
+            var all = FrQ.getFriendshipsForCharacter(subjectId, { year: snapshotYear });
+            if (!Array.isArray(all)) throw new Error('Year-resolved friendships are unavailable.');
+            var friends = all.filter(function (friend) { return friend && friend.status === 'ongoing'; });
+            var totalStrength = 0, strengthCount = 0, earliestStartYear = null, strongest = null;
+            var tiers = { acquaintance: 0, friend: 0, close_friend: 0, best_friend: 0, unknown: 0 };
+            for (var i = 0; i < friends.length; i++) {
+                var item = friends[i];
+                if (typeof item.strength === 'number') {
+                    totalStrength += item.strength;
+                    strengthCount++;
+                    if (!strongest || item.strength > strongest.strength) strongest = item;
+                }
+                if (typeof item.tier === 'string') {
+                    if (tiers[item.tier] === undefined) tiers[item.tier] = 0;
+                    tiers[item.tier]++;
+                } else {
+                    tiers.unknown++;
+                }
+                if (typeof item.startYear === 'number'
+                    && (earliestStartYear === null || item.startYear < earliestStartYear)) {
+                    earliestStartYear = item.startYear;
+                }
             }
             return {
-                totalFriends: (typeof raw.totalFriends === 'number') ? raw.totalFriends : 0,
-                averageStrength: (typeof raw.averageStrength === 'number') ? raw.averageStrength : null,
-                earliestStartYear: _isMissing(raw.earliestStartYear) ? null : raw.earliestStartYear,
-                strongestFriendId: raw.strongestFriendId || null,
-                strongestStrength: (typeof raw.strongestStrength === 'number') ? raw.strongestStrength : null,
-                tierBreakdown: raw.tierBreakdown && typeof raw.tierBreakdown === 'object'
-                    ? {
-                        acquaintance: raw.tierBreakdown.acquaintance || 0,
-                        friend: raw.tierBreakdown.friend || 0,
-                        close_friend: raw.tierBreakdown.close_friend || 0,
-                        best_friend: raw.tierBreakdown.best_friend || 0,
-                        unknown: raw.tierBreakdown.unknown || 0
-                    }
-                    : { acquaintance: 0, friend: 0, close_friend: 0, best_friend: 0, unknown: 0 }
+                totalFriends: friends.length,
+                averageStrength: strengthCount > 0 ? Math.round(totalStrength / strengthCount) : null,
+                earliestStartYear: earliestStartYear,
+                strongestFriendId: strongest ? strongest.friendId : null,
+                strongestStrength: strongest ? strongest.strength : null,
+                tierBreakdown: tiers
             };
         }, errors);
     }
@@ -694,7 +702,7 @@
             best:   _buildBestFriendBlock(characterId, currentYear, errors),
             active: _buildFriendshipListBlock(characterId, currentYear, false, errors) || [],
             former: _buildFriendshipListBlock(characterId, currentYear, true, errors) || [],
-            stats:  _buildFriendshipStatsBlock(characterId, errors),
+            stats:  _buildFriendshipStatsBlock(characterId, currentYear, errors),
             errors: errors
         };
     }
