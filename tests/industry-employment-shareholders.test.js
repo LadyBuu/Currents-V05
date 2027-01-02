@@ -364,3 +364,21 @@ test('direct enterprise owner changes are recorded even without a display name',
     assert.equal(history[0].newOwnerType, 'none');
     assert.equal(history[0].newOwnerId, null);
 });
+
+
+test('backdated enterprise valuation entries do not replace the current latest valuation', () => {
+    const { commands, records } = loadCommandHarness({
+        enterprise: {
+            estimatedValue: 200,
+            valuationYear: 20,
+            valuationCurrency: 'G',
+            valuationHistory: [{ year: 20, estimatedValue: 200, currency: 'G', method: 'manual', timestamp: 20 }]
+        }
+    });
+    const result = commands.setEnterpriseValuation('enterprise-1', 100, { year: 10 });
+    assert.equal(result.success, true);
+    assert.equal(records[0].estimatedValue, 200);
+    assert.equal(records[0].valuationYear, 20);
+    assert.equal(records[0].valuationHistory.length, 2);
+    assert.equal(records[0].valuationHistory[1].estimatedValue, 100);
+});
