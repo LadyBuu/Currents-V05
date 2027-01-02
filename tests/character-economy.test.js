@@ -56,3 +56,47 @@ test('legacy bank accounts without a dated opening baseline remain unknown', () 
     assert.equal(finance.bankBalance, null);
     assert.deepEqual(finance.unknownAccounts, ['legacy-account']);
 });
+
+
+test('personal cash history requires an explicit opening baseline and reconstructs dated payments', () => {
+    const E = setup();
+    assert.equal(E.getFinanceAtYear('a', 2020).cashKnown, false);
+    assert.equal(E.establishCashBaseline('a', 2019, 100).success, true);
+    assert.equal(E.recordPayment({
+        fromCharacterId: 'a', amount: 20, currency: 'G', year: 2019,
+        category: 'expense', description: 'Supplies'
+    }).success, true);
+    assert.equal(E.recordPayment({
+        toCharacterId: 'a', amount: 10, currency: 'G', year: 2020,
+        category: 'income', description: 'Wages'
+    }).success, true);
+    assert.equal(E.getFinanceAtYear('a', 2018).cashKnown, false);
+    assert.equal(E.getFinanceAtYear('a', 2019).cashOnHand, 80);
+    assert.equal(E.getFinanceAtYear('a', 2020).cashOnHand, 90);
+    assert.equal(E.getFinanceAtYear('a', 2020).cashKnown, true);
+    assert.equal(E.establishCashBaseline('a', 2019, 100).success, false);
+});
+
+test('personal cash history detects direct balance edits and refuses false historical certainty', () => {
+    const E = setup();
+    assert.equal(E.establishCashBaseline('a', 2019, 100).success, true);
+    assert.equal(E.recordPayment({
+        fromCharacterId: 'a', amount: 20, currency: 'G', year: 2020
+    }).success, true);
+    window.masterData.data.characters[0].wealth = 95;
+    const result = E.getFinanceAtYear('a', 2020);
+    assert.equal(result.cashKnown, false);
+    assert.match(result.cashHistoryReason, /does not reconcile/i);
+    assert.equal(result.cashOnHand, null);
+});
+
+test('personal cash history includes paid character transfers but ignores failed transfers', () => {
+    const E = setup();
+    assert.equal(E.establishCashBaseline('a', 2019, 100).success, true);
+    window.masterData.data.financialTransfers = [
+        { id: 'paid-out', payerType: 'character', payerId: 'a', recipientType: 'household', recipientId: 'h', amount: 25, year: 2020, status: 'paid' },
+        { id: 'failed-out', payerType: 'character', payerId: 'a', recipientType: 'household', recipientId: 'h', amount: 50, year: 2020, status: 'failed' }
+    ];
+    window.masterData.data.characters[0].wealth = 75;
+    assert.equal(E.getFinanceAtYear('a', 2020).cashOnHand, 75);
+});
