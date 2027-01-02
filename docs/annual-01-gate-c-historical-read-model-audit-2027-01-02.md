@@ -35,13 +35,18 @@ PR #347 was merged at `44228ee85f34a5eaec253c6f47c8d83732dfd897`. Its PR-head No
 
 ### 2. Enterprise ownership, shareholdings and equity
 
-**Finding:** Enterprises currently expose mutable owner fields and current shareholder records, plus partial `shareHistory` and `valuationHistory` entries. These histories do not prove a complete baseline for every legacy holder or direct-owner change. Valuation history can also lack a trustworthy value before its first recorded valuation.
+**Implemented source contracts:**
+- New enterprises receive a dated owner baseline, including an explicit unowned state. Direct owner changes now append history even when no display name is supplied. Existing succession paths already record dated owner changes.
+- New enterprises receive a share-register baseline at founding. Share acquisitions, changes, transfers and removals are replayed from that baseline. The query validates event chains and reconciles the final share state with current shareholder records.
+- Equity valuations are projected from dated valuation entries. A backdated valuation no longer overwrites the current latest valuation.
 
-**Current safe behaviour:** Historical net-worth aggregation excludes live enterprise ownership/equity and records the source as unknown. It does not treat current shares or current equity as historical.
+**Consumer integration:** Historical net-worth aggregation now uses the dated owner, shareholder and equity valuation queries. It no longer automatically discards every enterprise as unaddressable. Verified holdings contribute to historical equity.
 
-**Required source contract:** Establish dated enterprise owner terms, a complete shareholding opening state and source-keyed share changes, and dated equity valuations with an explicit baseline/unknown boundary. Every ownership transition (including conversion to public ownership, succession and direct-owner changes) must use the same dated contract.
+**Legacy boundary:** Older enterprises without an explicit share-register baseline, complete shareholder event chains, dated owner state or valuation history remain unknown. Current owner/share/value fields are not backfilled into the past. A first valuation only establishes history from its own year onward.
 
-**Decision:** Blocked on complete ownership/valuation provenance. Existing partial histories must not be mistaken for a full ledger.
+**Remaining limitation:** The enterprise query covers owner identity, shareholding and equity value. It does not yet expose a complete historical projection for every enterprise attribute such as public/private ownership classification or every possible institutional owner category. Historical net worth remains incomplete where those source histories are absent.
+
+**Decision:** New enterprise records and supported ownership/share/valuation mutations now have a usable dated read model. Legacy records remain explicitly incomplete until their provenance is established.
 
 ### 3. Household asset and liability consolidation
 
