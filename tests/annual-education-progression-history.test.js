@@ -130,3 +130,17 @@ test('archived Education withdrawal years preserve year zero and prefer explicit
     assert.equal(getYear({ withdrawalYear: null, withdrawnYear: null }), null);
     assert.equal(getYear(null), null);
 });
+
+
+test('education progression outcomes preserve deterministic source-input snapshots', () => {
+    assert.match(source, /function _cloneJson\(value\)/);
+    assert.match(source, /inputSnapshot:\s*_cloneJson\(inputSnapshot\)/);
+    assert.match(source, /schemaVersion:\s*1/);
+    assert.match(source, /yearsEnrolled:\s*yearsEnrolled/);
+    assert.match(source, /studentRecord:\s*\{/);
+    assert.match(source, /priorProgressionYears:\s*progressionHistory\.map/);
+    assert.match(source, /institution:\s*\{/);
+    assert.match(source, /selectedDegree:\s*_cloneJson\(degree\)/);
+    assert.match(source, /proficienciesBefore:\s*_cloneJson\(inputProficiencies\)/);
+    assert.match(source, /literacyBefore:\s*_cloneJson\(inputLiteracy\)/);
+});
