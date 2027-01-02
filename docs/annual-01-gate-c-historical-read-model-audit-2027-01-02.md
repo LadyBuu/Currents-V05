@@ -18,6 +18,7 @@ Merged work includes:
 - **#357:** dated enterprise owner, ownership-type, shareholder and valuation history. New records receive explicit baselines; direct changes are recorded; broken or incomplete legacy histories remain unknown. WealthSystem consumes verified projections.
 - **#358:** education progression outcomes capture versioned source-input snapshots. This improves auditability but does not make cumulative learning replay-safe.
 - **#360 (consumer follow-on):** the historical Character Family view now reports surrogacy-child relationships as unavailable when effective-year history is absent. It no longer projects the current surrogacy list into an earlier snapshot; current-year display remains supported.
+- **#364 (consumer follow-on):** friendship and romance statistics now derive from the same selected-year projections as their active/former lists. Historical statistics no longer rely on current-state friendship counts, active committed partners or affair flags.
 
 PR #355's integration checks passed. PRs #356, #357 and #358 each passed their Node and Chromium/browser-storage checks before squash merge. The #357 exact-head run passed both suites.
 
@@ -43,7 +44,7 @@ Legacy records still need verified baselines where possible. Residence and asset
 
 ### Family, ranks and Timeline
 
-Family edge projections and derived kinship/orphan queries use dated intervals and selected-year life state. Dated rank definitions and Timeline place-year controls are merged. The first follow-on consumer correction is #360: surrogacy-child links without effective-year history are explicitly unavailable in historical family snapshots rather than borrowed from current records. This does not prove that every screen or secondary consumer has stopped reading mutable current relationship flags. Timeline and related cousin-owned work remain outside this implementation pass.
+Family edge projections and derived kinship/orphan queries use dated intervals and selected-year life state. Dated rank definitions and Timeline place-year controls are merged. Follow-on consumer corrections include #360, which makes surrogacy-child links without effective-year history unavailable in historical family snapshots, and #364, which resolves friendship and romance statistics from selected-year projections. This does not prove that every screen or secondary consumer has stopped reading mutable current relationship flags. Timeline and related cousin-owned work remain outside this implementation pass.
 
 ### Selected-year reconciliation and education
 
