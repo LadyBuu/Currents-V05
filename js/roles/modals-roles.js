@@ -385,6 +385,29 @@
         return html;
     }
 
+    var ROLE_ICONS = ['CIRCLE', 'SWORD', 'SHIELD', 'BOOK', 'GEAR', 'CROWN', 'HEART', 'STAR_4',
+        'DIAMOND', 'SQUARE', 'HOME', 'KEY', 'FLAG', 'COIN', 'PERSON', 'CROSS', 'LOCATION'];
+
+    function _buildIconPicker(id, current) {
+        var names = ROLE_ICONS.indexOf(current) === -1 ? [current].concat(ROLE_ICONS) : ROLE_ICONS;
+        return '<input type="hidden" id="' + id + '" value="' + _esc(current) + '">' +
+            '<div class="role-icons" role="radiogroup" aria-label="Icon">' + names.map(function (name) {
+                var label = _esc(name.toLowerCase().replace(/_/g, ' '));
+                return '<label title="' + label + '"><input type="radio" name="' + id + 'Choice" value="' + _esc(name) +
+                    '" data-icon-for="' + id + '" aria-label="' + label + '"' + (name === current ? ' checked' : '') + '>' +
+                    ((window.Icons || {})[name] || label) + '</label>';
+            }).join('') + '</div>';
+    }
+
+    if (typeof document !== 'undefined' && document.addEventListener) {
+        document.addEventListener('change', function (event) {
+            var choice = event.target;
+            if (!choice || !choice.getAttribute || !choice.getAttribute('data-icon-for')) return;
+            var field = document.getElementById(choice.getAttribute('data-icon-for'));
+            if (field) field.value = choice.value;
+        });
+    }
+
     function _buildGenderOptions(selectedId) {
         var opts = [
             { id: 'both',   label: 'Both Genders' },
@@ -438,9 +461,8 @@
                 '</select>' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Icon Name</label>' +
-                '<input type="text" id="newRoleIcon" value="CIRCLE" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
-                '<small style="font-size:0.55rem;color:var(--dim);">Name of an icon registered in icons.js (e.g. HAMMER, BOOK).</small>' +
+                '<span style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Icon</span>' +
+                _buildIconPicker('newRoleIcon', 'CIRCLE') +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
                 '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Base Salary (G/year)</label>' +
@@ -582,8 +604,8 @@
                 '</select>' +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
-                '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Icon Name</label>' +
-                '<input type="text" id="editRoleIcon" value="' + _esc(role.icon || 'CIRCLE') + '" style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;">' +
+                '<span style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Icon</span>' +
+                _buildIconPicker('editRoleIcon', role.icon || 'CIRCLE') +
             '</div>' +
             '<div class="form-group" style="margin-bottom:12px;">' +
                 '<label style="display:block;font-size:0.7rem;color:var(--accent);margin-bottom:4px;">Base Salary (G/year)</label>' +
