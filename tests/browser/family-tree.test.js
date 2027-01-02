@@ -54,7 +54,6 @@ test('the family tree draws the cast and names relationships without changing da
     assert.equal(await page.locator('.node').count(), 3);
     await page.locator('#graphFilters summary').click();
     await page.uncheck('#show-romance');
-    assert.equal(await page.locator('.link-couple').count(), 1);
     assert.equal(await page.locator('.link-couple').count(), 0);
     await page.click('#filterReset');
     assert.equal(await page.locator('.link-couple').count(), 1);
