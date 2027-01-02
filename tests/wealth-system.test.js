@@ -206,7 +206,7 @@ test('dated household net worth excludes members before joining and after death'
     assert.equal(past.summary.memberBankBalances, null);
     assert.equal(past.summary.netWorth, null);
     assert.equal(past.summary.historicalComplete, false);
-    assert.ok(past.summary.unknownSources.includes('Member cash, bank balances and personal debt have no dated balance history'));
+    assert.ok(past.summary.unknownSources.includes('Member cash: alice') && past.summary.unknownSources.includes('Personal debt: alice'));
     const later = W.getHouseholdNetWorth('hh1', { year: 2025 });
     assert.equal(later.summary.memberCash, null);
     assert.equal(later.summary.netWorth, null);
@@ -395,10 +395,10 @@ test('historical net worth includes bank balances only when a dated account ledg
         }
     };
     const result = W.getCharacterNetWorth('alice', { year: 2010 });
-    assert.equal(result.memberBankBalances, 75);
-    assert.equal(result.liquidWealth, 75);
-    assert.ok(result.unknownSources.includes('Member cash: alice'));
-    assert.ok(result.unknownSources.includes('Personal debt: alice'));
-    assert.equal(result.historicalComplete, false);
-    assert.equal(result.netWorth, null);
+    assert.equal(result.summary.memberBankBalances, 75);
+    assert.equal(result.summary.liquidWealth, 75);
+    assert.ok(result.summary.unknownSources.includes('Member cash: alice'));
+    assert.ok(result.summary.unknownSources.includes('Personal debt: alice'));
+    assert.equal(result.summary.historicalComplete, false);
+    assert.equal(result.summary.netWorth, null);
 });
