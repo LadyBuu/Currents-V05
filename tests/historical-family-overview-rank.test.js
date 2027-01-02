@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
-function loadViewModels(currentYear) {
+function loadViewModels(currentYear, rankQueries) {
     const current = { id: 'subject', name: 'Subject', rankId: 'rank-current' };
     const pastSubject = { id: 'subject', name: 'Subject', rankId: 'rank-old' };
     const pastRelative = { id: 'relative', name: 'Relative', birthYear: 1870, rankId: 'rank-old' };
@@ -17,6 +17,7 @@ function loadViewModels(currentYear) {
             getCharacterAtYear: (id, year) => id === 'subject' ? pastSubject : (id === 'relative' ? (year === currentYear ? { id: 'relative', name: 'Relative', birthYear: 1870, rankId: 'rank-current' } : pastRelative) : null)
         },
         CharacterCommands: {},
+        RankQueries: rankQueries || {},
         FamilyQueries: {},
         ChildrenQueries: {},
         MortalityQueries: {},
@@ -66,5 +67,20 @@ test('current-year family overview retains current rank display', () => {
     const relative = model.groups.social.find(row => row.id === 'relative');
     assert.ok(relative);
     assert.equal(relative.rank.name, 'Current Rank Name');
+    assert.equal(relative.rankDefinitionHistoricalUnknown, false);
+});
+
+
+test('historical family overview uses a dated rank definition when one exists', () => {
+    const models = loadViewModels(2000, {
+        getRankAtYear: (id, year) => year >= 1900
+            ? { id, name: 'Historical Rank Name', symbol: 'HR', priority: 1 }
+            : null
+    });
+    const model = models.buildOverviewModel('subject', 1919);
+    const relative = model.groups.social.find(row => row.id === 'relative');
+    assert.ok(relative);
+    assert.equal(relative.rank.name, 'Historical Rank Name');
+    assert.equal(relative.rank.symbol, 'HR');
     assert.equal(relative.rankDefinitionHistoricalUnknown, false);
 });
