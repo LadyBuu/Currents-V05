@@ -65,30 +65,19 @@ padding: 1.5rem;
             font-size: 0.85rem;
 }
 
-/* ---- Sidebar row (fallback when RoleUI is absent) ---- */
-.role-list {
-display: flex; flex-direction: column; gap: 0.125rem;
-}
+/* ---- Sidebar rows (base look comes from people-sidebar.css) ---- */
+.role-row__icon { display:inline-flex; width:.8em; height:.8em; margin-right:.4rem; }
+.role-row__icon svg { width:100%; height:100%; fill:currentColor; }
 
-.role-row {
-display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.5rem 0.625rem;
-            border-radius: var(--radius);
-            cursor: pointer;
-            font-size: 0.78rem;
-            color: var(--text);
-}
-
-.role-row:hover {
-background: var(--bg3);
-}
-
-.role-row.is-selected {
-background: var(--accent-dim);
-            color: var(--accent-light);
-}
+/* ---- Role form ---- */
+.form-group label:has(> input[type="checkbox"]) { flex-direction:row; justify-content:flex-start; text-align:left; }
+.form-group label > input[type="checkbox"] { width:auto; margin:0; flex:0 0 auto; }
+.role-icons { display:grid; grid-template-columns:repeat(auto-fill, minmax(2.4rem, 1fr)); gap:.35rem; }
+.form-group .role-icons label { display:flex; align-items:center; justify-content:center; height:2.4rem; margin:0; border:1px solid var(--border); border-radius:var(--radius); color:var(--dim); cursor:pointer; }
+.role-icons input { position:absolute; opacity:0; pointer-events:none; }
+.role-icons svg { width:1.1rem; height:1.1rem; fill:currentColor; }
+.form-group .role-icons label:has(input:checked) { border-color:var(--accent); background:var(--accent-dim); color:var(--accent); }
+.role-icons label:has(input:focus-visible) { outline:2px solid var(--accent); }
 
 @media (max-width: 768px) {
   .app-layout {
@@ -106,3 +95,6 @@ padding: 1rem;
 /* Shared manager shell: one consistent header and a single-row tab rail. */
 
 .role-file-input { display: none; }
+.role-row .character-row__name { display:flex; flex-wrap:nowrap; align-items:center; }
+.role-row__label { flex:1 1 0; min-width:0; }
+.role-row__icon { flex:0 0 auto; }

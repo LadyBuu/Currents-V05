@@ -13,6 +13,7 @@
 
     <link rel="stylesheet" href="css/themes.css">
     <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/people-sidebar.css">
     <link rel="stylesheet" href="css/role-manager.css">
     <link rel="stylesheet" href="css/type-tabs.css">
     <link rel="stylesheet" href="css/manager-shell.css">
@@ -552,69 +553,87 @@
             return;
         }
 
-        var RUI = window.RoleUI;
-        if (RUI && typeof RUI.renderRoleList === 'function') {
-            try {
-                RUI.renderRoleList(roleContainer.id, {
-                    filteredRoles: roles,
-                    showStats: false,
-                    showActions: false,
-                    selectedId: selectedRoleId,
-                    rowClass: 'role-row',
-                    onSelect: function (id) { selectRole(id); },
-                    onEdit: null,
-                    onDelete: null
-                });
-                _highlightSidebarSelection();
-                return;
-            } catch (e) {
-                console.warn('[role-manager] RoleUI.renderRoleList failed, falling back:', e);
-            }
-        }
-        renderRoleListFallback(roles);
+        renderRoleRows(roles);
     }
 
     function _highlightSidebarSelection() {
         if (!roleContainer) return;
         var rows = roleContainer.querySelectorAll('[data-role-id]');
         for (var i = 0; i < rows.length; i++) {
-            rows[i].classList.toggle(
-                'is-selected',
-                rows[i].getAttribute('data-role-id') === selectedRoleId
-            );
+            var on = rows[i].getAttribute('data-role-id') === selectedRoleId;
+            rows[i].classList.toggle('is-selected', on);
+            rows[i].classList.toggle('selected', on);
+            rows[i].setAttribute('aria-pressed', String(on));
         }
     }
 
-    function renderRoleListFallback(roles) {
-        var sorted = roles.slice().sort(function (a, b) {
-            return String(a.name || '').localeCompare(String(b.name || ''));
+    // Same rows and groups as the Character Manager's list, grouped by category.
+    var closedGroups = Object.create(null);
+
+    function renderRoleRows(roles) {
+        var categories = (window.RoleState && window.RoleState.getCategories &&
+            window.RoleState.getCategories()) || {};
+        var stats = {};
+        try {
+            stats = window.RoleQueries.getRoleStatisticsBatch(roles.map(function (r) { return r.id; })) || {};
+        } catch (e) { console.warn('[role-manager] holder counts unavailable:', e); }
+
+        var groups = {};
+        roles.forEach(function (role) {
+            if (!role || !role.id) return;
+            var name = (categories[role.category] && categories[role.category].name) || 'Uncategorized';
+            (groups[name] = groups[name] || []).push(role);
         });
-        var html = '<div class="role-list">';
-        for (var i = 0; i < sorted.length; i++) {
-            var r = sorted[i];
-            if (!r || !r.id) continue;
-            var sel = r.id === selectedRoleId ? ' is-selected' : '';
-            var catLabel = '';
-            if (r.category && window.RoleConstants && window.RoleConstants.DEFAULT_ROLE_CATEGORIES
-                && window.RoleConstants.DEFAULT_ROLE_CATEGORIES[r.category]) {
-                catLabel = ' · ' + window.RoleConstants.DEFAULT_ROLE_CATEGORIES[r.category].name;
-            }
-            html += '<div class="role-row' + sel + '" data-role-id="' + escapeHtml(r.id) + '">' +
-                '<span>' + escapeHtml(r.name || r.id) + '</span>' +
-                (catLabel ? '<span style="font-size:0.55rem;color:var(--dim);">' + escapeHtml(catLabel) + '</span>' : '') +
-                '</div>';
+
+        roleContainer.textContent = '';
+        Object.keys(groups).sort().forEach(function (name) {
+            var box = document.createElement('details');
+            box.className = 'character-group';
+            box.open = !!roleSearchTerm || !closedGroups[name];
+            var summary = document.createElement('summary');
+            summary.textContent = name + ' (' + groups[name].length + ')';
+            summary.addEventListener('click', function () { closedGroups[name] = box.open; });
+            box.appendChild(summary);
+            var list = document.createElement('div');
+            list.className = 'character-list';
+            groups[name].sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); })
+                .forEach(function (role) { list.appendChild(roleRow(role, stats[role.id])); });
+            box.appendChild(list);
+            roleContainer.appendChild(box);
+        });
+        _highlightSidebarSelection();
+    }
+
+    function roleRow(role, stats) {
+        var row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'character-row role-row';
+        row.setAttribute('data-role-id', role.id);
+        var name = document.createElement('span');
+        name.className = 'character-row__name';
+        var icon = document.createElement('span');
+        icon.className = 'role-row__icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.innerHTML = (window.Icons && (window.Icons[role.icon] || window.Icons.CIRCLE)) || '';
+        name.appendChild(icon);
+        var label = document.createElement('span');
+        label.className = 'role-row__label';
+        label.textContent = role.name || 'Unnamed role';
+        name.appendChild(label);
+        row.appendChild(name);
+        var count = stats ? stats.totalCharacters : 0;
+        var details = [count + (count === 1 ? ' holder' : ' holders')];
+        if (stats && stats.countsByTier && stats.countsByTier.master) {
+            details.push(stats.countsByTier.master + ' master' + (stats.countsByTier.master === 1 ? '' : 's'));
         }
-        html += '</div>';
-        roleContainer.innerHTML = html;
-        var rows = roleContainer.querySelectorAll('[data-role-id]');
-        for (var j = 0; j < rows.length; j++) {
-            (function (row) {
-                row.addEventListener('click', function () {
-                    var id = row.getAttribute('data-role-id');
-                    if (id) selectRole(id);
-                });
-            })(rows[j]);
-        }
+        if (role.genderRestriction && role.genderRestriction !== 'both') details.push(role.genderRestriction + ' only');
+        if (role.requiresLiteracy) details.push('literate');
+        var line = document.createElement('span');
+        line.className = 'character-row__details';
+        line.textContent = details.join(' \u00b7 ');
+        row.appendChild(line);
+        row.addEventListener('click', function () { selectRole(role.id); });
+        return row;
     }
 
     if (roleSearchInput) {
@@ -655,13 +674,7 @@
             window.RoleTabContext.role = fresh || null;
         }
 
-        var items = roleContainer ? roleContainer.querySelectorAll('[data-role-id]') : [];
-        for (var i = 0; i < items.length; i++) {
-            items[i].classList.toggle(
-                'is-selected',
-                items[i].getAttribute('data-role-id') === id
-            );
-        }
+        _highlightSidebarSelection();
 
         renderActiveTab();
         if (window.innerWidth <= 768) closeSidebar();
