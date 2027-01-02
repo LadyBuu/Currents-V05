@@ -179,6 +179,30 @@ test('deceased workers are archived instead of being erased', () => {
 });
 
 
+test('deceased-worker sync preserves employment in years before the recorded death', () => {
+    const { commands, records, characters } = loadCommandHarness({
+        enterprise: { workerList: ['worker'], workerWages: { worker: 12 } }
+    });
+    characters.worker.isDeceased = true;
+    characters.worker.deathYear = 1920;
+    records[0].employmentHistory = [{
+        characterId: 'worker', characterName: 'Ada Smith',
+        startYear: 1910, endYear: null, status: 'active', wage: 12
+    }];
+
+    const beforeDeath = commands.syncDeceasedWorkers('enterprise-1', { year: 1919 });
+    assert.equal(beforeDeath.success, true);
+    assert.deepEqual(Array.from(records[0].workerList), ['worker']);
+    assert.equal(records[0].employmentHistory[0].status, 'active');
+    assert.equal(records[0].employmentHistory[0].endYear, null);
+
+    const atDeath = commands.syncDeceasedWorkers('enterprise-1', { year: 1920 });
+    assert.equal(atDeath.success, true);
+    assert.deepEqual(Array.from(records[0].workerList), []);
+    assert.equal(records[0].employmentHistory[0].status, 'deceased');
+    assert.equal(records[0].employmentHistory[0].endYear, 1920);
+});
+
 test('annual profit is paid to character and household shareholders and deducted from company wealth', () => {
     const enterprise = makeEnterprise({
         shareholders: [
@@ -261,6 +285,38 @@ test('multi-year processing pays each year using the ownership recorded for that
         [42, 'shareholder-1', 50],
         [42, 'household-1', 50]
     ]);
+});
+
+test('enterprise annual processing forwards its explicit year to deceased-worker sync', () => {
+    const enterprise = makeEnterprise({ lastProcessedYear: 1919 });
+    let syncOptions = null;
+    const window = {
+        IndustryQueries: { getEnterprise: () => JSON.parse(JSON.stringify(enterprise)) },
+        IndustryCommands: {
+            syncDeceasedWorkers: (id, options) => {
+                syncOptions = options;
+                return { success: true, deceasedWorkerIds: [] };
+            }
+        },
+        IndustryEconomics: {
+            calculateAnnualTransition: () => ({
+                ok: true, currentYear: 1919, yearsProcessed: 0,
+                annualIncome: 100, annualExpenses: 10, totalWages: 0,
+                netProfit: 90, totalProfit: 0, interest: 0,
+                newWealth: 100, newDebt: 0, nextStatus: 'active',
+                historyEntries: []
+            })
+        },
+        getCurrentYear: () => 1921
+    };
+    const context = { window, module: { exports: {} }, console };
+    loadSource(context, 'js/industry/industry-constants.js');
+    loadSource(context, 'js/industry/industry-rules.js');
+    loadSource(context, 'js/industry/industry-processor.js');
+
+    const result = window.IndustryProcessor.processAnnualEnterprise('enterprise-1', { year: 1919 });
+    assert.equal(result.success, true);
+    assert.deepEqual(JSON.parse(JSON.stringify(syncOptions)), { year: 1919 });
 });
 
 test('enterprise valuation stores equity value and an auditable valuation history', () => {
