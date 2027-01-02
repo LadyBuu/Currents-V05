@@ -152,7 +152,7 @@
         var first = events[0].entry;
         var state;
         if (first.type === 'owner_baseline' || first.type === 'owner_assigned') {
-            if (first.type === 'owner_assigned' && Number.isInteger(founded) && first.year > founded && y < first.year) {
+            if ((first.type === 'owner_assigned' || first.type === 'owner_baseline') && Number.isInteger(founded) && first.year > founded && y < first.year) {
                 return { known: false, exists: true, year: y, reason: 'Ownership history does not establish the owner before the first assignment.' };
             }
             state = { ownerType: 'none', ownerId: null };
