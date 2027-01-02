@@ -40,7 +40,7 @@ test('dated rank definition projection selects the latest effective snapshot', (
         RS: { getRank: id => ranks.get(id) || null },
         _hasId: value => typeof value === 'string' && value.length > 0
     };
-    vm.runInNewContext(extractFunction(source, 'getRankAtYear') + '\\nthis.run = getRankAtYear;', context);
+    vm.runInNewContext(extractFunction(source, 'getRankAtYear') + '\nthis.run = getRankAtYear;', context);
     assert.equal(context.run('r1', 1899), null);
     assert.equal(context.run('r1', 1900).name, 'Old name');
     assert.equal(context.run('r1', 1919).symbol, 'O');
@@ -54,7 +54,7 @@ test('legacy rank without dated definition history remains historically unknown'
         RS: { getRank: id => id === 'legacy' ? { id, name: 'Present name' } : null },
         _hasId: value => typeof value === 'string' && value.length > 0
     };
-    vm.runInNewContext(extractFunction(source, 'getRankAtYear') + '\\nthis.run = getRankAtYear;', context);
+    vm.runInNewContext(extractFunction(source, 'getRankAtYear') + '\nthis.run = getRankAtYear;', context);
     assert.equal(context.run('legacy', 1910), null);
 });
 
