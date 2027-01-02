@@ -60,7 +60,7 @@
                 while (queue.length) {
                     var item = queue.shift();
                     if (item.depth >= state.branchDepth) continue;
-                    links.forEach(function (link) {
+                    state.graph.links.forEach(function (link) {
                         if (link.kind !== 'parent' || link.type === 'social') return;
                         var next = null;
                         if ((state.branchDirection === 'both' || state.branchDirection === 'descendants')
