@@ -213,19 +213,19 @@ function getFinanceAtYear(cid, referenceYear) {
         var allEvents = [];
         payments.forEach(function (t) {
             if (!t || (t.fromAccountId !== a.id && t.toAccountId !== a.id)) return;
-            if (t.year == null || t.year === '' || !Number.isInteger(Number(t.year)) || (typeof window.isValidYear === 'function' && window.isValidYear(Number(t.year)) !== true) || Number(t.year) < baselineYear || !Number.isFinite(Number(t.amount))) {
+            if (t.year == null || t.year === '' || !Number.isInteger(Number(t.year)) || (typeof window.isValidYear === 'function' && window.isValidYear(Number(t.year)) !== true) || !Number.isFinite(Number(t.amount))) {
                 unknown.push(a.id || 'unnamed account');
                 return;
             }
-            allEvents.push({ year: Number(t.year), delta: t.toAccountId === a.id ? Number(t.amount) : -Number(t.amount) });
+            if (Number(t.year) >= baselineYear) allEvents.push({ year: Number(t.year), delta: t.toAccountId === a.id ? Number(t.amount) : -Number(t.amount) });
         });
         transfers.forEach(function (t) {
             if (!t || t.status !== 'paid' || (t.sourceAccountId !== a.id && t.destinationAccountId !== a.id)) return;
-            if (!Number.isInteger(Number(t.year)) || !Number.isFinite(Number(t.amount))) {
+            if (t.year == null || t.year === '' || !Number.isInteger(Number(t.year)) || (typeof window.isValidYear === 'function' && window.isValidYear(Number(t.year)) !== true) || !Number.isFinite(Number(t.amount))) {
                 unknown.push(a.id || 'unnamed account');
                 return;
             }
-            allEvents.push({ year: Number(t.year), delta: t.destinationAccountId === a.id ? Number(t.amount) : -Number(t.amount) });
+            if (Number(t.year) >= baselineYear) allEvents.push({ year: Number(t.year), delta: t.destinationAccountId === a.id ? Number(t.amount) : -Number(t.amount) });
         });
         if (unknown.indexOf(a.id || 'unnamed account') !== -1) return;
         var currentExpected = opening;
