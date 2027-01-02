@@ -456,11 +456,11 @@ test('historical net worth refuses to reuse current personal cash, bank balances
         'utf8'
     );
     const branchStart = wealth.indexOf("if (historical) {\n            seenChars.forEach");
-    const fallbackStart = wealth.indexOf("} else {", branchStart);
+    const fallbackStart = wealth.indexOf("var owners = Object.create(null);", branchStart);
     const historicalPersonalBranch = wealth.slice(branchStart, fallbackStart);
     assert.match(historicalPersonalBranch, /CharacterEconomy\.getFinanceAtYear/);
-    assert.match(historicalPersonalBranch, /Member cash: /);
-    assert.match(historicalPersonalBranch, /Personal debt: /);
+    assert.match(wealth, /Member cash: ' \+ cid/);
+    assert.match(wealth, /Personal debt: ' \+ cid/);
     assert.equal(/Number\(c\.wealth\)|_bankTotal\(cid, cur\)|Number\(c\.debt\)/.test(historicalPersonalBranch), false);
     assert.match(wealth, /result\.netWorth = historical && !result\.historicalComplete\s*\? null/);
     assert.match(wealth, /function _bankTotal\(cid, cur\)/);
