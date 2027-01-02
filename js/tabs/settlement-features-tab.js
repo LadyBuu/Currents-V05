@@ -422,6 +422,76 @@
             '</div>';
     }
 
+    function _characterName(id) {
+        return (window.CharacterQueries && window.CharacterQueries.getCharacterDisplayName(id)) || 'Unknown';
+    }
+
+    function _buildStaff(feature, locationId) {
+        if (!feature.staffRoles) return '';
+        var Q = _getFeatureQueries();
+        var staff = Q.getActiveStaff(locationId, window.getCurrentYear())
+            .filter(function (record) { return record.featureId === feature.id; });
+        return '<ul class="st-staff">' + staff.map(function (record) {
+            var name = _characterName(record.characterId);
+            return '<li><span>' + esc(name) + ' <span class="st-row__meta">' +
+                esc(record.title + ' \u00b7 ' + record.annualWage + 'g/yr') + '</span></span>' +
+                '<button type="button" class="st-btn st-btn--small" data-action="end-staff" ' +
+                'data-staff-id="' + esc(record.id) + '" aria-label="' + esc('Remove ' + name) + '">' +
+                'Remove</button></li>';
+        }).join('') + '</ul>' +
+            '<button type="button" class="st-btn st-btn--small" data-action="add-staff" ' +
+            'data-feature-id="' + esc(feature.id) + '">Add staff</button>';
+    }
+
+    function _saveStaffResult(result, message) {
+        if (result.success) {
+            H().toast(message, 'success');
+        } else {
+            H().toast(result.code === 'ALREADY_ON_STAFF' ? 'They already work here.'
+                : 'Could not update staff.', 'error');
+        }
+    }
+
+    function _openStaffDetails(container, locationId, feature, character) {
+        var titles = feature.staffRoles.map(function (role) {
+            return '<option value="' + esc(role) + '"></option>';
+        }).join('');
+        window.openModal({
+            title: esc('Add to ' + feature.name),
+            content: '<p>' + esc(_characterName(character.id)) + '</p>' +
+                '<div class="form-group"><label for="stStaffTitle">Job title</label>' +
+                '<input id="stStaffTitle" list="stStaffTitles" value="' + esc(feature.staffRoles[0]) + '">' +
+                '<datalist id="stStaffTitles">' + titles + '</datalist></div>' +
+                '<div class="form-group"><label for="stStaffWage">Wage (g per year)</label>' +
+                '<input id="stStaffWage" type="number" min="0" step="any" value="0"></div>',
+            confirmText: 'Add',
+            onConfirm: function () {
+                var result = _getFeatureCommands().assignStaff(locationId, feature.id, {
+                    characterId: character.id,
+                    title: document.getElementById('stStaffTitle').value,
+                    annualWage: document.getElementById('stStaffWage').value
+                });
+                _saveStaffResult(result, 'Added to staff.');
+                if (!result.success) return false;
+                renderSettlementFeatures(container, container.__stFeaturesContext);
+            }
+        });
+    }
+
+    function _handleAddStaff(container, locationId, featureId) {
+        var feature = _getFeatureQueries().getFeatureById(featureId);
+        if (!feature || typeof window.openCharacterSelector !== 'function') {
+            H().toast('Character selector is not available.', 'error');
+            return;
+        }
+        window.openCharacterSelector({
+            title: 'Choose a staff member',
+            onSelect: function (character) {
+                _openStaffDetails(container, locationId, feature, character);
+            }
+        });
+    }
+
     function _buildBuiltCard(feature, locationId) {
         var costText = (typeof feature.cost === 'number')
             ? ' · ' + feature.cost + 'g' : '';
@@ -465,6 +535,7 @@
             '<div class="st-row__title">' + esc(feature.name) + '</div>' +
             '<div class="st-row__meta">' +
             esc(costText + maintText) + '</div>' +
+            _buildStaff(feature, locationId) +
             '</div>' +
             '<div class="st-row__actions">' +
             schoolActions + featureActions +
@@ -592,6 +663,12 @@
                 _handleBuild(container.__stFeaturesLocationId, featureId, container.__stFeaturesWealth);
             } else if (action === 'remove') {
                 _handleRemove(container.__stFeaturesLocationId, featureId);
+            } else if (action === 'add-staff') {
+                _handleAddStaff(container, container.__stFeaturesLocationId, featureId);
+            } else if (action === 'end-staff') {
+                _saveStaffResult(_getFeatureCommands().endStaff(
+                    container.__stFeaturesLocationId, btn.dataset.staffId), 'Removed from staff.');
+                renderSettlementFeatures(container, container.__stFeaturesContext);
             } else if (action === 'demolish') {
                 _handleDemolish(container.__stFeaturesLocationId, featureId);
             }
