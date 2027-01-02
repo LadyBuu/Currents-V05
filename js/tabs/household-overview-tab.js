@@ -291,24 +291,43 @@
         // it live only for getHouseholdNamePeriods). The overview needs
         // the last three entries for the "Name History" summary block.
         var nameHistory = [];
+        var nameHistoryIncomplete = false;
         var HS = T.state();
         if (HS && HS._internal && typeof HS._internal.getHouseholdRecord === 'function') {
             try {
                 var raw = HS._internal.getHouseholdRecord(householdId);
                 if (raw && Array.isArray(raw.nameHistory)) {
-                    nameHistory = raw.nameHistory.slice();
+                    raw.nameHistory.forEach(function (entry) {
+                        if (!entry || typeof entry.year !== 'number' || !isFinite(entry.year) ||
+                            Math.floor(entry.year) !== entry.year) {
+                            nameHistoryIncomplete = true;
+                            return;
+                        }
+                        if (entry.year <= year) nameHistory.push(entry);
+                    });
+                    nameHistory.sort(function (a, b) { return a.year - b.year; });
                 }
-            } catch (e) { /* leave empty */ }
+            } catch (e) {
+                nameHistoryIncomplete = true;
+            }
         }
 
         var currentNameInfo = null;
-        if (nameHistory.length > 0) {
-            var last = nameHistory[nameHistory.length - 1];
-            currentNameInfo = {
-                since: last.year || summary.foundedYear || 'Unknown',
-                original: nameHistory[0] ? nameHistory[0].oldName : summary.name,
-                lastChangeYear: last.year || null
-            };
+        if (!nameHistoryIncomplete) {
+            if (nameHistory.length > 0) {
+                var last = nameHistory[nameHistory.length - 1];
+                currentNameInfo = {
+                    since: last.year || summary.foundedYear || 'Unknown',
+                    original: nameHistory[0] ? nameHistory[0].oldName : null,
+                    lastChangeYear: last.year
+                };
+            } else if (typeof summary.foundedYear === 'number' && summary.foundedYear <= year) {
+                currentNameInfo = {
+                    since: summary.foundedYear,
+                    original: null,
+                    lastChangeYear: null
+                };
+            }
         }
 
         var enterpriseCount = 0;
@@ -330,6 +349,7 @@
             physicalResidences: physicalResidences,
             physicalResidencesAvailable: physicalResidencesAvailable,
             nameHistory: nameHistory,
+            nameHistoryIncomplete: nameHistoryIncomplete,
             currentNameInfo: currentNameInfo,
             enterpriseCount: enterpriseCount,
             livingCount: status ? (status.livingCount || 0) : members.filter(function (member) {
