@@ -475,7 +475,7 @@ test('historical household wealth remains incomplete when a member has no dated 
     assert.match(wealth, /result\.unknownSources\.push\('Personal debt: ' \+ cid\)/);
     assert.match(wealth, /finance\.bankKnown === true/);
     assert.match(wealth, /result\.historicalComplete = result\.unknownSources\.length === 0/);
-    const branchStart = wealth.indexOf("if (historical && seenChars.length) {");
+    const branchStart = wealth.indexOf("if (historical) {\n            seenChars.forEach");
     const fallbackStart = wealth.indexOf("} else {", branchStart);
     const historicalPersonalBranch = wealth.slice(branchStart, fallbackStart);
     assert.ok(historicalPersonalBranch.includes('result.unknownSources.push'));
