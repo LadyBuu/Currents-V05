@@ -7,6 +7,11 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'industry', 'industry-queries.js'), 'utf8');
 
+function read(file) {
+    return fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+}
+
+
 function loadQueries(enterprise) {
     const record = JSON.parse(JSON.stringify(enterprise));
     const window = {
@@ -134,4 +139,16 @@ test('enterprise public/private classification is projected from dated ownership
     const result = changed.getEnterpriseOwnershipTypeAtYear('enterprise-1', 25);
     assert.equal(result.known, false);
     assert.match(result.reason, /does not reconcile/i);
+});
+
+
+test('pages using historical net worth load enterprise queries before WealthSystem', () => {
+    ['CharacterManager.html', 'HouseholdManager.html', 'AnnualProcessing.html'].forEach(page => {
+        const html = read(page);
+        const queryIndex = html.indexOf('js/industry/industry-queries.js');
+        const wealthIndex = html.indexOf('js/economy/wealth-system.js');
+        assert.ok(queryIndex >= 0, page + ' loads IndustryQueries');
+        assert.ok(wealthIndex >= 0, page + ' loads WealthSystem');
+        assert.ok(queryIndex < wealthIndex, page + ' loads IndustryQueries first');
+    });
 });
