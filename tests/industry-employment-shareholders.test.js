@@ -69,7 +69,11 @@ function loadCommandHarness(options = {}) {
                 return JSON.parse(JSON.stringify(record));
             }
         },
-        IndustryRules: { validateEnterprise: () => ({ valid: true, errors: [] }) },
+        IndustryRules: {
+            validateEnterprise: () => ({ valid: true, errors: [] }),
+            validateUpdateInput: () => ({ valid: true, errors: [] }),
+            canApplyOwnershipChange: () => ({ valid: true, reason: null })
+        },
         generateId: () => 'generated-id',
         saveMasterData: () => true,
         getCurrentYear: () => 42,
@@ -341,4 +345,22 @@ test('enterprise valuation stores equity value and an auditable valuation histor
 
     assert.equal(commands.setEnterpriseValuation('enterprise-1', -1, { year: 43 }).success, false);
     assert.equal(commands.setEnterpriseValuation('enterprise-1', 100, { year: 43, currency: 'EURO' }).success, false);
+});
+
+
+test('direct enterprise owner changes are recorded even without a display name', () => {
+    const { commands, records } = loadCommandHarness({
+        enterprise: { ownerType: 'character', ownerId: 'shareholder-1' }
+    });
+    const result = commands.updateEnterprise('enterprise-1', {
+        ownerType: 'none',
+        ownerId: null
+    });
+    assert.equal(result.success, true);
+    const history = records[0].history.filter(entry => entry.type === 'owner_changed');
+    assert.equal(history.length, 1);
+    assert.equal(history[0].previousOwnerType, 'character');
+    assert.equal(history[0].previousOwnerId, 'shareholder-1');
+    assert.equal(history[0].newOwnerType, 'none');
+    assert.equal(history[0].newOwnerId, null);
 });
