@@ -17,6 +17,7 @@ The following work is already present on `main`:
 - **Government assignments:** `GovernmentQueries` resolves dated appointment intervals. Historical projections suppress mutable current position/role labels and report that definition history is unknown.
 - **Education and Religion leadership:** PRs #300 and #301 add selected-year headmaster/teacher and religious-leader projections.
 - **Enterprise employment:** PR #347 passes the requested processing year into deceased-worker reconciliation and prevents a later death from ending earlier employment.
+- **Selected-year coordinator:** `YearReconciliation` currently has one production stage, `character-life-state` (priority 10), registered by `CharacterCommands`. Data Manager loads the coordinator before CharacterCommands and invokes it when the selected year changes. This stage reconciles only the canonical alive/deceased snapshot; it is not an annual financial or domain-wide replay pipeline. Production registration, selected-year execution, deleted-character exclusion and persistence-failure rollback are now covered by integration tests in `tests/year-reconciliation.test.js`.
 
 PR #347 was merged at `44228ee85f34a5eaec253c6f47c8d83732dfd897`. Its PR-head Node and Chromium checks both passed. The integrated `main` workflow on that exact merge commit also passed: Node **978/978** and Chromium **92 passed, 0 failed, 1 skipped**. The one skip remains the known Story Organiser export/import deferral under INTEROP-01.
 
@@ -79,6 +80,16 @@ PR #347 was merged at `44228ee85f34a5eaec253c6f47c8d83732dfd897`. Its PR-head No
 **Remaining verification:** Continue checking each consumer for direct reads of current relationship/family flags where a selected year is available. The read-model APIs are not proof that every UI consumer uses them.
 
 **Decision:** Core read-model foundation implemented; consumer audit remains a verification task, not a reason to weaken the historical query contracts.
+
+### 7. Selected-year reconciliation coverage
+
+**Finding:** The coordinator is not empty in production. It currently registers only `character-life-state`, which projects each character's canonical `isDeceased` flag to the selected year without replaying mortality consequences. Data Manager invokes the coordinator after updating the selected year. The stage persists its batch and restores the previous in-memory flags if persistence fails.
+
+**Current safe behaviour:** The coordinator reports success only when at least one stage is registered and every stage succeeds. No annual processor is attached to year navigation.
+
+**Remaining work:** Add domain stages only when their selected-year outcomes are independently reconstructible, idempotent and rollback-safe. Education progression, financial settlement and other irreversible annual work remain outside the coordinator.
+
+**Decision:** The existing life-state stage is verified. The coordinator is intentionally partial; adding placeholders or invoking the legacy annual pipeline would misrepresent its coverage.
 
 ## Explicit non-actions
 
