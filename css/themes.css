@@ -616,7 +616,7 @@
     --bg: #dde8d8; --surface: #ebf2e9; --surface-2: #d3e0d6;
     --line: #9fb3a8; --line-strong: #6f8c81;
     --fg: #2c3d37; --fg-2: #4b615a; --fg-3: #6f867d;
-    --accent: #c982a0; --accent-fg: #2c3d37; --accent-soft: rgba(201, 130, 160, 0.15);
+    --accent: #c982a0; --accent-fg: #1f2c26; --accent-soft: rgba(201, 130, 160, 0.15);
     --info: #b5aed0; --info-soft: rgba(181, 174, 208, 0.20); --info-hover: rgba(181, 174, 208, 0.30);
     --danger: #b34442; --danger-soft: rgba(179, 68, 66, 0.12); --danger-hover: rgba(179, 68, 66, 0.22);
     --warning: #c49a45; --warning-soft: rgba(196, 154, 69, 0.14); --warning-hover: rgba(196, 154, 69, 0.26);
