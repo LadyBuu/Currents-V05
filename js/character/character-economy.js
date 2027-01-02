@@ -105,10 +105,12 @@ function getCashAtYear(cid, referenceYear){
         if(y>=start)events.push({year:y,delta:(incoming?amount:0)-(outgoing?amount:0),id:t.id||null,timestamp:Number(t.timestamp)||0});
     });
     if(events.some(function(e){return e.invalid;}))return {known:false,year:target,value:null,baselineYear:start,openingBalance:opening,reason:'A cash transaction has no valid year or amount.'};
-    events.sort(function(a,b){return a.year-b.year||a.timestamp-b.timestamp||String(a.id||'').localeCompare(String(b.id||''));});
+    var yearlyDeltas=Object.create(null);
+    events.forEach(function(e){yearlyDeltas[e.year]=(yearlyDeltas[e.year]||0)+e.delta;});
+    var years=Object.keys(yearlyDeltas).map(Number).sort(function(a,b){return a-b;});
     var expected=opening, historical=opening, running=opening, negativeHistory=false;
-    events.forEach(function(e){running+=e.delta;if(running < -0.01)negativeHistory=true;expected+=e.delta;if(e.year<=target)historical+=e.delta;});
-    if(negativeHistory)return {known:false,year:target,value:null,baselineYear:start,openingBalance:opening,reason:'Dated cash events produce a negative intermediate balance; transaction order or the opening baseline needs correction.'};
+    years.forEach(function(y){var delta=yearlyDeltas[y];running+=delta;expected+=delta;if(y<=target)historical+=delta;if(running < -0.01)negativeHistory=true;});
+    if(negativeHistory)return {known:false,year:target,value:null,baselineYear:start,openingBalance:opening,reason:'Dated cash events produce a negative year-end balance; transaction history or the opening baseline needs correction.'};
     expected=Math.round((expected+Number.EPSILON)*100)/100;
     historical=Math.round((historical+Number.EPSILON)*100)/100;
     var actual=Math.round(((Number(c.wealth)||0)+Number.EPSILON)*100)/100;
