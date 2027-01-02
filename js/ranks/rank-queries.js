@@ -203,6 +203,28 @@
     }
 
     /**
+     * Resolve a rank definition only when a dated definition snapshot exists.
+     * Legacy ranks without definitionHistory remain unknown for historical
+     * years; current catalogue values are never projected backwards.
+     */
+    function getRankAtYear(rankId, referenceYear) {
+        if (!_hasId(rankId) || !Number.isInteger(referenceYear)) return null;
+        var rank = RS.getRank(rankId);
+        if (!rank) return null;
+        var history = Array.isArray(rank.definitionHistory) ? rank.definitionHistory : [];
+        var selected = null;
+        history.forEach(function (entry) {
+            if (entry && Number.isInteger(entry.effectiveYear)
+                && entry.effectiveYear <= referenceYear
+                && (!selected || entry.effectiveYear >= selected.effectiveYear)) {
+                selected = entry;
+            }
+        });
+        if (!selected || !selected.snapshot) return null;
+        return Object.assign({ id: rank.id, effectiveYear: selected.effectiveYear }, selected.snapshot);
+    }
+
+    /**
      * Compact rank projection for cross-domain consumers.
      * RankQueries owns Character Rank reads; other domains should not
      * resolve rank records through RoleQueries or global helper functions.
@@ -1002,6 +1024,7 @@
     window.RankQueries = {
         // Rank queries
         getRank: getRank,
+        getRankAtYear: getRankAtYear,
         getRankSummary: getRankSummary,
         getAllRanks: getAllRanks,
         getRanksByPriority: getRanksByPriority,
