@@ -276,6 +276,9 @@
 
     function _bodyLiteracy(model) {
         if (!model.literacy) {
+            if (model.historicalSnapshot) {
+                return _unavailable('Literacy history is unavailable for this year; no dated literacy projection exists.');
+            }
             var err = model.errors && model.errors.literacy
                 ? model.errors.literacy : 'unknown error';
             return _unavailable('Literacy could not be loaded: ' + err);
@@ -324,9 +327,11 @@
     // =========================================================================
 
     function _professionRowHtml(p, historicalSnapshot) {
-        var primaryBadge = p.primary
-            ? '<span class="character-tab-history__badge">Primary</span>'
-            : '';
+        var primaryBadge = p.historicalPrimaryUnknown
+            ? '<span class="character-tab-history__badge">Primary status unknown</span>'
+            : (p.primary
+                ? '<span class="character-tab-history__badge">Primary</span>'
+                : '');
 
         var specChips = '';
         if (Array.isArray(p.specs) && p.specs.length > 0) {
@@ -337,7 +342,9 @@
                 '</span>';
             }
         } else {
-            specChips = '<span class="character-tab-note">No specializations</span>';
+            specChips = '<span class="character-tab-note">' +
+                (p.historicalSpecializationsUnknown ? 'Specialisations unknown' : 'No specializations') +
+                '</span>';
         }
 
         return '' +
@@ -810,9 +817,13 @@
         var html = '';
 
         if (!model.education) {
-            var err = model.errors && model.errors.education
-                ? model.errors.education : 'unknown error';
-            html += _unavailable('Enrollments could not be loaded: ' + err);
+            if (model.historicalSnapshot) {
+                html += _unavailable('Education history is unavailable for this year; no complete selected-year education projection is connected.');
+            } else {
+                var err = model.errors && model.errors.education
+                    ? model.errors.education : 'unknown error';
+                html += _unavailable('Enrollments could not be loaded: ' + err);
+            }
         } else if (model.education.length === 0) {
             html += _empty('No education enrollments recorded.');
         } else {
@@ -869,6 +880,9 @@
 
     function _bodySubjectProgress(model) {
         if (!model.subjectProgress) {
+            if (model.historicalSnapshot) {
+                return _unavailable('Subject progress history is unavailable for this year; no dated subject-progress projection exists.');
+            }
             var err = model.errors && model.errors.subjectProgress
                 ? model.errors.subjectProgress : 'unknown error';
             return _unavailable('Subject progress could not be loaded: ' + err);
@@ -979,6 +993,9 @@
 
     function _bodyTraits(model) {
         if (!model.traits) {
+            if (model.historicalSnapshot) {
+                return _unavailable('Trait history is unavailable for this year; no dated trait projection exists.');
+            }
             var err = model.errors && model.errors.traits
                 ? model.errors.traits : 'unknown error';
             return _unavailable('Traits could not be loaded: ' + err);
