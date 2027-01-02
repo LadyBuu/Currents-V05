@@ -384,8 +384,21 @@
                 }
             });
         }
-        if (historical && seenChars.length) {
-            result.unknownSources.push('Member cash, bank balances and personal debt have no dated balance history');
+        if (historical) {
+            seenChars.forEach(function (cid) {
+                var finance = w.CharacterEconomy && typeof w.CharacterEconomy.getFinanceAtYear === 'function'
+                    ? w.CharacterEconomy.getFinanceAtYear(cid, referenceYear) : null;
+                if (finance && finance.bankKnown === true && finite(finance.bankBalance)) {
+                    result.memberBankBalances += finance.bankBalance;
+                    result.liquidWealth += finance.bankBalance;
+                } else {
+                    result.unknownSources.push('Member bank balances: ' + cid);
+                }
+                // Cash and personal debt still have no dated opening balance
+                // and complete transaction/repayment ledger.
+                result.unknownSources.push('Member cash: ' + cid);
+                result.unknownSources.push('Personal debt: ' + cid);
+            });
         } else {
             seenChars.forEach(function (cid) {
                 var c = character(cid);
