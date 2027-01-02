@@ -492,6 +492,10 @@
                 degreeId: studentRecord.degreeId || null,
                 degreeEntryYear: studentRecord.degreeEntryYear || null,
                 earnedCredits: Number(studentRecord.earnedCredits || 0),
+                lastAnnualProcessedYear: studentRecord.lastAnnualProcessedYear == null ? null : studentRecord.lastAnnualProcessedYear,
+                graduated: studentRecord.graduated === true,
+                withdrawn: studentRecord.withdrawn === true,
+                progressionHistory: _cloneJson(studentRecord.progressionHistory || []),
                 completedDisciplineIds: _cloneJson(studentRecord.completedDisciplineIds || []),
                 qualificationAwards: _cloneJson(studentRecord.qualificationAwards || [])
             },
