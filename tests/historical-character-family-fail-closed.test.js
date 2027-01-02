@@ -69,3 +69,14 @@ test('Family tab explains when a historical snapshot is unavailable', () => {
         /A complete Family snapshot for year '[\s\S]*?Current relationships were not substituted\./,
         'the tab must distinguish unavailable history from a missing character');
 });
+
+test('Overview tab explains when a historical relationship snapshot is unavailable', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'tabs', 'character-overview-tab.js'),
+        'utf8'
+    );
+
+    assert.match(source,
+        /A complete relationship snapshot for year '\+esc\(snapshotYear\)\+' is unavailable\. Current relationships were not substituted\./,
+        'the tab must distinguish unavailable history from an unselected character');
+});
