@@ -57,6 +57,9 @@
         options = options || {};
         var lifeState = options.lifeState || root.getCharacterLifeStateAtYear;
         var yearValidator = options.isValidYear || root.isValidYear;
+        var facilityJobs = options.facilityJobs
+            || (root.SettlementFeatureDefinitions || {}).getFacilityJobs
+            || function () { return []; };
 
         function index(records) {
             var map = new Map();
@@ -317,6 +320,13 @@
                         name + ' started as ' + role + at, [c.id], { locationId: job.workLocationId });
                     add('jobend_' + c.id + '_' + i, parseInt(job.endDate, 10), 'work', 'job_end',
                         name + ' stopped working as ' + role + at, [c.id], { locationId: job.workLocationId });
+                });
+                facilityJobs(data, c.id).forEach(function (job, i) {
+                    var role = job.title + ' at the ' + job.facility;
+                    add('post_' + c.id + '_' + i, job.startYear, 'work', 'job',
+                        name + ' started as ' + role, [c.id], { locationId: job.locationId });
+                    add('postend_' + c.id + '_' + i, job.endYear, 'work', 'job_end',
+                        name + ' stopped working as ' + role, [c.id], { locationId: job.locationId });
                 });
                 list(c.religionHistory).forEach(function (h, i) {
                     var to = religions.get(h && h.toReligionId);
@@ -607,6 +617,10 @@
                 var end = parseInt(job && job.endDate, 10);
                 if (!(start <= year) || end < year) return;
                 out.jobs.push((job.roleName || 'Worker') + (job.employerName ? ' for ' + job.employerName : ''));
+            });
+            facilityJobs(data, id).forEach(function (job) {
+                if (!(job.startYear <= year) || (isYear(job.endYear) && job.endYear < year)) return;
+                out.jobs.push(job.title + ' at the ' + job.facility + ', ' + placeName(job.locationId));
             });
             departments.forEach(function (dept) {
                 var positions = index(dept && dept.positions);
