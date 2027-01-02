@@ -746,17 +746,17 @@
             timestamp: now
         });
 
-        // Initial history: owner assignment, if the caller supplied a name.
-        if (ownerType !== C.OWNER_TYPE.NONE) {
-            candidate.history.push({
-                year: foundedYear,
-                type: 'owner_assigned',
-                ownerType: ownerType,
-                ownerId: ownerId,
-                ownerName: _hasId(data.ownerName) ? data.ownerName : null,
-                timestamp: now
-            });
-        }
+        // Initial ownership baseline. Record the unowned state too, so a
+        // later ownership transition has a dated starting point even when
+        // the creator did not provide a display name.
+        candidate.history.push({
+            year: foundedYear,
+            type: ownerType !== C.OWNER_TYPE.NONE ? 'owner_assigned' : 'owner_baseline',
+            ownerType: ownerType,
+            ownerId: ownerId,
+            ownerName: _hasId(data.ownerName) ? data.ownerName : null,
+            timestamp: now
+        });
 
         var validation = RULES.validateEnterprise(candidate);
         if (!validation.valid) {
