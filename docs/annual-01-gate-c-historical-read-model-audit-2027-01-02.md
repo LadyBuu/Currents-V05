@@ -50,13 +50,13 @@ PR #347 was merged at `44228ee85f34a5eaec253c6f47c8d83732dfd897`. Its PR-head No
 
 ### 3. Household asset and liability consolidation
 
-**Finding:** Household cash/debt and registered assets have useful dated projections, but historical completeness still depends on member personal balances, residence ownership/valuation history, and enterprise equity. Legacy assets without dated acquisition, ownership and value baselines cannot be projected.
+**Finding:** Household cash/debt, personal cash/bank/debt, registered assets, residence ownership/valuation and enterprise equity now have selected-year read models. Completeness is still record-specific: legacy assets, accounts, enterprises and residences may lack dated baselines or complete event chains.
 
-**Current safe behaviour:** The consolidated calculation records unknown sources and returns `netWorth: null` when required inputs are missing. It does not add current residence or enterprise values to an earlier year's result.
+**Current safe behaviour:** The consolidated calculation consumes verified personal and enterprise snapshots, uses dated residence projections when available, and records missing sources. It returns netWorth: null when a required source is unknown. It does not add current residence or enterprise values to an earlier year's result.
 
-**Required source contract:** Complete the dated sources in sections 1 and 2, and ensure residence histories provide reliable ownership and valuation baselines. Keep household-owned balances separate from members' personal accounts; avoid double-counting residences or enterprise interests represented in more than one registry.
+**Remaining source work:** Legacy records need explicit verified baselines where possible. Residence histories must continue to distinguish an unknown opening value/owner from a known zero or unowned state. Keep household-owned balances separate from members' personal accounts and avoid double-counting residences or enterprise interests represented in more than one registry.
 
-**Decision:** Partially implemented; not complete until source histories are complete.
+**Decision:** New personal and enterprise source contracts are integrated. Consolidation is materially stronger but remains incomplete for legacy records and any residence/asset whose dated provenance is missing.
 
 ### 4. Government department and position definitions / succession
 
