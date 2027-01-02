@@ -129,6 +129,16 @@
         history.forEach(function (entry, index) {
             if (!entry || ['owner_baseline', 'owner_assigned', 'owner_changed'].indexOf(entry.type) === -1) return;
             if (!_validHistoryYear(entry.year)) { events.push({ invalid: true }); return; }
+            if (entry.type === 'owner_changed') {
+                if (typeof entry.previousOwnerType !== 'string' || typeof entry.newOwnerType !== 'string' ||
+                    (entry.previousOwnerId != null && typeof entry.previousOwnerId !== 'string') ||
+                    (entry.newOwnerId != null && typeof entry.newOwnerId !== 'string')) {
+                    events.push({ invalid: true }); return;
+                }
+            } else if (typeof entry.ownerType !== 'string' ||
+                (entry.ownerId != null && typeof entry.ownerId !== 'string')) {
+                events.push({ invalid: true }); return;
+            }
             events.push({ entry: entry, index: index });
         });
         if (!events.length || events.some(function (event) { return event.invalid; })) {
