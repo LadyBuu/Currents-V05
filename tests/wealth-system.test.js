@@ -383,3 +383,22 @@ test('backdated asset changes can restore a current owner or value in an earlier
     assert.equal(W.getAssetAtYear(assetId, 1995).estimatedValue, 500);
     assert.equal(W.getAssetAtYear(assetId, 1995).ownerId, 'hh1');
 });
+
+
+test('historical net worth includes bank balances only when a dated account ledger is complete', () => {
+    const W = setup();
+    window.CharacterEconomy = {
+        getFinanceAtYear(characterId, year) {
+            assert.equal(characterId, 'alice');
+            assert.equal(year, 2010);
+            return { bankKnown: true, bankBalance: 75 };
+        }
+    };
+    const result = W.getCharacterNetWorth('alice', { year: 2010 });
+    assert.equal(result.memberBankBalances, 75);
+    assert.equal(result.liquidWealth, 75);
+    assert.ok(result.unknownSources.includes('Member cash: alice'));
+    assert.ok(result.unknownSources.includes('Personal debt: alice'));
+    assert.equal(result.historicalComplete, false);
+    assert.equal(result.netWorth, null);
+});
