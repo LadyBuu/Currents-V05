@@ -103,3 +103,14 @@ test('friendship model does not fall back when selected-year projection API is m
     const models = loadFriendshipViewModels(1919, null, false);
     assert.equal(models.buildFriendshipModel('subject'), null);
 });
+
+test('character-friendship-tab.js explains when selected-year character data is unavailable', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'tabs', 'character-friendship-tab.js'),
+        'utf8'
+    );
+
+    assert.match(source,
+        /Character or its selected-year projection could not be loaded\. Current character data was not substituted\./,
+        'the UI must not imply that missing historical data is an ordinary missing character');
+});
