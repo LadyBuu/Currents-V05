@@ -47,3 +47,14 @@ test('historical child-coverage classification uses selected-year parent project
         /summary = \(typeof snapshotYear === 'number' && typeof CQ\.getCharacterAtYear === 'function'\)\s*\? CQ\.getCharacterAtYear\(bioParents\[i\], snapshotYear\) : CQ\.getCharacterSummary\(bioParents\[i\]\);/,
         'parent gender classification must not use a live summary for a historical snapshot');
 });
+
+test('historical Overview requires a selected-year projection for its subject', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-view-models.js'),
+        'utf8'
+    );
+
+    assert.match(source,
+        /var summary = historicalYear\s*\? \(typeof CQ\.getCharacterAtYear === 'function'\s*\? CQ\.getCharacterAtYear\(characterId, snapshotYear\) : null\)\s*: CQ\.getCharacterSummary\(characterId\);/,
+        'historical Overview must not use a live subject summary');
+});
