@@ -390,6 +390,12 @@
             $('show-' + g).addEventListener('change', function (e) { state.shown[g] = e.target.checked; render(true); });
         });
         $('show-ended').addEventListener('change', function (e) { state.ended = e.target.checked; render(true); });
+        $('filterReset').addEventListener('click', function () {
+            GROUPS.forEach(function (g) { state.shown[g] = true; });
+            state.ended = true;
+            syncFilters();
+            render(true);
+        });
         $('clearBtn').addEventListener('click', function () {
             state.selected = [];
             state.results = [];
