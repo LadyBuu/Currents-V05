@@ -65,6 +65,6 @@ test('current-year family overview retains current rank display', () => {
     const model = models.buildOverviewModel('subject', 2000);
     const relative = model.groups.social.find(row => row.id === 'relative');
     assert.ok(relative);
-    assert.equal(relative.rank.name, 'Historical Rank Name');
+    assert.equal(relative.rank.name, 'Current Rank Name');
     assert.equal(relative.rankDefinitionHistoricalUnknown, false);
 });
