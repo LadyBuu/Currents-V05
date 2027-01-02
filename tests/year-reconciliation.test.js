@@ -137,8 +137,8 @@ test('an empty stage registry is reported as unreconciled rather than successful
 function loadProductionCharacterStage(options) {
     options = options || {};
     const characters = [
-        { id: 'alive', isDeceased: false, isDeleted: false, deathYear: 1925 },
-        { id: 'dead', isDeceased: true, isDeleted: false, deathYear: 1910 },
+        { id: 'alive', isDeceased: true, isDeleted: false, deathYear: 1925 },
+        { id: 'dead', isDeceased: false, isDeleted: false, deathYear: 1910 },
         { id: 'deleted', isDeceased: true, isDeleted: true, deathYear: 1900 }
     ];
     let saves = 0;
@@ -201,7 +201,7 @@ test('production reconciliation registers and runs the character life-state stag
     assert.equal(result.stages.length, 1);
     assert.equal(result.stages[0].key, 'character-life-state');
     assert.equal(harness.characters.find(character => character.id === 'alive').isDeceased, false);
-    assert.equal(harness.characters.find(character => character.id === 'dead').isDeceased, false);
+    assert.equal(harness.characters.find(character => character.id === 'dead').isDeceased, true);
     assert.equal(harness.characters.find(character => character.id === 'deleted').isDeceased, true);
     assert.equal(harness.getSaves(), 1);
 });
@@ -213,8 +213,8 @@ test('production life-state stage restores canonical flags when persistence fail
 
     assert.equal(result.success, false);
     assert.equal(result.errors[0].stage, 'character-life-state');
-    assert.equal(harness.characters.find(character => character.id === 'alive').isDeceased, false);
-    assert.equal(harness.characters.find(character => character.id === 'dead').isDeceased, true);
+    assert.equal(harness.characters.find(character => character.id === 'alive').isDeceased, true);
+    assert.equal(harness.characters.find(character => character.id === 'dead').isDeceased, false);
     assert.equal(harness.getSaves(), 1);
 });
 
