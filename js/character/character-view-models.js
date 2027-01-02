@@ -188,12 +188,18 @@
         return placeId;
     }
 
-    function resolveRankDisplay(rankId) {
+    function resolveRankDisplay(rankId, referenceYear) {
         if (!_hasId(rankId)) return null;
-        if (typeof window.getRankById !== 'function') return null;
         var rank;
-        try { rank = window.getRankById(rankId); }
-        catch (e) { return null; }
+        if (Number.isInteger(referenceYear) && referenceYear !== _getCurrentYear()) {
+            if (!window.RankQueries || typeof window.RankQueries.getRankAtYear !== 'function') return null;
+            try { rank = window.RankQueries.getRankAtYear(rankId, referenceYear); }
+            catch (e) { return null; }
+        } else {
+            if (typeof window.getRankById !== 'function') return null;
+            try { rank = window.getRankById(rankId); }
+            catch (e) { return null; }
+        }
         if (!rank || typeof rank !== 'object') return null;
 
         return {
@@ -2019,12 +2025,11 @@
                 name: other.fullName || [other.name, other.surname].filter(Boolean).join(' ') || id,
                 age: typeof other.age === 'number' ? other.age : _computeAgeFromBirthYear(other.birthYear, other.isDeceased === true, other.deathYear, historicalYear ? snapshotYear : _getCurrentYear()),
                 gender: other.gender || 'unknown',
-                // Rank definitions are mutable and have no dated history.
-                // A historical character snapshot may preserve the rank ID,
-                // but resolving it through today's rank catalogue would
-                // present a current label/symbol as a past fact.
-                rank: snapshotYear !== _getCurrentYear() ? null : resolveRankDisplay(other.rankId),
-                rankDefinitionHistoricalUnknown: snapshotYear !== _getCurrentYear() && !!other.rankId,
+                // Resolve rank labels from the selected year's dated definition.
+                // Legacy ranks without a dated definition remain explicitly unknown.
+                rank: resolveRankDisplay(other.rankId, snapshotYear),
+                rankDefinitionHistoricalUnknown: snapshotYear !== _getCurrentYear()
+                    && !!other.rankId && !resolveRankDisplay(other.rankId, snapshotYear),
                 relationship: label,
                 status: status || ''
             };
