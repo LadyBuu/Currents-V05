@@ -865,6 +865,7 @@
             var earliestStartYear = null, seenInst = {}, institutions = [], hasAffair = false;
             for (var i = 0; i < all.length; i++) {
                 var rel = all[i];
+                if (!rel) continue;
                 if (typeof rel.startYear === 'number'
                     && (earliestStartYear === null || rel.startYear < earliestStartYear)) {
                     earliestStartYear = rel.startYear;
