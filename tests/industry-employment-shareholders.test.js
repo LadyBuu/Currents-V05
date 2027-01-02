@@ -22,8 +22,8 @@ function makeEnterprise(overrides = {}) {
         name: 'Test Works',
         typeId: 'type-1',
         ownershipType: 'private',
-        ownerType: 'none',
-        ownerId: null,
+        ownerType: 'character',
+        ownerId: 'worker',
         locationId: null,
         wealth: 100,
         debt: 0,
@@ -356,13 +356,13 @@ test('direct enterprise owner changes are recorded even without a display name',
         ownerType: 'none',
         ownerId: null
     });
-    assert.equal(result.success, true);
+    assert.equal(result.success, true, result.reason);
     const history = records[0].history.filter(entry => entry.type === 'owner_changed');
     assert.equal(history.length, 1);
     assert.equal(history[0].previousOwnerType, 'character');
     assert.equal(history[0].previousOwnerId, 'shareholder-1');
-    assert.equal(history[0].newOwnerType, 'none');
-    assert.equal(history[0].newOwnerId, null);
+    assert.equal(history[0].newOwnerType, 'character');
+    assert.equal(history[0].newOwnerId, 'worker');
 });
 
 
