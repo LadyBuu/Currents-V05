@@ -115,3 +115,14 @@ test('romance model does not fall back when selected-year projection API is miss
     const models = loadRomanceViewModels(1919, null, false);
     assert.equal(models.buildRomanceModel('subject'), null);
 });
+
+test('character-romance-tab.js explains when selected-year character data is unavailable', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'tabs', 'character-romance-tab.js'),
+        'utf8'
+    );
+
+    assert.match(source,
+        /Character or its selected-year projection could not be loaded\. Current character data was not substituted\./,
+        'the UI must not imply that missing historical data is an ordinary missing character');
+});
