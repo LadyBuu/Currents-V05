@@ -179,6 +179,54 @@
         return { known: true, exists: true, year: y, ownerType: state.ownerType, ownerId: state.ownerId };
     }
 
+    function getEnterpriseOwnershipTypeAtYear(enterpriseId, referenceYear) {
+        var y = Number(referenceYear), enterprise = getEnterprise(enterpriseId);
+        if (!enterprise) return null;
+        if (!_validHistoryYear(y)) return { known: false, year: referenceYear, reason: 'Invalid year.' };
+        var founded = Number(enterprise.foundedYear);
+        if (Number.isInteger(founded) && y < founded) return { known: true, exists: false, year: y, ownershipType: null };
+        var events = [], history = Array.isArray(enterprise.history) ? enterprise.history : [];
+        history.forEach(function (entry, index) {
+            if (!entry || ['ownership_type_baseline', 'ownership_type_changed'].indexOf(entry.type) === -1) return;
+            if (!_validHistoryYear(entry.year) ||
+                (entry.type === 'ownership_type_baseline' && typeof entry.ownershipType !== 'string') ||
+                (entry.type === 'ownership_type_changed' &&
+                    (typeof entry.previousOwnershipType !== 'string' || typeof entry.newOwnershipType !== 'string'))) {
+                events.push({ invalid: true }); return;
+            }
+            events.push({ entry: entry, index: index });
+        });
+        if (!events.length || events.some(function (event) { return event.invalid; })) {
+            return { known: false, exists: true, year: y, reason: 'A dated enterprise ownership-type baseline is unavailable.' };
+        }
+        events.sort(function (a, b) {
+            return a.entry.year - b.entry.year ||
+                (Number(a.entry.timestamp) || 0) - (Number(b.entry.timestamp) || 0) ||
+                a.index - b.index;
+        });
+        var first = events[0].entry, state;
+        if (first.type === 'ownership_type_baseline') {
+            if (Number.isInteger(founded) && first.year > founded && y < first.year) {
+                return { known: false, exists: true, year: y, reason: 'Ownership-type history begins after the requested year.' };
+            }
+            state = first.ownershipType;
+        } else {
+            if (y < first.year) return { known: false, exists: true, year: y, reason: 'Ownership-type history begins after the requested year.' };
+            state = first.previousOwnershipType;
+        }
+        events.forEach(function (event) {
+            if (event.entry.year > y) return;
+            if (event.entry.type === 'ownership_type_baseline') state = event.entry.ownershipType;
+            else state = event.entry.newOwnershipType;
+        });
+        var latest = events[events.length - 1].entry;
+        var finalType = latest.type === 'ownership_type_changed' ? latest.newOwnershipType : latest.ownershipType;
+        if (enterprise.ownershipType !== finalType) {
+            return { known: false, exists: true, year: y, reason: 'Current enterprise ownership type does not reconcile with its dated history.' };
+        }
+        return { known: true, exists: true, year: y, ownershipType: state };
+    }
+
     function getEnterpriseShareholdersAtYear(enterpriseId, referenceYear) {
         var y = Number(referenceYear), enterprise = getEnterprise(enterpriseId);
         if (!enterprise) return null;
@@ -679,6 +727,7 @@
     window.IndustryQueries = Object.freeze({
         getEnterprise: getEnterprise,
         getEnterpriseOwnershipAtYear: getEnterpriseOwnershipAtYear,
+        getEnterpriseOwnershipTypeAtYear: getEnterpriseOwnershipTypeAtYear,
         getEnterpriseShareholdersAtYear: getEnterpriseShareholdersAtYear,
         getEnterpriseValuationAtYear: getEnterpriseValuationAtYear,
         getAllEnterprises: getAllEnterprises,
