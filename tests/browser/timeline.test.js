@@ -73,6 +73,18 @@ test('events can be filtered, and any person read in any year', async (t) => {
     await page.click('#placeTab');
     await page.locator('.location-tree-name', { hasText: 'Harbour' }).click();
     assert.match(await page.locator('#residentCount').textContent(), /^1 person/);
+
+    // Place-year controls update the place snapshot, not the character view.
+    await page.locator('#placeYear').fill('10');
+    await page.locator('#placeYear').press('Enter');
+    assert.equal(await page.locator('#placeYear').inputValue(), '10');
+    assert.match(await page.locator('#residentCount').textContent(), /^2 people/);
+    await page.locator('#placeView [data-step="1"]').click();
+    assert.equal(await page.locator('#placeYear').inputValue(), '11');
+    assert.match(await page.locator('#residentCount').textContent(), /^2 people/);
+    await page.locator('#placeView [data-goto]').click();
+    assert.equal(await page.locator('#placeYear').inputValue(), '30');
+    assert.match(await page.locator('#residentCount').textContent(), /^1 person/);
     await page.click('#lifeTab');
 
     await page.locator('#lifeYear').fill('-1');

@@ -312,6 +312,13 @@
         });
 
         return {
+            setYear: function (nextYear) {
+                if (!Number.isInteger(nextYear) || (typeof window.isValidYear === 'function' && !window.isValidYear(nextYear))) return;
+                year = nextYear;
+                cache = { key: '', people: [] };
+                renderTree();
+                renderMain();
+            },
             load: function (timeline, worldData) {
                 history = timeline;
                 data = worldData;
