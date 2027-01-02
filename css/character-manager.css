@@ -1156,7 +1156,6 @@
            ============================================================ */
         @media (max-width: 768px) {
             /* Shared manager shell owns responsive topbar and tab-rail rules. */
-            .app-layout { flex-direction: column; }.tab-content-wrapper { padding: 1rem; }
             /* Character-specific field and row layouts remain page-owned. */
             .character-tab-field {
                 flex-direction: column;
@@ -1210,9 +1209,7 @@
             }
         }
 
-
 .sidebar-overlay { --sidebar-overlay-background: var(--modal-overlay); }
-
 
 /* Character sidebar filters: these controls are page-owned, not covered
    by the shared manager-shell search and list rules. */

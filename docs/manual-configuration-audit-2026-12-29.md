@@ -94,6 +94,8 @@ Current documentation and manager source indicate dedicated Story import and Cur
 
 The backlog and CSS audit record duplicate ownership of shared shell styles. This is maintainability work, not a missing data editor.
 
+2027-01-02: declarations in manager stylesheets that `manager-shell.css` always overrode were removed (computed styles unchanged on every page at six widths). Duplication inside `common.css` and differing near-duplicates remain.
+
 ## Explicitly visible planned feature
 
 The dashboard in `index.html` marks **Bulk Importer** as Coming soon. Its described scope is batch character import from CSV/Excel with column mapping. It is not currently an available manager workflow. Keep this separate from the existing full-world JSON import and Story character import.

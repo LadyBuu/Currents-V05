@@ -109,7 +109,6 @@ main{width:min(100%,1500px);margin:0 auto;padding:clamp(.65rem,1.8vw,1.25rem);fo
 #matchmakerApp .mm-floating-match button,.mm-floating-match button{appearance:none;border:1px solid var(--accent);border-radius:var(--radius);padding:.35rem .55rem;background:var(--accent);color:var(--accent-fg);font:inherit;font-size:.7rem;font-weight:600;cursor:pointer}
 #matchmakerApp .mm-floating-match button:disabled,.mm-floating-match button:disabled{opacity:.45;cursor:not-allowed}
 #matchmakerApp .mm-floating-match button.mm-floating-clear,.mm-floating-match button.mm-floating-clear{background:transparent;color:var(--text);border-color:var(--border)}
-#matchmakerApp .mm-tabs.shell-tabs{gap:.3rem}
 #matchmakerApp .mm-tabs.shell-tabs>button{font-size:.72rem}
 @media(max-width:768px){
  main{padding:.55rem}

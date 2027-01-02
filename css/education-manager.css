@@ -370,7 +370,6 @@
 
         @media (max-width: 768px) {
             /* Shared manager shell owns responsive topbar and tab rail. */
-            .app-layout { flex-direction: column; }.tab-content-wrapper { padding: 1rem; }
             .edu-manager-row { flex-direction: column; align-items: stretch; }
             .edu-manager-row-actions { justify-content: flex-end; }
         }
@@ -379,9 +378,6 @@
     
     
         @media (max-width: 768px) {
-            .tab-content-wrapper {
-                padding: 0.75rem;
-            }
             .edu-manager-header {
                 align-items: flex-start;
             }
@@ -667,13 +663,11 @@
            turning navigation into seven tiny mystery-meat icons. */
         @media (max-width: 768px) {
             html, body { min-height: 100%; }
-            .app-layout { min-height: 0; }
             .sidebar {
                 padding-top: env(safe-area-inset-top);
             }
             .sidebar-list { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
             .tab-content-wrapper {
-                padding: 0.75rem;
                 padding-bottom: calc(1rem + env(safe-area-inset-bottom));
                 overscroll-behavior: contain;
                 -webkit-overflow-scrolling: touch;
@@ -714,7 +708,6 @@
         @media (prefers-reduced-motion: reduce) {
             .education-details-actions .education-button-label { transition: none; }
         }
-
 
         /* Education sidebar uses the Location Manager tree vocabulary. */
         .education-tree-header { display:flex; flex-direction:column; gap:.55rem; }

@@ -734,15 +734,12 @@ background: var(--accent-dim);
 }
 
 @media (max-width: 768px) {
-  .app-layout {
-min-height: 0;
-  }.main-panel {
-width: 100%; min-width: 0;
+  .main-panel {
+width: 100%; 
   }
 
   .tab-content-wrapper {
-min-width: 0; padding: 0.875rem;
-                overflow-x: hidden; overflow-y: auto;
+min-width: 0; 
                 -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
   }
 
@@ -1007,9 +1004,6 @@ box-sizing: border-box; min-height: 2.5rem; max-width: 100%;
 }
 
 @media (max-width: 420px) {
-  .tab-content-wrapper {
-padding: 0.625rem;
-  }
 
   .rt-panel {
 padding: 0.75rem;
