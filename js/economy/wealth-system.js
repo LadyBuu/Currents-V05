@@ -395,10 +395,20 @@
                     memberBankKnown = false;
                     result.unknownSources.push('Member bank balances: ' + cid);
                 }
-                // Cash and personal debt still have no dated opening balance
-                // and complete transaction/repayment ledger.
-                result.unknownSources.push('Member cash: ' + cid);
-                result.unknownSources.push('Personal debt: ' + cid);
+                if (finance && finance.cashKnown === true && finite(finance.cashOnHand)) {
+                    result.memberCash += finance.cashOnHand;
+                    result.liquidWealth += finance.cashOnHand;
+                } else {
+                    result.unknownSources.push('Member cash: ' + cid);
+                }
+                if (finance && finance.debtKnown === true && finite(finance.debt)) {
+                    var personalDebt = Math.max(0, finance.debt);
+                    result.memberDebt += personalDebt;
+                    result.totalLiabilities += personalDebt;
+                    if (personalDebt) result.liabilities.push({ ownerType: 'character', ownerId: cid, amount: personalDebt, label: 'Personal debt' });
+                } else {
+                    result.unknownSources.push('Personal debt: ' + cid);
+                }
             });
         } else {
             seenChars.forEach(function (cid) {
