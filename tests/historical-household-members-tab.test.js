@@ -189,3 +189,33 @@ test('historical household snapshots never reuse the mutable current wealth fiel
     assert.match(snapshot, /wealthAtSnapshot = null/);
     assert.match(snapshot, /terminalWealthSnapshot\.wealthKnown !== false/);
 });
+
+
+test('Household Overview never substitutes current residence details for selected-year occupancy', () => {
+    assert.match(overview, /typeof RS\.getResidenceAtYear === 'function'/,
+        'physical occupancy requires the selected-year residence projection');
+    assert.doesNotMatch(overview, /RS\.getResidence\(o\.residenceId\)/,
+        'physical occupancy must not fall back to the mutable current residence');
+    assert.match(overview, /typeof o\.startYear !== 'number'[\s\S]*?incompleteOccupancy = true/,
+        'undated occupancy records must make the historical projection unavailable');
+    assert.match(overview, /physicalResidencesAvailable: physicalResidencesAvailable/,
+        'the view model must preserve projection availability separately from an empty list');
+    assert.match(overview, /Physical residence history is unavailable for the selected year/,
+        'the tab must explain unavailable history instead of claiming no occupancy exists');
+});
+
+
+test('Household Overview filters future name changes and labels undated history as incomplete', () => {
+    assert.ok(overview.includes('if (entry.year <= year) nameHistory.push(entry);'),
+        'future name changes must not appear in the selected-year history');
+    assert.ok(overview.includes('nameHistoryIncomplete = true;'),
+        'undated or unreadable name history must be distinguished from an empty history');
+    assert.ok(overview.includes('if (!nameHistoryIncomplete) {'),
+        'the name-since claim must not be derived from incomplete chronology');
+    assert.ok(overview.includes('since: last.year,'),
+        'year zero must remain a valid name-change year');
+    assert.ok(overview.includes('Math.floor(summary.foundedYear) === summary.foundedYear'),
+        'founded-year fallback must use a valid integer year');
+    assert.ok(overview.includes('Some name-change records have unknown dates and are not shown in this selected-year view.'),
+        'the tab must explain omitted undated name changes');
+});

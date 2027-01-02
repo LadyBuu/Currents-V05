@@ -218,16 +218,25 @@
         // and the household's optional principal residence. Include active
         // occupancy records for member characters and the household itself.
         var physicalResidences = [];
+        var physicalResidencesAvailable = false;
         try {
             var RS = T.residence();
             if (RS && typeof RS.getOccupancyHistory === 'function' &&
-                (typeof RS.getResidenceAtYear === 'function' || typeof RS.getResidence === 'function')) {
+                typeof RS.getResidenceAtYear === 'function') {
+                var occupancyHistory = RS.getOccupancyHistory();
+                if (!Array.isArray(occupancyHistory)) {
+                    throw new Error('Residence occupancy history is unavailable.');
+                }
+
+                physicalResidencesAvailable = true;
                 var memberIds = {};
-                members.forEach(function(m) { if (m && m.characterId) memberIds[m.characterId] = m.characterName || 'Unknown'; });
+                members.forEach(function(m) {
+                    if (m && m.characterId) memberIds[m.characterId] = m.characterName || 'Unknown';
+                });
                 var byResidence = {};
-                RS.getOccupancyHistory().forEach(function(o) {
-                    if (!o || o.startYear > year ||
-                        (o.endYear !== null && o.endYear !== undefined && o.endYear < year)) return;
+                var incompleteOccupancy = false;
+                occupancyHistory.forEach(function(o) {
+                    if (!o) return;
                     var occupantName = null;
                     if (o.occupantType === 'household' && o.occupantId === householdId) {
                         occupantName = summary.name + ' (household)';
@@ -235,9 +244,24 @@
                         occupantName = memberIds[o.occupantId];
                     }
                     if (!occupantName) return;
-                    var residence = typeof RS.getResidenceAtYear === 'function'
-                        ? RS.getResidenceAtYear(o.residenceId, year) : RS.getResidence(o.residenceId);
-                    if (!residence) return;
+
+                    if (typeof o.startYear !== 'number' || !isFinite(o.startYear) ||
+                        Math.floor(o.startYear) !== o.startYear ||
+                        (o.endYear !== null && o.endYear !== undefined &&
+                            (typeof o.endYear !== 'number' || !isFinite(o.endYear) ||
+                                Math.floor(o.endYear) !== o.endYear)) ||
+                        !o.residenceId) {
+                        incompleteOccupancy = true;
+                        return;
+                    }
+                    if (o.startYear > year ||
+                        (typeof o.endYear === 'number' && o.endYear < year)) return;
+
+                    var residence = RS.getResidenceAtYear(o.residenceId, year);
+                    if (!residence) {
+                        incompleteOccupancy = true;
+                        return;
+                    }
                     if (!byResidence[o.residenceId]) byResidence[o.residenceId] = {
                         id: o.residenceId, name: residence.name || 'Unnamed residence',
                         locationName: residence.locationName || T.placeName(residence.locationId),
@@ -250,33 +274,61 @@
                         })() : '') +
                         (o.spaceId ? ' · ' + o.spaceId : ''));
                 });
-                physicalResidences = Object.keys(byResidence).map(function(id){return byResidence[id];});
+
+                if (incompleteOccupancy) {
+                    physicalResidencesAvailable = false;
+                } else {
+                    physicalResidences = Object.keys(byResidence).map(function(id){return byResidence[id];});
+                }
             }
-        } catch (e) { physicalResidences = []; }
+        } catch (e) {
+            physicalResidences = [];
+            physicalResidencesAvailable = false;
+        }
 
         // Name history — the raw record shape. HouseholdQueries does not
         // project nameHistory (see household-queries.js §8, which reads
         // it live only for getHouseholdNamePeriods). The overview needs
         // the last three entries for the "Name History" summary block.
         var nameHistory = [];
+        var nameHistoryIncomplete = false;
         var HS = T.state();
         if (HS && HS._internal && typeof HS._internal.getHouseholdRecord === 'function') {
             try {
                 var raw = HS._internal.getHouseholdRecord(householdId);
                 if (raw && Array.isArray(raw.nameHistory)) {
-                    nameHistory = raw.nameHistory.slice();
+                    raw.nameHistory.forEach(function (entry) {
+                        if (!entry || typeof entry.year !== 'number' || !isFinite(entry.year) ||
+                            Math.floor(entry.year) !== entry.year) {
+                            nameHistoryIncomplete = true;
+                            return;
+                        }
+                        if (entry.year <= year) nameHistory.push(entry);
+                    });
+                    nameHistory.sort(function (a, b) { return a.year - b.year; });
                 }
-            } catch (e) { /* leave empty */ }
+            } catch (e) {
+                nameHistoryIncomplete = true;
+            }
         }
 
         var currentNameInfo = null;
-        if (nameHistory.length > 0) {
-            var last = nameHistory[nameHistory.length - 1];
-            currentNameInfo = {
-                since: last.year || summary.foundedYear || 'Unknown',
-                original: nameHistory[0] ? nameHistory[0].oldName : summary.name,
-                lastChangeYear: last.year || null
-            };
+        if (!nameHistoryIncomplete) {
+            if (nameHistory.length > 0) {
+                var last = nameHistory[nameHistory.length - 1];
+                currentNameInfo = {
+                    since: last.year,
+                    original: nameHistory[0] ? nameHistory[0].oldName : null,
+                    lastChangeYear: last.year
+                };
+            } else if (typeof summary.foundedYear === 'number' && isFinite(summary.foundedYear) &&
+                Math.floor(summary.foundedYear) === summary.foundedYear && summary.foundedYear <= year) {
+                currentNameInfo = {
+                    since: summary.foundedYear,
+                    original: null,
+                    lastChangeYear: null
+                };
+            }
         }
 
         var enterpriseCount = 0;
@@ -296,7 +348,9 @@
             locationName: locationName,
             residenceInfo: residenceInfo,
             physicalResidences: physicalResidences,
+            physicalResidencesAvailable: physicalResidencesAvailable,
             nameHistory: nameHistory,
+            nameHistoryIncomplete: nameHistoryIncomplete,
             currentNameInfo: currentNameInfo,
             enterpriseCount: enterpriseCount,
             livingCount: status ? (status.livingCount || 0) : members.filter(function (member) {
@@ -395,8 +449,10 @@
         var html = '<section class="hh-kv-list" style="margin-top:0.75rem;">' +
             '<div class="hh-section-header"><span class="hh-section-title">Physical residences in selected year</span></div>' +
             '<div style="font-size:.65rem;color:var(--dim);margin-bottom:.5rem;">Based on where household members are recorded as living, independently of household membership and principal residence.</div>';
-        if (!list.length) {
-            html += '<div class="hh-empty">No current physical occupancy records for this household or its members.</div>';
+        if (d.physicalResidencesAvailable !== true) {
+            html += '<div class="hh-empty">Physical residence history is unavailable for the selected year.</div>';
+        } else if (!list.length) {
+            html += '<div class="hh-empty">No physical occupancy records for this household or its members in the selected year.</div>';
         } else {
             list.forEach(function(r) {
                 html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.45rem 0;border-bottom:1px solid var(--border);">' +
@@ -422,7 +478,7 @@
     }
 
     function _renderNameHistorySummary(d) {
-        if (d.nameHistory.length === 0) return '';
+        if (d.nameHistory.length === 0 && d.nameHistoryIncomplete !== true) return '';
 
         var recent = d.nameHistory.slice(-3);
         var entries = recent.map(function (e) {
@@ -438,11 +494,15 @@
             ? '<div class="hh-name-history-more">+' +
                 (d.nameHistory.length - 3) + ' more name change(s)</div>'
             : '';
+        var incomplete = d.nameHistoryIncomplete === true
+            ? '<div class="hh-empty">Some name-change records have unknown dates and are not shown in this selected-year view.</div>'
+            : '';
 
         return '<div class="hh-name-history">' +
             '<div class="hh-name-history-title">Name History</div>' +
             entries +
             more +
+            incomplete +
         '</div>';
     }
 
