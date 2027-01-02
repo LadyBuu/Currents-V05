@@ -58,3 +58,14 @@ test('historical Overview requires a selected-year projection for its subject', 
         /var summary = historicalYear\s*\? \(typeof CQ\.getCharacterAtYear === 'function'\s*\? CQ\.getCharacterAtYear\(characterId, snapshotYear\) : null\)\s*: CQ\.getCharacterSummary\(characterId\);/,
         'historical Overview must not use a live subject summary');
 });
+
+test('Family tab explains when a historical snapshot is unavailable', () => {
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'tabs', 'character-family-tab.js'),
+        'utf8'
+    );
+
+    assert.match(source,
+        /A complete Family snapshot for year '[\s\S]*?Current relationships were not substituted\./,
+        'the tab must distinguish unavailable history from a missing character');
+});
